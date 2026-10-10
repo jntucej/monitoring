@@ -2,30 +2,24 @@
   "required_fields": [
     "CR ID",
     "Summary",
-    "Issue Type",
-    "Priority",
-    "Primary Owner",
-    "Reporter",
-    "Component",
-    "Labels",
-    "Team",
-    "Feature",
-    "Story Points",
-    "Description"
+    "Primary Owner"
   ],
   "output_fields": [
-    "CR ID",
+    "Project key",
+    "Project name",
+    "Project type",
+    "Issue key",
     "Summary",
+    "Description",
     "Issue Type",
     "Priority",
-    "Primary Owner",
-    "Reporter",
-    "Component",
-    "Labels",
-    "Team",
-    "Feature",
-    "Story Points",
-    "Description"
+    "Component Area",
+    "Security Sensitive",
+    "Architecture Blocker",
+    "QA Required",
+    "CR ID",
+    "Assignee",
+    "Assignee ID"
   ],
   "field_constraints": {
     "Issue Type": [
