@@ -27,6 +27,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Shield, FileText, AlertTriangle, Users, Lock, CheckCircle2 } from "lucide-react";
+import { StaffHarnessPill, StaffHarnessDrawer } from "@/components/admin/StaffHarnessDrawer";
 
 export type StaffView = "command" | "records";
 
@@ -35,6 +36,7 @@ export function StaffCounterShell({ view }: { view: StaffView }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [desk, setDesk] = useState("ALL");
+  const [harnessOpen, setHarnessOpen] = useState(false);
 
   const fetchState = useCallback(async (d: string = "ALL") => {
     setLoading(true);
