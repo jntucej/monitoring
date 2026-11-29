@@ -107,6 +107,9 @@ dumpScanner.js
 test_merge.ts
 test-del.js
 
+# Private campus GIS data — never commit
+/private/
+
 # Committed artifacts not tracked
 qa-evidence/
 *.bak.*
