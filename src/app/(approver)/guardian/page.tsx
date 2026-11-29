@@ -43,6 +43,7 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import type { GatePass, Person } from "@/lib/types";
 import { AuthGuard } from "@/components/shared/AuthGuard";
+import { StatCard } from "@/components/shared/StatCard";
 
 /** Build an EntityInspection for a ward record (guardian view). */
 function buildChildRecordInspection(p: Person): EntityInspection {
@@ -127,36 +128,6 @@ interface PermissionListData {
 
 /* ── building blocks ── */
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  accent = "text-white",
-  loading,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: React.ReactNode;
-  sub?: string;
-  accent?: string;
-  loading?: boolean;
-}) {
-  return (
-    <div className="surface-card bg-bg-surface p-4 flex flex-col gap-2 min-w-0">
-      <div className="flex items-center gap-2 text-text-muted">
-        <Icon className="w-4 h-4 text-action-success" />
-        <span className="text-xs font-semibold uppercase tracking-wide">{label}</span>
-      </div>
-      {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-text-muted" />
-      ) : (
-        <p className={`text-2xl font-bold ${accent}`}>{value}</p>
-      )}
-      {sub && <p className="text-xs text-text-muted">{sub}</p>}
-    </div>
-  );
-}
 
 function SectionLink({
   href,

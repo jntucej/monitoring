@@ -97,7 +97,7 @@ interface AutonomousData {
 
 // ── Sub-components ─────────────────────────────────────────────────────────
 
-function StatCard({
+function MetricCard({
   title,
   value,
   icon: Icon,
@@ -319,28 +319,28 @@ function AutonomousInner() {
 
       {/* Top stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard
+        <MetricCard
           title="Containers"
           value={containers ? `${containers.running}/${containers.total}` : "—"}
           subtitle={containerOk ? "All running" : "Some down"}
           icon={Container}
           tone={containerOk ? "ok" : "error"}
         />
-        <StatCard
+        <MetricCard
           title="Gate Jobs"
           value={gateJobsOk ? "13/13" : "Failing"}
           subtitle={gateJobs?.timestamp ? "Last check" : "No data"}
           icon={Clock}
           tone={gateJobsOk ? "ok" : "error"}
         />
-        <StatCard
+        <MetricCard
           title="Active Findings"
           value={findingsActive}
           subtitle={findings?.total ? `${findings.total} total` : ""}
           icon={AlertTriangle}
           tone={findingsActive > 0 ? "warn" : "ok"}
         />
-        <StatCard
+        <MetricCard
           title="Backup"
           value={backupOk ? "OK" : "FAIL"}
           subtitle={backup?.latest ? `Latest: ${backup.latest}` : ""}

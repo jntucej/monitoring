@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
-import { SectionCard } from "@/components/admin/shared/SectionCard";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { LockdownCommandCenter } from "@/components/principal/LockdownCommandCenter";
 import { Skeleton } from "@/components/ui/skeleton";

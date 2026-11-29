@@ -6,7 +6,7 @@ import {
   Camera, CheckCircle2, KeyRound, Loader2, ScanLine, XCircle,
 } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { SectionCard } from "@/components/admin/shared/SectionCard";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 

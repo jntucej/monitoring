@@ -15,6 +15,7 @@
 | D11 | Student hub = single `/api/hub/student` BFF fetch, no parallel fetches | avoids waterfalls + 429 cascades; `partialErrors` degrade gracefully | no new API routes |
 | D12 | Read-only consumers get a canonical link in the inspector footer, not approve/reject | student viewing own pass cannot approve it; no decorative controls | `itemHref`/`itemHrefLabel` optional props |
 | D13 | Fix dead `/student/academics` link → `/student/marks` | route never existed; marks is the academics landing | no route deletion |
+| D14 | Dedupe shared widgets by *identical shape*, not by name | `SectionCard` copies were byte-identical (md5); `StatCard` copies shared one prop shape (10 files) so a shared component is safe; `admin/StatCard` (glowing+modal) and `principal/StatCard` (linkable) differ in shape → kept; `WeekBar` copies are store-coupled → kept as thin persona wrappers over a shared `SessionWeekBar`; 16 role `*StatusBar` strips each bind to different gate/board data → not merged (would fake unification) | no visual regression; tsc+build green |
 
 ## Discovery snippet (regenerate inventory)
 ```bash
