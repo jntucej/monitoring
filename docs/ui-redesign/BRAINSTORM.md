@@ -32,8 +32,11 @@
 | 6 | Workspace landing pages for admin/sysadmin singletons | high | high | pending |
 | 7 | Consistent `ContextSituationBar` on every page | med | med | pending |
 | 8 | Drawer-based entity detail + `?item=` deep links app-wide | high | high | pending |
-| 9 | Fold student academics routes into one workspace | high | high | pending |
-| 10 | Fold student requests/passes into one workspace | high | high | pending |
+| 9 | Fold student academics routes into one workspace | high | med | **brainstormed → 7 student workspaces (table above)** |
+| 10 | Fold student requests/passes into one workspace | high | med | **brainstormed → Requests & Passes workspace; 4 legacy redirects stay out of nav** |
+| 15 | Add SOS to student nav (Support group) | high | low | **done — `STUDENT_NAV` support group** |
+| 16 | Fold `/student/qr` into `/student/id` as `?tab=` | med | low | **done — `/student/qr` redirects; `id` page has identity/mess tabs** |
+| 17 | Chat page error/empty/role states (all roles) | med | low | **done — `/chat` audited for all 21 reachable roles; agent-command-center + FloatingBot verified** |
 
 ## Rejected / deferred
 - **Flatten `(approver)` into one nav** — rejected: it is 14 real personas.
@@ -41,6 +44,48 @@
 - **New design language from scratch** — rejected: tokens are coherent; refine, don't
   replace (avoids parallel design system).
 - **Decorative dashboards/charts** — rejected: no fake data.
+
+## Student (53 pages) → 7 workspaces (reference vertical slice, already partially done)
+
+Ground rule: the student shell uses `RoleResponsiveShell` + `STUDENT_NAV`
+(`_shell/nav.ts`), not `AppShell`. `/student/hub` (BFF-driven) is the
+compressed overview; the 5-tab `hub` nav items are the consolidated entry
+points. Orphaned routes stay reachable as deep links, not nav entries.
+
+| Workspace | Folds / keeps | Notes |
+|---|---|---|
+| **Home** | `/student` (page) + `/student/hub` + `/student/dashboard` + `/student/class-dashboard` | hub = BFF overview; dashboard = Campus OS; class-dashboard = peer leaderboard (keep as "My Class") |
+| **Academics** | `marks` + `exams` + `assignments` + `library` + `scholarships` + `fees` + `class-requests` + `coordinator` + `attendance` + `attendance-calendar` | 10 routes; attendance is academic data, not campus data |
+| **Requests & Passes** | `passes` + `passes/[ticket]` + `permissions` + `permissions/new` + `leave-requests`→301 + `request-tracking`→301 + `pass-application`→301 + `gate-pass`→301 | 4 redirects already in tree; keep as deep-link-only, never in nav |
+| **Mess & Living** | `mess` + `mess/{token,reviews,special,qr}` + `mess/token/[eventId]` + `mess-bill` | token/[eventId] = deep link into token page |
+| **Campus** | `campus` + `services` + `calendar` + `my-events` + `history` + `activity` + `achievements` + `knowledge` + `recap` | knowledge = help center; recap = monthly growth |
+| **Wellbeing & Safety** | `sos` + `anti-ragging` + `complaints` + `complaints/new` + `complaints/[id]` + `bridge` | **SOS is not in nav today** — add as Support group child (hosteller + day-scholar; emergencies are not persona-gated) |
+| **Account** | `id` + `qr` + `notifications` + `notifications/{alerts,announcements}` + `profile` + `profile/privacy` + `profile-security` + `profile-security/sessions` | `qr` (combined identity+mess QR tabs) vs `id` (digital ID card) overlap → fold `qr` into `id` as a tab, keep `qr` route as redirect |
+
+### Orphaned-route decisions (evidence-based, 2026-11-29)
+- **Redirects (keep, out of nav):** `gate-pass` → `/student/passes`,
+  `leave-requests` → canonical, `pass-application` → canonical,
+  `request-tracking` → duplicate surface (all already `redirect()` in tree).
+- **SOS: ADD to nav.** Emergency surface; current `support` group only lists
+  bridge/complaints/anti-ragging. One-line `STUDENT_NAV` change.
+- **`qr` → `id`:** `/student/qr` renders identity + mess QR tabs; `/student/id`
+  is the digital ID card. Merge into a `?tab=identity|mess` on the `id` page;
+  `/student/qr` becomes a redirect.
+- **`class-dashboard`:** peer leaderboard (class code input) — keep in
+  Academics as "Class Standings"; needs the `class_code`/cohort question from
+  earlier investigation (data confirmed absent from student APIs → page uses a
+  free-text class input, keep as-is, do not add cohort fields).
+- **`mess/qr`:** mess-only QR surface inside the Mess workspace; keep, out of
+  top-level nav.
+- **`notifications/{alerts,announcements}`:** fold into `notifications` as
+  tabs; sub-routes stay deep links.
+- **`profile-security` + `profile-security/sessions`:** fold into `profile`
+  under "Security" section; routes stay deep-linkable.
+
+### Persona gating (hosteller vs day scholar, already in `nav.ts`)
+`Passes & Requests` group is hosteller-only (`when: isHosteller`). Keep.
+Mess group stays visible to all (day scholars see the "not active for your
+persona" state, which is real data, not a fake empty state).
 
 ## Group-workspace brainstorm (per-persona consolidation, 2026-11-29)
 
@@ -135,6 +180,20 @@ Decision: **verify each top-level page against its grouped equivalent first**
 (IA open question #1); group-level pages (`(ops)`, `(mess)`, `(supervisor)`,
 `(operator)`, `(family)`, `(person)`, `(home)`) are canonical for their roles;
 top-level twins stay as redirect-only if duplicated.
+
+## Agent / chat surfaces (cross-role, 2026-11-29)
+
+`/chat` (top-level, authed via API, 21 roles reachable) + `/sysadmin/agent-command-center`
+(sysadmin+admin) + `FloatingBot` (global, role-aware). Audit + fixes:
+
+| Surface | Finding | Action |
+|---|---|---|
+| `/chat` | No error state on group fetch (silent `undefined`); no empty-thread state; no "select a group" state; filter button <44px | ✅ `loadError` + Retry, empty-group/empty-thread states, thread header now shows `member_role`, filter button ≥44px |
+| `/chat` per-role rendering | Groups come from `/api/chat/groups` (server authorizes per user); UI shows "Role: X" per thread | ✅ verified — role shown in thread header; no fake role picker |
+| `/chat` authz | No client `AuthGuard` (top-level, outside role shells); API `withAuthorization` is the authority | ✅ accepted boundary: server enforces; page only renders what the API returns (empty state now visible when a role has no groups) |
+| `/sysadmin/agent-command-center` | 5-tab hub (approvals, kill-switches, @agent trace, RAG KB, infra fleet); AuthGuard sysadmin+admin; explicit error/retry on every panel | ✅ verified — no mock data, panels real |
+| `FloatingBot` (`ClientProviders`) | Mounted on every authenticated shell; role-aware panel; inert on marketing/gate-kiosk | ✅ verified — single source; per-role behavior inside `BotPanel` |
+| Root `chat` canonical? | Top-level `chat/` is THE group-chat surface (no grouped twin) | ✅ keep top-level; no `(root)` twin exists |
 
 ## Open hypotheses to confirm in Phase Two
 - Root `campus/chat/mess/exam/settings/profile` vs grouped equivalents overlap.
