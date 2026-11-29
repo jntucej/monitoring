@@ -29,13 +29,13 @@ interface GlobalEntityInspectorProps {
 
 function statusTone(status: string): string {
   const s = status.toUpperCase();
-  if (s.startsWith("APPROVED") || s === "ACTIVE" || s === "GRAD")
-    return "bg-emerald-100 text-emerald-800";
+  if (s.startsWith("APPROVED") || s === "ACTIVE" || s.startsWith("GRAD"))
+    return "bg-action-success/10 text-action-success";
   if (s.includes("PENDING") || s.includes("SUBMIT") || s.includes("WAITING"))
-    return "bg-amber-100 text-amber-800";
+    return "bg-action-warning/10 text-action-warning";
   if (s.includes("REJECT") || s.includes("EXPIRE") || s.includes("CANCEL"))
-    return "bg-rose-100 text-rose-800";
-  return "bg-slate-100 text-slate-700";
+    return "bg-action-danger/10 text-action-danger";
+  return "bg-bg-elevated text-text-secondary";
 }
 
 export function GlobalEntityInspector({
@@ -66,7 +66,12 @@ export function GlobalEntityInspector({
   const isApprover = Boolean(onApprove || onReject);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={item.title}>
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.title}
+    >
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
@@ -76,22 +81,22 @@ export function GlobalEntityInspector({
 
       {/* Drawer Panel: Right on desktop, full on mobile */}
       <div
-        className="relative w-full lg:w-[520px] bg-white h-full shadow-2xl flex flex-col z-10"
+        className="relative w-full lg:w-[520px] bg-bg-surface h-full shadow-2xl flex flex-col z-10"
         role="region"
       >
         {/* Header */}
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="p-4 border-b border-border bg-bg-elevated/50 flex items-center justify-between">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-teal-600">
+            <span className="text-xs font-semibold uppercase tracking-wider text-action-primary">
               Entity Detail
             </span>
-            <h2 className="text-lg font-bold text-slate-900">{item.title}</h2>
+            <h2 className="text-lg font-bold text-text-primary">{item.title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close detail panel"
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/60 min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2 text-text-muted hover:text-text-primary rounded-lg hover:bg-bg-elevated min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             ✕
           </button>
@@ -99,13 +104,13 @@ export function GlobalEntityInspector({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-            <div className="text-xs text-slate-500 font-medium">Context</div>
-            <div className="text-sm font-semibold text-slate-800 mt-0.5">
+          <div className="bg-bg-elevated/30 border border-border rounded-xl p-4">
+            <div className="text-xs text-text-muted font-medium">Context</div>
+            <div className="text-sm font-semibold text-text-primary mt-0.5">
               {item.subtitle}
             </div>
             <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-slate-500">Current Status</span>
+              <span className="text-xs text-text-muted">Current Status</span>
               <span
                 className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${statusTone(item.status)}`}
               >
@@ -113,8 +118,8 @@ export function GlobalEntityInspector({
               </span>
             </div>
             <div className="mt-2 flex items-center justify-between">
-              <span className="text-xs text-slate-500">As of</span>
-              <span className="text-xs font-medium text-slate-700">
+              <span className="text-xs text-text-muted">As of</span>
+              <span className="text-xs font-medium text-text-primary">
                 {item.timestamp}
               </span>
             </div>
@@ -122,17 +127,17 @@ export function GlobalEntityInspector({
 
           {detailRows.length > 0 && (
             <div>
-              <h3 className="text-sm font-bold text-slate-800 mb-2">Details</h3>
-              <div className="border border-slate-200 rounded-xl divide-y divide-slate-100">
+              <h3 className="text-sm font-bold text-text-primary mb-2">Details</h3>
+              <div className="border border-border rounded-xl divide-y divide-border">
                 {detailRows.map(([k, v]) => (
                   <div
                     key={k}
                     className="px-4 py-2.5 flex items-center justify-between gap-4"
                   >
-                    <span className="text-xs text-slate-500 capitalize">
+                    <span className="text-xs text-text-muted capitalize">
                       {k.replace(/_/g, " ")}
                     </span>
-                    <span className="text-xs font-medium text-slate-800 text-right">
+                    <span className="text-xs font-medium text-text-primary text-right">
                       {String(v)}
                     </span>
                   </div>
@@ -142,9 +147,9 @@ export function GlobalEntityInspector({
           )}
 
           {isApprover && rejecting && (
-            <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-3">
+            <div className="bg-action-danger/5 border border-action-danger/20 rounded-xl p-4 space-y-3">
               <label
-                className="block text-xs font-bold text-rose-900"
+                className="block text-xs font-bold text-action-danger"
                 htmlFor="reject-reason"
               >
                 Rejection Reason
@@ -154,7 +159,7 @@ export function GlobalEntityInspector({
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="Enter specific reason for rejection..."
-                className="w-full p-2.5 text-xs border border-rose-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 bg-white"
+                className="w-full p-2.5 text-xs border border-action-danger/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-action-danger bg-bg-surface"
                 rows={3}
               />
               <div className="flex space-x-2">
@@ -165,14 +170,14 @@ export function GlobalEntityInspector({
                     setRejecting(false);
                     onClose();
                   }}
-                  className="flex-1 py-2 bg-rose-600 text-white rounded-lg text-xs font-bold hover:bg-rose-700 min-h-[44px]"
+                  className="flex-1 py-2 bg-action-danger text-white rounded-lg text-xs font-bold hover:opacity-90 min-h-[44px]"
                 >
                   Confirm Rejection
                 </button>
                 <button
                   type="button"
                   onClick={() => setRejecting(false)}
-                  className="px-3 py-2 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold min-h-[44px]"
+                  className="px-3 py-2 bg-bg-elevated text-text-primary rounded-lg text-xs font-semibold min-h-[44px]"
                 >
                   Cancel
                 </button>
@@ -184,30 +189,30 @@ export function GlobalEntityInspector({
         {/* Footer Actions */}
         {!rejecting &&
           (isApprover ? (
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center space-x-3 pb-[env(safe-area-inset-bottom)]">
+            <div className="p-4 border-t border-border bg-bg-elevated/50 flex items-center space-x-3 pb-[env(safe-area-inset-bottom)]">
               <button
                 type="button"
                 onClick={() => {
                   if (onApprove) onApprove(item.id);
                   onClose();
                 }}
-                className="flex-1 py-3 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 shadow-sm transition-colors min-h-[44px]"
+                className="flex-1 py-3 bg-action-success text-white rounded-xl text-sm font-bold hover:opacity-90 transition-colors min-h-[44px]"
               >
                 Approve Request
               </button>
               <button
                 type="button"
                 onClick={() => setRejecting(true)}
-                className="flex-1 py-3 bg-rose-600 text-white rounded-xl text-sm font-bold hover:bg-rose-700 shadow-sm transition-colors min-h-[44px]"
+                className="flex-1 py-3 bg-action-danger text-white rounded-xl text-sm font-bold hover:opacity-90 transition-colors min-h-[44px]"
               >
                 Reject...
               </button>
             </div>
           ) : itemHref ? (
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center space-x-3 pb-[env(safe-area-inset-bottom)]">
+            <div className="p-4 border-t border-border bg-bg-elevated/50 flex items-center space-x-3 pb-[env(safe-area-inset-bottom)]">
               <a
                 href={itemHref}
-                className="flex-1 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors min-h-[44px] text-center"
+                className="flex-1 py-3 bg-action-primary text-white rounded-xl text-sm font-bold hover:opacity-90 transition-colors min-h-[44px] text-center"
               >
                 {itemHrefLabel}
               </a>

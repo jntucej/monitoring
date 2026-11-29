@@ -22,16 +22,16 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
   const pathname = usePathname();
 
   return (
-    <div className="h-dvh flex overflow-hidden bg-slate-100 text-slate-900 font-sans">
+    <div className="h-dvh flex overflow-hidden bg-bg-base text-text-primary font-sans">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 bg-[#14243A] text-slate-100 border-r border-slate-800 shrink-0">
-        <div className="px-4 py-4 border-b border-slate-700/60">
+      <aside className="hidden lg:flex flex-col w-64 bg-bg-elevated text-text-primary border-r border-border shrink-0">
+        <div className="px-4 py-4 border-b border-border">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="font-bold text-lg tracking-tight text-white">{roleTitle}</h1>
-              <p className="text-xs text-slate-400">UCEJ Secure Operations</p>
+              <h1 className="font-bold text-lg tracking-tight text-bg-surface">{roleTitle}</h1>
+              <p className="text-xs text-text-muted">UCEJ Secure Operations</p>
             </div>
-            <span className="px-2 py-0.5 text-[10px] font-semibold bg-teal-500/20 text-teal-300 rounded-full border border-teal-500/30">
+            <span className="px-2 py-0.5 text-[10px] font-semibold bg-action-info/20 text-action-info rounded-full border border-action-info/30">
               Live
             </span>
           </div>
@@ -42,8 +42,8 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
                 href={item.href}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
                   pathname === item.href
-                    ? "bg-teal-500/25 text-teal-200"
-                    : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
+                    ? "bg-action-info/25 text-action-info"
+                    : "text-text-muted hover:bg-bg-elevated/60 hover:text-bg-surface"
                 }`}
               >
                 {item.label}
@@ -61,13 +61,13 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
                 href={item.href}
                 className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   active
-                    ? "bg-slate-800 text-white shadow-sm border-l-4 border-teal-400"
-                    : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
+                    ? "bg-bg-elevated text-bg-surface shadow-sm border-l-4 border-action-info"
+                    : "text-text-muted hover:bg-bg-elevated/60 hover:text-bg-surface"
                 }`}
               >
                 <span>{item.label}</span>
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="px-1.5 py-0.5 text-xs bg-rose-500 text-white rounded-full font-bold">
+                  <span className="px-1.5 py-0.5 text-xs bg-rose-500 text-bg-surface rounded-full font-bold">
                     {item.badge}
                   </span>
                 )}
@@ -76,7 +76,7 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-700/60 text-xs text-slate-400 flex items-center justify-between">
+        <div className="p-3 border-t border-border text-xs text-text-muted flex items-center justify-between">
           <span>Role Bindings active</span>
           <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
         </div>
@@ -85,11 +85,11 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile Top Header */}
-        <header className="lg:hidden h-14 bg-[#14243A] text-white flex items-center justify-between px-4 border-b border-slate-800 shrink-0">
+        <header className="lg:hidden h-14 bg-bg-elevated text-bg-surface flex items-center justify-between px-4 border-b border-border shrink-0">
           <div className="flex items-center space-x-3">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-200 hover:bg-slate-800 focus:outline-none"
+              className="p-2 rounded-lg text-text-secondary hover:bg-bg-elevated focus:outline-none"
               aria-label="Toggle Menu"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -102,7 +102,7 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
             </button>
             <span className="font-bold text-base truncate">{roleTitle}</span>
           </div>
-          <span className="px-2 py-0.5 text-[10px] font-semibold bg-teal-500/20 text-teal-300 rounded-full">
+          <span className="px-2 py-0.5 text-[10px] font-semibold bg-action-info/20 text-action-info rounded-full">
             Live
           </span>
         </header>
@@ -113,7 +113,7 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
         </main>
 
         {/* Mobile Bottom Navigation */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-14 bg-white border-t border-slate-200 flex items-center justify-around px-2 pb-[env(safe-area-inset-bottom)] z-40 shadow-lg">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-14 bg-bg-surface border-t border-border flex items-center justify-around px-2 pb-[env(safe-area-inset-bottom)] z-40 shadow-lg">
           {navItems.slice(0, 4).map((item) => {
             const active = pathname === item.href;
             return (
@@ -121,7 +121,7 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
                 key={item.href}
                 href={item.href}
                 className={`flex flex-col items-center justify-center flex-1 h-full text-xs font-medium transition-colors ${
-                  active ? "text-teal-600 font-semibold" : "text-slate-600 hover:text-slate-900"
+                  active ? "text-action-info font-semibold" : "text-text-secondary hover:text-text-primary"
                 }`}
               >
                 <span className="truncate max-w-[70px]">{item.label}</span>
@@ -138,12 +138,12 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
             className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative w-72 bg-[#14243A] text-slate-100 flex flex-col h-full shadow-2xl z-10">
-            <div className="p-4 border-b border-slate-700 flex items-center justify-between">
-              <h2 className="font-bold text-lg text-white">{roleTitle}</h2>
+          <div className="relative w-72 bg-bg-elevated text-text-primary flex flex-col h-full shadow-2xl z-10">
+            <div className="p-4 border-b border-border flex items-center justify-between">
+              <h2 className="font-bold text-lg text-bg-surface">{roleTitle}</h2>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                className="p-1.5 rounded-lg text-text-muted hover:text-bg-surface"
               >
                 ✕
               </button>
@@ -155,7 +155,7 @@ export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`block px-3 py-2.5 rounded-lg text-sm font-medium ${
-                    pathname === item.href ? "bg-slate-800 text-white font-semibold" : "text-slate-300 hover:bg-slate-800"
+                    pathname === item.href ? "bg-bg-elevated text-bg-surface font-semibold" : "text-text-muted hover:bg-bg-elevated"
                   }`}
                 >
                   {item.label}

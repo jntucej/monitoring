@@ -85,11 +85,11 @@ function attendancePct(d: HubData | null): string {
 
 function passStatusTone(status: string): string {
   const s = status.toUpperCase();
-  if (s.startsWith("APPROVED")) return "bg-emerald-100 text-emerald-800";
-  if (s.includes("PENDING") || s.includes("SUBMIT")) return "bg-amber-100 text-amber-800";
+  if (s.startsWith("APPROVED")) return "bg-action-success/10 text-action-success";
+  if (s.includes("PENDING") || s.includes("SUBMIT")) return "bg-action-warning/10 text-action-warning";
   if (s.includes("REJECT") || s.includes("EXPIRE") || s.includes("CANCEL"))
     return "bg-red-100 text-red-800";
-  return "bg-slate-100 text-slate-700";
+  return "bg-bg-elevated text-text-primary";
 }
 
 function statusLabel(pass: HubPass): string {
@@ -191,7 +191,7 @@ function StudentHubPageInner() {
       />
 
       {/* Tab header — deep-linked via ?tab= */}
-      <div className="flex space-x-2 border-b border-slate-200 mb-6 pb-2 overflow-x-auto">
+      <div className="flex space-x-2 border-b border-border mb-6 pb-2 overflow-x-auto">
         {TABS.map((tab) => (
           <button
             key={tab.key}
@@ -199,8 +199,8 @@ function StudentHubPageInner() {
             onClick={() => openTab(tab.key)}
             className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
               activeTab === tab.key
-                ? "bg-[#14243A] text-white shadow-sm"
-                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+                ? "bg-bg-elevated text-white shadow-sm"
+                : "bg-bg-surface text-text-secondary hover:bg-bg-elevated border border-border"
             }`}
           >
             {tab.label}
@@ -227,40 +227,40 @@ function StudentHubPageInner() {
             {activeTab === "overview" && (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                    <div className="text-xs text-slate-500 font-medium">
+                  <div className="bg-bg-surface border border-border rounded-2xl p-5 shadow-sm">
+                    <div className="text-xs text-text-muted font-medium">
                       Attendance
                     </div>
-                    <div className="text-xl font-bold text-slate-900 mt-1">
+                    <div className="text-xl font-bold text-text-primary mt-1">
                       {attendancePct(data)}
                     </div>
-                    <div className="text-xs text-slate-400 mt-2">
+                    <div className="text-xs text-text-muted mt-2">
                       {data.attendance.present} of {data.attendance.total}{" "}
                       sessions present
                     </div>
                   </div>
-                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                    <div className="text-xs text-slate-500 font-medium">
+                  <div className="bg-bg-surface border border-border rounded-2xl p-5 shadow-sm">
+                    <div className="text-xs text-text-muted font-medium">
                       Active Pass Quota
                     </div>
-                    <div className="text-xl font-bold text-slate-900 mt-1">
+                    <div className="text-xl font-bold text-text-primary mt-1">
                       {data.recentPasses.length} recent pass
                       {data.recentPasses.length === 1 ? "" : "es"}
                     </div>
-                    <div className="text-xs text-slate-400 mt-2">
+                    <div className="text-xs text-text-muted mt-2">
                       {data.recentPasses.length
                         ? `Latest: ${data.recentPasses[0].reason || data.recentPasses[0].ticket}`
                         : "No recent gate passes"}
                     </div>
                   </div>
-                  <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                    <div className="text-xs text-slate-500 font-medium">
+                  <div className="bg-bg-surface border border-border rounded-2xl p-5 shadow-sm">
+                    <div className="text-xs text-text-muted font-medium">
                       Next Assignment
                     </div>
-                    <div className="text-xl font-bold text-slate-900 mt-1">
+                    <div className="text-xl font-bold text-text-primary mt-1">
                       {data.assignments[0]?.title ?? "None pending"}
                     </div>
-                    <div className="text-xs text-slate-400 mt-2">
+                    <div className="text-xs text-text-muted mt-2">
                       {data.assignments[0]?.due_at
                         ? `Due ${formatDue(data.assignments[0].due_at)}`
                         : "No upcoming assignments"}
@@ -268,14 +268,14 @@ function StudentHubPageInner() {
                   </div>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                  <h3 className="text-base font-bold text-slate-900 mb-4">
+                <div className="bg-bg-surface border border-border rounded-2xl p-6 shadow-sm">
+                  <h3 className="text-base font-bold text-text-primary mb-4">
                     Recent Requests &amp; Passes
                   </h3>
                   {data.recentPasses.length === 0 ? (
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-text-muted">
                       No recent gate passes. New requests live under{" "}
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-text-primary">
                         Passes &amp; Requests
                       </span>
                       .
@@ -291,13 +291,13 @@ function StudentHubPageInner() {
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") openPass(p);
                           }}
-                          className="p-4 border border-slate-200 rounded-xl hover:border-teal-500 cursor-pointer transition-all flex items-center justify-between bg-slate-50/50 hover:bg-white"
+                          className="p-4 border border-border rounded-xl hover:border-action-info cursor-pointer transition-all flex items-center justify-between bg-bg-elevated/50 hover:bg-bg-surface"
                         >
                           <div>
-                            <div className="font-bold text-sm text-slate-900">
+                            <div className="font-bold text-sm text-text-primary">
                               {p.reason || p.ticket}
                             </div>
-                            <div className="text-xs text-slate-500 mt-0.5">
+                            <div className="text-xs text-text-muted mt-0.5">
                               Ticket {p.ticket.slice(0, 8)} ·{" "}
                               {p.expected_return_at
                                 ? `Return by ${formatDue(p.expected_return_at)}`
@@ -319,26 +319,26 @@ function StudentHubPageInner() {
 
             {activeTab === "passes" && (
               <>
-                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="bg-bg-surface border border-border rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-base font-bold text-text-primary">
                       Digital ID &amp; Pass Wallet
                     </h3>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-text-muted mt-1">
                       Show QR code at gate scanners or submit a new pass/leave
                       request.
                     </p>
                   </div>
                   <Link
                     href="/student/permissions/new"
-                    className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition-colors min-h-[44px] inline-flex items-center"
+                    className="px-4 py-2.5 bg-action-info hover:bg-action-info/80 text-white rounded-xl text-xs font-bold shadow-sm transition-colors min-h-[44px] inline-flex items-center"
                   >
                     + New Pass / Leave Request
                   </Link>
                 </div>
 
                 {data.recentPasses.length === 0 ? (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-text-muted">
                     No passes in your wallet yet.
                   </p>
                 ) : (
@@ -352,13 +352,13 @@ function StudentHubPageInner() {
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") openPass(p);
                         }}
-                        className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-teal-500 cursor-pointer flex items-center justify-between"
+                        className="bg-bg-surface border border-border rounded-xl p-4 shadow-sm hover:border-action-info cursor-pointer flex items-center justify-between"
                       >
                         <div>
-                          <div className="font-bold text-sm text-slate-900">
+                          <div className="font-bold text-sm text-text-primary">
                             {p.reason || p.ticket}
                           </div>
-                          <div className="text-xs text-slate-500 mt-1">
+                          <div className="text-xs text-text-muted mt-1">
                             {p.expected_return_at
                               ? `Return by ${formatDue(p.expected_return_at)}`
                               : "No return deadline"}
@@ -377,11 +377,11 @@ function StudentHubPageInner() {
             )}
 
             {activeTab === "mess" && (
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-                <h3 className="text-base font-bold text-slate-900">
+              <div className="bg-bg-surface border border-border rounded-2xl p-6 shadow-sm space-y-4">
+                <h3 className="text-base font-bold text-text-primary">
                   Mess &amp; Campus Living
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-text-muted">
                   {data.persona === "hosteller"
                     ? `Hostel block ${data.profile?.hostelBlock ?? "—"}. Manage meal token, reviews and special meals from the Mess &amp; Dining menu.`
                     : "You are registered as a day scholar — mess services are not active for your persona."}
@@ -391,13 +391,13 @@ function StudentHubPageInner() {
                     <>
                       <Link
                         href="/student/mess/token"
-                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                        className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                       >
                         Meal Token &amp; Menu
                       </Link>
                       <Link
                         href="/student/mess-bill"
-                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                        className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                       >
                         Mess Bill
                       </Link>
@@ -405,7 +405,7 @@ function StudentHubPageInner() {
                   )}
                   <Link
                     href="/student/mess"
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                    className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                   >
                     Mess Overview
                   </Link>
@@ -414,36 +414,36 @@ function StudentHubPageInner() {
             )}
 
             {activeTab === "academics" && (
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-                <h3 className="text-base font-bold text-slate-900">
+              <div className="bg-bg-surface border border-border rounded-2xl p-6 shadow-sm space-y-4">
+                <h3 className="text-base font-bold text-text-primary">
                   Academics &amp; Schedule
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-text-muted">
                   {data.profile?.year
                     ? `Year ${data.profile.year} · Section ${data.profile.section ?? "—"}`
                     : "Academic profile not synced yet."}
                   {pendingAssignments > 0 && ` · ${pendingAssignments} pending assignment${pendingAssignments === 1 ? "" : "s"}`}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-4 border border-slate-200 rounded-xl bg-slate-50">
-                    <div className="text-xs font-medium text-slate-500">
+                  <div className="p-4 border border-border rounded-xl bg-bg-elevated/30">
+                    <div className="text-xs font-medium text-text-muted">
                       Overall Attendance
                     </div>
-                    <div className="text-2xl font-bold text-slate-900 mt-1">
+                    <div className="text-2xl font-bold text-text-primary mt-1">
                       {attendancePct(data)}
                     </div>
-                    <div className="text-xs text-emerald-600 mt-1">
+                    <div className="text-xs text-action-success mt-1">
                       75% threshold for exam eligibility
                     </div>
                   </div>
-                  <div className="p-4 border border-slate-200 rounded-xl bg-slate-50">
-                    <div className="text-xs font-medium text-slate-500">
+                  <div className="p-4 border border-border rounded-xl bg-bg-elevated/30">
+                    <div className="text-xs font-medium text-text-muted">
                       Upcoming Assignments
                     </div>
-                    <div className="text-2xl font-bold text-slate-900 mt-1">
+                    <div className="text-2xl font-bold text-text-primary mt-1">
                       {data.assignments.length || "None"}
                     </div>
-                    <div className="text-xs text-teal-600 mt-1">
+                    <div className="text-xs text-action-info mt-1">
                       {data.assignments[0]?.title ?? "No deadlines listed"}
                     </div>
                   </div>
@@ -451,19 +451,19 @@ function StudentHubPageInner() {
                 <div className="flex flex-wrap gap-2">
                   <Link
                     href="/student/marks"
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                    className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                   >
                     Marks &amp; Grades
                   </Link>
                   <Link
                     href="/student/exams"
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                    className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                   >
                     Exam Schedule
                   </Link>
                   <Link
                     href="/student/assignments"
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                    className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                   >
                     Assignments
                   </Link>
@@ -472,11 +472,11 @@ function StudentHubPageInner() {
             )}
 
             {activeTab === "campus" && (
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-                <h3 className="text-base font-bold text-slate-900">
+              <div className="bg-bg-surface border border-border rounded-2xl p-6 shadow-sm space-y-4">
+                <h3 className="text-base font-bold text-text-primary">
                   Campus Alerts &amp; Profile
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-text-muted">
                   Live lockdowns, gate history, and your profile &amp; digital
                   ID.
                 </p>
@@ -485,9 +485,9 @@ function StudentHubPageInner() {
                     {data.activeLockdowns.map((l, i) => (
                       <div
                         key={i}
-                        className="p-3 border border-slate-200 rounded-xl bg-slate-50"
+                        className="p-3 border border-border rounded-xl bg-bg-elevated/30"
                       >
-                        <span className="text-xs font-semibold text-slate-800">
+                        <span className="text-xs font-semibold text-text-primary">
                           {l.direction === "OUT"
                             ? "Exit restricted"
                             : l.direction === "IN"
@@ -495,7 +495,7 @@ function StudentHubPageInner() {
                               : "Both directions restricted"}
                         </span>
                         {l.public_message && (
-                          <p className="text-xs text-slate-500 mt-1">
+                          <p className="text-xs text-text-muted mt-1">
                             {l.public_message}
                           </p>
                         )}
@@ -503,26 +503,26 @@ function StudentHubPageInner() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-text-muted">
                     No active lockdowns.
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
                   <Link
                     href="/student/history"
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                    className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                   >
                     Gate Scan History
                   </Link>
                   <Link
                     href="/student/profile"
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                    className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                   >
                     Profile &amp; Settings
                   </Link>
                   <Link
                     href="/student/id"
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold text-slate-700 min-h-[44px] inline-flex items-center"
+                    className="px-3 py-2 bg-bg-elevated hover:bg-bg-elevated/80 rounded-xl text-xs font-semibold text-text-primary min-h-[44px] inline-flex items-center"
                   >
                     Digital ID Card
                   </Link>
