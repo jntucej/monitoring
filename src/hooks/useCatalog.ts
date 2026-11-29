@@ -101,15 +101,26 @@ export interface Catalog {
    * hardcoding: the HOD UI is a pure schema renderer on this object.
    */
   hodOsPolicy: {
-    activeRegulation: string | null;
-    eligibilityJsonLogic: Record<string, unknown> | null;
-    courseOffering: {
-      minEnrollment: number | null;
-      maxSectionCapacity: number | null;
-      alternateReallocationWindowDays: number | null;
-      maxAdditionalElectiveCredits: number | null;
-      facultyMenteeRatioMax: number | null;
-    };
+  activeRegulation: string | null;
+  /** Academic calendar phase — drives the context-shifting hero. */
+  academicCalendarPhase: string | null;
+  /** Retention TTLs for HOD official artifacts (1y hot / 8y cold R2). */
+  retention: {
+    casualHotDays: number | null;
+    officialHotYears: number | null;
+    officialColdR2Years: number | null;
+  };
+  eligibilityJsonLogic: Record<string, unknown> | null;
+  courseOffering: {
+    minEnrollment: number | null;
+    maxSectionCapacity: number | null;
+    alternateReallocationWindowDays: number | null;
+    maxAdditionalElectiveCredits: number | null;
+    facultyMenteeRatioMax: number | null;
+    /** Remedial-class triggers (attendance% and CIE% below threshold). */
+    remedialAttendancePct: number | null;
+    remedialCiePct: number | null;
+  };
     routing: {
       privateOnlyCategories: string[];
       escalationChain: string[];

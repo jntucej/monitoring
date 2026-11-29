@@ -139,6 +139,16 @@ interface CatalogPayload {
    */
   hodOsPolicy: {
     activeRegulation: string | null;
+    /** Academic calendar phase (PRE_SEMESTER_TIMETABLE | NORMAL_WEEKDAY |
+     * PRE_EXAM_WINDOW | RESULT_ANALYSIS) — drives the context-shifting hero.
+     * Read live from facilities[CAMPUS].config; null = default NORMAL_WEEKDAY. */
+    academicCalendarPhase: string | null;
+    /** Retention TTLs for HOD official artifacts (1y hot / 8y cold R2). */
+    retention: {
+      casualHotDays: number | null;
+      officialHotYears: number | null;
+      officialColdR2Years: number | null;
+    };
     eligibilityJsonLogic: Record<string, unknown> | null;
     courseOffering: {
       minEnrollment: number | null;
@@ -146,6 +156,9 @@ interface CatalogPayload {
       alternateReallocationWindowDays: number | null;
       maxAdditionalElectiveCredits: number | null;
       facultyMenteeRatioMax: number | null;
+      /** Remedial-class triggers (attendance% and CIE% below threshold). */
+      remedialAttendancePct: number | null;
+      remedialCiePct: number | null;
     };
     routing: {
       privateOnlyCategories: string[];
@@ -404,7 +417,7 @@ async function buildTopologyLayer(): Promise<{
  * Null-tolerant throughout: a missing table degrades to "no data", never a 500.
  */
 async function buildHodOsLayer(): Promise<CatalogPayload["hodOsPolicy"]> {
-  const [regulations, _eligibilityRules, attendanceLogic, routing, circuit, govMatrix, hodForms] =
+  const [regulations, _eligibilityRules, attendanceLogic, routing, circuit, govMatrix, hodForms, campusFac, retentionRows, courseOfferingRules] =
     await Promise.all([
       query<{ code: string; version: number; status: string }>(
         `SELECT code, version, status FROM public.academic_regulations WHERE is_active ORDER BY code`,
@@ -440,19 +453,63 @@ async function buildHodOsLayer(): Promise<CatalogPayload["hodOsPolicy"]> {
         `SELECT form_key, name, description, json_schema, ui_schema, workflow_code, bypass_staging
            FROM public.form_schemas WHERE is_active ORDER BY form_key`,
       ).catch(() => ({ rows: [] as { form_key: string; name: string; description: string | null; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown>; workflow_code: string | null; bypass_staging: boolean }[] })),
+      // Academic calendar phase (facilities[CAMPUS].config.academic_calendar_phase)
+      // — drives the context-shifting hero banner. NULL = default NORMAL_WEEKDAY.
+      query<{ config: Record<string, unknown> }>(
+        `SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS' AND is_active LIMIT 1`,
+      ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] })),
+      // Retention TTLs for HOD official artifacts (circular_card / confirmed_knowledge).
+      query<{ hot_db_ttl_days: number; cold_r2_ttl_years: number }>(
+        `SELECT hot_db_ttl_days, cold_r2_ttl_years
+           FROM public.retention_policy_rules
+          WHERE policy_key = 'hod_official_artifact' AND status = 'ACTIVE'
+          ORDER BY cold_r2_ttl_years DESC LIMIT 1`,
+      ).catch(() => ({ rows: [] as { hot_db_ttl_days: number; cold_r2_ttl_years: number }[] })),
+      // HOD course-offering thresholds (academic_policy_rules, JJR23 COURSE_OFFERING).
+      query<{ rule_expression: Record<string, unknown> }>(
+        `SELECT rule_expression
+           FROM public.academic_policy_rules
+          WHERE regulation_code = 'JJR23' AND policy_category = 'COURSE_OFFERING'
+          ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
+      ).catch(() => ({ rows: [] as { rule_expression: Record<string, unknown> }[] })),
     ]);
 
   const reg = regulations.rows[0];
-  // Course-offering thresholds are NOT stored in a live table yet — the
-  // kernel exposes null and the UI renders "no data" (zero fabrication).
-  // They become live rows when the institution sets them.
-  const courseOffering = {
-    minEnrollment: null,
-    maxSectionCapacity: null,
-    alternateReallocationWindowDays: null,
-    maxAdditionalElectiveCredits: null,
-    facultyMenteeRatioMax: null,
+  // Course-offering thresholds — read live from academic_policy_rules
+  // (JJR23 COURSE_OFFERING, seeded by migration 63). Null-tolerant: a
+  // missing row degrades to null so the UI renders "no data" (zero
+  // fabrication).
+  const coRule = courseOfferingRules.rows[0]?.rule_expression ?? {};
+  const toNumOrNull = (v: unknown): number | null => {
+    const n = typeof v === "string" ? Number(v) : typeof v === "number" ? v : null;
+    return n != null && Number.isFinite(n) ? n : null;
   };
+  const courseOffering = {
+    minEnrollment: toNumOrNull(coRule.min_course_opt_in_students),
+    maxSectionCapacity: toNumOrNull(coRule.max_section_capacity),
+    alternateReallocationWindowDays: toNumOrNull(coRule.alternate_reallocation_window_days),
+    maxAdditionalElectiveCredits: toNumOrNull(coRule.max_additional_elective_credits),
+    facultyMenteeRatioMax: toNumOrNull(coRule.faculty_mentee_ratio_max),
+    remedialAttendancePct: toNumOrNull(coRule.remedial_attendance_pct),
+    remedialCiePct: toNumOrNull(coRule.remedial_cie_pct),
+  };
+
+  // Retention TTLs for HOD official artifacts (1y hot / 8y cold R2) — read
+  // live from retention_policy_rules; null when the institution hasn't set them.
+  const retRow = retentionRows.rows[0];
+  const retention = {
+    casualHotDays: 30,
+    officialHotYears: retRow ? Math.round(Number(retRow.hot_db_ttl_days) / 365) : null,
+    officialColdR2Years: retRow ? Number(retRow.cold_r2_ttl_years) : null,
+  };
+
+  // Academic calendar phase — drives the context-shifting hero banner.
+  // Read from facilities[CAMPUS].config; null = default NORMAL_WEEKDAY.
+  const campusConfig = campusFac.rows[0]?.config ?? {};
+  const academicCalendarPhase =
+    typeof campusConfig.academic_calendar_phase === "string"
+      ? campusConfig.academic_calendar_phase
+      : null;
 
   // Routing: private-only categories + escalation chain + SLA + abstention
   // threshold come from routing_policies.scope_filter JSONB (code-keyed).
@@ -504,6 +561,8 @@ async function buildHodOsLayer(): Promise<CatalogPayload["hodOsPolicy"]> {
 
   return {
     activeRegulation: reg ? reg.code : null,
+    academicCalendarPhase,
+    retention,
     eligibilityJsonLogic: attendanceLogic.rows[0]?.rule_expression ?? null,
     courseOffering,
     routing: {

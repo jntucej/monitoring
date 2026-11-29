@@ -111,6 +111,67 @@ export interface HodOsState {
     examResultVerification: { pending: boolean };
   };
   llmCircuitOpen: boolean;
+  /**
+   * HOD OS kernel (Stage-2 Authority Bridge + BoS/IQAC governance).
+   * The live course-offering / countersign / leave-delegate / committee /
+   * quorum-proposal tables the dashboard reads. Null-tolerant: every loader
+   * degrades to an empty array — the UI renders explicit "no data" states.
+   */
+  hodOs: {
+    courseOfferings: Array<{
+      id: string;
+      code: string;
+      name: string | null;
+      semester: string | null;
+      enrolled: number;
+      faculty: string | null;
+      status: string;
+    }>;
+    countersignQueue: Array<{
+      id: string;
+      subject: string;
+      student: string | null;
+      requestType: string;
+      credits: number;
+      advisor: string | null;
+    }>;
+    resultAnalysis: {
+      id: string | null;
+      passRate: number | null;
+      distinctionCount: number;
+      topBacklogCourse: string | null;
+      topBacklogCount: number;
+      status: string;
+    } | null;
+    leaveNomination: {
+      id: string;
+      nomineeName: string;
+      status: string;
+    } | null;
+    projectCommittees: Array<{
+      id: string;
+      title: string;
+      stage: string | null;
+      supervisor: string | null;
+      panelCount: number;
+      externalExaminer: string | null;
+      status: string;
+    }>;
+    bosIqacLogs: Array<{
+      id: string;
+      bodyType: string;
+      resolutionTitle: string;
+      minutes: string | null;
+      createdAt: string;
+    }>;
+    quorumProposals: Array<{
+      id: string;
+      actionKey: string;
+      targetAuthority: string;
+      status: string;
+      createdAt: string;
+    }>;
+  };
 }
 
 /** The HOD's department (code + name). users.department_id stores the
@@ -421,6 +482,85 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
   ).catch(() => ({ rows: [] as { circuit_open: boolean }[] }));
 
+  // ── HOD OS kernel: live course-offering / countersign / committee data ──
+  // All dept-scoped + null-tolerant. The dashboard reads these; no row here
+  // is a 500 or a fabricated value.
+  const hodOfferings = await query<{
+    id: string; course_code: string; course_name: string | null;
+    semester_label: string | null; enrolled: number; faculty_name: string | null;
+    status: string;
+  }>(
+    `SELECT id, course_code, course_name, semester_label, enrolled, faculty_name, status
+       FROM public.hod_course_offerings
+      WHERE department_code = $1 AND status = 'ACTIVE'
+      ORDER BY enrolled DESC`,
+    [dept?.code ?? null],
+  ).catch(() => ({ rows: [] as { id: string; course_code: string; course_name: string | null; semester_label: string | null; enrolled: number; faculty_name: string | null; status: string }[] }));
+
+  const hodCountersigns = await query<{
+    id: string; course_code: string; course_name: string | null; student_name: string | null;
+    request_type: string; credits: number; advisor: string | null;
+  }>(
+    `SELECT id, course_code, course_name, student_name, request_type, credits, advisor
+       FROM public.hod_course_registrations
+      WHERE department_code = $1 AND status = 'ENDORSED'
+      ORDER BY created_at DESC`,
+    [dept?.code ?? null],
+  ).catch(() => ({ rows: [] as { id: string; course_code: string; course_name: string | null; student_name: string | null; request_type: string; credits: number; advisor: string | null }[] }));
+
+  const hodResult = await query<{
+    id: string; pass_rate: number | null; distinction_count: number;
+    top_backlog_course: string | null; top_backlog_count: number; status: string;
+  }>(
+    `SELECT id, pass_rate, distinction_count, top_backlog_course, top_backlog_count, status
+       FROM public.hod_result_analysis
+      WHERE department_code = $1
+      ORDER BY created_at DESC LIMIT 1`,
+    [dept?.code ?? null],
+  ).catch(() => ({ rows: [] as { id: string; pass_rate: number | null; distinction_count: number; top_backlog_course: string | null; top_backlog_count: number; status: string }[] }));
+
+  const hodLeave = await query<{
+    id: string; nominee_name: string; status: string;
+  }>(
+    `SELECT id, nominee_name, status
+       FROM public.hod_leave_nominations
+      WHERE department_code = $1 AND status IN ('PENDING_PRINCIPAL_ACTIVATION','ACTIVE')
+      ORDER BY created_at DESC LIMIT 1`,
+    [dept?.code ?? null],
+  ).catch(() => ({ rows: [] as { id: string; nominee_name: string; status: string }[] }));
+
+  const hodCommittees = await query<{
+    id: string; title: string; stage: string | null; supervisor: string | null;
+    panel_members: string[]; external_examiner: string | null; status: string;
+  }>(
+    `SELECT id, title, stage, supervisor, panel_members, external_examiner, status
+       FROM public.hod_project_committees
+      WHERE department_code = $1 AND status IN ('DRAFT','CONSTITUTED')
+      ORDER BY created_at DESC`,
+    [dept?.code ?? null],
+  ).catch(() => ({ rows: [] as { id: string; title: string; stage: string | null; supervisor: string | null; panel_members: string[]; external_examiner: string | null; status: string }[] }));
+
+  const hodBosLogs = await query<{
+    id: string; body_type: string; resolution_title: string;
+    minutes: string | null; created_at: string;
+  }>(
+    `SELECT id, body_type, resolution_title, minutes, created_at
+       FROM public.hod_bos_iqac_logs
+      WHERE department_code = $1
+      ORDER BY created_at DESC LIMIT 20`,
+    [dept?.code ?? null],
+  ).catch(() => ({ rows: [] as { id: string; body_type: string; resolution_title: string; minutes: string | null; created_at: string }[] }));
+
+  const hodQuorum = await query<{
+    id: string; action_key: string; target_authority: string; status: string; created_at: string;
+  }>(
+    `SELECT id, action_key, target_authority, status, created_at
+       FROM public.hod_quorum_proposals
+      WHERE department_code = $1
+      ORDER BY created_at DESC LIMIT 20`,
+    [dept?.code ?? null],
+  ).catch(() => ({ rows: [] as { id: string; action_key: string; target_authority: string; status: string; created_at: string }[] }));
+
   return ok({
     identity,
     deptSummary,
@@ -471,6 +611,61 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       examResultVerification: { pending: (examRev.rows[0]?.n ?? 0) > 0 },
     },
     llmCircuitOpen: circuit.rows[0]?.circuit_open ?? false,
+    hodOs: {
+      courseOfferings: hodOfferings.rows.map((o) => ({
+        id: o.id,
+        code: o.course_code,
+        name: o.course_name,
+        semester: o.semester_label,
+        enrolled: o.enrolled,
+        faculty: o.faculty_name,
+        status: o.status,
+      })),
+      countersignQueue: hodCountersigns.rows.map((c) => ({
+        id: c.id,
+        subject: c.course_name ?? c.course_code,
+        student: c.student_name,
+        requestType: c.request_type,
+        credits: c.credits,
+        advisor: c.advisor,
+      })),
+      resultAnalysis: hodResult.rows[0]
+        ? {
+            id: hodResult.rows[0].id,
+            passRate: hodResult.rows[0].pass_rate !== null ? Number(hodResult.rows[0].pass_rate) : null,
+            distinctionCount: hodResult.rows[0].distinction_count,
+            topBacklogCourse: hodResult.rows[0].top_backlog_course,
+            topBacklogCount: hodResult.rows[0].top_backlog_count,
+            status: hodResult.rows[0].status,
+          }
+        : null,
+      leaveNomination: hodLeave.rows[0]
+        ? { id: hodLeave.rows[0].id, nomineeName: hodLeave.rows[0].nominee_name, status: hodLeave.rows[0].status }
+        : null,
+      projectCommittees: hodCommittees.rows.map((c) => ({
+        id: c.id,
+        title: c.title,
+        stage: c.stage,
+        supervisor: c.supervisor,
+        panelCount: c.panel_members.length,
+        externalExaminer: c.external_examiner,
+        status: c.status,
+      })),
+      bosIqacLogs: hodBosLogs.rows.map((l) => ({
+        id: l.id,
+        bodyType: l.body_type,
+        resolutionTitle: l.resolution_title,
+        minutes: l.minutes,
+        createdAt: l.created_at,
+      })),
+      quorumProposals: hodQuorum.rows.map((q) => ({
+        id: q.id,
+        actionKey: q.action_key,
+        targetAuthority: q.target_authority,
+        status: q.status,
+        createdAt: q.created_at,
+      })),
+    },
   } satisfies HodOsState);
 }
 
