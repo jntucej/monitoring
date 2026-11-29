@@ -21,6 +21,10 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked
 | ✅ AppShell + inspector hardening | `components/app-shell/AppShell.tsx`, `components/inspector/GlobalEntityInspector.tsx` | AppShell content max-w, token canvas bg, sidebar section nav; inspector: no `alert()`/fabricated timeline, read-only footer link for student view, keyed state reset (no effect-sync setState), a11y labels |
 | 🟡 Prior untracked work | `components/{context,data-display}/` (ContextSituationBar, StateGuard) | `components/context/` + `components/data-display/` + `components/inspector/` now all have real consumers via the student hub; build green |
 
+| ✅ Chat / agent surfaces audit | `app/chat/page.tsx`, `sysadmin/agent-command-center`, `FloatingBot` | `/chat` gains load-error + retry, empty-thread + no-groups states, thread-header role line, ≥44px filter button; agent-command-center + FloatingBot verified real (no mocks) |
+| ✅ Student SOS + ID/QR merge | `student/_shell/nav.ts`, `student/id/page.tsx`, `student/qr/page.tsx` | SOS now first item in Support nav group; `/student/id` has `?tab=identity\|mess` (ID card + rotating meal QR); `/student/qr` → redirect |
+| ✅ Chat states (above) | `app/chat/page.tsx` | error/empty/role-aware, no fabricated data |
+
 ## In progress
 - ⬜ Shared-foundations slice **#2 done**: table-overflow sweep (all 136 raw tables now
   have `overflow-x-auto`/`overflow-auto` within 12 lines; 7 previously missing, all
@@ -41,7 +45,8 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked
     variants kept (different shapes, not safe merges).
 
 ## Pending (by group) — 0 of these redesigned
-- ⬜ `(student)` remaining ~50 routes → Academics / Requests / Mess / Wellbeing workspaces
+- ⬜ `(student)` 53 routes → **7 workspaces brainstormed** (Home / Academics / Requests & Passes / Mess & Living / Campus / Wellbeing & Safety / Account; see BRAINSTORM.md):
+  quick wins = add SOS to `STUDENT_NAV` (idea #15) + fold `/student/qr` into `/student/id` as `?tab=` (idea #16); 4 legacy redirects (`gate-pass`, `leave-requests`, `pass-application`, `request-tracking`) stay out of nav
 - ⬜ `(approver)` 185 routes, 14 personas (dedupe shared widgets first)
 - ⬜ `(admin)` 76 routes → category landings
 - ⬜ `(sysadmin)` 92 routes → 6 workspaces

@@ -67,6 +67,7 @@ export const STUDENT_NAV: NavEntry[] = [
   {
     kind: "group", id: "support", label: "Support", icon: AlertCircle,
     children: [
+      { href: "/student/sos", label: "Emergency SOS" },
       { href: "/student/bridge", label: "Authority Bridge" },
       { href: "/student/complaints", label: "Complaints" },
       { href: "/student/anti-ragging", label: "Anti-Ragging Report" },

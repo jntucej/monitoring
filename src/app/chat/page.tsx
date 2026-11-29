@@ -58,9 +58,11 @@ export default function GroupChatPage() {
   const [scanning, setScanning] = useState(false);
   const [loadingGroups, setLoadingGroups] = useState(true);
   const [sending, setSending] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadGroups = useCallback(async () => {
     setLoadingGroups(true);
+    setLoadError(null);
     try {
       const res = await api.get<{ groups: ChatGroup[] }>("/api/chat/groups");
       const list = res?.data?.groups ?? [];
@@ -68,19 +70,33 @@ export default function GroupChatPage() {
       if (!activeSlug && list.length > 0) {
         setActiveSlug(list[0].slug);
       }
+    } catch {
+      setLoadError("Unable to load your group threads.");
     } finally {
       setLoadingGroups(false);
     }
   }, [api, activeSlug]);
 
-  const loadMessages = useCallback(async (slug: string) => {
-    const [msgRes, doubtRes] = await Promise.all([
-      api.get<{ messages: ChatMessage[] }>(`/api/chat/groups/${encodeURIComponent(slug)}/messages`),
-      api.get<{ doubts: ClassDoubt[] }>(`/api/chat/groups/${encodeURIComponent(slug)}/doubts`),
-    ]);
-    setMessages(msgRes?.data?.messages ?? []);
-    setDoubts(doubtRes?.data?.doubts ?? []);
-  }, [api]);
+  const loadMessages = useCallback(
+    async (slug: string) => {
+      try {
+        const [msgRes, doubtRes] = await Promise.all([
+          api.get<{ messages: ChatMessage[] }>(
+            `/api/chat/groups/${encodeURIComponent(slug)}/messages`,
+          ),
+          api.get<{ doubts: ClassDoubt[] }>(
+            `/api/chat/groups/${encodeURIComponent(slug)}/doubts`,
+          ),
+        ]);
+        setMessages(msgRes?.data?.messages ?? []);
+        setDoubts(doubtRes?.data?.doubts ?? []);
+      } catch {
+        setMessages([]);
+        setDoubts([]);
+      }
+    },
+    [api],
+  );
 
   useEffect(() => {
     loadGroups();
@@ -224,7 +240,26 @@ export default function GroupChatPage() {
           <h1 className="text-sm font-semibold">Group Threads</h1>
         </div>
 
-        {loadingGroups && <p className="text-xs text-text-secondary px-1">Loading groups...</p>}
+        {loadingGroups && <p className="text-xs text-text-secondary px-1">Loading groups…</p>}
+
+        {loadError && !loadingGroups && (
+          <div className="rounded-md border border-action-danger/30 bg-action-danger/10 p-3 space-y-2">
+            <p className="text-xs text-action-danger">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => void loadGroups()}
+              className="text-xs font-semibold text-action-danger underline min-h-[44px] inline-flex items-center"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loadingGroups && !loadError && groups.length === 0 && (
+          <p className="px-1 text-xs text-text-secondary">
+            You are not a member of any group threads yet.
+          </p>
+        )}
 
         {[
           { label: "My Class / Cohort", items: groupedSections.cohort },
@@ -275,11 +310,14 @@ export default function GroupChatPage() {
             {activeGroup?.scope_key && (
               <p className="text-[11px] text-text-secondary">Scope: {activeGroup.scope_key}</p>
             )}
+            {activeGroup && (
+              <p className="text-[11px] text-text-secondary">Role: {activeGroup.member_role ?? "—"}</p>
+            )}
           </div>
           <button
             type="button"
             onClick={() => setFilterMode((m) => (m === "all" ? "needs_action" : "all"))}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle px-2.5 py-1 text-xs hover:bg-bg-elevated"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-subtle px-2.5 py-1 text-xs hover:bg-bg-elevated min-h-[44px]"
           >
             <Filter className="size-3.5" />
             {filterMode === "all" ? "All Messages" : "Needs My Noted / Action"}
@@ -287,6 +325,18 @@ export default function GroupChatPage() {
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {!activeGroup && (
+            <div className="rounded-lg border border-border-subtle bg-bg-surface p-8 text-center text-sm text-text-secondary">
+              Select a group thread to start.
+            </div>
+          )}
+          {activeGroup && visibleMessages.length === 0 && (
+            <div className="rounded-lg border border-border-subtle bg-bg-surface p-8 text-center text-sm text-text-secondary">
+              {filterMode === "needs_action"
+                ? "Nothing needs your noted action right now."
+                : "No messages in this thread yet."}
+            </div>
+          )}
           {visibleMessages.map((m, idx) => (
             <div
               key={m.id ?? `${m.created_at}-${idx}`}
