@@ -21,8 +21,8 @@ export async function GET() {
   ];
   for (const p of candidates) {
     try {
-      if (existsSync(p)) {
-        const raw = readFileSync(p, "utf8");
+      if (existsSync(/*turbopackIgnore: true*/ p)) {
+        const raw = readFileSync(/*turbopackIgnore: true*/ p, "utf8");
         const json = JSON.parse(raw);
         return NextResponse.json(json);
       }

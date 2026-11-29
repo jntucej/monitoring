@@ -270,8 +270,8 @@ export default function SysAdminAccessKeysPage() {
             </div>
           )}
 
-          <div className="border border-border rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
+          <div className="border border-border rounded-xl overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="bg-bg-base text-xs uppercase tracking-wider text-text-muted">
                   <th className="px-4 py-2.5 text-left">User</th>

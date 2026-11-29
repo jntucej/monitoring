@@ -190,8 +190,8 @@ function ClassRosterInner() {
       ) : null}
 
       {/* Desktop table / mobile cards */}
-      <div className="hidden md:block rounded-xl border border-border bg-bg-surface overflow-hidden min-w-0">
-        <table className="w-full text-sm">
+      <div className="hidden md:block rounded-xl border border-border bg-bg-surface overflow-x-auto min-w-0">
+        <table className="w-full min-w-[520px] text-sm">
           <thead className="bg-bg-elevated text-xs uppercase tracking-wider text-text-muted">
             <tr>
               <th className="text-left px-3 py-2 font-bold">Student</th>

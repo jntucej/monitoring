@@ -63,7 +63,7 @@ async function handleGet(
   let files: string[] = [];
   let dir: string;
   try {
-    files = await fs.readdir(EVIDENCE_DIR);
+    files = await fs.readdir(/*turbopackIgnore: true*/ EVIDENCE_DIR);
     dir = EVIDENCE_DIR;
   } catch {
     // Primary dir absent (drills ran on the host, not in the container):
@@ -90,7 +90,7 @@ async function handleGet(
   for (const f of files) {
     if (!f.endsWith(".json") || f.endsWith(".unsigned.json")) continue;
     try {
-      const raw = await fs.readFile(join(dir, f), "utf8");
+      const raw = await fs.readFile(join(/*turbopackIgnore: true*/ dir, f), "utf8");
       const ev = JSON.parse(raw) as EvidenceFile;
       if (!ev.drill || !ev.stamp) continue;
       let signed = false;

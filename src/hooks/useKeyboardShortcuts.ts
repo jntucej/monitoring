@@ -46,8 +46,10 @@ export function useKeyboardShortcuts(shortcuts: Shortcut[], enabled = true) {
 
     const onKeyDown = (e: KeyboardEvent) => {
       const active = document.activeElement as HTMLElement | null;
-      const inInput =
-        active ? ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) : false;
+      const inInput = active
+        ? ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName) ||
+          Boolean(active.isContentEditable)
+        : false;
 
       for (const s of shortcuts) {
         if (e.key !== s.key) continue;
@@ -55,7 +57,11 @@ export function useKeyboardShortcuts(shortcuts: Shortcut[], enabled = true) {
         if (!s.mod && (e.metaKey || e.ctrlKey)) continue;
         if (s.shift && !e.shiftKey) continue;
         if (!s.shift && e.shiftKey) continue;
-        if (s.avoidInputs && inInput) continue;
+        // Guard typing: an explicit avoidInputs flag always wins, and any
+        // unmodified single-character shortcut is treated as typing so it can
+        // never hijack a focused input/textarea/select/contentEditable.
+        const isPlainCharacter = !s.mod && s.key.length === 1;
+        if ((s.avoidInputs || isPlainCharacter) && inInput) continue;
 
         const id = shortcutId(s);
 

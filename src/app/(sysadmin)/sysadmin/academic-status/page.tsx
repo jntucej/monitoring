@@ -351,7 +351,8 @@ function AcademicStatusInner() {
                 </span>
               )}
             </div>
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-text-muted uppercase tracking-wider">
                   <th className="px-4 py-2">Roll</th>
@@ -404,6 +405,7 @@ function AcademicStatusInner() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         ))}
         {filteredGroups.length === 0 && rosterData.totalStudents > 0 && (

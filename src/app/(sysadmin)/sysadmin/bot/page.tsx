@@ -277,7 +277,7 @@ export default function SysadminBotPage() {
 
   return (
     <AuthGuard allowedRoles={["sysadmin"]}>
-      <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] p-6 space-y-6">
+      <div className="min-h-dvh bg-[var(--bg-base)] text-[var(--text-primary)] p-6 space-y-6">
       <ContextSituationBar
         roleLabel="System Admin"
         contextLabel="Telegram Outpass Bot Gateway"
