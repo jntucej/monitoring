@@ -5,8 +5,9 @@ import { Search } from "lucide-react";
 import { useRoleConsoleChrome } from "@/hooks/useRoleConsoleChrome";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { CommandBar as GenericCommandBar } from "@/components/shared/CommandBar";
+import { StudentSearchBar } from "@/components/student/PersistentStudentSearch";
 
-export function RoleSearchBar({ role }: { role: string }) {
+function GenericRoleSearchBar({ role }: { role: string }) {
   const chrome = useRoleConsoleChrome(role);
   const CommandBar = chrome.CommandBar ?? GenericCommandBar;
 
@@ -49,4 +50,13 @@ export function RoleSearchBar({ role }: { role: string }) {
       />
     </>
   );
+}
+
+export function RoleSearchBar({ role }: { role: string }) {
+  // Students get the context-aware student catalog search (passes, mess,
+  // academics, campus) instead of the generic command/person palette. The
+  // student experience is mounted once here so it persists across every
+  // student sub-page rendered by the shell.
+  if (role === "student") return <StudentSearchBar />;
+  return <GenericRoleSearchBar role={role} />;
 }

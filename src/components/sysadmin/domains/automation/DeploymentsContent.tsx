@@ -248,8 +248,8 @@ export function DeploymentsContent(
 
       {/* Recent deployments table */}
       {deployments.length > 0 && (
-        <div className="rounded-xl border border-border bg-bg-surface overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="rounded-xl border border-border bg-bg-surface overflow-x-auto">
+          <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-text-muted">
                 <th className="px-3 py-2">Status</th>

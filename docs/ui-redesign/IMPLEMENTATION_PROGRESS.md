@@ -1,0 +1,51 @@
+# Implementation Progress
+
+Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked
+
+## Verification (current)
+- `npx tsc --noEmit` → **exit 0**
+- `npx next build` → **exit 0** (`.next/BUILD_ID` written)
+- `npx eslint <touched files>` → **0 errors**, pre-existing warnings only
+
+## Completed
+| Item | Files | Notes |
+|---|---|---|
+| ✅ Student persistent search | `components/student/PersistentStudentSearch.tsx`, `components/shared/RoleSearchBar.tsx`, `stores/studentSearchContextStore.ts`, `hooks/useTrackStudentAction.ts`, `lib/studentSearchCatalog.ts` | HeroUI v3, context from `usePersona`+`/api/student/state` |
+| ✅ Campus hub + drawer | `components/student/CampusHub.tsx`, `components/student/CampusItemDetailDrawer.tsx`, `app/(student)/student/campus/page.tsx` | tabs, URL sync, real actions |
+| ✅ Keyboard shortcut guard | `hooks/useKeyboardShortcuts.ts` | ignores `contentEditable` + unmodified single-char keys while typing |
+| ✅ Viewport fixes | `components/dashboard/SpatialPeopleMap.tsx`, `app/(sysadmin)/sysadmin/bot/page.tsx` | `min-h-screen` → `min-h-dvh` |
+| ✅ Student table overflow | `StudentFeesPage.tsx`, `StudentLibraryPage.tsx`, `StudentMarksPage.tsx` | `overflow-x-auto` + `min-w` |
+| ✅ Build unblock | `api/sysadmin/drills/route.ts`, `lib/document-signature.ts`, `lib/schema-drift-guard.ts` | `path.join` → imported `join` (3 type errors) |
+| ✅ Discovery docs | `docs/ui-redesign/*` | supersedes repo-root `UI_*.md` census |
+| ✅ Student hub (BFF-driven) | `app/(student)/student/hub/page.tsx`, `api/hub/student/route.ts` | `/api/hub/student` one-fetch BFF: profile/attendance/passes/assignments/lockdowns; `?tab=` deep links; pass drawer opens from live data; dead `/student/academics` link fixed → `/student/marks` |
+| ✅ AppShell + inspector hardening | `components/app-shell/AppShell.tsx`, `components/inspector/GlobalEntityInspector.tsx` | AppShell content max-w, token canvas bg, sidebar section nav; inspector: no `alert()`/fabricated timeline, read-only footer link for student view, keyed state reset (no effect-sync setState), a11y labels |
+| 🟡 Prior untracked work | `components/{context,data-display}/` (ContextSituationBar, StateGuard) | `components/context/` + `components/data-display/` + `components/inspector/` now all have real consumers via the student hub; build green |
+
+## In progress
+- ⬜ Shared-foundations slice **#2 done**: table-overflow sweep (all 136 raw tables now
+  have `overflow-x-auto`/`overflow-auto` within 12 lines; 7 previously missing, all
+  fixed) + `min-h-screen`→`min-h-dvh` (none remain). Widget "dedupe" deferred:
+  `WeekBar`/`StatCard` are persona-specific name-collisions, not safe merges.
+
+## Pending (by group) — 0 of these redesigned
+- ⬜ `(student)` remaining ~50 routes → Academics / Requests / Mess / Wellbeing workspaces
+- ⬜ `(approver)` 185 routes, 14 personas (dedupe shared widgets first)
+- ⬜ `(admin)` 76 routes → category landings
+- ⬜ `(sysadmin)` 92 routes → 6 workspaces
+- ⬜ `(operator)` 23, `(supervisor)` 22, `(mess)` 17
+- ⬜ `(family)` 2, `(ops)` 2, `(home)` 1, `(person)` 1
+- ⬜ `(root)` 51 public/shared routes
+- ⬜ Unify `WeekBar`/`StatCard`/`SectionCard`/`StatusBar`
+- ⬜ App-wide drawer/inspector deep links
+- ⬜ Regression audit + visual pass at 320/390/430/768/1024/1440
+
+## Known issues / deviations
+- Campus **Communities** tab reuses the existing `<Communities/>` widget (preserves
+  posting/moderation); typed community cards live under "All" and open the drawer.
+- `/circulars/share/[token]` has an API but no user-facing page; drawer uses copy-link.
+- Pre-existing Edge-runtime warnings in `auth-token.ts` / `instrumentation.ts` during
+  build (non-fatal; build exit 0). Left untouched (backend/infra boundary).
+
+## Blocker
+- Full "all 525 pages redesigned + green" is a multi-session program. Each group must
+  be done as a slice with its own tsc/lint/build + visual verification.

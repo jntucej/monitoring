@@ -193,7 +193,8 @@ export async function checkSchemaDrift(minIntervalMs = 5 * 60 * 1000): Promise<D
       if (recorded) {
         try {
           const { readFileSync } = await import("fs");
-          const onDisk = readFileSync(join(dir, f), "utf8");
+          const fullPath = /*turbopackIgnore: true*/ join(dir, f);
+          const onDisk = readFileSync(fullPath, "utf8");
           const hash = createHash("sha256").update(onDisk).digest("hex");
           if (hash !== recorded) {
             drifted.push(f);

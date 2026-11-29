@@ -306,7 +306,7 @@ export function SpatialPeopleMapWorkspace({
   };
 
   return (
-    <div className={compact ? "text-neutral-900 font-sans antialiased" : "min-h-screen bg-[#F5F6F7] p-2 sm:p-4 lg:p-6 text-neutral-900 font-sans antialiased selection:bg-neutral-900 selection:text-white"}>
+    <div className={compact ? "text-neutral-900 font-sans antialiased" : "min-h-dvh bg-[#F5F6F7] p-2 sm:p-4 lg:p-6 text-neutral-900 font-sans antialiased selection:bg-neutral-900 selection:text-white"}>
       <div className={compact ? "bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-neutral-200/80 overflow-hidden flex flex-col lg:flex-row lg:min-h-[720px]" : "max-w-[1540px] mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-neutral-200/80 overflow-hidden flex flex-col lg:flex-row lg:min-h-[840px]"}>
       {/* =================================================================== */}
       {/* ZONE 1: LEFT NAVIGATION RAIL (Unified Reference Sidebar)            */}

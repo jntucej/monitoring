@@ -227,7 +227,8 @@ export default function PrincipalPassesPage() {
         {recent.length === 0 ? (
           <p className="text-xs text-text-muted">No generated passes in this view yet.</p>
         ) : (
-          <table className="w-full text-left text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] text-left text-xs">
             <thead>
               <tr className="text-text-muted">
                 <th className="pb-1 pr-3">Ticket</th>
@@ -252,7 +253,8 @@ export default function PrincipalPassesPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </div>
         )}
       </section>
 

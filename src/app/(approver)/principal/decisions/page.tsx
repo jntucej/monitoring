@@ -98,8 +98,8 @@ export default function DecisionsPage() {
       {loading && <Loading />}
       {!loading && rows.length === 0 && <EmptyState title="No decisions recorded" description="The decision ledger is empty." />}
       {!loading && rows.length > 0 && (
-        <div className="surface-card overflow-hidden">
-          <table className="w-full text-xs">
+        <div className="surface-card overflow-x-auto">
+          <table className="w-full min-w-[640px] text-xs">
             <thead>
               <tr className="border-b border-border-1 text-left text-text-muted">
                 <th className="p-3 font-medium">Decision</th>

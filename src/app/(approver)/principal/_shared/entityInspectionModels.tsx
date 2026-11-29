@@ -1471,7 +1471,8 @@ export function buildSlaCellInspection(
       {
         title: "By workflow",
         content: cell.byWorkflow && cell.byWorkflow.length > 0 ? (
-          <table className="w-full text-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[320px] text-xs">
             <thead>
               <tr className="text-text-muted">
                 <th className="text-left font-medium">Workflow</th>
@@ -1493,6 +1494,7 @@ export function buildSlaCellInspection(
               ))}
             </tbody>
           </table>
+          </div>
         ) : (
           <p className="text-xs text-text-muted">Per-workflow breakdown not available.</p>
         ),

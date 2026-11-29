@@ -25,7 +25,7 @@ export async function computeSignatureHash(params: {
  */
 export async function fetchDocumentBytes(documentUrl: string): Promise<Buffer> {
   const UPLOADS_ROOT = process.env.DOCUMENT_UPLOADS_ROOT || "/var/lib/gate-monitor/uploads";
-  const resolved = join(UPLOADS_ROOT, documentUrl.replace(/^\/+/, ""));
+  const resolved = /*turbopackIgnore: true*/ (join)(UPLOADS_ROOT, documentUrl.replace(/^\/+/, ""));
   if (!resolved.startsWith(UPLOADS_ROOT)) {
     throw new Error("Document path escapes uploads root");
   }
