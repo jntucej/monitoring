@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { SectionCard } from "@/components/admin/shared/SectionCard";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";

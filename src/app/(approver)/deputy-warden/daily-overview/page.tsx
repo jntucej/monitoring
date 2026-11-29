@@ -20,6 +20,7 @@ import { useApiResource, clearCache } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { StatCard } from "@/components/shared/StatCard";
 
 /* response shapes (mirror shared endpoints) */
 
@@ -51,36 +52,6 @@ interface PermissionsResponse {
 
 /* building blocks */
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  accent = "text-white",
-  loading,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: React.ReactNode;
-  sub?: string;
-  accent?: string;
-  loading?: boolean;
-}) {
-  return (
-    <div className="surface-card bg-bg-base p-4 flex flex-col gap-2 min-w-0">
-      <div className="flex items-center gap-2 text-text-muted min-w-0">
-        <Icon className="w-4 h-4 shrink-0" />
-        <span className="text-xs font-semibold uppercase tracking-wide truncate">{label}</span>
-      </div>
-      {loading ? (
-        <Loader2 className="w-5 h-5 animate-spin motion-reduce:animate-none text-text-muted" />
-      ) : (
-        <p className={`text-2xl font-bold ${accent}`}>{value}</p>
-      )}
-      {sub && <p className="text-xs text-text-muted min-w-0">{sub}</p>}
-    </div>
-  );
-}
 
 function SectionLink({
   href,

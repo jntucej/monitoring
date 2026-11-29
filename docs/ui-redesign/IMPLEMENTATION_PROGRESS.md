@@ -24,8 +24,21 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked
 ## In progress
 - ⬜ Shared-foundations slice **#2 done**: table-overflow sweep (all 136 raw tables now
   have `overflow-x-auto`/`overflow-auto` within 12 lines; 7 previously missing, all
-  fixed) + `min-h-screen`→`min-h-dvh` (none remain). Widget "dedupe" deferred:
-  `WeekBar`/`StatCard` are persona-specific name-collisions, not safe merges.
+  fixed) + `min-h-screen`→`min-h-dvh` (none remain).
+- ✅ Shared-widget dedupe (option 3):
+  - `SectionCard`: `admin/shared/SectionCard.tsx` was a byte-identical copy of
+    `shared/SectionCard.tsx` (md5 match). All 11 imports repointed to
+    `@/components/shared/SectionCard`; the admin copy deleted.
+  - `StatCard`: 10 near-identical local `StatCard` definitions (approver personas,
+    mess, sysadmin) removed; all now import the shared
+    `@/components/shared/StatCard` (icon/label/value/sub/accent/loading shape).
+    The sysadmin `autonomous` page kept its distinct `MetricCard`
+    (title/tone shape) — local, not the shared component.
+  - `WeekBar`: `principal/_shared`, `vice-principal/_shared`, `hod/_shared`
+    re-expressed as thin persona wrappers over the new shared
+    `@/components/shared/SessionWeekBar` (store-agnostic; persona stores +
+    StreakBadge/streak chips stay local). `admin` + `principal` `StatCard`
+    variants kept (different shapes, not safe merges).
 
 ## Pending (by group) — 0 of these redesigned
 - ⬜ `(student)` remaining ~50 routes → Academics / Requests / Mess / Wellbeing workspaces
@@ -35,7 +48,7 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · ⛔ blocked
 - ⬜ `(operator)` 23, `(supervisor)` 22, `(mess)` 17
 - ⬜ `(family)` 2, `(ops)` 2, `(home)` 1, `(person)` 1
 - ⬜ `(root)` 51 public/shared routes
-- ⬜ Unify `WeekBar`/`StatCard`/`SectionCard`/`StatusBar`
+- ⬜ Unify `WeekBar`/`StatCard`/`SectionCard`/`StatusBar`  <!-- ✅ dedupe done 2026-11-29; keep row only for the StatusBar-family audit (16 role status strips are data-coupled, see DECISIONS D14) -->
 - ⬜ App-wide drawer/inspector deep links
 - ⬜ Regression audit + visual pass at 320/390/430/768/1024/1440
 

@@ -20,6 +20,7 @@ import {
   Inbox,
 } from "lucide-react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { StatCard } from "@/components/shared/StatCard";
 
 interface MealCountsResponse {
   success: boolean;
@@ -35,36 +36,6 @@ interface MealCountsResponse {
   };
 }
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  accent = "text-white",
-  loading,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: React.ReactNode;
-  sub?: string;
-  accent?: string;
-  loading?: boolean;
-}) {
-  return (
-    <div className="surface-card bg-bg-surface/40 p-3 min-w-0">
-      <div className="flex items-center gap-2 text-text-muted min-w-0">
-        <Icon className="w-4 h-4 shrink-0" />
-        <span className="text-xs font-semibold uppercase tracking-wide truncate">{label}</span>
-      </div>
-      {loading ? (
-        <Loader2 className="w-4 h-4 mt-2 animate-spin text-text-muted" />
-      ) : (
-        <p className={`mt-1 text-xl font-bold ${accent}`}>{value}</p>
-      )}
-      {sub && <p className="text-xs text-text-muted min-w-0">{sub}</p>}
-    </div>
-  );
-}
 
 function WidgetError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
