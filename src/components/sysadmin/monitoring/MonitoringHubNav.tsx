@@ -8,6 +8,7 @@ import {
   Database,
   ScrollText,
   BarChart3,
+  Box,
 } from "lucide-react";
 
 /**
@@ -22,6 +23,7 @@ const SECTIONS = [
   { href: "/sysadmin/monitoring/database", label: "Database", icon: Database },
   { href: "/sysadmin/monitoring/logs", label: "Logs", icon: ScrollText },
   { href: "/sysadmin/monitoring/grafana", label: "Grafana", icon: BarChart3 },
+  { href: "/sysadmin/campus-map", label: "Campus Map", icon: Box },
 ];
 
 export function MonitoringHubNav() {
