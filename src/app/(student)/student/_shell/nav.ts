@@ -1,33 +1,68 @@
 import type { NavEntry, NavGroup, NavContext } from "@/components/shell/types";
 import type { IconRailGroup } from "@/components/shared/IconRail";
 import {
-  Home, CheckSquare, UtensilsCrossed,
-  UserCog, AlertCircle, BookOpen, ClipboardList,
+  Home,
+  GraduationCap,
+  Building2,
+  Wallet,
+  MessageSquare,
+  Compass,
+  UserCog,
 } from "lucide-react";
 
-// P1: the hostel-relevant nav items are gated on residentialStatus.
-// A day scholar's sidebar never shows "Passes" / "New request" / "My tickets"
-// for hostel leave — the conditions live HERE (in the nav array), not in a
-// component's `if (role === ...)`. This is the single source of truth.
+// ============================================================================
+// JJR23 catalog-parity student navigation.
+//
+// Top level mirrors the reference's 6 modules:
+//   Home · Academics · Hostel & Mess · Fees & Aid · Authority Bridge ·
+//   Map & Services
+// Everything deeper lives inside those modules (drawer + detail routes),
+// not in the rail — the reference keeps the student from hunting through
+// nested menus.
+//
+// Catalog visibility rules are evaluated HERE (pure predicates over
+// NavContext), never inside a component:
+//   - Hostel & Mess + Fees & Aid are residential-gated: a day scholar's
+//     rail renders 5 items (the reference's "hide Hostel for day
+//     scholars" rule).
+//   - SOS stays reachable from Home + the global SOS button; support
+//     items are nested under Authority Bridge / Map & Services.
+// ============================================================================
+
 const isHosteller = (ctx: NavContext) => ctx.residentialStatus === "hosteller";
 
-// 5 groups, 22 routes reachable — the home screen now only shows
-// 5 cards; everything else is one tap away here.
 export const STUDENT_NAV: NavEntry[] = [
-  { kind: "link", href: "/student", label: "Home", icon: Home },
-  { kind: "link", href: "/student/dashboard", label: "Campus OS Dashboard", icon: CheckSquare },
+  { kind: "link", href: "/student/dashboard", label: "Home", icon: Home },
   {
-    kind: "group", id: "permissions", label: "Passes & Requests", icon: CheckSquare,
-    when: isHosteller, // hostel-leave surfaces: hostellers only
+    kind: "group",
+    id: "academics",
+    label: "Academics",
+    icon: GraduationCap,
     children: [
-      { href: "/student/passes", label: "Active Gate Passes", when: isHosteller },
-      { href: "/student/permissions", label: "My Requests", when: isHosteller },
-      { href: "/student/permissions/new", label: "New Request", when: isHosteller },
+      { href: "/student/marks", label: "Marks & Grades" },
+      { href: "/student/attendance", label: "Attendance Summary" },
+      { href: "/student/attendance-calendar", label: "Attendance Calendar" },
+      { href: "/student/exams", label: "Exam Schedule" },
+      { href: "/student/assignments", label: "Assignments" },
+      { href: "/student/class-requests", label: "Class Requests" },
+      { href: "/student/coordinator", label: "Class Rep (CR) Portal" },
+      { href: "/student/calendar", label: "My Calendar" },
+      { href: "/student/my-events", label: "My Events" },
+      { href: "/student/library", label: "Library Books" },
+      { href: "/student/achievements", label: "Achievements" },
+      { href: "/student/knowledge", label: "Help & Knowledge" },
     ],
   },
   {
-    kind: "group", id: "mess", label: "Mess & Dining", icon: UtensilsCrossed,
+    kind: "group",
+    id: "hostel-mess",
+    label: "Hostel & Mess",
+    icon: Building2,
+    when: isHosteller,
     children: [
+      { href: "/student/passes", label: "Active Gate Passes", when: isHosteller },
+      { href: "/student/permissions", label: "My Requests", when: isHosteller },
+      { href: "/student/permissions/new", label: "New Outing / Leave Request", when: isHosteller },
       { href: "/student/mess", label: "Mess Overview" },
       { href: "/student/mess/token", label: "Meal Token & Menu" },
       { href: "/student/mess/reviews", label: "Meal Reviews" },
@@ -36,51 +71,71 @@ export const STUDENT_NAV: NavEntry[] = [
     ],
   },
   {
-    kind: "group", id: "academic", label: "Academics", icon: ClipboardList,
+    kind: "group",
+    id: "fees-aid",
+    label: "Fees & Aid",
+    icon: Wallet,
+    when: isHosteller,
     children: [
-      { href: "/student/marks", label: "Marks & Grades" },
-      { href: "/student/exams", label: "Exam Schedule" },
-      { href: "/student/assignments", label: "Assignments" },
-      { href: "/student/class-requests", label: "Class Requests" },
-      { href: "/student/coordinator", label: "Class Rep (CR) Portal" },
       { href: "/student/fees", label: "Fees & Dues" },
-      { href: "/student/scholarships", label: "Scholarships" },
-      { href: "/student/library", label: "Library Books" },
+      { href: "/student/scholarships", label: "Scholarships (ePASS)" },
     ],
   },
   {
-    kind: "group", id: "campus", label: "Campus & Attendance", icon: BookOpen,
+    kind: "group",
+    id: "authority-bridge",
+    label: "Authority Bridge",
+    icon: MessageSquare,
     children: [
-      { href: "/student/services", label: "Campus & Services" },
-      { href: "/student/attendance", label: "Attendance Summary" },
-      { href: "/student/attendance-calendar", label: "Attendance Calendar" },
-      { href: "/student/calendar", label: "My Calendar" },
-      { href: "/student/my-events", label: "My Events" },
-      { href: "/student/campus", label: "Campus Feed" },
-      { href: "/student/history", label: "Gate Scan History" },
-      { href: "/student/activity", label: "My Activity" },
-      { href: "/student/achievements", label: "Achievements" },
-      { href: "/student/knowledge", label: "Help & Knowledge" },
-      { href: "/student/recap", label: "Monthly Recap" },
-    ],
-  },
-  {
-    kind: "group", id: "support", label: "Support", icon: AlertCircle,
-    children: [
-      { href: "/student/sos", label: "Emergency SOS" },
-      { href: "/student/bridge", label: "Authority Bridge" },
-      { href: "/student/complaints", label: "Complaints" },
+      { href: "/student/bridge", label: "Class Feed & Agent" },
+      { href: "/student/complaints", label: "Complaints & Tickets" },
+      { href: "/student/complaints/new", label: "New Complaint" },
       { href: "/student/anti-ragging", label: "Anti-Ragging Report" },
     ],
   },
   {
-    kind: "group", id: "account", label: "Account", icon: UserCog,
+    kind: "group",
+    id: "map-services",
+    label: "Map & Services",
+    icon: Compass,
+    children: [
+      { href: "/student/services", label: "Campus & Services" },
+      { href: "/student/sos", label: "Emergency SOS" },
+      { href: "/student/campus", label: "Campus Feed" },
+      { href: "/student/history", label: "Gate Scan History" },
+      { href: "/student/activity", label: "My Activity" },
+      { href: "/student/recap", label: "Monthly Recap" },
+    ],
+  },
+  {
+    kind: "group",
+    id: "account",
+    label: "Account & ID",
+    icon: UserCog,
     children: [
       { href: "/student/id", label: "Digital ID Card" },
       { href: "/student/notifications", label: "Notifications" },
       { href: "/student/profile", label: "Profile & Settings" },
     ],
   },
+];
+
+// The reference's mobile bottom tab bar = the 6 top-level modules. Day
+// scholars see 5 (Hostel & Mess / Fees & Aid filtered out by the catalog
+// visibility rules above). The mobile tab bar resolves these slugs.
+export const STUDENT_MOBILE_TABS: Array<{
+  key: string;
+  label: string;
+  href: string;
+  icon: typeof Home;
+  when?: (ctx: NavContext) => boolean;
+}> = [
+  { key: "home", label: "Home", href: "/student/dashboard", icon: Home },
+  { key: "academics", label: "Academics", href: "/student/marks", icon: GraduationCap },
+  { key: "hostel-mess", label: "Hostel", href: "/student/passes", icon: Building2, when: isHosteller },
+  { key: "fees-aid", label: "Fees", href: "/student/fees", icon: Wallet, when: isHosteller },
+  { key: "authority-bridge", label: "Bridge", href: "/student/bridge", icon: MessageSquare },
+  { key: "map-services", label: "Map", href: "/student/services", icon: Compass },
 ];
 
 export const STUDENT_GROUPS: IconRailGroup[] = STUDENT_NAV.filter(

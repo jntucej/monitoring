@@ -60,4 +60,16 @@ export interface RoleManifest {
   /** When false, the sidebar footer omits the "Account settings" profile link
    *  (set for roles whose console has no /{role}/profile route). */
   hasProfile?: boolean;
+  /**
+   * JJR23 mobile bottom tab bar (catalog visibility rules). Each tab has its
+   * own `when(ctx)` predicate evaluated against navContext — the reference's
+   * "hide Hostel for day scholars" behavior. Omit for roles without a tab bar.
+   */
+  mobileTabs?: Array<{
+    key: string;
+    label: string;
+    href: string;
+    icon: React.ComponentType<{ className?: string }>;
+    when?: (ctx: NavContext) => boolean;
+  }>;
 }
