@@ -29,6 +29,7 @@ export interface StudentState {
     duesBalanceInr: number | null;
     disciplinaryClearance: boolean | null;
     activeCondonation: boolean;
+    condonationRemedyAvailable: boolean;
     hasAttendanceData: boolean;
   };
   gate: {
