@@ -11,6 +11,8 @@
     "worker": "node worker/index.mjs",
     "start:worker": "node worker/index.mjs",
     "typecheck": "tsc --noEmit",
+    "clean:cache": "bash scripts/clean-build-cache.sh",
+    "clean:cache:full": "bash scripts/clean-build-cache.sh --full",
     "verify:phase2": "node scripts/verify-layering.js",
     "verify:admin-independence": "bash scripts/check-admin-independence.sh",
     "verify:principal-independence": "bash scripts/check-principal-independence.sh",
