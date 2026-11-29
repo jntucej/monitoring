@@ -93,6 +93,33 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     return fail("VALIDATION_ERROR", "Two-person quorum: co_approver_id is required for this action.", 400);
   }
 
+  // Guard: publish requires the target row to have been Dry-Run verified.
+  // (DRAFT / DRY_RUN_VERIFIED / ARCHIVED are all publishable; a plain DRAFT
+  // that skipped the linter is blocked — the UI disables the button for it.)
+  if (body.action === "publish") {
+    if (!(g.table === "facilities" || g.table === "facilities.config")) {
+      const targetStatus = await query<{ status: string | null }>(
+        `SELECT status FROM public.${g.table} WHERE ${g.keyCol} = $1 LIMIT 1`,
+        [body.key],
+      ).catch(() => ({ rows: [] as { status: string | null }[] }));
+      const st = targetStatus.rows[0]?.status;
+      if (st === null) {
+        return fail("NOT_FOUND", `No ${g.table} row with ${g.keyCol} = '${body.key}'.`, 404);
+      }
+      if (st === "DRAFT" || st === "ACTIVE") {
+        // DRAFT: not yet dry-run-verified — hard-block per the closed-loop gate.
+        // ACTIVE: already published — idempotent no-op, allow through.
+        if (st === "DRAFT") {
+          return fail(
+            "PUBLISH_BLOCKED",
+            `Target row is DRAFT — run Inspect & Dry-Run first (zero linter blockers required).`,
+            409,
+          );
+        }
+      }
+    }
+  }
+
   // Publish or rollback.
   if (body.action === "publish") {
     // facilities.config: update the facilities table's config JSONB + status.

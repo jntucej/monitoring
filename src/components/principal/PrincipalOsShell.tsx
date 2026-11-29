@@ -12,7 +12,7 @@
  * split, retention TTLs, emergency layers, and the annual-rollover playbook
  * all come from catalog.principalOsPolicy + /api/principal/state (live DB).
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Card,
   CardHeader,
@@ -42,6 +42,7 @@ import {
   Rocket,
   Landmark,
   Siren,
+  Zap,
 } from "lucide-react";
 import { usePrincipalState } from "@/hooks/usePrincipalState";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -115,6 +116,32 @@ export function PrincipalOsShell({ view }: { view: View }) {
 
   return (
     <div className="space-y-4 p-4">
+      {/* Active Lockdown Banner — full-width crimson alert with Lift Lockdown (Quorum) CTA */}
+      {state.emergency?.lockdownActive && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger bg-danger/10 p-3">
+          <div className="flex items-center gap-2">
+            <Siren className="size-4 animate-pulse text-danger" />
+            <span className="text-xs font-bold uppercase tracking-wider text-danger">
+              Campus Emergency Lockdown Active — All Biometric Exit Gates Restricted
+            </span>
+          </div>
+          <Button
+            size="sm"
+            variant="danger"
+            onPress={() =>
+              openQuorum({
+                actionKey: "campus_lockdown",
+                label: "Lift Campus Emergency Lockdown",
+                requiredRoles: ["principal", "sysadmin"],
+                action: "sign",
+              })
+            }
+          >
+            Lift Lockdown (Quorum)
+          </Button>
+        </div>
+      )}
+
       {/* KPI Strip — VP: facilities.config + hostel pulse; Principal: full queue */}
       {isVP && vp ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -151,7 +178,7 @@ export function PrincipalOsShell({ view }: { view: View }) {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiCard
             icon={Shield}
-            title="Campus Eligibility Pulse"
+            title="Campus Eligibility"
             value={state.campus.eligibility.hasAttendanceData ? String(state.campus.eligibility.total) : "No data"}
             sub={
               state.campus.eligibility.hasAttendanceData
@@ -159,7 +186,16 @@ export function PrincipalOsShell({ view }: { view: View }) {
                 : "No attendance records yet"
             }
             tone={state.campus.eligibility.detained > 0 ? "warning" : "neutral"}
-          />
+          >
+            {state.campus.eligibility.hasAttendanceData && (
+              <EligibilityBar
+                eligible={state.campus.eligibility.eligible}
+                condonation={state.campus.eligibility.condonationRequired}
+                detained={state.campus.eligibility.detained}
+                total={state.campus.eligibility.total}
+              />
+            )}
+          </KpiCard>
           <KpiCard
             icon={FileText}
             title="Quorum & Publish Queue"
@@ -175,11 +211,11 @@ export function PrincipalOsShell({ view }: { view: View }) {
             tone={slaBreaches > 0 ? "warning" : "neutral"}
           />
           <KpiCard
-            icon={Bot}
-            title="Autopilot Health"
-            value={state.autopilot.outboxDead > 0 ? "Degraded" : "Healthy"}
-            sub={`Outbox DLQ ${state.autopilot.outboxDead} · LLM circuit ${state.autopilot.llmCircuitOpen ? "OPEN" : "closed"}`}
-            tone={state.autopilot.outboxDead > 0 || state.autopilot.llmCircuitOpen ? "danger" : "success"}
+            icon={Zap}
+            title="Autopilot Kernel Health"
+            value={state.autopilot.outboxDead > 0 ? `DLQ ${state.autopilot.outboxDead}` : `${state.autopilot.outboxPending} pending`}
+            sub={`Outbox pending ${state.autopilot.outboxPending} · DLQ ${state.autopilot.outboxDead} · LLM circuit ${state.autopilot.llmCircuitOpen ? "OPEN (degraded)" : "closed"}`}
+            tone={state.autopilot.outboxDead > 0 ? "danger" : state.autopilot.llmCircuitOpen ? "warning" : "neutral"}
           />
         </div>
       )}
@@ -239,12 +275,14 @@ function KpiCard({
   value,
   sub,
   tone,
+  children,
 }: {
   icon: typeof Shield;
   title: string;
   value: string;
   sub: string;
   tone: "neutral" | "primary" | "warning" | "danger" | "success";
+  children?: ReactNode;
 }) {
   const toneClass: Record<string, string> = {
     neutral: "text-text-primary",
@@ -260,8 +298,31 @@ function KpiCard({
         <Badge variant="entry">{title}</Badge>
       </div>
       <div className={`mt-2 text-2xl font-semibold ${toneClass[tone]}`}>{value}</div>
+      {children}
       <div className="mt-1 text-xs text-text-secondary">{sub}</div>
     </Card>
+  );
+}
+
+/** Multi-segment eligibility bar (Safe / Condonation / Detained). */
+function EligibilityBar({ eligible, condonation, detained, total }: { eligible: number; condonation: number; detained: number; total: number }) {
+  if (total === 0) return null;
+  const safePct = Math.round((eligible / total) * 100);
+  const condPct = Math.round((condonation / total) * 100);
+  const detPct = Math.max(0, 100 - safePct - condPct);
+  return (
+    <div className="mt-2 space-y-1">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div style={{ width: `${safePct}%` }} className="h-full bg-success" />
+        <div style={{ width: `${condPct}%` }} className="h-full bg-warning" />
+        <div style={{ width: `${detPct}%` }} className="h-full bg-danger" />
+      </div>
+      <div className="flex justify-between text-[10px]">
+        <span className="text-success">{safePct}% Safe</span>
+        <span className="text-warning">{condPct}% Cond</span>
+        <span className="text-danger">{detPct}% Det</span>
+      </div>
+    </div>
   );
 }
 
@@ -432,18 +493,52 @@ function CommandView({
   const draftCols: Column<(typeof state.pendingApprovals)[number]>[] = [
     { key: "changeType", header: "Change", render: (r) => <span className="text-xs">{r.changeType}</span> },
     { key: "summary", header: "Summary", render: (r) => <span className="text-xs text-text-secondary">{r.summary}</span> },
-    { key: "status", header: "Status", render: (r) => <Badge variant="dayout">{r.status}</Badge> },
     {
-      key: "actions",
-      header: "",
+      key: "status",
+      header: "Status",
       render: (r) => (
-        <div className="flex gap-1">
-          <Button size="sm" variant="ghost" onPress={() => onDryRun("routing_policies", r.targetRef)}>
-            <Shield className="size-3" /> Dry-Run
-          </Button>
-        </div>
+        <Badge variant={r.policyStatus === "DRY_RUN_VERIFIED" ? "success" : "dayout"}>
+          {r.policyStatus ?? r.status}
+        </Badge>
       ),
     },
+    {
+      key: "actions",
+        header: "",
+        render: (r) => {
+          const verified = r.policyStatus === "DRY_RUN_VERIFIED";
+          return (
+            <div className="flex items-center gap-1">
+              <Button size="sm" variant="ghost" onPress={() => onDryRun("routing_policies", r.targetRef)}>
+                <Shield className="size-3" /> Inspect &amp; Dry-Run
+              </Button>
+              {verified ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() =>
+                    onQuorum({
+                      actionKey: "publish_regulation",
+                      label: `Publish · ${r.summary ?? r.targetRef}`,
+                      requiredRoles: ["principal", "sysadmin"],
+                      requestId: r.id,
+                      domain: "routing_policies",
+                      key: r.targetRef,
+                      action: "publish",
+                    })
+                  }
+                >
+                  <CheckCircle2 className="size-3" /> Publish
+                </Button>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[11px] text-text-secondary">
+                  <Lock className="size-3" /> Publish after Dry-Run
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
   ];
 
   const highRiskCols: Column<(typeof state.highRisk)[number]>[] = [
@@ -865,9 +960,34 @@ function OversightView({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-md border border-border bg-bg-base p-6 text-center text-sm text-text-secondary">
-              <MapIcon className="mx-auto mb-2 size-8 text-text-secondary" />
-              Static blocks · classrooms · labs. No live GPS, geofence, or student tracking.
+            {/* Static 4-block wayfinding directory — zero GPS / geofence / biometric telemetry.
+             *  Sourced from /api/principal/state campusBlocks (live facilities config). */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {state.campusBlocks.map((b) => (
+                <div key={b.code} className="rounded-md border border-border p-3 space-y-1">
+                  <div className="flex items-center gap-2">
+                    <MapIcon className="size-3.5 text-primary" />
+                    <span className="text-xs font-semibold text-text-primary">{b.name}</span>
+                  </div>
+                  <p className="text-[11px] text-text-secondary">
+                    {b.code} · {b.zone} · {b.floors}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {b.rooms.slice(0, 4).map((rm) => (
+                      <Badge key={rm} variant="offline" dot={false}>
+                        {rm}
+                      </Badge>
+                    ))}
+                  </div>
+                  {b.landmarks && <p className="text-[11px] text-text-secondary">{b.landmarks}</p>}
+                </div>
+              ))}
+              {state.campusBlocks.length === 0 && (
+                <div className="rounded-md border border-border bg-bg-base p-4 text-center text-xs text-text-secondary sm:col-span-2">
+                  <MapIcon className="mx-auto mb-1.5 size-5 text-text-secondary" />
+                  No static campus blocks in the catalog. Zero GPS / security telemetry — wayfinding only.
+                </div>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Button size="sm" variant="secondary" onPress={() => setRequestingTelemetry((v) => !v)}>
