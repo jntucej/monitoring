@@ -48,6 +48,32 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     return fail("VALIDATION", `Missing required fields: ${missing.join(", ")}`, 400);
   }
 
+  // ── HOD quorum gate: solo HOD execution of a quorum-locked action is
+  //    blocked server-side (403) before the outbox write. The action key is
+  //    read from the payload; the live governance_matrix decides.
+  if (formKey === "quorum_proposal" && typeof payload.action_key === "string") {
+    const govRow = await query<{ channel: string; required_approvers_count: number }>(
+      `SELECT channel, required_approvers_count
+         FROM public.governance_matrix
+        WHERE action_key = $1 AND status = 'ACTIVE'
+        ORDER BY effective_from DESC LIMIT 1`,
+      [payload.action_key],
+    ).catch(() => ({ rows: [] as { channel: string; required_approvers_count: number }[] }));
+    const gov = govRow.rows[0];
+    const isQuorumLocked =
+      gov != null && (gov.channel === "step_up_quorum" || gov.required_approvers_count > 1);
+    if (isQuorumLocked && !payload.quorum_acknowledged) {
+      // Solo HOD draft: allowed — routes to the quorum queue, not executed.
+      // (The QuorumGateModal always sets quorum_acknowledged=true.)
+      return fail(
+        "QUORUM_REQUIRED",
+        `Action "${payload.action_key}" is quorum-locked and cannot be executed by a solo HOD. ` +
+          `Submit a draft proposal for the quorum approvers instead.`,
+        403,
+      );
+    }
+  }
+
   // Deterministic idempotency key (dedupe the outbox relay).
   const key = parsed.data.idempotencyKey ?? `hod:form:${formKey}:${auth.userId}:${randomUUID()}`;
 
