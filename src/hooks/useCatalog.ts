@@ -84,6 +84,17 @@ export interface Catalog {
     status: string;
   }>;
   /**
+   * Facility + mess billing policy layer (system_settings + facilities
+   * config): daily mess rate, rebate floor, curfew, gate mode. The student
+   * mess/rebate UI renders from this — zero hardcoded rates or day-counts.
+   */
+  facilitiesConfig: {
+    messDailyRateInr: number;
+    messRebateMinConsecutiveDays: number;
+    curfewTime: string | null;
+    gateMode: string;
+  };
+  /**
    * HOD OS policy layer — every threshold the HOD screens render (eligibility
    * JSONLogic, course-offering rules, routing/escalation, HOD form schemas,
    * LLM circuit state, HOD 1-click vs quorum governance scope). Zero

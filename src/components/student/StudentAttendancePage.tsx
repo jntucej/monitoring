@@ -75,7 +75,7 @@ function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "dan
 function buildAttendanceInspection(
   date: string,
   status: string | null,
-  nextClasses: Array<{ periodNo: number; start: string; end: string; hall: string; faculty: string; subject: string }>
+  nextClasses: Array<{ periodNo: number; start: string; end: string; hall: string; faculty: string; subject: string | null }>
 ): EntityInspection {
   const isPresent = status?.toUpperCase() === "PRESENT" || status?.toUpperCase() === "IN";
   const isAbsent = status?.toUpperCase() === "ABSENT" || status?.toUpperCase() === "OUT";
@@ -154,7 +154,7 @@ interface OverviewPayload {
     end: string;
     hall: string;
     faculty: string;
-    subject: string;
+    subject: string | null;
   }>;
   flexibleToday: Array<{
     date: string;

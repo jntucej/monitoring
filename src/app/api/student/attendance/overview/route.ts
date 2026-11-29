@@ -11,9 +11,7 @@
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
-import { ok, fail } from "@/server/http/response";
+import { ok } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
 
 type PeriodKey = "today" | "this-week" | "last-week" | "this-month" | "last-month" | "all";
@@ -174,7 +172,6 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const daily = dailyR.rows.map((r) => ({ date: r.date, status: r.status }));
 
   // Next 5 classes today (class_periods for today's day-of-week, joined with faculty)
-  const dow = (new Date().getDay() + 1) % 7; // Postgres: 1=Mon..7=Sun
   const todayDow = new Date().getDay() || 7;
   const nextR = await query<{
     period_no: string;
@@ -182,14 +179,16 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     end_time: string;
     hall: string;
     faculty_name: string;
-    subject_code: string;
+    subject_code: string | null;
   }>(
     `SELECT cp.period_no::text,
           to_char(cp.start_time, 'HH24:MI') AS start_time,
           to_char(cp.end_time, 'HH24:MI') AS end_time,
           cp.hall,
           COALESCE(u.name, 'TBA') AS faculty_name,
-          ''::text AS subject_code
+          (SELECT a.subject_code FROM public.assignments a
+            WHERE a.class_id = cp.class_id AND a.subject_code IS NOT NULL
+            ORDER BY a.created_at DESC LIMIT 1) AS subject_code
      FROM public.class_periods cp
      LEFT JOIN public.users u ON u.id = cp.faculty_id
       WHERE cp.class_id = ANY($1::uuid[])

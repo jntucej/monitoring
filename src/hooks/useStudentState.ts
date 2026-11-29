@@ -19,6 +19,7 @@ export interface StudentState {
     section: string | null;
     semester: number | null;
     isResidential: boolean;
+    hostelBlock: string | null;
     facultyAdvisor: string | null;
   };
   academic: {
