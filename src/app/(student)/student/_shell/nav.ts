@@ -63,6 +63,7 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/passes", label: "Active Gate Passes", when: isHosteller },
       { href: "/student/permissions", label: "My Requests", when: isHosteller },
       { href: "/student/permissions/new", label: "New Outing / Leave Request", when: isHosteller },
+      { href: "/student/hostel-mess", label: "Hostel & Mess Module" },
       { href: "/student/mess", label: "Mess Overview" },
       { href: "/student/mess/token", label: "Meal Token & Menu" },
       { href: "/student/mess/reviews", label: "Meal Reviews" },
@@ -132,7 +133,7 @@ export const STUDENT_MOBILE_TABS: Array<{
 }> = [
   { key: "home", label: "Home", href: "/student/dashboard", icon: Home },
   { key: "academics", label: "Academics", href: "/student/marks", icon: GraduationCap },
-  { key: "hostel-mess", label: "Hostel", href: "/student/passes", icon: Building2, when: isHosteller },
+  { key: "hostel-mess", label: "Hostel", href: "/student/hostel-mess", icon: Building2, when: isHosteller },
   { key: "fees-aid", label: "Fees", href: "/student/fees", icon: Wallet, when: isHosteller },
   { key: "authority-bridge", label: "Bridge", href: "/student/bridge", icon: MessageSquare },
   { key: "map-services", label: "Map", href: "/student/services", icon: Compass },

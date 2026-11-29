@@ -9,14 +9,11 @@
  *   month   — "YYYY-MM" override (ignored if period is set)
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
 import { ok } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
-import { getIstDateString } from "@/server/policy/dates";
 
 interface AttendanceSummaryRow {
   total: string;
@@ -44,10 +41,10 @@ interface DisputeRow {
 
 interface ScheduleRow {
   date: string;
-  subject_code: string;
+  subject_code: string | null;
   faculty_name: string;
-  time_in: string | null;
-  time_out: string | null;
+  time_in: string;
+  time_out: string;
 }
 
 function periodRange(period: string, now = new Date()): { from: string; to: string } {
@@ -97,12 +94,24 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         WHERE person_id = $1 AND date >= $2 AND date <= $3`,
       [auth.userId, from, to]
     ),
-    // Per-subject breakdown (class_id not available on attendance_records — return empty)
+    // Per-subject breakdown — subject codes live in the attendance meta
+    // JSONB (the subject-mapping layer: assignments.subject_code feeds the
+    // seed). A missing subject for a record is 'UNMAPPED', never a fake 0/0
+    // row; avg time is minutes across the subject's sessions.
     query<SubjectBreakdownRow>(
-      `SELECT NULL::text AS subject_code, '0' AS present, '0' AS absent, '0' AS total, '0' AS avg_time_minutes
-         WHERE FALSE
-        LIMIT 0`,
-      []
+      `SELECT COALESCE(ar.meta->>'subject_code', 'UNMAPPED') AS subject_code,
+              COALESCE(SUM(CASE WHEN ar.status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present,
+              COALESCE(SUM(CASE WHEN ar.status = 'ABSENT' THEN 1 ELSE 0 END), 0)::text AS absent,
+              COUNT(*)::text AS total,
+              COALESCE(
+                AVG(EXTRACT(EPOCH FROM (ar.time_out - ar.time_in)) / 60)
+                  FILTER (WHERE ar.time_in IS NOT NULL AND ar.time_out IS NOT NULL),
+                0)::text AS avg_time_minutes
+         FROM attendance_records ar
+        WHERE ar.person_id = $1 AND ar.date >= $2 AND ar.date <= $3
+        GROUP BY COALESCE(ar.meta->>'subject_code', 'UNMAPPED')
+        ORDER BY total DESC`,
+      [auth.userId, from, to]
     ),
     // Open disputes
     query<DisputeRow>(
@@ -115,18 +124,34 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         LIMIT 20`,
       [auth.userId]
     ),
-    // Next 5 upcoming records (no class_id on attendance_records)
+    // Next 5 upcoming slots (today, from the live class_periods timetable for
+    // this student's class — joined through classes + student_details).
+    // Falls back to an empty list when the student has no class mapping yet.
     query<ScheduleRow>(
-      `SELECT to_char(ar.date, 'YYYY-MM-DD') AS date,
-              NULL::text AS subject_code,
-              NULL::text AS faculty_name,
-              ar.time_in::text AS time_in,
-              ar.time_out::text AS time_out
-         FROM attendance_records ar
-        WHERE ar.person_id = $1 AND ar.date > $2
-        ORDER BY ar.date ASC, ar.time_in
+      `SELECT CASE cps.day_of_week
+                WHEN 1 THEN 'Mon' WHEN 2 THEN 'Tue' WHEN 3 THEN 'Wed'
+                WHEN 4 THEN 'Thu' WHEN 5 THEN 'Fri' WHEN 6 THEN 'Sat'
+                ELSE 'Sun' END || ' ' || to_char(cps.start_time, 'HH24:MI') AS date,
+              a.subject_code,
+              COALESCE(f.name, 'TBA') AS faculty_name,
+              to_char(cps.start_time, 'HH24:MI') AS time_in,
+              to_char(cps.end_time, 'HH24:MI') AS time_out
+         FROM public.class_periods cps
+         JOIN public.classes c ON c.id = cps.class_id
+         LEFT JOIN public.users f ON f.id = cps.faculty_id
+         LEFT JOIN LATERAL (
+           SELECT subject_code FROM public.assignments
+            WHERE class_id = c.id AND subject_code IS NOT NULL
+            ORDER BY created_at DESC LIMIT 1
+         ) a ON TRUE
+         JOIN public.student_details sd ON sd.user_id = $1
+        WHERE c.department_id = sd.department
+          AND c.year = sd.year
+          AND c.section = sd.section
+          AND cps.day_of_week = (EXTRACT(ISODOW FROM CURRENT_DATE))::int
+        ORDER BY cps.period_no
         LIMIT 5`,
-      [auth.userId, getIstDateString()]
+      [auth.userId]
     ),
     // Last month summary for delta
     query<AttendanceSummaryRow>(
@@ -159,7 +184,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       delta: lmPct !== null ? pct - lmPct : null,
     },
     subjects: subjects.rows.map((r) => ({
-      classId: r.subject_code,
+      classId: r.subject_code === "UNMAPPED" ? null : r.subject_code,
       present: Number(r.present),
       absent: Number(r.absent),
       total: Number(r.total),

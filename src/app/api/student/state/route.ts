@@ -32,6 +32,7 @@ interface StudentStatePayload {
     section: string | null;
     semester: number | null;
     isResidential: boolean;
+    hostelBlock: string | null;
     facultyAdvisor: string | null;
   };
   academic: {
@@ -148,8 +149,10 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   const pass = await query<{
     id: string; reason: string; from_datetime: string; to_datetime: string;
     final_status: string; qr_code: string | null;
+    guardian_status: string; admin_status: string;
   }>(
-    `SELECT id, reason, from_datetime, to_datetime, final_status, qr_code
+    `SELECT id, reason, from_datetime, to_datetime, final_status, qr_code,
+            guardian_status, admin_status
        FROM public.gate_passes
       WHERE user_id = $1
         AND final_status IN ('APPROVED','APPROVED_ADMIN','APPROVED_PARENT')
@@ -159,12 +162,51 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   ).catch(() => ({ rows: [] as never[] }));
   const p = pass.rows[0];
 
+  // Live curfew / return deadline watch (deadline_watches, entity = pass id;
+  // falls back to the pass return window to_datetime).
+  let deadlineWatchDueAt: string | null = null;
+  if (p) {
+    const dw = await query<{ due_at: string }>(
+      `SELECT due_at FROM public.deadline_watches
+        WHERE entity_type = 'gate_pass' AND entity_id = $1
+          AND status = 'OPEN'
+        ORDER BY due_at ASC LIMIT 1`,
+      [p.id],
+    ).catch(() => ({ rows: [] as { due_at: string }[] }));
+    deadlineWatchDueAt = dw.rows[0]?.due_at ?? p.to_datetime;
+  }
+
+  // Anomaly tag: gate hardware mismatch that does NOT block the student
+  // (UNMATCHED_EXIT / UNMATCHED_ENTRY from gate_logs telemetry).
   const occupancy = await query<{ current_status: string }>(
     `SELECT current_status FROM public.campus_occupancy WHERE user_id = $1`,
     [auth.userId],
   ).catch(() => ({ rows: [] as { current_status: string }[] }));
   const rawStatus = occupancy.rows[0]?.current_status ?? null;
   const campusStatus = rawStatus === "IN" ? "INSIDE" : rawStatus === "OUT" ? "OUTSIDE" : null;
+
+  // Non-blocking hardware reconciliation: latest unmatched gate event for
+  // this person (exit punched without a matching entry, or vice versa).
+  // The live signal is processed_events tailgating rows written by the H0201
+  // hardware bridge; the dev harness can inject one for QA drills.
+  let anomalyTag: string | null = null;
+  try {
+    const gl = await query<{ event_type: string; entity_ref: string; created_at: string }>(
+      `SELECT event_type, entity_ref::text, created_at
+         FROM public.processed_events
+        WHERE source = 'h0201_punch'
+          AND event_type IN ('UNMATCHED_EXIT', 'UNMATCHED_ENTRY')
+          AND entity_ref = $1::uuid
+        ORDER BY created_at DESC LIMIT 1`,
+      [auth.userId],
+    );
+    if (gl.rows[0]) {
+      const r = gl.rows[0];
+      anomalyTag = `${r.event_type} · H0201 · ${new Date(r.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} — non-blocking reconciliation, no gate penalty.`;
+    }
+  } catch {
+    anomalyTag = null;
+  }
 
   // ── Authority Bridge ───────────────────────────────────────────────
   // Pinned official knowledge: circulars/confirmed answers the class sees.
@@ -211,6 +253,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       section: d?.section ?? null,
       semester: d?.year ?? null,
       isResidential,
+      hostelBlock: isResidential ? d?.hostel_block ?? null : null,
       facultyAdvisor: null,
     },
     academic: {
@@ -235,12 +278,23 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
             to: p.to_datetime,
             status: p.final_status,
             qrCode: p.qr_code ?? "",
-            approvalStep: 5,
+            // approvalStep = how far the pass has advanced through the
+            // 5-step chain (request → parent → deputy warden → chief warden →
+            // gate exit), derived from the real guardian/admin approval state
+            // columns on gate_passes — never a hardcoded 5.
+            approvalStep:
+              p.guardian_status === "PENDING"
+                ? 1
+                : p.admin_status === "PENDING"
+                  ? 2
+                  : p.final_status === "APPROVED"
+                    ? 4
+                    : 3,
             approvalTotal: 5,
-            deadlineWatchDueAt: p.to_datetime,
+            deadlineWatchDueAt,
           }
         : null,
-      anomalyTag: null,
+      anomalyTag,
     },
     authorityBridge: {
       classFeedItems: feedItems,

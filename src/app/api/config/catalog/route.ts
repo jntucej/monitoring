@@ -103,6 +103,18 @@ interface CatalogPayload {
     credits: number;
     status: string;
   }>;
+  /**
+   * Facility + mess billing policy layer (system_settings + facilities
+   * config, both policy-as-data): the student mess/rebate UI reads the daily
+   * rate, rebate floor, curfew and gate mode from here — zero hardcoded
+   * rates or day-counts in any student component.
+   */
+  facilitiesConfig: {
+    messDailyRateInr: number;
+    messRebateMinConsecutiveDays: number;
+    curfewTime: string | null;
+    gateMode: string;
+  };
   /** Calendar-driven semester/graduation state graphs (lifecycle_playbooks). */
   lifecyclePlaybooks: Array<{
     key: string;
@@ -202,8 +214,9 @@ async function buildTopologyLayer(): Promise<{
   subjectEquivalency: CatalogPayload["subjectEquivalency"];
   lifecyclePlaybooks: CatalogPayload["lifecyclePlaybooks"];
   integrationAdapters: CatalogPayload["integrationAdapters"];
+  facilitiesConfig: CatalogPayload["facilitiesConfig"];
 }> {
-  const [orgUnits, facilities, regs, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters] =
+  const [orgUnits, facilities, regs, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters, systemSettings] =
     await Promise.all([
     query<{ code: string; name: string; unit_type: string }>(
       `SELECT code, name, unit_type FROM public.org_units WHERE is_active ORDER BY code`,
@@ -286,9 +299,32 @@ async function buildTopologyLayer(): Promise<{
       `SELECT adapter_key, direction, transport_kind, status
          FROM public.integration_adapters ORDER BY adapter_key`,
     ).catch(() => ({ rows: [] as { adapter_key: string; direction: string; transport_kind: string; status: string }[] })),
+    // System settings (mess billing rules, etc.) — policy-as-data so the
+    // student mess/rebate UI never hardcodes a daily rate or rebate floor.
+    query<{ id: string; value: Record<string, unknown> }>(
+      `SELECT id, value FROM public.system_settings
+        WHERE id IN ('mess_billing_config', 'gate_operations')`,
+    ).catch(() => ({ rows: [] as { id: string; value: Record<string, unknown> }[] })),
   ]);
 
   const examRow = examElig.rows[0];
+  // Mess billing + facility policy (policy-as-data: the student UI never
+  // hardcodes the daily mess rate or the rebate floor — both are DB rows.
+  // The rebate floor additionally reads the live facilities config row the
+  // hostel OS edits via its draft-and-lint console).
+  const messCfg = systemSettings.rows.find((r) => r.id === "mess_billing_config")?.value ?? {};
+  const gateOps = systemSettings.rows.find((r) => r.id === "gate_operations")?.value ?? {};
+  const rebateFacility = facilities.rows.find((r) => r.facility_code === "CAMPUS_TELEMETRY_POLICY");
+  const rebateDays =
+    Number((rebateFacility?.config?.mess_rebate_min_consecutive_days as unknown) ?? messCfg.rebate_min_consecutive_days ?? 3) ||
+    3;
+  const facilitiesConfig = {
+    messDailyRateInr: (messCfg.meal_rate_inr as number) ?? 60,
+    messRebateMinConsecutiveDays: rebateDays,
+    curfewTime: (messCfg.curfew_time as string) ?? null,
+    gateMode: (gateOps.mode as string) ?? "OPEN",
+  };
+
   return {
     orgUnits: orgUnits.rows.map((r) => ({ code: r.code, name: r.name, type: r.unit_type })),
     facilities: facilities.rows.map((r) => ({ code: r.facility_code, name: r.name, category: r.category, config: r.config ?? undefined })),
@@ -351,6 +387,7 @@ async function buildTopologyLayer(): Promise<{
       transport: r.transport_kind,
       status: r.status,
     })),
+    facilitiesConfig,
   };
 }
 
@@ -367,7 +404,7 @@ async function buildTopologyLayer(): Promise<{
  * Null-tolerant throughout: a missing table degrades to "no data", never a 500.
  */
 async function buildHodOsLayer(): Promise<CatalogPayload["hodOsPolicy"]> {
-  const [regulations, eligibilityRules, attendanceLogic, routing, circuit, govMatrix, hodForms] =
+  const [regulations, _eligibilityRules, attendanceLogic, routing, circuit, govMatrix, hodForms] =
     await Promise.all([
       query<{ code: string; version: number; status: string }>(
         `SELECT code, version, status FROM public.academic_regulations WHERE is_active ORDER BY code`,

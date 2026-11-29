@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useCatalog } from "@/hooks/useCatalog";
 import { BarcodeRatioCard } from "@/components/shared/BarcodeRatioCard";
 import { CondonationComposer } from "@/components/student/CondonationComposer";
 
@@ -18,7 +19,7 @@ import { CondonationComposer } from "@/components/student/CondonationComposer";
  * assignment rows are keyed by React key only (never rendered text).
  */
 interface SubjectRow {
-  classId: string;
+  classId: string | null;
   present: number;
   absent: number;
   total: number;
@@ -34,9 +35,17 @@ interface AssignmentRow {
 }
 
 export function StudentAcademicsHub() {
+  const { catalog } = useCatalog();
   const { data: attRes } = useApiResource<{
     data?: { summary?: { pct?: number; present?: number; total?: number }; subjects?: SubjectRow[] };
   }>("/api/student/attendance");
+
+  // The 75% / 65% band boundaries are DB policy rows (academic_policy_rules,
+  // JJR23 SEMESTER_EVALUATION), not constants: read them from the catalog's
+  // examEligibility layer, and only fall back to the regulation default when
+  // the catalog is not yet loaded.
+  const minFull = catalog?.examEligibility?.eligibleMinPct ?? 75;
+  const minCondonation = catalog?.examEligibility?.condonationMinPct ?? 65;
 
   const { data: assignRes } = useApiResource<{
     data?: { assignments?: AssignmentRow[] };
@@ -59,7 +68,7 @@ export function StudentAcademicsHub() {
   );
   const nextExam = examRes?.data ?? null;
 
-  const belowThreshold = totalClasses > 0 && overallPct < 75;
+  const belowThreshold = totalClasses > 0 && overallPct < minFull;
 
   const assignmentCounts = useMemo(() => {
     const c = { pending: 0, submitted: 0, graded: 0, late: 0 };
@@ -83,7 +92,7 @@ export function StudentAcademicsHub() {
         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-300 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="text-xs font-bold text-rose-900">
-              Attendance Below 75% Threshold ({overallPct}%)
+              Attendance Below {minFull}% Threshold ({overallPct}%)
             </div>
             <p className="text-xs text-rose-800 mt-0.5">
               Attend upcoming sessions or raise a mark dispute if an entry is wrong.
@@ -99,7 +108,7 @@ export function StudentAcademicsHub() {
       )}
 
       {/* Condonation composer: self-gates — only renders when the student is
-          in the condonation band (65–75%) and a remedy is available. */}
+          in the condonation band ({minCondonation}–{minFull}%) and a remedy is available. */}
       <CondonationComposer />
 
       {/* Top-3 KPI row */}
@@ -173,7 +182,7 @@ export function StudentAcademicsHub() {
           </div>
           <div className="divide-y divide-border/60">
             {topSubjects.map((s) => (
-              <div key={s.classId} className="px-4 py-2.5 flex items-center gap-3 text-xs">
+              <div key={s.classId ?? "unmapped"} className="px-4 py-2.5 flex items-center gap-3 text-xs">
                 <span className="w-16 font-semibold text-text-primary truncate">
                   {s.classId || "—"}
                 </span>
@@ -182,7 +191,7 @@ export function StudentAcademicsHub() {
                     label={`${s.classId || "Subject"} attendance`}
                     count={s.present}
                     total={s.total}
-                    tone={s.pct >= 75 ? "emerald" : s.pct >= 60 ? "orange" : "rose"}
+                    tone={s.pct >= minFull ? "emerald" : s.pct >= minCondonation ? "orange" : "rose"}
                   />
                 </div>
               </div>
