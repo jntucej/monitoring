@@ -163,6 +163,14 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       `UPDATE public.${g.table} SET status = 'DRY_RUN_VERIFIED' WHERE ${g.keyCol} = $1`,
       [body.key],
     ).catch(() => ({}));
+    // Stamp the pending policy_change_request so the Command-view draft row
+    // shows DRY_RUN_VERIFIED and the Publish CTA arms (UI gating + API re-check).
+    await query(
+      `UPDATE public.policy_change_requests
+        SET payload_json = jsonb_set(payload_json, '{policy_status}', to_jsonb('DRY_RUN_VERIFIED'::text))
+      WHERE target_ref = $1 AND status IN ('DRAFT', 'PENDING_APPROVAL')`,
+      [body.key],
+    ).catch(() => ({}));
   }
 
   return ok({

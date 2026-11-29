@@ -52,6 +52,11 @@ export interface PrincipalState {
     draftedBy: string | null;
     drafterRole: string | null;
     status: string;
+    /** Underlying policy row status (DRAFT | DRY_RUN_VERIFIED | ACTIVE | ARCHIVED).
+     *  Publish is only permitted once this is DRY_RUN_VERIFIED. Null when the
+     *  target row can't be resolved (the UI keeps the button enabled — the API
+     *  re-checks server-side). */
+    policyStatus: string | null;
     retroactive: boolean;
     createdAt: string;
   }>;
@@ -127,6 +132,15 @@ export interface PrincipalState {
     activeCommands: number;
     openAlerts: number;
   };
+  /** Strictly static campus wayfinding blocks (zero GPS / geofence / biometric). */
+  campusBlocks: Array<{
+    code: string;
+    name: string;
+    zone: string;
+    floors: string;
+    rooms: string[];
+    landmarks: string;
+  }>;
 }
 
 /** A versioned policy row. Each governed table carries status + effective
@@ -248,6 +262,7 @@ async function pendingApprovals() {
       draftedBy: drafter,
       drafterRole: null,
       status: r.status,
+      policyStatus: r.payload_json?.policy_status as string | null ?? null,
       retroactive: r.retroactive_override,
       createdAt: r.created_at,
     };
@@ -653,6 +668,22 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     auditTrail: audit,
     retentionLedger: retention,
     emergency,
+    // Strictly static campus wayfinding (facilities config, zero GPS telemetry).
+    campusBlocks: (
+      await query<{ facility_code: string; name: string; category: string; config: Record<string, unknown> | null }>(
+        `SELECT facility_code, name, category, config
+           FROM public.facilities
+          WHERE is_active AND (category LIKE '%BLOCK%' OR category LIKE '%LIB%')
+          ORDER BY facility_code`,
+      ).catch(() => ({ rows: [] as { facility_code: string; name: string; category: string; config: Record<string, unknown> | null }[] }))
+    ).rows.map((f) => ({
+      code: String(f.config?.code ?? f.facility_code),
+      name: f.name,
+      zone: String(f.config?.zone ?? ""),
+      floors: String(f.config?.floors ?? ""),
+      rooms: Array.isArray(f.config?.rooms) ? (f.config!.rooms as string[]) : [],
+      landmarks: String(f.config?.landmarks ?? ""),
+    })),
     // VP-scoped: facilities.config drafts + hostel/infra pulse + publish lock status.
     ...(isVP ? {
       vp: {
