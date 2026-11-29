@@ -42,6 +42,7 @@ interface StudentStatePayload {
     duesBalanceInr: number | null;
     disciplinaryClearance: boolean | null;
     activeCondonation: boolean;
+    condonationRemedyAvailable: boolean;
     hasAttendanceData: boolean;
   };
   gate: {
@@ -122,9 +123,13 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   // Hall-ticket verdict via the same config-driven policy engine the catalog
   // exposes — single source of truth.
   let hallTicket: string | null = null;
+  let activeCondonation: boolean = false;
+  let condonationRemedyAvailable: boolean = false;
   try {
     const v = await resolveAttendanceVerdict({ userId: auth.userId });
     hallTicket = v.status;
+    activeCondonation = v.activeCondonation?.status === "APPROVED";
+    condonationRemedyAvailable = v.condonationRemedyAvailable;
   } catch {
     hallTicket = null; // no data yet — UI shows "no data", not a fabricated pass
   }
@@ -216,7 +221,8 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       duesBalanceInr: dues.rows[0] ? Number(dues.rows[0].bal) : null,
       disciplinaryClearance:
         d?.academic_status == null ? null : d.academic_status === "ACTIVE",
-      activeCondonation: false,
+      activeCondonation,
+      condonationRemedyAvailable,
       hasAttendanceData: total > 0,
     },
     gate: {

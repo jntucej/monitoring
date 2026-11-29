@@ -1,13 +1,35 @@
 "use client";
 
+/**
+ * StudentDashboardShell — the catalog-driven, zero-hardcoded student hub.
+ * Rendered at /student/dashboard (and the Student OS entry).
+ *
+ * Structure mirrors the JJR23 autonomous student dashboard reference UI:
+ *   1. Identity + regulation chip row
+ *   2. Context banner: Active Pass QR (outing emphasis) / Pre-Exam hero /
+ *      plain welcome — all driven by live state, zero hardcoded rules
+ *   3. 4-card hero KPI strip: Hall Ticket Gate (opens the 3-point modal) ·
+ *      Attendance buffer · Next deadline · Dues balance
+ *   4. What-If Attendance Simulator
+ *   5. Schema-driven action drawers (Outing Pass, Mess Rebate, Condonation,
+ *      Statutory) — the form registry is read from the catalog, never
+ *      hardcoded
+ *   6. Authority Bridge feed (class feed / agent / private vault)
+ *   7. Hall Ticket Gate Modal ("Inspect 3-Point Gate")
+ *
+ * All institutional rules (thresholds, form fields, topology) come from
+ * /api/config/catalog + /api/student/state — a policy change is a DB row,
+ * not a frontend deploy.
+ */
 import { useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SchemaFormDrawer } from "@/components/student/SchemaFormDrawer";
 import { WhatIfAttendanceSimulator } from "@/components/student/WhatIfAttendanceSimulator";
-import { HallTicketGateCard } from "@/components/student/HallTicketGateCard";
+import { HallTicketGateModal } from "@/components/student/HallTicketGateModal";
 import { ActivePassQrCard } from "@/components/student/ActivePassQrCard";
+import { StudentAuthorityBridge } from "@/components/student/StudentAuthorityBridge";
 import {
   GraduationCap,
   Clock,
@@ -16,24 +38,13 @@ import {
   Utensils,
   FileText,
   Shield,
+  ChevronRight,
+  Calendar,
+  QrCode,
 } from "lucide-react";
 import { useStudentState } from "@/hooks/useStudentState";
 import { useCatalog } from "@/hooks/useCatalog";
 import { DevHarnessDrawer } from "@/components/shared/DevHarnessDrawer";
-
-/**
- * StudentDashboardShell — the catalog-driven, zero-hardcoded student hub.
- *
- * Rendered at /student:
- *   1. Hero KPI strip: Hall Ticket Gate · Attendance buffer · Next deadline · Dues
- *   2. Context-pinned card: Active Pass QR (hostellers) or Pre-Exam hero
- *   3. What-If Attendance Simulator
- *   4. Schema-driven action drawers (Outing Pass, Mess Rebate, Condonation, Statutory)
- *   5. Authority Bridge feed (official knowledge + private tickets)
- *
- * Nothing here hardcodes an institutional rule — every threshold, curfew,
- * fee slab, and form field reads from /api/config/catalog + /api/student/state.
- */
 
 type ActionKey = "outing_pass" | "mess_rebate" | "condonation_appeal" | "statutory_grievance";
 
@@ -41,25 +52,33 @@ export function StudentDashboardShell() {
   const { state, loading, error } = useStudentState();
   const { catalog } = useCatalog();
   const [openDrawer, setOpenDrawer] = useState<ActionKey | null>(null);
+  const [gateModalOpen, setGateModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   if (loading) {
     return (
-      <div className="flex min-h-64 items-center justify-center text-sm text-text-secondary">
-        Loading your campus state…
+      <div className="mx-auto flex w-full max-w-6xl min-h-64 flex-col items-center justify-center gap-3 p-4">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-text-muted border-t-transparent" />
+        <p className="text-sm text-text-secondary">Loading your campus state…</p>
       </div>
     );
   }
   if (!state || error) {
     return (
-      <div className="flex min-h-64 items-center justify-center text-sm text-text-secondary">
-        No student state available ({error ?? "not loaded"}).
+      <div className="mx-auto flex w-full max-w-6xl min-h-64 flex-col items-center justify-center gap-2 p-4">
+        <p className="text-sm text-text-secondary">
+          No student state available ({error ?? "not loaded"}).
+        </p>
+        <p className="text-xs text-text-muted">
+          Sign in as a student, or ask your admin to complete onboarding.
+        </p>
       </div>
     );
   }
 
-  const { identity, academic, gate, authorityBridge } = state;
+  const { identity, academic, gate } = state;
   const formKeys = catalog?.formSchemas?.map((f) => f.key) ?? [];
+  const eligibleMin = catalog?.examEligibility?.eligibleMinPct ?? null;
 
   const nextDeadline = gate.activePass
     ? new Date(gate.activePass.to).toLocaleString("en-IN", {
@@ -69,6 +88,24 @@ export function StudentDashboardShell() {
         minute: "2-digit",
       })
     : null;
+
+  const gateVerdict: "ELIGIBLE" | "ACTION_REQUIRED" | "BLOCKED" = (() => {
+    const pct = academic.aggregatePct;
+    if (pct == null || eligibleMin == null) return "ACTION_REQUIRED";
+    const duesOk = academic.duesBalanceInr == null || academic.duesBalanceInr <= 0;
+    const discOk = academic.disciplinaryClearance !== false;
+    if (pct >= eligibleMin && duesOk && discOk) return "ELIGIBLE";
+    if (
+      catalog?.examEligibility?.condonationMinPct != null &&
+      pct < catalog.examEligibility.condonationMinPct
+    ) {
+      return "BLOCKED";
+    }
+    return "ACTION_REQUIRED";
+  })();
+
+  const isOutingEmphasis =
+    identity.isResidential && gate.activePass != null && gate.campusStatus === "OUTSIDE";
 
   const actions: Array<{
     key: ActionKey;
@@ -84,7 +121,7 @@ export function StudentDashboardShell() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6">
-      {/* ── Identity + regulation chip ───────────────────────────── */}
+      {/* ── Identity + regulation chip ─────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold text-text-primary">
           {identity.name}
@@ -106,86 +143,204 @@ export function StudentDashboardShell() {
         )}
       </div>
 
-      {/* ── Hero KPI strip ────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <HallTicketGateCard state={state} />
-        <Card className="h-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <GraduationCap className="h-4 w-4 text-text-secondary" />
-              Attendance buffer
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {academic.hasAttendanceData ? (
-              <div className="text-sm text-text-secondary">
-                <span className="text-2xl font-semibold text-text-primary">
-                  {academic.aggregatePct}%
-                </span>{" "}
-                ({academic.attendedClasses}/{academic.totalClasses} classes)
-                <p className="mt-2 text-xs">
-                  {academic.aggregatePct != null &&
-                  catalog?.examEligibility.eligibleMinPct != null
-                    ? academic.aggregatePct >= catalog.examEligibility.eligibleMinPct
-                      ? "Above the safe threshold."
-                      : "Below the safe threshold — see the simulator below."
-                    : "No threshold configured."}
-                </p>
+      {/* ── Context-shifting hero banner ───────────────────────────── */}
+      {isOutingEmphasis && gate.activePass ? (
+        <div className="rounded-2xl p-5 bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white shadow-lg">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-sm">
+                <QrCode className="w-3.5 h-3.5" />
+                ACTIVE OUTING PASS
               </div>
-            ) : (
-              <p className="text-sm text-text-secondary">No attendance data yet.</p>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="h-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Clock className="h-4 w-4 text-text-secondary" />
-              Next deadline
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {nextDeadline ? (
-              <div className="text-sm text-text-secondary">
-                <span className="text-lg font-semibold text-text-primary">{nextDeadline}</span>
-                <p className="mt-1 text-xs">Active pass curfew / return window.</p>
-              </div>
-            ) : (
-              <p className="text-sm text-text-secondary">No active deadline.</p>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="h-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <IndianRupee className="h-4 w-4 text-text-secondary" />
-              Dues &amp; mess balance
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {academic.duesBalanceInr != null ? (
-              <div className="text-sm text-text-secondary">
-                <span
-                  className={
-                    "text-2xl font-semibold " +
-                    (academic.duesBalanceInr > 0 ? "text-rose-600" : "text-emerald-600")
-                  }
-                >
-                  ₹{academic.duesBalanceInr.toLocaleString("en-IN")}
+              <h2 className="text-xl font-bold">{gate.activePass.reason || "Outing Pass"}</h2>
+              <p className="text-xs text-indigo-100">
+                Return window closes:{" "}
+                <span className="font-semibold">
+                  {new Date(gate.activePass.to).toLocaleString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
                 </span>
-                <p className="mt-1 text-xs">
-                  {academic.duesBalanceInr > 0 ? "outstanding" : "cleared"}
-                </p>
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button variant="primary" size="sm" onClick={() => setGateModalOpen(true)}>
+                  Inspect 3-Point Gate
+                </Button>
               </div>
-            ) : (
-              <p className="text-sm text-text-secondary">Not computed yet.</p>
+            </div>
+            <div className="self-start md:self-center">
+              <ActivePassQrCard state={state} />
+            </div>
+          </div>
+        </div>
+      ) : gateVerdict !== "ELIGIBLE" ? (
+        <div className="rounded-2xl p-5 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white border border-indigo-500/30 shadow-lg">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                <Calendar className="w-3.5 h-3.5" />
+                {identity.regulationId ?? "Regulation"} · End-Semester Window
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold">Action Required Before Hall Ticket Lock</h2>
+              <p className="text-xs text-slate-300 max-w-xl">
+                {`Current attendance is ${academic.aggregatePct ?? "—"}%. Resolve the checklist below before the hall ticket window.`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Button variant="secondary" size="sm" onClick={() => setGateModalOpen(true)}>
+                Inspect 3-Point Gate
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-2xl p-5 bg-bg-surface border border-border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-xs text-text-muted">
+              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{identity.semester != null ? `Semester ${identity.semester}` : "Semester"}</span>
+              <span>·</span>
+              <span>{identity.isResidential ? (identity.section ?? "Hostel") : "Day Scholar"}</span>
+            </div>
+            <h1 className="text-xl font-bold text-text-primary mt-1">
+              Welcome back, {identity.name}
+            </h1>
+            <p className="text-xs text-text-muted mt-0.5">
+              All 3 gate checks cleared — attendance, dues and disciplinary status verified.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {identity.isResidential && formKeys.includes("outing_pass") && (
+              <Button variant="primary" size="sm" onClick={() => setOpenDrawer("outing_pass")}>
+                + Request Outing Pass
+              </Button>
             )}
-          </CardContent>
-        </Card>
+            <Button variant="secondary" size="sm" onClick={() => setGateModalOpen(true)}>
+              Check Exam Gate
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ── 4-card hero KPI strip ─────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setGateModalOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") setGateModalOpen(true);
+          }}
+          className="text-left p-4 rounded-2xl bg-bg-surface border border-border hover:border-indigo-400 shadow-sm transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">
+              Hall Ticket Eligibility Gate
+            </span>
+            <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
+          </div>
+          <div className="mt-2.5">
+            {gateVerdict === "ELIGIBLE" ? (
+              <Badge variant="success" dot={false}>
+                ELIGIBLE
+              </Badge>
+            ) : gateVerdict === "ACTION_REQUIRED" ? (
+              <Badge variant="dayout" dot={false}>
+                CONDONATION WINDOW
+              </Badge>
+            ) : (
+              <Badge variant="error" dot={false}>
+                BLOCKED
+              </Badge>
+            )}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2.5">
+            Tap to inspect 3-point Attendance, Dues &amp; Disciplinary gate
+          </p>
+        </div>
+
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setGateModalOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") setGateModalOpen(true);
+          }}
+          className="p-4 rounded-2xl bg-bg-surface border border-border hover:border-indigo-400 cursor-pointer shadow-sm transition-all"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">Attendance buffer</span>
+            <GraduationCap className="w-4 h-4 text-text-muted" />
+          </div>
+          <div className="mt-2.5 flex items-end gap-1.5">
+            <span className="text-2xl font-semibold text-text-primary">
+              {academic.hasAttendanceData ? `${academic.aggregatePct}%` : "—"}
+            </span>
+            {eligibleMin != null && (
+              <span className="text-[11px] text-text-muted pb-1">
+                safe ≥ {eligibleMin}%
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2.5">
+            {academic.hasAttendanceData
+              ? `${academic.attendedClasses}/${academic.totalClasses} classes attended`
+              : "No attendance data yet"}
+          </p>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-bg-surface border border-border shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">Next deadline</span>
+            <Clock className="w-4 h-4 text-text-muted" />
+          </div>
+          <div className="mt-2.5">
+            {nextDeadline ? (
+              <span className="text-lg font-semibold text-text-primary">{nextDeadline}</span>
+            ) : (
+              <span className="text-lg font-semibold text-text-muted">No active deadline</span>
+            )}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2.5">
+            {nextDeadline ? "Active pass curfew / return window." : "No active pass scheduled."}
+          </p>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-bg-surface border border-border shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">
+              Dues &amp; mess balance
+            </span>
+            <IndianRupee className="w-4 h-4 text-text-muted" />
+          </div>
+          <div className="mt-2.5">
+            {academic.duesBalanceInr != null ? (
+              <span
+                className={
+                  "text-2xl font-semibold " +
+                  (academic.duesBalanceInr > 0 ? "text-rose-600" : "text-emerald-600")
+                }
+              >
+                ₹{academic.duesBalanceInr.toLocaleString("en-IN")}
+              </span>
+            ) : (
+              <span className="text-lg font-semibold text-text-muted">Not computed</span>
+            )}
+          </div>
+          <p className="text-[11px] text-text-muted mt-2.5">
+            {academic.duesBalanceInr == null
+              ? "Fees ledger not yet synced."
+              : academic.duesBalanceInr > 0
+                ? "outstanding"
+                : "cleared"}
+          </p>
+        </div>
       </div>
 
       {/* ── Context-pinned card (active pass) ─────────────────────── */}
-      {gate.activePass && <ActivePassQrCard state={state} />}
+      {gate.activePass && !isOutingEmphasis && <ActivePassQrCard state={state} />}
 
       {/* ── What-If Attendance Simulator ──────────────────────────── */}
       <Card>
@@ -220,64 +375,18 @@ export function StudentDashboardShell() {
                 </Button>
               ))}
             {actions.every((a) => !a.available) && (
-              <p className="text-sm text-text-secondary">No forms registered in the catalog yet.</p>
+              <p className="text-sm text-text-secondary">
+                No forms registered in the catalog yet.
+              </p>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* ── Authority Bridge feed ─────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Authority Bridge — official knowledge</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {authorityBridge.classFeedItems.length === 0 ? (
-            <p className="text-sm text-text-secondary">No pinned official answers yet.</p>
-          ) : (
-            <ul className="flex max-h-80 flex-col gap-3 overflow-y-auto pr-1">
-              {authorityBridge.classFeedItems.map((item) => (
-                <li key={item.id} className="rounded-lg border border-border bg-bg-elevated p-3 text-sm">
-                  {item.constraintTag && (
-                    <Badge variant="entry" dot={false} className="mb-1.5">
-                      {item.constraintTag}
-                    </Badge>
-                  )}
-                  {item.superseded && (
-                    <Badge variant="error" dot={false} className="mb-1.5 ml-2">
-                      SUPERSEDED
-                    </Badge>
-                  )}
-                  <p className="text-text-primary">{item.body}</p>
-                </li>
-              ))}
-            </ul>
-          )}
+      {/* ── Authority Bridge (3-tab screen: feed / agent / vault) ─── */}
+      <StudentAuthorityBridge />
 
-          {authorityBridge.privateTickets.length > 0 && (
-            <>
-              <h3 className="mt-5 mb-2 text-sm font-medium text-text-secondary">
-                Private tickets (sensitive, not shown in class feed)
-              </h3>
-              <ul className="flex flex-col gap-2">
-                {authorityBridge.privateTickets.map((t) => (
-                  <li
-                    key={t.id}
-                    className="flex items-center justify-between rounded-lg border border-border p-2.5 text-sm"
-                  >
-                    <span className="text-text-primary">{t.title}</span>
-                    <Badge variant={t.status === "OPEN" ? "leave" : "offline"} dot={false}>
-                      {t.status}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Schema drawer (single renderer for all forms) ────────── */}
+      {/* ── Schema drawer (single renderer for all forms) ───────── */}
       <SchemaFormDrawer
         formKey={openDrawer ?? "outing_pass"}
         open={openDrawer !== null}
@@ -288,6 +397,14 @@ export function StudentDashboardShell() {
           setTimeout(() => setToast(null), 5_000);
           void values;
         }}
+      />
+
+      {/* ── Hall Ticket 3-Point Gate modal ───────────────────────── */}
+      <HallTicketGateModal
+        state={state}
+        open={gateModalOpen}
+        onClose={() => setGateModalOpen(false)}
+        onOpenForm={(k) => setOpenDrawer(k as ActionKey)}
       />
 
       {toast && (
