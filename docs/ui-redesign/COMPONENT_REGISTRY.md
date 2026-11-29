@@ -27,17 +27,21 @@
 `RoleLoading`/`RoleError`/`RoleEmptyState`/`RoleOnboarding`.
 
 ## Duplicates to unify (found in discovery)
-> Correction: `StatCard` and `WeekBar` are **name collisions, not true duplicates** —
-> `admin/StatCard` vs `principal/_components/StatCard` have different prop APIs &
-> behavior; the 4 `WeekBar`s are persona-specific (different stores/subcomponents).
-> Leave role-specific; only extract a shared *pattern* if a real reuse emerges.
+> **Resolved (2026-11-29, D14):** `SectionCard` admin copy was byte-identical →
+> deleted; all 11 imports repointed to `@/components/shared/SectionCard`.
+> 10 near-identical `StatCard` page-local copies removed → shared
+> `@/components/shared/StatCard`. Three `WeekBar` persona wrappers now delegate
+> to shared `@/components/shared/SessionWeekBar` (stores stay persona-local).
+> `admin/StatCard` (glowing+modal) and `principal/StatCard` (linkable) kept —
+> different shapes, not safe merges. 16 role `*StatusBar` strips kept — each
+> binds to different gate/board data.
 
-| Component | Copies | Locations |
+| Component | Copies | Status |
 |---|---|---|
-| `WeekBar` | 4 | supervisor/hod/principal/vice-principal `_shared` (persona-specific) |
-| `StatCard` | 2 exported + ~10 inline page-local | role folders (distinct implementations) |
-| `SectionCard` | 3 | `shared`, `admin/shared`, `mess/MessOperations` (verify identity) |
-| `StatusBar` | many | `approver/*StatusBar.tsx` (one per persona) — generic + config later |
+| `WeekBar` | 3 (principal/VP/HOD) | ✅ wrappers over `SessionWeekBar` |
+| `StatCard` | 10 page-local + 2 exported | ✅ page-local removed; admin/principal kept |
+| `SectionCard` | 3 → 1 | ✅ admin copy deleted |
+| `StatusBar` | 16 (one per approver persona) | ⬜ kept (data-coupled; D14) |
 
 ## Domain widgets
 `engagement/{Communities,EventsPanel,CampusFeed}`, `retention/UnifiedCampusCalendar`,
@@ -48,9 +52,17 @@
 - `components/student/PersistentStudentSearch.tsx` — modal search + context sync.
 - `components/student/CampusHub.tsx` — typed-card campus hub with tabs/URL sync.
 - `components/student/CampusItemDetailDrawer.tsx` — detail drawer + real actions.
+- `components/app-shell/AppShell.tsx` — slim student hub shell (token-styled).
+- `components/context/ContextSituationBar.tsx` — slim context strip for hub.
+- `components/data-display/StateGuard.tsx` — loading/error/empty wrapper.
+- `components/inspector/GlobalEntityInspector.tsx` — per-page entity drawer
+  (distinct from `shared/GlobalEntityInspector` which is shell-level URL-driven).
+- `components/shared/StatCard.tsx` — shared KPI card (icon/label/value/sub/accent/loading).
+- `components/shared/SessionWeekBar.tsx` — shared session-decisions strip
+  (store-agnostic; persona stores pass values in).
 - `hooks/useTrackStudentAction.ts`, `lib/studentSearchCatalog.ts`,
   `stores/studentSearchContextStore.ts`.
 
 ## Deprecation candidates (verify before removing)
-- Duplicate `WeekBar`/`StatCard`/`SectionCard` copies (replace with shared).
+- ~~Duplicate `WeekBar`/`StatCard`/`SectionCard` copies~~ ✅ done.
 - Raw `<table>` markup where `DataTable`/`table-hero` fits.

@@ -1,7 +1,7 @@
 # Master Context — UI Redesign Program
 
-Last updated: 2026-11-29 (student hub BFF slice + shell/inspector hardening)
-Status: **Phase One (discovery) complete. Student slice: search + campus hub + BFF hub + shell/inspector hardening shipped (build green). Group workspaces (approver/admin/sysadmin/…) pending.**
+Last updated: 2026-11-29 (student hub BFF slice + shared-widget dedupe + token styling)
+Status: **Phase One (discovery) complete. Student slice + shared-widget dedupe (D14) + token styling shipped (build green, origin/main 9492d341). Group workspaces (approver/admin/sysadmin/…) and 525-page visual regression pass pending.**
 
 ## What this app is
 UCEJ / "gate-monitor" campus operations platform. One Next.js App Router application
