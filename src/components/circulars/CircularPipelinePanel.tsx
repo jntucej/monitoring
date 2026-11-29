@@ -47,6 +47,9 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
   const [rawText, setRawText] = useState("");
   const [fileBase64, setFileBase64] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [fileTooLarge, setFileTooLarge] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrError, setOcrError] = useState<string | null>(null);
   const [attachmentUrl, setAttachmentUrl] = useState("");
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [title, setTitle] = useState("");
@@ -106,6 +109,16 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
+    setOcrError(null);
+    // 12 MB cap: base64 payload goes through a JSON body; keep it bounded.
+    if (file.size > 12 * 1024 * 1024) {
+      setFileBase64(null);
+      setFileTooLarge(true);
+      setOcrError("File is over 12 MB — please reduce the size (e.g. fewer pages) and re-scan.");
+      e.target.value = "";
+      return;
+    }
+    setFileTooLarge(false);
     const reader = new FileReader();
     reader.onload = () => {
       const res = String(reader.result ?? "");
@@ -117,47 +130,74 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
 
   async function runOcrClassify(e: React.FormEvent) {
     e.preventDefault();
-    if (!rawText.trim() && !fileBase64) return;
-    const r = await fetch("/api/circulars/ocr-classify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        raw_text: rawText,
-        base64: fileBase64,
-        attachment_url: attachmentUrl || null,
-      }),
-    });
-    const j = await r.json();
-    if (j?.data) {
+    if ((!rawText.trim() && !fileBase64) || ocrBusy) return;
+    setOcrBusy(true);
+    setOcrError(null);
+    try {
+      const r = await fetch("/api/circulars/ocr-classify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          raw_text: rawText,
+          base64: fileBase64,
+          attachment_url: attachmentUrl || null,
+        }),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.data) {
+        setOcrError(j?.error?.message ?? "OCR/classify request failed — check the file and try again.");
+        return;
+      }
       setPreview(j.data);
       setTitle(j.data.fields.title);
       setDeadline(j.data.fields.deadline ?? "");
       setRoles(j.data.targets.roles ?? []);
       setDepartments(j.data.targets.departments ?? []);
+    } catch {
+      setOcrError("Could not reach the OCR service — try again in a moment.");
+    } finally {
+      setOcrBusy(false);
     }
   }
 
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   async function submitForApproval() {
-    if (!preview) return;
-    await fetch("/api/circulars", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: title || preview.fields.title,
-        circular_no: preview.fields.circular_no,
-        issued_by: preview.fields.issued_by,
-        effective_date: preview.fields.effective_date,
-        deadline: deadline || null,
-        summary: preview.fields.summary,
-        raw_ocr_text: rawText,
-        attachment_url: attachmentUrl || null,
-        action_required: preview.fields.action_required,
-        classified_targets: { ...preview.targets, roles, departments },
-      }),
-    });
-    setPreview(null);
-    setRawText("");
-    load();
+    if (!preview || submitBusy) return;
+    setSubmitBusy(true);
+    setSubmitError(null);
+    try {
+      const r = await fetch("/api/circulars", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title || preview.fields.title,
+          circular_no: preview.fields.circular_no,
+          issued_by: preview.fields.issued_by,
+          effective_date: preview.fields.effective_date,
+          deadline: deadline || null,
+          summary: preview.fields.summary,
+          raw_ocr_text: rawText,
+          attachment_url: attachmentUrl || null,
+          action_required: preview.fields.action_required,
+          classified_targets: { ...preview.targets, roles, departments },
+        }),
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) {
+        setSubmitError(j?.error?.message ?? "Submit failed — the circular was not sent for approval.");
+        return;
+      }
+      setPreview(null);
+      setRawText("");
+      setFileBase64(null);
+      setFileName(null);
+      load();
+    } catch {
+      setSubmitError("Could not reach the server — try again.");
+    } finally {
+      setSubmitBusy(false);
+    }
   }
 
   async function decide(id: string, action: "approve" | "reject" | "request_revision" | "withdraw") {
@@ -188,10 +228,30 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
             type="file"
             accept=".pdf,image/*"
             onChange={onFileChange}
+            disabled={ocrBusy}
             className="text-xs text-foreground"
           />
           {fileName && <span className="text-xs text-muted-foreground">{fileName}</span>}
+          {fileTooLarge && (
+            <button
+              type="button"
+              onClick={() => {
+                setFileBase64(null);
+                setFileName(null);
+                setFileTooLarge(false);
+                setOcrError(null);
+              }}
+              className="text-xs text-action-warning underline min-h-[44px] inline-flex items-center"
+            >
+              Clear file
+            </button>
+          )}
         </div>
+        {ocrError && (
+          <p className="rounded-md border border-action-warning/30 bg-action-warning/10 px-2 py-1 text-xs text-action-warning">
+            {ocrError}
+          </p>
+        )}
         <textarea
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
@@ -207,8 +267,8 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
             placeholder="Optional PDF / scan URL"
             className="flex-1 border-b border-border py-1.5 text-xs text-foreground"
           />
-          <button type="submit" className="bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground">
-            Run OCR & Classify
+          <button type="submit" disabled={ocrBusy} className="bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+            {ocrBusy ? "Scanning…" : "Run OCR & Classify"}
           </button>
         </div>
       </form>
@@ -270,10 +330,16 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
           <button
             type="button"
             onClick={submitForApproval}
-            className="bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground"
+            disabled={submitBusy}
+            className="bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center"
           >
-            Submit for Principal Approval
+            {submitBusy ? "Submitting…" : "Submit for Principal Approval"}
           </button>
+          {submitError && (
+            <p className="rounded-md border border-action-warning/30 bg-action-warning/10 px-2 py-1 text-xs text-action-warning">
+              {submitError}
+            </p>
+          )}
         </div>
       )}
 

@@ -56,6 +56,7 @@ export default function GroupChatPage() {
   const [announceRequireNoted, setAnnounceRequireNoted] = useState(true);
   const [announceNeedsApproval, setAnnounceNeedsApproval] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [loadingGroups, setLoadingGroups] = useState(true);
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -189,6 +190,7 @@ export default function GroupChatPage() {
   async function handleScanUpload(file: File | null) {
     if (!file || !activeSlug) return;
     setScanning(true);
+    setScanError(null);
     try {
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
@@ -217,7 +219,11 @@ export default function GroupChatPage() {
         if (Array.isArray(pre.also_applies_to) && pre.also_applies_to.length > 0) {
           setAlsoAppliesTo(pre.also_applies_to.join(", "));
         }
+      } else {
+        setScanError("Scan finished but no fields were extracted — fill the announcement form manually.");
       }
+    } catch {
+      setScanError("PDF scan failed. Check the file type/size and try again, or type the announcement manually.");
     } finally {
       setScanning(false);
     }
@@ -475,15 +481,21 @@ export default function GroupChatPage() {
                 Pre-Send Announcement
               </p>
               <label className="cursor-pointer text-[11px] font-medium text-accent-primary hover:underline">
-                {scanning ? "Scanning..." : "Scan Notice"}
+                {scanning ? "Scanning…" : "Scan Notice (PDF)"}
                 <input
                   type="file"
                   accept=".pdf,image/*"
                   className="hidden"
+                  disabled={scanning}
                   onChange={(e) => handleScanUpload(e.target.files?.[0] ?? null)}
                 />
               </label>
             </div>
+            {scanError && (
+              <p className="rounded-md border border-action-warning/30 bg-action-warning/10 px-2 py-1 text-xs text-action-warning">
+                {scanError}
+              </p>
+            )}
             <input
               type="text"
               value={announceSubject}
