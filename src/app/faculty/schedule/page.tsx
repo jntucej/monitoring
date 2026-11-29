@@ -1,0 +1,166 @@
+// src/app/faculty/schedule/page.tsx
+//
+// Schedule, Swaps, Delegation & Static Map.
+//   - 1-click launchers into SchemaFormDrawer: Class Reschedule / Makeup
+//     Slot (1-Click Telegram Eligible), Laboratory Mutual Slot Swap
+//     (1-Click Telegram Eligible), Nominate Leave Delegate (HOD /
+//     Principal Activation).
+//   - Searchable strictly static campus block/classroom/lab wayfinding
+//     directory (campus topology from catalog facilities — no GPS).
+
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { useCatalog } from "@/hooks/useCatalog";
+import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
+import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
+import { cn } from "@/lib/utils";
+import {
+  CalendarDays,
+  FlaskConical,
+  UserCog,
+  Search,
+  MapPin,
+  Loader2,
+} from "lucide-react";
+
+const LAUNCHERS: Array<{
+  key: "class_reschedule" | "lab_swap" | "leave_delegation";
+  label: string;
+  hint: string;
+  icon: "calendar" | "lab" | "delegate";
+}> = [
+  { key: "class_reschedule", label: "Class Reschedule / Makeup Slot", hint: "1-Click Telegram Eligible", icon: "calendar" },
+  { key: "lab_swap", label: "Laboratory Mutual Slot Swap", hint: "1-Click Telegram Eligible", icon: "lab" },
+  { key: "leave_delegation", label: "Nominate Leave Delegate", hint: "HOD / Principal Activation", icon: "delegate" },
+];
+
+export default function FacultySchedulePage() {
+  const { state, loading } = useFacultyGatekeeper(true);
+  const { catalog } = useCatalog(true);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+
+  const facilities = useMemo(
+    () => (catalog?.facilities ?? []).filter((f) => f.category === "block" || f.category === "classroom" || f.category === "lab"),
+    [catalog],
+  );
+
+  const dirs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return facilities;
+    return facilities.filter(
+      (f) => f.name.toLowerCase().includes(q) || (f.code ?? "").toLowerCase().includes(q),
+    );
+  }, [facilities, search]);
+
+  const launcherIcon = (icon: string) => {
+    if (icon === "lab") return <FlaskConical className="h-4 w-4" />;
+    if (icon === "delegate") return <UserCog className="h-4 w-4" />;
+    return <CalendarDays className="h-4 w-4" />;
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 px-4">
+      {/* 1-click form launchers */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {LAUNCHERS.map((l) => (
+          <Card key={l.key} className="cursor-pointer hover:border-slate-400 dark:hover:border-slate-600">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {launcherIcon(l.icon)}
+                </span>
+                <div>
+                  <div className="text-xs font-semibold">{l.label}</div>
+                  <div className="text-[10px] text-slate-400">{l.hint}</div>
+                </div>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-3 w-full justify-between"
+                onClick={() => setOpenKey(l.key)}
+              >
+                Launch Form <Loader2 className="h-3 w-3 opacity-0" />
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Live outbox / today's slots (from state) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm font-semibold">Today's Slots & Delegation State</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {state?.leaveDelegate.active ? (
+            <div className="flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-xs dark:bg-amber-900/40">
+              <span className="font-medium text-amber-800 dark:text-amber-200">
+                <UserCog className="mr-1.5 inline h-3.5 w-3.5" />
+                Leave Delegate active: {state.leaveDelegate.delegateLabel} · {state.leaveDelegate.window}
+              </span>
+              <Badge variant="dayout" className="text-[9px]">DELEGATED</Badge>
+            </div>
+          ) : (
+            <div className="text-xs text-slate-400">No active leave delegation.</div>
+          )}
+          {loading && !state && (
+            <div className="flex items-center gap-2 py-4 text-xs text-slate-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading schedule state…
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Strictly static campus wayfinding directory */}
+      <Card>
+        <CardHeader className="flex items-center justify-between">
+          <CardTitle className="text-sm font-semibold">
+            Campus Wayfinding · Static Directory
+            <span className="ml-2 text-[10px] font-normal text-slate-400">strictly static — no GPS, no live geofence</span>
+          </CardTitle>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search block / classroom / lab" className="h-8 w-48 pl-8 text-xs" />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {dirs.map((f) => (
+              <div key={f.code} className="flex items-center gap-2.5 rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-800">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-medium">{f.name}</div>
+                  <div className="text-[10px] text-slate-400">{f.category} · {f.code}</div>
+                </div>
+                {f.config && (
+                  <Badge variant="leave" className="shrink-0 text-[9px]">
+                    {String(f.config.zone ?? f.config.floor ?? "")}
+                  </Badge>
+                )}
+              </div>
+            ))}
+            {dirs.length === 0 && (
+              <div className="col-span-full py-8 text-center text-xs text-slate-400">
+                {search ? "No static wayfinding entries match." : "Campus topology not yet loaded."}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* SchemaFormDrawer (single renderer for all 5 faculty forms) */}
+      <SchemaFormDrawer
+        isOpen={openKey != null}
+        onClose={() => setOpenKey(null)}
+        formKey={openKey ?? ""}
+      />
+    </div>
+  );
+}

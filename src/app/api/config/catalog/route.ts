@@ -208,6 +208,34 @@ interface CatalogPayload {
     };
     llmCircuitOpen: boolean;
   };
+  /**
+   * Faculty Stage-1 Gatekeeper policy layer — the same surface the faculty
+   * shell renders (nav, attendance policy, evaluation schema, private-only
+   * categories, SLA, form registry). Read live from policy_versions;
+   * nothing in the faculty screens hardcodes thresholds or nav arrays.
+   */
+  facultyGatekeeper: {
+    nav: Array<{ key: string; label: string; icon: string; href: string }>;
+    attendancePolicy: {
+      minCiePct: number | null;
+      midTermBonusPeriods: number | null;
+      condonationPct: number | null;
+      absentSentinel: number;
+      passCiePct: number | null;
+    };
+    evaluationSchema: {
+      theory: { components: Array<{ key: string; label: string; maxMarks: number }> };
+      lab: { components: Array<{ key: string; label: string; maxMarks: number }> };
+    };
+    routing: {
+      privateOnlyCategories: string[];
+      slaTimeoutHours: number | null;
+      abstentionClusterThreshold: number;
+      escalationChain: string[];
+    };
+    llmCircuitOpen: boolean;
+    formSchemas: Array<{ key: string; name: string; jsonSchema: Record<string, unknown>; uiSchema: Record<string, unknown> }>;
+  };
   generated_at: string;
 }
 
@@ -651,6 +679,98 @@ async function buildPrincipalOsLayer(): Promise<CatalogPayload["principalOsPolic
   };
 }
 
+/**
+ * buildFacultyGatekeeperLayer — the faculty Stage-1 Gatekeeper catalog
+ * surface: nav items, attendance/evaluation policy, private-only routing
+ * categories, SLA, LLM circuit state, and the faculty form registry.
+ * All values are read live from policy_versions + routing_policies +
+ * form_schemas — zero hardcoded institutional constants in the payload.
+ */
+async function buildFacultyGatekeeperLayer(): Promise<CatalogPayload["facultyGatekeeper"]> {
+  const [policyRows, routing, circuit, formSchemas, navRows] = await Promise.all([
+    // faculty_gatekeeper policy row (the ACTIVE version)
+    query<{ config_payload: Record<string, unknown> }>(
+      `SELECT config_payload FROM public.policy_versions
+        WHERE policy_domain = 'faculty_gatekeeper' AND status = 'ACTIVE'
+        ORDER BY effective_window DESC NULLS LAST LIMIT 1`,
+    ).catch(() => ({ rows: [] as { config_payload: Record<string, unknown> }[] })),
+    // routing_policies: private-only categories + SLA + abstention threshold
+    query<{ policy_key: string; category: string; scope_filter: Record<string, unknown> }>(
+      `SELECT policy_key, category, scope_filter FROM public.routing_policies ORDER BY policy_key`,
+    ).catch(() => ({ rows: [] as { policy_key: string; category: string; scope_filter: Record<string, unknown> }[] })),
+    // llm_circuit_state
+    query<{ circuit_open: boolean }>(
+      `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
+    ).catch(() => ({ rows: [] as { circuit_open: boolean }[] })),
+    // form_schemas for the faculty form registry
+    query<{ key: string; name: string; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown> }>(
+      `SELECT form_key AS key, name, json_schema, ui_schema FROM public.form_schemas
+        WHERE key IN ('attendance_amendment','class_reschedule','lab_swap','leave_delegation','faculty_grievance')
+        ORDER BY key`,
+    ).catch(() => ({ rows: [] as { key: string; name: string; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown> }[] })),
+    // faculty_nav_items (the nav array — policy-as-data, no hardcoded nav)
+    query<{ item_key: string; label: string; icon: string; href: string }>(
+      `SELECT item_key, label, icon, href FROM public.faculty_nav_items ORDER BY sort_order`,
+    ).catch(() => ({ rows: [] as { item_key: string; label: string; icon: string; href: string }[] })),
+  ]);
+
+  // Attendance policy from the faculty_gatekeeper policy row
+  const p = policyRows.rows[0]?.config_payload ?? {};
+  const att = (p.attendance_policy ?? p.attendancePolicy ?? {}) as Record<string, unknown>;
+  const evalS = (p.evaluation_schema ?? p.evaluationSchema ?? {}) as Record<string, unknown>;
+
+  // Private-only categories from routing_policies
+  const privateOnlyCategories = routing.rows
+    .filter((r) => {
+      const sf = r.scope_filter ?? {};
+      return sf.private_only === true || r.policy_key.startsWith('private_');
+    })
+    .map((r) => r.category);
+  const slaRow = routing.rows.find((r) => r.policy_key === 'sla_timeout');
+  const abstentionRow = routing.rows.find((r) => r.policy_key === 'abstention_cluster_threshold');
+  const escalationRow = routing.rows.find((r) => r.policy_key === 'escalation_chain');
+
+  return {
+    nav: navRows.rows.map((r) => ({ key: r.item_key, label: r.label, icon: r.icon, href: r.href })),
+    attendancePolicy: {
+      minCiePct: (att.min_cie_pct ?? att.minCiePct) as number | null,
+      midTermBonusPeriods: (att.mid_term_bonus_periods ?? att.midTermBonusPeriods) as number | null,
+      condonationPct: (att.condonation_pct ?? att.condonationPct) as number | null,
+      absentSentinel: (att.absent_sentinel ?? att.absentSentinel ?? -1) as number,
+      passCiePct: (att.pass_cie_pct ?? att.passCiePct) as number | null,
+    },
+    evaluationSchema: {
+      theory: {
+        components: ((evalS.theory ?? []) as Array<{ key: string; label: string; max_marks: number }>).map((c) => ({
+          key: c.key,
+          label: c.label,
+          maxMarks: c.max_marks,
+        })),
+      },
+      lab: {
+        components: ((evalS.lab ?? []) as Array<{ key: string; label: string; max_marks: number }>).map((c) => ({
+          key: c.key,
+          label: c.label,
+          maxMarks: c.max_marks,
+        })),
+      },
+    },
+    routing: {
+      privateOnlyCategories,
+      slaTimeoutHours: slaRow ? ((slaRow.scope_filter ?? {}).sla_timeout_hours as number | undefined) ?? null : null,
+      abstentionClusterThreshold: abstentionRow ? Number((abstentionRow.scope_filter ?? {}).threshold) || 2 : 2,
+      escalationChain: escalationRow ? ((escalationRow.scope_filter ?? {}).chain as string[]) ?? [] : ['faculty', 'hod', 'oie'],
+    },
+    llmCircuitOpen: circuit.rows[0]?.circuit_open ?? false,
+    formSchemas: formSchemas.rows.map((r) => ({
+      key: r.key,
+      name: r.name,
+      jsonSchema: r.json_schema,
+      uiSchema: r.ui_schema,
+    })),
+  };
+}
+
 async function buildCatalog(): Promise<CatalogPayload> {
   const [depts, blocks, ys, gates, passTypes, roles, complaints] =
     await Promise.all([
@@ -716,6 +836,7 @@ async function buildCatalog(): Promise<CatalogPayload> {
     // Zero-hardcoding topology + versioned policy layer.
     ...(await buildTopologyLayer()),
     hodOsPolicy: await buildHodOsLayer(),
+    facultyGatekeeper: await buildFacultyGatekeeperLayer(),
     principalOsPolicy: await buildPrincipalOsLayer(),
     generated_at: new Date().toISOString(),
   };

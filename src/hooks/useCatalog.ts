@@ -164,6 +164,33 @@ export interface Catalog {
     };
     llmCircuitOpen: boolean;
   };
+  /**
+   * Faculty Stage-1 Gatekeeper policy layer — nav, attendance/evaluation
+   * policy, private-only categories, SLA, LLM circuit, form registry.
+   * Read live from policy_versions; zero hardcoded constants in UI.
+   */
+  facultyGatekeeper: {
+    nav: Array<{ key: string; label: string; icon: string; href: string }>;
+    attendancePolicy: {
+      minCiePct: number | null;
+      midTermBonusPeriods: number | null;
+      condonationPct: number | null;
+      absentSentinel: number;
+      passCiePct: number | null;
+    };
+    evaluationSchema: {
+      theory: { components: Array<{ key: string; label: string; maxMarks: number }> };
+      lab: { components: Array<{ key: string; label: string; maxMarks: number }> };
+    };
+    routing: {
+      privateOnlyCategories: string[];
+      slaTimeoutHours: number | null;
+      abstentionClusterThreshold: number;
+      escalationChain: string[];
+    };
+    llmCircuitOpen: boolean;
+    formSchemas: Array<{ key: string; name: string; jsonSchema: Record<string, unknown>; uiSchema: Record<string, unknown> }>;
+  };
   generated_at: string;
 }
 
