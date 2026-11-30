@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useCatalog } from "@/hooks/useCatalog";
+import { getAuthHeaders } from "@/lib/utils";
 import {
   LayoutDashboard,
   Sliders,
@@ -1048,6 +1050,10 @@ const HIERARCHY_BRANCHES = [
 // ============================================================================
 
 export default function App() {
+  // Live schema-driven catalog (zero-hardcoding metadata). Falls back to the
+  // bundled LIVE_CATALOG_PAYLOAD only while the fetch is in flight / offline.
+  const { catalog } = useCatalog();
+
   // Appearance & Shell
   const [darkMode, setDarkMode] = useState(true);
   const [accentId, setAccentId] = useState("emerald");
@@ -1196,6 +1202,108 @@ export default function App() {
   const [ipAllowlist, setIpAllowlist] = useState(["10.14.0.0/16 (Campus LAN)", "117.247.82.14/32 (Exam Cell Static)"]);
   const [newCidr, setNewCidr] = useState("");
   const [profileName, setProfileName] = useState("Srinivas Rao (Office Steward)");
+
+  // ============================================================================
+  // LIVE CATALOG + BACKEND WIRING
+  // ============================================================================
+  // Catalog-derived policy values (single source of truth). Each falls back to
+  // the bundled offline constants while the /api/config/catalog fetch is in
+  // flight or the console is offline — first paint is never empty.
+  const cat = catalog ?? LIVE_CATALOG_PAYLOAD;
+  const eligibleMinPct = cat.examEligibility?.eligibleMinPct ?? 75;
+  const condonationMinPct = cat.examEligibility?.condonationMinPct ?? 65;
+  const curfewTime = cat.facilitiesConfig?.curfewTime ?? "21:00";
+  const gateDebounceSec = cat.facilitiesConfig?.gateDebounceSec ?? 300;
+  const messDailyRateInr = cat.facilitiesConfig?.messDailyRateInr ?? 90;
+  const messRebateMinDays = cat.facilitiesConfig?.messRebateMinConsecutiveDays ?? 3;
+  const activeRegulation = cat.hodOsPolicy?.activeRegulation ?? cat.activeRegulations?.[0]?.code ?? "JJR23";
+
+  // Real backend GET → setState wiring. Mock state above is the first-paint
+  // placeholder; each fetch overwrites it with live Postgres-backed rows.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const get = async (url) => {
+      const res = await fetch(url, { headers: getAuthHeaders(), cache: "no-store", signal: ctrl.signal });
+      const j = await res.json().catch(() => ({}));
+      return j?.data ?? j;
+    };
+    (async () => {
+      // Gates + device-verification posture.
+      try {
+        const d = await get("/api/admin/gates/devices/overview");
+        const rows = d?.gates ?? d?.items ?? [];
+        if (Array.isArray(rows) && rows.length)
+          setGates(rows.map((g) => ({
+            id: g.id ?? g.gate_code,
+            code: g.gate_code ?? g.code,
+            name: g.name,
+            location: g.location,
+            isOnline: !!g.is_active,
+            scans: 0, entries: 0, exits: 0, peakHour: "—",
+            operator: g.audience || "Campus Security",
+          })));
+      } catch { /* keep placeholder */ }
+      // Active sessions.
+      try {
+        const d = await get("/api/admin/sessions");
+        if (Array.isArray(d) && d.length)
+          setSessions(d.map((s, i) => ({
+            id: s.sessionId ?? `SES-${i}`,
+            user: s.name ?? s.email ?? "Unknown",
+            role: s.role ?? "—",
+            ip: s.ipAddress ?? "—",
+            agent: (s.userAgent || "—").slice(0, 32),
+            lastActive: s.lastSeenAt ? String(s.lastSeenAt) : "just now",
+          })));
+      } catch { /* keep placeholder */ }
+      // Announcements / circulars (GET /api/admin/announcements).
+      try {
+        const d = await get("/api/admin/announcements");
+        const rows = d?.rows ?? (Array.isArray(d) ? d : d?.items);
+        if (Array.isArray(rows) && rows.length)
+          setAnnouncements(rows.map((a, i) => ({
+            id: a.id ?? `ANN-${i}`,
+            title: a.title ?? "Untitled",
+            audience: a.audience ?? "ALL",
+            status: a.status ?? (a.is_published || a.published_at ? "PUBLISHED" : "DRAFT"),
+            reach: a.reach ?? 0,
+          })));
+      } catch { /* keep placeholder */ }
+      // Lockdown rules → lockdowns panel.
+      try {
+        const d = await get("/api/admin/lockdown");
+        if (Array.isArray(d) && d.length)
+          setCore((p) => ({ ...p, lockdowns: d.map((r) => ({
+            id: r.id,
+            scope: r.scope_type ?? "global",
+            target: Array.isArray(r.target_values) ? r.target_values.join(", ") : String(r.target_values ?? "—"),
+            direction: r.direction ?? "BOTH",
+            status: r.status ?? "PENDING",
+            expires: r.expires_at ?? "—",
+            evacuation: !!r.evacuation,
+            message: r.public_message ?? "",
+          })) }));
+      } catch { /* keep placeholder */ }
+      // Presence split → branch inside/outside counts.
+      try {
+        const d = await get("/api/admin/presence");
+        const byBranch = d?.byBranch;
+        if (Array.isArray(byBranch) && byBranch.length)
+          setBranches((prev) => prev.map((b) => {
+            const hit = byBranch.find((r) => (r.key || "").toUpperCase() === b.code.toUpperCase());
+            return hit ? { ...b, students: Number(hit.total ?? b.students), inside: Number(hit.inside ?? b.inside) } : b;
+          }));
+      } catch { /* keep placeholder */ }
+      // Governance overview (counts/coverage/freshness) → core summary numbers.
+      try {
+        const d = await get("/api/admin/overview");
+        if (d && typeof d === "object" && !Array.isArray(d))
+          setCore((p) => ({ ...p, overview: d, gateMode: p.gateMode || d.gateMode || "OPEN" }));
+      } catch { /* keep placeholder */ }
+    })();
+    return () => ctrl.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ============================================================================
   // HELPERS, TIMERS & KEYBOARD SHORTCUTS
@@ -1876,7 +1984,7 @@ export default function App() {
                   <PressableReadOnlyField
                     darkMode={darkMode}
                     label="Active Regulation & Attendance"
-                    value="JJR23 · 75% / 65% Med"
+                    value={`${activeRegulation} · ${eligibleMinPct}% / ${condonationMinPct}% Med`}
                     sub="Steward: OIE/ADMIN · Owner: PRINCIPAL"
                     lockType="PRINCIPAL_LOCK"
                     onInspect={setFieldDetail}
@@ -1907,7 +2015,7 @@ export default function App() {
                       custodian: "SYSADMIN (jadiakarshjadi1010@gmail.com)",
                       policyVersion: "policy_versions · FEE-2026.11",
                       effectiveWindow: "2026-07-01 → Active",
-                      scopeFilter: "cohort = 65% <= attendance < 75%",
+                      scopeFilter: `cohort = ${condonationMinPct}% <= attendance < ${eligibleMinPct}%`,
                       rollbackPointer: "rb-fee-2026-10",
                       impactSummary: "Linked to CIR-2026-089; SBI Collect UTR payments auto-clear Hall Ticket Dues Gate.",
                       outboxEvent: "PAYMENT_VERIFIED (deduped by utr_number)",
@@ -1921,7 +2029,7 @@ export default function App() {
                   <PressableReadOnlyField
                     darkMode={darkMode}
                     label="Girls Hostel Curfew & Hardware"
-                    value="21:00 IST · 300s / 30m GPS"
+                    value={`${curfewTime} IST · ${gateDebounceSec}s / 30m GPS`}
                     sub="H0201 Ground Truth · Monotonic Guard"
                     lockType="HARDWARE_GUARD"
                     onInspect={setFieldDetail}
@@ -3156,7 +3264,7 @@ export default function App() {
                   {["OPEN", "CURFEW", "MAINTENANCE"].map((m) => (
                     <button
                       key={m}
-                      onClick={() => { setCore((p) => ({ ...p, gateMode: m })); toast("Gate Mode Updated", `Campus gates set to ${m}.`, m === "OPEN" ? "emerald" : "amber"); }}
+                      onClick={() => { setCore((p) => ({ ...p, gateMode: m })); fetch("/api/admin/lockdown", { method: "POST", headers: { "Content-Type": "application/json", ...getAuthHeaders() }, body: JSON.stringify({ scope_type: "campus", target_values: ["ALL_GATES"], direction: m === "CURFEW" ? "EXIT_ONLY" : "BOTH", status: "ACTIVE", public_message: `Gate mode set to ${m}`, evacuation: false }) }).catch(() => {}); toast("Gate Mode Updated", `Campus gates set to ${m}.`, m === "OPEN" ? "emerald" : "amber"); }}
                       className={`px-3 py-1.5 rounded-lg font-mono text-xs border ${core.gateMode === m ? badgeCls(m === "OPEN" ? "emerald" : m === "CURFEW" ? "amber" : "crimson") : t.pill}`}
                     >
                       {m}
@@ -3393,6 +3501,12 @@ export default function App() {
                     if (!annTitle.trim()) return;
                     setAnnouncements((p) => [{ id: `ANN-${Date.now()}`, title: annTitle.trim(), audience: "ALL", published: true }, ...p]);
                     setAnnTitle("");
+                    // Wire to real endpoint (fire-and-forget; UI already optimistic).
+                    fetch("/api/admin/announcements", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+                      body: JSON.stringify({ title: annTitle.trim(), audience: "all", publishNow: true }),
+                    }).catch(() => {});
                     toast("Announcement Published", "Live on student & faculty portals.", "emerald");
                   }}
                   className="flex gap-2"
@@ -3418,6 +3532,7 @@ export default function App() {
                   <button
                     onClick={() => {
                       setSmsQueue((p) => [{ id: `SMS-${Date.now()}`, phone: `Segment: ${smsSegment}`, template: "JJR23_NOTICE", status: "QUEUED", cost: "₹0.18/sms" }, ...p]);
+                      fetch("/api/admin/sms/compose", { method: "POST", headers: { "Content-Type": "application/json", ...getAuthHeaders() }, body: JSON.stringify({ segment: smsSegment, templateCode: "JJR23_NOTICE" }) }).catch(() => {});
                       toast("DLT SMS Enqueued", `Dispatched to ${smsSegment}.`, "emerald");
                     }}
                     className={`px-3 py-1.5 rounded-lg text-xs ${accent.btn}`}
@@ -3971,7 +4086,7 @@ export default function App() {
               <button onClick={() => setCatalogModalOpen(false)}><X className="w-4 h-4" /></button>
             </div>
             <pre className={`p-3 rounded-xl border ${t.borderSub} ${t.surfaceAlt} font-mono text-[11px] overflow-auto flex-1`}>
-              {JSON.stringify(LIVE_CATALOG_PAYLOAD, null, 2)}
+              {JSON.stringify(cat, null, 2)}
             </pre>
           </div>
         </div>
