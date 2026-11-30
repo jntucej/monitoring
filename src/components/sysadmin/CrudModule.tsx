@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Plus, Pencil, Trash2, Search, RefreshCw, X, Check, Loader2, ShieldCheck } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { errMsg } from "@/lib/err-msg";
@@ -25,6 +26,10 @@ export type CrudModuleConfig = {
   idKey?: string;              // row id field (default "id")
   listItemsKey?: string;      // which payload key holds the array (default: items/rows/bare array)
   rowLabel?: (row: Record<string, unknown>) => string;
+  /** Custom module: render an arbitrary React node instead of the CRUD/overview UI.
+   *  When set, the component renders `render(cfg)` inside a bordered card and
+   *  ignores all other fields. Use for composite modules (e.g. Role Hierarchy). */
+  render?: (cfg: CrudModuleConfig) => ReactNode;
 };
 
 /**
@@ -33,6 +38,23 @@ export type CrudModuleConfig = {
  * gets a best-quality manage UI without stacking whole old pages.
  */
 export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
+  // Custom composite module: render the supplied React node in a card.
+  if (cfg.render) {
+    return (
+      <WidgetBoundary name={`crud-${cfg.id}`}>
+        <div className="border border-zinc-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900 p-4 space-y-4">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold leading-tight">{cfg.title}</h3>
+              {cfg.subtitle && <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{cfg.subtitle}</p>}
+            </div>
+          </div>
+          {cfg.render(cfg)}
+        </div>
+      </WidgetBoundary>
+    );
+  }
+
   const idKey = cfg.idKey ?? "id";
   const labelOf = cfg.rowLabel ?? ((r: Record<string, unknown>) => String(r.name ?? r.title ?? r.code ?? r.label ?? r[idKey]));
 
@@ -82,7 +104,16 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
     if (typeof v === "boolean") return v ? "Yes" : "No";
     if (typeof v === "number") return fmtNum(v);
     if (Array.isArray(v)) return String(v.length);
-    if (typeof v === "object") return JSON.stringify(v);
+    if (typeof v === "object") {
+      const obj = v as Record<string, unknown>;
+      // compact "total/active" style summary for {total, active} shapes
+      if (typeof obj.total === "number" && typeof obj.active === "number") return `${obj.active}/${obj.total}`;
+      if (typeof obj.total === "number") return String(obj.total);
+      if (typeof obj.count === "number") return String(obj.count);
+      // else list up to 3 scalar keys
+      const scalars = Object.entries(obj).filter(([, x]) => x != null && !Array.isArray(x) && typeof x !== "object").slice(0, 3);
+      return scalars.length ? scalars.map(([key, x]) => `${key}=${x}`).join(" · ") : JSON.stringify(v).slice(0, 60);
+    }
     return String(v);
   };
 

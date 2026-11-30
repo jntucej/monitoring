@@ -4,6 +4,9 @@ import { useMemo, useState } from "react";
 import { Grid3x3 } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { CrudModule, type CrudModuleConfig } from "@/components/sysadmin/CrudModule";
+import { SysAdminRolesHierarchyMap } from "@/components/sysadmin/SysAdminRolesHierarchyMap";
+import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel";
+import { GovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
 
 /**
  * CrudModules — the clean, responsive manage modules that replace the old
@@ -12,6 +15,49 @@ import { CrudModule, type CrudModuleConfig } from "@/components/sysadmin/CrudMod
  * workbench grid (1-col mobile / 2-col desktop), no stacked full pages.
  */
 const MODULES: CrudModuleConfig[] = [
+  {
+    id: "role-hierarchy",
+    title: "Role Hierarchy",
+    subtitle: "6-hierarchy Role DAG (polar/tree) + governance modules grid + live backend accounts",
+    render: () => (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          <SysAdminRolesHierarchyMap />
+          <GovernanceModules />
+        </div>
+        <SysAdminControlPanel />
+      </div>
+    ),
+  },
+  {
+    id: "alumni",
+    title: "Alumni Cohorts",
+    subtitle: "GET /api/admin/alumni/overview (status cohorts + recent alumni)",
+    kind: "overview",
+    overviewUrl: "/api/admin/alumni/overview",
+    overviewCards: [
+      { key: "total", label: "Total Students" },
+      { key: "active", label: "Active", tone: "good" },
+      { key: "deprovisioned", label: "Deprovisioned" },
+      { key: "suspended", label: "Suspended", tone: "warn" },
+      { key: "locked", label: "Locked", tone: "bad" },
+      { key: "graduated", label: "Graduated" },
+    ],
+  },
+  {
+    id: "config-center",
+    title: "Config Center",
+    subtitle: "GET /api/admin/config-center/overview (subjects + nav + flags + reasons)",
+    kind: "overview",
+    overviewUrl: "/api/admin/config-center/overview",
+    overviewCards: [
+      { key: "subjects", label: "Subjects (total/active)" },
+      { key: "navigation", label: "Nav Items" },
+      { key: "feature_flags", label: "Feature Flags" },
+      { key: "exit_reasons", label: "Exit Reason Keys" },
+      { key: "custom_reasons", label: "Custom Reason Keys" },
+    ],
+  },
   {
     id: "gates",
     title: "Gates",
@@ -282,13 +328,39 @@ const MODULES: CrudModuleConfig[] = [
     ],
   },
   {
+    id: "alumni",
+    title: "Alumni",
+    subtitle: "High-context: /api/admin/alumni/overview (lifecycle)",
+    kind: "overview",
+    overviewUrl: "/api/admin/alumni/overview",
+    overviewCards: [
+      { key: "total", label: "Total Students" },
+      { key: "active", label: "Active", tone: "good" },
+      { key: "graduated", label: "Graduated" },
+      { key: "deprovisioned", label: "Deprovisioned", tone: "warn" },
+      { key: "suspended", label: "Suspended", tone: "bad" },
+      { key: "status_breakdown", label: "Breakdown" },
+    ],
+  },
+  {
     id: "exam-day",
     title: "Exam Day",
-    subtitle: "High-context: access + candidate attendance",
+    subtitle: "High-context: /api/exam/access (stage summary + recent)",
     kind: "overview",
     overviewUrl: "/api/exam/access",
     overviewCards: [
-      { key: "data", label: "Exam Access" },
+      { key: "stage_summary", label: "Stage Summary" },
+      { key: "recent", label: "Recent Requests" },
+    ],
+  },
+  {
+    id: "config-center",
+    title: "Config Center",
+    subtitle: "Subjects (subjects/exit-reasons/custom-reasons live via Manage)",
+    kind: "overview",
+    overviewUrl: "/api/config/subjects",
+    overviewCards: [
+      { key: "0", label: "Subjects" },
     ],
   },
   {
