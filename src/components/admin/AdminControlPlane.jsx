@@ -1199,6 +1199,23 @@ export default function App() {
     principal: "Dr. K. Vijaya Kumar Reddy",
     accreditation: "NAAC A+ · Autonomous (JJR23)",
   });
+
+  useEffect(() => {
+    fetch("/api/admin/institutional-configuration", { headers: getAuthHeaders(), cache: "no-store" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((j) => {
+        if (j?.success && j?.data?.collegeInfo) {
+          const ci = j.data.collegeInfo;
+          setCollegeInfo({
+            name: ci.name ?? "JNTUH University College of Engineering Jagtial (Autonomous)",
+            shortName: ci.short_name ?? ci.shortName ?? "JNTUHCEJ",
+            principal: ci.principal ?? "Dr. K. Vijaya Kumar Reddy",
+            accreditation: ci.accreditation ?? "NAAC A+ · Autonomous (JJR23)",
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [ipAllowlist, setIpAllowlist] = useState(["10.14.0.0/16 (Campus LAN)", "117.247.82.14/32 (Exam Cell Static)"]);
   const [newCidr, setNewCidr] = useState("");
   const [profileName, setProfileName] = useState("Srinivas Rao (Office Steward)");
@@ -3750,7 +3767,23 @@ export default function App() {
                 <h3 className="text-sm font-semibold">Institutional College Info &amp; Pass Types</h3>
                 <input value={collegeInfo.name} onChange={(e) => setCollegeInfo((p) => ({ ...p, name: e.target.value }))} className={`w-full px-3 py-1.5 rounded-lg border text-xs ${t.input}`} />
                 <input value={collegeInfo.principal} onChange={(e) => setCollegeInfo((p) => ({ ...p, principal: e.target.value }))} className={`w-full px-3 py-1.5 rounded-lg border text-xs ${t.input}`} />
-                <button onClick={() => toast("Institutional Config Saved", "college_info updated.", "emerald")} className={`px-3.5 py-1.5 rounded-lg text-xs ${accent.btn}`}>Save Institutional Info</button>
+                <button onClick={async () => {
+                  try {
+                    const res = await fetch("/api/admin/institutional-configuration", {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+                      body: JSON.stringify(collegeInfo),
+                    });
+                    const j = await res.json();
+                    if (res.ok && j.success) {
+                      toast("Institutional Config Saved", "college_info updated in database.", "emerald");
+                    } else {
+                      toast("Save Failed", j.error?.message || "Server error", "rose");
+                    }
+                  } catch (err) {
+                    toast("Save Failed", String(err), "rose");
+                  }
+                }} className={`px-3.5 py-1.5 rounded-lg text-xs ${accent.btn}`}>Save Institutional Info</button>
               </div>
               <div className={`p-4 rounded-xl border ${t.border} ${t.surface} space-y-3`}>
                 <h3 className="text-sm font-semibold">UEBA Anomaly Scores &amp; IP Allowlist Posture</h3>
