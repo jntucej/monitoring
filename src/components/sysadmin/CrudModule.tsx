@@ -19,6 +19,7 @@ export type CrudModuleConfig = {
   columns: CrudColumn[];
   fields: CrudField[];
   idKey?: string;              // row id field (default "id")
+  listItemsKey?: string;       // which payload key holds the array (default: items/rows/bare array)
   rowLabel?: (row: Record<string, unknown>) => string;
 };
 
@@ -48,8 +49,13 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
       const payload = j?.data ?? j;
-      const arr = Array.isArray(payload) ? payload : (payload?.items ?? payload?.rows ?? []);
-      setRows(Array.isArray(arr) ? arr : []);
+      let arr: unknown = null;
+      if (Array.isArray(payload)) arr = payload;
+      else if (payload && typeof payload === "object") {
+        arr = cfg.listItemsKey ? (payload as Record<string, unknown>)[cfg.listItemsKey]
+          : ((payload as Record<string, unknown>).items ?? (payload as Record<string, unknown>).rows ?? null);
+      }
+      setRows(Array.isArray(arr) ? (arr as Record<string, unknown>[]) : []);
     } catch (e) { setErr(errMsg(e)); }
     finally { setLoading(false); }
   }, [cfg.listUrl]);
