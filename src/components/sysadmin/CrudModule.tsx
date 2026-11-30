@@ -8,18 +8,22 @@ import { getAuthHeaders } from "@/lib/utils";
 
 export type CrudColumn = { key: string; label: string; width?: string };
 export type CrudField = { key: string; label: string; type?: "text" | "number" | "select" | "checkbox"; options?: string[]; required?: boolean };
+export type OverviewCard = { key: string; label: string; sub?: string; tone?: "good" | "bad" | "warn" | "neutral" };
 export type CrudModuleConfig = {
   id: string;
   title: string;
   subtitle?: string;
-  listUrl: string;              // GET -> { items } or [ ... ]
+  kind?: "list" | "overview";   // overview = rich aggregate cards (high-context), list = flat CRUD
+  listUrl?: string;            // GET -> { items } or [ ... ]
+  overviewUrl?: string;       // GET -> aggregate object (high-context cards)
+  overviewCards?: OverviewCard[]; // which payload keys to surface as cards
   createUrl?: string;          // POST body
   patchUrl?: (id: string) => string; // PATCH /api/x/{id}
   deleteUrl?: (id: string) => string;
-  columns: CrudColumn[];
-  fields: CrudField[];
+  columns?: CrudColumn[];
+  fields?: CrudField[];
   idKey?: string;              // row id field (default "id")
-  listItemsKey?: string;       // which payload key holds the array (default: items/rows/bare array)
+  listItemsKey?: string;      // which payload key holds the array (default: items/rows/bare array)
   rowLabel?: (row: Record<string, unknown>) => string;
 };
 
@@ -33,6 +37,7 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
   const labelOf = cfg.rowLabel ?? ((r: Record<string, unknown>) => String(r.name ?? r.title ?? r.code ?? r.label ?? r[idKey]));
 
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [overview, setOverview] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -42,38 +47,57 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
   const [saving, setSaving] = useState(false);
   const [savingMsg, setSavingMsg] = useState<string | null>(null);
 
+  const isOverview = cfg.kind === "overview";
+
   const load = useCallback(async () => {
     setLoading(true); setErr(null);
     try {
-      const r = await fetch(cfg.listUrl, { headers: getAuthHeaders(), credentials: "include", cache: "no-store" });
+      const url = isOverview ? cfg.overviewUrl : cfg.listUrl;
+      if (!url) return;
+      const r = await fetch(url, { headers: getAuthHeaders(), credentials: "include", cache: "no-store" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
       const payload = j?.data ?? j;
-      let arr: unknown = null;
-      if (Array.isArray(payload)) arr = payload;
-      else if (payload && typeof payload === "object") {
-        arr = cfg.listItemsKey ? (payload as Record<string, unknown>)[cfg.listItemsKey]
-          : ((payload as Record<string, unknown>).items ?? (payload as Record<string, unknown>).rows ?? null);
+      if (isOverview) {
+        setOverview(payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {});
+      } else {
+        let arr: unknown = null;
+        if (Array.isArray(payload)) arr = payload;
+        else if (payload && typeof payload === "object") {
+          arr = cfg.listItemsKey ? (payload as Record<string, unknown>)[cfg.listItemsKey]
+            : ((payload as Record<string, unknown>).items ?? (payload as Record<string, unknown>).rows ?? null);
+        }
+        setRows(Array.isArray(arr) ? (arr as Record<string, unknown>[]) : []);
       }
-      setRows(Array.isArray(arr) ? (arr as Record<string, unknown>[]) : []);
     } catch (e) { setErr(errMsg(e)); }
     finally { setLoading(false); }
-  }, [cfg.listUrl]);
+  }, [cfg.listUrl, cfg.overviewUrl, isOverview]);
 
   useEffect(() => { void load(); }, [load]);
+
+  const fmtNum = (v: unknown) => (typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : "—");
+  const cardValue = (o: Record<string, unknown>, k: string): string => {
+    const v = o[k];
+    if (v == null) return "—";
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    if (typeof v === "number") return fmtNum(v);
+    if (Array.isArray(v)) return String(v.length);
+    if (typeof v === "object") return JSON.stringify(v);
+    return String(v);
+  };
 
   const filtered = q.trim() ? rows.filter((r) => labelOf(r).toLowerCase().includes(q.trim().toLowerCase())) : rows;
 
   const startCreate = () => {
     setSavingMsg(null);
     const blank: Record<string, unknown> = {};
-    cfg.fields.forEach((f) => { blank[f.key] = f.type === "checkbox" ? false : f.type === "number" ? 0 : ""; });
+    cfg.fields?.forEach((f) => { blank[f.key] = f.type === "checkbox" ? false : f.type === "number" ? 0 : ""; });
     setForm(blank); setEditing({});
   };
   const startEdit = (row: Record<string, unknown>) => {
     setSavingMsg(null);
     const draft: Record<string, unknown> = {};
-    cfg.fields.forEach((f) => { draft[f.key] = row[f.key] ?? (f.type === "checkbox" ? false : f.type === "number" ? 0 : ""); });
+    cfg.fields?.forEach((f) => { draft[f.key] = row[f.key] ?? (f.type === "checkbox" ? false : f.type === "number" ? 0 : ""); });
     setForm(draft); setEditing(row);
   };
 
@@ -113,6 +137,56 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
       await load();
     } catch (e) { alert("Delete failed: " + errMsg(e)); }
   };
+
+  // ---- Overview (high-context) render: aggregate cards + raw payload ----
+  if (isOverview) {
+    const cards = cfg.overviewCards ?? [];
+    const o = overview ?? {};
+    return (
+      <WidgetBoundary name={`crud-${cfg.id}`}>
+        <div className="border border-zinc-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900 p-4 space-y-4">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold leading-tight">{cfg.title}</h3>
+              {cfg.subtitle && <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{cfg.subtitle}</p>}
+            </div>
+            <button onClick={() => void load()} title="Reload" className="p-1.5 rounded-lg border border-zinc-200 dark:border-white/10 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/5">
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+          {loading && <div className="py-6 text-center text-xs text-zinc-400">Loading…</div>}
+          {!loading && err && <div className="text-xs text-rose-600 dark:text-rose-400">{err}</div>}
+          {!loading && !err && (
+            <>
+              {cards.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {cards.map((c) => {
+                    const v = cardValue(o, c.key);
+                    const tone = c.tone ?? (v === "—" ? "neutral" : "neutral");
+                    const toneCls = tone === "good" ? "text-emerald-600 dark:text-emerald-400" : tone === "bad" ? "text-rose-600 dark:text-rose-400" : tone === "warn" ? "text-amber-600 dark:text-amber-400" : "text-zinc-900 dark:text-zinc-100";
+                    return (
+                      <div key={c.key} className="rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.03] p-3">
+                        <div className="text-[10px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{c.label}{c.sub ? <span className="normal-case text-zinc-400"> · {c.sub}</span> : null}</div>
+                        <div className={`mt-1 text-lg font-bold tabular-nums ${toneCls}`}>{v}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {/* raw payload for the rest of the data */}
+              <details className="rounded-lg border border-zinc-200 dark:border-white/10 overflow-hidden">
+                <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 bg-zinc-50 dark:bg-white/[0.03] select-none">Raw data (all fields)</summary>
+                <pre className="p-3 text-[10px] leading-relaxed whitespace-pre-wrap break-words bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-300 overflow-auto max-h-72">{JSON.stringify(overview ?? {}, null, 2)}</pre>
+              </details>
+            </>
+          )}
+        </div>
+      </WidgetBoundary>
+    );
+  }
+
+  // ensure list modules have columns/fields
+  if (!cfg.columns || !cfg.fields) return null;
 
   return (
     <WidgetBoundary name={`crud-${cfg.id}`}>
