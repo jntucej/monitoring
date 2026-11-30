@@ -11,37 +11,53 @@ import { TaskContinuity } from "@/components/retention/TaskContinuity";
 import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalendar";
 import { QuickActions } from "@/components/shared/QuickActions";
 import { NotificationCenter } from "@/components/shared/NotificationCenter";
-
 import { SysadminHealthPanel } from "@/components/approver/SysadminHealthPanel";
 import { AdminAlertsPanel } from "@/components/approver/AdminAlertsPanel";
 import { DevMessagesPanel } from "@/components/admin/DevMessagesPanel";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
 import { ObservabilityStackPanel } from "@/components/sysadmin/monitoring/ObservabilityStackPanel";
+import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
+import { SysadminHarnessPill, SysadminHarnessDrawer } from "@/components/sysadmin/SysadminHarnessDrawer";
+import { useState, Suspense } from "react";
 
 /**
- * SysAdmin Command Center — the live operational-state cockpit.
+ * /sysadmin — Mission Control.
  *
- * Reads `/api/admin/overview` through `useDashboardData` (cached + 10s poll)
- * and renders the KPI tiles, service topology, and attention queue. The body
- * is wrapped in a `WidgetBoundary` so a render-time failure in any section
- * degrades to a local error card rather than taking the whole shell down.
+ * Spec §1.1: Customizable Bento Canvas with Workspace Presets
+ * (Normal Ops / Exam Day War Room / Incident Triage) persisted per user
+ * in the DB (sysadmin_workspace_presets). Below the bento canvas the
+ * legacy Command Center content is retained for backward compatibility
+ * with existing bookmarks.
  */
 export default function SysadminCommandCenterPage() {
   const { data, loading, error, refresh } = useDashboardData<CommandCenterData>(
     "/api/admin/overview",
     { ttlMs: 20_000, pollMs: 10_000 }
   );
+  const [harnessOpen, setHarnessOpen] = useState(false);
 
   return (
     <>
+      {/* Spec §4.4 — SysAdmin Harness Drawer (dev/staging gate) */}
+      <div className="fixed bottom-4 right-4 z-40">
+        <SysadminHarnessPill onOpen={() => setHarnessOpen(true)} />
+      </div>
+      <SysadminHarnessDrawer open={harnessOpen} onClose={() => setHarnessOpen(false)} />
+
+      {/* Spec §1.1 — Mission Control Bento Canvas */}
       <PageHeader
-        title="Command Center"
-        subtitle="Live operational state"
+        title="Mission Control"
+        subtitle="Customizable workspace — presets persisted per user"
         onRefresh={refresh}
         refreshing={loading && data != null}
       />
 
+      <WidgetBoundary name="BentoPresetCanvas" title="Workspace Presets">
+        <BentoPresetCanvas />
+      </WidgetBoundary>
+
+      {/* Legacy Command Center content (preserved for bookmarks) */}
       {loading && data == null ? (
         <CommandCenterSkeleton />
       ) : error ? (
