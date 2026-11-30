@@ -1194,7 +1194,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
           runtime_profiles: savedRuntimeProfile,
           topology_nodes_count: topologyNodes.length,
           form_schemas_active: Object.fromEntries(
-            Object.entries(formSchemas).map(([k, v]) => [k, v.fields.filter((f) => f.enabled).map((f) => f.id)])
+            Object.entries(formSchemas).map(([k, v]) => [k, (v.fields || []).filter((f) => f.enabled).map((f) => f.id)])
           ),
           immutable_meta_rule: "governance_matrix edits ALWAYS require Principal + SysAdmin StepUpModal",
         },
