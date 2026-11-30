@@ -150,14 +150,13 @@ const MODULES: CrudModuleConfig[] = [
   {
     id: "webhooks",
     title: "Webhooks",
-    subtitle: "GET /api/analytics/webhooks (read-only)",
-    listUrl: "/api/analytics/webhooks",
-    columns: [{ key: "name", label: "Name" }],
-    fields: [
-      { key: "name", label: "Name" },
-      { key: "url", label: "URL" },
+    subtitle: "GET /api/analytics/webhooks (predictions + anomalies)",
+    kind: "overview",
+    overviewUrl: "/api/analytics/webhooks",
+    overviewCards: [
+      { key: "predictions", label: "Predictions" },
+      { key: "anomalies", label: "Anomalies" },
     ],
-    rowLabel: (r) => String(r.name ?? r.url ?? r.label),
   },
   {
     id: "staff",
@@ -295,6 +294,7 @@ const MODULES: CrudModuleConfig[] = [
     title: "Automation Actions",
     subtitle: "GET /api/sysadmin/actions (read; approve via Actions gate)",
     listUrl: "/api/sysadmin/actions",
+    listItemsKey: "actions",
     columns: [{ key: "title", label: "Action" }],
     fields: [{ key: "title", label: "Title" }],
     rowLabel: (r) => String(r.title ?? r.kind),
@@ -315,6 +315,7 @@ const MODULES: CrudModuleConfig[] = [
     title: "Campus Events",
     subtitle: "GET /api/campus/events",
     listUrl: "/api/campus/events",
+    listItemsKey: "events",
     columns: [{ key: "title", label: "Event" }],
     fields: [
       { key: "title", label: "Title" },

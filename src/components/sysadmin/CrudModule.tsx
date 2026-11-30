@@ -77,7 +77,13 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
       const url = isOverview ? cfg.overviewUrl : cfg.listUrl;
       if (!url) return;
       const r = await fetch(url, { headers: getAuthHeaders(), credentials: "include", cache: "no-store" });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) {
+        // Honest, calm messaging: 5xx = backend/source not ready; 4xx = access.
+        if (r.status >= 500) throw new Error("data source not ready (backend error)");
+        if (r.status === 404) throw new Error("not found");
+        if (r.status === 401 || r.status === 403) throw new Error("access denied");
+        throw new Error(`HTTP ${r.status}`);
+      }
       const j = await r.json();
       const payload = j?.data ?? j;
       if (isOverview) {
@@ -186,7 +192,11 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
             </button>
           </div>
           {loading && <div className="py-6 text-center text-xs text-zinc-400">Loading…</div>}
-          {!loading && err && <div className="text-xs text-rose-600 dark:text-rose-400">{err}</div>}
+          {!loading && err && (
+            <div className={`text-xs ${err.includes("not ready") ? "text-zinc-500 dark:text-zinc-400" : "text-rose-600 dark:text-rose-400"}`}>
+              {err.includes("not ready") ? "No data yet — source not seeded" : err}
+            </div>
+          )}
           {!loading && !err && (
             <>
               {cards.length > 0 && (
@@ -292,7 +302,7 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
         ) : (
           <div className="space-y-1.5 max-h-[320px] overflow-y-auto">
             {err ? (
-              <div className="text-[11px] text-rose-500">{err}</div>
+              <div className={`text-[11px] ${err.includes("not ready") ? "text-zinc-400" : "text-rose-500"}`}>{err.includes("not ready") ? "No data yet — source not seeded" : err}</div>
             ) : loading ? (
               <div className="h-12 animate-pulse rounded bg-zinc-100 dark:bg-white/5" />
             ) : filtered.length === 0 ? (
