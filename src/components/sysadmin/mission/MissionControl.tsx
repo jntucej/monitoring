@@ -53,11 +53,24 @@ import {
   Edit3,
   CalendarClock,
   ClipboardCheck,
-  BookOpen,
+  Sitemap,
+  ScrollText,
+  Cpu,
+  Settings2,
 } from "lucide-react";
 import { PromotionRequests } from "@/components/sysadmin/PromotionRequests";
 import { ConductPolicies } from "@/components/sysadmin/ConductPolicies";
 import { SmartSchedulingAssistant } from "@/components/admin/SmartSchedulingAssistant";
+import { SysAdminRolesHierarchyMap } from "@/components/sysadmin/SysAdminRolesHierarchyMap";
+import { GovernanceConsole } from "@/components/sysadmin/GovernanceConsole";
+import { PolicyConsoleClient } from "@/components/sysadmin/PolicyConsoleClient";
+import { SysadminShell } from "@/components/sysadmin/SysadminShell";
+import { TopologyQuickManager } from "@/components/sysadmin/TopologyQuickManager";
+import { GateManagement } from "@/components/sysadmin/GateManagement";
+import { SystemSettings } from "@/components/sysadmin/SystemSettings";
+import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel";
+import { SysAdminGovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
+import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
 
 // ============================================================================
 // 1. HEROUI V3 DESIGN TOKENS, ACCENTS & WORKSPACE PRESETS
@@ -1119,14 +1132,28 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     : "bg-white border border-zinc-200/90 rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04)]";
 
   const navItems = [
-    { id: "mission", label: "Mission Control", short: "Mission", icon: LayoutDashboard, badge: 0, dot: false },
-    { id: "infra", label: "Kernel & Infra", short: "Kernel", icon: Server, badge: dlqItems.length, dot: dlqItems.length > 0 || llmCircuitOpen },
-    { id: "topology", label: "Campus Topology", short: "Topology", icon: Network, badge: 0, dot: false },
-    { id: "governance", label: "Governance & Quorum", short: "Quorum", icon: ShieldCheck, badge: pendingQuorumCount, dot: pendingQuorumCount > 0 },
-    { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false },
-    { id: "approvals", label: "Approvals", short: "Approvals", icon: ClipboardCheck, badge: 0, dot: false },
-    { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false },
-    { id: "coc", label: "CoC Policies", short: "CoC", icon: BookOpen, badge: 0, dot: false },
+    { id: "mission", label: "Mission Control", short: "Mission", icon: LayoutDashboard, badge: 0, dot: false, group: "over" },
+    { id: "infra", label: "Kernel & Infra", short: "Kernel", icon: Server, badge: dlqItems.length, dot: dlqItems.length > 0 || llmCircuitOpen, group: "obs" },
+    { id: "runtime", label: "Runtime & Backup", short: "Runtime", icon: Cpu, badge: 0, dot: false, group: "obs" },
+    { id: "topology", label: "Campus Topology", short: "Topology", icon: Network, badge: 0, dot: false, group: "shape" },
+    { id: "roles", label: "Role Hierarchy", short: "Roles", icon: Sitemap, badge: 0, dot: false, group: "shape" },
+    { id: "governance", label: "Governance & Quorum", short: "Quorum", icon: ShieldCheck, badge: pendingQuorumCount, dot: pendingQuorumCount > 0, group: "gov" },
+    { id: "policy", label: "Policy & Co-Sign", short: "Policy", icon: ScrollText, badge: 0, dot: false, group: "gov" },
+    { id: "coc", label: "CoC Policies", short: "CoC", icon: BookOpen, badge: 0, dot: false, group: "gov" },
+    { id: "approvals", label: "Approvals", short: "Approvals", icon: ClipboardCheck, badge: 0, dot: false, group: "gov" },
+    { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false, group: "auto" },
+    { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false, group: "auto" },
+    { id: "settings", label: "Settings & Audit", short: "Settings", icon: Settings2, badge: 0, dot: false, group: "auto" },
+  ];
+
+  // Grouped rail: Mission stands alone (the live-now dashboard); the other 11
+  // cluster into 4 verb-groups so the operator thinks in 5 top-level sections.
+  const NAV_GROUPS: Array<{ key: string; label: string; hint: string; ids: string[] }> = [
+    { key: "over", label: "Overview", hint: "Live now", ids: ["mission"] },
+    { key: "obs", label: "Observe", hint: "Health & runtime", ids: ["infra", "runtime"] },
+    { key: "shape", label: "Shape", hint: "Topology & roles", ids: ["topology", "roles"] },
+    { key: "gov", label: "Govern", hint: "Policy, CoC & approvals", ids: ["governance", "policy", "coc", "approvals"] },
+    { key: "auto", label: "Automate", hint: "Forms, scheduling & config", ids: ["automation", "scheduling", "settings"] },
   ];
 
   const activeNavMeta = navItems.find((n) => n.id === activeWorkbench) || navItems[0];
@@ -1570,43 +1597,77 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
               </button>
             </div>
 
-            <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
+            <nav className="flex-1 p-2 space-y-3 overflow-y-auto">
               {!sidebarCollapsed && (
-                <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-                  5 Consolidated Workbenches
+                <div className="px-2.5 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                  5-Section Mission Console
                 </div>
               )}
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeWorkbench === item.id;
+              {NAV_GROUPS.map((g) => {
+                const items = navItems.filter((n) => n.group === g.key);
+                const groupActive = items.some((i) => i.id === activeWorkbench);
+                if (sidebarCollapsed) {
+                  // Collapsed rail: show a compact group chip per section.
+                  return (
+                    <div key={g.key} className="space-y-1">
+                      <div className="flex items-center gap-1.5 px-2 min-h-[36px] rounded-lg text-[10px] font-semibold uppercase tracking-wider" 
+                           style={groupActive ? { color: "var(--accent)", backgroundColor: "var(--accent-soft)" } : undefined}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: groupActive ? "var(--accent)" : "rgb(212,212,216)" }} />
+                        {g.label}
+                      </div>
+                      {items.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = activeWorkbench === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => { setActiveWorkbench(item.id); onNavigate?.(item.id); }}
+                            style={isActive ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" } : undefined}
+                            className={`relative w-full flex items-center justify-center min-h-[36px] rounded-lg text-xs font-medium border transition-all ${
+                              isActive ? "" : "border-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-500/10"
+                            }`}
+                            title={item.label}
+                          >
+                            <Icon className="w-4 h-4 shrink-0" />
+                            {item.dot && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                }
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => { setActiveWorkbench(item.id); onNavigate?.(item.id); }}
-                    style={
-                      isActive
-                        ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }
-                        : undefined
-                    }
-                    className={`relative w-full flex items-center gap-2.5 px-2.5 min-h-[42px] rounded-xl text-xs font-medium border transition-all ${
-                      isActive
-                        ? ""
-                        : "border-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-500/10 hover:text-zinc-900 dark:hover:text-zinc-100"
-                    } ${sidebarCollapsed ? "justify-center" : ""}`}
-                    title={sidebarCollapsed ? item.label : undefined}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    {!sidebarCollapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
-                    {!sidebarCollapsed && item.badge > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/20 text-rose-500">
-                        {item.badge}
+                  <div key={g.key} className="space-y-1">
+                    <div className="flex items-center justify-between px-2.5 py-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: groupActive ? "var(--accent)" : "rgb(161,161,170)" }}>
+                        {g.label}
                       </span>
-                    )}
-                    {sidebarCollapsed && item.dot && (
-                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500" />
-                    )}
-                  </button>
+                      <span className="text-[10px] text-zinc-400">{g.hint}</span>
+                    </div>
+                    {items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeWorkbench === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => { setActiveWorkbench(item.id); onNavigate?.(item.id); }}
+                          style={isActive ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" } : undefined}
+                          className={`relative w-full flex items-center gap-2.5 px-2.5 min-h-[40px] rounded-xl text-xs font-medium border transition-all ${
+                            isActive ? "" : "border-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-500/10 hover:text-zinc-900 dark:hover:text-zinc-100"
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate flex-1 text-left">{item.label}</span>
+                          {item.badge > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/20 text-rose-500">{item.badge}</span>
+                          )}
+                          {item.dot && <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
@@ -2889,11 +2950,82 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 <ConductPolicies />
               </div>
             )}
+
+            {/* ============================================================
+                WORKBENCH 9: ROLE HIERARCHY (6-hierarchy DAG + modules)
+               ============================================================ */}
+            {activeWorkbench === "roles" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Role Hierarchy</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Sequential 6-hierarchy Role DAG (polar / tree) + governance modules grid.</p>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="space-y-4">
+                    <SysAdminRolesHierarchyMap />
+                    <SysAdminGovernanceModules />
+                  </div>
+                  <SysAdminControlPanel />
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 10: POLICY & CO-SIGN (linter / dry-run / clone)
+               ============================================================ */}
+            {activeWorkbench === "policy" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Policy &amp; Co-Sign</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Policy linter, dry-run impact preview, two-person regulation-clone quorum, and co-sign.</p>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <GovernanceConsole />
+                  <PolicyConsoleClient />
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 11: RUNTIME & BACKUP (outbox / llm / r2 / docker)
+               ============================================================ */}
+            {activeWorkbench === "runtime" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Runtime &amp; Backup</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Outbox relay + DLQ, LLM circuit, deadline sweep &amp; R2 archival, Docker fleet, and 1-click topology scaffold.</p>
+                </div>
+                <div className="space-y-4">
+                  <SysadminShell />
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <TopologyQuickManager />
+                    <GateManagement />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 12: SETTINGS & AUDIT (system + bento presets)
+               ============================================================ */}
+            {activeWorkbench === "settings" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Settings &amp; Audit</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">System settings toggles + bento preset canvas (rearrange the Mission Control grid).</p>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <SystemSettings />
+                  <BentoPresetCanvas />
+                </div>
+              </div>
+            )}
           {isCompactViewport && (
             <nav
-              className={`border-t shrink-0 z-30 grid grid-cols-4 gap-1 px-1.5 py-1.5 ${
+              className={`border-t shrink-0 z-30 flex gap-1.5 overflow-x-auto px-2 py-2 snap-x snap-mandatory ${
                 dark ? "bg-[#0D0D10]/95 border-white/10" : "bg-white/95 border-zinc-200"
               } backdrop-blur-md`}
+              style={{ scrollbarWidth: "none" }}
             >
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -2903,15 +3035,15 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                     key={item.id}
                     type="button"
                     onClick={() => { setActiveWorkbench(item.id); onNavigate?.(item.id); }}
-                    style={isActive ? { color: "var(--accent)" } : undefined}
-                    className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors ${
-                      isActive ? "font-semibold" : "text-zinc-500"
+                    style={isActive ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)" } : undefined}
+                    className={`relative flex items-center gap-1.5 shrink-0 snap-start min-h-[40px] px-2.5 rounded-xl border text-[11px] font-medium transition-colors ${
+                      isActive ? "" : "border-transparent text-zinc-500"
                     }`}
                   >
-                    <Icon className="w-4 h-4 mb-0.5" />
-                    <span className="text-[10px] leading-none">{item.short}</span>
+                    <Icon className="w-3.5 h-3.5" />
+                    <span className="whitespace-nowrap">{item.short}</span>
                     {item.dot && (
-                      <span className="absolute top-1.5 right-3.5 w-2 h-2 rounded-full bg-rose-500" />
+                      <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-500" />
                     )}
                   </button>
                 );
