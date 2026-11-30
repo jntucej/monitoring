@@ -10,7 +10,7 @@
 
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,20 @@ import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
 import { RosterSpatialToggle } from "@/components/shared/RosterSpatialToggle";
+import { useRosterFocus } from "@/hooks/useRosterFocus";
+
+function SpatialFocusBanner() {
+  const { focusUserId, focusDate } = useRosterFocus();
+  if (!focusUserId) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs dark:border-emerald-800 dark:bg-emerald-900/30">
+      <span className="text-emerald-800 dark:text-emerald-200">
+        <b>From Spatial Map:</b> focused on <code className="font-mono">{focusUserId}</code> · {focusDate}
+      </span>
+      <span className="text-[10px] text-emerald-600 dark:text-emerald-400">Timeline Grid ↔ Spatial Map loop active</span>
+    </div>
+  );
+}
 import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
 import { cn } from "@/lib/utils";
 import {
@@ -76,6 +90,9 @@ export default function FacultySchedulePage() {
           focusLabel="My Dept"
         />
       </div>
+      <Suspense fallback={null}>
+        <SpatialFocusBanner />
+      </Suspense>
       {/* 1-click form launchers */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {LAUNCHERS.map((l) => (

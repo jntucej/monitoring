@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useApiResource } from "@/hooks/useApiResource";
+import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import {
   AREA_ADAPTERS,
   HUES,
@@ -628,6 +628,7 @@ export function SpatialPeopleMapWorkspace({
               setSelectedNodeId={setSelectedNodeId}
               vpPrivacyMode={vpPrivacyMode}
               isClassZoomed={isClassZoomed}
+              focusPulseNodeId={initialFocusNodeId}
             />
 
             {/* MICRO: RIGHT CONTEXTUAL INSPECTOR */}
@@ -901,6 +902,10 @@ export function SpatialPeopleMapWorkspace({
                       detail:
                         'Updated HOD timetable, notified 3rd Year IT-A /chat, and cleared coverage gap.'
                     });
+                    // §3 Live Mutation Sync: invalidate the shared useApiResource cache
+                    // so the Spatial Map + the tabular roster both refetch the same
+                    // underlying store (no page reload needed).
+                    invalidateApiCache(['/api/org-map', '/api/faculty/assignments']);
                   }}
                   className="w-full p-3 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/40 text-left transition-all flex items-center justify-between"
                 >
@@ -972,6 +977,8 @@ export interface SpatialPeopleMapProps {
   setSelectedNodeId: (id: string) => void;
   vpPrivacyMode: boolean;
   isClassZoomed: boolean;
+  /** Node id to FLASH-pulse on mount (roster "Spatial View" deep-link). */
+  focusPulseNodeId?: string;
 }
 
 export function SpatialPeopleMap({
@@ -987,6 +994,7 @@ export function SpatialPeopleMap({
   setSelectedNodeId,
   vpPrivacyMode,
   isClassZoomed,
+  focusPulseNodeId,
 }: SpatialPeopleMapProps) {
   const SVG_W = 920;
   const SVG_H = 600;
@@ -1531,6 +1539,11 @@ export function SpatialPeopleMap({
                     node.code.toLowerCase().includes(searchLower) ||
                     node.role.toLowerCase().includes(searchLower));
 
+                // Roster "Spatial View" deep-link: when the page arrived with a
+                // focus node (?focusNodeId), FLASH-pulse that node on mount so the
+                // target is obvious even if no search text was carried.
+                const isFocusPulse = Boolean(focusPulseNodeId) && node.id === focusPulseNodeId;
+
                 // Focus + Context Lighting: Dim non-lineage nodes to 0.22 when a node is selected
                 const nodeOpacity =
                   searchLower.length > 0
@@ -1563,8 +1576,8 @@ export function SpatialPeopleMap({
                     transform={`translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`}
                     onClick={() => setSelectedNodeId(node.id)}
                   >
-                    {/* Search Pulse Ring (FLASH_MS = 1600) */}
-                    {isSearchHit && (
+                    {/* Search / Deep-Link Focus Pulse Ring (FLASH_MS = 1600) */}
+                    {(isSearchHit || isFocusPulse) && (
                       <circle
                         r={radius + 7}
                         fill="none"
