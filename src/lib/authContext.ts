@@ -54,11 +54,13 @@ async function getUserRowCached(userId: string): Promise<CachedUserRow | null> {
   if (cached && now - cached.cachedAt < USER_ROW_TTL_MS) return cached;
 
   const res = await query(
-    `SELECT id, role, status, email, session_version, unique_id,
-            login_identifier, gate_id, department_id, employee_id,
-            password_must_change,
-            handle, supervised_gates
-     FROM public.users WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
+    `SELECT u.id, u.role, u.status, u.email, u.session_version, u.unique_id,
+            u.login_identifier, u.gate_id, u.department_id, ed.employee_id,
+            u.password_must_change,
+            u.handle, u.supervised_gates
+     FROM public.users u
+     LEFT JOIN public.employee_details ed ON ed.user_id = u.id
+     WHERE u.id = $1 AND u.deleted_at IS NULL LIMIT 1`,
     [userId],
   );
   if (res.rows.length === 0) return null;
