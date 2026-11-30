@@ -67,6 +67,7 @@ import { SystemSettings } from "@/components/sysadmin/SystemSettings";
 import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel";
 import { GovernanceModules as SysAdminGovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
 import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
+import { PeopleManager } from "@/components/sysadmin/PeopleManager";
 
 // ============================================================================
 // 1. HEROUI V3 DESIGN TOKENS, ACCENTS & WORKSPACE PRESETS
@@ -1149,6 +1150,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "policy", label: "Policy & Co-Sign", short: "Policy", icon: ScrollText, badge: 0, dot: false, group: "gov" },
     { id: "coc", label: "CoC Policies", short: "CoC", icon: BookOpen, badge: 0, dot: false, group: "gov" },
     { id: "approvals", label: "Approvals", short: "Approvals", icon: ClipboardCheck, badge: 0, dot: false, group: "gov" },
+    { id: "people", label: "People", short: "People", icon: Users, badge: 0, dot: false, group: "gov" },
     { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false, group: "auto" },
     { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false, group: "auto" },
     { id: "settings", label: "Settings & Audit", short: "Settings", icon: Settings2, badge: 0, dot: false, group: "auto" },
@@ -2936,6 +2938,19 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <p className="text-xs text-zinc-500 mt-0.5">Code-of-conduct policy registry — domains, applies-to, and action types.</p>
                 </div>
                 <ConductPolicies />
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH: PEOPLE (roster + add person)
+               ============================================================ */}
+            {activeWorkbench === "people" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">People</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Manage the user roster — search, filter by role, and add new people (POST /api/admin/users).</p>
+                </div>
+                <PeopleManager />
               </div>
             )}
 

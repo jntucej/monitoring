@@ -44,10 +44,11 @@ export default function SysadminConsoleLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
-  // The consolidated Mission Control routes render the single Mission app
-  // (no outer shell). Every OTHER sysadmin sub-route keeps its own page +
-  // this layout's outer Sidebar. Branch happens AFTER all hooks (Rules of
-  // Hooks preserved).
+  // Only the consolidated Mission Control routes render the single Mission app
+  // bare (no outer shell). Every other sysadmin sub-route keeps its own page +
+  // this layout's outer Sidebar — features are NOT removed, they stay live on
+  // their own routes AND are surfaced in the dashboard where they apply.
+  // Branch is AFTER all hooks (Rules of Hooks preserved).
   const isConsolidated =
     pathname === "/sysadmin" ||
     pathname === "/sysadmin/roles" ||
@@ -96,8 +97,8 @@ export default function SysadminConsoleLayout({
     setMobileOpen(false);
   }, [pathname, closeMobile]);
 
-  // Consolidated routes render their own Mission app bare (the alias pages
-  // export SysadminMissionPage). This early-return is AFTER all hooks.
+  // Consolidated routes render their Mission app bare (the alias pages export
+  // SysadminMissionPage). This early-return is AFTER all hooks.
   if (isConsolidated) {
     return (
       <AuthGuard allowedRoles={["sysadmin", "admin"] as Role[]}>
