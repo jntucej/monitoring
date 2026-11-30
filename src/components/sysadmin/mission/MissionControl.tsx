@@ -54,6 +54,7 @@ import {
   ClipboardCheck,
   ScrollText,
   Cpu,
+  LayoutGrid,
 } from "lucide-react";
 import { PromotionRequests } from "@/components/sysadmin/PromotionRequests";
 import { ConductPolicies } from "@/components/sysadmin/ConductPolicies";
@@ -68,6 +69,7 @@ import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel
 import { GovernanceModules as SysAdminGovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
 import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
 import { PeopleManager } from "@/components/sysadmin/PeopleManager";
+import { ModulesOverview } from "@/components/sysadmin/ModulesOverview";
 
 // ============================================================================
 // 1. HEROUI V3 DESIGN TOKENS, ACCENTS & WORKSPACE PRESETS
@@ -1151,6 +1153,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "coc", label: "CoC Policies", short: "CoC", icon: BookOpen, badge: 0, dot: false, group: "gov" },
     { id: "approvals", label: "Approvals", short: "Approvals", icon: ClipboardCheck, badge: 0, dot: false, group: "gov" },
     { id: "people", label: "People", short: "People", icon: Users, badge: 0, dot: false, group: "gov" },
+    { id: "modules", label: "More Modules", short: "Modules", icon: LayoutGrid, badge: 0, dot: false, group: "auto" },
     { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false, group: "auto" },
     { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false, group: "auto" },
     { id: "settings", label: "Settings & Audit", short: "Settings", icon: Settings2, badge: 0, dot: false, group: "auto" },
@@ -2951,6 +2954,19 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <p className="text-xs text-zinc-500 mt-0.5">Manage the user roster — search, filter by role, and add new people (POST /api/admin/users).</p>
                 </div>
                 <PeopleManager />
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH: MORE MODULES (catch-all for legacy features)
+               ============================================================ */}
+            {activeWorkbench === "modules" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">More Modules</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Every other sysadmin module, live — alerts, jobs, security, campus, platform. Deep-link to the module.</p>
+                </div>
+                <ModulesOverview />
               </div>
             )}
 
