@@ -43,9 +43,10 @@ export function ConductPolicies({ className }: { className?: string }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (!alive) return;
-        if (json?.policies?.length) {
-          setPolicies(json.policies);
-          setSource(json.source ?? "api");
+        const payload = json?.data ?? json;
+        if (payload?.policies?.length) {
+          setPolicies(payload.policies);
+          setSource(payload.source ?? "api");
         }
       })
       .catch((e) => {

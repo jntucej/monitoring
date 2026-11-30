@@ -31,7 +31,8 @@ type WorkbenchView =
   | "roles"
   | "policy"
   | "runtime"
-  | "settings";
+  | "settings"
+  | "people";
 
 const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin": "mission",
@@ -47,6 +48,7 @@ const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin/policy": "policy",
   "/sysadmin/runtime": "runtime",
   "/sysadmin/settings": "settings",
+  "/sysadmin/people": "people",
 };
 
 const VIEW_TO_ROUTE: Record<WorkbenchView, string> = {
@@ -62,6 +64,7 @@ const VIEW_TO_ROUTE: Record<WorkbenchView, string> = {
   policy: "/sysadmin/policy",
   runtime: "/sysadmin/runtime",
   settings: "/sysadmin/settings",
+  people: "/sysadmin/people",
 };
 
 export function SysadminMissionPage() {
