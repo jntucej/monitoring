@@ -18,6 +18,7 @@ import { usePrincipalState } from "@/hooks/usePrincipalState";
 import { UniversalContextInspector, type UniversalContext } from "@/components/sysadmin/UniversalContextInspector";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthorityTone, ClosedLoopTone, FreshnessTone, SpatialTone } from "@/components/admin/HighContextTones";
+import PrincipalMissionControl from "@/components/principal/PrincipalExecutiveMissionControl";
 
 function Stat({ label, value, tone }: { label: string; value: string | number; tone?: "ok" | "warn" | "bad" | "muted" }) {
   const c = tone === "bad" ? "border-red-200 bg-red-50 text-red-700"
@@ -128,6 +129,26 @@ export function PrincipalWorkbench() {
       {!s && !error && <div className="text-[11px] text-neutral-500">Loading principal front…</div>}
 
       {ctx && <UniversalContextInspector context={ctx} open={!!ctx} onClose={() => setCtx(null)} />}
+    </div>
+  );
+}
+
+/**
+ * The full Principal Executive Mission Control front — the 7 high-context
+ * workbenches (Command & Pulse, Policy & Rollover, Quorum & Delegates, People &
+ * Hierarchy, Institution & Ops, Governance, Telemetry) with press-for-Details,
+ * step-up MFA, dry-run drawer, and lockdown controls. Rendered as the
+ * principal front in the consolidated dashboard.
+ */
+export function PrincipalExecutiveFront() {
+  const { state, loading } = usePrincipalState();
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-2 text-[11px] text-neutral-500">
+        <span className="font-medium text-neutral-700">Principal Executive Mission Control</span>
+        {loading ? <span>connecting to /api/principal/state…</span> : <span>{state ? `catalog v${state.catalogVersion}` : "offline preview"}</span>}
+      </div>
+      <PrincipalMissionControl live={!!state} principalState={state} />
     </div>
   );
 }

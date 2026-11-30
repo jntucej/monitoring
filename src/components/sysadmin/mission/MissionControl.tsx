@@ -74,7 +74,7 @@ import { DataImportManager } from "@/components/sysadmin/DataImportManager";
 import { ModulesOverview } from "@/components/sysadmin/ModulesOverview";
 import { OrphanPanels } from "@/components/sysadmin/OrphanPanels";
 import { UniversalCircularAgent } from "@/components/sysadmin/UniversalCircularAgent";
-import { PrincipalWorkbench } from "./PrincipalWorkbench";
+import { PrincipalWorkbench, PrincipalExecutiveFront } from "./PrincipalWorkbench";
 import { CrudModules } from "@/components/sysadmin/CrudModules";
 import { DomainPanels } from "@/components/sysadmin/DomainPanels";
 import { Wrench } from "lucide-react";
@@ -3014,6 +3014,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 </div>
                 <div className="mt-6">
                   <PrincipalWorkbench />
+                </div>
+                <div className="mt-6">
+                  <PrincipalExecutiveFront />
                 </div>
               </div>
             )}
