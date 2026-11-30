@@ -1,8 +1,7 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   ShieldCheck,
-  Cpu,
   Layers,
   Lock,
   Unlock,
@@ -27,6 +26,7 @@ import {
   Check,
   X,
 } from "lucide-react";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 // ============================================================================
 // REGULATION POLICY PRESETS (Pure Data — Zero Hardcoded Evaluation Branches)
@@ -151,6 +151,24 @@ export function OrchestratedHomepage() {
   // Beat 6: Portal Entry Modal
   const [portalModalRole, setPortalModalRole] = useState<string | null>(null);
 
+  // ── Live backend data (zero-hardcoding) ──────────────────────────────────
+  // All hero copy, pulse counts, regulation presets, and governance proof are
+  // derived at runtime from GET /api/health/public (Postgres + cache). The
+  // local REGULATION_PRESETS remain only as an offline fallback.
+  const [health, setHealth] = useState<any | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/health/public", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (!cancelled && j?.data) setHealth(j.data); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const portal = health?.portal;
+  const pulse = health?.pulse;
+  const gov = health?.governanceProof;
+
   const policy = REGULATION_PRESETS[regKey];
 
   // Real-time Policy Engine Evaluation
@@ -242,9 +260,7 @@ export function OrchestratedHomepage() {
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#070B14]/75 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-400/25 to-violet-500/25 border border-indigo-400/30 flex items-center justify-center">
-              <Cpu className="w-4 h-4 text-indigo-300" />
-            </div>
+            <BrandLogo variant="mark" size="sm" motion="static" className="shrink-0" />
             <div className="leading-tight">
               <div className="text-sm font-semibold tracking-tight text-white">
                 JNTUHCEJ Campus OS
@@ -301,18 +317,13 @@ export function OrchestratedHomepage() {
             BEAT 1: HERO DECLARATION
         ==================================================================== */}
         <section className="pt-20 pb-16 sm:pt-28 sm:pb-24 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.1] text-xs font-medium text-indigo-200 mb-8 backdrop-blur-md">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Zero-Hardcoding Institutional Architecture · JJR23 Ready
-          </div>
-
           <h1 className="text-5xl sm:text-7xl md:text-8xl font-bold tracking-[-0.04em] text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-indigo-200/75 leading-none">
             ORCHESTRATED.
           </h1>
 
           <p className="mt-6 max-w-2xl mx-auto text-base sm:text-lg text-slate-300 leading-relaxed">
-            One living institutional engine. Zero hardcoded rules. Every gate,
-            classroom, hostel, and circular in sync.
+            {portal?.heroThesis ??
+              "One living institutional engine. Zero hardcoded rules. Every gate, classroom, hostel, and circular in sync."}
           </p>
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3.5">
@@ -321,7 +332,7 @@ export function OrchestratedHomepage() {
               onClick={() => setPortalModalRole("Campus Portal")}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 text-white text-sm font-semibold hover:brightness-110 transition-all shadow-[0_0_32px_rgba(129,140,248,0.35)]"
             >
-              Enter Campus Portal
+              {portal?.ctaPrimaryLabel ?? "Enter Campus Portal"}
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -341,7 +352,7 @@ export function OrchestratedHomepage() {
               </div>
               <div className="min-w-0">
                 <div className="text-[11px] text-slate-400">Active Gates</div>
-                <div className="text-xs sm:text-sm font-semibold text-white">4/4 Online</div>
+                <div className="text-xs sm:text-sm font-semibold text-white">{pulse ? `${pulse.activeGates} Online` : "—"}</div>
               </div>
             </div>
 
@@ -351,7 +362,7 @@ export function OrchestratedHomepage() {
               </div>
               <div className="min-w-0">
                 <div className="text-[11px] text-slate-400">Active Regulations</div>
-                <div className="text-xs sm:text-sm font-semibold text-white">JJR23, R22</div>
+                <div className="text-xs sm:text-sm font-semibold text-white">{pulse ? String(pulse.activeRegulations) : "—"}</div>
               </div>
             </div>
 
@@ -1258,8 +1269,11 @@ export function OrchestratedHomepage() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-white/[0.06] py-8 text-center text-xs text-slate-500">
-        JNTUHCEJ Campus Operating System · Nachupally (Kondagattu), Jagtial, Telangana 505501
+      <footer className="relative z-10 border-t border-white/[0.06] py-8 flex flex-col items-center gap-3">
+        <BrandLogo variant="lockup" size="md" motion="static" className="opacity-90" />
+        <div className="text-center text-xs text-slate-400">
+          JNTUHCEJ Campus Operating System · Nachupally (Kondagattu), Jagtial, Telangana 505501
+        </div>
       </footer>
 
       {/* ====================================================================
