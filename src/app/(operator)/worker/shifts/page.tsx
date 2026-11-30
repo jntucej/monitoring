@@ -8,6 +8,20 @@ import { OperatorWidgetBoundary } from "@/components/operator/shared/OperatorWid
 import { OperatorEmptyState } from "@/components/operator/shared/OperatorEmptyState";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { RosterSpatialToggle } from "@/components/shared/RosterSpatialToggle";
+import { useRosterFocus } from "@/hooks/useRosterFocus";
+
+function SpatialFocusBanner() {
+  const { focusUserId, focusDate } = useRosterFocus();
+  if (!focusUserId) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs dark:border-emerald-800 dark:bg-emerald-900/30">
+      <span className="text-emerald-800 dark:text-emerald-200">
+        <b>From Spatial Map:</b> focused on <code className="font-mono">{focusUserId}</code> · {focusDate}
+      </span>
+      <span className="text-[10px] text-emerald-600 dark:text-emerald-400">Timeline Grid ↔ Spatial Map loop active</span>
+    </div>
+  );
+}
 import { Loader2, Clock, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { EntityInspector } from "@/components/shared/EntityInspector";
@@ -92,6 +106,9 @@ function WorkerShiftsInner() {
           focusLabel="My Gate"
         />
       </div>
+      <Suspense fallback={null}>
+        <SpatialFocusBanner />
+      </Suspense>
 
       {error && (
         <div className="surface-card bg-amber-500/10 p-3 text-sm text-action-warning">
