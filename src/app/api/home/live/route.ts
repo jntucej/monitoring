@@ -22,11 +22,14 @@ export async function GET() {
   if (homeLiveCache && Date.now() - homeLiveCache.at < 10_000) {
     return NextResponse.json(homeLiveCache.data);
   }
+
   const { rows } = await poolQuery<{
     requests_today: string;
     approved_today: string;
     scans_today: string;
     on_campus_now: string;
+    active_gates: string;
+    total_users: string;
   }>(`
     WITH today AS (
       SELECT date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata')
@@ -40,8 +43,13 @@ export async function GET() {
       (SELECT count(*) FROM public.movement_logs m, today t
         WHERE m.timestamp >= t.d)::text AS scans_today,
       (SELECT count(*) FROM public.campus_occupancy
-        WHERE current_status = 'IN')::text AS on_campus_now
+        WHERE current_status = 'IN')::text AS on_campus_now,
+      (SELECT count(*) FROM public.gates
+        WHERE is_active = TRUE)::text AS active_gates,
+      (SELECT count(*) FROM public.users
+        WHERE status = 'ACTIVE')::text AS total_users
   `);
+
   const r = rows[0];
   const payload = {
     stats: {
@@ -49,6 +57,8 @@ export async function GET() {
       approvedToday: Number(r.approved_today),
       scansToday: Number(r.scans_today),
       onCampusNow: Number(r.on_campus_now),
+      activeGates: Number(r.active_gates),
+      usersManaged: Number(r.total_users),
     },
     updatedAt: new Date().toISOString(),
   };

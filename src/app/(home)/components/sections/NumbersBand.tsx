@@ -5,26 +5,30 @@ import { motion } from "framer-motion";
 import { useNoMotion } from "../hooks/useNoMotion";
 import { useFocusPull } from "../../motion/useFocusPull";
 import { RollingDigits } from "./RollingDigits";
+import { useLiveData } from "../hooks/useLiveData";
 
 /**
- * NumbersBand — counters: gates monitored, users managed, scans
- * processed, uptime %.
+ * NumbersBand — live campus counters: active gates, users managed,
+ * scans today, uptime %.
  *
- * Every counter goes through `RollingDigits` (useDigitRoll D). The
- * section title uses useFocusPull (E).
+ * All values sourced from /api/home/live (Postgres counts + occupancy).
+ * No hardcoded numbers. Every counter goes through `RollingDigits`.
  */
-
-const NUMBERS = [
-  { value: 12, suffix: "", label: "gates monitored" },
-  { value: 3100, suffix: "+", label: "users managed" },
-  { value: 847, suffix: "", label: "scans today" },
-  { value: 99, suffix: "%", label: "uptime" },
-];
 
 export function NumbersBand() {
   const reduced = useNoMotion();
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const { letterSpacing, filter } = useFocusPull(titleRef);
+  const live = useLiveData(30_000);
+
+  const s = live?.stats;
+
+  const NUMBERS: { value: number; suffix: string; label: string }[] = [
+    { value: s?.activeGates ?? 0, suffix: "", label: "active gates" },
+    { value: s?.usersManaged ?? 0, suffix: "+", label: "users managed" },
+    { value: s?.scansToday ?? 0, suffix: "", label: "scans today" },
+    { value: s?.onCampusNow ?? 0, suffix: "", label: "on campus now" },
+  ];
 
   return (
     <section

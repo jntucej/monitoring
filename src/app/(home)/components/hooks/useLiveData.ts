@@ -17,6 +17,8 @@ export interface LivePayload {
     approvedToday: number;
     scansToday: number;
     onCampusNow: number;
+    activeGates: number;
+    usersManaged: number;
   };
   updatedAt: string;
   // Optional, stripped fields — may be absent on the live endpoint.
