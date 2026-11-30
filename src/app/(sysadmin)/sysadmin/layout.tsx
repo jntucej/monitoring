@@ -61,7 +61,10 @@ export default function SysadminConsoleLayout({
     pathname === "/sysadmin/coc" ||
     pathname === "/sysadmin/policy" ||
     pathname === "/sysadmin/runtime" ||
-    pathname === "/sysadmin/settings";
+    pathname === "/sysadmin/settings" ||
+    pathname === "/sysadmin/kernel-health" ||
+    pathname === "/sysadmin/security-and-topology" ||
+    pathname === "/sysadmin/adapters-and-runtime";
 
 
   // Poll the aggregator; every successful refresh replaces the whole payload so
