@@ -16,6 +16,9 @@ import { ScheduledJobsPanel } from "@/components/sysadmin/ScheduledJobsPanel";
 import { SecurityManagement } from "@/components/sysadmin/SecurityManagement";
 import { SysadminMonthlyReviewPanel } from "@/components/sysadmin/SysadminMonthlyReviewPanel";
 import { UserRolesPanel } from "@/components/sysadmin/UserRolesPanel";
+import { AgentCommandCenter } from "@/components/sysadmin/agent-command-center/AgentCommandCenter";
+import { SystemHealthPanel } from "@/components/sysadmin/monitoring/SystemHealthPanel";
+import { GrafanaEmbed } from "@/components/sysadmin/monitoring/GrafanaEmbed";
 
 const PANELS = [
   { id: "alumni", title: "Alumni Lifecycle", sub: "Graduate / deprovision / auto-enroll students" },
@@ -25,6 +28,9 @@ const PANELS = [
   { id: "lms", title: "LMS Integration", sub: "LMS status + sync" },
   { id: "scheduled-jobs", title: "Scheduled Jobs", sub: "Cron / scheduled job control" },
   { id: "review", title: "Monthly Review", sub: "Sysadmin monthly ops review" },
+  { id: "agent", title: "Agent Command Center", sub: "Overview / approvals / infra workers / traces" },
+  { id: "system-health", title: "System Health", sub: "Live system + service health" },
+  { id: "grafana", title: "Grafana", sub: "Embedded metrics dashboard" },
 ] as const;
 
 type PanelId = (typeof PANELS)[number]["id"];
@@ -103,6 +109,21 @@ export function OrphanPanels() {
         {active === "review" && (
           <WidgetBoundary name="orphan-review">
             <SysadminMonthlyReviewPanel />
+          </WidgetBoundary>
+        )}
+        {active === "agent" && (
+          <WidgetBoundary name="orphan-agent">
+            <AgentCommandCenter />
+          </WidgetBoundary>
+        )}
+        {active === "system-health" && (
+          <WidgetBoundary name="orphan-system-health">
+            <SystemHealthPanel />
+          </WidgetBoundary>
+        )}
+        {active === "grafana" && (
+          <WidgetBoundary name="orphan-grafana">
+            <GrafanaEmbed />
           </WidgetBoundary>
         )}
         {active === "user-roles" && (
