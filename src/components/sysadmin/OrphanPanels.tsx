@@ -19,6 +19,11 @@ import { UserAdminPanel } from "@/components/sysadmin/UserAdminPanel";
 import { AgentCommandCenter } from "@/components/sysadmin/agent-command-center/AgentCommandCenter";
 import { SystemHealthPanel } from "@/components/sysadmin/monitoring/SystemHealthPanel";
 import { GrafanaEmbed } from "@/components/sysadmin/monitoring/GrafanaEmbed";
+import { ObservabilityStackPanel } from "@/components/sysadmin/monitoring/ObservabilityStackPanel";
+import { TelemetryGridPanel } from "@/components/sysadmin/TelemetryGridPanel";
+import { AutopilotMissionsClient } from "@/components/sysadmin/AutopilotMissionsClient";
+import { BackupManagement } from "@/components/sysadmin/BackupManagement";
+import { ActiveSessions } from "@/components/sysadmin/ActiveSessions";
 
 const PANELS = [
   { id: "alumni", title: "Alumni Lifecycle", sub: "Graduate / deprovision / auto-enroll students" },
@@ -31,6 +36,11 @@ const PANELS = [
   { id: "agent", title: "Agent Command Center", sub: "Overview / approvals / infra workers / traces" },
   { id: "system-health", title: "System Health", sub: "Live system + service health" },
   { id: "grafana", title: "Grafana", sub: "Embedded metrics dashboard" },
+  { id: "observability", title: "Observability Stack", sub: "App health + services + containers" },
+  { id: "telemetry", title: "Telemetry Grid", sub: "Live services / DB / worker / jobs" },
+  { id: "autopilot", title: "Autopilot Missions", sub: "Outbox relay + deadline ticker" },
+  { id: "backup", title: "Backup Management", sub: "Backup + recovery control" },
+  { id: "active-sessions", title: "Active Sessions", sub: "Live session monitoring" },
 ] as const;
 
 type PanelId = (typeof PANELS)[number]["id"];
@@ -124,6 +134,31 @@ export function OrphanPanels() {
         {active === "grafana" && (
           <WidgetBoundary name="orphan-grafana">
             <GrafanaEmbed />
+          </WidgetBoundary>
+        )}
+        {active === "observability" && (
+          <WidgetBoundary name="orphan-observability">
+            <ObservabilityStackPanel />
+          </WidgetBoundary>
+        )}
+        {active === "telemetry" && (
+          <WidgetBoundary name="orphan-telemetry">
+            <TelemetryGridPanel />
+          </WidgetBoundary>
+        )}
+        {active === "autopilot" && (
+          <WidgetBoundary name="orphan-autopilot">
+            <AutopilotMissionsClient />
+          </WidgetBoundary>
+        )}
+        {active === "backup" && (
+          <WidgetBoundary name="orphan-backup">
+            <BackupManagement />
+          </WidgetBoundary>
+        )}
+        {active === "active-sessions" && (
+          <WidgetBoundary name="orphan-active-sessions">
+            <ActiveSessions />
           </WidgetBoundary>
         )}
         {active === "user-roles" && (
