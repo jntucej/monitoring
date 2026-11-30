@@ -249,7 +249,7 @@ export function PrincipalOsShell({ view }: { view: View }) {
           isImmutableMetaRule={quorumAction.isImmutableMetaRule}
           requestId={quorumAction.requestId}
           domain={quorumAction.domain}
-          policyKey={quorumAction.key}
+          key={quorumAction.key}
           action={quorumAction.action ?? "sign"}
         />
       )}
