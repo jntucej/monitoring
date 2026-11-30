@@ -68,21 +68,21 @@ export function AppLoadingScreen() {
       </div>
 
       {/* Brand crest + wordmark (canonical BrandLogo, loading motion = orbit + breathe) */}
-      <div className="flex items-center justify-center">
+      <div className="flex items-center justify-center mb-6">
         <BrandLogo variant="lockup" size="lg" motion="loading" status="live" />
       </div>
 
       {/* App name */}
-      <p className="mt-4 text-base font-semibold text-text-primary tracking-tight">
+      <p className="text-base font-semibold text-text-primary tracking-tight text-center">
         Campus Portal
       </p>
-      <p className={`mt-1 text-xs ${textMuted} flex items-center gap-1.5`}>
+      <p className={`mt-2 text-xs ${textMuted} flex items-center justify-center gap-1.5 text-center`}>
         <Loader2 className="size-3.5 animate-spin" />
         {loading ? "Loading your session…" : "Loading…"}
       </p>
 
       {/* Secondary progress dots */}
-      <div className="mt-6 flex gap-1.5">
+      <div className="mt-8 flex items-center justify-center gap-1.5">
         {[0, 1, 2].map((i) => (
           <span
             key={i}
