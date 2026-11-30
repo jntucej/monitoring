@@ -72,6 +72,9 @@ import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
 import { PeopleManager } from "@/components/sysadmin/PeopleManager";
 import { DataImportManager } from "@/components/sysadmin/DataImportManager";
 import { ModulesOverview } from "@/components/sysadmin/ModulesOverview";
+import { CrudModules } from "@/components/sysadmin/CrudModules";
+import { DomainPanels } from "@/components/sysadmin/DomainPanels";
+import { Wrench } from "lucide-react";
 
 // ============================================================================
 // 1. HEROUI V3 DESIGN TOKENS, ACCENTS & WORKSPACE PRESETS
@@ -1149,6 +1152,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "infra", label: "Kernel & Infra", short: "Kernel", icon: Server, badge: dlqItems.length, dot: dlqItems.length > 0 || llmCircuitOpen, group: "obs" },
     { id: "runtime", label: "Runtime & Backup", short: "Runtime", icon: Cpu, badge: 0, dot: false, group: "obs" },
     { id: "topology", label: "Campus Topology", short: "Topology", icon: Network, badge: 0, dot: false, group: "shape" },
+    { id: "gates", label: "Gates", short: "Gates", icon: DoorOpen, badge: 0, dot: false, group: "shape" },
     { id: "roles", label: "Role Hierarchy", short: "Roles", icon: Users, badge: 0, dot: false, group: "shape" },
     { id: "governance", label: "Governance & Quorum", short: "Quorum", icon: ShieldCheck, badge: pendingQuorumCount, dot: pendingQuorumCount > 0, group: "gov" },
     { id: "policy", label: "Policy & Co-Sign", short: "Policy", icon: ScrollText, badge: 0, dot: false, group: "gov" },
@@ -1157,6 +1161,8 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "people", label: "People", short: "People", icon: Users, badge: 0, dot: false, group: "gov" },
     { id: "data", label: "Data & Import", short: "Import", icon: Upload, badge: 0, dot: false, group: "auto" },
     { id: "modules", label: "More Modules", short: "Modules", icon: LayoutGrid, badge: 0, dot: false, group: "auto" },
+    { id: "domains", label: "Domain Views", short: "Domains", icon: Layers, badge: 0, dot: false, group: "auto" },
+    { id: "manage", label: "Manage", short: "Manage", icon: Wrench, badge: 0, dot: false, group: "auto" },
     { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false, group: "auto" },
     { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false, group: "auto" },
     { id: "settings", label: "Settings & Audit", short: "Settings", icon: Settings2, badge: 0, dot: false, group: "auto" },
@@ -2374,6 +2380,20 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
             )}
 
             {/* ============================================================
+                WORKBENCH: GATES (full manage — now a clean CRUD in the
+                Manage workbench; this tab keeps the inline manager)
+               ============================================================ */}
+            {activeWorkbench === "gates" && (
+              <div className="col-span-12">
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Gates</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Inline gate manager. Full create / edit / delete is in the Manage workbench (Gates module).</p>
+                </div>
+                <GateManagement />
+              </div>
+            )}
+
+            {/* ============================================================
                 WORKBENCH 4: GOVERNANCE, ROLE DAG & QUORUM
                ============================================================ */}
             {activeWorkbench === "governance" && (
@@ -2983,6 +3003,32 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <p className="text-xs text-zinc-500 mt-0.5">Every other sysadmin module, live — alerts, jobs, security, campus, platform. Deep-link to the module.</p>
                 </div>
                 <ModulesOverview />
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH: DOMAIN VIEWS (the real old-page UIs, embedded)
+               ============================================================ */}
+            {activeWorkbench === "domains" && (
+              <div className="col-span-12 space-y-4">
+                <div>
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Domain Views</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">The full sysadmin domain panels — Gates, People, Health, Jobs, Alerts, Audit, Feature Flags, Integrations, Role Elevation — exactly as the old pages showed them.</p>
+                </div>
+                <DomainPanels />
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH: MANAGE (clean CRUD modules — the missing manage UIs)
+               ============================================================ */}
+            {activeWorkbench === "manage" && (
+              <div className="col-span-12 space-y-4">
+                <div>
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Manage</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Clean, responsive manage modules — create / edit / delete the data that the old standalone pages handled.</p>
+                </div>
+                <CrudModules />
               </div>
             )}
 
