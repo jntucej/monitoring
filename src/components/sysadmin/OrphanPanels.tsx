@@ -15,7 +15,7 @@ import { LMSIntegration } from "@/components/sysadmin/LMSIntegration";
 import { ScheduledJobsPanel } from "@/components/sysadmin/ScheduledJobsPanel";
 import { SecurityManagement } from "@/components/sysadmin/SecurityManagement";
 import { SysadminMonthlyReviewPanel } from "@/components/sysadmin/SysadminMonthlyReviewPanel";
-import { UserRolesPanel } from "@/components/sysadmin/UserRolesPanel";
+import { UserAdminPanel } from "@/components/sysadmin/UserAdminPanel";
 import { AgentCommandCenter } from "@/components/sysadmin/agent-command-center/AgentCommandCenter";
 import { SystemHealthPanel } from "@/components/sysadmin/monitoring/SystemHealthPanel";
 import { GrafanaEmbed } from "@/components/sysadmin/monitoring/GrafanaEmbed";
@@ -128,13 +128,7 @@ export function OrphanPanels() {
         )}
         {active === "user-roles" && (
           <WidgetBoundary name="orphan-user-roles">
-            <div className="text-xs text-zinc-500 mb-3">
-              Pick a user from the People workbench to manage their roles. This panel is a
-              sub-widget of a specific user.
-            </div>
-            <div className="rounded-lg border border-dashed border-zinc-300 dark:border-white/15 p-6 text-center text-xs text-zinc-400">
-              UserRolesPanel requires a userId — open it from the People inspector.
-            </div>
+            <UserAdminPanel />
           </WidgetBoundary>
         )}
       </div>
