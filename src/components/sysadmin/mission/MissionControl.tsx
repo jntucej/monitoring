@@ -73,6 +73,7 @@ import { PeopleManager } from "@/components/sysadmin/PeopleManager";
 import { DataImportManager } from "@/components/sysadmin/DataImportManager";
 import { ModulesOverview } from "@/components/sysadmin/ModulesOverview";
 import { OrphanPanels } from "@/components/sysadmin/OrphanPanels";
+import { UniversalCircularAgent } from "@/components/sysadmin/UniversalCircularAgent";
 import { CrudModules } from "@/components/sysadmin/CrudModules";
 import { DomainPanels } from "@/components/sysadmin/DomainPanels";
 import { Wrench } from "lucide-react";
@@ -3006,6 +3007,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 <ModulesOverview />
                 <div className="mt-6">
                   <OrphanPanels />
+                </div>
+                <div className="mt-6">
+                  <UniversalCircularAgent />
                 </div>
               </div>
             )}
