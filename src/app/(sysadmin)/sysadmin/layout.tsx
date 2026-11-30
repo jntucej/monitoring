@@ -39,9 +39,25 @@ export default function SysadminConsoleLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
+
+  // The 5 consolidated Mission Control routes render their OWN full dashboard
+  // shell (sidebar + workbench tab bar + bento canvas) inside MissionControl.
+  // Mounting them inside this layout's outer Sidebar + header would nest one
+  // dashboard inside another. So for these routes, render children bare —
+  // no outer shell. Every other sysadmin sub-route keeps the full shell.
+  // (Computed here, but the branch happens AFTER all hooks below so Rules of
+  // Hooks are preserved.)
+  const isConsolidated =
+    pathname === "/sysadmin" ||
+    pathname === "/sysadmin/roles" ||
+    pathname === "/sysadmin/role-matrix" ||
+    pathname === "/sysadmin/policy-console" ||
+    pathname === "/sysadmin/governance-matrix";
+
 
   // Poll the aggregator; every successful refresh replaces the whole payload so
   // the sidebar minis + badges re-derive live. `json.data ?? null` because the
@@ -71,11 +87,21 @@ export default function SysadminConsoleLayout({
   }, []);
 
   // Close the mobile drawer on any route change.
-  const pathname = usePathname();
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   useEffect(() => {
     setMobileOpen(false);
-  }, [pathname]);
+  }, [pathname, closeMobile]);
+
+  // Consolidated Mission Control routes render bare (no outer shell). This
+  // early-return is AFTER all hooks so it is safe to branch on render.
+  if (isConsolidated) {
+    return (
+      <AuthGuard allowedRoles={["sysadmin", "admin"] as Role[]}>
+        <React.Suspense fallback={<PageLoading />}>{children}</React.Suspense>
+      </AuthGuard>
+    );
+  }
+
 
   const main = (
     <ScrollEdgeBlue className="h-full">
