@@ -126,7 +126,7 @@ export default function AdminConsoleLayout({
           </header>
 
           {/* ── Single-mounted main content ──────────────────────────── */}
-          <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto">
+          <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
             {main}
           </main>
 
