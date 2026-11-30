@@ -21,6 +21,12 @@ async function handleGet(_req: NextRequest, context: { auth: AuthContext }) {
     .select("code, title, description, icon, tier")
     .eq("enabled", true);
   if (defErr) {
+    // Degrade gracefully when the achievements tables are not seeded (fresh dev
+    // DB / Supabase schema not migrated) — empty lists, not a 500.
+    const missingTable = /does not exist|relation.*achievement|schema cache|42P01/i.test(defErr.message ?? "");
+    if (missingTable) {
+      return NextResponse.json({ success: true, data: { earned: [], available: [] } });
+    }
     return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: defErr.message } }, { status: 500 });
   }
 
@@ -29,6 +35,17 @@ async function handleGet(_req: NextRequest, context: { auth: AuthContext }) {
     .select("achievement_code, earned_at")
     .eq("user_id", userId);
   if (earnedErr) {
+    const missingTable = /does not exist|relation.*user_achievements|schema cache|42P01/i.test(earnedErr.message ?? "");
+    if (missingTable) {
+      // No earned rows — treat as empty (definitions still available)
+      return NextResponse.json({
+        success: true,
+        data: {
+          earned: [],
+          available: (defs || []).map((d) => ({ code: d.code, title: d.title, description: d.description, icon: d.icon, tier: d.tier, earned: false })),
+        },
+      });
+    }
     return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: earnedErr.message } }, { status: 500 });
   }
 

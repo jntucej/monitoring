@@ -65,6 +65,13 @@ async function handleGet(
     .order("created_at", { ascending: true })
     .limit(200);
   if (error) {
+    // Degrade gracefully when the communities table is not seeded (fresh dev
+    // DB / Supabase schema not migrated) — return an honest empty list instead
+    // of a 500 so the consolidated module renders an empty state.
+    const missingTable = /does not exist|relation.*communit|schema cache|42P01/i.test(error.message ?? "");
+    if (missingTable) {
+      return NextResponse.json({ success: true, data: { communities: [] } });
+    }
     const e = err("DB_ERROR", error.message, 500);
     return NextResponse.json(e.body, { status: e.status });
   }

@@ -35,6 +35,12 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     .limit(500);
 
   if (error) {
+    // Degrade gracefully when the permissions table is not seeded (fresh dev
+    // DB / Supabase schema not migrated) — empty queue, not a 500.
+    const missingTable = /does not exist|relation.*permission|schema cache|42P01/i.test(error.message ?? "");
+    if (missingTable) {
+      return NextResponse.json({ success: true, data: [] });
+    }
     return NextResponse.json(
       { success: false, code: "DB_ERROR", error: error.message },
       { status: 500 },
