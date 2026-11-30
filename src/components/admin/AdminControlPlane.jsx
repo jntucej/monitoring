@@ -1851,13 +1851,7 @@ export default function App() {
                 ))}
               </div>
 
-              <button
-                onClick={() => setRouteAuditOpen(true)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono ${darkMode ? accent.softDark : accent.softLight}`}
-              >
-                <CheckSquare className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">65/65 Mapped</span>
-              </button>
+
 
               <button
                 onClick={() => setCmdOpen(true)}
