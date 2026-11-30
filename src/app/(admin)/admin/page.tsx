@@ -1,14 +1,12 @@
-import { redirect } from "next/navigation";
+import AdminControlPlane from "@/components/admin/AdminControlPlane";
 
 /**
- * Admin dashboard root page — server-redirects to /admin/overview.
+ * Admin Control Plane — single-page 8-workbench steward dashboard.
  *
- * Historically this was a client-side `router.replace` in a `"use client"`
- * page that returned null, which flashed a blank page and broke when JS
- * was slow or disabled. `redirect()` from next/navigation is a server
- * 307 that sends the Location header before the page body, so the
- * browser lands on /admin/overview with no intermediate render.
+ * Hard-replaces the legacy /admin/overview landing with the unified
+ * CEJ Admin Control Plane & Office Steward Dashboard. Legacy /admin/* deep
+ * links still resolve to their own pages; this is the new root.
  */
 export default function AdminDashboardPage() {
-  redirect("/admin/overview");
+  return <AdminControlPlane />;
 }
