@@ -11,11 +11,11 @@ import { getAuthHeaders } from "@/lib/utils";
 
 type Kpi = { label: string; value: string | number; tone?: "ok" | "warn" | "bad" };
 
-async function getModules() {
-  const r = await fetch("/api/sysadmin/modules", { headers: getAuthHeaders(), cache: "no-store" });
+async function getJson(path: string) {
+  const r = await fetch(path, { headers: getAuthHeaders(), credentials: "include", cache: "no-store" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const j = await r.json();
-  return j?.data ?? j; // { modules: [{key, data|error, ok}] , summary }
+  return j?.data ?? j;
 }
 
 type ModuleRow = { key: string; ok: boolean; endpoint?: string; data?: Record<string, unknown>; error?: string; status?: number };
@@ -33,38 +33,45 @@ export function ModulesOverview() {
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const PANELS: Array<{ key: string; title: string; icon: any }> = [
-    { key: "alerts", title: "Alerts", icon: Bell },
-    { key: "jobs", title: "Scheduled Jobs", icon: Timer },
-    { key: "autonomous", title: "Autonomous Monitoring", icon: Cpu },
-    { key: "security", title: "Security Posture", icon: ShieldCheck },
-    { key: "sessions", title: "User Sessions", icon: UserCheck },
-    { key: "database", title: "Database Health", icon: Database },
-    { key: "backup", title: "Backup", icon: Activity },
-    { key: "notifications", title: "Notifications", icon: Bell },
-    { key: "feature-flags", title: "Feature Flags", icon: Activity },
-    { key: "departments", title: "Departments", icon: Activity },
-    { key: "classes", title: "Classes", icon: Activity },
-    { key: "students", title: "Students", icon: UserCheck },
-    { key: "parents", title: "Parents", icon: UserCheck },
+  const PANELS: Array<{ key: string; title: string; icon: any; endpoint: string }> = [
+    { key: "alerts", title: "Alerts", icon: Bell, endpoint: "/api/admin/alerts/overview" },
+    { key: "jobs", title: "Scheduled Jobs", icon: Timer, endpoint: "/api/admin/jobs/overview" },
+    { key: "autonomous", title: "Autonomous Monitoring", icon: Cpu, endpoint: "/api/sysadmin/autonomous-monitoring" },
+    { key: "security", title: "Security Posture", icon: ShieldCheck, endpoint: "/api/sysadmin/security-posture" },
+    { key: "sessions", title: "User Sessions", icon: UserCheck, endpoint: "/api/admin/sessions" },
+    { key: "database", title: "Database Health", icon: Database, endpoint: "/api/sysadmin/database-health" },
+    { key: "backup", title: "Backup", icon: Activity, endpoint: "/api/sysadmin/backup-status" },
+    { key: "notifications", title: "Notifications", icon: Bell, endpoint: "/api/admin/platform/notifications/overview" },
+    { key: "feature-flags", title: "Feature Flags", icon: Activity, endpoint: "/api/admin/platform/feature-flags/overview" },
+    { key: "departments", title: "Departments", icon: Activity, endpoint: "/api/departments" },
+    { key: "classes", title: "Classes", icon: Activity, endpoint: "/api/classes" },
+    { key: "students", title: "Students", icon: UserCheck, endpoint: "/api/students" },
+    { key: "parents", title: "Parents", icon: UserCheck, endpoint: "/api/parents" },
   ];
 
   const reload = useMemo(
     () => async () => {
       setLoading(true);
       setErr(null);
-      try {
-        const payload = await getModules();
-        const rows = (payload?.modules as ModuleRow[]) ?? [];
-        setModules(rows);
-        setSummary(payload?.summary ?? null);
-      } catch (e) {
-        setErr(errMsg(e));
-        setModules([]);
-        setSummary(null);
-      } finally {
-        setLoading(false);
-      }
+      // Each module fetches its OWN endpoint client-side (with the user's
+      // cookie) so auth is carried. A failing module degrades independently.
+      const rows: ModuleRow[] = await Promise.all(
+        PANELS.map(async (p) => {
+          try {
+            const data = await getJson(p.endpoint);
+            return { key: p.key, ok: true, endpoint: p.endpoint, data: data as Record<string, unknown> };
+          } catch (e) {
+            return { key: p.key, ok: false, endpoint: p.endpoint, error: errMsg(e) };
+          }
+        })
+      );
+      setModules(rows);
+      setSummary({
+        total: rows.length,
+        healthy: rows.filter((r) => r.ok).length,
+        failing: rows.filter((r) => !r.ok).length,
+      });
+      setLoading(false);
     },
     []
   );

@@ -39,7 +39,7 @@ export function ConductPolicies({ className }: { className?: string }) {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/sysadmin/conduct", { headers: getAuthHeaders(), cache: "no-store" })
+    fetch("/api/sysadmin/conduct", { headers: getAuthHeaders(), credentials: "include", cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (!alive) return;
