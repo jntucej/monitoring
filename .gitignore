@@ -137,3 +137,5 @@ gitleaks
 
 # model-runtime compiled output (dist is build artifacts, not source)
 model-runtime/dist/
+all_role_credentials.csv
+credentials (seed) data files
