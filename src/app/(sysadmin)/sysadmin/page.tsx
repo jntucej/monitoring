@@ -1,19 +1,10 @@
-"use client";
-
-import { Suspense } from "react";
-import { MissionControl } from "@/components/sysadmin/mission/MissionControl";
-import { PageLoading } from "@/components/shared/LoadingStates";
+import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
 
 /**
- * /sysadmin — Mission Control (Spec §1.1).
- * The full 5-workbench HeroUI canvas: bento presets, kernel & infra ops,
- * campus topology, governance & quorum, automation & forms. All data
- * derives from /api/sysadmin/state + /api/config/catalog (zero hardcoded).
+ * /sysadmin — the single SysAdmin Mission Control page (Mission Control bento
+ * canvas). All 5 workbenches live in this one responsive page; the sibling
+ * sub-routes are deep-link aliases that open the same page on a specific tab.
  */
-export default function SysadminMissionControlPage() {
-  return (
-    <Suspense fallback={<PageLoading />}>
-      <MissionControl view="mission" />
-    </Suspense>
-  );
+export default function SysadminPage() {
+  return <SysadminMissionPage />;
 }

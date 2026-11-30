@@ -314,7 +314,7 @@ function LatencySparkline({ data, dark, examBoost }) {
 // ============================================================================
 // 5. MAIN APPLICATION COMPONENT
 // ============================================================================
-export function MissionControl({ view: viewProp }: { view?: string }) {
+export function MissionControl({ view: viewProp, onNavigate }: { view?: string; onNavigate?: (v: string) => void }) {
   // --- Viewport & Responsive Detection ---
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1280
@@ -851,6 +851,8 @@ export function MissionControl({ view: viewProp }: { view?: string }) {
       },
     }));
     bumpCatalog();
+    // Persist the schema change to the DB (Zero-Deploy: live via catalog next poll).
+    void persistActiveFormSchema();
   };
 
   const handleAddCustomField = (e) => {
@@ -877,7 +879,34 @@ export function MissionControl({ view: viewProp }: { view?: string }) {
     bumpCatalog();
     pushToast("Zero-Deploy Field Injected", `"${newFieldLabel.trim()}" is live in Student preview.`, "success");
     setNewFieldLabel("");
+    // Persist the new form schema to form_schemas via the dedicated endpoint.
+    void persistActiveFormSchema();
   };
+
+  // Serialize the active form into a JSON Schema and POST /api/sysadmin/form-schemas.
+  const persistActiveFormSchema = useCallback(() => {
+    const schema = formSchemas[activeFormKey];
+    if (!schema) return;
+    const props: Record<string, unknown> = {};
+    const required: string[] = [];
+    for (const f of (schema.fields ?? []) as Array<{ id: string; label?: string; type?: string; required?: boolean; enabled?: boolean }>) {
+      if (f.enabled === false) continue;
+      props[f.id] = { type: f.type === "number" ? "number" : "string", description: f.label ?? f.id };
+      if (f.required) required.push(f.id);
+    }
+    void fetch("/api/sysadmin/form-schemas", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        formKey: activeFormKey,
+        name: (schema.name as string) ?? activeFormKey,
+        jsonSchema: { type: "object", properties: props, required },
+        uiSchema: { widget: (schema.uiSchema?.widget as string) ?? "default" },
+        isActive: true,
+      }),
+    }).catch(() => {});
+  }, [formSchemas, activeFormKey]);
 
   const handleFireTestWebhook = (adapter) => {
     const ts = new Date().toTimeString().slice(0, 8) + " IST";
@@ -1540,7 +1569,7 @@ export function MissionControl({ view: viewProp }: { view?: string }) {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveWorkbench(item.id)}
+                    onClick={() => { setActiveWorkbench(item.id); onNavigate?.(item.id); }}
                     style={
                       isActive
                         ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }
@@ -2822,7 +2851,7 @@ export function MissionControl({ view: viewProp }: { view?: string }) {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveWorkbench(item.id)}
+                    onClick={() => { setActiveWorkbench(item.id); onNavigate?.(item.id); }}
                     style={isActive ? { color: "var(--accent)" } : undefined}
                     className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors ${
                       isActive ? "font-semibold" : "text-zinc-500"
