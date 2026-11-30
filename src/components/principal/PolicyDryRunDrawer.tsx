@@ -22,7 +22,7 @@ import { getAuthHeaders } from "@/lib/utils";
 import { invalidateApiCache } from "@/hooks/useApiResource";
 
 export interface LintResult {
-  key: string;
+  policyKey: string;
   domain: string;
   issues: Array<{ code: string; message: string; blocking: boolean }>;
   blockingIssues: number;
@@ -42,7 +42,7 @@ export interface PolicyDryRunDrawerProps {
   onClose: () => void;
   /** domain + key of the policy to lint + dry-run. */
   domain: string;
-  key: string;
+  policyKey: string;
   /** Optional JSONLogic tree for the dry-run delta. */
   jsonLogic?: Record<string, unknown>;
   onVerified?: (r: LintResult) => void;
@@ -52,7 +52,7 @@ export function PolicyDryRunDrawer({
   open,
   onClose,
   domain,
-  key,
+  policyKey,
   jsonLogic,
   onVerified,
 }: PolicyDryRunDrawerProps) {
@@ -120,13 +120,13 @@ export function PolicyDryRunDrawer({
             ) : (
               <ul className="space-y-1.5">
                 {blockers.map((i, idx) => (
-                  <li key={`b${idx}`} className="flex items-start gap-2 text-xs">
+                  <li policyKey={`b${idx}`} className="flex items-start gap-2 text-xs">
                     <XCircle className="mt-0.5 size-4 shrink-0 text-action-danger" />
                     <span className="text-action-danger"><strong>{i.code}</strong> — {i.message} <em>(blocks publish)</em></span>
                   </li>
                 ))}
                 {nonBlockers.map((i, idx) => (
-                  <li key={`n${idx}`} className="flex items-start gap-2 text-xs">
+                  <li policyKey={`n${idx}`} className="flex items-start gap-2 text-xs">
                     <Clock className="mt-0.5 size-4 shrink-0 text-action-warning" />
                     <span className="text-action-warning">{i.message} <em>(advisory)</em></span>
                   </li>
