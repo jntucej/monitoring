@@ -109,12 +109,57 @@ export function ModulesOverview() {
         tone: "bad",
       }));
     } else if (p.key === "sessions" && d) {
-      const list = (d.sessions as Array<Record<string, unknown>>) ?? (d.items as Array<Record<string, unknown>>) ?? [];
+      const list = Array.isArray(d) ? (d as unknown as Array<Record<string, unknown>>) : ((d.sessions as Array<Record<string, unknown>>) ?? []);
       kpis = [{ label: "Active sessions", value: list.length, tone: "ok" }];
       rows = list.slice(0, 8).map((s) => ({
         id: String(s.id ?? Math.random()),
-        main: String(s.user_name ?? s.email ?? s.user ?? "session"),
-        sub: s.ip ? String(s.ip) : undefined,
+        main: String(s.user_name ?? s.email ?? s.user ?? s.email_address ?? "session"),
+        sub: s.ip ? String(s.ip) : s.created_at ? String(s.created_at) : undefined,
+      }));
+    } else if (p.key === "security" && d) {
+      kpis = [
+        { label: "Score", value: `${d.score ?? 0}`, tone: Number(d.score) >= 80 ? "ok" : "warn" },
+        { label: "Overall", value: String(d.overall ?? "-") },
+      ];
+      const checks = (d.checks as Array<Record<string, unknown>>) ?? [];
+      rows = checks.slice(0, 8).map((c) => ({
+        id: String(c.id ?? c.name ?? Math.random()),
+        main: String(c.name ?? c.label ?? "check"),
+        sub: c.status ? String(c.status) : c.passed ? "pass" : "fail",
+        tone: c.passed === false || c.status === "fail" ? "bad" : undefined,
+      }));
+    } else if (p.key === "autonomous" && d) {
+      const keys = Object.keys(d).filter((k) => k !== "generatedAt");
+      kpis = [{ label: "Subsystems", value: keys.length, tone: "ok" }];
+      rows = keys.slice(0, 8).map((k) => ({
+        id: k,
+        main: k,
+        sub: typeof (d as Record<string, unknown>)[k] === "object" ? "active" : String((d as Record<string, unknown>)[k]),
+      }));
+    } else if (p.key === "database" && d) {
+      kpis = [
+        { label: "Status", value: String(d.status ?? d.health ?? "-"), tone: String(d.status ?? d.health) === "healthy" ? "ok" : "warn" },
+        { label: "Latency", value: d.latency_ms != null ? `${d.latency_ms}ms` : "-" },
+      ];
+    } else if ((p.key === "notifications" || p.key === "feature-flags") && d) {
+      const counts = d.counts as Record<string, unknown> | undefined;
+      const items = (d.items as Array<Record<string, unknown>>) ?? [];
+      kpis = counts
+        ? Object.entries(counts).slice(0, 4).map(([k, v]) => ({ label: k, value: String(v), tone: "ok" as const }))
+        : [{ label: "Total", value: items.length, tone: "ok" as const }];
+      rows = items.slice(0, 8).map((it) => ({
+        id: String(it.id ?? Math.random()),
+        main: String(it.name ?? it.title ?? it.key ?? it.label ?? "item"),
+        sub: it.status ? String(it.status) : undefined,
+      }));
+    } else if (Array.isArray(d)) {
+      // Bare-array endpoints: departments, classes, students, parents
+      const arr = d as unknown as Array<Record<string, unknown>>;
+      kpis = [{ label: "Total", value: arr.length, tone: "ok" }];
+      rows = arr.slice(0, 8).map((it) => ({
+        id: String(it.id ?? it.code ?? Math.random()),
+        main: String(it.name ?? it.title ?? it.label ?? it.code ?? JSON.stringify(it).slice(0, 40)),
+        sub: it.status ? String(it.status) : it.code ? String(it.code) : undefined,
       }));
     } else if (d && Array.isArray(d.items)) {
       const items = d.items as Array<Record<string, unknown>>;
@@ -124,8 +169,6 @@ export function ModulesOverview() {
         main: String(it.name ?? it.title ?? it.label ?? JSON.stringify(it).slice(0, 40)),
         sub: it.status ? String(it.status) : undefined,
       }));
-    } else if (d && Array.isArray(d.departments)) {
-      kpis = [{ label: "Departments", value: (d.departments as unknown[]).length, tone: "ok" }];
     }
 
     return (

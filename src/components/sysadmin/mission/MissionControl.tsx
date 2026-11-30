@@ -2993,15 +2993,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 WORKBENCH 10: POLICY & CO-SIGN (linter / dry-run / clone)
                ============================================================ */}
             {activeWorkbench === "policy" && (
-              <div className={`${surfaceCls} ${pad} col-span-12`}>
-                <div className="mb-4">
-                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Policy &amp; Co-Sign</h1>
-                  <p className="text-xs text-zinc-500 mt-0.5">Policy linter, dry-run impact preview, two-person regulation-clone quorum, and co-sign.</p>
-                </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <GovernanceConsole />
-                  <PolicyConsoleClient />
-                </div>
+              <div className="col-span-12 space-y-4">
+                <GovernanceConsole />
+                <PolicyConsoleClient />
               </div>
             )}
 
