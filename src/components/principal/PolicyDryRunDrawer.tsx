@@ -92,13 +92,13 @@ export function PolicyDryRunDrawer({
   }
   const deltaCols: Column<DeltaRow>[] = result
     ? [
-        { policyKey: "transition", header: "Status transition", render: (row) => <code className="text-[11px]">{row.transition}</code> },
-        { policyKey: "count", header: "Students affected", render: (row) => <span className="tabular-nums">{row.count}</span> },
+        { key: "transition", header: "Status transition", render: (row) => <code className="text-[11px]">{row.transition}</code> },
+        { key: "count", header: "Students affected", render: (row) => <span className="tabular-nums">{row.count}</span> },
       ]
     : [];
 
   return (
-    <Drawer isOpen={open} onClose={onClose} title={`Lint & Dry-Run · ${key}`} placement="right">
+    <Drawer isOpen={open} onClose={onClose} title={`Lint & Dry-Run · ${policyKey}`} placement="right">
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <Badge variant="entry"><Clock className="mr-1 size-3" /> {domain}</Badge>
