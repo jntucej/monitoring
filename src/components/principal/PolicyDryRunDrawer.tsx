@@ -72,7 +72,7 @@ export function PolicyDryRunDrawer({
         method: "POST",
         credentials: "include",
         headers: getAuthHeaders(),
-        body: JSON.stringify({ domain, key, jsonLogic }),
+        body: JSON.stringify({ domain, policyKey, jsonLogic }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.success === false) throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
@@ -92,8 +92,8 @@ export function PolicyDryRunDrawer({
   }
   const deltaCols: Column<DeltaRow>[] = result
     ? [
-        { key: "transition", header: "Status transition", render: (row) => <code className="text-[11px]">{row.transition}</code> },
-        { key: "count", header: "Students affected", render: (row) => <span className="tabular-nums">{row.count}</span> },
+        { policyKey: "transition", header: "Status transition", render: (row) => <code className="text-[11px]">{row.transition}</code> },
+        { policyKey: "count", header: "Students affected", render: (row) => <span className="tabular-nums">{row.count}</span> },
       ]
     : [];
 
