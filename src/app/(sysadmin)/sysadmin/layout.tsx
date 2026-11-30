@@ -44,27 +44,11 @@ export default function SysadminConsoleLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
-  // Only the consolidated Mission Control routes render the single Mission app
-  // bare (no outer shell). Every other sysadmin sub-route keeps its own page +
-  // this layout's outer Sidebar — features are NOT removed, they stay live on
-  // their own routes AND are surfaced in the dashboard where they apply.
-  // Branch is AFTER all hooks (Rules of Hooks preserved).
+  // Every /sysadmin/* route is now a Mission-alias page, so the whole console
+  // is the single dashboard: render children bare (no outer shell) for all of
+  // them. Branch is AFTER all hooks (Rules of Hooks preserved).
   const isConsolidated =
-    pathname === "/sysadmin" ||
-    pathname === "/sysadmin/roles" ||
-    pathname === "/sysadmin/role-matrix" ||
-    pathname === "/sysadmin/policy-console" ||
-    pathname === "/sysadmin/governance-matrix" ||
-    pathname === "/sysadmin/governance" ||
-    pathname === "/sysadmin/approvals" ||
-    pathname === "/sysadmin/scheduling" ||
-    pathname === "/sysadmin/coc" ||
-    pathname === "/sysadmin/policy" ||
-    pathname === "/sysadmin/runtime" ||
-    pathname === "/sysadmin/settings" ||
-    pathname === "/sysadmin/kernel-health" ||
-    pathname === "/sysadmin/security-and-topology" ||
-    pathname === "/sysadmin/adapters-and-runtime";
+    pathname === "/sysadmin" || pathname.startsWith("/sysadmin/");
 
 
   // Poll the aggregator; every successful refresh replaces the whole payload so
