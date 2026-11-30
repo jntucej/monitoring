@@ -73,7 +73,7 @@ const KEYFRAMES = `
 .blg { position:relative; display:inline-flex; flex-direction:column; align-items:center; gap:6px; contain:layout; line-height:0; flex:none; }
 .blg-tile { position:relative; display:inline-block; transition:transform 240ms cubic-bezier(.22,1,.36,1); transform-origin:50% 40%; will-change:transform; }
 .blg-crest-zone { position:relative; display:block; }
-.blg-crest { display:block; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; }
+.blg-crest { display:block; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; opacity:1; }
 .blg-monochrome .blg-crest { filter:grayscale(1) contrast(.92) brightness(.9); }
 .blg-monochrome .blg-word { filter:grayscale(1) contrast(.95); }
 .blg-offline { opacity:.62; }
@@ -199,7 +199,7 @@ export function BrandLogo({
             draggable={false}
             loading={size === "hero" ? "eager" : "lazy"}
             decoding="async"
-            style={{ opacity: playReveal ? 0 : 1 }}
+            style={{ opacity: playReveal ? undefined : 1 }}
           />
           {showSweep ? (
             <span className="blg-sweep-layer" aria-hidden="true" style={{ ["--blg-mask" as string]: "url(/brand/logo.png)" }}>
