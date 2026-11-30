@@ -48,6 +48,25 @@ import {
 } from "lucide-react";
 import { useSysadminState } from "@/hooks/useSysadminState";
 import type { SysadminState } from "@/app/api/sysadmin/state/route";
+import { DockerFleetPanel } from "@/components/sysadmin/monitoring/DockerFleetPanel";
+import { SysAdminTelemetryGrid, useSysAdminTelemetry } from "@/components/sysadmin/SysAdminTelemetryGrid";
+import { BackupMaintenanceCenter } from "@/components/sysadmin/backup-maintenance/BackupMaintenanceCenter";
+
+/**
+ * Observability tab — absorbs the legacy /sysadmin/infrastructure +
+ * /sysadmin/center fleet & telemetry views (Docker fleet, DB/Redis/worker
+ * telemetry grid). Live data via /api/sysadmin/services, /database-health,
+ * /redis-worker, /worker-jobs.
+ */
+function ObservabilityTab() {
+  const { services, dbHealth, worker, jobs } = useSysAdminTelemetry();
+  return (
+    <div className="space-y-4">
+      <DockerFleetPanel />
+      <SysAdminTelemetryGrid services={services} dbHealth={dbHealth} worker={worker} jobs={jobs} />
+    </div>
+  );
+}
 
 type View = "kernel" | "adapters" | "security";
 
@@ -116,8 +135,12 @@ export function SysadminShell({ view }: { view: View }) {
                 <Tabs.Tab value="dlq"><Server className="mr-1 size-4" /> domain_outbox DLQ & Replay</Tabs.Tab>
                 <Tabs.Tab value="llm"><Bot className="mr-1 size-4" /> LLM Circuit & ECA Workflows</Tabs.Tab>
                 <Tabs.Tab value="dedup"><Timer className="mr-1 size-4" /> Dedup & R2 Retention</Tabs.Tab>
+                <Tabs.Tab value="observability"><Network className="mr-1 size-4" /> Unified Observability</Tabs.Tab>
+                <Tabs.Tab value="backups"><Database className="mr-1 size-4" /> Backup & Maintenance</Tabs.Tab>
               </Tabs.List>
               <Tabs.Panel value="dlq"><DlqState dlq={state.outboxDlq} outbox={outbox} onReplay={refetch} /></Tabs.Panel>
+              <Tabs.Panel value="observability"><ObservabilityTab /></Tabs.Panel>
+              <Tabs.Panel value="backups"><BackupMaintenanceCenter /></Tabs.Panel>
               <Tabs.Panel value="llm"><LlmState circuit={state.kernel.llmCircuit} workflows={state.automationWorkflows} /></Tabs.Panel>
               <Tabs.Panel value="dedup"><DedupRetentionState dedup={state.dedupHits} retention={state.kernel.retention} onDryRun={refetch} /></Tabs.Panel>
             </Tabs>
