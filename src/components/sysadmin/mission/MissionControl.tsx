@@ -51,7 +51,13 @@ import {
   Users,
   Eye,
   Edit3,
+  CalendarClock,
+  ClipboardCheck,
+  BookOpen,
 } from "lucide-react";
+import { PromotionRequests } from "@/components/sysadmin/PromotionRequests";
+import { ConductPolicies } from "@/components/sysadmin/ConductPolicies";
+import { SmartSchedulingAssistant } from "@/components/admin/SmartSchedulingAssistant";
 
 // ============================================================================
 // 1. HEROUI V3 DESIGN TOKENS, ACCENTS & WORKSPACE PRESETS
@@ -1118,6 +1124,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "topology", label: "Campus Topology", short: "Topology", icon: Network, badge: 0, dot: false },
     { id: "governance", label: "Governance & Quorum", short: "Quorum", icon: ShieldCheck, badge: pendingQuorumCount, dot: pendingQuorumCount > 0 },
     { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false },
+    { id: "approvals", label: "Approvals", short: "Approvals", icon: ClipboardCheck, badge: 0, dot: false },
+    { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false },
+    { id: "coc", label: "CoC Policies", short: "CoC", icon: BookOpen, badge: 0, dot: false },
   ];
 
   const activeNavMeta = navItems.find((n) => n.id === activeWorkbench) || navItems[0];
@@ -2840,12 +2849,49 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
             </div>
           )}
 
-          {/* ================================================================
-              MOBILE FIXED BOTTOM NAVIGATION BAR (5 Thumb-Friendly Tabs)
-             ================================================================ */}
+            {/* ============================================================
+                WORKBENCH 6: APPROVALS (Promotion / Role Requests)
+               ============================================================ */}
+            {activeWorkbench === "approvals" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div>
+                    <h1 className="text-base sm:text-xl font-bold tracking-tight">Approvals</h1>
+                    <p className="text-xs text-zinc-500 mt-0.5">Role &amp; promotion request queue — approve / reject / reassign.</p>
+                  </div>
+                </div>
+                <PromotionRequests />
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 7: SMART SCHEDULING (AI Assistant)
+               ============================================================ */}
+            {activeWorkbench === "scheduling" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Smart Scheduling</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">AI scheduling assistant — gate hours, operator shifts, curfew adjustments.</p>
+                </div>
+                <SmartSchedulingAssistant />
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 8: CoC / CONDUCT POLICIES
+               ============================================================ */}
+            {activeWorkbench === "coc" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">CoC Policies</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Code-of-conduct policy registry — domains, applies-to, and action types.</p>
+                </div>
+                <ConductPolicies />
+              </div>
+            )}
           {isCompactViewport && (
             <nav
-              className={`border-t shrink-0 z-30 grid grid-cols-5 px-1 py-1 ${
+              className={`border-t shrink-0 z-30 grid grid-cols-4 gap-1 px-1.5 py-1.5 ${
                 dark ? "bg-[#0D0D10]/95 border-white/10" : "bg-white/95 border-zinc-200"
               } backdrop-blur-md`}
             >

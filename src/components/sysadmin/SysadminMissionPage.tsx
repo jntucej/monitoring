@@ -19,7 +19,15 @@ import { usePathname, useRouter } from "next/navigation";
  * Mobile-friendly (375px) + desktop-friendly (1440px+) out of the box via
  * the artifact's adaptive viewport logic (collapsible rail <-> bottom tabs).
  */
-type WorkbenchView = "mission" | "infra" | "topology" | "governance" | "automation";
+type WorkbenchView =
+  | "mission"
+  | "infra"
+  | "topology"
+  | "governance"
+  | "automation"
+  | "approvals"
+  | "scheduling"
+  | "coc";
 
 const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin": "mission",
@@ -27,6 +35,22 @@ const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin/security-and-topology": "topology",
   "/sysadmin/adapters-and-runtime": "automation",
   "/sysadmin/policy-console": "governance",
+  "/sysadmin/governance": "governance",
+  "/sysadmin/roles": "governance",
+  "/sysadmin/approvals": "approvals",
+  "/sysadmin/scheduling": "scheduling",
+  "/sysadmin/coc": "coc",
+};
+
+const VIEW_TO_ROUTE: Record<WorkbenchView, string> = {
+  mission: "/sysadmin",
+  infra: "/sysadmin/kernel-health",
+  topology: "/sysadmin/security-and-topology",
+  governance: "/sysadmin/policy-console",
+  automation: "/sysadmin/adapters-and-runtime",
+  approvals: "/sysadmin/approvals",
+  scheduling: "/sysadmin/scheduling",
+  coc: "/sysadmin/coc",
 };
 
 export function SysadminMissionPage() {
@@ -40,17 +64,7 @@ export function SysadminMissionPage() {
     (next: WorkbenchView) => {
       setView(next);
       // Mirror to the URL so the operator can share/bookmark the exact tab.
-      const target =
-        next === "mission"
-          ? "/sysadmin"
-          : next === "infra"
-          ? "/sysadmin/kernel-health"
-          : next === "topology"
-          ? "/sysadmin/security-and-topology"
-          : next === "automation"
-          ? "/sysadmin/adapters-and-runtime"
-          : "/sysadmin/policy-console";
-      router.replace(target, { scroll: false });
+      router.replace(VIEW_TO_ROUTE[next] ?? "/sysadmin", { scroll: false });
     },
     [router],
   );
