@@ -33,7 +33,6 @@ import {
   GitBranch,
   Radio,
   Smartphone,
-  Monitor,
   Sparkles,
   FlaskConical,
   ArrowRight,
