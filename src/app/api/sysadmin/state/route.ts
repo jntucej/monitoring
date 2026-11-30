@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
+import os from "os";
 import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { promQuery } from "@/lib/monitoring";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -87,6 +89,37 @@ export interface SysadminState {
     roles: Array<{ code: string; name: string | null }>;
   };
   llmCircuitOpen: boolean;
+  // Observability + backup sections — unified data source for /sysadmin/center
+  // and /sysadmin/admin-center so all sysadmin surfaces share one fetch.
+  observability: {
+    redis: {
+      reachable: boolean;
+      source: string;
+      latencyMs: number | null;
+      memory: { usedBytes: number; maxBytes: number; usedPercent: number | null } | null;
+      clients: { connected: number | null } | null;
+      cacheHitRatio: number | null;
+    };
+    infrastructure: {
+      hostname: string;
+      uptimeSeconds: number;
+      loadAvg: number[];
+      cpuCount: number;
+      memory: { totalBytes: number; usedPercent: number };
+    } | null;
+    database: {
+      available: boolean;
+      connections: { total: number; active: number; idle: number };
+      dbSizeBytes: number | null;
+      lockCount: number;
+    };
+    prometheus: { ok: boolean; latencyMs: number | null };
+    workerJobs: Array<{ job: string; status: string; lastRun: string | null }> | null;
+  };
+  backup: {
+    deployments: Array<{ id: string; label: string | null; status: string; createdAt: string }> | null;
+    lastBackupAt: string | null;
+  };
 }
 
 async function outboxCounts() {
@@ -227,6 +260,39 @@ async function rbacQuorum() {
   };
 }
 
+async function pgDatabaseStats() {
+  const [connRes, sizeRes, lockRes] = await Promise.all([
+    query<{ total: number; active: number; idle: number }>(
+      `SELECT COUNT(*)::int AS total,
+         COUNT(*) FILTER (WHERE state = 'active')::int AS active,
+         COUNT(*) FILTER (WHERE state = 'idle')::int AS idle
+       FROM pg_stat_activity WHERE datname = current_database()`,
+    ).catch(() => ({ rows: [{ total: 0, active: 0, idle: 0 }] } as never)),
+    query<{ size_bytes: number }>(
+      `SELECT pg_database_size(current_database())::bigint AS size_bytes`,
+    ).catch(() => ({ rows: [{ size_bytes: 0 }] } as never)),
+    query<{ n: number }>(
+      `SELECT COUNT(*)::int AS n FROM pg_locks WHERE NOT granted`,
+    ).catch(() => ({ rows: [{ n: 0 }] } as never)),
+  ]);
+  return {
+    connections: {
+      total: Number(connRes.rows[0]?.total ?? 0),
+      active: Number(connRes.rows[0]?.active ?? 0),
+      idle: Number(connRes.rows[0]?.idle ?? 0),
+    },
+    dbSizeBytes: Number(sizeRes.rows[0]?.size_bytes ?? 0),
+    lockCount: Number(lockRes.rows[0]?.n ?? 0),
+  };
+}
+
+async function lastDeploymentBackup(): Promise<string | null> {
+  const r = await query<{ created_at: string }>(
+    `SELECT created_at::text FROM public.deployments ORDER BY created_at DESC LIMIT 1`,
+  ).catch(() => ({ rows: [] as { created_at: string }[] }));
+  return r.rows[0]?.created_at ?? null;
+}
+
 async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthContext>) {
   const auth = ctx.auth;
   // Custodian surface: sysadmin only (the Immutable Meta-Rule + 1-Click
@@ -238,12 +304,29 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     `SELECT name FROM public.users WHERE id = $1 LIMIT 1`, [auth.userId],
   ).catch(() => ({ rows: [] as { name: string }[] }));
 
-  const [outbox, llm, retentionList, sweep, dlq, dedup, profiles, adapterList, workflows, blueprints, rbac] =
+  const [outbox, llm, retentionList, sweep, dlq, dedup, profiles, adapterList, workflows, blueprints, rbac, dbStats, lastBackup] =
     await Promise.all([
       outboxCounts(), llmCircuit(), retention(), deadlineSweep(),
       outboxDlq(), dedupHits(), runtimeProfiles(), adapters(),
       automationWorkflows(), programBlueprints(), rbacQuorum(),
+      pgDatabaseStats(), lastDeploymentBackup(),
     ]);
+
+  const totalMem = os.totalmem();
+  const freeMem = os.freemem();
+  const infra = {
+    hostname: os.hostname(),
+    uptimeSeconds: Math.round(os.uptime()),
+    loadAvg: os.loadavg() as number[],
+    cpuCount: os.cpus().length,
+    memory: {
+      totalBytes: totalMem,
+      usedPercent: Math.round(((totalMem - freeMem) / totalMem) * 100),
+    },
+  };
+
+  const promOk = await promQuery("up{job} > 0").catch(() => null);
+  const promReachable = Array.isArray(promOk?.data?.result) && promOk.data.result.length > 0;
 
   return ok({
     identity: { name: nameRow.rows[0]?.name ?? null, role: auth.role },
@@ -256,6 +339,22 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     programBlueprints: blueprints,
     rbacQuorum: rbac,
     llmCircuitOpen: Boolean(llm.open),
+    observability: {
+      redis: { reachable: promReachable, source: "prometheus", latencyMs: null, memory: null, clients: null, cacheHitRatio: null },
+      infrastructure: infra,
+      database: {
+        available: true,
+        connections: { total: dbStats.connections.total, active: dbStats.connections.active, idle: dbStats.connections.idle },
+        dbSizeBytes: dbStats.dbSizeBytes,
+        lockCount: dbStats.lockCount,
+      },
+      prometheus: { ok: promReachable, latencyMs: null },
+      workerJobs: null,
+    },
+    backup: {
+      deployments: null,
+      lastBackupAt: lastBackup,
+    },
   } satisfies SysadminState);
 }
 
