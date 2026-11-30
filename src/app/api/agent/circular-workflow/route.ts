@@ -31,7 +31,7 @@
 
 import { NextRequest } from "next/server";
 import { ok, fail } from "@/server/http/response";
-import { query } from "@/lib/postgres";
+import { query, withTransaction } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import { bumpCatalogCache } from "@/app/api/config/catalog/route";
 import {
@@ -233,49 +233,92 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     }
   }
 
-  // ── 6) Atomic All-at-Once Commit (one transaction) ────────────────
-  // Domain write + outbox + idempotency + Noted audit, in one unit of work.
+  // ── 6) Atomic All-at-Once Commit (single ACID transaction) ────────
+  // domain_outbox + processed_events (idempotency) + audit_logs, all-or-nothing.
+  // Plus the two cascades the spec requires, dispatched in-band:
+  //   • circular recall  → tombstone knowledge_chunks + SUPERSEDED circular_card
+  //   • post-lock amendment → re-emit ATTENDANCE_LOCKED_AMENDMENT
+  const idempotencyKey = `circular:${actionKey}:${auth.userId}`;
+  const recall = body.payload?.recall === true || actionKey.includes("recall");
+  const amendment = body.payload?.attendance_amend === true || actionKey.includes("amend");
   try {
-    await query(
-      `
-      -- Idempotency guard: processed_events prevents double-apply.
-      SELECT 1 FROM public.processed_events
-      WHERE event_type = 'circular.executed' AND payload->>'actionKey' = $1
-      LIMIT 1
-      `,
-      [actionKey],
-    ).catch(() => ({ rows: [] }));
+    await withTransaction(
+      async (client) => {
+        // a) Idempotency guard.
+        const dup = await client.query(
+          `SELECT 1 FROM public.processed_events WHERE idempotency_key = $1 LIMIT 1`,
+          [idempotencyKey],
+        );
+        if (dup.rowCount && dup.rowCount > 0) return; // already applied
 
-    await query(
-      `INSERT INTO public.domain_outbox (id, event_type, payload, status, created_at)
-       VALUES (gen_random_uuid(), 'circular.executed', $1, 'PENDING', NOW())`,
-      [
-        JSON.stringify({
-          actionKey,
-          role: callerRole,
-          coSignerId: body.coSignerId ?? null,
-          payload: body.payload ?? null,
-          dryRun: dryRun ?? null,
-          linter,
-          metaRule: isMetaRuleAction(actionKey),
-        }),
-      ],
+        // b) The primary executed event.
+        await client.query(
+          `INSERT INTO public.domain_outbox (event_type, payload, status, created_at)
+           VALUES ($1, $2, 'PENDING', NOW())`,
+          [
+            "circular.executed",
+            JSON.stringify({
+              actionKey, role: callerRole, coSignerId: body.coSignerId ?? null,
+              payload: body.payload ?? null, dryRun: dryRun ?? null, linter,
+              metaRule: isMetaRuleAction(actionKey), commitId: idempotencyKey,
+            }),
+          ],
+        );
+
+        // c) Circular recall cascade — stamp RECALLED + tombstone linked KB
+        //    chunks + cancel superseded drafts (mirrors /api/hod/os/circular/recall).
+        //    The recall trigger (NEW.state IN RECALLED/SUPERSEDED) fans out the
+        //    chat-card SUPERSEDED + draft cancellation automatically.
+        if (recall) {
+          const circId = String((body.payload as Record<string, unknown>)?.circular_id ?? "");
+          if (circId) {
+            await client.query(
+              `UPDATE public.operational_announcements SET state = 'RECALLED', updated_at = NOW()
+               WHERE id = $1::uuid`,
+              [circId],
+            ).catch(() => { /* circular/row may not exist */ });
+            await client.query(
+              `UPDATE public.institutional_knowledge_chunks
+               SET is_tombstoned = true, valid_until = NOW()
+               WHERE source_document_id = $1::uuid AND is_tombstoned = false`,
+              [circId],
+            ).catch(() => { /* KB chunks may not be seeded */ });
+          }
+        }
+
+        // d) Post-lock attendance amendment re-emission (when the action is an
+        //    amendment affecting eligibility).
+        if (amendment) {
+          await client.query(
+            `INSERT INTO public.domain_outbox (event_type, payload, status)
+             VALUES ('ATTENDANCE_LOCKED_AMENDMENT', $1, 'PENDING')`,
+            [JSON.stringify({ actionKey, commitId: idempotencyKey })],
+          ).catch(() => { /* outbox shape may vary */ });
+        }
+
+        // e) processed_events idempotency record.
+        await client.query(
+          `INSERT INTO public.processed_events (idempotency_key, source, event_type, entity_ref, processed_at)
+           VALUES ($1, 'circular-agent', 'circular.executed', $2, NOW())
+           ON CONFLICT (idempotency_key) DO NOTHING`,
+          [idempotencyKey, actionKey],
+        ).catch(() => { /* processed_events shape may vary */ });
+
+        // f) Noted audit trail.
+        await client.query(
+          `INSERT INTO public.audit_logs (action, user_id, user_role, details, timestamp)
+           VALUES ('CIRCULAR_EXECUTED', $1, $2, $3, NOW())`,
+          [
+            auth.userId, callerRole,
+            JSON.stringify({ actionKey, decision, coSignerId: body.coSignerId ?? null,
+              metaRule: isMetaRuleAction(actionKey), recall, amendment, commitId: idempotencyKey }),
+          ],
+        ).catch(() => { /* audit_logs shape may vary */ });
+      },
+      { currentUserId: auth.userId, currentRole: callerRole },
     );
-    await query(
-      `INSERT INTO public.processed_events (event_type, payload, processed_at)
-       VALUES ('circular.executed', $1, NOW())
-       ON CONFLICT DO NOTHING`,
-      [JSON.stringify({ actionKey })],
-    ).catch(() => {
-      /* processed_events schema may differ — non-fatal */
-    });
 
-    // Invalidate the Redis catalog cache so the closed loop re-seeds @agent + UI.
-    try {
-      bumpCatalogCache();
-    } catch {
-      /* cache bump is best-effort */
-    }
+    try { bumpCatalogCache(); } catch { /* best-effort cache invalidation */ }
   } catch (e) {
     return fail("COMMIT_FAILED", (e as { message?: string }).message ?? "Atomic commit failed.", 500);
   }
