@@ -44,13 +44,19 @@ import {
   Plug, Settings, Layers,
   Network, Lock, Shield, Activity,
   RefreshCw, AlertTriangle, CheckCircle2, Rocket, Radio,
-  Eye, FlaskConical,
+  Eye, FlaskConical, Terminal,
 } from "lucide-react";
 import { useSysadminState } from "@/hooks/useSysadminState";
 import type { SysadminState } from "@/app/api/sysadmin/state/route";
+import { RoleChrome } from "@/components/shared/RoleChrome";
+import { useRoleConsoleChrome } from "@/hooks/useRoleConsoleChrome";
 import { DockerFleetPanel } from "@/components/sysadmin/monitoring/DockerFleetPanel";
 import { SysAdminTelemetryGrid, useSysAdminTelemetry } from "@/components/sysadmin/SysAdminTelemetryGrid";
 import { BackupMaintenanceCenter } from "@/components/sysadmin/backup-maintenance/BackupMaintenanceCenter";
+import { BottomLiveDock } from "@/components/sysadmin/BottomLiveDock";
+import { ServiceInspector } from "@/components/sysadmin/domains/overview/ServiceInspector";
+import { SysadminHarnessPill, SysadminHarnessDrawer } from "@/components/sysadmin/SysadminHarnessDrawer";
+import { useEffect, useCallback } from "react";
 
 /**
  * Observability tab — absorbs the legacy /sysadmin/infrastructure +
@@ -73,6 +79,13 @@ type View = "kernel" | "adapters" | "security";
 export function SysadminShell({ view }: { view: View }) {
   const { state, loading, error, refetch } = useSysadminState();
   const [quorum, setQuorum] = useState<{ label: string; requiredRoles: string[]; note?: string } | null>(null);
+  const [inspectorServiceId, setInspectorServiceId] = useState<string | null>(null);
+  const [harnessOpen, setHarnessOpen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
+
+  // Spec §4.1 — ⌘K Command Palette + status bar via RoleChrome.
+  // RoleChrome handles the keydown listener + CommandBar component resolution.
+  const chrome = useRoleConsoleChrome("sysadmin");
 
   if (loading) {
     return (
@@ -98,16 +111,42 @@ export function SysadminShell({ view }: { view: View }) {
 
   return (
     <div className="space-y-4 p-4">
+      {/* Spec §4.1 — ⌘K Command Palette + status bar */}
+      {chrome.CommandBar && (
+        <RoleChrome role="sysadmin" variant="footer" />
+      )}
+
       {/* Top bar */}
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="success">Sysadmin · Custodian</Badge>
         <Badge>Catalog cache: live</Badge>
         {state.rbacQuorum.pendingQuorum.length > 0 && <Badge variant="dayout">{state.rbacQuorum.pendingQuorum.length} quorum co-sign pending</Badge>}
         {state.llmCircuitOpen && <Badge variant="error">LLM Circuit OPEN</Badge>}
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          {/* Spec §4.4 — SysAdmin Harness Drawer (dev/staging only) */}
+          <SysadminHarnessPill onOpen={() => setHarnessOpen(true)} />
+          <button
+            type="button"
+            onClick={() => setDockOpen((o) => !o)}
+            className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-200"
+            title="Toggle Live Workbench"
+          >
+            <Terminal className="size-3.5" /> Live
+          </button>
           <Button variant="ghost" size="sm" onPress={refetch}><RefreshCw className="mr-1 size-4" /> Refresh</Button>
         </div>
       </div>
+
+      {/* Spec §4.3 — Dockable Bottom Live Workbench */}
+      {dockOpen && <BottomLiveDock state={state} onClose={() => setDockOpen(false)} onReplay={refetch} />}
+
+      {/* Spec §4.2 — Stackable Entity Inspector Drawer */}
+      {inspectorServiceId && (
+        <ServiceInspector serviceId={inspectorServiceId} onClose={() => setInspectorServiceId(null)} />
+      )}
+
+      {/* Spec §4.4 — Environment-Aware SysAdmin Harness Drawer */}
+      <SysadminHarnessDrawer open={harnessOpen} onClose={() => setHarnessOpen(false)} />
 
       {view === "kernel" && (
         <>
