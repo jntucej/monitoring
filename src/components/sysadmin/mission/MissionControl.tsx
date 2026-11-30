@@ -53,10 +53,8 @@ import {
   Edit3,
   CalendarClock,
   ClipboardCheck,
-  Sitemap,
   ScrollText,
   Cpu,
-  Settings2,
 } from "lucide-react";
 import { PromotionRequests } from "@/components/sysadmin/PromotionRequests";
 import { ConductPolicies } from "@/components/sysadmin/ConductPolicies";
@@ -69,7 +67,7 @@ import { TopologyQuickManager } from "@/components/sysadmin/TopologyQuickManager
 import { GateManagement } from "@/components/sysadmin/GateManagement";
 import { SystemSettings } from "@/components/sysadmin/SystemSettings";
 import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel";
-import { SysAdminGovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
+import { GovernanceModules as SysAdminGovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
 import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
 
 // ============================================================================
@@ -1142,7 +1140,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "infra", label: "Kernel & Infra", short: "Kernel", icon: Server, badge: dlqItems.length, dot: dlqItems.length > 0 || llmCircuitOpen, group: "obs" },
     { id: "runtime", label: "Runtime & Backup", short: "Runtime", icon: Cpu, badge: 0, dot: false, group: "obs" },
     { id: "topology", label: "Campus Topology", short: "Topology", icon: Network, badge: 0, dot: false, group: "shape" },
-    { id: "roles", label: "Role Hierarchy", short: "Roles", icon: Sitemap, badge: 0, dot: false, group: "shape" },
+    { id: "roles", label: "Role Hierarchy", short: "Roles", icon: Users, badge: 0, dot: false, group: "shape" },
     { id: "governance", label: "Governance & Quorum", short: "Quorum", icon: ShieldCheck, badge: pendingQuorumCount, dot: pendingQuorumCount > 0, group: "gov" },
     { id: "policy", label: "Policy & Co-Sign", short: "Policy", icon: ScrollText, badge: 0, dot: false, group: "gov" },
     { id: "coc", label: "CoC Policies", short: "CoC", icon: BookOpen, badge: 0, dot: false, group: "gov" },
