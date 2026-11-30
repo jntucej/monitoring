@@ -395,6 +395,12 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
   const [govMatrix, setGovMatrix] = useState<Record<string, unknown>[]>([]);
   const [formSchemas, setFormSchemas] = useState<Record<string, unknown>[]>([]);
   const [activeFormKey, setActiveFormKey] = useState("");
+  // Safe accessor: the active form schema, falling back to the first one when
+  // activeFormKey is empty / stale. Prevents `formSchemas[activeFormKey]` from
+  // being undefined (which crashed on `.fields`).
+  const activeForm = (formSchemas[activeFormKey] ?? formSchemas[0] ?? null) as
+    | { title?: string; subtitle?: string; fields?: Array<Record<string, unknown>> }
+    | null;
   const [mobileFormTab, setMobileFormTab] = useState("edit");
   const [adapters, setAdapters] = useState<Record<string, unknown>[]>([]);
   const [expandedAdapter, setExpandedAdapter] = useState("");
@@ -911,7 +917,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
 
   // Serialize the active form into a JSON Schema and POST /api/sysadmin/form-schemas.
   const persistActiveFormSchema = useCallback(() => {
-    const schema = formSchemas[activeFormKey];
+    const schema = activeForm;
     if (!schema) return;
     const props: Record<string, unknown> = {};
     const required: string[] = [];
@@ -2579,6 +2585,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 )}
 
                 {/* Form Builder: Split-Pane on Desktop, Tab-Switched on Mobile */}
+                {activeForm && (
                 <div className={`grid gap-4 ${isCompactViewport ? "grid-cols-1" : "grid-cols-12"}`}>
                   {(!isCompactViewport || mobileFormTab === "edit") && (
                     <div className={`${surfaceCls} ${pad} ${isCompactViewport ? "" : "col-span-7"} flex flex-col justify-between`}>
@@ -2591,7 +2598,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                           <Chip tone="accent">Live Catalog</Chip>
                         </div>
                         <div className="space-y-2">
-                          {formSchemas[activeFormKey].fields.map((f) => (
+                          {(activeForm.fields ?? []).map((f) => (
                             <div
                               key={f.id}
                               className={`px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 ${
@@ -2655,12 +2662,12 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                       >
                         <div className="w-14 h-1 rounded-full bg-zinc-500/30 mx-auto mb-3" />
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-xs font-bold truncate">{formSchemas[activeFormKey].title}</span>
+                          <span className="text-xs font-bold truncate">{activeForm.title}</span>
                           <Chip tone="accent">JJR23</Chip>
                         </div>
-                        <p className="text-[10px] text-zinc-500 mb-3">{formSchemas[activeFormKey].subtitle}</p>
+                        <p className="text-[10px] text-zinc-500 mb-3">{activeForm.subtitle}</p>
                         <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
-                          {formSchemas[activeFormKey].fields
+                          {(activeForm.fields ?? [])
                             .filter((f) => f.enabled)
                             .map((f) => (
                               <div key={f.id}>
@@ -2706,6 +2713,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Integration Adapters Registry */}
                 <div className={`${surfaceCls} ${pad}`}>
