@@ -12,6 +12,16 @@ import {
   type SpatialDeepLink,
   type SpatialNode,
 } from "@/lib/org-map-adapters";
+import { RosterViewInLink } from "@/components/shared/RosterSpatialToggle";
+
+/** The tabular roster route each spatial area maps back to (spatial -> roster). */
+const ROSTER_ROUTE_BY_AREA: Record<AreaId, string> = {
+  institutional: "/principal/home",
+  department: "/faculty/schedule",
+  security: "/supervisor/team/shifts",
+  hostel: "/hostel-manager/rooms",
+  exam: "/oie/candidate-attendance",
+};
 
 const LAYOUT_MS = 720;
 const MORPH_MS = 1150;
@@ -791,6 +801,13 @@ export function SpatialPeopleMapWorkspace({
                           <Icon name="external" className="w-3.5 h-3.5 shrink-0 opacity-80" />
                         </button>
                       ))}
+                      {/* Reverse link: spatial -> tabular roster (preserves focus + date) */}
+                      <div className="pt-1">
+                        <RosterViewInLink
+                          href={`${ROSTER_ROUTE_BY_AREA[activeAreaId]}?focusUserId=${encodeURIComponent(selectedNode.id)}&date=${new Date().toISOString().slice(0, 10)}`}
+                          label="Timeline Grid"
+                        />
+                      </div>
                     </div>
                   </>
                 )}
