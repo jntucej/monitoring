@@ -62,7 +62,6 @@ import { SmartSchedulingAssistant } from "@/components/admin/SmartSchedulingAssi
 import { SysAdminRolesHierarchyMap } from "@/components/sysadmin/SysAdminRolesHierarchyMap";
 import { GovernanceConsole } from "@/components/sysadmin/GovernanceConsole";
 import { PolicyConsoleClient } from "@/components/sysadmin/PolicyConsoleClient";
-import { SysadminShell } from "@/components/sysadmin/SysadminShell";
 import { TopologyQuickManager } from "@/components/sysadmin/TopologyQuickManager";
 import { GateManagement } from "@/components/sysadmin/GateManagement";
 import { SystemSettings } from "@/components/sysadmin/SystemSettings";
@@ -3001,10 +3000,26 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <p className="text-xs text-zinc-500 mt-0.5">Outbox relay + DLQ, LLM circuit, deadline sweep &amp; R2 archival, Docker fleet, and 1-click topology scaffold.</p>
                 </div>
                 <div className="space-y-4">
-                  <SysadminShell />
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <TopologyQuickManager />
                     <GateManagement />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className={`${surfaceCls} ${pad} p-3`}>
+                      <div className="text-[11px] font-mono text-zinc-500 mb-1">Outbox DLQ</div>
+                      <div className="text-2xl font-bold tabular-nums" style={{ color: dlqItems.length ? "#F43F5E" : "#10B981" }}>{dlqItems.length}</div>
+                      <div className="text-[11px] text-zinc-500">dead-letter events pending replay</div>
+                    </div>
+                    <div className={`${surfaceCls} ${pad} p-3`}>
+                      <div className="text-[11px] font-mono text-zinc-500 mb-1">LLM Circuit</div>
+                      <div className="text-2xl font-bold" style={{ color: llmCircuitOpen ? "#F43F5E" : "#10B981" }}>{llmCircuitOpen ? "OPEN" : "CLOSED"}</div>
+                      <div className="text-[11px] text-zinc-500">{llmCircuitOpen ? "fallback to verified KB" : "routing live"}</div>
+                    </div>
+                    <div className={`${surfaceCls} ${pad} p-3`}>
+                      <div className="text-[11px] font-mono text-zinc-500 mb-1">Catalog</div>
+                      <div className="text-2xl font-bold tabular-nums">v{catalogVersion}</div>
+                      <div className="text-[11px] text-zinc-500">JJR23 active regulation</div>
+                    </div>
                   </div>
                 </div>
               </div>
