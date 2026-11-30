@@ -120,13 +120,13 @@ export function PolicyDryRunDrawer({
             ) : (
               <ul className="space-y-1.5">
                 {blockers.map((i, idx) => (
-                  <li policyKey={`b${idx}`} className="flex items-start gap-2 text-xs">
+                  <li key={`b${idx}`} className="flex items-start gap-2 text-xs">
                     <XCircle className="mt-0.5 size-4 shrink-0 text-action-danger" />
                     <span className="text-action-danger"><strong>{i.code}</strong> — {i.message} <em>(blocks publish)</em></span>
                   </li>
                 ))}
                 {nonBlockers.map((i, idx) => (
-                  <li policyKey={`n${idx}`} className="flex items-start gap-2 text-xs">
+                  <li key={`n${idx}`} className="flex items-start gap-2 text-xs">
                     <Clock className="mt-0.5 size-4 shrink-0 text-action-warning" />
                     <span className="text-action-warning">{i.message} <em>(advisory)</em></span>
                   </li>
