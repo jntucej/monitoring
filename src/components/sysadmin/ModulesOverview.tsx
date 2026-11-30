@@ -11,12 +11,14 @@ import { getAuthHeaders } from "@/lib/utils";
 
 type Kpi = { label: string; value: string | number; tone?: "ok" | "warn" | "bad" };
 
-async function getJson(path: string) {
-  const r = await fetch(path, { headers: getAuthHeaders(), cache: "no-store" });
+async function getModules() {
+  const r = await fetch("/api/sysadmin/modules", { headers: getAuthHeaders(), cache: "no-store" });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const j = await r.json();
-  return j?.data ?? j;
+  return j?.data ?? j; // { modules: [{key, data|error, ok}] , summary }
 }
+
+type ModuleRow = { key: string; ok: boolean; endpoint?: string; data?: Record<string, unknown>; error?: string; status?: number };
 
 /**
  * ModulesOverview — redesigned into proper data panels (not link cards).
@@ -26,42 +28,43 @@ async function getJson(path: string) {
  * feature-flags, campus. Every legacy module's feature is managed here.
  */
 export function ModulesOverview() {
-  const [data, setData] = useState<Record<string, unknown>>({});
-  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [modules, setModules] = useState<ModuleRow[]>([]);
+  const [summary, setSummary] = useState<{ healthy: number; failing: number; total: number } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const PANELS: Array<{ key: string; title: string; icon: any; endpoint: string; needsAuth?: boolean }> = [
-    { key: "alerts", title: "Alerts", icon: Bell, endpoint: "/api/admin/alerts/overview" },
-    { key: "jobs", title: "Scheduled Jobs", icon: Timer, endpoint: "/api/admin/jobs/overview" },
-    { key: "autonomous", title: "Autonomous Monitoring", icon: Cpu, endpoint: "/api/sysadmin/autonomous-monitoring" },
-    { key: "security", title: "Security Posture", icon: ShieldCheck, endpoint: "/api/sysadmin/security-posture" },
-    { key: "sessions", title: "User Sessions", icon: UserCheck, endpoint: "/api/admin/sessions" },
-    { key: "database", title: "Database Health", icon: Database, endpoint: "/api/sysadmin/database-health" },
-    { key: "notifications", title: "Notifications", icon: Bell, endpoint: "/api/admin/platform/notifications/overview" },
-    { key: "feature-flags", title: "Feature Flags", icon: Activity, endpoint: "/api/admin/platform/feature-flags/overview" },
-    { key: "departments", title: "Departments", icon: Activity, endpoint: "/api/departments" },
-    { key: "classes", title: "Classes", icon: Activity, endpoint: "/api/classes" },
-    { key: "students", title: "Students", icon: UserCheck, endpoint: "/api/students" },
-    { key: "parentss", title: "Parents", icon: UserCheck, endpoint: "/api/parents" },
+  const PANELS: Array<{ key: string; title: string; icon: any }> = [
+    { key: "alerts", title: "Alerts", icon: Bell },
+    { key: "jobs", title: "Scheduled Jobs", icon: Timer },
+    { key: "autonomous", title: "Autonomous Monitoring", icon: Cpu },
+    { key: "security", title: "Security Posture", icon: ShieldCheck },
+    { key: "sessions", title: "User Sessions", icon: UserCheck },
+    { key: "database", title: "Database Health", icon: Database },
+    { key: "backup", title: "Backup", icon: Activity },
+    { key: "notifications", title: "Notifications", icon: Bell },
+    { key: "feature-flags", title: "Feature Flags", icon: Activity },
+    { key: "departments", title: "Departments", icon: Activity },
+    { key: "classes", title: "Classes", icon: Activity },
+    { key: "students", title: "Students", icon: UserCheck },
+    { key: "parents", title: "Parents", icon: UserCheck },
   ];
 
   const reload = useMemo(
     () => async () => {
       setLoading(true);
-      const next: Record<string, unknown> = {};
-      const nextErrs: Record<string, string> = {};
-      await Promise.allSettled(
-        PANELS.map(async (p) => {
-          try {
-            next[p.key] = await getJson(p.endpoint);
-          } catch (e) {
-            nextErrs[p.key] = errMsg(e);
-          }
-        })
-      );
-      setData(next);
-      setErrs(nextErrs);
-      setLoading(false);
+      setErr(null);
+      try {
+        const payload = await getModules();
+        const rows = (payload?.modules as ModuleRow[]) ?? [];
+        setModules(rows);
+        setSummary(payload?.summary ?? null);
+      } catch (e) {
+        setErr(errMsg(e));
+        setModules([]);
+        setSummary(null);
+      } finally {
+        setLoading(false);
+      }
     },
     []
   );
@@ -71,7 +74,9 @@ export function ModulesOverview() {
   }, [reload]);
 
   const panel = (p: (typeof PANELS)[number]) => {
-    const d = data[p.key] as Record<string, unknown> | undefined;
+    const row = modules.find((m) => m.key === p.key);
+    const d = row?.data as Record<string, unknown> | undefined;
+    const modErr = row && !row.ok ? row.error ?? `HTTP ${row.status}` : null;
     const Icon = p.icon;
     // Derive KPIs per known shape; generic fallback otherwise.
     let kpis: Kpi[] = [];
@@ -136,9 +141,9 @@ export function ModulesOverview() {
           </button>
         </div>
 
-        {errs[p.key] ? (
+        {modErr ? (
           <div className="flex items-center gap-1.5 text-[11px] text-rose-500">
-            <XCircle className="w-3.5 h-3.5" /> {errs[p.key]}
+            <XCircle className="w-3.5 h-3.5" /> {modErr}
           </div>
         ) : loading && !d ? (
           <div className="h-8 animate-pulse rounded bg-zinc-100 dark:bg-white/5" />
@@ -167,7 +172,7 @@ export function ModulesOverview() {
               </div>
             )}
             {kpis.length === 0 && rows.length === 0 && (
-              <div className="text-[11px] text-zinc-400">No data · {p.endpoint}</div>
+              <div className="text-[11px] text-zinc-400">No data · {row?.endpoint ?? p.key}</div>
             )}
           </>
         )}
@@ -177,9 +182,29 @@ export function ModulesOverview() {
 
   return (
     <WidgetBoundary name="modules-overview">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-        {PANELS.map(panel)}
-      </div>
+      {err ? (
+        <div className="flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-600">
+          <XCircle className="w-4 h-4" /> Aggregation fetch failed: {err}
+          <button onClick={() => void reload()} className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded-md border border-rose-500/30 text-[11px]">
+            <RefreshCw className="w-3 h-3" /> Retry
+          </button>
+        </div>
+      ) : (
+        <>
+          {summary && (
+            <div className="flex items-center gap-2 mb-3 text-[11px] text-zinc-500">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {summary.healthy} healthy
+              {summary.failing > 0 && (
+                <span className="inline-flex items-center gap-1 text-rose-500"><XCircle className="w-3.5 h-3.5" /> {summary.failing} failing</span>
+              )}
+              <span className="ml-auto">source: <code>/api/sysadmin/modules</code></span>
+            </div>
+          )}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            {PANELS.map(panel)}
+          </div>
+        </>
+      )}
     </WidgetBoundary>
   );
 }
