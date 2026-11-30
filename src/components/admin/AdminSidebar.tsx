@@ -4,6 +4,15 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import DataFetcher from "@/components/common/DataFetcher";
 
+/** High-context admin overview payload (from GET /api/admin/overview). */
+export interface AdminOverviewPayload {
+  total_students?: number;
+  active_alerts?: number;
+  critical_alerts?: number;
+  data_health?: { [key: string]: number };
+  [key: string]: any;
+}
+
 export default function AdminSidebar() {
   const [items, setItems] = useState<Array<{id:string; label:string; path:string}>>([]);
   const [loading, setLoading] = useState(true);

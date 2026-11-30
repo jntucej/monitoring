@@ -2,6 +2,18 @@
 
 import React from "react";
 
+/** Compact spinner (used by DataFetcher + inline loading states). */
+export function Spinner({ size = 20 }: { size?: number }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="inline-block animate-spin rounded-full border-2 border-zinc-300 border-t-emerald-500 dark:border-zinc-600 dark:border-t-emerald-400"
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
 export function PageLoading() {
   return (
     <div role="status" aria-live="polite" aria-busy="true" className="p-4 space-y-4 animate-pulse">
