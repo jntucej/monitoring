@@ -772,3 +772,13 @@ p, li, .text-body { color: var(--color-text-secondary); }
   --action-primary: #18181B;
   font-variant-numeric: tabular-nums;
 }
+
+/* Ensure universal smooth scrolling and touch scrollability across all viewports */
+html, body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+* {
+  -webkit-overflow-scrolling: touch;
+}
