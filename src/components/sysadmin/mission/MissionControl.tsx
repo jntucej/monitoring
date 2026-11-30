@@ -346,7 +346,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1280
   );
-  const [mobilePreview, setMobilePreview] = useState(false);
+  const [mobilePreview] = useState(false);
 
   useEffect(() => {
     const onResize = () => setWindowWidth(window.innerWidth);
@@ -1559,9 +1559,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
   // ============================================================================
   const shellContent = (
     <div
-      className={`${dark ? "dark bg-[#09090B] text-zinc-100" : "bg-[#F8FAFC] text-zinc-900"} ${
-        mobilePreview ? "h-[780px] w-[390px] rounded-[36px] border-[6px] border-zinc-800 shadow-2xl overflow-hidden relative" : "min-h-screen w-full"
-      } flex flex-col font-sans transition-colors duration-200`}
+      className={`${dark ? "dark bg-[#09090B] text-zinc-100" : "bg-[#F8FAFC] text-zinc-900"} min-h-screen w-full flex flex-col font-sans transition-colors duration-200`}
       style={{
         "--accent": accent.hex,
         "--accent-soft": accent.soft,
@@ -1803,27 +1801,6 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {/* Built-in Viewport Preview Switcher (Desktop Only) */}
-                  <div className="flex items-center gap-0.5 p-1 rounded-xl border border-zinc-500/20 bg-zinc-500/[0.06]">
-                    <button
-                      type="button"
-                      onClick={() => setMobilePreview(false)}
-                      style={!mobilePreview ? { backgroundColor: "var(--accent)", color: "#fff" } : undefined}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium"
-                      title="Full Responsive Desktop"
-                    >
-                      <Monitor className="w-3.5 h-3.5" /> Desktop
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMobilePreview(true)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-200"
-                      title="Preview 390px Mobile Experience"
-                    >
-                      <Smartphone className="w-3.5 h-3.5" /> 390px
-                    </button>
-                  </div>
-
                   <button
                     type="button"
                     onClick={handleFlushRedis}
@@ -3786,28 +3763,8 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     </div>
   );
 
-  // If Desktop "390px Mobile Frame Preview" is active, wrap the shell in a centered phone bezel with a quick Exit button
-  if (mobilePreview && windowWidth >= 1024) {
-    return (
-      <div className={`${dark ? "bg-[#050507] text-zinc-100" : "bg-zinc-200 text-zinc-900"} min-h-screen w-full flex flex-col items-center justify-center p-4 gap-3`}>
-        <div className="flex items-center gap-3 px-4 py-2 rounded-2xl border border-zinc-500/20 bg-zinc-900/80 text-white text-xs">
-          <Smartphone className="w-4 h-4" style={{ color: accent.hex }} />
-          <span className="font-semibold">390px Mobile Frame Preview</span>
-          <span className="text-zinc-400 hidden sm:inline">· Bottom Nav, Touch Targets & Bottom Sheets Active</span>
-          <button
-            type="button"
-            onClick={() => setMobilePreview(false)}
-            style={{ backgroundColor: accent.hex }}
-            className="ml-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-semibold text-white"
-          >
-            <Monitor className="w-3.5 h-3.5" /> Exit to Desktop
-          </button>
-        </div>
-        {shellContent}
-      </div>
-    );
-  }
-
+  // (Desktop "390px Mobile Frame Preview" removed — the shell is always full-width;
+  // compact/mobile layout is driven purely by the real viewport width.)
   return shellContent;
 }
 

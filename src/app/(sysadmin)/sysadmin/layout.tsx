@@ -44,19 +44,23 @@ export default function SysadminConsoleLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
-  // The 5 consolidated Mission Control routes render their OWN full dashboard
-  // shell (sidebar + workbench tab bar + bento canvas) inside MissionControl.
-  // Mounting them inside this layout's outer Sidebar + header would nest one
-  // dashboard inside another. So for these routes, render children bare —
-  // no outer shell. Every other sysadmin sub-route keeps the full shell.
-  // (Computed here, but the branch happens AFTER all hooks below so Rules of
-  // Hooks are preserved.)
+  // The consolidated Mission Control routes render the single Mission app
+  // (no outer shell). Every OTHER sysadmin sub-route keeps its own page +
+  // this layout's outer Sidebar. Branch happens AFTER all hooks (Rules of
+  // Hooks preserved).
   const isConsolidated =
     pathname === "/sysadmin" ||
     pathname === "/sysadmin/roles" ||
     pathname === "/sysadmin/role-matrix" ||
     pathname === "/sysadmin/policy-console" ||
-    pathname === "/sysadmin/governance-matrix";
+    pathname === "/sysadmin/governance-matrix" ||
+    pathname === "/sysadmin/governance" ||
+    pathname === "/sysadmin/approvals" ||
+    pathname === "/sysadmin/scheduling" ||
+    pathname === "/sysadmin/coc" ||
+    pathname === "/sysadmin/policy" ||
+    pathname === "/sysadmin/runtime" ||
+    pathname === "/sysadmin/settings";
 
 
   // Poll the aggregator; every successful refresh replaces the whole payload so
@@ -92,8 +96,8 @@ export default function SysadminConsoleLayout({
     setMobileOpen(false);
   }, [pathname, closeMobile]);
 
-  // Consolidated Mission Control routes render bare (no outer shell). This
-  // early-return is AFTER all hooks so it is safe to branch on render.
+  // Consolidated routes render their own Mission app bare (the alias pages
+  // export SysadminMissionPage). This early-return is AFTER all hooks.
   if (isConsolidated) {
     return (
       <AuthGuard allowedRoles={["sysadmin", "admin"] as Role[]}>
