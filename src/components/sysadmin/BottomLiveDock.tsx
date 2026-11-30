@@ -11,8 +11,8 @@
  * The dock is collapsible. LLM circuit-open is surfaced as a fallback indicator
  * on the Loki tab. Zero-hardcoded: all data derives from live endpoints.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Terminal, Bot, Database, X, ChevronUp, ChevronDown, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Terminal, Bot, Database, X, ChevronUp, ChevronDown } from "lucide-react";
 import type { SysadminState } from "@/app/api/sysadmin/state/route";
 import { useApiResource } from "@/hooks/useApiResource";
 import { Badge } from "@/components/ui/badge";
@@ -46,9 +46,20 @@ export function BottomLiveDock({
   const [collapsed, setCollapsed] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Live data — all three tabs pull from real endpoints, no mocks.
+  // Live outbox data — polls /api/sysadmin/state every 5s so the DLQ
+  // stream reflects the real relay state, not the static prop snapshot.
+  const { data: liveOutboxData } = useApiResource<{
+    outbox: { pending: number; sent: number; deadLetter: number; total: number };
+    dlq: Array<{ id: string; eventType: string; attempts: number; lastError: string | null; payload: string | null; createdAt: string }>;
+  }>("/api/sysadmin/state", { ttlMs: 5_000 });
+
+  // Live Loki log stream (5s poll) + catalog snapshot (10s poll).
   const loki = useApiResource<LokiLogsData>("/api/sysadmin/loki-logs?limit=40", { ttlMs: 5_000 });
   const catalog = useApiResource<Record<string, unknown>>("/api/config/catalog", { ttlMs: 10_000 });
+
+  // Prefer live data when available; fall back to the static state prop.
+  const outbox = liveOutboxData?.outbox ?? state.kernel.outbox;
+  const outboxDlq = liveOutboxData?.dlq ?? state.outboxDlq;
 
   // Auto-scroll loki view on new entries
   useEffect(() => {
@@ -56,9 +67,6 @@ export function BottomLiveDock({
       scrollRef.current.scrollTop = 0;
     }
   }, [loki.data?.entries?.length, tab]);
-
-  const outboxDlq = state.outboxDlq;
-  const outbox = state.kernel.outbox;
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800 bg-zinc-950/95 backdrop-blur-sm">
