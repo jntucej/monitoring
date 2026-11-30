@@ -51,6 +51,7 @@ export function PeopleManager() {
       if (roleFilter !== "all") params.set("role", roleFilter);
       const r = await fetch(`/api/admin/users?${params.toString()}`, {
         headers: getAuthHeaders(),
+        credentials: "include",
         cache: "no-store",
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -76,6 +77,7 @@ export function PeopleManager() {
       const r = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        credentials: "include",
         body: JSON.stringify({
           name: form.name,
           role: form.role,
