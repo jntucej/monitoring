@@ -249,7 +249,7 @@ export function PrincipalOsShell({ view }: { view: View }) {
           isImmutableMetaRule={quorumAction.isImmutableMetaRule}
           requestId={quorumAction.requestId}
           domain={quorumAction.domain}
-          key={quorumAction.key}
+          policyKey={quorumAction.key}
           action={quorumAction.action ?? "sign"}
         />
       )}
@@ -258,7 +258,7 @@ export function PrincipalOsShell({ view }: { view: View }) {
           open
           onClose={() => setDryRun(null)}
           domain={dryRun.domain}
-          key={dryRun.key}
+          policyKey={dryRun.key}
           onVerified={() => {
             /* publish button now armed via StepUpModal */
           }}
