@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import { useSearchParams } from "next/navigation";
+import AdminSidebar from "@/components/admin/AdminSidebar";
 import SustainabilityDashboard from "@/components/admin/SustainabilityDashboard";
 import WorkerTypeAndBlockPanel from "@/components/admin/WorkerTypeAndBlockPanel";
 import FacultyTracking from "@/components/admin/FacultyTracking";
@@ -17,6 +18,7 @@ import ExitReasonsManager from "@/components/admin/ExitReasonsManager";
 import SupportDashboard from "@/components/admin/SupportDashboard";
 import EntryExitChart from "@/components/admin/EntryExitChart";
 import WorkerShiftTracker from "@/components/admin/WorkerShiftTracker";
+import AdminActionPanel from "@/components/admin/AdminActionPanel";
 
 export default function AdminDashboard() {
   const search = useSearchParams();
@@ -28,7 +30,8 @@ export default function AdminDashboard() {
   return (
     <div className="flex">
       <div className="shrink-0"><AdminSidebar /></div>
-      <div className="flex-1 p-4 overflow-y-auto" style={height:'calc(100vh - 2rem)'}>
+      <div className="flex-1 p-4 overflow-y-auto" style={{ height: "calc(100vh - 2rem)" }}>
+        <AdminActionPanel />
         <Selected />
       </div>
     </div>
