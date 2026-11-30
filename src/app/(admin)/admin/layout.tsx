@@ -79,6 +79,10 @@ export default function AdminConsoleLayout({
   // Close the mobile drawer on route change + Esc. Lock body scroll while open.
   const pathname = usePathname();
   const closeMobile = useCallback(() => setMobileOpen(false), []);
+  // The Control Plane root is a self-contained full-screen shell (its own
+  // sidebar + mobile drawer + top bar). Skip the legacy AdminSidebar chrome
+  // there so we don't render two sidebars / two mobile headers.
+  const isControlPlane = pathname === "/admin" || pathname === "/admin/";
 
   // Close the drawer on any route change (covers router.back / child nav that
   // doesn't go through a sidebar <Link>).
@@ -95,6 +99,9 @@ export default function AdminConsoleLayout({
   return (
     <AuthGuard allowedRoles={["admin", "sysadmin"] as Role[]}>
       <React.Suspense fallback={<PageLoading />}>
+        {isControlPlane ? (
+          <div className="h-dvh overflow-y-auto bg-bg-base">{children}</div>
+        ) : (
         <div className="relative flex h-dvh flex-col lg:flex-row overflow-hidden bg-bg-base">
           {/* ── Desktop rail ─────────────────────────────────────────── */}
           <div className="hidden lg:flex lg:h-full">
@@ -138,6 +145,7 @@ export default function AdminConsoleLayout({
           </MobileNavDrawer>
           <GlobalEntityInspector />
         </div>
+        )}
       </React.Suspense>
     </AuthGuard>
   );
