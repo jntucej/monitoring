@@ -1,119 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
-import { User, Search } from "lucide-react";
-import type { Person } from "@/lib/types";
-import { PersonBadge } from "@/components/shared/PersonBadge";
+import React from "react";
+import DataFetcher from "@/components/common/DataFetcher";
 
-export function PersonList() {
-  const [persons, setPersons] = useState<Person[]>([]);
-  const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const params = new URLSearchParams();
-        if (query.trim()) params.append("q", query.trim());
-        if (typeFilter !== "all") params.append("type", typeFilter);
-
-        const url = `/api/persons?${params.toString()}`;
-        const res = await fetch(url, { cache: "no-store" });
-        const json = await res.json();
-        if (!cancelled) {
-          setPersons(Array.isArray(json.data) ? json.data : []);
-          setLoading(false);
-        }
-      } catch {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    setLoading(true);
-    const t = setTimeout(load, 250);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [query, typeFilter]);
-
+export default function PersonList() {
   return (
-    <div className="bg-bg-surface rounded-xl border border-border">
-      <div className="surface-card p-4 flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <h3 className="font-semibold text-white">Campus Directory</h3>
-          <p className="text-xs text-text-muted">
-            {query || typeFilter !== "all" ? "Filtered results" : `Total Registered: ${persons.length}`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="surface-card px-3 py-2 bg-bg-base text-sm text-text-primary"
-          >
-            <option value="all">All Types</option>
-            <option value="student">Student</option>
-            <option value="faculty">Faculty</option>
-            <option value="staff">Staff</option>
-            <option value="worker">Worker</option>
-            <option value="visitor">Visitor</option>
-            <option value="parent">Parent</option>
-          </select>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by ID, name, dept..."
-              className="surface-card pl-9 pr-4 py-2 w-6 bg-bg-base text-sm"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="p-4 space-y-2 max-h-6 overflow-y-auto">
-        {loading ? (
-          <div className="text-center py-8 text-text-muted text-sm">Loading...</div>
-        ) : persons.length === 0 ? (
-          <div className="text-center py-8 text-text-muted text-sm">
-            {query || typeFilter !== "all" ? "No matching records found" : "No persons registered"}
-          </div>
-        ) : (
-          persons.slice(0, 40).map((person) => {
-            return (
-              <div
-                key={person.id}
-                className="surface-card flex items-center justify-between p-2.5 hover:bg-white/5 hover: transition-all"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="size-6 rounded-full bg-bg-elevated flex items-center justify-center border border-border">
-                    <User className="w-6 h-6 text-text-secondary" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium text-white">{person.fullName || person.name}</p>
-                      <PersonBadge type={person.personType} />
-                    </div>
-                    <p className="text-xs text-text-muted font-mono">{person.uniqueId || person.roll}</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-text-secondary">{person.department || person.designation || "N/A"}</p>
-                  <span className={`text-xs uppercase font-semibold px-2 py-0.5 rounded ${
-                    person.status === "active" ? "bg-emerald-500/10 text-action-success" : "bg-rose-500/10 text-action-danger"
-                  }`}>
-                    {person.status}
-                  </span>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+    <div className="p-4">
+      <h2 className="text-xl font-semibold mb-4">PersonList</h2>
+      <DataFetcher endpoint="/api/admin/personlist" />
     </div>
   );
 }
-
-export { PersonList as StudentList };
