@@ -356,11 +356,15 @@ const MODULES: CrudModuleConfig[] = [
   {
     id: "config-center",
     title: "Config Center",
-    subtitle: "Subjects (subjects/exit-reasons/custom-reasons live via Manage)",
+    subtitle: "High-context: /api/admin/config-center/overview",
     kind: "overview",
-    overviewUrl: "/api/config/subjects",
+    overviewUrl: "/api/admin/config-center/overview",
     overviewCards: [
-      { key: "0", label: "Subjects" },
+      { key: "subjects", label: "Subjects" },
+      { key: "navigation", label: "Navigation" },
+      { key: "feature_flags", label: "Feature Flags" },
+      { key: "exit_reasons", label: "Exit Reasons" },
+      { key: "custom_reasons", label: "Custom Reasons" },
     ],
   },
   {
