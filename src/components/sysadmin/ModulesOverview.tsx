@@ -106,14 +106,14 @@ export function ModulesOverview() {
       kpis = [
         { label: "Healthy", value: `${d.healthy_pct ?? 0}%`, tone: Number(d.healthy_pct) >= 95 ? "ok" : "warn" },
         { label: "Failed (24h)", value: Number(d.failed_24h ?? 0), tone: Number(d.failed_24h) > 0 ? "bad" : "ok" },
-        { label: "Avg run", value: `${Math.round(Number(d.avg_duration_ms ?? 0) / 1000)}s` },
+        { label: "In DLQ", value: Number(d.dlq ?? 0), tone: Number(d.dlq) > 0 ? "warn" : "ok" },
       ];
-      const dlq = (d.dlq as Array<Record<string, unknown>>) ?? [];
-      rows = dlq.slice(0, 8).map((j) => ({
-        id: String(j.id ?? j.job ?? Math.random()),
-        main: String(j.job ?? j.name ?? "job"),
-        sub: String(j.reason ?? j.error ?? ""),
-        tone: "bad",
+      const matrix = d.runs_matrix as { rows?: string[]; cols?: string[]; data?: Array<Array<number>> } | undefined;
+      rows = ((matrix?.rows as string[]) ?? []).slice(0, 8).map((j, i) => ({
+        id: j,
+        main: j,
+        sub: matrix?.data?.[i]?.some((c) => c > 0) ? "active 14d" : "idle",
+        tone: undefined,
       }));
     } else if (p.key === "sessions" && d) {
       const list = Array.isArray(d) ? (d as unknown as Array<Record<string, unknown>>) : ((d.sessions as Array<Record<string, unknown>>) ?? []);
