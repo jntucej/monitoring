@@ -1,7 +1,7 @@
 "use client"
 import React from "react"
 import { useSearchParams } from "next/navigation"
-import PrincipalSidebar from "@/components/principal/shared/PrincipalSidebar"
+import { PrincipalSidebar } from "@/components/principal/shared/PrincipalSidebar"
 import HealthDashboard from "@/components/principal/widgets/HealthDashboard";
 import MiniGauge from "@/components/principal/widgets/MiniGauge";
 import MiniDotCluster from "@/components/principal/widgets/MiniDotCluster";
@@ -23,7 +23,7 @@ export default function PrincipalDashboard() {
   return (
     <div className="flex">
       <PrincipalSidebar />
-      <div className="flex-1 p-4 overflow-y-auto" style={height:'calc(100vh - 2rem)'}>
+      <div className="flex-1 p-4 overflow-y-auto" style={{ height: "calc(100vh - 2rem)" }}>
         <Selected />
       </div>
     </div>

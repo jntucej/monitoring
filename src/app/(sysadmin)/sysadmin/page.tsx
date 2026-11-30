@@ -1,10 +1,24 @@
-import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
+"use client";
+
+import { Suspense } from "react";
+import { SysadminControlPlane } from "@/components/sysadmin/controlplane/SysadminControlPlane";
 
 /**
- * /sysadmin — the single SysAdmin Mission Control page (Mission Control bento
- * canvas). All 5 workbenches live in this one responsive page; the sibling
- * sub-routes are deep-link aliases that open the same page on a specific tab.
+ * /sysadmin — SysAdmin Kernel Control Plane.
+ *
+ * All data is live from /api/config/catalog + /api/sysadmin/state.
+ * Zero hardcoded values.
  */
 export default function SysadminPage() {
-  return <SysadminMissionPage />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center text-sm text-text-secondary">
+          Loading sysadmin control plane…
+        </div>
+      }
+    >
+      <SysadminControlPlane />
+    </Suspense>
+  );
 }
