@@ -72,6 +72,7 @@ import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
 import { PeopleManager } from "@/components/sysadmin/PeopleManager";
 import { DataImportManager } from "@/components/sysadmin/DataImportManager";
 import { ModulesOverview } from "@/components/sysadmin/ModulesOverview";
+import { OrphanPanels } from "@/components/sysadmin/OrphanPanels";
 import { CrudModules } from "@/components/sysadmin/CrudModules";
 import { DomainPanels } from "@/components/sysadmin/DomainPanels";
 import { Wrench } from "lucide-react";
@@ -3003,6 +3004,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <p className="text-xs text-zinc-500 mt-0.5">Every other sysadmin module, live — alerts, jobs, security, campus, platform. Deep-link to the module.</p>
                 </div>
                 <ModulesOverview />
+                <div className="mt-6">
+                  <OrphanPanels />
+                </div>
               </div>
             )}
 

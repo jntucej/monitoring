@@ -25,6 +25,13 @@ async function handleGet(_req: NextRequest, context: { auth: AuthContext }) {
     .order("starts_at", { ascending: true })
     .limit(200);
   if (evErr) {
+    // Degrade gracefully when the campus_events table is not seeded yet
+    // (fresh dev DB) — return an empty list instead of a 500 so the
+    // consolidated dashboard module renders an honest empty state.
+    const missingTable = /does not exist|relation.*campus_events|schema cache/i.test(evErr.message ?? "");
+    if (missingTable) {
+      return NextResponse.json({ success: true, data: { events: [] } });
+    }
     return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: evErr.message } }, { status: 500 });
   }
 
