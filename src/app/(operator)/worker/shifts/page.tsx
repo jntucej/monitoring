@@ -7,6 +7,7 @@ import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoadin
 import { OperatorWidgetBoundary } from "@/components/operator/shared/OperatorWidgetBoundary";
 import { OperatorEmptyState } from "@/components/operator/shared/OperatorEmptyState";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { RosterSpatialToggle } from "@/components/shared/RosterSpatialToggle";
 import { Loader2, Clock, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { EntityInspector } from "@/components/shared/EntityInspector";
@@ -76,12 +77,20 @@ function WorkerShiftsInner() {
         secondaryAction={{ label: "Worker Today", href: "/worker" }}
       />
 
-      <div className="flex items-center gap-3 min-w-0">
-        <Clock className="h-6 w-6 text-action-success shrink-0" />
-        <div className="min-w-0">
-          <h1 className="text-lg font-semibold text-white truncate">My Shift</h1>
-          <p className="text-sm text-text-muted min-w-0">Today&apos;s gate check-in/out activity</p>
+      <div className="flex items-center justify-between gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Clock className="h-6 w-6 text-action-success shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-lg font-semibold text-white truncate">My Shift</h1>
+            <p className="text-sm text-text-muted min-w-0">Today&apos;s gate check-in/out activity</p>
+          </div>
         </div>
+        {/* Bidirectional roster <-> spatial toggle (Area 3: security) */}
+        <RosterSpatialToggle
+          area="security"
+          preserveParams={{ role: "worker" }}
+          focusLabel="My Gate"
+        />
       </div>
 
       {error && (

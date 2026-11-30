@@ -193,6 +193,11 @@ export interface SpatialPeopleMapWorkspaceProps {
   lockedArea?: boolean;
   enforceVpPrivacy?: boolean;
   compact?: boolean;
+  /** Pre-fill the live search box + trigger the FLASH_MS pulse ring on mount
+   *  (used by the roster-page "Spatial View" deep-link to focus a person/team). */
+  initialSearch?: string;
+  /** Node id to select + FLASH-pulse on mount (roster deep-link). */
+  initialFocusNodeId?: string;
 }
 
 interface OrgMapApiResponse {
@@ -207,6 +212,8 @@ export function SpatialPeopleMapWorkspace({
   lockedArea = false,
   enforceVpPrivacy = false,
   compact = false,
+  initialSearch,
+  initialFocusNodeId,
 }: SpatialPeopleMapWorkspaceProps) {
   const router = useRouter();
   const [activeAreaId, setActiveAreaId] = useState<AreaId>(defaultArea);
@@ -214,10 +221,11 @@ export function SpatialPeopleMapWorkspace({
   const [layoutMode, setLayoutMode] = useState<'constellation' | 'tree'>('constellation');
   // Cluster Filter ('all' or cluster.id)
   const [clusterFilter, setClusterFilter] = useState('all');
-  // Live Search Input (triggers FLASH_MS = 1600 pulse ring)
-  const [searchQuery, setSearchQuery] = useState('');
-  // Selected Node ID
-  const [selectedNodeId, setSelectedNodeId] = useState('p_vp');
+  // Live Search Input (triggers FLASH_MS = 1600 pulse ring). Pre-filled from
+  // the roster "Spatial View" deep-link so the target pulses on arrival.
+  const [searchQuery, setSearchQuery] = useState(initialSearch ?? '');
+  // Selected Node ID. Pre-filled from the roster deep-link focus.
+  const [selectedNodeId, setSelectedNodeId] = useState(initialFocusNodeId ?? 'p_vp');
   // Area 2 Special: Zoom into 3rd Year IT-A aggregated class cluster -> individual students
   const [isClassZoomed, setIsClassZoomed] = useState(false);
   // Area 2 Special: Substitute Faculty Assignment state
