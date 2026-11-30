@@ -44,9 +44,9 @@ export function RollingDigits({
       role="text"
       aria-label={String(value)}
     >
-      {digits.map((d) => (
+      {digits.map((d, i) => (
         <span
-          key={d.digit}
+          key={i}
           className="relative inline-flex overflow-hidden"
           style={{ height: cellHeight, width: "0.72em" }}
           aria-hidden="true"
