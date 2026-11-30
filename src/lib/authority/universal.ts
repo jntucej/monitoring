@@ -63,6 +63,8 @@ export interface AuthorityContext {
   activeDelegate: { role: UniversalRole | string; userId: string } | null;
   /** The full context snapshot packaged for forwarding (press-for-details). */
   context: Record<string, unknown>;
+  /** The resolved decision (direct / quorum / forward / deny). */
+  decision: AuthorityDecision;
 }
 
 /** Immutable Meta-Rule: any action that governs the governance_matrix itself
@@ -197,17 +199,16 @@ export async function resolveAuthority(opts: {
   }
 
   // 3) Decision.
+  // Out-of-scope actors always forward (never dead-end), even for meta-rule
+  // actions. In-scope + high-risk/meta → two-person quorum; else direct.
+  const inScope = knownRole && eligible.includes(role);
   let decision: AuthorityDecision;
-  if (meta) {
-    // Meta-rule can never be "direct" by a single role — needs quorum of
-    // principal+sysadmin. If the caller is one of them it's still "quorum".
-    decision = "quorum";
-  } else if (canDirect && !needsQuorum) {
-    decision = "direct";
-  } else if (canDirect && needsQuorum) {
+  if (!inScope) {
+    decision = "forward";
+  } else if (meta || needsQuorum) {
     decision = "quorum";
   } else {
-    decision = "forward";
+    decision = "direct";
   }
 
   return {
@@ -218,6 +219,7 @@ export async function resolveAuthority(opts: {
     needsQuorum,
     forwardToRole,
     activeDelegate,
+    decision,
     context: {
       actionKey,
       category,
