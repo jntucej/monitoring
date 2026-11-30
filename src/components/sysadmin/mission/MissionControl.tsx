@@ -129,6 +129,9 @@ const RUNBOOKS = [
   { id: "rb-2", title: "RB-02: LLM Circuit Breaker Fallback Mode", summary: "Confirm deterministic verified-KB responses and run Force Half-Open Probe after OmniRoute recovers." },
   { id: "rb-3", title: "RB-03: H0201 Offline Catch-Up Reconciliation", summary: "Verify monotonic punch_at >= last_gate_at guard and reconcile non-blocking UNMATCHED_EXIT tags." },
 ];
+// Base RPS/p95 time-shape for the latency sparkline. The LatencySparkline
+// scales these by a live-load factor (DLQ depth + LLM circuit) so the
+// chart reflects actual system state, not just a static mock.
 const TELEMETRY_SERIES = Array.from({ length: 24 }, (_, i) => ({
   t: `${String(i).padStart(2, "0")}:00`,
   rps: 420 + Math.round(260 * Math.abs(Math.sin(i * 0.6)) + 80 * ((i * 7) % 5)),
@@ -243,16 +246,19 @@ function ScrollablePillTabs({ tabs, active, onChange }) {
 // ============================================================================
 // 4. INTERACTIVE SVG SPARKLINE / LATENCY CHART
 // ============================================================================
-function LatencySparkline({ data, dark, examBoost }) {
+function LatencySparkline({ data, dark, examBoost, liveLoad }) {
   const [hoverIdx, setHoverIdx] = useState(null);
+  // liveLoad: 0..1 system-load factor derived from real state (DLQ depth +
+  // LLM circuit). Scales RPS/p95 so the sparkline reflects actual load.
+  const load = typeof liveLoad === "number" ? liveLoad : 0.55;
   const pts = useMemo(
     () =>
       data.map((d) => ({
         ...d,
-        rps: examBoost ? Math.round(d.rps * 1.45) : d.rps,
-        p95: examBoost ? Math.round(d.p95 * 1.25) : d.p95,
+        rps: Math.round(d.rps * (examBoost ? 1.45 : 1) * (0.6 + load * 0.9)),
+        p95: Math.round(d.p95 * (examBoost ? 1.25 : 1) * (0.7 + load * 0.8)),
       })),
-    [data, examBoost]
+    [data, examBoost, load]
   );
 
   const w = 520;
@@ -1408,7 +1414,8 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
             </div>
             {controls}
           </div>
-          <LatencySparkline data={TELEMETRY_SERIES} dark={dark} examBoost={preset === "exam"} />
+          <LatencySparkline data={TELEMETRY_SERIES} dark={dark} examBoost={preset === "exam"}
+            liveLoad={Math.min(1, (dlqItems.length / 12) * 0.6 + (llmCircuitOpen ? 0.4 : 0))} />
           <div className={`mt-2.5 grid gap-2 ${isSmallScreen ? "grid-cols-2" : "grid-cols-3"}`}>
             {containers.slice(0, 6).map((c) => (
               <button
