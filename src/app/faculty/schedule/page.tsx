@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
+import { RosterSpatialToggle } from "@/components/shared/RosterSpatialToggle";
 import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
 import { cn } from "@/lib/utils";
 import {
@@ -66,6 +67,15 @@ export default function FacultySchedulePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 px-4">
+      {/* Bidirectional roster <-> spatial toggle (Area 2: department) */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-sm font-semibold">Faculty Schedule · Swaps · Delegation</div>
+        <RosterSpatialToggle
+          area="department"
+          preserveParams={{ role: "faculty" }}
+          focusLabel="My Dept"
+        />
+      </div>
       {/* 1-click form launchers */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {LAUNCHERS.map((l) => (

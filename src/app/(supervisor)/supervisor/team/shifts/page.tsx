@@ -5,11 +5,23 @@ import { useState } from "react";
 import { WorkersView } from "../../_shared/WorkersView";
 import { PostTimetableBoard } from "@/components/supervisor/PostTimetableBoard";
 import { HierarchyDateSyncBar } from "@/components/nav/HierarchyDateSyncBar";
+import { RosterSpatialToggle } from "@/components/shared/RosterSpatialToggle";
 
 export default function TeamShiftsPage() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-neutral-500 dark:text-zinc-400">
+          Shift Scheduling · Gate Supervisor · <b>{date}</b>
+        </div>
+        {/* Bidirectional roster <-> spatial toggle (Area 3: security) */}
+        <RosterSpatialToggle
+          area="security"
+          preserveParams={{ date, role: "supervisor" }}
+          focusLabel="Security Supervisor"
+        />
+      </div>
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Plan, schedule, and balance security guard coverage across campus posts and gates"
