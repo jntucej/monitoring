@@ -91,3 +91,10 @@ scripts/fix_*.py
 scripts/fix_*.js
 scratch/**
 *.txt
+repomix-output.xml
+repomix-frontend.xml
+repomix-ui.xml
+repomix-operator.xml
+repomix-frontend.sh
+repomix*.xml
+.app-map.json
