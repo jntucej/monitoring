@@ -27,7 +27,11 @@ type WorkbenchView =
   | "automation"
   | "approvals"
   | "scheduling"
-  | "coc";
+  | "coc"
+  | "roles"
+  | "policy"
+  | "runtime"
+  | "settings";
 
 const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin": "mission",
@@ -36,10 +40,13 @@ const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin/adapters-and-runtime": "automation",
   "/sysadmin/policy-console": "governance",
   "/sysadmin/governance": "governance",
-  "/sysadmin/roles": "governance",
+  "/sysadmin/roles": "roles",
   "/sysadmin/approvals": "approvals",
   "/sysadmin/scheduling": "scheduling",
   "/sysadmin/coc": "coc",
+  "/sysadmin/policy": "policy",
+  "/sysadmin/runtime": "runtime",
+  "/sysadmin/settings": "settings",
 };
 
 const VIEW_TO_ROUTE: Record<WorkbenchView, string> = {
@@ -51,6 +58,10 @@ const VIEW_TO_ROUTE: Record<WorkbenchView, string> = {
   approvals: "/sysadmin/approvals",
   scheduling: "/sysadmin/scheduling",
   coc: "/sysadmin/coc",
+  roles: "/sysadmin/roles",
+  policy: "/sysadmin/policy",
+  runtime: "/sysadmin/runtime",
+  settings: "/sysadmin/settings",
 };
 
 export function SysadminMissionPage() {
