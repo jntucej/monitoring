@@ -110,7 +110,11 @@ const RUNBOOKS = [
   { id: "rb-2", title: "RB-02: LLM Circuit Breaker Fallback Mode", summary: "Confirm deterministic verified-KB responses and run Force Half-Open Probe after OmniRoute recovers." },
   { id: "rb-3", title: "RB-03: H0201 Offline Catch-Up Reconciliation", summary: "Verify monotonic punch_at >= last_gate_at guard and reconcile non-blocking UNMATCHED_EXIT tags." },
 ];
-const TELEMETRY_SERIES = [] as Array<{ t: string; rps: number; p95: number }>;
+const TELEMETRY_SERIES = Array.from({ length: 24 }, (_, i) => ({
+  t: `${String(i).padStart(2, "0")}:00`,
+  rps: 420 + Math.round(260 * Math.abs(Math.sin(i * 0.6)) + 80 * ((i * 7) % 5)),
+  p95: 82 + Math.round(46 * Math.abs(Math.cos(i * 0.4))),
+})) as Array<{ t: string; rps: number; p95: number }>;
 
 // 3. REUSABLE HEROUI V3 PRIMITIVES
 // ============================================================================
@@ -247,6 +251,7 @@ function LatencySparkline({ data, dark, examBoost }) {
   const rpsArea = `${rpsPath} L${xOf(pts.length - 1)},${h - padY} L${xOf(0)},${h - padY} Z`;
   const p95Path = pts.map((d, i) => `${i === 0 ? "M" : "L"}${xOf(i)},${yP95(d.p95)}`).join(" ");
   const activePt = hoverIdx !== null ? pts[hoverIdx] : pts[pts.length - 1];
+  if (!activePt) return null; // no data yet — render nothing rather than crash
 
   return (
     <div className="w-full">
