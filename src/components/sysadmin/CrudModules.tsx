@@ -266,6 +266,31 @@ const MODULES: CrudModuleConfig[] = [
     rowLabel: (r) => String(r.code ?? r.id),
   },
   {
+    id: "mess",
+    title: "Mess",
+    subtitle: "High-context: /api/sysadmin/mess/overview (days + menu items)",
+    kind: "overview",
+    overviewUrl: "/api/sysadmin/mess/overview",
+    overviewCards: [
+      { key: "days_total", label: "Recent Days" },
+      { key: "menu_items_total", label: "Menu Items" },
+      { key: "days", label: "Latest Days" },
+    ],
+  },
+  {
+    id: "profile",
+    title: "Profile & Auth",
+    subtitle: "GET /api/profile + sessions (password via /api/auth/change-password)",
+    kind: "overview",
+    overviewUrl: "/api/profile",
+    overviewCards: [
+      { key: "name", label: "Name" },
+      { key: "email", label: "Email" },
+      { key: "role", label: "Role" },
+      { key: "sessions", label: "Sessions" },
+    ],
+  },
+  {
     id: "actions",
     title: "Automation Actions",
     subtitle: "GET /api/sysadmin/actions (read; approve via Actions gate)",
