@@ -33,7 +33,8 @@ type WorkbenchView =
   | "runtime"
   | "settings"
   | "people"
-  | "modules";
+  | "modules"
+  | "data";
 
 const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin": "mission",
@@ -51,6 +52,7 @@ const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
   "/sysadmin/settings": "settings",
   "/sysadmin/people": "people",
   "/sysadmin/modules": "modules",
+  "/sysadmin/data": "data",
 };
 
 const VIEW_TO_ROUTE: Record<WorkbenchView, string> = {
@@ -68,6 +70,7 @@ const VIEW_TO_ROUTE: Record<WorkbenchView, string> = {
   settings: "/sysadmin/settings",
   people: "/sysadmin/people",
   modules: "/sysadmin/modules",
+  data: "/sysadmin/data",
 };
 
 export function SysadminMissionPage() {
