@@ -1,0 +1,65 @@
+"use client";
+
+import { Suspense, useCallback, useState } from "react";
+import { MissionControl } from "@/components/sysadmin/mission/MissionControl";
+import { PageLoading } from "@/components/shared/LoadingStates";
+import { usePathname, useRouter } from "next/navigation";
+
+/**
+ * SysadminMissionPage — the single, responsive SysAdmin Mission Control page.
+ *
+ * Every SysAdmin sub-route (/sysadmin, /sysadmin/kernel-health,
+ * /sysadmin/security-and-topology, /sysadmin/adapters-and-runtime,
+ * /sysadmin/policy-console) renders THIS component. The 5 workbenches are
+ * not separate pages — they are 5 tabs of one app (desktop collapsible
+ * sidebar, mobile 5-thumb bottom bar). The route only sets the initial
+ * active workbench so deep-links land on the right tab; the operator can
+ * then switch freely within the single page.
+ *
+ * Mobile-friendly (375px) + desktop-friendly (1440px+) out of the box via
+ * the artifact's adaptive viewport logic (collapsible rail <-> bottom tabs).
+ */
+type WorkbenchView = "mission" | "infra" | "topology" | "governance" | "automation";
+
+const ROUTE_TO_VIEW: Record<string, WorkbenchView> = {
+  "/sysadmin": "mission",
+  "/sysadmin/kernel-health": "infra",
+  "/sysadmin/security-and-topology": "topology",
+  "/sysadmin/adapters-and-runtime": "automation",
+  "/sysadmin/policy-console": "governance",
+};
+
+export function SysadminMissionPage() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const initial = ROUTE_TO_VIEW[pathname] ?? "mission";
+  const [view, setView] = useState<WorkbenchView>(initial);
+
+  // Let MissionControl drive its own tab state; the page only seeds it.
+  const onNavigate = useCallback(
+    (next: WorkbenchView) => {
+      setView(next);
+      // Mirror to the URL so the operator can share/bookmark the exact tab.
+      const target =
+        next === "mission"
+          ? "/sysadmin"
+          : next === "infra"
+          ? "/sysadmin/kernel-health"
+          : next === "topology"
+          ? "/sysadmin/security-and-topology"
+          : next === "automation"
+          ? "/sysadmin/adapters-and-runtime"
+          : "/sysadmin/policy-console";
+      router.replace(target, { scroll: false });
+    },
+    [router],
+  );
+
+  return (
+    <Suspense fallback={<PageLoading />}>
+              <MissionControl view={view} onNavigate={(v) => onNavigate(v as WorkbenchView)} />
+    </Suspense>
+  );
+}
+
+export default SysadminMissionPage;

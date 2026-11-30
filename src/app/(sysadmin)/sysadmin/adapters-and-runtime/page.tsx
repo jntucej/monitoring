@@ -1,13 +1,7 @@
-"use client";
+import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
 
-import { Suspense } from "react";
-import { MissionControl } from "@/components/sysadmin/mission/MissionControl";
-import { PageLoading } from "@/components/shared/LoadingStates";
-
+// Deep-link alias: opens the single SysAdmin Mission Control page on its
+// matching workbench tab (Automation, Form Builder & Adapters). One responsive app.
 export default function SysadminAdaptersRuntimePage() {
-  return (
-    <Suspense fallback={<PageLoading />}>
-      <MissionControl view="automation" />
-    </Suspense>
-  );
+  return <SysadminMissionPage />;
 }

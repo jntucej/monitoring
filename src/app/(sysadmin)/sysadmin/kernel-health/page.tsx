@@ -1,13 +1,8 @@
-"use client";
+import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
 
-import { Suspense } from "react";
-import { MissionControl } from "@/components/sysadmin/mission/MissionControl";
-import { PageLoading } from "@/components/shared/LoadingStates";
-
+// Deep-link alias: opens the single SysAdmin Mission Control page on its
+// matching workbench tab (Kernel & Infra). Not a separate page — one
+// responsive app, one URL per tab for bookmarks.
 export default function SysadminKernelHealthPage() {
-  return (
-    <Suspense fallback={<PageLoading />}>
-      <MissionControl view="infra" />
-    </Suspense>
-  );
+  return <SysadminMissionPage />;
 }
