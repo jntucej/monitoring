@@ -1,0 +1,3726 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// @ts-nocheck
+"use client";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  LayoutDashboard,
+  Server,
+  Network,
+  ShieldCheck,
+  Workflow,
+  Search,
+  RefreshCw,
+  Sliders,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  Sun,
+  Moon,
+  Check,
+  X,
+  AlertCircle,
+  CheckCircle2,
+  Activity,
+  HardDrive,
+  Zap,
+  RotateCcw,
+  Play,
+  Plus,
+  Code,
+  Terminal,
+  Layers,
+  Lock,
+  KeyRound,
+  GitBranch,
+  Radio,
+  Smartphone,
+  Monitor,
+  Sparkles,
+  FlaskConical,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ShieldAlert,
+  Menu,
+  Webhook,
+  Building2,
+  DoorOpen,
+  Settings2,
+  Database,
+  BookOpen,
+  Users,
+  Eye,
+  Edit3,
+} from "lucide-react";
+
+// ============================================================================
+// 1. HEROUI V3 DESIGN TOKENS, ACCENTS & WORKSPACE PRESETS
+// ============================================================================
+const ACCENTS = {
+  blue: { name: "Blue", hex: "#006FEE", soft: "rgba(0,111,238,0.14)", border: "rgba(0,111,238,0.38)" },
+  indigo: { name: "Indigo", hex: "#6366F1", soft: "rgba(99,102,241,0.15)", border: "rgba(99,102,241,0.40)" },
+  emerald: { name: "Emerald", hex: "#10B981", soft: "rgba(16,185,129,0.14)", border: "rgba(16,185,129,0.38)" },
+  violet: { name: "Violet", hex: "#8B5CF6", soft: "rgba(139,92,246,0.15)", border: "rgba(139,92,246,0.40)" },
+};
+
+const WORKSPACE_PRESETS = {
+  normal: {
+    id: "normal",
+    label: "Normal Ops",
+    short: "Normal",
+    desc: "Balanced outbox, LLM circuit, fleet latency, quorum, gates & R2 retention",
+    order: ["dlq", "llm", "fleet", "quorum", "gates", "retention"],
+    highlight: null,
+  },
+  exam: {
+    id: "exam",
+    label: "Exam Day War Room",
+    short: "Exam Day",
+    desc: "Prioritizes H0201 gate throughput, fleet p95 latency & outbox delivery",
+    order: ["gates", "fleet", "dlq", "llm", "quorum", "retention"],
+    highlight: "gates",
+  },
+  incident: {
+    id: "incident",
+    label: "Incident War Room",
+    short: "Incident",
+    desc: "Surfaces DLQ failures, LLM circuit fallback, fleet spikes & quorum locks",
+    order: ["dlq", "llm", "fleet", "quorum", "gates", "retention"],
+    highlight: "dlq",
+  },
+};
+
+// ============================================================================
+// 2. SEEDED ZERO-HARDCODED CAMPUS DATA
+// ============================================================================
+const INITIAL_DLQ = [
+  {
+    id: "out_9941",
+    event_type: "ATTENDANCE_LOCKED",
+    target: "hall-ticket-evaluator",
+    attempts: 5,
+    max_attempts: 5,
+    error: "Upstream 503: exams.jntuhcej.ac.in bridge timeout after 8000ms",
+    created_at: "07:41:12 IST",
+    payload: {
+      section: "CSE-A",
+      regulation: "JJR23",
+      amendment: true,
+      roll: "23XX1A0512",
+      prev_pct: 73.4,
+      new_pct: 76.2,
+    },
+  },
+  {
+    id: "out_9942",
+    event_type: "UPI_WEBHOOK",
+    target: "fees-ledger-sync",
+    attempts: 5,
+    max_attempts: 5,
+    error: "Socket hang up while verifying SBI Collect UTR #SBIN2611308821",
+    created_at: "07:44:05 IST",
+    payload: {
+      utr_number: "SBIN2611308821",
+      amount_inr: 1500,
+      fee_type: "CONDONATION_FEE",
+      roll: "23XX1A0419",
+    },
+  },
+  {
+    id: "out_9943",
+    event_type: "TELEGRAM_DISPATCH",
+    target: "@cej_server_bot",
+    attempts: 5,
+    max_attempts: 5,
+    error: "429 Too Many Requests: Telegram Bot API rate limit exceeded",
+    created_at: "07:46:49 IST",
+    payload: {
+      chat_group: "CSE-A-OFFICIAL",
+      template: "circular_card_v2",
+      tag: "[JJR23 · CSE-A · Official]",
+    },
+  },
+];
+
+const INITIAL_DEDUP_LOG = [
+  { id: "ded_401", key: "H0201_MAIN:1732933102:23XX1A0512", source: "H0201 Biometric", status: "DEBOUNCED_300S", ts: "07:48:11 IST" },
+  { id: "ded_402", key: "SBIN2611308821", source: "SBI Collect / UPI", status: "DUPLICATE_IGNORED", ts: "07:46:02 IST" },
+  { id: "ded_403", key: "H0201_GIRLS:1732932800:23XX1A0419", source: "H0201 Biometric", status: "STALE_OFFLINE_IGNORED", ts: "07:42:39 IST" },
+  { id: "ded_404", key: "EPASS:2026:23XX1A0208", source: "ePASS Biometric Sync", status: "ACCEPTED", ts: "07:39:14 IST" },
+];
+
+const INITIAL_CONTAINERS = [
+  {
+    id: "svc-nextjs",
+    name: "nextjs-campus-web",
+    runtime: "Next.js 15 · Node 22",
+    endpoint: "10.0.1.12:3000",
+    status: "healthy",
+    cpu: 24,
+    mem: "412 MB",
+    restarts: 0,
+    uptime: "14d 06h",
+    notes: "Multi-tenant App Router shell serving /api/config/catalog & 19 RBAC roles.",
+  },
+  {
+    id: "svc-autopilot",
+    name: "autopilot-kernel-rs",
+    runtime: "Rust / Axum 0.8",
+    endpoint: "127.0.0.1:8401",
+    status: "healthy",
+    cpu: 11,
+    mem: "84 MB",
+    restarts: 0,
+    uptime: "29d 18h",
+    notes: "Deterministic mission engine, FOR UPDATE SKIP LOCKED outbox relay & 1m deadline ticker.",
+  },
+  {
+    id: "svc-postgres",
+    name: "postgres-primary-16",
+    runtime: "PostgreSQL 16.4",
+    endpoint: "10.0.1.20:5432",
+    status: "healthy",
+    cpu: 31,
+    mem: "2.4 GB",
+    restarts: 0,
+    uptime: "42d 11h",
+    notes: "1-yr hot institutional DB + processed_events UNIQUE dedup ledger. Pool: 28/100.",
+  },
+  {
+    id: "svc-redis",
+    name: "redis-catalog-cache",
+    runtime: "Redis 7.4",
+    endpoint: "10.0.1.21:6379",
+    status: "healthy",
+    cpu: 8,
+    mem: "196 MB",
+    restarts: 0,
+    uptime: "42d 11h",
+    notes: "Serves /api/config/catalog at 0.7ms p95. Hit ratio 99.4%.",
+  },
+  {
+    id: "svc-loki",
+    name: "loki-prometheus-stack",
+    runtime: "Grafana / Loki / Prom",
+    endpoint: "10.0.1.30:3100",
+    status: "healthy",
+    cpu: 19,
+    mem: "1.1 GB",
+    restarts: 1,
+    uptime: "9d 04h",
+    notes: "14/14 scrape targets up; streams container & H0201 logs into Mission Control.",
+  },
+  {
+    id: "svc-bot",
+    name: "@cej_server_bot",
+    runtime: "Python 3.12 Daemon",
+    endpoint: "10.0.1.40:8088",
+    status: "degraded",
+    cpu: 14,
+    mem: "128 MB",
+    restarts: 2,
+    uptime: "3d 02h",
+    notes: "1-click routine Telegram approvals (lab swaps, outing passes) & @agent KB alerts.",
+  },
+];
+
+const INITIAL_ECA_WORKFLOWS = [
+  {
+    id: "eca-1",
+    name: "Auto-Unlock Hall Ticket on Post-Lock Amendment",
+    trigger_event: "ATTENDANCE_LOCKED",
+    condition_jsonlogic: '{"and":[{"==":[{"var":"amendment"},true]},{">=":[{"var":"new_pct"},75]}]}',
+    action_pipeline: ["re_evaluate_eligibility", "unlock_hall_ticket", "notify_student"],
+    retroactive_mode: "PROSPECTIVE_ONLY",
+    enabled: true,
+  },
+  {
+    id: "eca-2",
+    name: "Curfew Silence Watch Breach Cascade",
+    trigger_event: "CURFEW_OVERDUE",
+    condition_jsonlogic: '{"==":[{"var":"gate_in_recorded"},false]}',
+    action_pipeline: ["alert_deputy_warden", "alert_parent_sms", "log_noted_audit"],
+    retroactive_mode: "PROSPECTIVE_ONLY",
+    enabled: true,
+  },
+  {
+    id: "eca-3",
+    name: "Circular Recall & RAG Tombstone Sweep",
+    trigger_event: "CIRCULAR_RECALLED",
+    condition_jsonlogic: '{"!=":[{"var":"corrigendum_id"},null]}',
+    action_pipeline: ["tombstone_rag_chunks", "stamp_superseded_card", "cancel_pending_drafts"],
+    retroactive_mode: "PRINCIPAL_RETROACTIVE_OVERRIDE",
+    enabled: true,
+  },
+  {
+    id: "eca-4",
+    name: "Agent Abstention Knowledge Gap Cluster",
+    trigger_event: "AGENT_ABSTENTION_CLUSTER",
+    condition_jsonlogic: '{">=":[{"var":"cluster_count"},3]}',
+    action_pipeline: ["create_knowledge_gap_card", "route_stage_1_faculty"],
+    retroactive_mode: "PROSPECTIVE_ONLY",
+    enabled: true,
+  },
+];
+
+const INITIAL_TOPOLOGY_NODES = [
+  { id: "blk-acad", type: "block", label: "Academic Block A", sub: "18 Rooms · 6 Labs", status: "online", scansPerMin: 0, latencyMs: 12, linkedContainer: "svc-nextjs" },
+  { id: "dept-cse", type: "department", label: "CSE Dept", sub: "JJR23 · 480 Students · 6 Sec", status: "online", scansPerMin: 0, latencyMs: 14, linkedContainer: "svc-postgres" },
+  { id: "dept-ece", type: "department", label: "ECE Dept", sub: "JJR23 · 410 Students · 4 Sec", status: "online", scansPerMin: 0, latencyMs: 15, linkedContainer: "svc-postgres" },
+  { id: "dept-eee", type: "department", label: "EEE Dept", sub: "JJR23 · 290 Students · 3 Sec", status: "online", scansPerMin: 0, latencyMs: 13, linkedContainer: "svc-postgres" },
+  { id: "dept-mech", type: "department", label: "MECH Dept", sub: "JJR23 · 310 Students · 3 Sec", status: "online", scansPerMin: 0, latencyMs: 16, linkedContainer: "svc-postgres" },
+  { id: "hostel-g", type: "hostel", label: "Girls Hostel A", sub: "Curfew 21:00 · 420 Residents", status: "online", scansPerMin: 0, latencyMs: 19, linkedContainer: "svc-bot" },
+  { id: "hostel-b", type: "hostel", label: "Boys Hostel B", sub: "Curfew 22:00 · 610 Residents", status: "online", scansPerMin: 0, latencyMs: 18, linkedContainer: "svc-bot" },
+  { id: "gate-h0201-main", type: "gate", label: "Gate H0201 · Main", sub: "42 scans/min · 18ms · LAN VLAN 10", status: "online", scansPerMin: 42, latencyMs: 18, linkedContainer: "svc-autopilot" },
+  { id: "gate-h0201-girls", type: "gate", label: "Gate H0201 · Hostel", sub: "19 scans/min · 24ms · LAN VLAN 12", status: "warning", scansPerMin: 19, latencyMs: 24, linkedContainer: "svc-autopilot" },
+];
+
+const INITIAL_ROLES_TREE = [
+  {
+    code: "sysadmin",
+    name: "SysAdmin (Custodian)",
+    users: 1,
+    caps: ["1-Click Topology", "Meta-Rule Quorum", "Adapters", "Runtime Profiles"],
+    children: [
+      {
+        code: "principal",
+        name: "Principal (CAC Chair)",
+        users: 1,
+        caps: ["Publish Regulations", "Meta-Rule Quorum", "Audited Telemetry"],
+        children: [
+          { code: "vice_principal", name: "Vice Principal", users: 1, caps: ["Approve facilities.config", "Estate SLA"], children: [] },
+          { code: "oie", name: "OIE / Exam Branch", users: 4, caps: ["Draft Regulations", "Hall Ticket Gate", "RC/RV"], children: [] },
+          {
+            code: "hod",
+            name: "HOD (Dept Heads)",
+            users: 6,
+            caps: ["Stage-2 Bridge", "Split Sections", "BoS / IQAC"],
+            children: [
+              {
+                code: "faculty",
+                name: "Faculty",
+                users: 84,
+                caps: ["Roll Call Lock", "CIE Marks", "Stage-1 Bridge"],
+                children: [],
+              },
+            ],
+          },
+          {
+            code: "chief_warden",
+            name: "Chief Warden & Hostel Ops",
+            users: 8,
+            caps: ["5-Step Gate Pass", "Mess Rebates", "H0201 Feed"],
+            children: [],
+          },
+          {
+            code: "staff",
+            name: "Admin / Staff / Operator",
+            users: 26,
+            caps: ["Activate Delegates", "Challan Counter", "Kiosk QR"],
+            children: [],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+const INITIAL_QUORUM_QUEUE = [
+  {
+    id: "qrm-101",
+    action: "governance_matrix: Downgrade DEBARRED override to 1-Click",
+    requestedBy: "principal (Dr. K. Rao)",
+    category: "IMMUTABLE_META_RULE",
+    requiredQuorum: "Principal + SysAdmin",
+    risk: "CRITICAL",
+    createdAt: "07:12 IST",
+    status: "AWAITING_SYSADMIN",
+    detail: "Immutable Meta-Rule enforced: any governance_matrix mutation requires StepUpModal + Principal & SysAdmin co-signature.",
+  },
+  {
+    id: "qrm-102",
+    action: "RBAC Mutation: Grant `oie` read scope on R2 Archival Ledger",
+    requestedBy: "principal (Dr. K. Rao)",
+    category: "RBAC_PERMISSION",
+    requiredQuorum: "Principal + SysAdmin",
+    risk: "HIGH",
+    createdAt: "06:55 IST",
+    status: "AWAITING_SYSADMIN",
+    detail: "Adds read-only scope `r2.retention.read` to role `oie` for NAAC/NBA evidence export.",
+  },
+  {
+    id: "qrm-103",
+    action: "Campus Lockdown Lift: Boys Hostel Gate B Night Drill",
+    requestedBy: "principal (Dr. K. Rao)",
+    category: "LOCKDOWN_OVERRIDE",
+    requiredQuorum: "Principal + SysAdmin",
+    risk: "HIGH",
+    createdAt: "Yesterday 22:18 IST",
+    status: "CO_SIGNED",
+    detail: "Co-signed by Principal + SysAdmin (jadiakarshjadi1010@gmail.com). Audit hash #9af2c8.",
+  },
+];
+
+const INITIAL_GOV_MATRIX = [
+  { id: "gm-1", action_key: "publish_regulation (JJR23 → JJR27)", channel: "step_up_quorum", approvers: "Principal + OIE", risk: "CRITICAL" },
+  { id: "gm-2", action_key: "edit_debarred_status", channel: "step_up_quorum", approvers: "Principal + OIE", risk: "CRITICAL" },
+  { id: "gm-3", action_key: "edit_governance_matrix", channel: "step_up_quorum", approvers: "Principal + SysAdmin (Immutable)", risk: "IMMUTABLE" },
+  { id: "gm-4", action_key: "campus_lockdown_toggle", channel: "step_up_quorum", approvers: "Principal + SysAdmin", risk: "HIGH" },
+  { id: "gm-5", action_key: "approve_lab_swap / outing_pass", channel: "telegram_1click", approvers: "HOD / Deputy Warden", risk: "ROUTINE" },
+];
+
+const INITIAL_FORM_SCHEMAS = {
+  outing_pass: {
+    title: "Outing / Home Pass Request",
+    subtitle: "5-Step Gate Pass Authorization Chain",
+    fields: [
+      { id: "pass_type", label: "Pass Type", type: "select", options: ["Day Outing", "Home Pass", "Medical Leave"], required: true, enabled: true },
+      { id: "destination", label: "Destination / Address", type: "text", placeholder: "e.g., Karimnagar / Home", required: true, enabled: true },
+      { id: "return_time", label: "Expected Return Time", type: "text", placeholder: "Before 21:00 Curfew", required: true, enabled: true },
+      { id: "parent_consent_otp", label: "Parent Consent OTP", type: "text", placeholder: "6-digit SMS OTP from parent", required: true, enabled: true },
+      { id: "train_ticket_upload", label: "Train / Bus Ticket Upload", type: "file", placeholder: "Upload PDF/JPG ticket proof", required: false, enabled: false },
+    ],
+  },
+  mess_rebate: {
+    title: "Mess Rebate Application",
+    subtitle: "Catalog Rule: >= 3 Consecutive Days",
+    fields: [
+      { id: "date_range", label: "Absence Date Range", type: "text", placeholder: "Dec 04 – Dec 08 (5 days)", required: true, enabled: true },
+      { id: "reason", label: "Reason for Absence", type: "select", options: ["Home Visit", "Medical", "Internship / Hackathon"], required: true, enabled: true },
+      { id: "warden_note", label: "Hostel Block & Room No.", type: "text", placeholder: "Block A · Room 214", required: true, enabled: true },
+      { id: "medical_cert", label: "Supporting Proof Upload", type: "file", placeholder: "Optional proof document", required: false, enabled: false },
+    ],
+  },
+  spot_attendance_dispute: {
+    title: "Spot Attendance Dispute",
+    subtitle: "Private Vault · Auto-Re-emits ATTENDANCE_LOCKED",
+    fields: [
+      { id: "subject_code", label: "Subject Code & Period", type: "select", options: ["CS501PC · Period 2", "CS502PC · Period 4", "CS504PC · Lab"], required: true, enabled: true },
+      { id: "dispute_date", label: "Class Date", type: "text", placeholder: "2026-11-28", required: true, enabled: true },
+      { id: "explanation", label: "Reason / Evidence Note", type: "text", placeholder: "Attended college hackathon / marked absent by error", required: true, enabled: true },
+      { id: "faculty_proof", label: "Event / OD Letter Upload", type: "file", placeholder: "Attach signed OD or event proof", required: false, enabled: true },
+    ],
+  },
+};
+
+const INITIAL_ADAPTERS = [
+  {
+    id: "adp-h0201",
+    name: "H0201 Biometric Terminals",
+    direction: "INBOUND",
+    auth: "mTLS + Device HMAC",
+    status: "healthy",
+    idempotency: "{{device_id}}:{{timestamp}}:{{card_uid}}",
+    lastHit: "4s ago",
+    mapping: { device_id: "$.header.terminalId", card_uid: "$.biometric.uid", debounce_sec: 300 },
+  },
+  {
+    id: "adp-sbi",
+    name: "SBI Collect / UPI Webhooks",
+    direction: "INBOUND",
+    auth: "HMAC-SHA256",
+    status: "healthy",
+    idempotency: "{{utr_number}}",
+    lastHit: "2m ago",
+    mapping: { utr_number: "$.txn.utr", roll_no: "$.student.refCode", amount_inr: "$.txn.amount" },
+  },
+  {
+    id: "adp-epass",
+    name: "ePASS Biometric Sync",
+    direction: "BIDIRECTIONAL",
+    auth: "OAuth2 Client Creds",
+    status: "healthy",
+    idempotency: "{{aadhaar_ref}}:{{academic_year}}",
+    lastHit: "18m ago",
+    mapping: { application_id: "$.epass.appId", scholarship_status: "$.epass.stage" },
+  },
+  {
+    id: "adp-exams",
+    name: "exams.jntuhcej.ac.in Bridge",
+    direction: "OUTBOUND",
+    auth: "API Key + IP Allowlist",
+    status: "warning",
+    idempotency: "{{regulation}}:{{roll}}:{{exam_code}}",
+    lastHit: "5m ago",
+    mapping: { hall_ticket_eligible: "$.eligibility.status", cie_marks_hash: "$.evaluation.sha256" },
+  },
+  {
+    id: "adp-bot",
+    name: "@cej_server_bot Handlebars",
+    direction: "OUTBOUND",
+    auth: "Telegram Bot Token",
+    status: "healthy",
+    idempotency: "{{event_id}}:{{chat_id}}",
+    lastHit: "11s ago",
+    mapping: { template: "[{{regulation}} · {{section}} · Official] {{title}}", fallback: "deterministic_kb" },
+  },
+];
+
+const INITIAL_LOGS = [
+  { id: "l1", ts: "07:49:18", service: "autopilot-kernel-rs", level: "INFO", msg: "deadline_watches sweep completed in 14ms · 0 overdue curfew breaches" },
+  { id: "l2", ts: "07:49:22", service: "nextjs-campus-web", level: "INFO", msg: "GET /api/config/catalog 200 OK (Redis HIT · 0.7ms · v4.12.0)" },
+  { id: "l3", ts: "07:49:29", service: "gate-h0201-main", level: "INFO", msg: "Biometric punch ACCEPTED card=23XX1A0512 · monotonic guard OK" },
+  { id: "l4", ts: "07:49:35", service: "@cej_server_bot", level: "WARN", msg: "Rate-limit backoff (429) on circular_card_v2 · queued to domain_outbox" },
+  { id: "l5", ts: "07:49:41", service: "postgres-primary-16", level: "INFO", msg: "processed_events deduplicated duplicate H0201 punch within 300s window" },
+  { id: "l6", ts: "07:49:52", service: "autopilot-kernel-rs", level: "ERROR", msg: "out_9941 ATTENDANCE_LOCKED moved to DEAD_LETTER after 5/5 retries" },
+];
+
+const SAMPLE_STUDENTS = [
+  { id: "stu-1", roll: "23XX1A0512", name: "Aarav Reddy", dept: "CSE-A", reg: "JJR23", attendance: "76.2%", gateStatus: "INSIDE", eligibility: "ELIGIBLE" },
+  { id: "stu-2", roll: "23XX1A0419", name: "Sneha Varma", dept: "ECE-B", reg: "JJR23", attendance: "71.8%", gateStatus: "OUTSIDE (Pass OK)", eligibility: "CONDONATION_REQUIRED" },
+];
+
+const RUNBOOKS = [
+  { id: "rb-1", title: "RB-01: Recover Outbox DEAD_LETTER Storm", summary: "Verify upstream 503/429 health, inspect payload JSON, and replay via FOR UPDATE SKIP LOCKED." },
+  { id: "rb-2", title: "RB-02: LLM Circuit Breaker Fallback Mode", summary: "Confirm deterministic verified-KB responses and run Force Half-Open Probe after OmniRoute recovers." },
+  { id: "rb-3", title: "RB-03: H0201 Offline Catch-Up Reconciliation", summary: "Verify monotonic punch_at >= last_gate_at guard and reconcile non-blocking UNMATCHED_EXIT tags." },
+];
+
+const TELEMETRY_SERIES = [
+  { t: "07:00", rps: 142, p95: 38 },
+  { t: "07:10", rps: 215, p95: 49 },
+  { t: "07:20", rps: 384, p95: 78 },
+  { t: "07:30", rps: 512, p95: 112 },
+  { t: "07:40", rps: 420, p95: 71 },
+  { t: "07:50", rps: 494, p95: 86 },
+];
+
+// ============================================================================
+// 3. REUSABLE HEROUI V3 PRIMITIVES
+// ============================================================================
+function Chip({ children, tone = "neutral", dot = false, className = "" }) {
+  const styles = {
+    neutral: "bg-zinc-500/12 text-zinc-600 dark:text-zinc-300 border-zinc-500/20",
+    success: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
+    warning: "bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25",
+    danger: "bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25",
+    accent: "border",
+  };
+  const dotColors = {
+    neutral: "bg-zinc-400",
+    success: "bg-emerald-500",
+    warning: "bg-amber-500",
+    danger: "bg-rose-500",
+    accent: "",
+  };
+  return (
+    <span
+      style={
+        tone === "accent"
+          ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }
+          : undefined
+      }
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${styles[tone]} ${className}`}
+    >
+      {dot && (
+        <span
+          style={tone === "accent" ? { backgroundColor: "var(--accent)" } : undefined}
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[tone]}`}
+        />
+      )}
+      {children}
+    </span>
+  );
+}
+
+function HeroSwitch({ checked, onChange, disabled = false, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => !disabled && onChange(!checked)}
+      style={checked ? { backgroundColor: "var(--accent)" } : undefined}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none ${
+        checked ? "" : "bg-zinc-300 dark:bg-zinc-700"
+      } ${disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}
+    >
+      <span
+        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${
+          checked ? "translate-x-6" : "translate-x-1"
+        }`}
+      />
+    </button>
+  );
+}
+
+function Kbd({ children }) {
+  return (
+    <kbd className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded-md border border-zinc-300 dark:border-white/15 bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-300">
+      {children}
+    </kbd>
+  );
+}
+
+function ScrollablePillTabs({ tabs, active, onChange }) {
+  return (
+    <div className="w-full overflow-x-auto pb-1 -mb-1">
+      <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/10 min-w-max">
+        {tabs.map((tab) => {
+          const isActive = tab.id === active;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onChange(tab.id)}
+              style={
+                isActive
+                  ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }
+                  : undefined
+              }
+              className={`inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-lg text-xs font-medium transition-all border whitespace-nowrap ${
+                isActive
+                  ? "shadow-sm"
+                  : "border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200"
+              }`}
+            >
+              {tab.icon && <tab.icon className="w-3.5 h-3.5 shrink-0" />}
+              {tab.label}
+              {typeof tab.badge === "number" && tab.badge > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-rose-500/20 text-rose-500">
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 4. INTERACTIVE SVG SPARKLINE / LATENCY CHART
+// ============================================================================
+function LatencySparkline({ data, dark, examBoost }) {
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const pts = useMemo(
+    () =>
+      data.map((d) => ({
+        ...d,
+        rps: examBoost ? Math.round(d.rps * 1.45) : d.rps,
+        p95: examBoost ? Math.round(d.p95 * 1.25) : d.p95,
+      })),
+    [data, examBoost]
+  );
+
+  const w = 520;
+  const h = 135;
+  const padX = 24;
+  const padY = 16;
+  const maxRps = Math.max(...pts.map((d) => d.rps), 600);
+  const maxP95 = Math.max(...pts.map((d) => d.p95), 140);
+
+  const xOf = (i) => padX + (i / (pts.length - 1)) * (w - padX * 2);
+  const yRps = (v) => h - padY - (v / maxRps) * (h - padY * 2);
+  const yP95 = (v) => h - padY - (v / maxP95) * (h - padY * 2);
+
+  const rpsPath = pts.map((d, i) => `${i === 0 ? "M" : "L"}${xOf(i)},${yRps(d.rps)}`).join(" ");
+  const rpsArea = `${rpsPath} L${xOf(pts.length - 1)},${h - padY} L${xOf(0)},${h - padY} Z`;
+  const p95Path = pts.map((d, i) => `${i === 0 ? "M" : "L"}${xOf(i)},${yP95(d.p95)}`).join(" ");
+  const activePt = hoverIdx !== null ? pts[hoverIdx] : pts[pts.length - 1];
+
+  return (
+    <div className="w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px]">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
+            <strong className="font-mono tabular-nums">{activePt.rps} req/s</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-amber-500">
+            <span className="w-2 h-2 rounded-full bg-amber-500" />
+            p95 <strong className="font-mono tabular-nums">{activePt.p95}ms</strong>
+          </span>
+        </div>
+        <span className="font-mono text-zinc-500">{activePt.t} IST</span>
+      </div>
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-32 select-none">
+        <defs>
+          <linearGradient id="rpsSparkGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.26" />
+            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
+        {[0.33, 0.66, 1].map((f) => {
+          const y = padY + (1 - f) * (h - padY * 2);
+          return (
+            <line
+              key={f}
+              x1={padX}
+              x2={w - padX}
+              y1={y}
+              y2={y}
+              stroke={dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.07)"}
+              strokeDasharray="3 3"
+            />
+          );
+        })}
+        <path d={rpsArea} fill="url(#rpsSparkGrad)" />
+        <path d={rpsPath} fill="none" stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={p95Path} fill="none" stroke="#F59E0B" strokeWidth="1.8" strokeDasharray="4 4" strokeLinecap="round" />
+        {pts.map((d, i) => (
+          <g key={d.t}>
+            <circle cx={xOf(i)} cy={yRps(d.rps)} r={hoverIdx === i ? 4 : 2.5} fill="var(--accent)" />
+            <circle cx={xOf(i)} cy={yP95(d.p95)} r={hoverIdx === i ? 3.5 : 2} fill="#F59E0B" />
+            <rect
+              x={xOf(i) - 34}
+              y={0}
+              width={68}
+              height={h}
+              fill="transparent"
+              className="cursor-crosshair"
+              onMouseEnter={() => setHoverIdx(i)}
+              onMouseLeave={() => setHoverIdx(null)}
+            />
+            <text x={xOf(i)} y={h - 2} textAnchor="middle" className="text-[9px] font-mono fill-zinc-500">
+              {d.t}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+// ============================================================================
+// 5. MAIN APPLICATION COMPONENT
+// ============================================================================
+export default function SysadminMissionControl() {
+  // --- Viewport & Responsive Detection ---
+  const [windowWidth, setWindowWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 1280
+  );
+  const [mobilePreview, setMobilePreview] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // True adaptive flag: activates on real mobile (<1024px) OR desktop Mobile Frame Preview (390px)
+  const isCompactViewport = mobilePreview || windowWidth < 1024;
+  const isSmallScreen = mobilePreview || windowWidth < 768;
+
+  // --- Theme, Accent & Density ---
+  const [dark, setDark] = useState(true);
+  const [accentKey, setAccentKey] = useState("blue");
+  const [density, setDensity] = useState("comfortable"); // "compact" | "comfortable"
+  const [showThemePopover, setShowThemePopover] = useState(false);
+
+  // --- Navigation & Shell ---
+  const [activeWorkbench, setActiveWorkbench] = useState("mission");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [preset, setPreset] = useState("normal");
+
+  // --- Customizable 6-Widget Bento Grid ---
+  const [customizeGrid, setCustomizeGrid] = useState(false);
+  const [widgetOrder, setWidgetOrder] = useState(WORKSPACE_PRESETS.normal.order);
+  const [hiddenWidgets, setHiddenWidgets] = useState({});
+
+  // --- Live Operational State ---
+  const [catalogVersion, setCatalogVersion] = useState("4.12.0");
+  const [redisTtl, setRedisTtl] = useState(284);
+  const [dlqItems, setDlqItems] = useState(INITIAL_DLQ);
+  const [sentOutboxCount, setSentOutboxCount] = useState(14820);
+  const [dedupLog, setDedupLog] = useState(INITIAL_DEDUP_LOG);
+  const [dedupBlockedCount, setDedupBlockedCount] = useState(342);
+  const [discardedGpsPings, setDiscardedGpsPings] = useState(19);
+  const [llmCircuitOpen, setLlmCircuitOpen] = useState(false);
+  const [probeCountdown, setProbeCountdown] = useState(30);
+  const [ecaWorkflows, setEcaWorkflows] = useState(INITIAL_ECA_WORKFLOWS);
+  const [containers] = useState(INITIAL_CONTAINERS);
+  const [topologyNodes, setTopologyNodes] = useState(INITIAL_TOPOLOGY_NODES);
+  const [rolesTree, setRolesTree] = useState(INITIAL_ROLES_TREE);
+  const [expandedRoles, setExpandedRoles] = useState({ sysadmin: true, principal: true, hod: true });
+  const [quorumQueue, setQuorumQueue] = useState(INITIAL_QUORUM_QUEUE);
+  const [govMatrix] = useState(INITIAL_GOV_MATRIX);
+  const [formSchemas, setFormSchemas] = useState(INITIAL_FORM_SCHEMAS);
+  const [activeFormKey, setActiveFormKey] = useState("outing_pass");
+  const [mobileFormTab, setMobileFormTab] = useState("edit"); // "edit" | "preview"
+  const [adapters, setAdapters] = useState(INITIAL_ADAPTERS);
+  const [expandedAdapter, setExpandedAdapter] = useState("adp-h0201");
+  const [logs, setLogs] = useState(INITIAL_LOGS);
+  const [r2LastDryRun, setR2LastDryRun] = useState("06:00 IST · 0 errors");
+
+  // --- Runtime Profiles + Zod Validation ---
+  const [runtimeProfile, setRuntimeProfile] = useState({
+    hardware_debounce_sec: 300,
+    gps_accuracy_cutoff_m: 30,
+    outbox_max_retries: 5,
+    llm_circuit_fail_sec: 60,
+  });
+  const [savedRuntimeProfile, setSavedRuntimeProfile] = useState({
+    hardware_debounce_sec: 300,
+    gps_accuracy_cutoff_m: 30,
+    outbox_max_retries: 5,
+    llm_circuit_fail_sec: 60,
+  });
+
+  // --- Sub-tabs & Bottom Workbench ---
+  const [infraTab, setInfraTab] = useState("dlq");
+  const [bottomTab, setBottomTab] = useState("loki");
+  const [bottomOpen, setBottomOpen] = useState(false);
+  const [logQuery, setLogQuery] = useState("");
+
+  // --- Global Modals & Drawers ---
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdSearch, setCmdSearch] = useState("");
+  const [harnessOpen, setHarnessOpen] = useState(false);
+  const [inspectorStack, setInspectorStack] = useState([]);
+  const [stepUpTarget, setStepUpTarget] = useState(null);
+  const [totpInput, setTotpInput] = useState("");
+  const [confirmWord, setConfirmWord] = useState("");
+  const [payloadModalItem, setPayloadModalItem] = useState(null);
+  const [topologyModalMode, setTopologyModalMode] = useState(null);
+  const [topoFormName, setTopoFormName] = useState("");
+  const [topoFormSub, setTopoFormSub] = useState("");
+  const [addRoleModalOpen, setAddRoleModalOpen] = useState(false);
+  const [newRoleName, setNewRoleName] = useState("");
+  const [newRoleCap, setNewRoleCap] = useState("");
+  const [newFieldLabel, setNewFieldLabel] = useState("");
+  const [newFieldType, setNewFieldType] = useState("text");
+
+  // --- Toasts ---
+  const [toasts, setToasts] = useState([]);
+
+  const pushToast = useCallback((title, desc = "", tone = "accent") => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((prev) => [...prev.slice(-2), { id, title, desc, tone }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3800);
+  }, []);
+
+  const appendLog = useCallback((service, level, msg) => {
+    const ts = new Date().toTimeString().slice(0, 8);
+    setLogs((prev) => [{ id: `l-${Date.now()}-${Math.random()}`, ts, service, level, msg }, ...prev.slice(0, 35)]);
+  }, []);
+
+  const bumpCatalog = useCallback(() => {
+    setCatalogVersion((prev) => {
+      const parts = prev.split(".").map(Number);
+      parts[2] += 1;
+      return parts.join(".");
+    });
+    setRedisTtl(300);
+  }, []);
+
+  // --- Cmd+K Keyboard Shortcut ---
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+      } else if (e.key === "Escape") {
+        setCmdOpen(false);
+        setShowThemePopover(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // --- 1s Live Heartbeat ---
+  useEffect(() => {
+    const id = setInterval(() => {
+      setRedisTtl((t) => (t > 1 ? t - 1 : 300));
+      if (llmCircuitOpen) {
+        setProbeCountdown((c) => (c > 1 ? c - 1 : 30));
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [llmCircuitOpen]);
+
+  // --- Runtime Profiles Zod Guardrail ---
+  const runtimeErrors = useMemo(() => {
+    const errs = {};
+    if (runtimeProfile.hardware_debounce_sec < 30 || runtimeProfile.hardware_debounce_sec > 900) {
+      errs.hardware_debounce_sec = "ZodError: Must be 30–900s to block H0201 punch flooding.";
+    }
+    if (runtimeProfile.gps_accuracy_cutoff_m < 5 || runtimeProfile.gps_accuracy_cutoff_m > 100) {
+      errs.gps_accuracy_cutoff_m = "ZodError: Must be 5–100m (default 30m perimeter accuracy).";
+    }
+    if (runtimeProfile.outbox_max_retries < 1 || runtimeProfile.outbox_max_retries > 12) {
+      errs.outbox_max_retries = "ZodError: Must be 1–12 exponential backoff retries.";
+    }
+    if (runtimeProfile.llm_circuit_fail_sec < 15 || runtimeProfile.llm_circuit_fail_sec > 300) {
+      errs.llm_circuit_fail_sec = "ZodError: Must be 15–300s before Fast-Lookup fallback.";
+    }
+    return errs;
+  }, [runtimeProfile]);
+
+  const hasRuntimeErrors = Object.keys(runtimeErrors).length > 0;
+
+  // --- Core Actions ---
+  const handleSelectPreset = (pKey) => {
+    setPreset(pKey);
+    setWidgetOrder(WORKSPACE_PRESETS[pKey].order);
+    setActiveWorkbench("mission");
+    setMobileDrawerOpen(false);
+    pushToast(`Preset: ${WORKSPACE_PRESETS[pKey].label}`, WORKSPACE_PRESETS[pKey].desc, "accent");
+  };
+
+  const moveWidget = (idx, dir) => {
+    setWidgetOrder((prev) => {
+      const next = [...prev];
+      const target = idx + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+  };
+
+  const handleFlushRedis = () => {
+    setRedisTtl(300);
+    bumpCatalog();
+    setMobileDrawerOpen(false);
+    appendLog("redis-catalog-cache", "INFO", "FLUSH /api/config/catalog executed by SysAdmin · 19 role shells refreshed");
+    pushToast("Redis Catalog Flushed", `Catalog hydrated to v${catalogVersion}.`, "success");
+  };
+
+  const handleReplayDlqItem = (id) => {
+    const item = dlqItems.find((x) => x.id === id);
+    setDlqItems((prev) => prev.filter((x) => x.id !== id));
+    setSentOutboxCount((c) => c + 1);
+    appendLog("autopilot-kernel-rs", "INFO", `Replayed DLQ ${id} (${item?.event_type}) -> SENT`);
+    pushToast(`Replayed ${id}`, `${item?.event_type} delivered cleanly.`, "success");
+  };
+
+  const handleReplayAllDlq = () => {
+    if (dlqItems.length === 0) return;
+    const count = dlqItems.length;
+    setSentOutboxCount((c) => c + count);
+    setDlqItems([]);
+    appendLog("autopilot-kernel-rs", "INFO", `Batch replayed ${count} DEAD_LETTER events -> SENT`);
+    pushToast(`Replayed ${count} DLQ Events`, "domain_outbox queue is clear.", "success");
+  };
+
+  const handleSaveRuntime = () => {
+    if (hasRuntimeErrors) {
+      pushToast("Zod Validation Blocked", "Fix unsafe runtime_profiles bounds before saving.", "danger");
+      return;
+    }
+    setSavedRuntimeProfile({ ...runtimeProfile });
+    bumpCatalog();
+    appendLog("nextjs-campus-web", "INFO", `runtime_profiles saved & catalog invalidated (v${catalogVersion})`);
+    pushToast("Runtime Profile Saved", "Catalog invalidated · rollback_pointer recorded.", "success");
+  };
+
+  const handleRollbackRuntime = () => {
+    setRuntimeProfile({ ...savedRuntimeProfile });
+    pushToast("Rollback Pointer Restored", "Reverted runtime_profiles to last verified snapshot.", "warning");
+  };
+
+  const handleR2DryRun = () => {
+    const nowStr = new Date().toTimeString().slice(0, 5);
+    setR2LastDryRun(`${nowStr} IST · 184k chat / 8yr R2 OK`);
+    appendLog("postgres-primary-16", "INFO", "R2 retention dry-run passed · 30d casual chat purge + 8yr archival verified");
+    pushToast("R2 Archival Dry-Run Passed", "30d chat purge & 8-year NAAC/NBA cold R2 sync healthy.", "success");
+  };
+
+  const handleTopologySubmit = (e) => {
+    e.preventDefault();
+    if (topologyModalMode === "rebuild_hierarchy") {
+      bumpCatalog();
+      appendLog("autopilot-kernel-rs", "INFO", "TOPOLOGY_MUTATED: rebuild_hierarchy · Audit alert sent to Principal");
+      pushToast("Topology Rebuilt · Catalog Invalidated", "Automated audit alert dispatched to Principal.", "success");
+      setTopologyModalMode(null);
+      return;
+    }
+    if (!topoFormName.trim()) return;
+    const isCourse = topologyModalMode === "add_course";
+    const newId = `${isCourse ? "dept" : "gate"}-${Date.now().toString().slice(-4)}`;
+    const newNode = {
+      id: newId,
+      type: isCourse ? "department" : "gate",
+      label: topoFormName.trim(),
+      sub: topoFormSub.trim() || (isCourse ? "JJR23 · 120 Intake" : "H0201 · 300s debounce"),
+      status: "online",
+      scansPerMin: isCourse ? 0 : 12,
+      latencyMs: 16,
+      linkedContainer: isCourse ? "svc-postgres" : "svc-autopilot",
+    };
+    setTopologyNodes((prev) => [...prev, newNode]);
+    bumpCatalog();
+    appendLog("nextjs-campus-web", "INFO", `TOPOLOGY_MUTATED: ${topologyModalMode} (${newNode.label}) -> Principal alerted`);
+    pushToast("Topology Mutated · Catalog Invalidated", "Audit alert dispatched to Principal.", "success");
+    setTopoFormName("");
+    setTopoFormSub("");
+    setTopologyModalMode(null);
+  };
+
+  const handleAddDynamicRole = (e) => {
+    e.preventDefault();
+    if (!newRoleName.trim()) return;
+    const code = newRoleName.trim().toLowerCase().replace(/\s+/g, "_");
+    const newRoleNode = {
+      code,
+      name: newRoleName.trim(),
+      users: 0,
+      caps: newRoleCap.trim() ? newRoleCap.split(",").map((s) => s.trim()) : ["Custom Catalog Scope"],
+      children: [],
+    };
+    setRolesTree((prev) =>
+      prev.map((root) => ({
+        ...root,
+        children: root.children.map((p) =>
+          p.code === "principal" ? { ...p, children: [...p.children, newRoleNode] } : p
+        ),
+      }))
+    );
+    bumpCatalog();
+    appendLog("postgres-primary-16", "INFO", `Dynamic RBAC role '${code}' added to catalog`);
+    pushToast(`Added Role: ${code}`, "Persisted to dynamic RBAC catalog.", "success");
+    setNewRoleName("");
+    setNewRoleCap("");
+    setAddRoleModalOpen(false);
+  };
+
+  const handleCoSignSubmit = (e) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(totpInput) || confirmWord.trim().toUpperCase() !== "CO-SIGN") {
+      pushToast("Step-Up Verification Incomplete", "Enter any 6-digit TOTP and type CO-SIGN.", "warning");
+      return;
+    }
+    if (stepUpTarget.isMatrixDowngrade) {
+      appendLog("autopilot-kernel-rs", "WARN", `IMMUTABLE META-RULE: Quorum co-sign recorded for ${stepUpTarget.action}`);
+      pushToast("Meta-Rule Quorum Authorized", `Principal + SysAdmin co-signed: ${stepUpTarget.action}`, "success");
+    } else {
+      setQuorumQueue((prev) =>
+        prev.map((q) => (q.id === stepUpTarget.id ? { ...q, status: "CO_SIGNED" } : q))
+      );
+      appendLog("autopilot-kernel-rs", "INFO", `QUORUM CO-SIGNED (${stepUpTarget.id}) by SysAdmin`);
+      pushToast("Two-Person Quorum Complete", `${stepUpTarget.action} is now authorized.`, "success");
+    }
+    bumpCatalog();
+    setStepUpTarget(null);
+    setTotpInput("");
+    setConfirmWord("");
+  };
+
+  const handleToggleFormField = (fieldId) => {
+    setFormSchemas((prev) => ({
+      ...prev,
+      [activeFormKey]: {
+        ...prev[activeFormKey],
+        fields: prev[activeFormKey].fields.map((f) =>
+          f.id === fieldId ? { ...f, enabled: !f.enabled } : f
+        ),
+      },
+    }));
+    bumpCatalog();
+  };
+
+  const handleAddCustomField = (e) => {
+    e.preventDefault();
+    if (!newFieldLabel.trim()) return;
+    const id = newFieldLabel.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    setFormSchemas((prev) => ({
+      ...prev,
+      [activeFormKey]: {
+        ...prev[activeFormKey],
+        fields: [
+          ...prev[activeFormKey].fields,
+          {
+            id,
+            label: newFieldLabel.trim(),
+            type: newFieldType,
+            placeholder: `Enter ${newFieldLabel.trim().toLowerCase()}...`,
+            required: true,
+            enabled: true,
+          },
+        ],
+      },
+    }));
+    bumpCatalog();
+    pushToast("Zero-Deploy Field Injected", `"${newFieldLabel.trim()}" is live in Student preview.`, "success");
+    setNewFieldLabel("");
+  };
+
+  const handleFireTestWebhook = (adapter) => {
+    const ts = new Date().toTimeString().slice(0, 8) + " IST";
+    setDedupBlockedCount((c) => c + 1);
+    setSentOutboxCount((c) => c + 1);
+    setDedupLog((prev) => [
+      { id: `ded-${Date.now()}`, key: `${adapter.id.toUpperCase()}:${Date.now().toString().slice(-6)}`, source: adapter.name, status: "DUPLICATE_IGNORED", ts },
+      ...prev.slice(0, 11),
+    ]);
+    setAdapters((prev) => prev.map((a) => (a.id === adapter.id ? { ...a, lastHit: "Just now" } : a)));
+    appendLog(adapter.name, "INFO", `Test webhook dry-run OK · processed_events idempotency verified`);
+    pushToast(`Webhook Tested: ${adapter.name}`, "Idempotency key verified in processed_events.", "success");
+  };
+
+  // --- Stackable Entity Inspector ---
+  const openInspector = (entity) => setInspectorStack([entity]);
+  const pushInspector = (entity) => setInspectorStack((prev) => [...prev, entity]);
+  const popInspectorTo = (idx) => setInspectorStack((prev) => prev.slice(0, idx + 1));
+
+  // --- 6 SysAdmin Harness Triggers ---
+  const triggerHarness = (id) => {
+    switch (id) {
+      case 1: {
+        const newId = `out_${Math.floor(1000 + Math.random() * 8999)}`;
+        setDlqItems((prev) => [
+          {
+            id: newId,
+            event_type: "TELEGRAM_DISPATCH",
+            target: "@cej_server_bot",
+            attempts: 5,
+            max_attempts: 5,
+            error: "Simulated Harness Outage: Telegram webhook 502 Bad Gateway",
+            created_at: "Just now",
+            payload: { harness: true, alert: "CURFEW_OVERDUE", roll: "23XX1A0544" },
+          },
+          ...prev,
+        ]);
+        appendLog("autopilot-kernel-rs", "ERROR", `[HARNESS] Injected DEAD_LETTER ${newId} at 5/5 attempts`);
+        pushToast("Harness: DLQ Failure Injected", `${newId} added to domain_outbox DLQ.`, "danger");
+        break;
+      }
+      case 2: {
+        setLlmCircuitOpen((prev) => {
+          const next = !prev;
+          setProbeCountdown(30);
+          appendLog("nextjs-campus-web", next ? "WARN" : "INFO", `[HARNESS] llm_circuit_open -> ${next ? "OPEN (Fast-Lookup)" : "CLOSED"}`);
+          pushToast(
+            next ? "Harness: LLM Circuit OPEN" : "Harness: LLM Circuit CLOSED",
+            next ? "Deterministic KB fallback active · 30s probe timer started." : "OmniRoute recovered cleanly.",
+            next ? "warning" : "success"
+          );
+          return next;
+        });
+        break;
+      }
+      case 3: {
+        const qId = `qrm-${Math.floor(200 + Math.random() * 799)}`;
+        setQuorumQueue((prev) => [
+          {
+            id: qId,
+            action: "governance_matrix: Modify Attendance Threshold Quorum Rule",
+            requestedBy: "principal (Dr. K. Rao)",
+            category: "IMMUTABLE_META_RULE",
+            requiredQuorum: "Principal + SysAdmin",
+            risk: "CRITICAL",
+            createdAt: "Just now",
+            status: "AWAITING_SYSADMIN",
+            detail: "Immutable Meta-Rule forces Principal + SysAdmin StepUpModal co-signature.",
+          },
+          ...prev,
+        ]);
+        setActiveWorkbench("governance");
+        setHarnessOpen(false);
+        appendLog("postgres-primary-16", "WARN", `[HARNESS] Principal requested Meta-Rule quorum co-sign (${qId})`);
+        pushToast("Harness: Meta-Rule Quorum Injected", "Opened Governance & Quorum queue.", "warning");
+        break;
+      }
+      case 4: {
+        const ts = new Date().toTimeString().slice(0, 8) + " IST";
+        setDedupBlockedCount((c) => c + 5);
+        setDiscardedGpsPings((c) => c + 2);
+        setDedupLog((prev) => [
+          { id: `ded-${Date.now()}`, key: `H0201_MAIN:${Date.now().toString().slice(-6)}:23XX1A0512 (x5)`, source: "H0201 Biometric", status: "DEBOUNCED_300S", ts },
+          ...prev.slice(0, 11),
+        ]);
+        appendLog("postgres-primary-16", "INFO", "[HARNESS] 5x duplicate H0201 burst -> DEBOUNCED_300S in processed_events");
+        pushToast("Harness: 5x H0201 Burst Debounced", "All 5 duplicates blocked under 300s debounce.", "success");
+        break;
+      }
+      case 5: {
+        setRuntimeProfile((prev) => ({ ...prev, gps_accuracy_cutoff_m: 2, hardware_debounce_sec: 10 }));
+        setActiveWorkbench("infra");
+        setInfraTab("runtime");
+        setHarnessOpen(false);
+        appendLog("nextjs-campus-web", "ERROR", "[HARNESS] Invalid runtime_profiles injected -> Zod guardrail blocked save");
+        pushToast("Harness: Zod Guardrail Triggered", "Inspect inline errors in Runtime Profiles.", "danger");
+        break;
+      }
+      case 6: {
+        setFormSchemas((prev) => ({
+          ...prev,
+          outing_pass: {
+            ...prev.outing_pass,
+            fields: prev.outing_pass.fields.map((f) =>
+              f.id === "train_ticket_upload" ? { ...f, enabled: true, required: true } : f
+            ),
+          },
+        }));
+        setActiveWorkbench("automation");
+        setActiveFormKey("outing_pass");
+        setMobileFormTab("preview");
+        setHarnessOpen(false);
+        bumpCatalog();
+        appendLog("redis-catalog-cache", "INFO", "[HARNESS] 2029 Zero-Deploy Form Hot-Reload: train_ticket_upload enabled");
+        pushToast("Harness: 2029 Form Hot-Reloaded", '"Train Ticket Upload" is live in Student preview.', "accent");
+        break;
+      }
+      default:
+        break;
+    }
+  };
+
+  // --- Filtered Logs ---
+  const filteredLogs = useMemo(() => {
+    const q = logQuery.trim().toLowerCase();
+    if (!q) return logs;
+    if (!llmCircuitOpen && (q.includes("error") || q.includes("fail") || q.includes("dlq"))) {
+      return logs.filter((l) => l.level === "ERROR" || l.level === "WARN" || l.msg.toLowerCase().includes("dead_letter"));
+    }
+    if (!llmCircuitOpen && (q.includes("gate") || q.includes("h0201") || q.includes("punch"))) {
+      return logs.filter((l) => l.service.includes("gate") || l.msg.toLowerCase().includes("punch"));
+    }
+    return logs.filter(
+      (l) => l.msg.toLowerCase().includes(q) || l.service.toLowerCase().includes(q) || l.level.toLowerCase().includes(q)
+    );
+  }, [logs, logQuery, llmCircuitOpen]);
+
+  // --- Command Palette Entries ---
+  const commandItems = useMemo(() => {
+    const base = [
+      { id: "act-flush", group: "Safe Actions", label: "Flush Redis Catalog", action: handleFlushRedis },
+      { id: "act-replay", group: "Safe Actions", label: `Replay All DLQ Events (${dlqItems.length})`, action: handleReplayAllDlq },
+      { id: "act-llm", group: "Safe Actions", label: llmCircuitOpen ? "Close LLM Circuit Breaker" : "Trip LLM Circuit Breaker", action: () => triggerHarness(2) },
+      { id: "act-harness", group: "Safe Actions", label: "Open 6-Trigger SysAdmin Harness", action: () => setHarnessOpen(true) },
+      { id: "nav-mission", group: "Workbenches", label: "Mission Control (Bento Grid)", action: () => setActiveWorkbench("mission") },
+      { id: "nav-infra", group: "Workbenches", label: "Kernel & Infra Ops (4 Tabs)", action: () => setActiveWorkbench("infra") },
+      { id: "nav-topology", group: "Workbenches", label: "Campus Topology & H0201 Gates", action: () => setActiveWorkbench("topology") },
+      { id: "nav-gov", group: "Workbenches", label: "Governance, Role DAG & Quorum", action: () => setActiveWorkbench("governance") },
+      { id: "nav-auto", group: "Workbenches", label: "Automation, Form Builder & Adapters", action: () => setActiveWorkbench("automation") },
+      ...SAMPLE_STUDENTS.map((s) => ({
+        id: `stu-${s.id}`,
+        group: "Students",
+        label: `${s.roll} · ${s.name} (${s.dept} · ${s.eligibility})`,
+        action: () => openInspector({ kind: "student", data: s }),
+      })),
+      ...containers.map((c) => ({
+        id: `cnt-${c.id}`,
+        group: "Containers",
+        label: `Inspect ${c.name} (${c.endpoint})`,
+        action: () => openInspector({ kind: "container", data: c }),
+      })),
+      ...topologyNodes
+        .filter((n) => n.type === "gate")
+        .map((g) => ({
+          id: `gate-${g.id}`,
+          group: "H0201 Gates",
+          label: `Inspect ${g.label} (${g.sub})`,
+          action: () => openInspector({ kind: "gate", data: g }),
+        })),
+      ...RUNBOOKS.map((r) => ({
+        id: r.id,
+        group: "Runbooks",
+        label: r.title,
+        action: () => openInspector({ kind: "runbook", data: r }),
+      })),
+    ];
+    const q = cmdSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((i) => i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q));
+  }, [cmdSearch, containers, topologyNodes, llmCircuitOpen, dlqItems.length]);
+
+  const pendingQuorumCount = quorumQueue.filter((q) => q.status === "AWAITING_SYSADMIN").length;
+  const accent = ACCENTS[accentKey];
+  const pad = density === "compact" ? "p-3.5" : "p-4 sm:p-5";
+  const surfaceCls = dark
+    ? "bg-[#111114] border border-white/[0.08] rounded-2xl"
+    : "bg-white border border-zinc-200/90 rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.04)]";
+
+  const navItems = [
+    { id: "mission", label: "Mission Control", short: "Mission", icon: LayoutDashboard, badge: 0, dot: false },
+    { id: "infra", label: "Kernel & Infra", short: "Kernel", icon: Server, badge: dlqItems.length, dot: dlqItems.length > 0 || llmCircuitOpen },
+    { id: "topology", label: "Campus Topology", short: "Topology", icon: Network, badge: 0, dot: false },
+    { id: "governance", label: "Governance & Quorum", short: "Quorum", icon: ShieldCheck, badge: pendingQuorumCount, dot: pendingQuorumCount > 0 },
+    { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false },
+  ];
+
+  const activeNavMeta = navItems.find((n) => n.id === activeWorkbench) || navItems[0];
+
+  const liveCatalogJson = useMemo(
+    () =>
+      JSON.stringify(
+        {
+          tenant_id: "jntuhcej-autonomous",
+          catalog_version: `v${catalogVersion}`,
+          active_regulation_id: "JJR23",
+          llm_circuit_open: llmCircuitOpen,
+          runtime_profiles: savedRuntimeProfile,
+          topology_nodes_count: topologyNodes.length,
+          form_schemas_active: Object.fromEntries(
+            Object.entries(formSchemas).map(([k, v]) => [k, v.fields.filter((f) => f.enabled).map((f) => f.id)])
+          ),
+          immutable_meta_rule: "governance_matrix edits ALWAYS require Principal + SysAdmin StepUpModal",
+        },
+        null,
+        2
+      ),
+    [catalogVersion, llmCircuitOpen, savedRuntimeProfile, topologyNodes.length, formSchemas]
+  );
+
+  // --- Recursive Role DAG Renderer ---
+  const renderRoleNode = (node, depth = 0) => {
+    const hasKids = node.children && node.children.length > 0;
+    const isExp = !!expandedRoles[node.code];
+    return (
+      <div key={node.code} className={depth > 0 ? "ml-3.5 sm:ml-5 pl-3 border-l border-zinc-300 dark:border-white/10 mt-2" : ""}>
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-colors ${
+            dark ? "bg-white/[0.02] border-white/[0.08]" : "bg-zinc-50 border-zinc-200"
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {hasKids ? (
+              <button
+                type="button"
+                onClick={() => setExpandedRoles((p) => ({ ...p, [node.code]: !p[node.code] }))}
+                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-zinc-500/15 shrink-0"
+                aria-label={`Toggle ${node.name}`}
+              >
+                {isExp ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              </button>
+            ) : (
+              <span className="w-4 inline-block shrink-0" />
+            )}
+            <span className="text-xs font-semibold truncate">{node.name}</span>
+            <Chip tone="neutral" className="font-mono">{node.users}</Chip>
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {node.caps.map((cap) => (
+              <Chip key={cap} tone={cap.includes("Meta-Rule") ? "danger" : "accent"}>
+                {cap}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        {hasKids && isExp && <div>{node.children.map((c) => renderRoleNode(c, depth + 1))}</div>}
+      </div>
+    );
+  };
+
+  // --- Theme & Density Controls (reused in Desktop Popover & Mobile Off-Canvas Drawer) ---
+  const renderThemeStudioControls = () => (
+    <div className="space-y-3.5">
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-zinc-500">Appearance</span>
+        <div className="inline-flex p-0.5 rounded-xl border border-zinc-500/20">
+          <button
+            type="button"
+            onClick={() => setDark(true)}
+            className={`px-2.5 min-h-[34px] rounded-lg text-[11px] flex items-center gap-1 ${
+              dark ? "bg-zinc-800 text-white" : "text-zinc-500"
+            }`}
+          >
+            <Moon className="w-3.5 h-3.5" /> Dark
+          </button>
+          <button
+            type="button"
+            onClick={() => setDark(false)}
+            className={`px-2.5 min-h-[34px] rounded-lg text-[11px] flex items-center gap-1 ${
+              !dark ? "bg-zinc-200 text-zinc-900" : "text-zinc-500"
+            }`}
+          >
+            <Sun className="w-3.5 h-3.5" /> Light
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div className="text-xs text-zinc-500 mb-2">HeroUI Accent Swatch</div>
+        <div className="flex items-center gap-2.5">
+          {Object.entries(ACCENTS).map(([k, val]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setAccentKey(k)}
+              title={val.name}
+              style={{ backgroundColor: val.hex }}
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform ${
+                accentKey === k ? "scale-110 ring-2 ring-offset-2 ring-offset-zinc-900 ring-white" : "opacity-80 hover:opacity-100"
+              }`}
+            >
+              {accentKey === k && <Check className="w-3.5 h-3.5 text-white" />}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-zinc-500">Density</span>
+        <div className="inline-flex p-0.5 rounded-xl border border-zinc-500/20">
+          {["compact", "comfortable"].map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setDensity(d)}
+              style={density === d ? { backgroundColor: "var(--accent)", color: "#fff" } : undefined}
+              className={`px-2.5 min-h-[34px] rounded-lg text-[11px] capitalize ${density === d ? "" : "text-zinc-500"}`}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  // --- 6 Customizable Bento Widgets Renderer ---
+  const renderBentoWidget = (widgetKey, idx) => {
+    if (hiddenWidgets[widgetKey] && !customizeGrid) return null;
+    const isHighlighted = WORKSPACE_PRESETS[preset].highlight === widgetKey;
+    const controls = customizeGrid && (
+      <div className="flex items-center gap-1 ml-auto">
+        <button
+          type="button"
+          onClick={() => moveWidget(idx, -1)}
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-zinc-500/15"
+          title="Move Up"
+        >
+          <ArrowUp className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => moveWidget(idx, 1)}
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-zinc-500/15"
+          title="Move Down"
+        >
+          <ArrowDown className="w-3.5 h-3.5" />
+        </button>
+        <HeroSwitch
+          checked={!hiddenWidgets[widgetKey]}
+          onChange={(v) => setHiddenWidgets((p) => ({ ...p, [widgetKey]: !v }))}
+          label={`Toggle ${widgetKey}`}
+        />
+      </div>
+    );
+
+    const wrapCls = `${surfaceCls} ${pad} flex flex-col justify-between transition-all ${
+      hiddenWidgets[widgetKey] ? "opacity-40" : ""
+    } ${isHighlighted ? "ring-2" : ""}`;
+    const wrapStyle = isHighlighted ? { "--tw-ring-color": "var(--accent)" } : undefined;
+    const wideSpan = isCompactViewport ? "" : "xl:col-span-2";
+
+    if (widgetKey === "dlq") {
+      return (
+        <div key="dlq" style={wrapStyle} className={wrapCls}>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-zinc-500 font-medium">Outbox DLQ & Relay</span>
+              <Chip tone={dlqItems.length > 0 ? "danger" : "success"} dot>
+                {dlqItems.length > 0 ? `${dlqItems.length} DEAD_LETTER` : "0 DLQ"}
+              </Chip>
+            </div>
+            <div className="mt-3 flex items-baseline justify-between">
+              <span className="text-2xl font-bold font-mono tabular-nums">{sentOutboxCount.toLocaleString()}</span>
+              <span className="text-[11px] font-mono text-zinc-500">SENT / 24h</span>
+            </div>
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-zinc-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2">
+            <span className="text-[11px] font-mono text-zinc-500 truncate">SKIP LOCKED</span>
+            {controls || (
+              dlqItems.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleReplayAllDlq}
+                  className="text-xs font-semibold text-rose-500 hover:underline flex items-center gap-1 min-h-[32px]"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Replay All
+                </button>
+              ) : (
+                <span className="text-[11px] text-emerald-500 font-medium">Queue Clear</span>
+              )
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (widgetKey === "llm") {
+      return (
+        <div key="llm" style={wrapStyle} className={wrapCls}>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-zinc-500 font-medium">LLM Circuit Breaker</span>
+              <Chip tone={llmCircuitOpen ? "warning" : "success"} dot>
+                {llmCircuitOpen ? "OPEN · Fallback" : "CLOSED"}
+              </Chip>
+            </div>
+            <div className="mt-3 flex items-baseline justify-between">
+              <span className="text-2xl font-bold font-mono tabular-nums">
+                {llmCircuitOpen ? `${probeCountdown}s` : "99.8%"}
+              </span>
+              <span className="text-[11px] font-mono text-zinc-500">
+                {llmCircuitOpen ? "Half-Open Probe" : "OmniRoute SLA"}
+              </span>
+            </div>
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-zinc-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2">
+            <span className="text-[11px] text-zinc-500 truncate">
+              {llmCircuitOpen ? "Verified KB only" : `Fail window: ${savedRuntimeProfile.llm_circuit_fail_sec}s`}
+            </span>
+            {controls || (
+              <button
+                type="button"
+                onClick={() => triggerHarness(2)}
+                className="text-xs font-semibold hover:underline min-h-[32px]"
+                style={{ color: "var(--accent)" }}
+              >
+                {llmCircuitOpen ? "Force Close" : "Test Trip"}
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (widgetKey === "fleet") {
+      return (
+        <div key="fleet" style={wrapStyle} className={`${wrapCls} ${wideSpan}`}>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <Activity className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+                <h3 className="text-sm font-semibold truncate">Docker Fleet & p95 Latency</h3>
+                {preset === "exam" && <Chip tone="warning">Exam Surge</Chip>}
+              </div>
+              <p className="text-[11px] text-zinc-500">Tap any container to open Stackable Inspector</p>
+            </div>
+            {controls}
+          </div>
+          <LatencySparkline data={TELEMETRY_SERIES} dark={dark} examBoost={preset === "exam"} />
+          <div className={`mt-2.5 grid gap-2 ${isSmallScreen ? "grid-cols-2" : "grid-cols-3"}`}>
+            {containers.slice(0, 6).map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => openInspector({ kind: "container", data: c })}
+                className={`text-left px-2.5 py-2 rounded-xl border transition-colors min-h-[44px] ${
+                  dark ? "bg-white/[0.02] border-white/[0.08] hover:border-white/25" : "bg-zinc-50 border-zinc-200 hover:border-zinc-400"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-semibold truncate">{c.name}</span>
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${c.status === "healthy" ? "bg-emerald-500" : "bg-amber-500 animate-pulse"}`} />
+                </div>
+                <div className="text-[10px] font-mono tabular-nums text-zinc-500 mt-0.5">
+                  CPU {c.cpu}% · {c.mem}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (widgetKey === "quorum") {
+      return (
+        <div key="quorum" style={wrapStyle} className={`${wrapCls} ${wideSpan}`}>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-rose-500 shrink-0" />
+                <h3 className="text-sm font-semibold truncate">Pending Quorum Co-Signs</h3>
+              </div>
+              <p className="text-[11px] text-zinc-500">Immutable Meta-Rule: Principal + SysAdmin</p>
+            </div>
+            {controls}
+          </div>
+          <div className="space-y-2">
+            {quorumQueue.slice(0, 2).map((q) => (
+              <div
+                key={q.id}
+                className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                  dark ? "bg-white/[0.02] border-white/[0.07]" : "bg-zinc-50 border-zinc-200"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Chip tone={q.status === "CO_SIGNED" ? "success" : "danger"}>
+                      {q.status === "CO_SIGNED" ? "Co-Signed" : q.risk}
+                    </Chip>
+                    <span className="text-[10px] font-mono text-zinc-500">{q.createdAt}</span>
+                  </div>
+                  <div className="text-xs font-medium leading-snug">{q.action}</div>
+                </div>
+                {q.status === "AWAITING_SYSADMIN" && (
+                  <button
+                    type="button"
+                    onClick={() => setStepUpTarget(q)}
+                    style={{ backgroundColor: "var(--accent)" }}
+                    className="shrink-0 px-3 min-h-[38px] rounded-xl text-xs font-semibold text-white hover:opacity-90"
+                  >
+                    Co-Sign
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (widgetKey === "gates") {
+      return (
+        <div key="gates" style={wrapStyle} className={wrapCls}>
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Radio className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span className="text-xs font-semibold truncate">H0201 Gate Terminals</span>
+              </div>
+              {controls || <Chip tone="success" dot>{preset === "exam" ? "148/m" : "61/m"}</Chip>}
+            </div>
+            <div className="space-y-2">
+              {topologyNodes
+                .filter((n) => n.type === "gate")
+                .slice(0, 2)
+                .map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => openInspector({ kind: "gate", data: g })}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left min-h-[44px] ${
+                      dark ? "bg-white/[0.02] border-white/[0.06] hover:border-white/20" : "bg-zinc-50 border-zinc-200 hover:border-zinc-300"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium truncate">{g.label}</div>
+                      <div className="text-[10px] font-mono text-zinc-500 truncate">{g.sub}</div>
+                    </div>
+                    <Chip tone={g.status === "online" ? "success" : "warning"} dot>
+                      {g.status === "online" ? "OK" : "Jitter"}
+                    </Chip>
+                  </button>
+                ))}
+            </div>
+          </div>
+          <div className="mt-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06] flex justify-between text-[10px] font-mono text-zinc-500">
+            <span>Debounce: {savedRuntimeProfile.hardware_debounce_sec}s</span>
+            <span>GPS &gt;{savedRuntimeProfile.gps_accuracy_cutoff_m}m dropped: {discardedGpsPings}</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (widgetKey === "retention") {
+      return (
+        <div key="retention" style={wrapStyle} className={wrapCls}>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-zinc-500 font-medium">8-Year R2 Retention</span>
+              {controls || <Chip tone="accent">NAAC / NBA</Chip>}
+            </div>
+            <div className="mt-3 flex items-baseline justify-between">
+              <span className="text-2xl font-bold font-mono tabular-nums">38.4%</span>
+              <span className="text-[11px] font-mono text-zinc-500">Hot PG (1yr)</span>
+            </div>
+            <div className="mt-2.5 w-full h-1.5 rounded-full bg-zinc-500/20 overflow-hidden">
+              <div className="h-full rounded-full" style={{ width: "38.4%", backgroundColor: "var(--accent)" }} />
+            </div>
+          </div>
+          <div className="mt-3 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-zinc-500">
+            <span>Cold R2: 142 GB</span>
+            <span>30d Chat Purge OK</span>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
+  // ============================================================================
+  // 6. MAIN WORKBENCH SHELL (Rendered Full-Screen or Inside 390px Mobile Frame)
+  // ============================================================================
+  const shellContent = (
+    <div
+      className={`${dark ? "dark bg-[#09090B] text-zinc-100" : "bg-[#F8FAFC] text-zinc-900"} ${
+        mobilePreview ? "h-[780px] w-[390px] rounded-[36px] border-[6px] border-zinc-800 shadow-2xl overflow-hidden relative" : "min-h-screen w-full"
+      } flex flex-col font-sans transition-colors duration-200`}
+      style={{
+        "--accent": accent.hex,
+        "--accent-soft": accent.soft,
+        "--accent-border": accent.border,
+      }}
+    >
+      <div className="flex flex-1 min-h-0 overflow-hidden relative">
+        {/* DESKTOP LEFT COLLAPSIBLE SIDEBAR RAIL (Hidden on Mobile / Mobile Preview) */}
+        {!isCompactViewport && (
+          <aside
+            className={`flex flex-col shrink-0 border-r transition-all duration-200 ${
+              dark ? "bg-[#0D0D10] border-white/[0.08]" : "bg-white border-zinc-200"
+            } ${sidebarCollapsed ? "w-[68px]" : "w-[248px]"}`}
+          >
+            <div className="h-14 px-3 flex items-center justify-between border-b border-zinc-200/80 dark:border-white/[0.08]">
+              <div className="flex items-center gap-2.5 overflow-hidden">
+                <div
+                  style={{ backgroundColor: "var(--accent)" }}
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-sm"
+                >
+                  SG
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold tracking-tight truncate">SAGA SysAdmin OS</div>
+                    <div className="text-[10px] font-mono text-zinc-500 truncate">v{catalogVersion} · JJR23</div>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed((c) => !c)}
+                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-zinc-500/15 text-zinc-500 shrink-0"
+                title="Collapse Sidebar"
+              >
+                {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
+              {!sidebarCollapsed && (
+                <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                  5 Consolidated Workbenches
+                </div>
+              )}
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeWorkbench === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveWorkbench(item.id)}
+                    style={
+                      isActive
+                        ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }
+                        : undefined
+                    }
+                    className={`relative w-full flex items-center gap-2.5 px-2.5 min-h-[42px] rounded-xl text-xs font-medium border transition-all ${
+                      isActive
+                        ? ""
+                        : "border-transparent text-zinc-600 dark:text-zinc-400 hover:bg-zinc-500/10 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    } ${sidebarCollapsed ? "justify-center" : ""}`}
+                    title={sidebarCollapsed ? item.label : undefined}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {!sidebarCollapsed && <span className="truncate flex-1 text-left">{item.label}</span>}
+                    {!sidebarCollapsed && item.badge > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/20 text-rose-500">
+                        {item.badge}
+                      </span>
+                    )}
+                    {sidebarCollapsed && item.dot && (
+                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Sidebar Status Footer */}
+            <div className="p-2.5 border-t border-zinc-200/80 dark:border-white/[0.08] space-y-2">
+              {!sidebarCollapsed ? (
+                <>
+                  <div className="flex items-center justify-between text-[11px] px-1">
+                    <span className="text-zinc-500">LLM Circuit</span>
+                    <Chip tone={llmCircuitOpen ? "warning" : "success"} dot>
+                      {llmCircuitOpen ? "OPEN" : "CLOSED"}
+                    </Chip>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] px-1">
+                    <span className="text-zinc-500">Redis TTL</span>
+                    <span className="font-mono tabular-nums text-emerald-500">{redisTtl}s</span>
+                  </div>
+                  <div className="flex items-center gap-2 p-2 rounded-xl bg-zinc-500/[0.06] border border-zinc-500/10">
+                    <div className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-[11px] font-bold shrink-0">
+                      AJ
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold truncate">SysAdmin Custodian</div>
+                      <div className="text-[10px] font-mono text-zinc-500 truncate">jadiakarshjadi1010@gmail.com</div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center gap-2">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full ${llmCircuitOpen ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`}
+                    title={`LLM Circuit: ${llmCircuitOpen ? "OPEN" : "CLOSED"}`}
+                  />
+                  <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-xs font-bold">
+                    AJ
+                  </div>
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
+
+        {/* RIGHT MAIN CONTENT COLUMN */}
+        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+          {/* STICKY TOP HEADER (Adapts cleanly between Mobile & Desktop) */}
+          <header
+            className={`h-14 px-3 sm:px-4 flex items-center justify-between gap-2 border-b shrink-0 z-20 backdrop-blur-md ${
+              dark ? "bg-[#09090B]/92 border-white/[0.08]" : "bg-white/92 border-zinc-200"
+            }`}
+          >
+            {isCompactViewport ? (
+              /* MOBILE STICKY HEADER (<= 390px, Zero Overflow, 42px Touch Targets) */
+              <>
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(true)}
+                    className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-zinc-500/15 shrink-0"
+                    aria-label="Open Workspace Drawer"
+                  >
+                    <Menu className="w-5 h-5" />
+                  </button>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold truncate leading-tight">{activeNavMeta.short}</div>
+                    <div className="text-[10px] font-mono text-zinc-500 truncate">
+                      {WORKSPACE_PRESETS[preset].short} · v{catalogVersion}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setCmdOpen(true)}
+                    className="w-10 h-10 flex items-center justify-center rounded-xl border border-zinc-500/20 hover:bg-zinc-500/10"
+                    aria-label="Command Palette"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHarnessOpen(true)}
+                    style={{ backgroundColor: "var(--accent)" }}
+                    className="w-10 h-10 flex items-center justify-center rounded-xl text-white shadow-sm"
+                    aria-label="Open SysAdmin Harness"
+                  >
+                    <FlaskConical className="w-4 h-4" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              /* DESKTOP STICKY HEADER (lg+) */
+              <>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {/* Workspace Preset Selector */}
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-500/[0.08] border border-zinc-500/15">
+                    {Object.values(WORKSPACE_PRESETS).map((p) => {
+                      const active = preset === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => handleSelectPreset(p.id)}
+                          style={active ? { backgroundColor: "var(--accent)", color: "#fff" } : undefined}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all whitespace-nowrap ${
+                            active ? "shadow-sm" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Cmd+K Search Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setCmdOpen(true)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition-colors ${
+                      dark
+                        ? "bg-white/[0.03] border-white/10 text-zinc-400 hover:border-white/25"
+                        : "bg-zinc-100 border-zinc-200 text-zinc-600 hover:border-zinc-300"
+                    }`}
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span className="hidden xl:inline">Search students, gates, actions…</span>
+                    <Kbd>⌘K</Kbd>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {/* Built-in Viewport Preview Switcher (Desktop Only) */}
+                  <div className="flex items-center gap-0.5 p-1 rounded-xl border border-zinc-500/20 bg-zinc-500/[0.06]">
+                    <button
+                      type="button"
+                      onClick={() => setMobilePreview(false)}
+                      style={!mobilePreview ? { backgroundColor: "var(--accent)", color: "#fff" } : undefined}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium"
+                      title="Full Responsive Desktop"
+                    >
+                      <Monitor className="w-3.5 h-3.5" /> Desktop
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobilePreview(true)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-200"
+                      title="Preview 390px Mobile Experience"
+                    >
+                      <Smartphone className="w-3.5 h-3.5" /> 390px
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleFlushRedis}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+                      dark ? "border-white/10 hover:bg-white/[0.06]" : "border-zinc-200 hover:bg-zinc-100"
+                    }`}
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span className="hidden xl:inline">Flush Redis</span>
+                  </button>
+
+                  {/* Theme / Accent / Density Studio Popover */}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setShowThemePopover((s) => !s)}
+                      className={`p-2 rounded-xl border transition-colors ${
+                        dark ? "border-white/10 hover:bg-white/[0.06]" : "border-zinc-200 hover:bg-zinc-100"
+                      }`}
+                      title="Theme, Accent & Density Studio"
+                    >
+                      <Sliders className="w-4 h-4" />
+                    </button>
+                    {showThemePopover && (
+                      <div
+                        className={`absolute right-0 mt-2 w-64 p-4 rounded-2xl border shadow-2xl z-40 ${
+                          dark ? "bg-[#141418] border-white/15" : "bg-white border-zinc-200"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-xs font-semibold">Theme & Density Studio</span>
+                          <button type="button" onClick={() => setShowThemePopover(false)}>
+                            <X className="w-4 h-4 text-zinc-500" />
+                          </button>
+                        </div>
+                        {renderThemeStudioControls()}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </header>
+
+          {/* SCROLLABLE WORKBENCH BODY */}
+          <main
+            className={`flex-1 overflow-y-auto overflow-x-hidden ${
+              isCompactViewport ? "px-3 py-4 pb-28" : "px-6 py-5 pb-20"
+            } space-y-4 max-w-[1440px] w-full mx-auto`}
+          >
+            {/* ============================================================
+                WORKBENCH 1: MISSION CONTROL (6-WIDGET BENTO CANVAS)
+               ============================================================ */}
+            {activeWorkbench === "mission" && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="text-base sm:text-xl font-bold tracking-tight">Mission Control</h1>
+                      <Chip tone="accent" dot>{WORKSPACE_PRESETS[preset].label}</Chip>
+                    </div>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      6 customizable Bento widgets · replacing 75+ legacy sysadmin routes
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCustomizeGrid((c) => !c)}
+                    style={
+                      customizeGrid
+                        ? { backgroundColor: "var(--accent)", color: "#fff", borderColor: "var(--accent)" }
+                        : undefined
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border text-xs font-medium transition-all ${
+                      customizeGrid ? "" : dark ? "border-white/10 hover:bg-white/[0.06]" : "border-zinc-200 hover:bg-zinc-100"
+                    }`}
+                  >
+                    <Settings2 className="w-3.5 h-3.5" />
+                    {customizeGrid ? "Done Customizing" : "Customize Grid"}
+                  </button>
+                </div>
+
+                {/* Responsive Bento Grid: 1-col mobile, 2-col tablet, 4-col desktop */}
+                <div
+                  className={`grid gap-3.5 ${
+                    isSmallScreen
+                      ? "grid-cols-1"
+                      : isCompactViewport
+                      ? "grid-cols-2"
+                      : "grid-cols-1 md:grid-cols-2 xl:grid-cols-4"
+                  }`}
+                >
+                  {widgetOrder.map((wKey, idx) => renderBentoWidget(wKey, idx))}
+                </div>
+              </>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 2: KERNEL & INFRA OPS (4 SUB-TABS)
+               ============================================================ */}
+            {activeWorkbench === "infra" && (
+              <>
+                <div className="space-y-3">
+                  <div>
+                    <h1 className="text-base sm:text-xl font-bold tracking-tight">Kernel & Infra Ops</h1>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      Outbox DLQ, LLM Circuit & ECA, Zod Runtime Profiles, and Dedup / R2 Retention
+                    </p>
+                  </div>
+                  <ScrollablePillTabs
+                    active={infraTab}
+                    onChange={setInfraTab}
+                    tabs={[
+                      { id: "dlq", label: "Outbox DLQ", icon: RotateCcw, badge: dlqItems.length },
+                      { id: "eca", label: "LLM & ECA", icon: Zap },
+                      { id: "runtime", label: "Runtime Profiles", icon: Sliders },
+                      { id: "dedup", label: "Dedup & R2", icon: HardDrive },
+                    ]}
+                  />
+                </div>
+
+                {/* TAB 1: OUTBOX DLQ & REPLAY */}
+                {infraTab === "dlq" && (
+                  <div className={`${surfaceCls} ${pad}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                      <div>
+                        <h2 className="text-sm font-semibold">domain_outbox · DEAD_LETTER Queue</h2>
+                        <p className="text-xs text-zinc-500">Failed after 5/5 exponential-backoff retries</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleReplayAllDlq}
+                        disabled={dlqItems.length === 0}
+                        style={dlqItems.length > 0 ? { backgroundColor: "var(--accent)" } : undefined}
+                        className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-semibold ${
+                          dlqItems.length > 0 ? "text-white hover:opacity-90" : "bg-zinc-500/15 text-zinc-500 cursor-not-allowed"
+                        }`}
+                      >
+                        <Play className="w-3.5 h-3.5" /> Replay All ({dlqItems.length})
+                      </button>
+                    </div>
+
+                    {dlqItems.length === 0 ? (
+                      <div className="py-10 text-center">
+                        <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+                        <div className="text-sm font-semibold">Zero DEAD_LETTER Events</div>
+                        <p className="text-xs text-zinc-500 mt-1">Use the SysAdmin Harness to inject a test DLQ failure.</p>
+                      </div>
+                    ) : isSmallScreen ? (
+                      /* STACKED MOBILE CARDS */
+                      <div className="space-y-2.5">
+                        {dlqItems.map((item) => (
+                          <div
+                            key={item.id}
+                            className={`p-3 rounded-xl border space-y-2 ${
+                              dark ? "bg-white/[0.02] border-white/[0.08]" : "bg-zinc-50 border-zinc-200"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-mono font-bold">{item.id}</span>
+                              <Chip tone="danger">{item.event_type}</Chip>
+                            </div>
+                            <div className="text-[11px] font-mono text-zinc-400">
+                              {item.target} · <span className="text-rose-500">{item.attempts}/{item.max_attempts} retries</span>
+                            </div>
+                            <p className="text-xs text-zinc-400 leading-snug">{item.error}</p>
+                            <div className="flex items-center gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => setPayloadModalItem(item)}
+                                className="flex-1 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs font-medium"
+                              >
+                                Inspect JSON
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleReplayDlqItem(item.id)}
+                                style={{ backgroundColor: "var(--accent)" }}
+                                className="flex-1 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+                              >
+                                Replay
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      /* DESKTOP DATA TABLE */
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-zinc-200 dark:border-white/10 text-[11px] uppercase text-zinc-500">
+                              <th className="py-2.5 pr-3">Event ID</th>
+                              <th className="py-2.5 px-3">Event Type</th>
+                              <th className="py-2.5 px-3">Target</th>
+                              <th className="py-2.5 px-3">Attempts</th>
+                              <th className="py-2.5 px-3">Error Reason</th>
+                              <th className="py-2.5 pl-3 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-zinc-200/70 dark:divide-white/[0.06] text-xs">
+                            {dlqItems.map((item) => (
+                              <tr key={item.id} className="hover:bg-zinc-500/[0.04]">
+                                <td className="py-3 pr-3 font-mono font-semibold">{item.id}</td>
+                                <td className="py-3 px-3"><Chip tone="danger">{item.event_type}</Chip></td>
+                                <td className="py-3 px-3 font-mono text-zinc-400">{item.target}</td>
+                                <td className="py-3 px-3 font-mono tabular-nums text-rose-500">{item.attempts}/{item.max_attempts}</td>
+                                <td className="py-3 px-3 text-zinc-400 max-w-xs truncate">{item.error}</td>
+                                <td className="py-3 pl-3 text-right whitespace-nowrap space-x-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setPayloadModalItem(item)}
+                                    className="px-2.5 py-1.5 rounded-lg border border-zinc-500/20 text-[11px] hover:bg-zinc-500/10"
+                                  >
+                                    Payload
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReplayDlqItem(item.id)}
+                                    style={{ backgroundColor: "var(--accent)" }}
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:opacity-90"
+                                  >
+                                    Replay
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* TAB 2: LLM CIRCUIT & ECA WORKFLOWS */}
+                {infraTab === "eca" && (
+                  <div className="space-y-4">
+                    <div className={`${surfaceCls} ${pad} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}>
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Zap className={`w-4 h-4 ${llmCircuitOpen ? "text-amber-500" : "text-emerald-500"}`} />
+                          <h2 className="text-sm font-semibold">llm_circuit_open Breaker</h2>
+                          <Chip tone={llmCircuitOpen ? "warning" : "success"} dot>
+                            {llmCircuitOpen ? `OPEN · Probe ${probeCountdown}s` : "CLOSED · Healthy"}
+                          </Chip>
+                        </div>
+                        <p className="text-xs text-zinc-500">
+                          Auto-opens after {savedRuntimeProfile.llm_circuit_fail_sec}s outage; switches @agent to deterministic verified-KB cards.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProbeCountdown(30);
+                            setLlmCircuitOpen(false);
+                            appendLog("nextjs-campus-web", "INFO", "Forced Half-Open Probe succeeded -> llm_circuit_open CLOSED");
+                            pushToast("Half-Open Probe Succeeded", "OmniRoute healthy · Circuit CLOSED.", "success");
+                          }}
+                          className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs font-medium hover:bg-zinc-500/10"
+                        >
+                          Force Half-Open Probe
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => triggerHarness(2)}
+                          style={{ backgroundColor: llmCircuitOpen ? "#10B981" : "#F59E0B" }}
+                          className="px-3.5 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+                        >
+                          {llmCircuitOpen ? "Close Circuit" : "Simulate 60s Failure"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className={`${surfaceCls} ${pad}`}>
+                      <h3 className="text-sm font-semibold mb-1">Declarative ECA Workflows</h3>
+                      <p className="text-xs text-zinc-500 mb-3">trigger_event → condition_jsonlogic → action_pipeline[]</p>
+                      <div className="space-y-2.5">
+                        {ecaWorkflows.map((wf) => (
+                          <div
+                            key={wf.id}
+                            className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                              dark ? "bg-white/[0.02] border-white/[0.08]" : "bg-zinc-50 border-zinc-200"
+                            }`}
+                          >
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-semibold">{wf.name}</span>
+                                <Chip tone="accent" className="font-mono">{wf.trigger_event}</Chip>
+                              </div>
+                              <div className="text-[10px] font-mono text-zinc-500 break-all">{wf.condition_jsonlogic}</div>
+                              <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                                {wf.action_pipeline.map((act, i) => (
+                                  <span key={act} className="inline-flex items-center gap-1 text-[10px] font-mono text-zinc-400">
+                                    <span className="px-1.5 py-0.5 rounded bg-zinc-500/15">{act}</span>
+                                    {i < wf.action_pipeline.length - 1 && <ArrowRight className="w-2.5 h-2.5" />}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <HeroSwitch
+                              checked={wf.enabled}
+                              onChange={(val) => {
+                                setEcaWorkflows((prev) => prev.map((x) => (x.id === wf.id ? { ...x, enabled: val } : x)));
+                                pushToast(`ECA ${val ? "Enabled" : "Paused"}`, wf.name, val ? "success" : "warning");
+                              }}
+                              label={wf.name}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 3: ZOD-VALIDATED RUNTIME PROFILES */}
+                {infraTab === "runtime" && (
+                  <div className={`${surfaceCls} ${pad} max-w-2xl`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <div>
+                        <h3 className="text-sm font-semibold">runtime_profiles (Zod Guardrail)</h3>
+                        <p className="text-xs text-zinc-500">Invalid hardware/retry bounds are hard-blocked before publish</p>
+                      </div>
+                      <Chip tone={hasRuntimeErrors ? "danger" : "success"}>
+                        {hasRuntimeErrors ? "Zod Blocked" : "Schema Valid"}
+                      </Chip>
+                    </div>
+                    <div className="space-y-3">
+                      {[
+                        { key: "hardware_debounce_sec", label: "hardware_debounce_sec (30–900s)", hint: "300s default blocks duplicate H0201 punches" },
+                        { key: "gps_accuracy_cutoff_m", label: "gps_accuracy_cutoff_m (5–100m)", hint: "Discards noisy mobile GPS pings > 30m" },
+                        { key: "outbox_max_retries", label: "outbox_max_retries (1–12)", hint: "Exponential backoff attempts before DEAD_LETTER" },
+                        { key: "llm_circuit_fail_sec", label: "llm_circuit_fail_sec (15–300s)", hint: "Outage window before deterministic KB fallback" },
+                      ].map((field) => (
+                        <div key={field.key}>
+                          <label className="block text-xs font-mono font-medium mb-1">{field.label}</label>
+                          <input
+                            type="number"
+                            value={runtimeProfile[field.key]}
+                            onChange={(e) => setRuntimeProfile((p) => ({ ...p, [field.key]: Number(e.target.value) }))}
+                            className={`w-full px-3 min-h-[42px] rounded-xl border text-xs font-mono focus:outline-none ${
+                              runtimeErrors[field.key]
+                                ? "border-rose-500 bg-rose-500/10 text-rose-400"
+                                : dark
+                                ? "bg-white/[0.03] border-white/10"
+                                : "bg-zinc-50 border-zinc-200"
+                            }`}
+                          />
+                          {runtimeErrors[field.key] ? (
+                            <p className="text-[11px] text-rose-500 mt-1 flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {runtimeErrors[field.key]}
+                            </p>
+                          ) : (
+                            <p className="text-[10px] text-zinc-500 mt-0.5">{field.hint}</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSaveRuntime}
+                        disabled={hasRuntimeErrors}
+                        style={!hasRuntimeErrors ? { backgroundColor: "var(--accent)" } : undefined}
+                        className={`px-4 min-h-[42px] rounded-xl text-xs font-semibold ${
+                          hasRuntimeErrors ? "bg-zinc-500/20 text-zinc-500 cursor-not-allowed" : "text-white hover:opacity-90"
+                        }`}
+                      >
+                        Save & Invalidate Catalog
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRollbackRuntime}
+                        className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-xl border border-zinc-500/25 text-xs font-medium hover:bg-zinc-500/10"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" /> 1-Click Rollback
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 4: DEDUP & R2 RETENTION */}
+                {infraTab === "dedup" && (
+                  <div className={`grid gap-4 ${isCompactViewport ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-2"}`}>
+                    <div className={`${surfaceCls} ${pad}`}>
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <h3 className="text-sm font-semibold">processed_events Dedup Log</h3>
+                          <p className="text-xs text-zinc-500">UNIQUE idempotency_key guard ({dedupBlockedCount} blocked)</p>
+                        </div>
+                        <Chip tone="success">Idempotent</Chip>
+                      </div>
+                      <div className="space-y-2">
+                        {dedupLog.map((d) => (
+                          <div
+                            key={d.id}
+                            className={`p-2.5 rounded-xl border flex flex-col gap-1 ${
+                              dark ? "bg-white/[0.02] border-white/[0.07]" : "bg-zinc-50 border-zinc-200"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold">{d.source}</span>
+                              <Chip tone={d.status === "ACCEPTED" ? "success" : "warning"}>{d.status}</Chip>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-500">
+                              <span className="truncate">{d.key}</span>
+                              <span className="shrink-0">{d.ts}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className={`${surfaceCls} ${pad} flex flex-col justify-between`}>
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                          <div>
+                            <h3 className="text-sm font-semibold">30d / 1yr / 8yr R2 Retention</h3>
+                            <p className="text-xs text-zinc-500">Last dry-run: <span className="font-mono">{r2LastDryRun}</span></p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleR2DryRun}
+                            style={{ backgroundColor: "var(--accent)" }}
+                            className="px-3 min-h-[38px] rounded-xl text-xs font-semibold text-white"
+                          >
+                            Run R2 Dry-Run
+                          </button>
+                        </div>
+                        <div className="space-y-2">
+                          {[
+                            { name: "Casual Class Chat", hot: "30d Postgres", cold: "1yr R2", rows: "184,210" },
+                            { name: "Official Circulars & RAG", hot: "1yr Postgres", cold: "8yr R2", rows: "4,820" },
+                            { name: "Noted Audit & Quorum", hot: "1yr Postgres", cold: "8yr R2", rows: "19,404" },
+                            { name: "H0201 Scans & Passes", hot: "1yr Postgres", cold: "8yr R2", rows: "612,990" },
+                          ].map((r) => (
+                            <div
+                              key={r.name}
+                              className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                                dark ? "bg-white/[0.02] border-white/[0.07]" : "bg-zinc-50 border-zinc-200"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold truncate">{r.name}</div>
+                                <div className="text-[10px] font-mono text-zinc-500">{r.hot} → {r.cold}</div>
+                              </div>
+                              <Chip tone="accent" className="font-mono">{r.rows}</Chip>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 3: CAMPUS TOPOLOGY & H0201 HARDWARE
+               ============================================================ */}
+            {activeWorkbench === "topology" && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-base sm:text-xl font-bold tracking-tight">Campus Topology & Hardware</h1>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      1-Click Topology invalidates Redis Catalog & dispatches Principal audit alert
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTopologyModalMode("add_course")}
+                      style={{ backgroundColor: "var(--accent)" }}
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> add_course
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTopologyModalMode("add_network")}
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs font-medium hover:bg-zinc-500/10"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> add_network
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTopologyModalMode("rebuild_hierarchy")}
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-500 text-xs font-medium"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> rebuild_hierarchy
+                    </button>
+                  </div>
+                </div>
+
+                {/* Spatial Accuracy & Hardware Strip */}
+                <div className={`grid gap-3 ${isSmallScreen ? "grid-cols-1" : "grid-cols-3"}`}>
+                  <div className={`${surfaceCls} p-3.5`}>
+                    <div className="text-[11px] text-zinc-500">H0201 Debounce Guard</div>
+                    <div className="text-lg font-bold font-mono tabular-nums mt-0.5">{savedRuntimeProfile.hardware_debounce_sec}s</div>
+                    <div className="text-[10px] text-emerald-500">Monotonic offline catch-up ON</div>
+                  </div>
+                  <div className={`${surfaceCls} p-3.5`}>
+                    <div className="text-[11px] text-zinc-500">GPS Accuracy Cutoff</div>
+                    <div className="text-lg font-bold font-mono tabular-nums mt-0.5">&le; {savedRuntimeProfile.gps_accuracy_cutoff_m}m</div>
+                    <div className="text-[10px] text-zinc-500">Noisy pings dropped: <span className="font-mono">{discardedGpsPings}</span></div>
+                  </div>
+                  <div className={`${surfaceCls} p-3.5`}>
+                    <div className="text-[11px] text-zinc-500">Active Topology Nodes</div>
+                    <div className="text-lg font-bold font-mono tabular-nums mt-0.5">{topologyNodes.length}</div>
+                    <div className="text-[10px] font-mono text-zinc-500">Catalog v{catalogVersion}</div>
+                  </div>
+                </div>
+
+                {/* Responsive Interactive Topology Cards (Grouped cleanly for Mobile + Desktop) */}
+                <div className={`${surfaceCls} ${pad}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 className="text-sm font-semibold">Campus Node Tree (Tap any node to inspect)</h2>
+                    <Chip tone="accent">Zero-Hardcoded Spatial Graph</Chip>
+                  </div>
+                  <div className={`grid gap-3 ${isSmallScreen ? "grid-cols-1" : isCompactViewport ? "grid-cols-2" : "grid-cols-3"}`}>
+                    {topologyNodes.map((node) => {
+                      const Icon = node.type === "gate" ? DoorOpen : node.type === "department" ? Layers : Building2;
+                      return (
+                        <button
+                          key={node.id}
+                          type="button"
+                          onClick={() => openInspector({ kind: node.type === "gate" ? "gate" : "node", data: node })}
+                          className={`text-left p-3.5 rounded-xl border transition-all min-h-[76px] ${
+                            dark
+                              ? "bg-white/[0.02] border-white/[0.08] hover:border-white/25"
+                              : "bg-zinc-50 border-zinc-200 hover:border-zinc-400"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Icon className="w-4 h-4 shrink-0" style={{ color: node.type === "gate" ? "#10B981" : "var(--accent)" }} />
+                              <span className="text-xs font-semibold truncate">{node.label}</span>
+                            </div>
+                            <Chip tone={node.status === "online" ? "success" : "warning"} dot>
+                              {node.status === "online" ? "Online" : "Jitter"}
+                            </Chip>
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-500">{node.sub}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 4: GOVERNANCE, ROLE DAG & QUORUM
+               ============================================================ */}
+            {activeWorkbench === "governance" && (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-base sm:text-xl font-bold tracking-tight">Governance, RBAC & Quorum</h1>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      Expandable Role Hierarchy DAG · Two-Person Quorum · Immutable Meta-Rule
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAddRoleModalOpen(true)}
+                    style={{ backgroundColor: "var(--accent)" }}
+                    className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Custom Role
+                  </button>
+                </div>
+
+                <div className={`grid gap-4 ${isCompactViewport ? "grid-cols-1" : "grid-cols-12"}`}>
+                  {/* Visual Expandable Role DAG */}
+                  <div className={`${surfaceCls} ${pad} ${isCompactViewport ? "" : "col-span-7"}`}>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2">
+                        <GitBranch className="w-4 h-4" style={{ color: "var(--accent)" }} />
+                        <h2 className="text-sm font-semibold">Role Hierarchy DAG</h2>
+                      </div>
+                      <Chip tone="neutral">/api/roles-graph</Chip>
+                    </div>
+                    <div className="space-y-2">{rolesTree.map((root) => renderRoleNode(root))}</div>
+                  </div>
+
+                  {/* Pending Quorum Co-Sign Queue */}
+                  <div className={`${surfaceCls} ${pad} ${isCompactViewport ? "" : "col-span-5"}`}>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-rose-500" />
+                        <h2 className="text-sm font-semibold">Quorum Co-Sign Queue</h2>
+                      </div>
+                      <Chip tone="danger">Meta-Rule</Chip>
+                    </div>
+                    <p className="text-xs text-zinc-500 mb-3">
+                      Principal + SysAdmin StepUpModal required
+                    </p>
+                    <div className="space-y-2.5">
+                      {quorumQueue.map((q) => (
+                        <div
+                          key={q.id}
+                          className={`p-3 rounded-xl border ${
+                            dark ? "bg-white/[0.02] border-white/[0.08]" : "bg-zinc-50 border-zinc-200"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <Chip tone={q.status === "CO_SIGNED" ? "success" : "danger"} dot>
+                              {q.status === "CO_SIGNED" ? "Authorized" : "Awaiting SysAdmin"}
+                            </Chip>
+                            <span className="text-[10px] font-mono text-zinc-500">{q.createdAt}</span>
+                          </div>
+                          <div className="text-xs font-semibold leading-snug">{q.action}</div>
+                          <p className="text-[11px] text-zinc-500 mt-1">{q.detail}</p>
+                          <div className="mt-2.5 flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-mono text-zinc-400 truncate">{q.requestedBy}</span>
+                            {q.status === "AWAITING_SYSADMIN" && (
+                              <button
+                                type="button"
+                                onClick={() => setStepUpTarget(q)}
+                                style={{ backgroundColor: "var(--accent)" }}
+                                className="px-3 min-h-[38px] rounded-xl text-xs font-semibold text-white shrink-0"
+                              >
+                                Step-Up Co-Sign
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Governance Matrix Table (Stacked Cards on Mobile, Crisp Table on Desktop) */}
+                <div className={`${surfaceCls} ${pad}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                      <h3 className="text-sm font-semibold">governance_matrix · Immutable Meta-Rule Guard</h3>
+                      <p className="text-xs text-zinc-500">
+                        Attempting to downgrade any quorum action triggers StepUpModal (Principal + SysAdmin)
+                      </p>
+                    </div>
+                    <Chip tone="danger" dot>Immutable Meta-Rule Active</Chip>
+                  </div>
+
+                  {isSmallScreen ? (
+                    <div className="space-y-2.5">
+                      {govMatrix.map((row) => (
+                        <div
+                          key={row.id}
+                          className={`p-3 rounded-xl border space-y-2 ${
+                            dark ? "bg-white/[0.02] border-white/[0.08]" : "bg-zinc-50 border-zinc-200"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-mono font-semibold">{row.action_key}</span>
+                            <Chip tone={row.channel === "step_up_quorum" ? "danger" : "success"}>{row.channel}</Chip>
+                          </div>
+                          <div className="text-[11px] text-zinc-500">Approvers: {row.approvers}</div>
+                          {row.channel === "step_up_quorum" && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setStepUpTarget({
+                                  id: row.id,
+                                  action: `Downgrade ${row.action_key} → telegram_1click`,
+                                  isMatrixDowngrade: true,
+                                })
+                              }
+                              className="w-full min-h-[40px] rounded-xl border border-rose-500/35 bg-rose-500/10 text-rose-500 text-xs font-semibold"
+                            >
+                              Attempt Downgrade (Triggers Meta-Rule)
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-zinc-200 dark:border-white/10 text-[11px] uppercase text-zinc-500">
+                            <th className="py-2 pr-3">Action Key</th>
+                            <th className="py-2 px-3">Channel</th>
+                            <th className="py-2 px-3">Required Quorum</th>
+                            <th className="py-2 pl-3 text-right">Meta-Rule Test</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-200/70 dark:divide-white/[0.06] text-xs">
+                          {govMatrix.map((row) => (
+                            <tr key={row.id}>
+                              <td className="py-2.5 pr-3 font-mono font-medium">{row.action_key}</td>
+                              <td className="py-2.5 px-3">
+                                <Chip tone={row.channel === "step_up_quorum" ? "danger" : "success"}>{row.channel}</Chip>
+                              </td>
+                              <td className="py-2.5 px-3 text-zinc-400">{row.approvers}</td>
+                              <td className="py-2.5 pl-3 text-right">
+                                {row.channel === "step_up_quorum" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setStepUpTarget({
+                                        id: row.id,
+                                        action: `Downgrade ${row.action_key} → telegram_1click`,
+                                        isMatrixDowngrade: true,
+                                      })
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg border border-rose-500/35 bg-rose-500/10 text-rose-500 text-[11px] font-semibold hover:bg-rose-500/20"
+                                  >
+                                    Downgrade → 1-Click
+                                  </button>
+                                ) : (
+                                  <span className="text-[11px] text-zinc-500">Routine</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* ============================================================
+                WORKBENCH 5: AUTOMATION, FORM BUILDER & ADAPTERS
+               ============================================================ */}
+            {activeWorkbench === "automation" && (
+              <>
+                <div className="space-y-3">
+                  <div>
+                    <h1 className="text-base sm:text-xl font-bold tracking-tight">Automation & Form Studio</h1>
+                    <p className="text-xs text-zinc-500 mt-0.5">
+                      Zero-Deploy JSON-Schema Form Builder & Integration Adapters
+                    </p>
+                  </div>
+                  <ScrollablePillTabs
+                    active={activeFormKey}
+                    onChange={setActiveFormKey}
+                    tabs={[
+                      { id: "outing_pass", label: "outing_pass", icon: Smartphone },
+                      { id: "mess_rebate", label: "mess_rebate", icon: Code },
+                      { id: "spot_attendance_dispute", label: "spot_attendance_dispute", icon: ShieldAlert },
+                    ]}
+                  />
+                </div>
+
+                {/* Mobile Edit / Preview Switcher */}
+                {isCompactViewport && (
+                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-500/10 border border-zinc-500/15">
+                    <button
+                      type="button"
+                      onClick={() => setMobileFormTab("edit")}
+                      style={mobileFormTab === "edit" ? { backgroundColor: "var(--accent)", color: "#fff" } : undefined}
+                      className="min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" /> Edit Schema
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobileFormTab("preview")}
+                      style={mobileFormTab === "preview" ? { backgroundColor: "var(--accent)", color: "#fff" } : undefined}
+                      className="min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Live Mobile Preview
+                    </button>
+                  </div>
+                )}
+
+                {/* Form Builder: Split-Pane on Desktop, Tab-Switched on Mobile */}
+                <div className={`grid gap-4 ${isCompactViewport ? "grid-cols-1" : "grid-cols-12"}`}>
+                  {(!isCompactViewport || mobileFormTab === "edit") && (
+                    <div className={`${surfaceCls} ${pad} ${isCompactViewport ? "" : "col-span-7"} flex flex-col justify-between`}>
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-3">
+                          <div>
+                            <h2 className="text-sm font-semibold">Schema Fields ({activeFormKey})</h2>
+                            <p className="text-xs text-zinc-500">Toggle or inject fields — updates Student UI with zero deploy</p>
+                          </div>
+                          <Chip tone="accent">Live Catalog</Chip>
+                        </div>
+                        <div className="space-y-2">
+                          {formSchemas[activeFormKey].fields.map((f) => (
+                            <div
+                              key={f.id}
+                              className={`px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 ${
+                                dark ? "bg-white/[0.02] border-white/[0.08]" : "bg-zinc-50 border-zinc-200"
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs font-semibold">{f.label}</span>
+                                  <Chip tone="neutral" className="font-mono">{f.type}</Chip>
+                                </div>
+                                <div className="text-[10px] font-mono text-zinc-500 mt-0.5 truncate">{f.id}</div>
+                              </div>
+                              <HeroSwitch checked={f.enabled} onChange={() => handleToggleFormField(f.id)} label={f.label} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <form onSubmit={handleAddCustomField} className="mt-4 pt-3 border-t border-zinc-200 dark:border-white/10 flex flex-wrap gap-2">
+                        <input
+                          type="text"
+                          value={newFieldLabel}
+                          onChange={(e) => setNewFieldLabel(e.target.value)}
+                          placeholder="Add 2029 custom field..."
+                          className={`flex-1 min-w-[160px] px-3 min-h-[42px] rounded-xl border text-xs focus:outline-none ${
+                            dark ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"
+                          }`}
+                        />
+                        <select
+                          value={newFieldType}
+                          onChange={(e) => setNewFieldType(e.target.value)}
+                          className={`px-2.5 min-h-[42px] rounded-xl border text-xs ${
+                            dark ? "bg-[#16161B] border-white/10" : "bg-zinc-50 border-zinc-200"
+                          }`}
+                        >
+                          <option value="text">Text</option>
+                          <option value="file">File</option>
+                        </select>
+                        <button
+                          type="submit"
+                          style={{ backgroundColor: "var(--accent)" }}
+                          className="px-4 min-h-[42px] rounded-xl text-xs font-semibold text-white"
+                        >
+                          + Inject
+                        </button>
+                      </form>
+                    </div>
+                  )}
+
+                  {(!isCompactViewport || mobileFormTab === "preview") && (
+                    <div className={`${surfaceCls} ${pad} ${isCompactViewport ? "" : "col-span-5"} flex flex-col items-center justify-center`}>
+                      <div className="text-[11px] font-mono text-zinc-500 mb-2.5 flex items-center gap-1.5">
+                        <Smartphone className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+                        Live Student Mobile Form Preview
+                      </div>
+                      <div
+                        className={`w-full max-w-[320px] rounded-[28px] border-4 p-4 shadow-xl ${
+                          dark ? "bg-[#0D0D11] border-zinc-800" : "bg-zinc-50 border-zinc-300"
+                        }`}
+                      >
+                        <div className="w-14 h-1 rounded-full bg-zinc-500/30 mx-auto mb-3" />
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-xs font-bold truncate">{formSchemas[activeFormKey].title}</span>
+                          <Chip tone="accent">JJR23</Chip>
+                        </div>
+                        <p className="text-[10px] text-zinc-500 mb-3">{formSchemas[activeFormKey].subtitle}</p>
+                        <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                          {formSchemas[activeFormKey].fields
+                            .filter((f) => f.enabled)
+                            .map((f) => (
+                              <div key={f.id}>
+                                <label className="block text-[10px] font-medium mb-1">
+                                  {f.label} {f.required && <span className="text-rose-500">*</span>}
+                                </label>
+                                {f.type === "select" ? (
+                                  <select
+                                    className={`w-full px-2.5 min-h-[36px] rounded-lg border text-[11px] ${
+                                      dark ? "bg-white/[0.04] border-white/10" : "bg-white border-zinc-200"
+                                    }`}
+                                  >
+                                    {(f.options || []).map((opt) => (
+                                      <option key={opt}>{opt}</option>
+                                    ))}
+                                  </select>
+                                ) : f.type === "file" ? (
+                                  <div className="px-2.5 py-2.5 rounded-lg border border-dashed border-zinc-500/35 text-[10px] text-zinc-500 text-center">
+                                    Tap to upload · {f.placeholder}
+                                  </div>
+                                ) : (
+                                  <input
+                                    type="text"
+                                    readOnly
+                                    placeholder={f.placeholder}
+                                    className={`w-full px-2.5 min-h-[36px] rounded-lg border text-[11px] ${
+                                      dark ? "bg-white/[0.04] border-white/10" : "bg-white border-zinc-200"
+                                    }`}
+                                  />
+                                )}
+                              </div>
+                            ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => pushToast("Preview Validated", `Submitted against catalog v${catalogVersion}.`, "success")}
+                          style={{ backgroundColor: "var(--accent)" }}
+                          className="w-full mt-3 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+                        >
+                          Submit Request
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Integration Adapters Registry */}
+                <div className={`${surfaceCls} ${pad}`}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h3 className="text-sm font-semibold">Integration Adapters Registry</h3>
+                      <p className="text-xs text-zinc-500">Test webhooks verify idempotency in processed_events</p>
+                    </div>
+                    <Chip tone="success" dot>5 Active</Chip>
+                  </div>
+                  <div className={`grid gap-3 ${isSmallScreen ? "grid-cols-1" : isCompactViewport ? "grid-cols-2" : "grid-cols-3"}`}>
+                    {adapters.map((adp) => (
+                      <div
+                        key={adp.id}
+                        className={`p-3.5 rounded-xl border flex flex-col justify-between ${
+                          dark ? "bg-white/[0.02] border-white/[0.08]" : "bg-zinc-50 border-zinc-200"
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-xs font-semibold flex items-center gap-1.5 min-w-0">
+                              <Webhook className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--accent)" }} />
+                              <span className="truncate">{adp.name}</span>
+                            </span>
+                            <Chip tone={adp.status === "healthy" ? "success" : "warning"} dot>{adp.status}</Chip>
+                          </div>
+                          <div className="text-[10px] font-mono text-zinc-500">{adp.direction} · {adp.lastHit}</div>
+                          <div className="mt-2 text-[10px] font-mono px-2 py-1 rounded-lg bg-zinc-500/10 truncate">
+                            {adp.idempotency}
+                          </div>
+                          {expandedAdapter === adp.id && (
+                            <pre className="mt-2 p-2 rounded-lg bg-black/40 text-[10px] font-mono text-emerald-400 overflow-x-auto">
+                              {JSON.stringify(adp.mapping, null, 2)}
+                            </pre>
+                          )}
+                        </div>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedAdapter(expandedAdapter === adp.id ? null : adp.id)}
+                            className="text-[11px] text-zinc-400 hover:text-zinc-200 min-h-[36px] inline-flex items-center gap-1"
+                          >
+                            <Code className="w-3.5 h-3.5" /> {expandedAdapter === adp.id ? "Hide" : "Mapping"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleFireTestWebhook(adp)}
+                            style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }}
+                            className="px-3 min-h-[36px] rounded-xl border text-[11px] font-semibold"
+                          >
+                            Send Test Webhook
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </main>
+
+          {/* ================================================================
+              BOTTOM LIVE WORKBENCH (Desktop Docked Bar / Mobile Bottom Sheet)
+             ================================================================ */}
+          {!isCompactViewport && (
+            <div
+              className={`border-t shrink-0 z-20 ${
+                dark ? "bg-[#0E0E12] border-white/12" : "bg-white border-zinc-200"
+              }`}
+            >
+              <div className="h-10 px-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setBottomOpen((o) => !o)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                  >
+                    <Terminal className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+                    Live Workbench
+                    {bottomOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
+                  </button>
+                  <div className="flex items-center gap-1">
+                    {[
+                      { id: "loki", label: "Loki Logs" },
+                      { id: "outbox", label: `Outbox (${dlqItems.length} DLQ)` },
+                      { id: "catalog", label: "Catalog JSON" },
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setBottomTab(t.id);
+                          setBottomOpen(true);
+                        }}
+                        className={`px-2 py-0.5 rounded-md text-[11px] font-mono ${
+                          bottomTab === t.id && bottomOpen ? "bg-zinc-500/20 font-semibold" : "text-zinc-500 hover:text-zinc-300"
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHarnessOpen(true)}
+                  style={{ backgroundColor: "var(--accent)" }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-white"
+                >
+                  <FlaskConical className="w-3 h-3" /> SysAdmin Harness
+                </button>
+              </div>
+
+              {bottomOpen && (
+                <div className="h-52 px-4 pb-3 overflow-y-auto border-t border-zinc-200/80 dark:border-white/[0.06]">
+                  {bottomTab === "loki" && (
+                    <div className="pt-2.5 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <Sparkles className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-zinc-400" />
+                          <input
+                            type="text"
+                            value={logQuery}
+                            onChange={(e) => setLogQuery(e.target.value)}
+                            placeholder={
+                              llmCircuitOpen
+                                ? "Fast-Lookup Fallback: deterministic keyword filter..."
+                                : "Natural-language log filter: e.g., 'show errors', 'gate punches'..."
+                            }
+                            className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs font-mono focus:outline-none ${
+                              dark ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"
+                            }`}
+                          />
+                        </div>
+                        {llmCircuitOpen && <Chip tone="warning" dot>Fallback</Chip>}
+                      </div>
+                      <div className="space-y-1 font-mono text-[11px]">
+                        {filteredLogs.map((l) => (
+                          <div key={l.id} className="flex items-start gap-2 py-0.5">
+                            <span className="text-zinc-500 shrink-0">{l.ts}</span>
+                            <span
+                              className={`shrink-0 px-1.5 rounded text-[10px] ${
+                                l.level === "ERROR"
+                                  ? "bg-rose-500/20 text-rose-400"
+                                  : l.level === "WARN"
+                                  ? "bg-amber-500/20 text-amber-400"
+                                  : "bg-emerald-500/15 text-emerald-400"
+                              }`}
+                            >
+                              {l.level}
+                            </span>
+                            <span className="text-zinc-400 shrink-0">[{l.service}]</span>
+                            <span className="truncate">{l.msg}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {bottomTab === "outbox" && (
+                    <div className="pt-2.5 space-y-1.5 font-mono text-[11px]">
+                      {dlqItems.length === 0 ? (
+                        <div className="text-emerald-500 py-4">Zero DEAD_LETTER events.</div>
+                      ) : (
+                        dlqItems.map((d) => (
+                          <div key={d.id} className="flex items-center justify-between gap-2 py-1 border-b border-white/[0.05]">
+                            <span>
+                              <strong className="text-rose-400">{d.id}</strong> · {d.event_type} → {d.target} ({d.attempts}/5)
+                            </span>
+                            <button type="button" onClick={() => handleReplayDlqItem(d.id)} className="text-emerald-400 hover:underline">
+                              [Replay]
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                  {bottomTab === "catalog" && (
+                    <pre className="pt-2.5 text-[11px] font-mono text-emerald-400 leading-relaxed">{liveCatalogJson}</pre>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================================================================
+              MOBILE FIXED BOTTOM NAVIGATION BAR (5 Thumb-Friendly Tabs)
+             ================================================================ */}
+          {isCompactViewport && (
+            <nav
+              className={`border-t shrink-0 z-30 grid grid-cols-5 px-1 py-1 ${
+                dark ? "bg-[#0D0D10]/95 border-white/10" : "bg-white/95 border-zinc-200"
+              } backdrop-blur-md`}
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeWorkbench === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveWorkbench(item.id)}
+                    style={isActive ? { color: "var(--accent)" } : undefined}
+                    className={`relative flex flex-col items-center justify-center min-h-[48px] rounded-xl transition-colors ${
+                      isActive ? "font-semibold" : "text-zinc-500"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 mb-0.5" />
+                    <span className="text-[10px] leading-none">{item.short}</span>
+                    {item.dot && (
+                      <span className="absolute top-1.5 right-3.5 w-2 h-2 rounded-full bg-rose-500" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+        </div>
+
+        {/* ====================================================================
+            MOBILE OFF-CANVAS SLIDE-OVER DRAWER (Presets, Theme Studio, Flush, Live Logs)
+           ==================================================================== */}
+        {mobileDrawerOpen && (
+          <div className="absolute inset-0 z-50 flex bg-black/60 backdrop-blur-xs" onClick={() => setMobileDrawerOpen(false)}>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-[85%] max-w-[310px] h-full p-4 overflow-y-auto border-r flex flex-col justify-between ${
+                dark ? "bg-[#111114] border-white/12" : "bg-white border-zinc-200"
+              }`}
+            >
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div
+                      style={{ backgroundColor: "var(--accent)" }}
+                      className="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold text-xs"
+                    >
+                      SG
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold">SAGA SysAdmin OS</div>
+                      <div className="text-[10px] font-mono text-zinc-500">v{catalogVersion} · JJR23</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-zinc-500/15"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Workspace Presets */}
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-2">
+                    Workspace Presets
+                  </div>
+                  <div className="space-y-1.5">
+                    {Object.values(WORKSPACE_PRESETS).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectPreset(p.id)}
+                        style={
+                          preset === p.id
+                            ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }
+                            : undefined
+                        }
+                        className={`w-full text-left px-3 min-h-[42px] rounded-xl border text-xs font-medium ${
+                          preset === p.id ? "" : "border-zinc-500/15 text-zinc-400"
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Theme & Density Studio */}
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-2">
+                    Theme & Density Studio
+                  </div>
+                  {renderThemeStudioControls()}
+                </div>
+
+                {/* Quick Actions */}
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={handleFlushRedis}
+                    className="w-full min-h-[42px] rounded-xl border border-zinc-500/25 text-xs font-semibold flex items-center justify-center gap-2"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Flush Redis Catalog ({redisTtl}s)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileDrawerOpen(false);
+                      setBottomOpen(true);
+                    }}
+                    style={{ backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }}
+                    className="w-full min-h-[42px] rounded-xl border text-xs font-semibold flex items-center justify-center gap-2"
+                  >
+                    <Terminal className="w-3.5 h-3.5" /> Open Live Workbench Sheet
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-zinc-500/15 text-[10px] font-mono text-zinc-500">
+                SysAdmin: jadiakarshjadi1010@gmail.com
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MOBILE BOTTOM LIVE WORKBENCH SHEET (Full-width bottom sheet on mobile)
+           ==================================================================== */}
+        {isCompactViewport && bottomOpen && (
+          <div className="absolute inset-0 z-50 flex items-end bg-black/60 backdrop-blur-xs" onClick={() => setBottomOpen(false)}>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-h-[80%] rounded-t-3xl border-t p-4 flex flex-col ${
+                dark ? "bg-[#111114] border-white/15" : "bg-white border-zinc-200"
+              }`}
+            >
+              <div className="w-10 h-1 rounded-full bg-zinc-500/30 mx-auto mb-3" />
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-bold flex items-center gap-1.5">
+                  <Terminal className="w-4 h-4" style={{ color: "var(--accent)" }} /> Live Workbench
+                </span>
+                <button type="button" onClick={() => setBottomOpen(false)} className="w-9 h-9 flex items-center justify-center rounded-xl">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <ScrollablePillTabs
+                active={bottomTab}
+                onChange={setBottomTab}
+                tabs={[
+                  { id: "loki", label: "Loki Logs" },
+                  { id: "outbox", label: `Outbox (${dlqItems.length})` },
+                  { id: "catalog", label: "Catalog JSON" },
+                ]}
+              />
+              <div className="mt-3 overflow-y-auto flex-1 space-y-2">
+                {bottomTab === "loki" && (
+                  <>
+                    <input
+                      type="text"
+                      value={logQuery}
+                      onChange={(e) => setLogQuery(e.target.value)}
+                      placeholder={llmCircuitOpen ? "Fast-Lookup keyword..." : "Filter logs (e.g., errors, gate)..."}
+                      className={`w-full px-3 min-h-[40px] rounded-xl border text-xs font-mono ${
+                        dark ? "bg-white/[0.03] border-white/10" : "bg-zinc-50 border-zinc-200"
+                      }`}
+                    />
+                    <div className="space-y-1.5 font-mono text-[11px]">
+                      {filteredLogs.map((l) => (
+                        <div key={l.id} className="p-2 rounded-lg bg-zinc-500/10">
+                          <div className="flex items-center justify-between text-[10px] text-zinc-500">
+                            <span>{l.service}</span>
+                            <span>{l.ts} · {l.level}</span>
+                          </div>
+                          <div className="mt-0.5 break-words">{l.msg}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {bottomTab === "outbox" && (
+                  <div className="space-y-2 font-mono text-xs">
+                    {dlqItems.length === 0 ? (
+                      <div className="text-emerald-500 py-6 text-center">Zero DEAD_LETTER events.</div>
+                    ) : (
+                      dlqItems.map((d) => (
+                        <div key={d.id} className="p-2.5 rounded-xl bg-zinc-500/10 flex items-center justify-between gap-2">
+                          <span className="truncate">{d.id} · {d.event_type}</span>
+                          <button type="button" onClick={() => handleReplayDlqItem(d.id)} className="text-emerald-400 font-semibold">
+                            Replay
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+                {bottomTab === "catalog" && (
+                  <pre className="text-[11px] font-mono text-emerald-400 overflow-x-auto">{liveCatalogJson}</pre>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            6-TRIGGER SYSADMIN HARNESS (Bottom Sheet on Mobile, Slide-Over on Desktop)
+           ==================================================================== */}
+        {harnessOpen && (
+          <div
+            className={`absolute inset-0 z-50 flex bg-black/60 backdrop-blur-xs ${
+              isCompactViewport ? "items-end" : "justify-end"
+            }`}
+            onClick={() => setHarnessOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`${
+                isCompactViewport
+                  ? "w-full max-h-[85%] rounded-t-3xl border-t"
+                  : "w-full max-w-sm h-full border-l"
+              } p-5 overflow-y-auto ${dark ? "bg-[#111114] border-white/12" : "bg-white border-zinc-200"}`}
+            >
+              {isCompactViewport && <div className="w-10 h-1 rounded-full bg-zinc-500/30 mx-auto mb-3" />}
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <FlaskConical className="w-4 h-4" style={{ color: "var(--accent)" }} />
+                  <h2 className="text-sm font-bold">SysAdmin 6-Trigger Harness</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHarnessOpen(false)}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-zinc-500/15"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {[
+                  { id: 1, title: "1. Inject Outbox DEAD_LETTER", desc: "Drops a 5/5 failed Telegram dispatch into DLQ.", tone: "danger" },
+                  { id: 2, title: llmCircuitOpen ? "2. Recover LLM Circuit" : "2. Trip llm_circuit_open", desc: "Toggles deterministic Fast-Lookup fallback & 30s probe.", tone: "warning" },
+                  { id: 3, title: "3. Principal Meta-Rule Request", desc: "Injects governance_matrix quorum request.", tone: "danger" },
+                  { id: 4, title: "4. Fire Duplicate H0201 Burst", desc: "5x punches debounced cleanly under 300s rule.", tone: "success" },
+                  { id: 5, title: "5. Test Invalid Zod Runtime", desc: "Injects gps_accuracy_cutoff_m=2 to trigger Zod block.", tone: "warning" },
+                  { id: 6, title: "6. 2029 Form Schema Hot-Reload", desc: 'Enables "Train Ticket Upload" live in Student preview.', tone: "accent" },
+                ].map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => triggerHarness(h.id)}
+                    className={`w-full text-left p-3 rounded-xl border min-h-[56px] transition-all ${
+                      dark ? "bg-white/[0.02] border-white/10 hover:border-white/25" : "bg-zinc-50 border-zinc-200 hover:border-zinc-400"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <span className="text-xs font-semibold">{h.title}</span>
+                      <Chip tone={h.tone}>Run</Chip>
+                    </div>
+                    <p className="text-[11px] text-zinc-500">{h.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            STACKABLE MULTI-LEVEL ENTITY INSPECTOR (Bottom Sheet on Mobile, Slide-Over on Desktop)
+           ==================================================================== */}
+        {inspectorStack.length > 0 && (
+          <div
+            className={`absolute inset-0 z-50 flex bg-black/60 backdrop-blur-xs ${
+              isCompactViewport ? "items-end" : "justify-end"
+            }`}
+            onClick={() => setInspectorStack([])}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`${
+                isCompactViewport
+                  ? "w-full max-h-[85%] rounded-t-3xl border-t"
+                  : "w-full max-w-md h-full border-l"
+              } p-5 overflow-y-auto ${dark ? "bg-[#111114] border-white/12" : "bg-white border-zinc-200"}`}
+            >
+              {isCompactViewport && <div className="w-10 h-1 rounded-full bg-zinc-500/30 mx-auto mb-3" />}
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  {inspectorStack.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => popInspectorTo(inspectorStack.length - 2)}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg bg-zinc-500/15 shrink-0"
+                      title="Back"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                  )}
+                  {inspectorStack.map((item, idx) => (
+                    <span key={idx} className="inline-flex items-center gap-1 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => popInspectorTo(idx)}
+                        className={`font-semibold hover:underline truncate max-w-[130px] ${
+                          idx === inspectorStack.length - 1 ? "" : "text-zinc-500"
+                        }`}
+                        style={idx === inspectorStack.length - 1 ? { color: "var(--accent)" } : undefined}
+                      >
+                        {item.data.name || item.data.label || item.data.roll || item.data.title || "Profile"}
+                      </button>
+                      {idx < inspectorStack.length - 1 && <ChevronRight className="w-3 h-3 text-zinc-500" />}
+                    </span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectorStack([])}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-zinc-500/15 shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {(() => {
+                const current = inspectorStack[inspectorStack.length - 1];
+                if (current.kind === "container") {
+                  const c = current.data;
+                  return (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-bold">{c.name}</h3>
+                          <p className="text-xs font-mono text-zinc-500">{c.runtime} · {c.endpoint}</p>
+                        </div>
+                        <Chip tone={c.status === "healthy" ? "success" : "warning"} dot>{c.status}</Chip>
+                      </div>
+                      <p className="text-xs text-zinc-400">{c.notes}</p>
+                      <div className="grid grid-cols-3 gap-2 text-center">
+                        <div className="p-2.5 rounded-xl bg-zinc-500/10">
+                          <div className="text-[10px] text-zinc-500">CPU</div>
+                          <div className="text-sm font-bold font-mono">{c.cpu}%</div>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-zinc-500/10">
+                          <div className="text-[10px] text-zinc-500">Memory</div>
+                          <div className="text-sm font-bold font-mono">{c.mem}</div>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-zinc-500/10">
+                          <div className="text-[10px] text-zinc-500">Uptime</div>
+                          <div className="text-sm font-bold font-mono">{c.uptime}</div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => pushInspector({ kind: "profile", data: savedRuntimeProfile })}
+                        className="w-full min-h-[44px] flex items-center justify-between px-3.5 rounded-xl border border-zinc-500/20 text-xs font-medium hover:bg-zinc-500/10"
+                      >
+                        <span>Drill Into Runtime Profile</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                }
+
+                if (current.kind === "gate" || current.kind === "node") {
+                  const n = current.data;
+                  const linkedSvc = containers.find((c) => c.id === n.linkedContainer) || containers[0];
+                  return (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-bold">{n.label}</h3>
+                          <p className="text-xs font-mono text-zinc-500">{n.sub}</p>
+                        </div>
+                        <Chip tone={n.status === "online" ? "success" : "warning"} dot>{n.status}</Chip>
+                      </div>
+                      <div className="p-3 rounded-xl bg-zinc-500/10 text-xs space-y-1 font-mono">
+                        <div>node_id: {n.id}</div>
+                        <div>debounce_guard: {savedRuntimeProfile.hardware_debounce_sec}s</div>
+                        <div>gps_cutoff: {savedRuntimeProfile.gps_accuracy_cutoff_m}m</div>
+                      </div>
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => pushInspector({ kind: "container", data: linkedSvc })}
+                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 rounded-xl border border-zinc-500/20 text-xs font-medium hover:bg-zinc-500/10"
+                        >
+                          <span>Linked Service: {linkedSvc.name}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => pushInspector({ kind: "runbook", data: RUNBOOKS[2] })}
+                          className="w-full min-h-[44px] flex items-center justify-between px-3.5 rounded-xl border border-zinc-500/20 text-xs font-medium hover:bg-zinc-500/10"
+                        >
+                          <span>Open H0201 Runbook</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (current.kind === "student") {
+                  const s = current.data;
+                  return (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-bold">{s.name}</h3>
+                          <p className="text-xs font-mono text-zinc-500">{s.roll} · {s.dept} · {s.reg}</p>
+                        </div>
+                        <Chip tone={s.eligibility === "ELIGIBLE" ? "success" : "warning"}>{s.eligibility}</Chip>
+                      </div>
+                      <div className="p-3 rounded-xl bg-zinc-500/10 text-xs font-mono space-y-1">
+                        <div>attendance: {s.attendance}</div>
+                        <div>gate_state: {s.gateStatus}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => pushInspector({ kind: "gate", data: topologyNodes.find((n) => n.type === "gate") })}
+                        className="w-full min-h-[44px] flex items-center justify-between px-3.5 rounded-xl border border-zinc-500/20 text-xs font-medium hover:bg-zinc-500/10"
+                      >
+                        <span>Inspect Last H0201 Gate Terminal</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                }
+
+                if (current.kind === "runbook") {
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <BookOpen className="w-4 h-4" style={{ color: "var(--accent)" }} />
+                        <h3 className="text-sm font-bold">{current.data.title}</h3>
+                      </div>
+                      <p className="text-xs text-zinc-400 leading-relaxed">{current.data.summary}</p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold">Active Runtime Profile (Zod Verified)</h3>
+                    <pre className="p-3 rounded-xl bg-black/40 text-xs font-mono text-emerald-400 overflow-x-auto">
+                      {JSON.stringify(current.data, null, 2)}
+                    </pre>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            UNIVERSAL COMMAND PALETTE (Cmd+K / Ctrl+K)
+           ==================================================================== */}
+        {cmdOpen && (
+          <div
+            className="absolute inset-0 z-50 flex items-start justify-center pt-14 px-3 bg-black/60 backdrop-blur-xs"
+            onClick={() => setCmdOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden ${
+                dark ? "bg-[#131317] border-white/15" : "bg-white border-zinc-200"
+              }`}
+            >
+              <div className="flex items-center gap-2 px-3.5 py-3 border-b border-zinc-200 dark:border-white/10">
+                <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+                <input
+                  autoFocus
+                  type="text"
+                  value={cmdSearch}
+                  onChange={(e) => setCmdSearch(e.target.value)}
+                  placeholder="Search students, gates, containers, runbooks..."
+                  className="flex-1 bg-transparent text-xs sm:text-sm focus:outline-none min-w-0"
+                />
+                <button type="button" onClick={() => setCmdOpen(false)} className="p-1">
+                  <X className="w-4 h-4 text-zinc-500" />
+                </button>
+              </div>
+              <div className="max-h-72 overflow-y-auto p-2 space-y-1">
+                {commandItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      item.action();
+                      setCmdOpen(false);
+                      setCmdSearch("");
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-3 min-h-[40px] rounded-xl text-left text-xs hover:bg-zinc-500/15"
+                  >
+                    <span className="font-medium truncate">{item.label}</span>
+                    <span className="text-[10px] font-mono text-zinc-500 shrink-0">{item.group}</span>
+                  </button>
+                ))}
+                {commandItems.length === 0 && (
+                  <div className="py-6 text-center text-xs text-zinc-500">No matching results.</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            STEP-UP QUORUM MODAL (Immutable Meta-Rule)
+           ==================================================================== */}
+        {stepUpTarget && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
+            <div className={`w-full max-w-md p-5 rounded-2xl border shadow-2xl ${dark ? "bg-[#141418] border-white/15" : "bg-white border-zinc-200"}`}>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2 text-rose-500">
+                  <Lock className="w-4 h-4" />
+                  <h3 className="text-sm font-bold">StepUpModal · Immutable Meta-Rule</h3>
+                </div>
+                <button type="button" onClick={() => setStepUpTarget(null)} className="w-9 h-9 flex items-center justify-center rounded-xl">
+                  <X className="w-4 h-4 text-zinc-500" />
+                </button>
+              </div>
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-400 mb-3">
+                <strong>Principal + SysAdmin Quorum Required:</strong> {stepUpTarget.action}
+              </div>
+              <form onSubmit={handleCoSignSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">6-Digit TOTP (e.g., 482910)</label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={totpInput}
+                    onChange={(e) => setTotpInput(e.target.value.replace(/\D/g, ""))}
+                    placeholder="482910"
+                    className={`w-full px-3 min-h-[42px] rounded-xl border text-sm font-mono tracking-widest ${
+                      dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Type <code className="font-mono text-rose-400">CO-SIGN</code></label>
+                  <input
+                    type="text"
+                    value={confirmWord}
+                    onChange={(e) => setConfirmWord(e.target.value)}
+                    placeholder="CO-SIGN"
+                    className={`w-full px-3 min-h-[42px] rounded-xl border text-xs font-mono ${
+                      dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                    }`}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  <button type="button" onClick={() => setStepUpTarget(null)} className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs">
+                    Cancel
+                  </button>
+                  <button type="submit" style={{ backgroundColor: "var(--accent)" }} className="px-4 min-h-[40px] rounded-xl text-xs font-semibold text-white">
+                    Authorize Co-Sign
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            TOPOLOGY 1-CLICK ACTION MODAL
+           ==================================================================== */}
+        {topologyModalMode && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
+            <div className={`w-full max-w-md p-5 rounded-2xl border shadow-2xl ${dark ? "bg-[#141418] border-white/15" : "bg-white border-zinc-200"}`}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold font-mono">1-Click: {topologyModalMode}</h3>
+                <button type="button" onClick={() => setTopologyModalMode(null)} className="w-9 h-9 flex items-center justify-center">
+                  <X className="w-4 h-4 text-zinc-500" />
+                </button>
+              </div>
+              <form onSubmit={handleTopologySubmit} className="space-y-3">
+                {topologyModalMode === "rebuild_hierarchy" ? (
+                  <p className="text-xs text-zinc-400">
+                    Rebuilds campus graph, increments catalog_version, flushes Redis, and sends an automated audit alert to Principal.
+                  </p>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block text-xs font-medium mb-1">
+                        {topologyModalMode === "add_course" ? "Course / Dept Name" : "Network / Gate Name"}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={topoFormName}
+                        onChange={(e) => setTopoFormName(e.target.value)}
+                        placeholder={topologyModalMode === "add_course" ? "B.Tech AI & DS" : "Gate H0201 · Exam Hall"}
+                        className={`w-full px-3 min-h-[42px] rounded-xl border text-xs ${
+                          dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium mb-1">Metadata</label>
+                      <input
+                        type="text"
+                        value={topoFormSub}
+                        onChange={(e) => setTopoFormSub(e.target.value)}
+                        placeholder="JJR23 · 120 Intake"
+                        className={`w-full px-3 min-h-[42px] rounded-xl border text-xs ${
+                          dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                        }`}
+                      />
+                    </div>
+                  </>
+                )}
+                <div className="flex justify-end gap-2 pt-1">
+                  <button type="button" onClick={() => setTopologyModalMode(null)} className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs">
+                    Cancel
+                  </button>
+                  <button type="submit" style={{ backgroundColor: "var(--accent)" }} className="px-4 min-h-[40px] rounded-xl text-xs font-semibold text-white">
+                    Execute & Alert Principal
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            ADD CUSTOM ROLE MODAL
+           ==================================================================== */}
+        {addRoleModalOpen && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
+            <div className={`w-full max-w-md p-5 rounded-2xl border shadow-2xl ${dark ? "bg-[#141418] border-white/15" : "bg-white border-zinc-200"}`}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold">Add Custom RBAC Role</h3>
+                <button type="button" onClick={() => setAddRoleModalOpen(false)} className="w-9 h-9 flex items-center justify-center">
+                  <X className="w-4 h-4 text-zinc-500" />
+                </button>
+              </div>
+              <form onSubmit={handleAddDynamicRole} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">Role Name (e.g., Dean Academics)</label>
+                  <input
+                    type="text"
+                    required
+                    value={newRoleName}
+                    onChange={(e) => setNewRoleName(e.target.value)}
+                    placeholder="Dean Academics"
+                    className={`w-full px-3 min-h-[42px] rounded-xl border text-xs ${
+                      dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Capabilities (comma-separated)</label>
+                  <input
+                    type="text"
+                    value={newRoleCap}
+                    onChange={(e) => setNewRoleCap(e.target.value)}
+                    placeholder="BoS Audit, Curriculum Review"
+                    className={`w-full px-3 min-h-[42px] rounded-xl border text-xs ${
+                      dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                    }`}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-1">
+                  <button type="button" onClick={() => setAddRoleModalOpen(false)} className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs">
+                    Cancel
+                  </button>
+                  <button type="submit" style={{ backgroundColor: "var(--accent)" }} className="px-4 min-h-[40px] rounded-xl text-xs font-semibold text-white">
+                    Add to DAG
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            DLQ PAYLOAD MODAL
+           ==================================================================== */}
+        {payloadModalItem && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-xs">
+            <div className={`w-full max-w-md p-5 rounded-2xl border shadow-2xl ${dark ? "bg-[#141418] border-white/15" : "bg-white border-zinc-200"}`}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-bold font-mono">{payloadModalItem.id} · {payloadModalItem.event_type}</h3>
+                <button type="button" onClick={() => setPayloadModalItem(null)} className="w-9 h-9 flex items-center justify-center">
+                  <X className="w-4 h-4 text-zinc-500" />
+                </button>
+              </div>
+              <pre className="p-3 rounded-xl bg-black/50 text-xs font-mono text-emerald-400 overflow-x-auto">
+                {JSON.stringify(payloadModalItem.payload, null, 2)}
+              </pre>
+              <div className="mt-4 flex justify-end gap-2">
+                <button type="button" onClick={() => setPayloadModalItem(null)} className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs">
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleReplayDlqItem(payloadModalItem.id);
+                    setPayloadModalItem(null);
+                  }}
+                  style={{ backgroundColor: "var(--accent)" }}
+                  className="px-4 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+                >
+                  Replay Now
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            NON-BLOCKING TOAST STACK
+           ==================================================================== */}
+        <div className="absolute top-16 right-3 z-50 space-y-2 w-72 max-w-[calc(100%-1.5rem)] pointer-events-none">
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              className={`pointer-events-auto p-3 rounded-2xl border shadow-xl backdrop-blur-md ${
+                dark ? "bg-[#16161B]/95 border-white/15" : "bg-white/95 border-zinc-200"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    t.tone === "success"
+                      ? "bg-emerald-500"
+                      : t.tone === "warning"
+                      ? "bg-amber-500"
+                      : t.tone === "danger"
+                      ? "bg-rose-500"
+                      : ""
+                  }`}
+                  style={t.tone === "accent" ? { backgroundColor: "var(--accent)" } : undefined}
+                />
+                <span className="text-xs font-semibold">{t.title}</span>
+              </div>
+              {t.desc && <p className="text-[11px] text-zinc-500 mt-1 pl-4">{t.desc}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  // If Desktop "390px Mobile Frame Preview" is active, wrap the shell in a centered phone bezel with a quick Exit button
+  if (mobilePreview && windowWidth >= 1024) {
+    return (
+      <div className={`${dark ? "bg-[#050507] text-zinc-100" : "bg-zinc-200 text-zinc-900"} min-h-screen w-full flex flex-col items-center justify-center p-4 gap-3`}>
+        <div className="flex items-center gap-3 px-4 py-2 rounded-2xl border border-zinc-500/20 bg-zinc-900/80 text-white text-xs">
+          <Smartphone className="w-4 h-4" style={{ color: accent.hex }} />
+          <span className="font-semibold">390px Mobile Frame Preview</span>
+          <span className="text-zinc-400 hidden sm:inline">· Bottom Nav, Touch Targets & Bottom Sheets Active</span>
+          <button
+            type="button"
+            onClick={() => setMobilePreview(false)}
+            style={{ backgroundColor: accent.hex }}
+            className="ml-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-semibold text-white"
+          >
+            <Monitor className="w-3.5 h-3.5" /> Exit to Desktop
+          </button>
+        </div>
+        {shellContent}
+      </div>
+    );
+  }
+
+  return shellContent;
+}

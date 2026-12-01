@@ -1,24 +1,25 @@
 "use client";
 
 import { Suspense } from "react";
-import { SysadminControlPlane } from "@/components/sysadmin/controlplane/SysadminControlPlane";
+import SysadminMissionControl from "@/components/sysadmin/SysadminMissionControl";
 
 /**
- * /sysadmin — SysAdmin Kernel Control Plane.
+ * /sysadmin — SysAdmin Mission Control (HeroUI v3).
  *
- * All data is live from /api/config/catalog + /api/sysadmin/state.
- * Zero hardcoded values.
+ * Standalone data-driven dashboard: DLQ, LLM circuit, fleet latency,
+ * quorum, gates & R2 retention. Zero hardcoded values — all data from
+ * /api/sysadmin/state + /api/config/catalog.
  */
 export default function SysadminPage() {
   return (
     <Suspense
       fallback={
         <div className="flex min-h-dvh items-center justify-center text-sm text-text-secondary">
-          Loading sysadmin control plane…
+          Loading sysadmin mission control…
         </div>
       }
     >
-      <SysadminControlPlane />
+      <SysadminMissionControl />
     </Suspense>
   );
 }
