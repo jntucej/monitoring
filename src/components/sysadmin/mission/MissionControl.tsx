@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { getAuthHeaders } from "@/lib/utils";
 import {
   LayoutDashboard,
   Server,
@@ -75,13 +76,11 @@ import {
 import { PromotionRequests } from "@/components/sysadmin/PromotionRequests";
 import { ConductPolicies } from "@/components/sysadmin/ConductPolicies";
 import { SmartSchedulingAssistant } from "@/components/admin/SmartSchedulingAssistant";
-import { SysAdminRolesHierarchyMap } from "@/components/sysadmin/SysAdminRolesHierarchyMap";
 import { GovernanceConsole } from "@/components/sysadmin/GovernanceConsole";
 import { PolicyConsoleClient } from "@/components/sysadmin/PolicyConsoleClient";
 import { SystemDiagnostics } from "@/components/sysadmin/controlplane/SystemDiagnostics";
 import { TopologyQuickManager } from "@/components/sysadmin/TopologyQuickManager";
 import { GateManagement } from "@/components/sysadmin/GateManagement";
-import { SystemSettings } from "@/components/sysadmin/SystemSettings";
 import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel";
 import { GovernanceModules as SysAdminGovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
 // ── Consolidated sub-domain views (data now lives in Mission Control) ──
@@ -89,12 +88,12 @@ import { AlumniPanel, type AlumniTab } from "@/components/sysadmin/AlumniPanel";
 import { AlertsContent, type AlertsSseState } from "@/components/sysadmin/domains/alerts/AlertsContent";
 import type { AlertsData, SafetyData, RunbooksData } from "@/components/sysadmin/domains/alerts/types";
 import { AuditLogViewer } from "@/components/sysadmin/AuditLogViewer";
+import { AuditInfographics, type AuditWindow } from "@/components/sysadmin/AuditInfographics";
 import { AutopilotMissionsClient } from "@/components/sysadmin/AutopilotMissionsClient";
 import { ComplianceSettings } from "@/components/sysadmin/ComplianceSettings";
 import { HodIdInput } from "@/components/sysadmin/HodIdInput";
 import { DeploymentsContent } from "@/components/sysadmin/domains/automation/DeploymentsContent";
 import { FeatureFlagsContent } from "@/components/sysadmin/domains/platform/FeatureFlagsContent";
-import { IntegrationsDashboard } from "@/components/sysadmin/IntegrationsDashboard";
 import { JobsContent } from "@/components/sysadmin/domains/automation/JobsContent";
 import { MaintenanceContent } from "@/components/sysadmin/domains/automation/MaintenanceContent";
 import { NotificationsContent } from "@/components/sysadmin/domains/platform/NotificationsContent";
@@ -112,6 +111,8 @@ import { useDashboardData } from "@/hooks/useDashboardData";
 import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
 import { PeopleManager } from "@/components/sysadmin/PeopleManager";
 import { DataImportManager } from "@/components/sysadmin/DataImportManager";
+import { AddOneUser } from "@/components/sysadmin/AddOneUser";
+import { CrudManager } from "@/components/sysadmin/CrudManager";
 import { ModulesOverview } from "@/components/sysadmin/ModulesOverview";
 import { OrphanPanels } from "@/components/sysadmin/OrphanPanels";
 import { UniversalCircularAgent } from "@/components/sysadmin/UniversalCircularAgent";
@@ -120,12 +121,14 @@ import { CrudModules } from "@/components/sysadmin/CrudModules";
 import { DomainPanels } from "@/components/sysadmin/DomainPanels";
 import {
   AlertsMissionView,
+  AlertsSafetyMissionView,
   RunbooksMissionView,
   SafetyMissionView,
   FeatureFlagsMissionView,
   NotificationsMissionView,
   WebhooksMissionView,
   JobsMissionView,
+  ScheduledJobsMissionView,
   MaintenanceMissionView,
   PromotionsMissionView,
   DepartmentsMissionView,
@@ -391,6 +394,14 @@ function LatencySparkline({ data, dark, examBoost, liveLoad }) {
 // ============================================================================
 // 5. MAIN APPLICATION COMPONENT
 // ============================================================================
+// Audit infographics band with a locally-held time-window preset. Lifted here
+// (rather than inside the workbench render) so the window state survives tab
+// switches while on the audit workbench without re-mounting the whole tree.
+function AuditInfographicsSection() {
+  const [win, setWin] = useState<AuditWindow>("7d");
+  return <AuditInfographics window={win} onWindowChange={setWin} />;
+}
+
 export function MissionControl({ view: viewProp, onNavigate }: { view?: string; onNavigate?: (v: string) => void }) {
   // --- Viewport & Responsive Detection ---
   const [windowWidth, setWindowWidth] = useState(
@@ -493,6 +504,10 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
   const [topologyModalMode, setTopologyModalMode] = useState(null);
   const [topoFormName, setTopoFormName] = useState("");
   const [topoFormSub, setTopoFormSub] = useState("");
+  const [topoFormCode, setTopoFormCode] = useState("");
+  const [topoFormLoc, setTopoFormLoc] = useState("");
+  const [topoBusy, setTopoBusy] = useState(false);
+  const [alumniTab, setAlumniTab] = useState<AlumniTab>("auto");
   const [addRoleModalOpen, setAddRoleModalOpen] = useState(false);
   const [newRoleName, setNewRoleName] = useState("");
   const [newRoleCap, setNewRoleCap] = useState("");
@@ -604,9 +619,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
       }
       // Topology nodes — from catalog orgUnits + facilities + gates
       const topoNodes: Record<string, unknown>[] = [];
-      if (Array.isArray(c.orgUnits)) c.orgUnits.forEach((u) => topoNodes.push({ id: `org-${u.code}`, type: "department", label: u.name, sub: u.type, status: "online", scansPerMin: 0, latencyMs: 0, linkedContainer: "" }));
-      if (Array.isArray(c.facilities)) c.facilities.forEach((f) => topoNodes.push({ id: `fac-${f.code}`, type: "facility", label: f.name, sub: f.category, status: "online", scansPerMin: 0, latencyMs: 0, linkedContainer: "" }));
-      if (Array.isArray(c.gates)) c.gates.forEach((g) => topoNodes.push({ id: `gate-${g.code}`, type: "gate", label: g.name ?? g.code, sub: g.code, status: "online", scansPerMin: 0, latencyMs: 0, linkedContainer: "svc-autopilot" }));
+      if (Array.isArray(c.orgUnits)) c.orgUnits.forEach((u) => topoNodes.push({ id: `org-${u.code}`, code: u.code, kind: "org_unit", type: "department", label: u.name, sub: u.type, status: u.is_active === false ? "offline" : "online", active: u.is_active !== false, scansPerMin: 0, latencyMs: 0, linkedContainer: "" }));
+      if (Array.isArray(c.facilities)) c.facilities.forEach((f) => topoNodes.push({ id: `fac-${f.code}`, code: f.code, kind: "facility", type: "facility", label: f.name, sub: f.category, status: f.is_active === false ? "offline" : "online", active: f.is_active !== false, scansPerMin: 0, latencyMs: 0, linkedContainer: "" }));
+      if (Array.isArray(c.gates)) c.gates.forEach((g) => topoNodes.push({ id: `gate-${g.code}`, code: g.code, kind: "gate", type: "gate", label: g.name ?? g.code, sub: g.location ? `${g.code} · ${g.location}` : g.code, status: g.is_active === false ? "offline" : "online", active: g.is_active !== false, scansPerMin: 0, latencyMs: 0, linkedContainer: "svc-autopilot" }));
       setTopologyNodes(topoNodes);
       // Device-type roster — which scan tech (thumb/face/barcode/qr) each
       // gate supports. Live from /api/admin/device-settings so the gates
@@ -840,35 +855,92 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     }).catch(() => {});
   };
 
-  const handleTopologySubmit = (e) => {
-    e.preventDefault();
-    if (topologyModalMode === "rebuild_hierarchy") {
+  // Full control over an existing node: enable/disable, rename, gate location.
+  const manageNode = async (
+    node: Record<string, any>,
+    action: "set_active" | "rename" | "update_location",
+    extra: Record<string, unknown> = {},
+  ) => {
+    try {
+      const res = await fetch("/api/sysadmin/topology/manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ action, kind: node.kind, code: node.code, ...extra }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.error?.message ?? json?.message ?? `HTTP ${res.status}`);
+      }
       bumpCatalog();
-      appendLog("autopilot-kernel-rs", "INFO", "TOPOLOGY_MUTATED: rebuild_hierarchy · Audit alert sent to Principal");
-      pushToast("Topology Rebuilt · Catalog Invalidated", "Automated audit alert dispatched to Principal.", "success");
-      setTopologyModalMode(null);
-      return;
+      appendLog("autopilot-kernel-rs", "INFO", `TOPOLOGY_MANAGE: ${action} ${node.kind} ${node.code} -> persisted + audited`);
+      pushToast("Node updated", `${node.kind} ${node.code} · ${action.replace("_", " ")}`, "success");
+      await refreshLive();
+    } catch (err) {
+      pushToast("Update failed", err instanceof Error ? err.message : "Unknown error", "error");
     }
-    if (!topoFormName.trim()) return;
-    const isCourse = topologyModalMode === "add_course";
-    const newId = `${isCourse ? "dept" : "gate"}-${Date.now().toString().slice(-4)}`;
-    const newNode = {
-      id: newId,
-      type: isCourse ? "department" : "gate",
-      label: topoFormName.trim(),
-      sub: topoFormSub.trim() || (isCourse ? "JJR23 · 120 Intake" : "H0201 · 300s debounce"),
-      status: "online",
-      scansPerMin: isCourse ? 0 : 12,
-      latencyMs: 16,
-      linkedContainer: isCourse ? "svc-postgres" : "svc-autopilot",
-    };
-    setTopologyNodes((prev) => [...prev, newNode]);
-    bumpCatalog();
-    appendLog("nextjs-campus-web", "INFO", `TOPOLOGY_MUTATED: ${topologyModalMode} (${newNode.label}) -> Principal alerted`);
-    pushToast("Topology Mutated · Catalog Invalidated", "Audit alert dispatched to Principal.", "success");
-    setTopoFormName("");
-    setTopoFormSub("");
-    setTopologyModalMode(null);
+  };
+
+  const handleTopologySubmit = async (e) => {
+    e.preventDefault();
+    if (topoBusy) return;
+    setTopoBusy(true);
+    try {
+      // Map the 1-click modal mode → real /api/sysadmin/topology action.
+      let payload: Record<string, unknown>;
+      if (topologyModalMode === "rebuild_hierarchy") {
+        payload = { action: "rebuild_hierarchy" };
+      } else if (topologyModalMode === "add_course") {
+        if (!topoFormCode.trim() || !topoFormName.trim()) {
+          pushToast("Missing fields", "Course code + name are required.", "warning");
+          setTopoBusy(false);
+          return;
+        }
+        payload = {
+          action: "add_course",
+          code: topoFormCode.trim().toUpperCase(),
+          name: topoFormName.trim(),
+          years: 4,
+          sectionsPerYear: 1,
+        };
+      } else {
+        // add_network → real gate node (with location).
+        if (!topoFormCode.trim() || !topoFormName.trim()) {
+          pushToast("Missing fields", "Gate code + name are required.", "warning");
+          setTopoBusy(false);
+          return;
+        }
+        payload = {
+          action: "add_gate",
+          code: topoFormCode.trim().toUpperCase(),
+          name: topoFormName.trim(),
+          location: topoFormLoc.trim() || topoFormSub.trim() || "Main Campus",
+        };
+      }
+
+      const res = await fetch("/api/sysadmin/topology", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.error?.message ?? json?.message ?? `HTTP ${res.status}`);
+      }
+
+      bumpCatalog();
+      appendLog("autopilot-kernel-rs", "INFO", `TOPOLOGY_MUTATED: ${topologyModalMode} (${topoFormName || "rebuild"}) -> persisted + Principal alerted`);
+      pushToast("Topology Persisted · Catalog Rebuilt", "Change written to DB, audited, and all caches flushed.", "success");
+      setTopoFormName("");
+      setTopoFormSub("");
+      setTopoFormCode("");
+      setTopoFormLoc("");
+      setTopologyModalMode(null);
+      await refreshLive();
+    } catch (err) {
+      pushToast("Topology update failed", err instanceof Error ? err.message : "Unknown error", "error");
+    } finally {
+      setTopoBusy(false);
+    }
   };
 
   const handleAddDynamicRole = (e) => {
@@ -1221,12 +1293,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false, group: "auto" },
     { id: "settings", label: "Settings & Audit", short: "Settings", icon: Settings2, badge: 0, dot: false, group: "auto" },
     // ── Consolidated sub-domain views (mounted in Mission Control) ──
-    { id: "alumni-auto", label: "Alumni (Auto)", short: "Alumni", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
-    { id: "alumni-grad", label: "Alumni (Graduated)", short: "Alumni·G", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
-    { id: "alumni-depro", label: "Alumni (Deprovisioned)", short: "Alumni·D", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
-    { id: "alerts", label: "Alerts", short: "Alerts", icon: Siren, badge: 0, dot: false, group: "obs" },
+    { id: "alumni", label: "Alumni & Deprovision", short: "Alumni", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
+    { id: "alerts", label: "Alerts & Safety", short: "Alerts", icon: Siren, badge: 0, dot: false, group: "obs" },
     { id: "runbooks", label: "Runbooks", short: "Runbooks", icon: ListChecks, badge: 0, dot: false, group: "obs" },
-    { id: "safety", label: "Safety", short: "Safety", icon: LifeBuoy, badge: 0, dot: false, group: "obs" },
     { id: "audit", label: "Audit Log", short: "Audit", icon: Scroll, badge: 0, dot: false, group: "gov" },
     { id: "autopilot", label: "Autopilot Missions", short: "Autopilot", icon: Bot, badge: 0, dot: false, group: "auto" },
     { id: "compliance", label: "Compliance", short: "Compliance", icon: Shield, badge: 0, dot: false, group: "gov" },
@@ -1234,7 +1303,6 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "deployments", label: "Deployments", short: "Deploy", icon: Package, badge: 0, dot: false, group: "auto" },
     { id: "feature-flags", label: "Feature Flags", short: "Flags", icon: Flag, badge: 0, dot: false, group: "auto" },
     { id: "integrations", label: "Integrations", short: "Integrations", icon: Link, badge: 0, dot: false, group: "auto" },
-    { id: "jobs", label: "Jobs", short: "Jobs", icon: Hammer, badge: 0, dot: false, group: "auto" },
     { id: "maintenance", label: "Maintenance", short: "Maintenance", icon: Hammer, badge: 0, dot: false, group: "auto" },
     { id: "notifications", label: "Notifications", short: "Notifications", icon: Bell, badge: 0, dot: false, group: "auto" },
     { id: "promotions", label: "Promotions", short: "Promotions", icon: UserPlus, badge: 0, dot: false, group: "gov" },
@@ -2388,10 +2456,21 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <div>
                     <h1 className="text-base sm:text-xl font-bold tracking-tight">Campus Topology & Hardware</h1>
                     <p className="text-xs text-zinc-500 mt-0.5">
-                      1-Click Topology invalidates Redis Catalog & dispatches Principal audit alert
+                      Nodes are read live from the catalog (orgUnits · facilities · gates). Add / rebuild writes to the DB,
+                      audits to the Principal, and flushes the Redis catalog. Tap a node to inspect; use <span className="font-mono">copy</span> for its ID.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        refreshLive();
+                        pushToast("Refreshing topology", "Re-reading catalog + live state…", "success");
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs font-medium hover:bg-zinc-500/10"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> refresh
+                    </button>
                     <button
                       type="button"
                       onClick={() => setTopologyModalMode("add_course")}
@@ -2445,28 +2524,92 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <div className={`grid gap-3 ${isSmallScreen ? "grid-cols-1" : isCompactViewport ? "grid-cols-2" : "grid-cols-3"}`}>
                     {topologyNodes.map((node) => {
                       const Icon = node.type === "gate" ? DoorOpen : node.type === "department" ? Layers : Building2;
+                      const source =
+                        String(node.id).startsWith("org-")
+                          ? "catalog · orgUnits"
+                          : String(node.id).startsWith("fac-")
+                            ? "catalog · facilities"
+                            : String(node.id).startsWith("gate-")
+                              ? "catalog · gates"
+                              : "catalog";
                       return (
-                        <button
+                        <div
                           key={node.id}
-                          type="button"
-                          onClick={() => openInspector({ kind: node.type === "gate" ? "gate" : "node", data: node })}
-                          className={`text-left p-3.5 rounded-xl border transition-all min-h-[76px] ${
+                          className={`group text-left p-3.5 rounded-xl border transition-all min-h-[76px] cursor-pointer hover:-translate-y-0.5 hover:shadow-lg ${
                             dark
                               ? "bg-white/[0.02] border-white/[0.08] hover:border-white/25"
                               : "bg-zinc-50 border-zinc-200 hover:border-zinc-400"
                           }`}
+                          onClick={() => openInspector({ kind: node.type === "gate" ? "gate" : "node", data: node })}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <div className="flex items-center gap-2 min-w-0">
                               <Icon className="w-4 h-4 shrink-0" style={{ color: node.type === "gate" ? "#10B981" : "var(--accent)" }} />
-                              <span className="text-xs font-semibold truncate">{node.label}</span>
+                              <span className="text-xs font-semibold truncate group-hover:text-[var(--accent)] transition-colors">{node.label}</span>
                             </div>
                             <Chip tone={node.status === "online" ? "success" : "warning"} dot>
-                              {node.status === "online" ? "Online" : "Jitter"}
+                              {node.status === "online" ? "Online" : "Disabled"}
                             </Chip>
                           </div>
                           <div className="text-[11px] font-mono text-zinc-500">{node.sub}</div>
-                        </button>
+                          <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+                            <span title={`Provenance: ${source}`}>why: {source}</span>
+                            <span className="font-mono truncate max-w-[38%]" title={node.linkedContainer}>
+                              {node.linkedContainer ? `↔ ${node.linkedContainer}` : "no container"}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigator.clipboard?.writeText(String(node.id));
+                                  pushToast("Node ID copied", String(node.id), "success");
+                                }}
+                                className="px-1.5 py-0.5 rounded-md border border-zinc-500/25 hover:bg-zinc-500/10"
+                              >
+                                copy
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const name = window.prompt(`Rename ${node.kind} ${node.code}`, String(node.label));
+                                  if (name && name.trim()) manageNode(node, "rename", { name: name.trim() });
+                                }}
+                                className="px-1.5 py-0.5 rounded-md border border-zinc-500/25 hover:bg-zinc-500/10"
+                              >
+                                rename
+                              </button>
+                              {node.kind === "gate" && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const loc = window.prompt(`Location for gate ${node.code}`, String(node.sub ?? ""));
+                                    if (loc && loc.trim()) manageNode(node, "update_location", { location: loc.trim() });
+                                  }}
+                                  className="px-1.5 py-0.5 rounded-md border border-zinc-500/25 hover:bg-zinc-500/10"
+                                >
+                                  loc
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  manageNode(node, "set_active", { active: !node.active });
+                                }}
+                                className={`px-1.5 py-0.5 rounded-md border ${
+                                  node.active
+                                    ? "border-rose-500/40 text-rose-500 hover:bg-rose-500/10"
+                                    : "border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10"
+                                }`}
+                              >
+                                {node.active ? "disable" : "enable"}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
@@ -2945,28 +3088,28 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 CONSOLIDATED SUB-DOMAIN VIEWS (formerly standalone pages —
                 data now lives in Mission Control, old URLs redirect here)
                ============================================================ */}
-            {(activeWorkbench === "alumni-auto" || activeWorkbench === "alumni-grad" || activeWorkbench === "alumni-depro") && (
+            {activeWorkbench === "alumni" && (
               <div className={`${surfaceCls} ${pad} col-span-12`}>
                 <div className="mb-4">
-                  <h1 className="text-base sm:text-xl font-bold tracking-tight">
-                    {activeWorkbench === "alumni-auto" ? "Alumni — Auto" : activeWorkbench === "alumni-grad" ? "Alumni — Graduated" : "Alumni — Deprovisioned"}
-                  </h1>
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Alumni &amp; Deprovision</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">Graduated students are flagged, not deleted — historical scan, attendance &amp; gate data preserved.</p>
                 </div>
-                <AlumniPanel tab={(activeWorkbench === "alumni-grad" ? "graduated" : activeWorkbench === "alumni-depro" ? "deprovisioned" : "auto") as AlumniTab} />
+                <AlumniPanel tab={alumniTab} onTabChange={setAlumniTab} />
               </div>
             )}
 
-            {activeWorkbench === "alerts" && <AlertsMissionView />}
+            {(activeWorkbench === "alerts" || activeWorkbench === "safety") && <AlertsSafetyMissionView />}
             {activeWorkbench === "runbooks" && <RunbooksMissionView />}
-            {activeWorkbench === "safety" && <SafetyMissionView />}
             {activeWorkbench === "audit" && (
               <div className={`${surfaceCls} ${pad} col-span-12`}>
                 <div className="mb-4">
                   <h1 className="text-base sm:text-xl font-bold tracking-tight">Audit Log</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">Tamper-evident audit trail — filter by action, actor, and time range.</p>
                 </div>
-                <AuditLogViewer />
+                <AuditInfographicsSection />
+                <div className="mt-4">
+                  <AuditLogViewer />
+                </div>
               </div>
             )}
             {activeWorkbench === "autopilot" && (
@@ -3004,7 +3147,27 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <h1 className="text-base sm:text-xl font-bold tracking-tight">Integrations</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">Connected services, sync state, and integration logs.</p>
                 </div>
-                <IntegrationsDashboard />
+                <CrudManager
+                  resource="/api/integrations"
+                  title="Integrations"
+                  description="Full control — add, edit, enable/disable, delete connected services."
+                  itemUrl={(id) => `/api/integrations/${encodeURIComponent(id)}`}
+                  fields={[
+                    { name: "name", label: "Name", required: true },
+                    { name: "type", label: "Type", required: true, placeholder: "ldap / lms / sso" },
+                  ]}
+                  columns={[
+                    { key: "name", label: "Name" }, { key: "type", label: "Type" },
+                    { key: "status", label: "Status" }, { key: "enabled", label: "Enabled", status: true },
+                  ]}
+                  searchKeys={["name", "type"]}
+                  toggleField="enabled"
+                  kpi={[
+                    { label: "Total", field: "id" },
+                    { label: "Enabled", field: "enabled", equals: true },
+                    { label: "Disabled", field: "enabled", equals: false },
+                  ]}
+                />
               </div>
             )}
             {activeWorkbench === "jobs" && <JobsMissionView />}
@@ -3017,7 +3180,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <h1 className="text-base sm:text-xl font-bold tracking-tight">Scheduled Jobs</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">Cron schedule, last-run state, and output for every registered job.</p>
                 </div>
-                <ScheduledJobsPanel />
+                <ScheduledJobsMissionView />
               </div>
             )}
             {activeWorkbench === "sessions" && (
@@ -3055,7 +3218,10 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <h1 className="text-base sm:text-xl font-bold tracking-tight">Data &amp; Import</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">Bulk-import students/users via CSV (validate + commit) or the import modal — /api/users/bulk/*.</p>
                 </div>
-                <DataImportManager />
+                <AddOneUser />
+                <div className="mt-4">
+                  <DataImportManager />
+                </div>
               </div>
             )}
 
@@ -3119,13 +3285,15 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <h1 className="text-base sm:text-xl font-bold tracking-tight">Role Hierarchy</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">Sequential 6-hierarchy Role DAG (polar / tree) + governance modules grid.</p>
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="space-y-4">
-                    <SysAdminRolesHierarchyMap />
-                    <SysAdminGovernanceModules />
+                <a
+                  href="/sysadmin/roles"
+                  className="block p-4 rounded-xl border border-zinc-500/25 hover:border-[var(--accent)] hover:bg-zinc-500/5 transition-all"
+                >
+                  <div className="text-sm font-semibold">Open Role Hierarchy module →</div>
+                  <div className="text-xs text-zinc-500 mt-0.5">
+                    Role DAG, governance modules and control panel now live on their own page.
                   </div>
-                  <SysAdminControlPanel />
-                </div>
+                </a>
               </div>
             )}
 
@@ -3196,8 +3364,20 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <h1 className="text-base sm:text-xl font-bold tracking-tight">Settings &amp; Audit</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">System settings toggles + bento preset canvas (rearrange the Mission Control grid).</p>
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <SystemSettings />
+                <div className="flex flex-col gap-4">
+                  <CrudManager
+                    resource="/api/admin/settings"
+                    title="System Settings"
+                    description="Full control — add, edit, delete configuration keys (value is JSON)."
+                    fields={[
+                      { name: "id", label: "Key", required: true, placeholder: "notificationsEnabled" },
+                      { name: "value", label: "Value (JSON)", type: "textarea", placeholder: "true  ·  {\"a\":1}" },
+                    ]}
+                    columns={[
+                      { key: "id", label: "Key" }, { key: "value", label: "Value" }, { key: "updated_at", label: "Updated" },
+                    ]}
+                    searchKeys={["id", "value"]}
+                  />
                   <BentoPresetCanvas />
                 </div>
               </div>
@@ -3688,6 +3868,21 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <>
                     <div>
                       <label className="block text-xs font-medium mb-1">
+                        {topologyModalMode === "add_course" ? "Course Code" : "Gate Code"}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={topoFormCode}
+                        onChange={(e) => setTopoFormCode(e.target.value.toUpperCase())}
+                        placeholder={topologyModalMode === "add_course" ? "CSE-AI-DS" : "H0201-EXAM"}
+                        className={`w-full px-3 min-h-[42px] rounded-xl border text-xs font-mono ${
+                          dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium mb-1">
                         {topologyModalMode === "add_course" ? "Course / Dept Name" : "Network / Gate Name"}
                       </label>
                       <input
@@ -3701,26 +3896,28 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                         }`}
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium mb-1">Metadata</label>
-                      <input
-                        type="text"
-                        value={topoFormSub}
-                        onChange={(e) => setTopoFormSub(e.target.value)}
-                        placeholder="JJR23 · 120 Intake"
-                        className={`w-full px-3 min-h-[42px] rounded-xl border text-xs ${
-                          dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
-                        }`}
-                      />
-                    </div>
+                    {topologyModalMode !== "add_course" && (
+                      <div>
+                        <label className="block text-xs font-medium mb-1">Location</label>
+                        <input
+                          type="text"
+                          value={topoFormLoc}
+                          onChange={(e) => setTopoFormLoc(e.target.value)}
+                          placeholder="Main Gate · VLAN 10"
+                          className={`w-full px-3 min-h-[42px] rounded-xl border text-xs ${
+                            dark ? "bg-white/[0.03] border-white/15" : "bg-zinc-50 border-zinc-200"
+                          }`}
+                        />
+                      </div>
+                    )}
                   </>
                 )}
                 <div className="flex justify-end gap-2 pt-1">
                   <button type="button" onClick={() => setTopologyModalMode(null)} className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs">
                     Cancel
                   </button>
-                  <button type="submit" style={{ backgroundColor: "var(--accent)" }} className="px-4 min-h-[40px] rounded-xl text-xs font-semibold text-white">
-                    Execute & Alert Principal
+                  <button type="submit" disabled={topoBusy} style={{ backgroundColor: "var(--accent)" }} className="px-4 min-h-[40px] rounded-xl text-xs font-semibold text-white disabled:opacity-50">
+                    {topoBusy ? "Executing…" : "Execute & Alert Principal"}
                   </button>
                 </div>
               </form>
