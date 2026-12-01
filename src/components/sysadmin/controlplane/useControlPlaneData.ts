@@ -77,12 +77,14 @@ export function useControlPlaneData(): ControlPlaneData {
       ]);
       if (!stateRes.ok) throw new Error(String(stateRes.status));
       const stateBody = (await stateRes.json()) as { data?: SysadminStateSlice } & SysadminStateSlice;
+      // The API returns { success, data: {...} } — unwrap the .data envelope.
+      const sd = stateBody.data ?? stateBody;
       const s: SysadminStateSlice = {
-        identity: stateBody.identity,
-        kernel: stateBody.kernel,
-        outboxDlq: Array.isArray(stateBody.outboxDlq) ? stateBody.outboxDlq : [],
-        runtimeProfiles: Array.isArray(stateBody.runtimeProfiles) ? stateBody.runtimeProfiles : [],
-        adapters: Array.isArray(stateBody.adapters) ? stateBody.adapters : [],
+        identity: sd.identity,
+        kernel: sd.kernel,
+        outboxDlq: Array.isArray(sd.outboxDlq) ? sd.outboxDlq : [],
+        runtimeProfiles: Array.isArray(sd.runtimeProfiles) ? sd.runtimeProfiles : [],
+        adapters: Array.isArray(sd.adapters) ? sd.adapters : [],
       };
       setState(s);
       setError(null);
