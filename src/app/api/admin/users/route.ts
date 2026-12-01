@@ -50,7 +50,7 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
         "id", "unique_id", "name", "role", "email", "phone",
         "department_id", "status", "auth_provider", "created_at",
         "updated_at", "last_password_change", "mfa_required",
-        "onboarded_at", "checked_out_at",
+        "onboarded_at",
       ];
       const colList = selectCols.join(", ");
 
