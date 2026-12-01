@@ -639,6 +639,46 @@ p, li, .text-body { color: var(--color-text-secondary); }
   --field-border: #1e293b;
 }
 
+/* ── SYSADMIN CONSOLE: force the dark slate palette when data-mode="dark" ──
+   The sysadmin layout sets <html data-mode="dark"> for the lifetime of any
+   sysadmin page. Targeting html (specificity 0,1,1) wins over the base
+   :root token definitions and inherits down to every Tailwind token var, so
+   bg-bg-surface / surface-card / text-text-primary all resolve dark without
+   touching the 135 light-styled components. Colors mirror the default-dark
+   block above. */
+html[data-mode="dark"] {
+  --color-canvas: #090d16;
+  --color-surface: #111827;
+  --color-surface-muted: #1e293b;
+  --color-bg-base: #090d16;
+  --color-bg-surface: #111827;
+  --color-bg-elevated: #1e293b;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-border: #1e293b;
+  --color-action-primary: #38bdf8;
+  /* HeroUI v3 semantic tokens */
+  --background: #090d16;
+  --foreground: #f8fafc;
+  --surface: #111827;
+  --surface-foreground: #f8fafc;
+  --overlay: #111827;
+  --overlay-foreground: #f8fafc;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --accent-foreground: #090d16;
+  --default: #1e293b;
+  --default-foreground: #f8fafc;
+  --field-background: #111827;
+  --field-foreground: #f8fafc;
+  --field-placeholder: #94a3b8;
+  --field-border: #1e293b;
+  /* body bg under the scope */
+  background-color: #090d16;
+  color: #f8fafc;
+}
+
 [data-theme="sakura"][data-mode="light"] {
   --color-canvas: #fff8fa;
   --color-surface: #ffffff;
