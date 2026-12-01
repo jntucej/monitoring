@@ -70,8 +70,8 @@ const WORKSPACE_PRESETS = {
     id: "normal",
     label: "Normal Ops",
     short: "Normal",
-    desc: "Balanced outbox, LLM circuit, fleet latency, quorum, gates & R2 retention",
-    order: ["dlq", "llm", "fleet", "quorum", "gates", "retention"],
+    desc: "Balanced outbox, LLM circuit, fleet latency, quorum & gates",
+    order: ["dlq", "llm", "fleet", "quorum", "gates"],
     highlight: null,
   },
   exam: {
@@ -79,7 +79,7 @@ const WORKSPACE_PRESETS = {
     label: "Exam Day War Room",
     short: "Exam Day",
     desc: "Prioritizes H0201 gate throughput, fleet p95 latency & outbox delivery",
-    order: ["gates", "fleet", "dlq", "llm", "quorum", "retention"],
+    order: ["gates", "fleet", "dlq", "llm", "quorum"],
     highlight: "gates",
   },
   incident: {
@@ -87,7 +87,7 @@ const WORKSPACE_PRESETS = {
     label: "Incident War Room",
     short: "Incident",
     desc: "Surfaces DLQ failures, LLM circuit fallback, fleet spikes & quorum locks",
-    order: ["dlq", "llm", "fleet", "quorum", "gates", "retention"],
+    order: ["dlq", "llm", "fleet", "quorum", "gates"],
     highlight: "dlq",
   },
 };
@@ -1607,27 +1607,7 @@ export default function SysadminMissionControl() {
     }
 
     if (widgetKey === "retention") {
-      return (
-        <div key="retention" style={wrapStyle} className={wrapCls}>
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-zinc-500 font-medium">8-Year R2 Retention</span>
-              {controls || <Chip tone="accent">NAAC / NBA</Chip>}
-            </div>
-            <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-2xl font-bold font-mono tabular-nums">38.4%</span>
-              <span className="text-[11px] font-mono text-zinc-500">Hot PG (1yr)</span>
-            </div>
-            <div className="mt-2.5 w-full h-1.5 rounded-full bg-zinc-500/20 overflow-hidden">
-              <div className="h-full rounded-full" style={{ width: "38.4%", backgroundColor: "var(--accent)" }} />
-            </div>
-          </div>
-          <div className="mt-3 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-zinc-500">
-            <span>Cold R2: 142 GB</span>
-            <span>30d Chat Purge OK</span>
-          </div>
-        </div>
-      );
+      // retention panel removed — R2/NAAC/NBA archival no longer surfaced here
     }
 
     return null;
