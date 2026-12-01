@@ -56,6 +56,22 @@ import {
   Cpu,
   LayoutGrid,
   Upload,
+  GraduationCap,
+  Siren,
+  Scroll,
+  Bot,
+  Shield,
+  Package,
+  Flag,
+  Link,
+  Hammer,
+  Bell,
+  UserPlus,
+  ListChecks,
+  LifeBuoy,
+  Timer,
+  Monitor,
+  Key,
 } from "lucide-react";
 import { PromotionRequests } from "@/components/sysadmin/PromotionRequests";
 import { ConductPolicies } from "@/components/sysadmin/ConductPolicies";
@@ -69,6 +85,31 @@ import { GateManagement } from "@/components/sysadmin/GateManagement";
 import { SystemSettings } from "@/components/sysadmin/SystemSettings";
 import { SysAdminControlPanel } from "@/components/sysadmin/SysAdminControlPanel";
 import { GovernanceModules as SysAdminGovernanceModules } from "@/components/sysadmin/SysAdminGovernanceModules";
+// ── Consolidated sub-domain views (data now lives in Mission Control) ──
+import { AlumniPanel, type AlumniTab } from "@/components/sysadmin/AlumniPanel";
+import { AlertsContent, type AlertsSseState } from "@/components/sysadmin/domains/alerts/AlertsContent";
+import type { AlertsData, SafetyData, RunbooksData } from "@/components/sysadmin/domains/alerts/types";
+import { AuditLogViewer } from "@/components/sysadmin/AuditLogViewer";
+import { AutopilotMissionsClient } from "@/components/sysadmin/AutopilotMissionsClient";
+import { ComplianceSettings } from "@/components/sysadmin/ComplianceSettings";
+import { HodIdInput } from "@/components/sysadmin/HodIdInput";
+import { DeploymentsContent } from "@/components/sysadmin/domains/automation/DeploymentsContent";
+import { FeatureFlagsContent } from "@/components/sysadmin/domains/platform/FeatureFlagsContent";
+import { IntegrationsDashboard } from "@/components/sysadmin/IntegrationsDashboard";
+import { JobsContent } from "@/components/sysadmin/domains/automation/JobsContent";
+import { MaintenanceContent } from "@/components/sysadmin/domains/automation/MaintenanceContent";
+import { NotificationsContent } from "@/components/sysadmin/domains/platform/NotificationsContent";
+import { PeopleContent } from "@/components/sysadmin/domains/identity/PeopleContent";
+import { PromotionsContent } from "@/components/sysadmin/domains/identity/PromotionsContent";
+import { RunbooksContent } from "@/components/sysadmin/domains/alerts/RunbooksContent";
+import { SafetyContent } from "@/components/sysadmin/domains/alerts/SafetyContent";
+import { ScheduledJobsPanel } from "@/components/sysadmin/ScheduledJobsPanel";
+import { ActiveSessions } from "@/components/sysadmin/ActiveSessions";
+import { EnrollmentCodeModal } from "@/components/sysadmin/EnrollmentCodeModal";
+import { WebhooksContent } from "@/components/sysadmin/domains/platform/WebhooksContent";
+import type { FeatureFlagsData, NotificationsData, WebhooksData } from "@/components/sysadmin/domains/platform/types";
+import type { PeopleData, PromotionsData } from "@/components/sysadmin/domains/identity/types";
+import { useDashboardData } from "@/hooks/useDashboardData";
 import { BentoPresetCanvas } from "@/components/sysadmin/BentoPresetCanvas";
 import { PeopleManager } from "@/components/sysadmin/PeopleManager";
 import { DataImportManager } from "@/components/sysadmin/DataImportManager";
@@ -1181,6 +1222,28 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "automation", label: "Automation & Forms", short: "Forms", icon: Workflow, badge: 0, dot: false, group: "auto" },
     { id: "scheduling", label: "Smart Scheduling", short: "Scheduling", icon: CalendarClock, badge: 0, dot: false, group: "auto" },
     { id: "settings", label: "Settings & Audit", short: "Settings", icon: Settings2, badge: 0, dot: false, group: "auto" },
+    // ── Consolidated sub-domain views (mounted in Mission Control) ──
+    { id: "alumni-auto", label: "Alumni (Auto)", short: "Alumni", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
+    { id: "alumni-grad", label: "Alumni (Graduated)", short: "Alumni·G", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
+    { id: "alumni-depro", label: "Alumni (Deprovisioned)", short: "Alumni·D", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
+    { id: "alerts", label: "Alerts", short: "Alerts", icon: Siren, badge: 0, dot: false, group: "obs" },
+    { id: "runbooks", label: "Runbooks", short: "Runbooks", icon: ListChecks, badge: 0, dot: false, group: "obs" },
+    { id: "safety", label: "Safety", short: "Safety", icon: LifeBuoy, badge: 0, dot: false, group: "obs" },
+    { id: "audit", label: "Audit Log", short: "Audit", icon: Scroll, badge: 0, dot: false, group: "gov" },
+    { id: "autopilot", label: "Autopilot Missions", short: "Autopilot", icon: Bot, badge: 0, dot: false, group: "auto" },
+    { id: "compliance", label: "Compliance", short: "Compliance", icon: Shield, badge: 0, dot: false, group: "gov" },
+    { id: "departments", label: "Departments & HOD", short: "Depts", icon: Building2, badge: 0, dot: false, group: "gov" },
+    { id: "deployments", label: "Deployments", short: "Deploy", icon: Package, badge: 0, dot: false, group: "auto" },
+    { id: "feature-flags", label: "Feature Flags", short: "Flags", icon: Flag, badge: 0, dot: false, group: "auto" },
+    { id: "integrations", label: "Integrations", short: "Integrations", icon: Link, badge: 0, dot: false, group: "auto" },
+    { id: "jobs", label: "Jobs", short: "Jobs", icon: Hammer, badge: 0, dot: false, group: "auto" },
+    { id: "maintenance", label: "Maintenance", short: "Maintenance", icon: Hammer, badge: 0, dot: false, group: "auto" },
+    { id: "notifications", label: "Notifications", short: "Notifications", icon: Bell, badge: 0, dot: false, group: "auto" },
+    { id: "promotions", label: "Promotions", short: "Promotions", icon: UserPlus, badge: 0, dot: false, group: "gov" },
+    { id: "scheduled-jobs", label: "Scheduled Jobs", short: "Scheduled", icon: Timer, badge: 0, dot: false, group: "auto" },
+    { id: "sessions", label: "Active Sessions", short: "Sessions", icon: Monitor, badge: 0, dot: false, group: "gov" },
+    { id: "staff", label: "Staff & Enrollment", short: "Staff", icon: Key, badge: 0, dot: false, group: "gov" },
+    { id: "webhooks", label: "Webhooks", short: "Webhooks", icon: Webhook, badge: 0, dot: false, group: "auto" },
   ];
 
   // Grouped rail: Mission stands alone (the live-now dashboard); the other 11
@@ -3019,6 +3082,97 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 <ConductPolicies />
               </div>
             )}
+
+            {/* ============================================================
+                CONSOLIDATED SUB-DOMAIN VIEWS (formerly standalone pages —
+                data now lives in Mission Control, old URLs redirect here)
+               ============================================================ */}
+            {(activeWorkbench === "alumni-auto" || activeWorkbench === "alumni-grad" || activeWorkbench === "alumni-depro") && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">
+                    {activeWorkbench === "alumni-auto" ? "Alumni — Auto" : activeWorkbench === "alumni-grad" ? "Alumni — Graduated" : "Alumni — Deprovisioned"}
+                  </h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Graduated students are flagged, not deleted — historical scan, attendance &amp; gate data preserved.</p>
+                </div>
+                <AlumniPanel tab={(activeWorkbench === "alumni-grad" ? "graduated" : activeWorkbench === "alumni-depro" ? "deprovisioned" : "auto") as AlumniTab} />
+              </div>
+            )}
+
+            {activeWorkbench === "alerts" && <AlertsMissionView />}
+            {activeWorkbench === "runbooks" && <RunbooksMissionView />}
+            {activeWorkbench === "safety" && <SafetyMissionView />}
+            {activeWorkbench === "audit" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Audit Log</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Tamper-evident audit trail — filter by action, actor, and time range.</p>
+                </div>
+                <AuditLogViewer />
+              </div>
+            )}
+            {activeWorkbench === "autopilot" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Autopilot Missions</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Autonomous self-healing missions — status, triggers, and intervention history.</p>
+                </div>
+                <AutopilotMissionsClient />
+              </div>
+            )}
+            {activeWorkbench === "compliance" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Compliance</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Compliance policy registry and per-user enforcement configuration.</p>
+                </div>
+                <ComplianceSettings />
+              </div>
+            )}
+            {activeWorkbench === "departments" && <DepartmentsMissionView />}
+            {activeWorkbench === "deployments" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Deployments</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Release history, rollout status, and per-service deployment records.</p>
+                </div>
+                <DeploymentsContent />
+              </div>
+            )}
+            {activeWorkbench === "feature-flags" && <FeatureFlagsMissionView />}
+            {activeWorkbench === "integrations" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Integrations</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Connected services, sync state, and integration logs.</p>
+                </div>
+                <IntegrationsDashboard />
+              </div>
+            )}
+            {activeWorkbench === "jobs" && <JobsMissionView />}
+            {activeWorkbench === "maintenance" && <MaintenanceMissionView />}
+            {activeWorkbench === "notifications" && <NotificationsMissionView />}
+            {activeWorkbench === "promotions" && <PromotionsMissionView />}
+            {activeWorkbench === "scheduled-jobs" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Scheduled Jobs</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Cron schedule, last-run state, and output for every registered job.</p>
+                </div>
+                <ScheduledJobsPanel />
+              </div>
+            )}
+            {activeWorkbench === "sessions" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Active Sessions</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Live operator sessions — inspect, and revoke where needed.</p>
+                </div>
+                <ActiveSessions />
+              </div>
+            )}
+            {activeWorkbench === "staff" && <StaffMissionView />}
+            {activeWorkbench === "webhooks" && <WebhooksMissionView />}
 
             {/* ============================================================
                 WORKBENCH: PEOPLE (roster + add person)
