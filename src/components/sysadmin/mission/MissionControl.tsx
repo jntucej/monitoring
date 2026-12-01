@@ -1232,8 +1232,8 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
             <Chip tone="neutral" className="font-mono">{node.users}</Chip>
           </div>
           <div className="flex flex-wrap items-center gap-1">
-            {node.caps.map((cap) => (
-              <Chip key={cap} tone={cap.includes("Meta-Rule") ? "danger" : "accent"}>
+            {(Array.isArray(node.caps) ? node.caps : []).map((cap) => (
+              <Chip key={cap} tone={String(cap).includes("Meta-Rule") ? "danger" : "accent"}>
                 {cap}
               </Chip>
             ))}
