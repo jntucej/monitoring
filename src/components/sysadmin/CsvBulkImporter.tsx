@@ -6,7 +6,7 @@ import { Upload, FileSpreadsheet, Download, Loader2, ShieldAlert } from "lucide-
 import { useApi } from "@/hooks/useApi";
 import { CsvValidationPreview } from "./CsvValidationPreview";
 
-const SAMPLE_CSV = `NAME OF THE STUDENT,EMAIL ID,role,H.T NO.,COURSE,FATHER NAME,DOB,PHONE NUMBER,LAND LINE 0R PARENT NUMBER,GENDER\nJohn Doe,john.doe@college.edu,student,22JJ1A0501,CSE,Robert Doe,2005-01-01,+919****3211,040-123456,Male`;
+const SAMPLE_CSV = `NAME OF THE STUDENT,EMAIL ID,role,H.T NO.,COURSE,DEPARTMENT ID,DEPARTMENT,FATHER NAME,DOB,PHONE NUMBER,LAND LINE 0R PARENT NUMBER,GENDER\nJohn Doe,john.doe@college.edu,student,22JJ1A0501,CSE,,CSE,Robert Doe,2005-01-01,+919****3211,040-123456,Male`;
 
 export function CsvBulkImporter() {
 const api = useApi();
@@ -125,6 +125,10 @@ const api = useApi();
             Validate & Preview
           </button>
         </div>
+        <p className="text-[10px] text-text-muted">
+          Link rows to a branch with <code className="font-mono">DEPARTMENT ID</code> (the UUID shown on a department
+          card) or <code className="font-mono">DEPARTMENT</code> (its code, e.g. CSE). Unknown values are rejected during
+          validation.</p>
       </div>
 
       <CsvValidationPreview

@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { query, withTransaction } from "@/lib/postgres";
 import { verifyRefreshToken, signAccessToken, signRefreshToken } from "@/lib/auth-token";
 import { verifyDPoPProof } from "@/lib/dpop";
-import { withRateLimit } from "@/lib/rate-limit";
+import { extractClientIp, withRateLimit } from "@/lib/rate-limit";
 import { assertCsrf } from "@/lib/csrf";
 import { secureCookieOptions } from "@/lib/cookies";
 import { addAudit } from "@/lib/db";
@@ -308,9 +308,18 @@ async function handleRefresh(req: NextRequest) {
       await withTransaction(async (client) => {
         await client.query(
           `INSERT INTO sessions
-             (id, user_id, refresh_hash, expires_at, created_at, family_id, parent_id)
-           VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW(), $4, $5)`,
-          [newSessionId, user.id, newTokenHash, familyId, parentId]
+             (id, user_id, refresh_hash, expires_at, created_at,
+              family_id, parent_id, ip_address, user_agent)
+           VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW(), $4, $5, $6, $7)`,
+          [
+            newSessionId,
+            user.id,
+            newTokenHash,
+            familyId,
+            parentId,
+            extractClientIp(req),
+            req.headers.get("user-agent")?.slice(0, 1024) ?? null,
+          ]
         );
         // 5. Write the successor hash back on the old row so the grace path
         //    can recognize a legitimate concurrent tab.

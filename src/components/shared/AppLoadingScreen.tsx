@@ -57,7 +57,7 @@ export function AppLoadingScreen() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center ${bg} transition-opacity duration-300`}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 ${bg} transition-opacity duration-300`}
     >
       {/* Animated progress bar (top of screen) */}
       <div className="absolute top-0 left-0 right-0 h-0.5 bg-bg-elevated overflow-hidden">
@@ -86,8 +86,8 @@ export function AppLoadingScreen() {
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className={`size-2 rounded-full bg-bg-base animate-pulse`}
-            style={{ animationDelay: `${i * 150}ms` }}
+            className="size-2 rounded-full animate-pulse"
+            style={{ animationDelay: `${i * 150}ms`, background: "var(--action-primary)" }}
           />
         ))}
       </div>
