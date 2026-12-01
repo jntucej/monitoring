@@ -169,12 +169,12 @@ export function PolicyConsoleClient() {
     setLoading(true);
     setError(null);
     try {
-      const data = await cachedFetch<{
-        domain: PolicyDomain;
-        count: number;
-        rows: PolicyRow[];
+      const res = await cachedFetch<{
+        success: boolean;
+        data: { domain: PolicyDomain; count: number; rows: PolicyRow[] } | null;
       }>(`/api/sysadmin/policy-console?domain=${domain}`, { bypassCache: true });
-      setRows(data.rows);
+      const rowsRes = res?.data?.rows;
+      setRows(Array.isArray(rowsRes) ? rowsRes : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load policies");
     } finally {
@@ -211,7 +211,7 @@ export function PolicyConsoleClient() {
       setLinter(null);
       try {
         const j = await post({ domain, rowId: row.id, action: "linter-preview" });
-        setLinter((j as { violations?: LinterViolation[] }).violations ?? []);
+        setLinter((j as { data?: { violations?: LinterViolation[] } }).data?.violations ?? []);
       } catch (e) {
         setLinter(null);
         setError(e instanceof Error ? e.message : "Linter preview failed");
@@ -228,7 +228,7 @@ export function PolicyConsoleClient() {
       setDryRun(null);
       try {
         const j = await post({ domain, rowId: row.id, action: "dry-run" });
-        setDryRun((j as { dryRun?: DryRunSummary }).dryRun ?? null);
+        setDryRun((j as { data?: { dryRun?: DryRunSummary } }).data?.dryRun ?? null);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Dry-run failed");
       } finally {
@@ -242,7 +242,7 @@ export function PolicyConsoleClient() {
     async (row: PolicyRow) => {
       if (!dryRun) return;
       try {
-        await fetch("/api/sysadmin/policy-console/dry-run-verify", {
+        const res = await fetch("/api/sysadmin/policy-console/dry-run-verify", {
           method: "POST",
           headers: getAuthHeaders(),
           credentials: "include",
@@ -253,6 +253,12 @@ export function PolicyConsoleClient() {
             approvedBy: approvedBy || undefined,
           }),
         });
+        if (!res.ok) {
+          const j = await res.json().catch(() => null);
+          const err = j as { error?: { code?: string; message?: string } } | null;
+          setTransitionMsg(`Dry-run verify failed: ${err?.error?.message ?? `HTTP ${res.status}`}`);
+          return;
+        }
         setTransitionMsg("Dry-run verified. Row is now DRY_RUN_VERIFIED.");
         await load();
       } catch (e) {
@@ -315,7 +321,7 @@ export function PolicyConsoleClient() {
     }
   }, [selected, transition]);
 
-  const activeRow = selected ?? rows[0] ?? null;
+  const activeRow = selected ?? (rows.length > 0 ? rows[0] : null);
 
   return (
     <div className="space-y-4">
