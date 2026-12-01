@@ -119,6 +119,20 @@ import { UniversalCircularAgent } from "@/components/sysadmin/UniversalCircularA
 import { PrincipalWorkbench, PrincipalExecutiveFront } from "./PrincipalWorkbench";
 import { CrudModules } from "@/components/sysadmin/CrudModules";
 import { DomainPanels } from "@/components/sysadmin/DomainPanels";
+import {
+  AlertsMissionView,
+  RunbooksMissionView,
+  SafetyMissionView,
+  FeatureFlagsMissionView,
+  NotificationsMissionView,
+  WebhooksMissionView,
+  JobsMissionView,
+  MaintenanceMissionView,
+  PromotionsMissionView,
+  DepartmentsMissionView,
+  StaffMissionView,
+} from "@/components/sysadmin/mission/MissionViewWrappers";
+
 import { Wrench } from "lucide-react";
 
 // ============================================================================
