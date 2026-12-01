@@ -29,22 +29,33 @@ export function signIdentityRoll(roll: string, salt: string): string {
     .slice(0, 32);
 }
 
-export async function buildIdentityQr(studentId: string): Promise<{
-  qr: string;
-  roll: string;
-  salt_day: string;
-} | null> {
-  const { rows } = await query<{ unique_id: string }>(
-    `SELECT unique_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
+export type IdentityQrResult =
+  | { ok: true; qr: string; roll: string; salt_day: string }
+  | { ok: false; reason: "not_found" | "inactive" };
+
+export async function buildIdentityQr(studentId: string): Promise<IdentityQrResult> {
+  // A QR may only exist for a live account. Deactivated/deleted students keep
+  // their historical row, but must not be able to mint an identity QR.
+  const { rows } = await query<{ unique_id: string; status: string }>(
+    `SELECT unique_id, status
+       FROM public.users
+      WHERE id = $1::uuid
+        AND deleted_at IS NULL
+      LIMIT 1`,
     [studentId],
   );
-  const roll = rows[0]?.unique_id;
-  if (!roll) return null;
+  const row = rows[0];
+  if (!row?.unique_id) return { ok: false, reason: "not_found" };
+  if (String(row.status).toUpperCase() !== "ACTIVE") {
+    return { ok: false, reason: "inactive" };
+  }
+  const roll = row.unique_id;
 
   const today = new Date().toISOString().slice(0, 10);
   const salt = await getOrCreateSalt(today);
   const sig = signIdentityRoll(roll, salt);
   return {
+    ok: true,
     qr: `ID|${roll}|${sig}`,
     roll,
     salt_day: today,
@@ -66,7 +77,11 @@ export async function verifyIdentityQr(
   if (!roll || !givenSig) return { ok: false, reason: "malformed" };
 
   const { rows: uRows } = await query<{ id: string }>(
-    `SELECT id FROM public.users WHERE unique_id = $1 AND deleted_at IS NULL LIMIT 1`,
+    `SELECT id FROM public.users
+      WHERE unique_id = $1
+        AND status = 'ACTIVE'
+        AND deleted_at IS NULL
+      LIMIT 1`,
     [roll],
   );
   if (!uRows[0]) return { ok: false, reason: "not_found" };

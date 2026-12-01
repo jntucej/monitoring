@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { QrCode, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
+import { QRCode } from "react-qrcode-logo";
 import { getAuthHeaders } from "@/lib/utils";
+
+function apiMessage(body: unknown, fallback: string): string {
+  const b = body as { message?: unknown; error?: unknown } | null;
+  if (typeof b?.message === "string" && b.message) return b.message;
+  if (typeof b?.error === "string" && b.error) return b.error;
+  const nested = b?.error as { message?: unknown } | undefined;
+  if (typeof nested?.message === "string" && nested.message) return nested.message;
+  return fallback;
+}
 
 interface QrData {
   qr: string;
@@ -36,7 +46,7 @@ export function RotatingMealQrCard() {
         setData(body.data);
         setCountdown(body.data.expires_in_s || 30);
       } else {
-        setError(body?.error?.message ?? "No active meal serving window right now.");
+        setError(apiMessage(body, "No active meal serving window right now."));
       }
     } catch {
       setError("Unable to load meal token QR.");
@@ -100,10 +110,15 @@ export function RotatingMealQrCard() {
           </div>
 
           <div className="p-3 bg-white rounded-lg flex flex-col items-center justify-center border border-border/50">
-            <div className="w-28 h-28 bg-slate-900 rounded flex items-center justify-center p-2 text-center text-[10px] text-white font-mono break-all leading-tight">
-              {data.qr}
-            </div>
+            <QRCode value={data.qr} size={200} qrStyle="dots" eyeRadius={6} />
           </div>
+
+          <details className="text-[11px] text-text-muted">
+            <summary className="cursor-pointer select-none">Show code for manual entry</summary>
+            <p className="mt-1 break-all font-mono text-[10px] leading-tight text-text-secondary">
+              {data.qr}
+            </p>
+          </details>
 
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span>Counter #{data.counter}</span>

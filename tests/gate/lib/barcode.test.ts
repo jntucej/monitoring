@@ -12,6 +12,14 @@ describe('lib/barcode — normalizeScannedPayload', () => {
     expect(normalizeScannedPayload(fakePassToken)).toBe(fakePassToken);
     expect(isRecognizedIdentifier(fakeJwt)).toBe(true);
   });
+  it('preserves signed pipe payloads (identity + mess) verbatim', () => {
+    const mess = 'MESS|11111111-1111-4111-8111-111111111111|22222222-2222-4222-8222-222222222222|3|123456|abcdef0123456789';
+    expect(normalizeScannedPayload(mess)).toBe(mess);
+    // A lowercase uuid inside the signature must not be uppercased away.
+    const identity = 'ID|24jj1a0501|abcdef0123456789abcdef0123456789';
+    expect(normalizeScannedPayload(identity)).toBe(identity);
+  });
+
   it('extracts roll from JSON payloads', () => {
     expect(normalizeScannedPayload('{"roll":"24JJ1A0501"}')).toBe('24JJ1A0501');
     expect(normalizeScannedPayload('{"student_roll":"24JJ1A0501"}')).toBe('24JJ1A0501');

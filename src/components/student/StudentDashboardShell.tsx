@@ -22,6 +22,7 @@
  * not a frontend deploy.
  */
 import { useState } from "react";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import { WhatIfAttendanceSimulator } from "@/components/student/WhatIfAttendance
 import { HallTicketGateModal } from "@/components/student/HallTicketGateModal";
 import { ActivePassQrCard } from "@/components/student/ActivePassQrCard";
 import { StudentAuthorityBridge } from "@/components/student/StudentAuthorityBridge";
+import { RotatingMealQrCard } from "@/components/student/RotatingMealQrCard";
 import {
   GraduationCap,
   Clock,
@@ -77,6 +79,18 @@ export function StudentDashboardShell() {
   }
 
   const { identity, academic, gate } = state;
+
+  // Residence-aware workspace. `scope` is computed server-side from
+  // student_details + student_presence (the same resolver that gates
+  // /api/mess/my-qr), so the dashboard and the mess token never disagree.
+  const isHosteller = state.scope?.hostelResident ?? identity.isResidential;
+  const inHostel = state.scope?.presence === "in_hostel";
+  const hostelBlock = state.scope?.hostelBlock ?? identity.hostelBlock;
+  // Hostel/mess components are for hostellers who are physically in their
+  // hostel. Everyone else (day scholars, hostellers away/on leave) gets the
+  // academic workspace only.
+  const showHostelMess = isHosteller && inHostel;
+
   const formKeys = catalog?.formSchemas?.map((f) => f.key) ?? [];
   const eligibleMin = catalog?.examEligibility?.eligibleMinPct ?? null;
 
@@ -105,7 +119,7 @@ export function StudentDashboardShell() {
   })();
 
   const isOutingEmphasis =
-    identity.isResidential && gate.activePass != null && gate.campusStatus === "OUTSIDE";
+    isHosteller && gate.activePass != null && gate.campusStatus === "OUTSIDE";
 
   const actions: Array<{
     key: ActionKey;
@@ -113,8 +127,8 @@ export function StudentDashboardShell() {
     icon: React.ReactNode;
     available: boolean;
   }> = [
-    { key: "outing_pass", label: "Request Outing Pass", icon: <DoorOpen className="h-4 w-4" />, available: formKeys.includes("outing_pass") && identity.isResidential },
-    { key: "mess_rebate", label: "Apply Mess Rebate", icon: <Utensils className="h-4 w-4" />, available: formKeys.includes("mess_rebate") && identity.isResidential },
+    { key: "outing_pass", label: "Request Outing Pass", icon: <DoorOpen className="h-4 w-4" />, available: formKeys.includes("outing_pass") && isHosteller },
+    { key: "mess_rebate", label: "Apply Mess Rebate", icon: <Utensils className="h-4 w-4" />, available: formKeys.includes("mess_rebate") && isHosteller },
     { key: "condonation_appeal", label: "Condonation Appeal", icon: <FileText className="h-4 w-4" />, available: formKeys.includes("condonation_appeal") },
     { key: "statutory_grievance", label: "Statutory Grievance", icon: <Shield className="h-4 w-4" />, available: formKeys.includes("statutory_grievance") },
   ];
@@ -131,9 +145,13 @@ export function StudentDashboardShell() {
           {identity.regulationId ?? "No regulation"} · {identity.branch ?? "—"} ·{" "}
           {identity.section ?? "—"}
         </Badge>
-        {identity.isResidential && (
+        {isHosteller ? (
           <Badge variant="leave" dot={false}>
-            Hosteller
+            Hosteller{hostelBlock ? ` · ${hostelBlock}` : ""}
+          </Badge>
+        ) : (
+          <Badge variant="dayout" dot={false}>
+            Day Scholar
           </Badge>
         )}
         {gate.campusStatus && (
@@ -202,7 +220,7 @@ export function StudentDashboardShell() {
               <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>{identity.semester != null ? `Semester ${identity.semester}` : "Semester"}</span>
               <span>·</span>
-              <span>{identity.isResidential ? (identity.section ?? "Hostel") : "Day Scholar"}</span>
+              <span>{isHosteller ? (hostelBlock ?? identity.section ?? "Hostel") : "Day Scholar"}</span>
             </div>
             <h1 className="text-xl font-bold text-text-primary mt-1">
               Welcome back, {identity.name}
@@ -212,7 +230,7 @@ export function StudentDashboardShell() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {identity.isResidential && formKeys.includes("outing_pass") && (
+            {isHosteller && formKeys.includes("outing_pass") && (
               <Button variant="primary" size="sm" onClick={() => setOpenDrawer("outing_pass")}>
                 + Request Outing Pass
               </Button>
@@ -311,7 +329,7 @@ export function StudentDashboardShell() {
         <div className="p-4 rounded-2xl bg-bg-surface border border-border shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-text-muted">
-              Dues &amp; mess balance
+              {isHosteller ? "Dues & mess balance" : "Dues & fees"}
             </span>
             <IndianRupee className="w-4 h-4 text-text-muted" />
           </div>
@@ -338,6 +356,66 @@ export function StudentDashboardShell() {
           </p>
         </div>
       </div>
+
+      {/* ── Residence-aware workspace ───────────────────────────────
+          A hosteller who is physically in their hostel gets the hostel/mess
+          components (live mess token + hostel actions). A hosteller who is
+          away, or a day scholar, gets the academic workspace only — no mess
+          or hostel surfaces. The decision comes from `state.scope`, which the
+          server derives from student_details + student_presence. */}
+      {showHostelMess ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Live mess token</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RotatingMealQrCard />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Hostel &amp; campus</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-text-secondary">
+                {hostelBlock ? `Block ${hostelBlock}` : "Hostel resident"} ·{" "}
+                {gate.campusStatus === "INSIDE"
+                  ? "on campus"
+                  : gate.campusStatus === "OUTSIDE"
+                    ? "off campus"
+                    : "presence unknown"}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <ResidenceLink href="/student/hostel-mess" label="Hostel & mess" />
+                <ResidenceLink href="/student/mess" label="Mess & dining" />
+                <ResidenceLink href="/student/gate-pass" label="Gate pass" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">
+              {isHosteller ? "You're away from your hostel" : "Day scholar · academics"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-text-secondary">
+              {isHosteller
+                ? "Hostel and mess tools unlock when you're back in your hostel. Until then this is your academic workspace."
+                : "Hostel and mess tools aren't part of a day-scholar account. Your attendance, marks and exam gateway stay here."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <ResidenceLink href="/student/attendance" label="Attendance" />
+              <ResidenceLink href="/student/marks" label="Marks" />
+              <ResidenceLink href="/student/exams" label="Exams" />
+              <ResidenceLink href="/student/class-dashboard" label="Class dashboard" />
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Context-pinned card (active pass) ─────────────────────── */}
       {gate.activePass && !isOutingEmphasis && <ActivePassQrCard state={state} />}
@@ -416,5 +494,18 @@ export function StudentDashboardShell() {
       {/* Live Dev Harness — env-gated to development; 404 in prod. */}
       <DevHarnessDrawer />
     </div>
+  );
+}
+
+/** Compact in-page link used by the residence-aware workspace cards. */
+function ResidenceLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs font-semibold text-text-primary transition-colors hover:border-indigo-400"
+    >
+      {label}
+      <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
+    </Link>
   );
 }

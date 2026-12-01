@@ -78,8 +78,8 @@ async function handleGet(req: NextRequest) {
          ARRAY(SELECT CASE WHEN sd.department IS NOT NULL AND sd.semester IS NOT NULL
                THEN 'class:' || sd.department || '-' || sd.semester END), '{}'::text[]
        ) || COALESCE(
-         ARRAY(SELECT CASE WHEN COALESCE(sd.hostel_block, u.hostel_block) IS NOT NULL
-               THEN 'hostel:' || COALESCE(sd.hostel_block, u.hostel_block) END), '{}'::text[]
+         ARRAY(SELECT CASE WHEN sd.hostel_block IS NOT NULL
+               THEN 'hostel:' || sd.hostel_block END), '{}'::text[]
        )
        FROM public.users u
        LEFT JOIN public.student_details sd ON sd.user_id = u.id

@@ -475,10 +475,7 @@ export const POST = withApiChain(handleLoginInner, {
   route: "/api/auth/login",
   auth: "none",
   csrf: true,
-  rateLimit: {
-    ...Policies.auth,
-    keyPrefix: "login", // preserve existing key namespace (legacy fail-closed)
-  },
+  rateLimit: false,
   bodySchema: LoginSchema,
 });
 

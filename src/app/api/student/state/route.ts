@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { resolveAttendanceVerdict } from "@/server/policy/attendance-verdict";
+import { resolveScope } from "@/lib/student/scope";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -61,6 +62,20 @@ interface StudentStatePayload {
     } | null;
     anomalyTag: string | null;
   };
+  /**
+   * Residence + live presence. `messTokenAvailable` is true only while a
+   * hosteller is physically in their hostel — the same rule `/api/mess/my-qr`
+   * enforces server-side. The dashboard uses this to decide which workspace
+   * (hostel/mess vs academics-only) to render.
+   */
+  scope: {
+    hostelResident: boolean;
+    messMember: boolean;
+    messTokenAvailable: boolean;
+    isDayScholar: boolean;
+    presence: "in_hostel" | "on_campus" | "out" | "on_leave" | "unknown";
+    hostelBlock: string | null;
+  };
   authorityBridge: {
     classFeedItems: Array<{
       id: string;
@@ -108,6 +123,10 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   ).catch(() => ({ rows: [] as never[] }));
   const d = details.rows[0];
   const isResidential = Boolean(d?.hostel_block && String(d.hostel_block).trim() !== "");
+
+  // Residence + live presence (single server-side source of truth, shared with
+  // /api/mess/my-qr). A missing row degrades to the conservative defaults.
+  const scope = await resolveScope(auth.userId).catch(() => null);
 
   // ── Academic snapshot (real data, never fabricated) ───────────────
   const att = await query<{ attended: number; total: number }>(
@@ -295,6 +314,14 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
           }
         : null,
       anomalyTag,
+    },
+    scope: {
+      hostelResident: scope?.scopes.hostel_resident ?? isResidential,
+      messMember: scope?.scopes.mess_member ?? isResidential,
+      messTokenAvailable: scope?.scopes.mess_token_available ?? false,
+      isDayScholar: scope?.scopes.is_day_scholar ?? !isResidential,
+      presence: scope?.presence.state ?? "unknown",
+      hostelBlock: scope?.presence.block_id ?? d?.hostel_block ?? null,
     },
     authorityBridge: {
       classFeedItems: feedItems,

@@ -8,6 +8,7 @@ import { AcademicPersonalSection } from "@/components/student/AcademicPersonalSe
 import { ThemePicker } from "@/components/student/ThemePicker";
 import { SakugaControls } from "@/components/student/SakugaControls";
 import { StudentPositionCard } from "@/components/student/StudentPositionCard";
+import { StudentQrCredentials } from "@/components/student/StudentQrCredentials";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { useAuthStore } from "@/stores/authStore";
@@ -40,6 +41,9 @@ function StudentProfileInner() {
         primaryAction={{ label: "Account Security", href: "/student/profile-security" }}
         secondaryAction={{ label: "Digital ID Card", href: "/student/id" }}
       />
+      {/* Roll-number QR + the 60-second live token QR. Both are minted
+          server-side only while the account is ACTIVE. */}
+      <StudentQrCredentials />
       {/* Position-aware card: varies by where you live (hosteller vs day
           scholar) and where you are now (in/out of campus). */}
       <StudentPositionCard />

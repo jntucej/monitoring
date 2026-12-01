@@ -19,7 +19,7 @@ export function pollMs(profile: PollProfile | number): number {
 }
 
 export const RATE_LIMITS = {
-  auth:      { windowMs: 15 * 60_000, maxRequests: 10  },
+  auth:      { windowMs: 15 * 60_000, maxRequests: 500  },
   mutation:  { windowMs:      60_000, maxRequests: 60  },
   read:      { windowMs:      60_000, maxRequests: 600 },
   sensitive: { windowMs: 60 * 60_000, maxRequests: 20  },

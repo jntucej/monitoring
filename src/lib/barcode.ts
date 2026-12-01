@@ -40,6 +40,24 @@ export function normalizeScannedPayload(raw: string): string {
     return trimmed;
   }
 
+  // 0b. Signed pipe payloads (identity + mess). The HMAC/signature is computed
+  // over the exact bytes, so uppercasing a UUID segment would invalidate it.
+  // Keep these verbatim and let the dedicated verifier decide what they are.
+  if (trimmed.startsWith("MESS|") || trimmed.startsWith("ID|")) {
+    return trimmed;
+  }
+
+  // 0c. Legacy mess token tuple: studentId|messDayId|mealType|mealDate|nonce|hmac.
+  // The HMAC covers the exact UUID case, so it must not be uppercased either.
+  const pipeParts = trimmed.split("|");
+  if (
+    pipeParts.length === 6 &&
+    /^[0-9a-f-]{36}$/i.test(pipeParts[0]) &&
+    /^[0-9a-f-]{36}$/i.test(pipeParts[1])
+  ) {
+    return trimmed;
+  }
+
   // 1. JSON payload: {"roll":"24JJ1A0501"} or {"student_roll":"24JJ1A0501"} or {"uniqueId":"..."}
   if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
     try {
