@@ -205,7 +205,9 @@ export function ModulesOverview() {
                   <div key={k.label}
                     className={`px-2.5 py-1.5 rounded-lg border text-[11px] ${k.tone === "bad" ? "border-rose-500/30 bg-rose-500/10 text-rose-600" : k.tone === "warn" ? "border-amber-500/30 bg-amber-500/10 text-amber-600" : k.tone === "ok" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600" : "border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300"}`}>
                     <span className="text-[9px] uppercase tracking-wide opacity-70">{k.label}</span>
-                    <div className="text-sm font-bold tabular-nums">{k.value}</div>
+                    <div className="text-sm font-bold tabular-nums">
+                      {k.value === null || k.value === undefined || (typeof k.value === "number" && Number.isNaN(k.value)) ? "—" : String(k.value)}
+                    </div>
                   </div>
                 ))}
               </div>
