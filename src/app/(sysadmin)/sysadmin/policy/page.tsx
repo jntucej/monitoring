@@ -1,6 +1,6 @@
-import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
+import { redirect } from "next/navigation";
 
-// Deep-link alias: Policy workbench (Policy Console + Co-sign).
-export default function PolicyPage() {
-  return <SysadminMissionPage />;
+export default function SysadminAliasPage() {
+  // This sub-route is consolidated into the main /sysadmin control plane.
+  redirect("/sysadmin");
 }

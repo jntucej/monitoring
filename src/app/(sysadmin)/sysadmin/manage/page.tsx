@@ -1,7 +1,6 @@
-import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
+import { redirect } from "next/navigation";
 
-// Deep-link alias: Manage workbench (clean CRUD modules for the data that
-// the old standalone pages managed).
-export default function ManagePage() {
-  return <SysadminMissionPage />;
+export default function SysadminAliasPage() {
+  // This sub-route is consolidated into the main /sysadmin control plane.
+  redirect("/sysadmin");
 }

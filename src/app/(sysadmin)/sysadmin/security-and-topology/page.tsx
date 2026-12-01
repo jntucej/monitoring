@@ -1,7 +1,6 @@
-import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
+import { redirect } from "next/navigation";
 
-// Deep-link alias: opens the single SysAdmin Mission Control page on its
-// matching workbench tab (Campus Topology & Hardware). One responsive app.
-export default function SysadminSecurityTopologyPage() {
-  return <SysadminMissionPage />;
+export default function SysadminAliasPage() {
+  // This sub-route is consolidated into the main /sysadmin control plane.
+  redirect("/sysadmin");
 }
