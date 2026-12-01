@@ -23,16 +23,14 @@ interface LivePolicy {
 
 async function implGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
   const { rows } = await query<LivePolicy>(
-    `SELECT c.relname AS table, p.policypkg AS policy,
-            sp.spispermissive AS permissive,
-            sp.spcmd::text AS cmd,
-            COALESCE(pg_get_expr(sp.ppgqual, sp.ppgnamespace), '') AS qual,
-            COALESCE(pg_get_expr(sp.ppgwithcheck, sp.ppgnamespace), '') AS with_check
+    `SELECT sp.schemaname AS table, sp.policyname AS policy,
+            sp.permissive,
+            sp.cmd,
+            COALESCE(sp.qual, '') AS qual,
+            COALESCE(sp.with_check, '') AS with_check
        FROM pg_policies sp
-       JOIN pg_class c ON c.oid = sp.tablerelid
-       JOIN pg_namespace n ON n.oid = sp.ppgnamespace
-      WHERE n.nspname = 'public'
-      ORDER BY c.relname, p.policypkg`,
+      WHERE sp.schemaname = 'public'
+      ORDER BY sp.tablename, sp.policyname`,
   );
 
   // RLS-enabled tables
