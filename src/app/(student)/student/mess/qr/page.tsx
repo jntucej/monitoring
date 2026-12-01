@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { QRCode } from "react-qrcode-logo";
 
 interface QrPayload {
   qr: string;
@@ -17,6 +18,15 @@ interface PollItem {
   closes_at: string;
 }
 
+function apiMessage(body: unknown, fallback: string): string {
+  const b = body as { message?: unknown; error?: unknown } | null;
+  if (typeof b?.message === "string" && b.message) return b.message;
+  if (typeof b?.error === "string" && b.error) return b.error;
+  const nested = b?.error as { message?: unknown } | undefined;
+  if (typeof nested?.message === "string" && nested.message) return nested.message;
+  return fallback;
+}
+
 export default function StudentMessQrPage() {
   const [qrData, setQrData] = useState<QrPayload | null>(null);
   const [polls, setPolls] = useState<PollItem[]>([]);
@@ -30,7 +40,8 @@ export default function StudentMessQrPage() {
           setQrData(j.data);
           setError(null);
         } else {
-          setError(j?.error?.message ?? "No active meal session");
+          setQrData(null);
+          setError(apiMessage(j, "No active meal session"));
         }
       })
       .catch(() => setError("Failed to load rotating QR"));
@@ -38,13 +49,20 @@ export default function StudentMessQrPage() {
 
   useEffect(() => {
     loadQr();
-    const id = setInterval(loadQr, 15_000);
     fetch("/api/mess/interest-polls?status=open")
       .then((r) => r.json())
       .then((j) => setPolls(j?.data?.polls ?? []))
       .catch(() => {});
-    return () => clearInterval(id);
   }, [loadQr]);
+
+  // Re-issue exactly when the current step expires instead of on a fixed
+  // timer — a token fetched late in a 30s step would otherwise sit expired on
+  // screen until the next poll.
+  useEffect(() => {
+    if (!qrData) return;
+    const id = setTimeout(loadQr, Math.max(2, qrData.expires_in_s) * 1000);
+    return () => clearTimeout(id);
+  }, [qrData, loadQr]);
 
   async function vote(pollId: string, v: "yes" | "maybe" | "no") {
     await fetch(`/api/mess/interest-polls/${pollId}/vote`, {
@@ -58,20 +76,31 @@ export default function StudentMessQrPage() {
     <div className="mx-auto max-w-xl space-y-6 p-6">
       <h1 className="text-xl font-bold text-foreground">My Rotating Mess Token</h1>
 
-      {error && <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">{error}</div>}
+      {error && (
+        <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+          {error}
+        </div>
+      )}
 
       {qrData && (
         <div className="rounded-xl border border-border bg-card p-5 text-center">
           <div className="text-sm font-semibold uppercase text-primary">
             {qrData.session.meal_type} • {qrData.session.meal_date}
           </div>
-          <div className="mt-3 break-all rounded-lg bg-muted p-3 font-mono text-xs text-foreground">
-            {qrData.qr}
+          <div className="mt-4 flex justify-center rounded-xl bg-white p-4">
+            <QRCode value={qrData.qr} size={220} qrStyle="dots" eyeRadius={8} />
           </div>
-          <div className="mt-2 text-xs text-muted-foreground">
-            Rotates every 30s (refresh in ~{qrData.expires_in_s}s) • Counter #{qrData.counter}
+          <div className="mt-3 text-xs text-muted-foreground">
+            Rotates every 30s (refresh in ~{qrData.expires_in_s}s) • Counter #
+            {qrData.counter}
             {qrData.already_scanned ? " • Already scanned this session" : ""}
           </div>
+          <details className="mt-2 text-left">
+            <summary className="cursor-pointer text-[11px] text-muted-foreground">
+              Show code for manual entry
+            </summary>
+            <p className="mt-1 break-all font-mono text-[10px] text-foreground">{qrData.qr}</p>
+          </details>
         </div>
       )}
 
@@ -79,7 +108,10 @@ export default function StudentMessQrPage() {
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-foreground">Open Dish Interest Polls</h2>
           {polls.map((p) => (
-            <div key={p.id} className="flex items-center justify-between rounded-xl border border-border bg-card p-4">
+            <div
+              key={p.id}
+              className="flex items-center justify-between rounded-xl border border-border bg-card p-4"
+            >
               <div>
                 <div className="font-medium text-foreground">{p.proposed_item}</div>
                 <div className="text-xs text-muted-foreground">{p.meal_type}</div>

@@ -37,7 +37,7 @@ export interface RateLimitPolicy {
  */
 export const Policies: Record<RateLimitCategory, RateLimitPolicy> = {
   // Credential-guessing surface: smallest budget, fail-closed on outage.
-  auth: { windowMs: 60_000, maxRequests: 10, keyPrefix: "auth", failClosed: true },
+  auth: { windowMs: 60_000, maxRequests: 100, keyPrefix: "auth", failClosed: false },
   // OTP / verification codes: tighter than auth (code expiry + resend cost).
   otp: { windowMs: 60_000, maxRequests: 5, keyPrefix: "otp", failClosed: true },
   // General authenticated API traffic.

@@ -7,7 +7,7 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useOperatorGate } from "@/hooks/useOperatorGate";
 import { normalizeScannedPayload } from "@/lib/barcode";
 import { motion, AnimatePresence } from "framer-motion";
-import { RefreshCw, AlertCircle, KeyRound, ArrowLeft, DoorOpen, ShieldOff, Siren } from "lucide-react";
+import { RefreshCw, AlertCircle, KeyRound, ArrowLeft, DoorOpen, ShieldOff, Siren, CheckCircle2 } from "lucide-react";
 // The two-decision rule: the bottom bar carries only IN / OUT. Manual entry
 // is reachable via "Enter Roll Manually" in the Scanner's "Can't see the code?"
 // row — no duplicate "Manual entry" button here (removed in this pass).
@@ -31,7 +31,7 @@ import { PassPreviewFetcher } from "@/components/operator/PassPreview";
 import { RecentScansSheet } from "@/components/operator/RecentScansSheet";
 import { GeoFenceWarning, resolveKioskLocation, haversineMeters } from "@/components/operator/GeoFenceWarning";
 import { BiometricPrompt } from "@/components/operator/BiometricPrompt";
-import { formatTime } from "@/lib/utils";
+import { formatTime, getAuthHeaders } from "@/lib/utils";
 import { useOperatorShiftClock } from "@/hooks/useOperatorShiftClock";
 import type { GateMode } from "@/lib/gate-operations";
 import { FrontlineSubjectSheet } from "@/components/nav/level1/FrontlinePivot";
@@ -173,10 +173,76 @@ const shift = useOperatorShiftClock();
 
   // Manual entry is ONE button that opens an inline sheet — not a mode.
   const [manualOpen, setManualOpen] = useState(false);
-  // Scanner close (X): the Scanner's onClose just stops the camera; the page
-  // stays on the kiosk. Give the X a real destination — back to the operator
-  // dashboard — so it isn't a dead button.
+  // Scanner close (X): stop the camera and show the in-page paused card. The
+  // card itself offers "Open scanner" / "Dashboard", so the X is never a dead
+  // button and a completed scan no longer navigates the operator away.
   const [scannerOpen, setScannerOpen] = useState(true);
+
+  // ── Main-gate dual scanner ────────────────────────────────────────────
+  // One camera, two payload-separated scanners:
+  //   gate → identity / roll QR (existing flow, /api/gate/scan)
+  //   mess → `MESS|...` rotating token (new, /api/gate/scan/mess)
+  // The mode is explicit so a mess token can never be mistaken for a roll and
+  // vice-versa.
+  const [scanMode, setScanMode] = useState<"gate" | "mess">("gate");
+  const [messResult, setMessResult] = useState<{
+    tone: "ok" | "warn" | "error";
+    title: string;
+    detail?: string;
+    studentName?: string;
+    studentRoll?: string;
+    meal?: string;
+  } | null>(null);
+  const messDismissRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleMessScan = useCallback(async (payload: string) => {
+    try {
+      const res = await fetch("/api/gate/scan/mess", {
+        method: "POST",
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ qr: payload }),
+      });
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.success && body.data) {
+        const d = body.data;
+        setMessResult({
+          tone: d.already_scanned ? "warn" : "ok",
+          title: d.already_scanned ? "Already redeemed" : "Mess token valid",
+          detail: d.already_scanned
+            ? "This token step was already used."
+            : "Meal entitlement confirmed at the main gate.",
+          studentName: d.student?.name,
+          studentRoll: d.student?.roll,
+          meal: d.session ? `${d.session.meal_type} · ${d.session.meal_date}` : undefined,
+        });
+      } else {
+        setMessResult({
+          tone: "error",
+          title: "Mess token rejected",
+          // The route uses fail(code, message): the readable text is top-level
+          // `message`, while `error` is the code string.
+          detail:
+            body?.message ??
+            (typeof body?.error === "string" ? body.error : body?.error?.message) ??
+            "Invalid or expired mess token.",
+        });
+      }
+    } catch {
+      setMessResult({
+        tone: "error",
+        title: "Network error",
+        detail: "Could not reach the mess verifier.",
+      });
+    }
+    if (messDismissRef.current) clearTimeout(messDismissRef.current);
+    messDismissRef.current = setTimeout(() => setMessResult(null), 5_000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (messDismissRef.current) clearTimeout(messDismissRef.current);
+    };
+  }, []);
 
 
   // Redirect unauthenticated users to operator login.
@@ -358,12 +424,38 @@ const shift = useOperatorShiftClock();
   // local `gateMode` / `activeLockdown` state above is populated from the
   // store so the existing banner JSX is unchanged.
 
-  // Camera decode → start a scan flow (lockdown blocks all scans).
+  // Camera decode → route by scanner mode. Lockdown blocks all scans.
   const handleQRScanned = useCallback((scannedPayload: string) => {
     if (hardLockdown) {
       addToast({ variant: "error", title: "Lockdown Active", message: "Scans are blocked during active campus lockdown." });
       return;
     }
+
+    // Mess mode: pass the payload through verbatim. `MESS|...` carries an HMAC
+    // over the exact bytes, so normalizing (which uppercases plain IDs) would
+    // invalidate the signature.
+    if (scanMode === "mess") {
+      // The result card covers the viewfinder; drop re-reads so one held QR
+      // produces one verification and the dismiss timer isn't reset.
+      if (messResult) return;
+
+      const raw = (scannedPayload || "").trim();
+      if (!raw) {
+        addToast({ variant: "error", title: "Empty Scan", message: "No identifier found in the scanned code." });
+        return;
+      }
+      if (!raw.startsWith("MESS|")) {
+        addToast({
+          variant: "error",
+          title: "Wrong token type",
+          message: "This scanner accepts mess tokens only. Switch to Gate for identity QRs.",
+        });
+        return;
+      }
+      void handleMessScan(raw);
+      return;
+    }
+
     const rollCandidate = normalizeScannedPayload(scannedPayload);
     if (!rollCandidate) {
       addToast({ variant: "error", title: "Empty Scan", message: "No identifier found in the scanned code." });
@@ -371,7 +463,7 @@ const shift = useOperatorShiftClock();
     }
     lastRollRef.current = rollCandidate;
     startScan(rollCandidate);
-  }, [hardLockdown, addToast, startScan]);
+  }, [hardLockdown, addToast, startScan, scanMode, handleMessScan, messResult]);
 
   // Keep a test handle for the decode path (used by integration tests).
   useEffect(() => {
@@ -550,6 +642,41 @@ const shift = useOperatorShiftClock();
           </div>
           {/* GateModeBanner in normal flow (shrink-0) — never position:fixed */}
           <div className="px-3 pb-2">
+            {/* Two scanners, one camera. Gate = identity/roll QR; Mess = the
+                encrypted `MESS|...` rotating token. Explicit mode keeps token
+                types separate. */}
+            <div className="flex items-center gap-2 pb-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+                Scan
+              </span>
+              <div className="inline-flex rounded-lg border border-neutral-700 bg-neutral-900 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setScanMode("gate")}
+                  className={`min-h-[32px] rounded-md px-3 text-[11px] font-bold transition ${
+                    scanMode === "gate"
+                      ? "bg-emerald-600 text-white"
+                      : "text-neutral-400 hover:text-neutral-200"
+                  }`}
+                >
+                  Gate
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScanMode("mess")}
+                  className={`min-h-[32px] rounded-md px-3 text-[11px] font-bold transition ${
+                    scanMode === "mess"
+                      ? "bg-indigo-600 text-white"
+                      : "text-neutral-400 hover:text-neutral-200"
+                  }`}
+                >
+                  Mess
+                </button>
+              </div>
+              <span className="text-[10px] text-neutral-500">
+                {scanMode === "mess" ? "Mess tokens only" : "Identity / roll QRs"}
+              </span>
+            </div>
             <GateModeBanner
               mode={gateMode as GateMode}
               lockdown={activeLockdown}
@@ -576,8 +703,11 @@ const shift = useOperatorShiftClock();
         <Scanner
           isOpen={scannerOpen && !needsAssignment}
           active={scannerActive && !needsAssignment && scannerOpen}
-          onClose={() => { setScannerOpen(false); router.push("/operator"); }}
+          onClose={() => setScannerOpen(false)}
           onScan={handleQRScanned}
+          // Mess mode is a continuous scanner: keep the camera live so the
+          // operator can scan the next student without reopening it.
+          onScanComplete={scanMode === "mess" ? () => {} : undefined}
           onManualEntryClick={() => { primeAudioOnGesture(); setManualOpen(true); }}
           gateId={gateId}
         />
@@ -866,6 +996,69 @@ const shift = useOperatorShiftClock();
             </motion.div>
           );
         })()}
+      </AnimatePresence>
+
+      {/* Main-gate mess scanner result. Verify-only, auto-dismisses after 5s,
+          and never closes the camera — the operator keeps scanning. */}
+      <AnimatePresence>
+        {messResult && (
+          <motion.div
+            key="mess-result"
+            initial={{ opacity: 0, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60"
+          >
+            <div
+              className={`surface-card w-full max-w-md p-5 text-center space-y-3 rounded-xl border ${
+                messResult.tone === "ok"
+                  ? "bg-emerald-950/50 border-emerald-500/40"
+                  : messResult.tone === "warn"
+                    ? "bg-amber-950/50 border-amber-500/40"
+                    : "bg-rose-950/50 border-rose-500/40"
+              }`}
+            >
+              <div
+                className={`size-10 rounded-full mx-auto flex items-center justify-center ${
+                  messResult.tone === "ok"
+                    ? "bg-emerald-500/25 text-emerald-300"
+                    : messResult.tone === "warn"
+                      ? "bg-amber-500/25 text-amber-300"
+                      : "bg-rose-500/25 text-rose-300"
+                }`}
+              >
+                {messResult.tone === "ok" ? (
+                  <CheckCircle2 className="w-6 h-6" />
+                ) : (
+                  <AlertCircle className="w-6 h-6" />
+                )}
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-white">{messResult.title}</h3>
+                {messResult.detail && (
+                  <p className="text-xs text-neutral-300">{messResult.detail}</p>
+                )}
+                {(messResult.studentName || messResult.studentRoll) && (
+                  <p className="text-xs font-semibold text-neutral-200">
+                    {messResult.studentName ?? "Student"}
+                    {messResult.studentRoll ? ` · ${messResult.studentRoll}` : ""}
+                  </p>
+                )}
+                {messResult.meal && (
+                  <p className="text-[11px] text-neutral-400">{messResult.meal}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMessResult(null)}
+                className="min-h-[44px] px-4 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-100 text-xs font-bold active:scale-[0.98]"
+              >
+                Dismiss
+              </button>
+            </div>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {/* O8: OUT pass preview (advisory). Positioned as a bottom-sheet above the dock. */}

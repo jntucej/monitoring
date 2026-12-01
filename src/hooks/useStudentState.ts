@@ -48,6 +48,18 @@ export interface StudentState {
     } | null;
     anomalyTag: string | null;
   };
+  /**
+   * Residence + live presence. `messTokenAvailable` is only true while a
+   * hosteller is in their hostel — mirror of the server's /api/mess/my-qr gate.
+   */
+  scope: {
+    hostelResident: boolean;
+    messMember: boolean;
+    messTokenAvailable: boolean;
+    isDayScholar: boolean;
+    presence: "in_hostel" | "on_campus" | "out" | "on_leave" | "unknown";
+    hostelBlock: string | null;
+  };
   authorityBridge: {
     classFeedItems: Array<{
       id: string;

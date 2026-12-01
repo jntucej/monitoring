@@ -88,6 +88,12 @@ interface ScannerModalProps {
   active?: boolean;
   onClose: () => void;
   onScan: (roll: string) => void;
+  /**
+   * Called after a successful scan INSTEAD of onClose. Lets a parent keep the
+   * camera live for back-to-back scans (e.g. the main-gate mess scanner)
+   * without changing what the X button does.
+   */
+  onScanComplete?: () => void;
   onManualEntryClick?: () => void;
   /** The operator's fixed gate — used to key the stream cache; no UI picking. */
   gateId?: string;
@@ -107,6 +113,7 @@ export function Scanner({
   active = true,
   onClose,
   onScan,
+  onScanComplete,
   onManualEntryClick,
   gateId,
   initialMode = "all",
@@ -248,13 +255,13 @@ export function Scanner({
     // by the parent via active=false).  Fire onScan + onClose immediately.
     parkStream();
     onScan(scannedData);
-    onClose();
+    (onScanComplete ?? onClose)();
 
     // Re-arm: the next frame will process again even though the stream is
     // parked (active gate from the parent will flip back to true on reopen).
     hasScannedRef.current = false;
     isScanningRef.current = true;
-  }, [parkStream, onScan, onClose, playBeep]);
+  }, [parkStream, onScan, onClose, onScanComplete, playBeep]);
 
   const handleImageFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
