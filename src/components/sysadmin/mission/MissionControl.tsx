@@ -63,6 +63,7 @@ import { SmartSchedulingAssistant } from "@/components/admin/SmartSchedulingAssi
 import { SysAdminRolesHierarchyMap } from "@/components/sysadmin/SysAdminRolesHierarchyMap";
 import { GovernanceConsole } from "@/components/sysadmin/GovernanceConsole";
 import { PolicyConsoleClient } from "@/components/sysadmin/PolicyConsoleClient";
+import { SystemDiagnostics } from "@/components/sysadmin/controlplane/SystemDiagnostics";
 import { TopologyQuickManager } from "@/components/sysadmin/TopologyQuickManager";
 import { GateManagement } from "@/components/sysadmin/GateManagement";
 import { SystemSettings } from "@/components/sysadmin/SystemSettings";
@@ -3108,6 +3109,19 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                     </div>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* ============================================================
+                WORKBENCH: SYSTEM DIAGNOSTICS (all 28 pending /api/sysadmin endpoints)
+               ============================================================ */}
+            {activeWorkbench === "diagnostics" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">System Diagnostics</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">All live /api/sysadmin endpoints — infrastructure, monitoring, backup, security, topology, observability &amp; roles. Zero hardcoded values.</p>
+                </div>
+                <SystemDiagnostics />
               </div>
             )}
 
