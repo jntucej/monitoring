@@ -331,9 +331,17 @@ async function handleLoginInner(
     try {
       await query(
         `INSERT INTO public.sessions
-           (id, user_id, refresh_hash, expires_at, created_at, family_id, parent_id)
-         VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW(), $4, NULL)`,
-        [newSessionId, user.id, refreshHash, familyId]
+           (id, user_id, refresh_hash, expires_at, created_at,
+            family_id, parent_id, ip_address, user_agent)
+         VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW(), $4, NULL, $5, $6)`,
+        [
+          newSessionId,
+          user.id,
+          refreshHash,
+          familyId,
+          clientIp,
+          req.headers.get("user-agent")?.slice(0, 1024) ?? null,
+        ]
       );
       await addAudit({
         action: "SESSION_FAMILY_CREATED",

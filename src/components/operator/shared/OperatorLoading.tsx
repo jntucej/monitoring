@@ -7,11 +7,18 @@ import React from "react";
 
 export function OperatorPageLoading() {
   return (
-    <div role="status" aria-live="polite" aria-busy="true" className="p-4 space-y-4 animate-pulse">
-      <div className="h-8 bg-bg-elevated/50 rounded-xl w-1/3" />
-      <div className="h-4 bg-bg-elevated/40 rounded-lg w-full" />
-      <div className="h-4 bg-bg-elevated/40 rounded-lg w-5/6" />
-      <div className="h-4 bg-bg-elevated/40 rounded-lg w-2/3" />
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="mx-auto w-full max-w-6xl p-4 sm:p-6"
+    >
+      <div className="animate-pulse space-y-4">
+        <div className="h-8 w-1/3 rounded-xl bg-bg-elevated/50" />
+        <div className="h-4 w-full rounded-lg bg-bg-elevated/40" />
+        <div className="h-4 w-5/6 rounded-lg bg-bg-elevated/40" />
+        <div className="h-4 w-2/3 rounded-lg bg-bg-elevated/40" />
+      </div>
       <span className="sr-only">Loading page...</span>
     </div>
   );

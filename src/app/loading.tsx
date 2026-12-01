@@ -34,8 +34,9 @@ export default function RootLoading() {
       <div
         role="status"
         aria-label="Loading"
-        className="size-6 animate-spin rounded-full border-2 bordertext-muted border-t-[var(--action-primary)]"
+        className="size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]"
       />
+      <span className="sr-only">Loading…</span>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { query, withTransaction } from "@/lib/postgres";
 import { verifyAccessToken, verifyRefreshToken, signAccessToken, signRefreshToken } from "@/lib/auth-token";
-import { withRateLimit } from "@/lib/rate-limit";
+import { extractClientIp, withRateLimit } from "@/lib/rate-limit";
 import { secureCookieOptions } from "@/lib/cookies";
 
 async function handleSessionCheck(req: NextRequest) {
@@ -93,9 +93,18 @@ async function handleSessionCheck(req: NextRequest) {
             const parent = consumed.rowCount === 1 ? consumed.rows[0].id : null;
             await client.query(
               `INSERT INTO sessions
-                 (id, user_id, refresh_hash, expires_at, created_at, family_id, parent_id)
-               VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW(), $4, $5)`,
-              [newSessionId, refreshPayload.sub, newHash, familyId, parent]
+                 (id, user_id, refresh_hash, expires_at, created_at,
+                  family_id, parent_id, ip_address, user_agent)
+               VALUES ($1, $2, $3, NOW() + INTERVAL '30 days', NOW(), $4, $5, $6, $7)`,
+              [
+                newSessionId,
+                refreshPayload.sub,
+                newHash,
+                familyId,
+                parent,
+                extractClientIp(req),
+                req.headers.get("user-agent")?.slice(0, 1024) ?? null,
+              ]
             );
             if (consumed.rowCount === 1) {
               await client.query(

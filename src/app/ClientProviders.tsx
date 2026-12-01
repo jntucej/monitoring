@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
+import { useSessionHeartbeat } from "@/hooks/useSessionHeartbeat";
 import { GlassProvider } from "@/context/GlassContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 import { ToastProvider } from "@/components/ui/toast";
@@ -73,6 +74,11 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
 
   // Sakuga VFX theme: applied after auth, on every mount.
   useSakugaTheme();
+
+  // Keep the live session row's IP / user agent current while the user is
+  // actually using the app, so admin location views are not stuck on the
+  // login-time address.
+  useSessionHeartbeat();
 
   // Ensure the persist store has rehydrated from localStorage. If the
   // rehydrate path did not flip _hasHydrated (e.g. storage blocked, or

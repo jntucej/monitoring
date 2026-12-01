@@ -71,7 +71,7 @@ const KEYFRAMES = `
 @keyframes blg-breathe       { 0%,100%{transform:scale(.96)} 50%{transform:scale(1.02)} }
 
 .blg { position:relative; display:inline-flex; flex-direction:column; align-items:center; gap:6px; contain:layout; line-height:0; flex:none; }
-.blg-tile { position:relative; display:inline-block; transition:transform 240ms cubic-bezier(.22,1,.36,1); transform-origin:50% 40%; will-change:transform; }
+.blg-tile { position:relative; display:flex; flex-direction:column; align-items:center; transition:transform 240ms cubic-bezier(.22,1,.36,1); transform-origin:50% 40%; will-change:transform; }
 .blg-crest-zone { position:relative; display:block; }
 .blg-crest { display:block; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; opacity:1; }
 .blg-monochrome .blg-crest { filter:grayscale(1) contrast(.92) brightness(.9); }
@@ -146,7 +146,10 @@ export function BrandLogo({
   const crestW = CREST_W[size];
   const crestH = crestW / CREST_RATIO;
   const wordW = WORD_W[size];
-  const totalW = activeVariant === "lockup" ? crestW : wordW;
+  // A lockup stacks the crest over a wordmark that is wider than the crest.
+  // The container must fit the wider of the two, otherwise the lockup block
+  // reports the crest's width and sits off-centre inside centred layouts.
+  const totalW = activeVariant === "lockup" ? Math.max(crestW, wordW) : wordW;
 
   const playReveal = !reduced && motion === "cinematic";
   const showOrbit = motion === "loading" && !reduced;

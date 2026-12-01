@@ -25,6 +25,66 @@ const VALID_ROLES: Role[] = [
 ];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+interface DepartmentRef {
+  id: string;
+  code: string;
+  name: string;
+  short_name: string | null;
+  numeric_code: string | null;
+}
+
+/**
+ * Load the live department registry so the importer can resolve whatever key
+ * the sheet carries (departments.id UUID, code, short name, numeric code, or
+ * full name) to ONE canonical value: departments.code.
+ *
+ * Import must use the same identifier that was configured in the Departments
+ * console, otherwise students land with users.department_id = NULL and the
+ * branch view shows zero members. DB drift degrades to an empty list (the
+ * importer then keeps the sheet's raw value instead of hard-failing).
+ */
+async function loadDepartmentRefs(): Promise<DepartmentRef[]> {
+  try {
+    const { rows } = await query<DepartmentRef>(
+      `SELECT id, code, name, short_name, numeric_code
+         FROM public.departments
+        ORDER BY code ASC`,
+    );
+    return rows;
+  } catch (err) {
+    console.warn("[user-import] department registry unavailable:", errMsg(err));
+    return [];
+  }
+}
+
+/** Resolve a sheet value against the live department registry. */
+function resolveDepartmentRef(
+  reference: string | undefined,
+  refs: DepartmentRef[],
+): DepartmentRef | null {
+  const raw = (reference ?? "").trim();
+  if (!raw) return null;
+  const upper = raw.toUpperCase();
+  const rawNumber = /^\d+$/.test(raw) ? Number(raw) : null;
+  return (
+    refs.find((d) => {
+      const numeric = (d.numeric_code ?? "").trim();
+      // Numeric codes are stored zero-padded ("05"); accept the unpadded form
+      // a spreadsheet cell may hold ("5").
+      const numericMatch =
+        numeric !== "" &&
+        (numeric === raw || (rawNumber !== null && /^\d+$/.test(numeric) && Number(numeric) === rawNumber));
+      return (
+        d.id === raw ||
+        d.code.toUpperCase() === upper ||
+        (d.short_name ?? "").toUpperCase() === upper ||
+        numericMatch ||
+        d.name.toUpperCase() === upper
+      );
+    }) ?? null
+  );
+}
+
 export interface ImportRow {
   name: string;
   email: string;
@@ -241,6 +301,7 @@ export async function validateImport(csvInput: string | ImportRow[]): Promise<Va
   const errors: ValidationError[] = [];
   const validRows: ImportRow[] = [];
   const seenEmails = new Set<string>();
+  const departmentRefs = await loadDepartmentRefs();
 
   for (let i = 0; i < rawRows.length; i++) {
     const r = rawRows[i];
@@ -349,6 +410,33 @@ export async function validateImport(csvInput: string | ImportRow[]): Promise<Va
     const derivedBatch = isStudent ? (getBatchFromRoll(rollRaw) ?? undefined) : undefined;
     const rollCourse = decoded ? decoded.department : undefined;
 
+    // Department key resolution — the sheet may carry departments.id (UUID),
+    // the code, the short name, the numeric code, or the full name. Resolve it
+    // against the live registry so the imported student is linked to the same
+    // branch that was configured in the Departments console.
+    const explicitDepartmentRaw =
+      pick(r, "departmentId", "DEPARTMENT ID") ||
+      pick(r, "department", "DEPARTMENT") ||
+      (courseIsDept ? courseRaw : "");
+    let departmentRef = resolveDepartmentRef(explicitDepartmentRaw, departmentRefs);
+    if (explicitDepartmentRaw && departmentRefs.length > 0 && !departmentRef) {
+      errors.push({
+        row: rowNum,
+        field: "department",
+        message: `Unknown department "${explicitDepartmentRaw}". Use one of: ${departmentRefs
+          .map((d) => d.code)
+          .slice(0, 20)
+          .join(", ")}`,
+      });
+      continue;
+    }
+    // No explicit sheet value: fall back to the branch decoded from the roll
+    // (e.g. 24JJ1A0501 → CSE), still matching the live registry by code/short.
+    if (!departmentRef && rollCourse) {
+      departmentRef = resolveDepartmentRef(rollCourse, departmentRefs);
+    }
+    const canonicalDepartment = departmentRef?.code ?? (explicitDepartmentRaw || rollCourse);
+
     const rowObj: ImportRow = {
       name,
       email,
@@ -370,8 +458,8 @@ export async function validateImport(csvInput: string | ImportRow[]): Promise<Va
       batch: derivedBatch,
       section: pick(r, "section", "SECTION") || "A",
       employeeId: pick(r, "employeeId", "EMPLOYEE ID") || rollRaw || email.split("@")[0],
-      department: pick(r, "department", "DEPARTMENT") || (courseIsDept ? courseRaw : "") || rollCourse,
-      departmentId: pick(r, "departmentId", "DEPARTMENT ID"),
+      department: canonicalDepartment,
+      departmentId: departmentRef?.id ?? pick(r, "departmentId", "DEPARTMENT ID"),
       designation: pick(r, "designation", "DESIGNATION"),
       hostelBlock: pick(r, "hostelBlock", "HOSTEL", "assignedHostel"),
       roomNumber: pick(r, "roomNumber", "ROOM", "hostelRoom"),
@@ -697,6 +785,9 @@ async function processSingleRow(
         role: row.role,
         // The roll number (H.T NO.) is the system's canonical ID for the student.
         unique_id: row.uniqueId || row.roll || row.email.split("@")[0],
+        // Canonical branch key, resolved from the live departments registry
+        // during validation. This is what the Departments console counts.
+        department_id: row.department || null,
         dob: row.dob || null,
         phone: row.phone || null,
         status: row.status || "ACTIVE",
@@ -850,6 +941,7 @@ async function processSingleRow(
         employee_id: row.employeeId || row.uniqueId || row.email.split("@")[0],
         designation: row.designation || (row.role === "faculty" ? "Assistant Professor" : row.role),
         staff_category: STAFF_CATEGORY_BY_ROLE[row.role] || "other",
+        department_id: row.department || null,
       };
       const { error: empErr } = await supabase.from("employee_details").upsert(employeeData, { onConflict: "user_id" });
       if (empErr) {
