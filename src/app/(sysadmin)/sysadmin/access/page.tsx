@@ -1,18 +1,52 @@
 "use client";
 
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { UserCheck, Lock, Users, ArrowUpRight } from "lucide-react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
+type Sessions = Array<{ id: string; userId: string; email: string; role: string; device: string | null; ip: string | null; expiresAt: string }>;
+type RoleCount = { code: string; count: number };
+
 export default function AccessHubPage() {
+  const [sessions, setSessions] = useState<Sessions | null>(null);
+  const [roleCounts, setRoleCounts] = useState<RoleCount[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/admin/sessions", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive) return;
+        const d = j?.data ?? j;
+        setSessions(Array.isArray(d) ? d : []);
+      })
+      .catch(() => alive && setSessions([]));
+
+    fetch("/api/roles-graph", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive) return;
+        const d = j?.data ?? j;
+        const uc = (d?.user_counts ?? {}) as Record<string, number>;
+        setRoleCounts(Object.entries(uc).map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count));
+      })
+      .catch(() => {});
+
+    return () => { alive = false; };
+  }, []);
+
+  const totalSessions = sessions?.length ?? 0;
+  const totalUsers = roleCounts?.reduce((sum, r) => sum + r.count, 0) ?? 0;
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <ContextSituationBar
         roleLabel="System Admin"
         contextLabel="Identity & Access Governance"
         purpose="Central administrative routing hub for role-based access control, privilege escalations, and active session revocations."
-        statusSummary="RBAC policies active across all administrative, operational, and student portals with enforced security boundaries."
+        statusSummary={`${totalSessions} active sessions · ${totalUsers} users across ${roleCounts?.length ?? 0} roles`}
         why="Access governance controls user privileges, prevents privilege creep, and protects institutional data through strict role boundaries."
         primaryAction={{ label: "Manage Roles", href: "/sysadmin/roles" }}
         secondaryAction={{ label: "Active Sessions", href: "/sysadmin/sessions" }}
@@ -22,6 +56,28 @@ export default function AccessHubPage() {
         <p className="text-sm text-text-secondary mt-1">
           Manage roles, live session terminations, and role promotions.
         </p>
+      </div>
+
+      {/* Live KPI strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-border bg-bg-surface p-4">
+          <div className="text-xs text-text-tertiary">Active Sessions</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-text-primary">{totalSessions}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-bg-surface p-4">
+          <div className="text-xs text-text-tertiary">Total Users</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-text-primary">{totalUsers}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-bg-surface p-4">
+          <div className="text-xs text-text-tertiary">Roles</div>
+          <div className="mt-1 text-xl font-bold tabular-nums text-text-primary">{roleCounts?.length ?? 0}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-bg-surface p-4">
+          <div className="text-xs text-text-tertiary">Top Role</div>
+          <div className="mt-1 truncate text-sm font-semibold text-text-primary">
+            {roleCounts?.[0] ? roleCounts[0].code : "—"}
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

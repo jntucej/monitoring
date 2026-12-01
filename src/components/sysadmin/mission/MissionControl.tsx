@@ -396,6 +396,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
   const [dedupLog, setDedupLog] = useState<Record<string, unknown>[]>([]);
   const [dedupBlockedCount, setDedupBlockedCount] = useState(0);
   const [discardedGpsPings, setDiscardedGpsPings] = useState(0);
+  const [deviceSettings, setDeviceSettings] = useState<Record<string, unknown>[]>([]);
   const [llmCircuitOpen, setLlmCircuitOpen] = useState(false);
   const [probeCountdown, setProbeCountdown] = useState(30);
   const [ecaWorkflows, setEcaWorkflows] = useState<Record<string, unknown>[]>([]);
@@ -568,6 +569,16 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
       if (Array.isArray(c.facilities)) c.facilities.forEach((f) => topoNodes.push({ id: `fac-${f.code}`, type: "facility", label: f.name, sub: f.category, status: "online", scansPerMin: 0, latencyMs: 0, linkedContainer: "" }));
       if (Array.isArray(c.gates)) c.gates.forEach((g) => topoNodes.push({ id: `gate-${g.code}`, type: "gate", label: g.name ?? g.code, sub: g.code, status: "online", scansPerMin: 0, latencyMs: 0, linkedContainer: "svc-autopilot" }));
       setTopologyNodes(topoNodes);
+      // Device-type roster — which scan tech (thumb/face/barcode/qr) each
+      // gate supports. Live from /api/admin/device-settings so the gates
+      // panel reflects real planned/deployed devices, not a hardcoded count.
+      void fetch("/api/admin/device-settings", { credentials: "include" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          const rows = j?.data;
+          if (Array.isArray(rows)) setDeviceSettings(rows);
+        })
+        .catch(() => {});
       // Roles tree — from catalog roles
       if (Array.isArray(c.roles)) {
         setRolesTree(c.roles.map((r) => ({ id: r.code, label: r.name ?? r.code, role: r.code, capabilities: [] })));
@@ -1508,20 +1519,41 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     }
 
     if (widgetKey === "gates") {
+      // Device-type roster — which scan tech each gate supports. Live from
+      // /api/admin/device-settings. Derive the unique enabled device types so
+      // the panel reflects real planned/deployed devices, not a hardcoded count.
+      const enabledDeviceTypes = Array.from(
+        new Set(
+          (deviceSettings || [])
+            .filter((d) => d.enabled === true)
+            .map((d) => String(d.device_type))
+        )
+      );
+      const deviceLabel: Record<string, string> = {
+        thumb: "Thumbprint",
+        face: "Face Scan",
+        barcode: "Barcode",
+        qr: "QR",
+        rfid: "RFID",
+      };
+      const gateCount = topologyNodes.filter((n) => n.type === "gate").length;
       return (
         <div key="gates" style={wrapStyle} className={wrapCls}>
           <div>
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <div className="flex items-center gap-1.5 min-w-0">
                 <Radio className="w-4 h-4 text-emerald-500 shrink-0" />
-                <span className="text-xs font-semibold truncate">H0201 Gate Terminals</span>
+                <span className="text-xs font-semibold truncate">Gate Terminals</span>
               </div>
-              {controls || <Chip tone="success" dot>{preset === "exam" ? "148/m" : "61/m"}</Chip>}
+              {controls || (
+                <Chip tone="success" dot>
+                  {gateCount} gates
+                </Chip>
+              )}
             </div>
             <div className="space-y-2">
               {topologyNodes
                 .filter((n) => n.type === "gate")
-                .slice(0, 2)
                 .map((g) => (
                   <button
                     key={g.id}
@@ -1540,6 +1572,23 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                     </Chip>
                   </button>
                 ))}
+            </div>
+            {/* Live device-type roster (thumb/face/barcode/qr) per /api/admin/device-settings */}
+            <div className="mt-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06]">
+              <div className="text-[10px] font-mono text-zinc-500 mb-1.5">
+                Device types: {enabledDeviceTypes.length} active
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {enabledDeviceTypes.length === 0 ? (
+                  <span className="text-[10px] text-zinc-400">No device types enabled — plan face scan / RFID / QR / barcode rollout.</span>
+                ) : (
+                  enabledDeviceTypes.map((t) => (
+                    <Chip key={t} tone="accent">
+                      {deviceLabel[t] ?? t}
+                    </Chip>
+                  ))
+                )}
+              </div>
             </div>
           </div>
           <div className="mt-2.5 pt-2 border-t border-zinc-200/70 dark:border-white/[0.06] flex justify-between text-[10px] font-mono text-zinc-500">
