@@ -100,10 +100,16 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
       router.replace("/settings/password?mandatory=1");
       return;
     }
-    const redirect = searchParams?.get("redirect");
+    // The edge middleware bounces unauthenticated role routes to
+    // /login?next=<path>; honour `next` first, fall back to the legacy
+    // `redirect` param, then to the role default. Without this the
+    // "already logged in, reload /admin" flow landed on /login and
+    // bounced straight back to the role default instead of the page the
+    // user actually requested.
+    const nextParam = searchParams?.get("next") ?? searchParams?.get("redirect");
     const target =
-      redirect && redirect.startsWith("/")
-        ? redirect
+      nextParam && nextParam.startsWith("/")
+        ? nextParam
         : getDefaultRouteForRole(role as Role);
     router.replace(target);
   }, [sessionValid, role, router, searchParams, mustChangePassword]);

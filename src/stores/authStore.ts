@@ -23,21 +23,38 @@ function toUser(raw: any): User {
 }
 
 export const tokenStorage = {
-  get: () => ({
-    token: typeof window !== "undefined" ? sessionStorage.getItem("auth.token") : null,
-    refreshToken: typeof window !== "undefined" ? sessionStorage.getItem("auth.refresh") : null,
-  }),
+  get: () => {
+    if (typeof window === "undefined") return { token: null, refreshToken: null };
+    // Read sessionStorage first (current-tab login), fall back to
+    // localStorage (persisted by the zustand persist middleware across
+    // browser restarts). Keeping the two stores in sync below means a
+    // "Remember me"-style login survives hard reloads instead of
+    // re-looping /admin -> /login on every reload.
+    const token =
+      sessionStorage.getItem("auth.token") ?? localStorage.getItem("auth.token");
+    const refreshToken =
+      sessionStorage.getItem("auth.refresh") ??
+      localStorage.getItem("auth.refresh");
+    return {
+      token: token ?? null,
+      refreshToken: refreshToken ?? null,
+    };
+  },
   set: (t: { token: string | null; refreshToken: string | null }) => {
     if (typeof window === "undefined") return;
-    if (t.token) sessionStorage.setItem("auth.token", t.token);
-    else sessionStorage.removeItem("auth.token");
-    if (t.refreshToken) sessionStorage.setItem("auth.refresh", t.refreshToken);
-    else sessionStorage.removeItem("auth.refresh");
+    for (const store of [sessionStorage, localStorage]) {
+      if (t.token) store.setItem("auth.token", t.token);
+      else store.removeItem("auth.token");
+      if (t.refreshToken) store.setItem("auth.refresh", t.refreshToken);
+      else store.removeItem("auth.refresh");
+    }
   },
   clear: () => {
     if (typeof window === "undefined") return;
-    sessionStorage.removeItem("auth.token");
-    sessionStorage.removeItem("auth.refresh");
+    for (const store of [sessionStorage, localStorage]) {
+      store.removeItem("auth.token");
+      store.removeItem("auth.refresh");
+    }
   },
 };
 
@@ -237,6 +254,8 @@ export const useAuthStore = create<AuthState & AuthActions>()(
         user: s.user,
         role: s.role,
         authenticated: s.authenticated,
+        token: s.token,
+        refreshToken: s.refreshToken,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {

@@ -98,7 +98,10 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
         targetRole = allowedRoles[0];
       }
 
-      const loginUrl = targetRole ? `/login?role=${targetRole}` : "/login";
+      const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
+      const loginUrl = targetRole
+        ? `/login?role=${targetRole}${currentPath ? `&next=${encodeURIComponent(currentPath)}` : ""}`
+        : `/login${currentPath ? `?next=${encodeURIComponent(currentPath)}` : ""}`;
       router.replace(loginUrl);
       return;
     }
