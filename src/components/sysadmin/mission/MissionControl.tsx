@@ -132,6 +132,7 @@ import {
   DepartmentsMissionView,
   StaffMissionView,
 } from "@/components/sysadmin/mission/MissionViewWrappers";
+import { LiveWorkbenchView } from "@/components/sysadmin/mission/LiveWorkbenchView";
 
 import { Wrench } from "lucide-react";
 
@@ -148,27 +149,11 @@ const ACCENTS = {
 const WORKSPACE_PRESETS = {
   normal: {
     id: "normal",
-    label: "Normal Ops",
-    short: "Normal",
-    desc: "Balanced outbox, LLM circuit, fleet latency, quorum, gates & R2 retention",
-    order: ["dlq", "llm", "fleet", "quorum", "gates", "retention"],
+    label: "Ops Console",
+    short: "Ops",
+    desc: "Outbox, LLM circuit, fleet latency, quorum & gates — the live mission canvas",
+    order: ["dlq", "llm", "fleet", "quorum", "gates"],
     highlight: null,
-  },
-  exam: {
-    id: "exam",
-    label: "Exam Day War Room",
-    short: "Exam Day",
-    desc: "Prioritizes H0201 gate throughput, fleet p95 latency & outbox delivery",
-    order: ["gates", "fleet", "dlq", "llm", "quorum", "retention"],
-    highlight: "gates",
-  },
-  incident: {
-    id: "incident",
-    label: "Incident War Room",
-    short: "Incident",
-    desc: "Surfaces DLQ failures, LLM circuit fallback, fleet spikes & quorum locks",
-    order: ["dlq", "llm", "fleet", "quorum", "gates", "retention"],
-    highlight: "dlq",
   },
 };
 
@@ -1258,6 +1243,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     { id: "sessions", label: "Active Sessions", short: "Sessions", icon: Monitor, badge: 0, dot: false, group: "gov" },
     { id: "staff", label: "Staff & Enrollment", short: "Staff", icon: Key, badge: 0, dot: false, group: "gov" },
     { id: "webhooks", label: "Webhooks", short: "Webhooks", icon: Webhook, badge: 0, dot: false, group: "auto" },
+    { id: "live-workbench", label: "Live Workbench", short: "Live WB", icon: Activity, badge: 0, dot: true, group: "obs" },
   ];
 
   // Grouped rail: Mission stands alone (the live-now dashboard); the other 11
@@ -1913,26 +1899,6 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
               /* DESKTOP STICKY HEADER (lg+) */
               <>
                 <div className="flex items-center gap-2.5 min-w-0">
-                  {/* Workspace Preset Selector */}
-                  <div className="flex items-center gap-1 p-1 rounded-xl bg-zinc-500/[0.08] border border-zinc-500/15">
-                    {Object.values(WORKSPACE_PRESETS).map((p) => {
-                      const active = preset === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => handleSelectPreset(p.id)}
-                          style={active ? { backgroundColor: "var(--accent)", color: "#fff" } : undefined}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all whitespace-nowrap ${
-                            active ? "shadow-sm" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
                   {/* Cmd+K Search Trigger */}
                   <button
                     type="button"
@@ -3187,6 +3153,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
             )}
             {activeWorkbench === "staff" && <StaffMissionView />}
             {activeWorkbench === "webhooks" && <WebhooksMissionView />}
+            {activeWorkbench === "live-workbench" && <LiveWorkbenchView />}
 
             {/* ============================================================
                 WORKBENCH: PEOPLE (roster + add person)
@@ -3421,32 +3388,6 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   >
                     <X className="w-4 h-4" />
                   </button>
-                </div>
-
-                {/* Workspace Presets */}
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 mb-2">
-                    Workspace Presets
-                  </div>
-                  <div className="space-y-1.5">
-                    {Object.values(WORKSPACE_PRESETS).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => handleSelectPreset(p.id)}
-                        style={
-                          preset === p.id
-                            ? { backgroundColor: "var(--accent-soft)", color: "var(--accent)", borderColor: "var(--accent-border)" }
-                            : undefined
-                        }
-                        className={`w-full text-left px-3 min-h-[42px] rounded-xl border text-xs font-medium ${
-                          preset === p.id ? "" : "border-zinc-500/15 text-zinc-400"
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 {/* Theme & Density Studio */}

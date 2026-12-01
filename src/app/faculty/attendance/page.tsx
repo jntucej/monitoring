@@ -222,14 +222,51 @@ export default function FacultyAttendancePage() {
                     ) : (
                       <div className="flex shrink-0 gap-1">
                         <button
-                          onClick={() => { /* P toggle wired via POST /api/faculty/attendance/roster when deployed */ }}
+                          onClick={async () => {
+                            try {
+                              const res = await fetch(`/api/faculty/attendance/roster/${s.studentId}`, {
+                                method: "PATCH",
+                                headers: {
+                                  ...getAuthHeaders(),
+                                  "Content-Type": "application/json",
+                                  "x-csrf-token": "csrf",
+                                },
+                                body: JSON.stringify({ field: "present", classId: activeLock.classId }),
+                              });
+                              if (res.ok) {
+                                invalidateApiCache("/api/faculty/state/gatekeeper");
+                                // force a re-render or reload
+                                window.location.reload();
+                              }
+                            } catch (e) {
+                              console.error("Failed to mark present", e);
+                            }
+                          }}
                           className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500 text-[10px] font-bold text-white hover:bg-emerald-600"
                           aria-label="Present"
                         >
                           P
                         </button>
                         <button
-                          onClick={() => { /* A toggle wired via POST /api/faculty/attendance/roster when deployed */ }}
+                          onClick={async () => {
+                            try {
+                              const res = await fetch(`/api/faculty/attendance/roster/${s.studentId}`, {
+                                method: "PATCH",
+                                headers: {
+                                  ...getAuthHeaders(),
+                                  "Content-Type": "application/json",
+                                  "x-csrf-token": "csrf",
+                                },
+                                body: JSON.stringify({ field: "absent", classId: activeLock.classId }),
+                              });
+                              if (res.ok) {
+                                invalidateApiCache("/api/faculty/state/gatekeeper");
+                                window.location.reload();
+                              }
+                            } catch (e) {
+                              console.error("Failed to mark absent", e);
+                            }
+                          }}
                           className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-500 text-[10px] font-bold text-white hover:bg-rose-600"
                           aria-label="Absent"
                         >
