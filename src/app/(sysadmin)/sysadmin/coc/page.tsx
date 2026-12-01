@@ -1,7 +1,6 @@
-import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
+import { redirect } from "next/navigation";
 
-// Deep-link alias: opens the single SysAdmin Mission Control page on its
-// CoC Policies workbench tab. One responsive app.
-export default function CoCPage() {
-  return <SysadminMissionPage />;
+export default function SysadminAliasPage() {
+  // This sub-route is consolidated into the main /sysadmin control plane.
+  redirect("/sysadmin");
 }

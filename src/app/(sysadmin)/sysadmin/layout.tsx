@@ -44,11 +44,10 @@ export default function SysadminConsoleLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
-  // Every /sysadmin/* route is now a Mission-alias page, so the whole console
-  // is the single dashboard: render children bare (no outer shell) for all of
-  // them. Branch is AFTER all hooks (Rules of Hooks preserved).
-  const isConsolidated =
-    pathname === "/sysadmin" || pathname.startsWith("/sysadmin/");
+  // /sysadmin is the clean control plane — it renders its own section sidebar.
+  // Sub-routes (profile, health, gates, etc.) get the full shell with the
+  // 11-category sidebar. isConsolidated is ONLY the root path.
+  const isConsolidated = pathname === "/sysadmin";
 
 
   // Poll the aggregator; every successful refresh replaces the whole payload so

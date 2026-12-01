@@ -1,8 +1,6 @@
-import { SysadminMissionPage } from "@/components/sysadmin/SysadminMissionPage";
+import { redirect } from "next/navigation";
 
-// Deep-link alias: opens the single SysAdmin Mission Control page on its
-// Governance & Quorum workbench tab. One responsive app (old standalone
-// GovernanceConsole page retired — preserved in Desktop backup).
-export default function GovernancePage() {
-  return <SysadminMissionPage />;
+export default function SysadminAliasPage() {
+  // This sub-route is consolidated into the main /sysadmin control plane.
+  redirect("/sysadmin");
 }
