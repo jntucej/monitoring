@@ -7,3 +7,4 @@
 | 2026-12-02 | U2 | gate-rbac policy engine (real role registry + scoped resources) + SQLx provider + 11 security tests | 22 tests; clippy clean |
 | 2026-12-02 | U3 | JWT verify (HS256 key ring + token-class + SHA-256 device binding) + gate-interfaces chain + 14 tests | 30 tests; clippy clean |
 | 2026-12-02 | U4 | gates+scan domain aligned to real schema; injectable GateSource; GET /api/gates contract test | 45 tests; clippy clean |
+| 2026-12-02 | U5 | visitor/occupancy/lockdown domain + use-cases + contract routes (65 tests) | clippy clean; u64-query finding |
