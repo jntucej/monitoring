@@ -5,6 +5,7 @@
 //! layer. Rule: business logic never lives here.
 
 pub mod chain;
+pub mod device;
 pub mod error;
 pub mod health;
 pub mod metrics;

@@ -4,6 +4,7 @@
 //! semantics so the Rust core can be the authoritative control plane while the
 //! existing Next.js app continues to serve until contract parity is proven.
 
+pub mod device;
 pub mod gate;
 pub mod kpi;
 pub mod lockdown;

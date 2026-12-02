@@ -2,6 +2,7 @@
 //! framework-agnostic (no Axum). The `interfaces` crate turns these into HTTP.
 
 pub mod audit;
+pub mod device;
 pub mod lockdown;
 
 use gate_domain::DomainError;
