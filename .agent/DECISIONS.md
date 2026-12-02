@@ -10,3 +10,5 @@
 | 6 | Production Postgres/Redis/Caddy NOT modified without explicit approval | rule 9/10: production safety + isolation | yes |
 | 7 | `.agent/` state files are the recovery point; committed, kept concise | instruction: persistent memory mandatory | yes |
 | 8 | Keep `worker/index.mjs` SRE loop until measurable reason to rewrite | rule 13: don't rewrite what works | yes |
+
+| 9 | Domain ids are u128 (full UUID fidelity) but HTTP Query/JSON extractors cap at u64 (axum serde_urlencoded limit). Use u64 at the HTTP boundary, cast to u128 inside. | axum 0.8 query extractor cannot deserialize u128; keeps UUID precision where it matters | yes |

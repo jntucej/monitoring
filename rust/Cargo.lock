@@ -411,6 +411,7 @@ dependencies = [
  "gate-domain",
  "gate-rbac",
  "serde",
+ "serde_json",
  "thiserror",
 ]
 

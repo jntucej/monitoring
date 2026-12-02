@@ -6,7 +6,10 @@
 
 pub mod gate;
 pub mod kpi;
+pub mod lockdown;
+pub mod occupancy;
 pub mod scan;
+pub mod visitor;
 
 /// Domain-level error. Framework-agnostic; `interfaces` maps it to HTTP.
 #[derive(Debug, thiserror::Error)]
