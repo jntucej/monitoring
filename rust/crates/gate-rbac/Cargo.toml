@@ -8,5 +8,10 @@ license.workspace = true
 gate-domain.workspace = true
 serde.workspace = true
 thiserror.workspace = true
+sqlx = { workspace = true, features = ["runtime-tokio", "postgres", "uuid"] }
 
-# RBAC is server-authoritative: pure policy decisions, no framework deps.
+[dev-dependencies]
+tokio.workspace = true
+
+# RBAC policy stays pure (framework-free). The Postgres provider below uses the
+# sqlx *runtime* API (no macros), so it compiles without a live DATABASE_URL.

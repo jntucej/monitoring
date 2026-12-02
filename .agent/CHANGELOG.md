@@ -4,3 +4,4 @@
 |------|------|--------|----------|
 | 2026-12-02 | U0 | .agent/ scaffold (10 files) + rust/ workspace (5 crates + gate-core bin) + SECURITY_CHAIN.md | 13 tests, npm typecheck green |
 | 2026-12-02 | U1 | wire Config→app(); /metrics Prometheus text stub; typed AppError (existing); integration test | 15 tests; live TCP smoke: /api/health + /metrics + 404 |
+| 2026-12-02 | U2 | gate-rbac policy engine (real role registry + scoped resources) + SQLx provider + 11 security tests | 22 tests; clippy clean |
