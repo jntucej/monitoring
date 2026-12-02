@@ -3,6 +3,7 @@
 
 pub mod audit;
 pub mod device;
+pub mod identity;
 pub mod lockdown;
 
 use gate_domain::DomainError;

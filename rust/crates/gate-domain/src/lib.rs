@@ -6,6 +6,7 @@
 
 pub mod device;
 pub mod gate;
+pub mod identity;
 pub mod kpi;
 pub mod lockdown;
 pub mod occupancy;
