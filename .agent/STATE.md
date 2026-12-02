@@ -1,15 +1,17 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U6 COMPLETE — event bus + SSE real-time delivery
-CURRENT UNIT: U6 -> next: U6.1 (live-broadcast SSE follow-through) or U7 (AI gateway)
+CURRENT PHASE: U7 COMPLETE — AI gateway (untrusted-model boundary)
+CURRENT UNIT: U7 -> next U8 (device adapters) or U7.1 (real ModelClient + quotas)
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U6 — gate-events crate (ring buffer + broadcast + sse_wire);
-  GET /api/occupancy/stream SSE endpoint; 71 tests pass; build/clippy/fmt clean; offline
-CURRENT BLOCKER: none offline. U5.1/U4.1 (SQLx sources) + U7 (AI) + U8+ need either
-  a dev DB (U4.1/U5.1) or a model backend (U7) — both approval-gated.
-NEXT ACTION: U7 — AI gateway (untrusted-model boundary): context builder -> policy ->
-  structured action -> validator -> authorization -> execution -> audit. Pure Rust,
-  offline-testable with a stub model client.
+LAST SUCCESSFUL CHECKPOINT: U7 — gate-ai crate (ModelClient trait + closed-set
+  StructuredAction + policy/RBAC/audit chain); 5 security tests; 76 tests total;
+  build/clippy/fmt clean; offline (stub client)
+CURRENT BLOCKER: none offline. Remaining units that need approval:
+  - U4.1/U5.1 SQLx-backed sources (need a dev DB URL)
+  - U7.1 real ModelClient (need OmniRoute endpoint + creds)
+  - Production cutover / deployment (approval-gated, rule 9)
+NEXT ACTION: U8 — device adapters (RFID/scanner): typed device event model +
+  duplicate/replay/malformed guards (rule 16 security tests). Pure Rust, offline.
 ## ACTIVE FILES
 - rust/Cargo.toml (workspace)
 - rust/crates/gate-{domain,rbac,application,infrastructure,interfaces}/
