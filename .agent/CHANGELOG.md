@@ -10,3 +10,4 @@
 | 2026-12-02 | U5 | visitor/occupancy/lockdown domain + use-cases + contract routes (65 tests) | clippy clean; u64-query finding |
 | 2026-12-02 | U6 | gate-events crate (ring+broadcast+sse_wire) + /api/occupancy/stream SSE | 71 tests; clippy clean |
 | 2026-12-02 | U7 | gate-ai crate: ModelClient + closed-set action + policy/RBAC/audit chain | 76 tests; clippy clean |
+| 2026-12-02 | U8 | gate-domain::device + application ingest + /api/gate/device-push contract + guards | 90 tests; clippy clean |
