@@ -1,6 +1,7 @@
 //! `gate-application` — use-cases. Orchestrates domain + rbac, but stays
 //! framework-agnostic (no Axum). The `interfaces` crate turns these into HTTP.
 
+pub mod attendance;
 pub mod audit;
 pub mod device;
 pub mod identity;
