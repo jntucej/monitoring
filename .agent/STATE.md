@@ -1,10 +1,15 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U0 COMPLETE — SCAFFOLD + CONTRACT EXTRACTION
-CURRENT UNIT: U0 → next U1 (typed errors, config, health probe wiring)
+CURRENT PHASE: U1 COMPLETE — config wiring + /metrics stub + typed AppError
+CURRENT UNIT: U1 → next U2 (RBAC policy engine backed by role_registry + security test suite)
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U0 — rust workspace builds, clippy clean, 13 tests pass, npm typecheck green
+LAST SUCCESSFUL CHECKPOINT: U1 — rust server boots over TCP; /api/health + /metrics live;
+  cargo build/clippy/fmt clean; 15 tests pass; npm typecheck green
 CURRENT BLOCKER: none
+NEXT ACTION: U2 — back gate-rbac with the real role_registry/permission_state_machine
+  via a Postgres SQLx provider; add security test suite (privilege escalation,
+  horizontal bypass, expired token, invalid token, unauthorized event subscription,
+  malformed/duplicate/replay device events).
 NEXT ACTION: U1 — wire gate-infrastructure config into interfaces middleware + add a /metrics stub + typed AppError in gate-application.
 
 ## ACTIVE FILES

@@ -17,7 +17,8 @@ async fn main() {
         eprintln!("bind {bind} failed: {e}");
         std::process::exit(1);
     });
-    let app = gate_interfaces::app();
+    let config = gate_infrastructure::config::Config::from_env();
+    let app = gate_interfaces::app(&config);
     match axum::serve(listener, app).await {
         Ok(_) => tracing::info!("rust core stopped"),
         Err(e) => {
