@@ -1,0 +1,20 @@
+//! `gate-domain` — pure business rules and KPI math. No framework deps.
+//!
+//! Mirrors the current `src/server/services/{gates,scan}` + `repositories/`
+//! semantics so the Rust core can be the authoritative control plane while the
+//! existing Next.js app continues to serve until contract parity is proven.
+
+pub mod gate;
+pub mod kpi;
+pub mod scan;
+
+/// Domain-level error. Framework-agnostic; `interfaces` maps it to HTTP.
+#[derive(Debug, thiserror::Error)]
+pub enum DomainError {
+    #[error("gate not found: {0}")]
+    GateNotFound(String),
+    #[error("same-direction scan rejected: {0}")]
+    SameDirectionRejected(String),
+    #[error("invariant violation: {0}")]
+    Invariant(String),
+}

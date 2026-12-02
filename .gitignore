@@ -139,3 +139,6 @@ gitleaks
 model-runtime/dist/
 all_role_credentials.csv
 credentials (seed) data files
+
+# Rust build artifacts (gate workspace)
+rust/target/

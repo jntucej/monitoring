@@ -1,0 +1,11 @@
+[package]
+name = "gate-application"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+gate-domain.workspace = true
+gate-rbac.workspace = true
+serde.workspace = true
+thiserror.workspace = true
