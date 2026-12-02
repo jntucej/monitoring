@@ -8,6 +8,7 @@ pub mod chain;
 pub mod error;
 pub mod health;
 pub mod metrics;
+pub mod routes;
 
 use axum::Router;
 use gate_infrastructure::config::Config;

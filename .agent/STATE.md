@@ -1,16 +1,15 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U2 COMPLETE — RBAC policy engine backed by role_registry
-CURRENT UNIT: U2 → next U3 (JWT verify + device binding + request chain)
+CURRENT PHASE: U3 COMPLETE — JWT verify + device binding + request chain
+CURRENT UNIT: U3 → next U4 (gates + scan + attendance domain against real schema)
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U2 — gate-rbac policy engine + SQLx provider; 22 tests pass
-  (incl. 11 RBAC security tests: privilege escalation, horizontal bypass,
-  inactive user, parent/child, operator gate scoping, fail-closed unknown role);
-  cargo build/clippy/fmt clean
+LAST SUCCESSFUL CHECKPOINT: U3 — gate-infrastructure::auth mirrors auth-token.ts (HS256
+  key ring + token-class + SHA-256 device binding); gate-interfaces::chain Bearer→verify
+  →binding→principal; 30 tests pass; cargo build/clippy/fmt clean
 CURRENT BLOCKER: none
-NEXT ACTION: U3 — implement JWT verify (jsonwebtoken) + device binding in
-  gate-infrastructure::auth; wire a real request chain (auth→rbac→rate-limit→csrf→body)
-  into gate-interfaces; add expired-token/invalid-token tests.
+NEXT ACTION: U4 — align gate-domain::gate to the real gate_passes schema (uuid ids,
+  status enum, checkin/checkout), wire a SQLx repository + a /api/gates route
+  that passes the chain + rbac + domain, add contract test vs the existing TS route.
 NEXT ACTION: U1 — wire gate-infrastructure config into interfaces middleware + add a /metrics stub + typed AppError in gate-application.
 
 ## ACTIVE FILES

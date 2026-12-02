@@ -1,35 +1,80 @@
-//! Gate domain model. Mirrors `gate_passes` semantics (entry/exit, status).
+//! Gate domain model. Mirrors the real `public.gates` schema
+//! (database/schema.sql) + the TS `GateListRow` JSON shape
+//! (src/server/repositories/gates/findAll.ts):
 //!
-//! Kept minimal on purpose: the exact field set is finalized in U4 after we
-//! read the real `gate_passes` schema. This skeleton documents the intent.
+//! ```json
+//! { "id":"<uuid>","gateCode":"G1","name":"Main Gate","location":"East","type":"main","isActive":true }
+//! ```
 
 use serde::{Deserialize, Serialize};
 
-/// A physical gate (door). One row per gate in the campus.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Direction {
-    Entry,
-    Exit,
+use super::DomainError;
+
+/// Convert a UUID string to a compact u128 for stable, JSON-friendly ids.
+pub fn uuid_to_u128(s: &str) -> Option<u128> {
+    let hex: String = s.chars().filter(|c| *c != '-').collect();
+    u128::from_str_radix(&hex, 16).ok()
 }
 
-/// A gate pass record (a student's entry/exit through a gate).
-///
-/// `status` mirrors the migration `20261011000006_gate_passes_expired_status`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum GatePassStatus {
-    Valid,
-    Expired,
-    Revoked,
+/// A gate row, JSON-compatible with the TS `GateListRow`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Gate {
+    pub id: u128,
+    #[serde(rename = "gateCode")]
+    pub gate_code: String,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "location")]
+    pub location: String,
+    #[serde(rename = "type")]
+    pub gate_type: String,
+    #[serde(rename = "isActive")]
+    pub is_active: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct GatePass {
-    pub id: u64,
-    pub student_id: u64,
-    pub gate_id: u64,
-    pub direction: Direction,
-    pub status: GatePassStatus,
-    pub issued_at: i64, // unix epoch seconds; matches Postgres timestamptz
+/// Validate a gate row's invariants (used before persisting).
+pub fn validate_gate(g: &Gate) -> Result<(), DomainError> {
+    if g.name.is_empty() {
+        return Err(DomainError::Invariant("gate name must be non-empty".into()));
+    }
+    if g.gate_code.is_empty() {
+        return Err(DomainError::Invariant("gate code must be non-empty".into()));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uuid_to_compact_id() {
+        assert_eq!(
+            uuid_to_u128("00000000-0000-0000-0000-000000000001"),
+            Some(1)
+        );
+        assert_eq!(
+            uuid_to_u128("00000000-0000-0000-0000-0000000000ff"),
+            Some(255)
+        );
+        assert_eq!(uuid_to_u128("not-a-uuid"), None);
+        // ff000000-0000-0000-0000-000000000000 -> 0xFF000000000000000000000000000000
+        assert_eq!(
+            uuid_to_u128("ff000000-0000-0000-0000-000000000000"),
+            Some(0xFF00_0000_0000_0000_0000_0000_0000_0000u128)
+        );
+    }
+
+    #[test]
+    fn validate_rejects_empty_name() {
+        let g = Gate {
+            id: 1,
+            gate_code: "G1".into(),
+            name: "".into(),
+            location: "East".into(),
+            gate_type: "main".into(),
+            is_active: true,
+        };
+        assert!(validate_gate(&g).is_err());
+    }
 }
