@@ -1,16 +1,14 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U4 COMPLETE — gates + scan domain aligned to real schema; GET /api/gates contract
-CURRENT UNIT: U4 → next U4.1 (Postgres GateSource via SQLx + mount on app() with verified-principal role)
+CURRENT PHASE: U5 COMPLETE — visitor/occupancy/lockdown domain + use-cases + contract routes
+CURRENT UNIT: U5 -> next U6 (events + real-time bus) or U5.1 (SQLx-backed sources, needs DB approval)
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U4 — gate-domain aligned to real gates/scans schema; injectable
-  GateSource; GET /api/gates route + contract test; 45 tests pass; build/clippy/fmt clean
-CURRENT BLOCKER: none
-NEXT ACTION: U4.1 — add a PostgresGateSource (SQLx runtime) implementing GateSource;
-  mount domain_router() on app() with a PgPool-backed state + verified-principal
-  role extraction; add an offline contract test (done) — live-DB test gated.
-NEXT ACTION: U1 — wire gate-infrastructure config into interfaces middleware + add a /metrics stub + typed AppError in gate-application.
-
+LAST SUCCESSFUL CHECKPOINT: U5 — gate-domain {visitor,occupancy,lockdown}; gate-application
+  lockdown use-case + audit/events; gate-interfaces visitor routes; 65 tests pass;
+  build/clippy/fmt clean; git diff additive rust/ only
+CURRENT BLOCKER: none (U6 offline; U5.1 needs an authorized dev DB)
+NEXT ACTION: U6 — typed event bus + SSE scaffolding in gate-interfaces; publish
+  DomainEvent kinds (visitor/occupancy/lockdown). No DB needed.
 ## ACTIVE FILES
 - rust/Cargo.toml (workspace)
 - rust/crates/gate-{domain,rbac,application,infrastructure,interfaces}/

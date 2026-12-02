@@ -1,12 +1,13 @@
 # Gate Monitor — Current Task
 
-UNIT: U1 — COMPLETE
-EVIDENCE: 15 tests (unit+integration); live TCP smoke of /api/health + /metrics + 404.
-  build/clippy/fmt clean; git diff = additive rust/ only.
+UNIT: U5 — COMPLETE
+EVIDENCE: 65 tests; cargo build/clippy/fmt clean; git diff additive rust/ only.
+  Domain: visitor lifecycle + occupancy + lockdown state machine (real schema
+  + authority model from src/lib/lockdown-rules.ts). App: lockdown use-case +
+  audit/events. Interfaces: /api/visitor/* + /api/occupancy contract tests.
+  Finding: axum query caps at u64 (no u128) -> boundary u64, domain u128.
 
-## Next safe unit
-U2 — RBAC policy engine backed by real role_registry/permission_state_machine
-  via a Postgres SQLx PermissionSource; security test suite: privilege
-  escalation, horizontal authorization bypass, expired session, invalid
-  token, unauthorized event subscription, malformed/duplicate/replay device
-  events (rule 16).
+## Next safe units (offline)
+U6 — events + real-time delivery: typed event bus + SSE scaffolding; publish
+  DomainEvent kinds. No DB needed.
+U5.1 — SQLx-backed visitor/occupancy/lockdown sources (needs dev DB approval).
