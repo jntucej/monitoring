@@ -433,6 +433,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "gate-ai"
+version = "0.1.0"
+dependencies = [
+ "gate-domain",
+ "gate-rbac",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "gate-application"
 version = "0.1.0"
 dependencies = [

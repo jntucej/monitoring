@@ -1,14 +1,15 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U5 COMPLETE — visitor/occupancy/lockdown domain + use-cases + contract routes
-CURRENT UNIT: U5 -> next U6 (events + real-time bus) or U5.1 (SQLx-backed sources, needs DB approval)
+CURRENT PHASE: U6 COMPLETE — event bus + SSE real-time delivery
+CURRENT UNIT: U6 -> next: U6.1 (live-broadcast SSE follow-through) or U7 (AI gateway)
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U5 — gate-domain {visitor,occupancy,lockdown}; gate-application
-  lockdown use-case + audit/events; gate-interfaces visitor routes; 65 tests pass;
-  build/clippy/fmt clean; git diff additive rust/ only
-CURRENT BLOCKER: none (U6 offline; U5.1 needs an authorized dev DB)
-NEXT ACTION: U6 — typed event bus + SSE scaffolding in gate-interfaces; publish
-  DomainEvent kinds (visitor/occupancy/lockdown). No DB needed.
+LAST SUCCESSFUL CHECKPOINT: U6 — gate-events crate (ring buffer + broadcast + sse_wire);
+  GET /api/occupancy/stream SSE endpoint; 71 tests pass; build/clippy/fmt clean; offline
+CURRENT BLOCKER: none offline. U5.1/U4.1 (SQLx sources) + U7 (AI) + U8+ need either
+  a dev DB (U4.1/U5.1) or a model backend (U7) — both approval-gated.
+NEXT ACTION: U7 — AI gateway (untrusted-model boundary): context builder -> policy ->
+  structured action -> validator -> authorization -> execution -> audit. Pure Rust,
+  offline-testable with a stub model client.
 ## ACTIVE FILES
 - rust/Cargo.toml (workspace)
 - rust/crates/gate-{domain,rbac,application,infrastructure,interfaces}/
