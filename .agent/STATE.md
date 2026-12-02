@@ -1,15 +1,14 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U3 COMPLETE — JWT verify + device binding + request chain
-CURRENT UNIT: U3 → next U4 (gates + scan + attendance domain against real schema)
+CURRENT PHASE: U4 COMPLETE — gates + scan domain aligned to real schema; GET /api/gates contract
+CURRENT UNIT: U4 → next U4.1 (Postgres GateSource via SQLx + mount on app() with verified-principal role)
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U3 — gate-infrastructure::auth mirrors auth-token.ts (HS256
-  key ring + token-class + SHA-256 device binding); gate-interfaces::chain Bearer→verify
-  →binding→principal; 30 tests pass; cargo build/clippy/fmt clean
+LAST SUCCESSFUL CHECKPOINT: U4 — gate-domain aligned to real gates/scans schema; injectable
+  GateSource; GET /api/gates route + contract test; 45 tests pass; build/clippy/fmt clean
 CURRENT BLOCKER: none
-NEXT ACTION: U4 — align gate-domain::gate to the real gate_passes schema (uuid ids,
-  status enum, checkin/checkout), wire a SQLx repository + a /api/gates route
-  that passes the chain + rbac + domain, add contract test vs the existing TS route.
+NEXT ACTION: U4.1 — add a PostgresGateSource (SQLx runtime) implementing GateSource;
+  mount domain_router() on app() with a PgPool-backed state + verified-principal
+  role extraction; add an offline contract test (done) — live-DB test gated.
 NEXT ACTION: U1 — wire gate-infrastructure config into interfaces middleware + add a /metrics stub + typed AppError in gate-application.
 
 ## ACTIVE FILES

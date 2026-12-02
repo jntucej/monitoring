@@ -9,6 +9,7 @@ pub mod error;
 pub mod health;
 pub mod metrics;
 pub mod routes;
+pub mod visitor;
 
 use axum::Router;
 use gate_infrastructure::config::Config;
