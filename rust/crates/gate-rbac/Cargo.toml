@@ -1,0 +1,12 @@
+[package]
+name = "gate-rbac"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+gate-domain.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+# RBAC is server-authoritative: pure policy decisions, no framework deps.

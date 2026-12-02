@@ -1,0 +1,18 @@
+[package]
+name = "gate-infrastructure"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+gate-domain.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+jsonwebtoken.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+tracing.workspace = true
+
+# Postgres (SQLx) and Redis are wired in U4/U2 when real queries land.
+# Kept out of the default dependency tree until they are used to avoid a
+# dead-code baseline. Re-enable then: sqlx, redis, tokio, tower.
