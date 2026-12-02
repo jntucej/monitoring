@@ -6,6 +6,7 @@ members = [
     "crates/gate-infrastructure",
     "crates/gate-interfaces",
     "crates/gate-events",
+    "crates/gate-ai",
     "crates/gate-rbac",
 ]
 
@@ -24,6 +25,7 @@ gate-application = { path = "crates/gate-application" }
 gate-infrastructure = { path = "crates/gate-infrastructure" }
 gate-interfaces = { path = "crates/gate-interfaces" }
 gate-events = { path = "crates/gate-events" }
+gate-ai = { path = "crates/gate-ai" }
 
 # Shared versions so all crates pin identically.
 tokio = { version = "1", features = ["full"] }
