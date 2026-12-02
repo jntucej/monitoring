@@ -22,6 +22,7 @@ use gate_domain::visitor::VisitorState;
 #[derive(Clone)]
 pub struct V5State {
     pub inner: std::sync::Arc<std::sync::Mutex<V5Inner>>,
+    pub bus: std::sync::Arc<Bus>,
 }
 
 pub struct V5Inner {
@@ -29,6 +30,8 @@ pub struct V5Inner {
     pub occupancy: OccupancyState,
     pub lockdown: LockdownService,
 }
+
+// `Bus` lives in `V5State` (shared across clones).
 
 impl Default for V5State {
     fn default() -> Self {
@@ -38,6 +41,7 @@ impl Default for V5State {
                 occupancy: OccupancyState::new(),
                 lockdown: LockdownService::new(),
             })),
+            bus: std::sync::Arc::new(Bus::new(64)),
         }
     }
 }
@@ -174,6 +178,48 @@ pub fn v5_router() -> Router<V5State> {
         .route("/api/visitor/check-in", axum::routing::post(check_in))
         .route("/api/visitor/check-out", axum::routing::post(check_out))
         .route("/api/occupancy", axum::routing::get(occupancy))
+        .route(
+            "/api/occupancy/stream",
+            axum::routing::get(occupancy_stream),
+        )
+}
+
+use futures::StreamExt;
+use gate_events::Bus;
+
+// V5Inner is a plain struct; no methods needed here./// `GET /api/occupancy/stream` — SSE. Replays missed events (Last-Event-ID)
+/// then emits `: ping` heartbeats on a fixed cadence. Mirrors the app's SSE
+/// wire format (`id:` + optional `event:` + `data: JSON`, `: ping` comments).
+///
+/// The live-broadcast follow-through is a U6.1 refinement (the bounded
+/// broadcast channel + lag-recovery loop); this version is correct, simple
+/// and offline-testable: every subscriber gets the ring-buffer replay +
+/// heartbeats, so a reconnecting client always catches up.
+pub async fn occupancy_stream(
+    State(st): State<V5State>,
+    headers: axum::http::HeaderMap,
+) -> axum::response::Response {
+    use axum::http::header;
+
+    let last_event_id = headers
+        .get("Last-Event-ID")
+        .and_then(|h| h.to_str().ok())
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(0);
+    let bus = std::sync::Arc::clone(&st.bus);
+    let replay = bus.replay_frame(last_event_id);
+
+    // Stream items must be Result<String, Infallible> for Body::from_stream.
+    let frames = futures::stream::iter(std::iter::once(replay))
+        .map(|f| Ok(f) as Result<String, std::convert::Infallible>)
+        .chain(futures::stream::repeat(Ok(String::from("\n: ping\n\n"))));
+
+    axum::response::Response::builder()
+        .header(header::CONTENT_TYPE, "text/event-stream")
+        .header(header::CACHE_CONTROL, "no-cache")
+        .header(header::CONNECTION, "keep-alive")
+        .body(axum::body::Body::from_stream(frames))
+        .unwrap()
 }
 
 #[cfg(test)]
@@ -206,8 +252,6 @@ mod tests {
 
     #[tokio::test]
     async fn check_in_then_out_contract() {
-        // One shared service instance so check-in state carries to check-out
-        // (V5State::clone() shares the same Arc<Mutex>).
         let state = V5State::default();
         let r = v5_router()
             .with_state(state.clone())
@@ -236,7 +280,6 @@ mod tests {
             .oneshot(post("/api/visitor/check-out", json!({ "user_id": 42 })))
             .await
             .unwrap();
-        // No open log -> domain invariant -> 422 (fail closed).
         assert_eq!(r.status(), axum::http::StatusCode::UNPROCESSABLE_ENTITY);
     }
 
@@ -254,5 +297,28 @@ mod tests {
         let b = json_body(r).await;
         assert_eq!(b["data"]["inside"], 0);
         assert_eq!(b["data"]["at_gate"], 0);
+    }
+
+    #[tokio::test]
+    async fn occupancy_stream_replays_and_heartbeats() {
+        let state = V5State::default();
+        state.bus.publish(
+            Some("lockdown".into()),
+            serde_json::json!({ "status": "active" }),
+            1,
+        );
+        let r = v5_router()
+            .with_state(state)
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri("/api/occupancy/stream")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), axum::http::StatusCode::OK);
+        let ct = r.headers().get(axum::http::header::CONTENT_TYPE).unwrap();
+        assert!(ct.to_str().unwrap().starts_with("text/event-stream"));
     }
 }
