@@ -1,12 +1,12 @@
 # Gate Monitor — Current Task
 
-UNIT: U0 — COMPLETE
-STATUS: done
-EVIDENCE: rust workspace builds/clippy/tests pass (13), npm typecheck green.
-  git diff = additive rust/ + .agent/ only; frontend untouched.
+UNIT: U1 — COMPLETE
+EVIDENCE: 15 tests (unit+integration); live TCP smoke of /api/health + /metrics + 404.
+  build/clippy/fmt clean; git diff = additive rust/ only.
 
 ## Next safe unit
-U1 — wire gate-infrastructure Config into gate-interfaces middleware; add a
-  `/metrics` observability stub (Prometheus scrape target); add a typed
-  `AppError` in gate-application and map it through ApiError in interfaces.
-  Keep domain logic out of interfaces.
+U2 — RBAC policy engine backed by real role_registry/permission_state_machine
+  via a Postgres SQLx PermissionSource; security test suite: privilege
+  escalation, horizontal authorization bypass, expired session, invalid
+  token, unauthorized event subscription, malformed/duplicate/replay device
+  events (rule 16).
