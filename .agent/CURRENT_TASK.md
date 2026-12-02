@@ -1,11 +1,12 @@
 # Gate Monitor — Current Task
 
-UNIT: U7 — COMPLETE
-EVIDENCE: 76 tests; cargo build/clippy/fmt clean; git diff additive rust/ only.
-  gate-ai: ModelClient trait, closed-set StructuredAction, full
-  context->propose->validate->policy->RBAC->execute->audit chain; model output
-  never executes unvalidated. 5 security tests.
+UNIT: U8 — COMPLETE
+EVIDENCE: 90 tests; cargo build/clippy/fmt clean; git diff additive rust/ only.
+  Device push + lifecycle + dedup/replay/malformed/unmapped-subject guards.
 
-## Next safe offline unit
-U8 — device adapters: typed device-event model + duplicate/replay/malformed
-  guards + device-lifecycle state (online/offline/degraded) + health. Offline.
+## Next safe offline units (no DB/model needed)
+- Identity/user-lifecycle domain (users, roles, status, session invalidation).
+- Attendance domain (class/faculty attendance, roster lock, disputes).
+- KPI registry + aggregation (extend gate-domain::kpi to the real daily_stats).
+- Notifications domain (mess/token, complaint, announcement write paths).
+Each: domain + use-case + contract test, in-memory sources.

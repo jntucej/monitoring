@@ -1,17 +1,18 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U7 COMPLETE — AI gateway (untrusted-model boundary)
-CURRENT UNIT: U7 -> next U8 (device adapters) or U7.1 (real ModelClient + quotas)
+CURRENT PHASE: U8 COMPLETE — device adapters + lifecycle + security guards
+CURRENT UNIT: U8 -> next: remaining offline units, then DB/model-gated units
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U7 — gate-ai crate (ModelClient trait + closed-set
-  StructuredAction + policy/RBAC/audit chain); 5 security tests; 76 tests total;
-  build/clippy/fmt clean; offline (stub client)
-CURRENT BLOCKER: none offline. Remaining units that need approval:
-  - U4.1/U5.1 SQLx-backed sources (need a dev DB URL)
-  - U7.1 real ModelClient (need OmniRoute endpoint + creds)
-  - Production cutover / deployment (approval-gated, rule 9)
-NEXT ACTION: U8 — device adapters (RFID/scanner): typed device event model +
-  duplicate/replay/malformed guards (rule 16 security tests). Pure Rust, offline.
+LAST SUCCESSFUL CHECKPOINT: U8 — gate-domain::device (EventGuard dedup/replay/
+  malformed, DeviceHealth lifecycle), gate-application::device (ingest + mapper),
+  gate-interfaces::device (POST /api/gate/device-push contract). 90 tests pass;
+  build/clippy/fmt clean; offline.
+CURRENT BLOCKER: none offline. Approval-gated remaining:
+  - U4.1/U5.1/U8.1 SQLx/Redis-backed sources (need dev DB + Redis URL)
+  - U7.1 real ModelClient + quotas/timeouts (need OmniRoute endpoint + creds)
+  - U9 Caddy routing + deployment + production cutover (approval-gated, rule 9)
+NEXT ACTION: continue offline contract coverage (identity/user-lifecycle,
+  attendance, KPI registry) — these are pure domain+contract, no DB needed.
 ## ACTIVE FILES
 - rust/Cargo.toml (workspace)
 - rust/crates/gate-{domain,rbac,application,infrastructure,interfaces}/
