@@ -1,15 +1,16 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U1 COMPLETE — config wiring + /metrics stub + typed AppError
-CURRENT UNIT: U1 → next U2 (RBAC policy engine backed by role_registry + security test suite)
+CURRENT PHASE: U2 COMPLETE — RBAC policy engine backed by role_registry
+CURRENT UNIT: U2 → next U3 (JWT verify + device binding + request chain)
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U1 — rust server boots over TCP; /api/health + /metrics live;
-  cargo build/clippy/fmt clean; 15 tests pass; npm typecheck green
+LAST SUCCESSFUL CHECKPOINT: U2 — gate-rbac policy engine + SQLx provider; 22 tests pass
+  (incl. 11 RBAC security tests: privilege escalation, horizontal bypass,
+  inactive user, parent/child, operator gate scoping, fail-closed unknown role);
+  cargo build/clippy/fmt clean
 CURRENT BLOCKER: none
-NEXT ACTION: U2 — back gate-rbac with the real role_registry/permission_state_machine
-  via a Postgres SQLx provider; add security test suite (privilege escalation,
-  horizontal bypass, expired token, invalid token, unauthorized event subscription,
-  malformed/duplicate/replay device events).
+NEXT ACTION: U3 — implement JWT verify (jsonwebtoken) + device binding in
+  gate-infrastructure::auth; wire a real request chain (auth→rbac→rate-limit→csrf→body)
+  into gate-interfaces; add expired-token/invalid-token tests.
 NEXT ACTION: U1 — wire gate-infrastructure config into interfaces middleware + add a /metrics stub + typed AppError in gate-application.
 
 ## ACTIVE FILES
