@@ -16,3 +16,4 @@
 | 2026-12-03 | U11 | KPI engine: registry, P50/P95/P99, escalation, role-scoped visibility | 131 tests |
 | 2026-12-03 | U12 | notifications: lifecycle, preferences/quiet-hours, retry/dead-letter, role-aware | 143 tests |
 | 2026-12-03 | U13 | cross-domain integration: shared ids, event/action contracts, authz, model boundary | 153 tests |
+| 2026-12-03 | audit+reporting | gate-domain::audit (append-only ledger + api-metric summary) + reporting use-case + jobs model | 166 tests |
