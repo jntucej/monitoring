@@ -5,6 +5,7 @@ pub mod attendance;
 pub mod audit;
 pub mod device;
 pub mod identity;
+pub mod kpi;
 pub mod lockdown;
 
 use gate_domain::DomainError;
