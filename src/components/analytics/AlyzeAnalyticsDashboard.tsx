@@ -1,439 +1,407 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useCatalog } from "@/hooks/useCatalog";
-import { useApiResource } from "@/hooks/useApiResource";
-import { useAuthStore } from "@/stores/authStore";
+import React, { useEffect, useState } from 'react';
+import type {
+  AlyzeAnalyticsPayload,
+  FunnelTabKey,
+  LiveTrafficEvent,
+  PillRow,
+  SurfaceKey,
+  TimeframeKey,
+} from '@/types/analytics';
 
-// ── Types matching the /api/admin/analytics/alyze payload ─────────────
-interface KpiCard { value: number; deltaPct: number; }
-interface AlyzePayload {
-  meta: { cached: boolean; generatedAt: string; filtersApplied: Record<string, string> };
-  kpis: {
-    activeSessionsAndScans: KpiCard;
-    avgSessionOrApprovalTimeSec: KpiCard;
-    dropOffOrRejectionRatePct: KpiCard;
-    circularsNotedRatePct: KpiCard;
-    formAndAgentInteractions: KpiCard;
-    frictionAndFailedScans: KpiCard;
-  };
-  hourlyBars: Array<{ hour: string; count: number; isPeak: boolean }>;
-  topRoutes: Array<{ route: string; count: number; pct: number }>;
-  campusZones: Array<{ id: string; name: string; count: number; sharePct: number }>;
-  topDeptsAndBlocks: Array<{ label: string; count: number; pct: number }>;
-  entryChannels: Array<{ channel: string; count: number; pct: number }>;
-  devices: {
-    mobile: { count: number; pct: number };
-    desktop: { count: number; pct: number };
-    os: Array<{ name: string; count: number; pct: number }>;
-  };
-  topActions: Array<{ action: string; count: number; pct: number }>;
-  browsers: Array<{ name: string; count: number; pct: number }>;
-  sankey: {
-    gatePass: SankeyFunnel;
-    circularNoted: SankeyFunnel;
-    agentDoubt: SankeyFunnel;
-  };
+interface Props {
+  mode: 'admin' | 'principal';
+  canDrillDown: boolean;
 }
 
-interface SankeyFunnel {
-  empty: boolean;
-  steps: Array<{
-    label: string;
-    value: number;
-    dropOff?: { label: string; value: number };
-  }>;
-}
+const SURFACES: Array<{ key: SurfaceKey; label: string }> = [
+  { key: 'all', label: 'All Campus' },
+  { key: 'gate_kiosks', label: 'Gate Kiosks' },
+  { key: 'student_parent', label: 'Student & Parent' },
+  { key: 'faculty_academics', label: 'Faculty & Academics' },
+  { key: 'hostel_mess', label: 'Hostel & Mess' },
+  { key: 'agent_chat', label: 'Agent & Chat' },
+];
 
-// ── Color tokens (matching the HTML theme) ────────────────────────────
-const COLORS = {
-  orange: "#FF551A",
-  orangeLight: "#FF844B",
-  blue: "#3B82F6",
-  blueLight: "#4F7DF3",
-  green: "#10B981",
-  greenLight: "#22C55E",
-  indigo: "#1E1B4B",
-  indigoLight: "#312E81",
-  gray: "#94A3B8",
-  grayLight: "#CBD5E1",
-  card: "#FFFFFF",
-  border: "#EAECEF",
-  canvas: "#F6F7F9",
-  text: "#0F172A",
-  textMuted: "#64748B",
-} as const;
+const TIMEFRAMES: Array<{ key: TimeframeKey; label: string }> = [
+  { key: '24h', label: '24h' },
+  { key: 'today', label: 'Today' },
+  { key: '7d', label: '7D' },
+  { key: '30d', label: '30D' },
+  { key: 'semester', label: 'Semester' },
+  { key: 'ay', label: 'AY' },
+];
 
-// ── Sub-components ────────────────────────────────────────────────────
-
-function KpiCardBlock({ label, value, delta }: { label: string; value: string; delta?: number }) {
-  const deltaColor = delta !== undefined && delta > 0 ? COLORS.green : delta !== undefined && delta < 0 ? COLORS.orange : COLORS.textMuted;
-  const deltaSign = delta !== undefined && delta > 0 ? "+" : "";
-  return (
-    <div
-      className="rounded-2xl border p-4 transition-all hover:shadow-md"
-      style={{ background: COLORS.card, borderColor: COLORS.border }}
-    >
-      <div className="text-xs font-medium" style={{ color: COLORS.textMuted }}>{label}</div>
-      <div className="mt-1 text-2xl font-bold tabular-nums" style={{ color: COLORS.text }}>{value}</div>
-      {delta !== undefined && (
-        <div className="mt-1 text-xs font-semibold tabular-nums" style={{ color: deltaColor }}>
-          {deltaSign}{delta.toFixed(1)}%
-        </div>
-      )}
-    </div>
-  );
-}
-
-function PillBarList({ title, items, color, keyField = "label" }: {
-  title: string;
-  items: Array<Record<string, unknown> & { count: number; pct: number }>;
-  color: string;
-  keyField?: string;
-}) {
-  return (
-    <div
-      className="rounded-2xl border p-4"
-      style={{ background: COLORS.card, borderColor: COLORS.border }}
-    >
-      <h3 className="mb-3 text-sm font-semibold" style={{ color: COLORS.text }}>{title}</h3>
-      <div className="space-y-2">
-        {items.slice(0, 8).map((item: any) => (
-          <div key={String(item[keyField])} className="flex items-center gap-2">
-            <div
-              className="relative flex h-6 min-w-0 flex-1 items-center overflow-hidden rounded-full text-xs font-medium text-white"
-              style={{ width: `${Math.max(item.pct, 4)}%` }}
-            >
-              <div className="absolute inset-0 rounded-full" style={{ background: color }} />
-              <span className="relative z-10 truncate px-2">{String(item[keyField])}</span>
-            </div>
-            <span className="shrink-0 text-xs tabular-nums" style={{ color: COLORS.textMuted }}>
-              {item.count}
-            </span>
-          </div>
-        ))}
-        {items.length === 0 && <p className="text-xs" style={{ color: COLORS.textMuted }}>No data</p>}
-      </div>
-    </div>
-  );
-}
-
-function HourlyBars({ bars }: { bars: AlyzePayload["hourlyBars"] }) {
-  const max = Math.max(1, ...bars.map((b) => b.count));
-  return (
-    <div
-      className="rounded-2xl border p-4"
-      style={{ background: COLORS.card, borderColor: COLORS.border }}
-    >
-      <h3 className="mb-3 text-sm font-semibold" style={{ color: COLORS.text }}>
-        24-Hour Campus & Gate Activity
-      </h3>
-      <div className="flex h-32 items-end gap-1">
-        {bars.map((bar) => (
-          <div key={bar.hour} className="group relative flex-1">
-            <div
-              className="w-full rounded-t transition-all"
-              style={{
-                height: `${(bar.count / max) * 100}%`,
-                minHeight: bar.count > 0 ? 4 : 2,
-                background: bar.isPeak
-                  ? `linear-gradient(180deg, ${COLORS.orange} 0%, ${COLORS.orangeLight} 100%)`
-                  : COLORS.grayLight,
-              }}
-            />
-            <div className="pointer-events-none absolute -top-8 left-1/2 hidden -translate-x-1/2 rounded bg-gray-900 px-2 py-1 text-xs text-white group-hover:block">
-              {bar.hour}: {bar.count}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-1 flex justify-between text-xs" style={{ color: COLORS.textMuted }}>
-        <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
-      </div>
-    </div>
-  );
-}
-
-function SankeyDiagram({ funnel, title }: { funnel: SankeyFunnel; title: string }) {
-  if (funnel.empty) {
-    return (
-      <div
-        className="flex h-40 items-center justify-center rounded-2xl border"
-        style={{ background: COLORS.card, borderColor: COLORS.border }}
-      >
-        <p className="text-sm" style={{ color: COLORS.textMuted }}>No flow data</p>
-      </div>
-    );
-  }
-
-  const steps = funnel.steps;
-  const maxVal = Math.max(1, ...steps.map((s) => s.value));
-  const barWidth = 100 / Math.max(steps.length, 1);
-
-  return (
-    <div
-      className="rounded-2xl border p-4"
-      style={{ background: COLORS.card, borderColor: COLORS.border }}
-    >
-      <h3 className="mb-3 text-sm font-semibold" style={{ color: COLORS.text }}>{title}</h3>
-      <div className="flex items-center gap-2 overflow-x-auto pb-2">
-        {steps.map((step, i) => (
-          <div key={i} className="flex flex-col items-center gap-1" style={{ minWidth: 80 }}>
-            <div className="text-xs font-medium tabular-nums" style={{ color: COLORS.text }}>
-              {step.value.toLocaleString()}
-            </div>
-            <div
-              className="w-16 rounded-lg"
-              style={{
-                height: `${Math.max((step.value / maxVal) * 80, 8)}px`,
-                background: i === 0
-                  ? `linear-gradient(90deg, ${COLORS.orange}, ${COLORS.orangeLight})`
-                  : `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.blueLight})`,
-              }}
-            />
-            <div className="text-center text-xs" style={{ color: COLORS.textMuted }}>
-              {step.label}
-            </div>
-            {step.dropOff && (
-              <div className="text-xs" style={{ color: COLORS.orange }}>
-                -{step.dropOff.value} ({step.dropOff.label})
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function LiveTrafficIndicator() {
-  const [live, setLive] = useState<{ traffic: number; kiosk: number; probes: number } | null>(null);
-  const sourceRef = useRef<EventSource | null>(null);
+function LiveTrafficStrip() {
+  const [live, setLive] = useState<LiveTrafficEvent | null>(null);
 
   useEffect(() => {
-    const es = new EventSource("/api/admin/analytics/live");
-    sourceRef.current = es;
+    const es = new EventSource('/api/admin/analytics/live');
     es.onmessage = (e) => {
       try {
-        const data = JSON.parse(e.data);
-        setLive({ traffic: data.liveCampusTraffic, kiosk: data.activeKiosks, probes: data.probesExcluded });
-      } catch {}
+        setLive(JSON.parse(e.data));
+      } catch {
+        // ignore
+      }
     };
-    es.onerror = () => { es.close(); };
     return () => es.close();
   }, []);
 
   return (
-    <div className="flex items-center gap-4 rounded-xl px-4 py-2 text-xs" style={{ background: COLORS.canvas }}>
-      <div className="flex items-center gap-2">
-        <div className="h-2 w-2 animate-pulse rounded-full" style={{ background: COLORS.green }} />
-        <span style={{ color: COLORS.textMuted }}>Live Traffic</span>
-      </div>
-      {live ? (
-        <>
-          <span className="tabular-nums" style={{ color: COLORS.text }}>{live.traffic} req/5s</span>
-          <span className="tabular-nums" style={{ color: COLORS.text }}>{live.kiosk} kiosks</span>
-          <span className="tabular-nums" style={{ color: COLORS.textMuted }}>{live.probes} probes excluded</span>
-        </>
-      ) : (
-        <span style={{ color: COLORS.textMuted }}>connecting…</span>
-      )}
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-700 ring-1 ring-emerald-200">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+        Live Campus Traffic: <strong className="tabular-nums">{live?.liveCampusTraffic ?? '—'}</strong>
+      </span>
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-600 ring-1 ring-slate-200">
+        Health Probes Excluded ({live?.probesExcluded ?? 0})
+      </span>
     </div>
   );
 }
 
-// ── Main Dashboard ────────────────────────────────────────────────────
-
-export function AlyzeAnalyticsDashboard({
-  mode,
-  canDrillDown,
+function PillListCard({
+  title,
+  rows,
+  tone,
 }: {
-  mode: "admin" | "principal";
-  canDrillDown: boolean;
+  title: string;
+  rows: PillRow[];
+  tone: 'orange' | 'blue' | 'green';
 }) {
-  const [surface, setSurface] = useState("all");
-  const [timeframe, setTimeframe] = useState("24h");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [persona, setPersona] = useState("");
-  const [dept, setDept] = useState("");
-  const [block, setBlock] = useState("");
-  const [activeSankeyTab, setActiveSankeyTab] = useState<"gatePass" | "circularNoted" | "agentDoubt">("gatePass");
-
-  const params = new URLSearchParams({
-    surface,
-    timeframe,
-    ...(roleFilter ? { role: roleFilter } : {}),
-    ...(persona ? { persona } : {}),
-    ...(dept ? { dept } : {}),
-    ...(block ? { block } : {}),
-  });
-
-  const { data: payload, loading, error, refresh } = useApiResource<AlyzePayload>(
-    `/api/admin/analytics/analyze?${params.toString()}`,
-  );
-
-  const kpis = payload?.kpis;
+  const barColors = {
+    orange: 'bg-orange-500/90 text-white',
+    blue: 'bg-blue-600/90 text-white',
+    green: 'bg-emerald-500/90 text-white',
+  }[tone];
 
   return (
-    <div className="min-h-dvh p-4" style={{ background: COLORS.canvas }}>
-      {/* Top Control Bar */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <select
-          value={surface}
-          onChange={(e) => setSurface(e.target.value)}
-          className="rounded-lg border px-3 py-1.5 text-xs"
-          style={{ background: COLORS.card, borderColor: COLORS.border }}
-        >
-          <option value="all">All Surfaces</option>
-          <option value="gate_kiosks">Gate Kiosks</option>
-          <option value="student_parent">Student / Parent</option>
-          <option value="faculty_academics">Faculty / Academics</option>
-          <option value="hostel_mess">Hostel / Mess</option>
-          <option value="agent_chat">Agent / Chat</option>
-        </select>
-
-        <div className="flex gap-1">
-          {["24h", "today", "7d", "30d", "semester", "ay"].map((tf) => (
-            <button
-              key={tf}
-              onClick={() => setTimeframe(tf)}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-              style={{
-                background: timeframe === tf ? COLORS.orange : COLORS.card,
-                color: timeframe === tf ? "#fff" : COLORS.textMuted,
-                border: `1px solid ${COLORS.border}`,
-              }}
-            >
-              {tf.toUpperCase()}
-            </button>
-          ))}
-        </div>
-
-        {canDrillDown && (
-          <select
-            value={dept}
-            onChange={(e) => setDept(e.target.value)}
-            className="rounded-lg border px-3 py-1.5 text-xs"
-            style={{ background: COLORS.card, borderColor: COLORS.border }}
-          >
-            <option value="">All Depts</option>
-            {["IT", "CSE", "ECE", "EEE", "ME"].map((d) => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-        )}
-
-        <div className="ml-auto">
-          <LiveTrafficIndicator />
-        </div>
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+      <h3 className="mb-3 text-sm font-semibold text-slate-800">{title}</h3>
+      <div className="space-y-2">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-center justify-between gap-3">
+            <div className="relative h-7 flex-1 overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`flex h-full items-center rounded-full px-3 text-xs font-medium ${barColors}`}
+                style={{ width: `${Math.max(24, row.pct)}%` }}
+              >
+                <span className="truncate">{row.label}</span>
+              </div>
+            </div>
+            <span className="w-14 text-right text-xs font-semibold tabular-nums text-slate-700">
+              {row.count.toLocaleString()}
+            </span>
+          </div>
+        ))}
       </div>
+    </div>
+  );
+}
 
-      {loading && !payload && (
-        <div className="flex h-64 items-center justify-center text-sm" style={{ color: COLORS.textMuted }}>
-          Loading analytics…
-        </div>
-      )}
+export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
+  const [surface, setSurface] = useState<SurfaceKey>('all');
+  const [timeframe, setTimeframe] = useState<TimeframeKey>('24h');
+  const [dept, setDept] = useState('all');
+  const [funnelTab, setFunnelTab] = useState<FunnelTabKey>('gatePass');
+  const [hoveredHour, setHoveredHour] = useState<number | null>(null);
+  const [mapZoom, setMapZoom] = useState(1);
+  const [data, setData] = useState<AlyzeAnalyticsPayload | null>(null);
+  const [loading, setLoading] = useState(true);
 
-      {error && (
-        <div className="rounded-xl p-4 text-sm" style={{ background: "#FEF2F2", color: "#DC2626" }}>
-          {error}
-        </div>
-      )}
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const params = new URLSearchParams({ surface, timeframe, dept });
+    fetch(`/api/admin/analytics/alyze?${params.toString()}`)
+      .then((r) => r.json())
+      .then((json: AlyzeAnalyticsPayload) => {
+        if (active) setData(json);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [surface, timeframe, dept]);
 
-      {payload && (
-        <div className="space-y-4">
-          {/* 6 KPI Cards */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <KpiCardBlock label="Active Sessions & Scans" value={String(kpis?.activeSessionsAndScans.value ?? 0)} delta={kpis?.activeSessionsAndScans.deltaPct} />
-            <KpiCardBlock label="Avg Approval Time (s)" value={String(kpis?.avgSessionOrApprovalTimeSec.value ?? 0)} delta={kpis?.avgSessionOrApprovalTimeSec.deltaPct} />
-            <KpiCardBlock label="Drop-Off / Rejection %" value={`${kpis?.dropOffOrRejectionRatePct.value ?? 0}%`} delta={kpis?.dropOffOrRejectionRatePct.deltaPct} />
-            <KpiCardBlock label="Circulars Noted %" value={`${kpis?.circularsNotedRatePct.value ?? 0}%`} delta={kpis?.circularsNotedRatePct.deltaPct} />
-            <KpiCardBlock label="Form & Agent Interactions" value={String(kpis?.formAndAgentInteractions.value ?? 0)} delta={kpis?.formAndAgentInteractions.deltaPct} />
-            <KpiCardBlock label="Friction / Failed Scans" value={String(kpis?.frictionAndFailedScans.value ?? 0)} delta={kpis?.frictionAndFailedScans.deltaPct} />
-          </div>
+  const maxHour = Math.max(...(data?.hourlyBars.map((b) => b.count) ?? [1]));
+  const activeFunnel = data?.sankey[funnelTab];
 
-          {/* Hourly Bars + Top Routes */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <HourlyBars bars={payload.hourlyBars} />
-            <PillBarList title="Top Routes" items={payload.topRoutes} color={COLORS.orange} keyField="route" />
-          </div>
+  return (
+    <div className="min-h-screen bg-[#F6F7F9] p-4 text-slate-900 md:p-6">
+      <div className="mx-auto max-w-[1440px] space-y-4">
+        {/* Top Control Bar */}
+        <header className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <h1 className="text-lg font-bold tracking-tight text-slate-900">
+                {mode === 'principal' ? 'Governance Analytics' : 'Campus Analytics'}
+              </h1>
+              <p className="text-xs text-slate-500">
+                monitor.ucej.in · {mode === 'principal' ? 'Read-Only Executive View · Zero PII' : canDrillDown ? 'SuperAdmin Diagnostics Enabled' : 'Aggregated Operations'}
+              </p>
+            </div>
 
-          {/* Depts/Blocks + Entry Channels + Devices */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <PillBarList title="Top Departments & Blocks" items={payload.topDeptsAndBlocks} color={COLORS.blue} />
-            <PillBarList title="Entry Channels" items={payload.entryChannels} color={COLORS.green} keyField="channel" />
-            <div
-              className="rounded-2xl border p-4"
-              style={{ background: COLORS.card, borderColor: COLORS.border }}
+            <select
+              value={surface}
+              onChange={(e) => setSurface(e.target.value as SurfaceKey)}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800"
             >
-              <h3 className="mb-3 text-sm font-semibold" style={{ color: COLORS.text }}>Devices & Browsers</h3>
-              <div className="space-y-3">
-                <div>
-                  <div className="mb-1 text-xs" style={{ color: COLORS.textMuted }}>
-                    Mobile {payload.devices.mobile.pct}% · Desktop {payload.devices.desktop.pct}%
+              {SURFACES.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={dept}
+              onChange={(e) => setDept(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800"
+            >
+              <option value="all">All Depts</option>
+              <option value="IT">IT</option>
+              <option value="CSE">CSE</option>
+              <option value="ECE">ECE</option>
+              <option value="EEE">EEE</option>
+              <option value="ME">ME</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-xl bg-slate-100 p-1">
+              {TIMEFRAMES.map((tf) => (
+                <button
+                  key={tf.key}
+                  onClick={() => setTimeframe(tf.key)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    timeframe === tf.key
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {/* Isolated Live SSE Strip */}
+        <LiveTrafficStrip />
+
+        {/* 6 Top KPI Cards */}
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          {(data?.kpis ?? []).map((kpi) => {
+            const isGood = kpi.positiveIsGood ? kpi.deltaPct >= 0 : kpi.deltaPct <= 0;
+            return (
+              <div
+                key={kpi.label}
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-orange-300"
+              >
+                <p className="truncate text-xs font-medium text-slate-500">{kpi.label}</p>
+                <div className="mt-2 flex items-baseline justify-between gap-2">
+                  <span className="text-xl font-bold tabular-nums text-slate-900">
+                    {loading ? '…' : kpi.value}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      isGood ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                    }`}
+                  >
+                    {kpi.deltaPct > 0 ? `+${kpi.deltaPct}%` : `${kpi.deltaPct}%`}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+
+        {/* Row 2: 24h Activity Histogram + Top Routes */}
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 lg:col-span-2">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-800">Hourly Campus & Gate Activity (24h)</h3>
+              <span className="text-xs text-slate-500">
+                {hoveredHour !== null && data
+                  ? `${data.hourlyBars[hoveredHour].hour} · ${data.hourlyBars[hoveredHour].count.toLocaleString()} events`
+                  : 'Peaks: 08–10 AM, 01 PM, 08–09 PM'}
+              </span>
+            </div>
+            <div className="flex h-48 items-end gap-1.5 pt-4">
+              {(data?.hourlyBars ?? []).map((bar, idx) => {
+                const heightPct = Math.max(8, Math.round((bar.count / maxHour) * 100));
+                const active = hoveredHour === idx || bar.isPeak;
+                return (
+                  <div
+                    key={bar.hour}
+                    onMouseEnter={() => setHoveredHour(idx)}
+                    onMouseLeave={() => setHoveredHour(null)}
+                    className="group relative flex h-full flex-1 flex-col items-center justify-end"
+                  >
+                    <div
+                      className={`w-full rounded-full transition-all ${
+                        active ? 'bg-orange-500' : 'bg-slate-200 group-hover:bg-orange-400'
+                      }`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    {idx % 4 === 0 && (
+                      <span className="mt-1.5 text-[10px] tabular-nums text-slate-400">{bar.hour.slice(0, 2)}</span>
+                    )}
                   </div>
-                  <div className="flex h-2 overflow-hidden rounded-full">
-                    <div style={{ width: `${payload.devices.mobile.pct}%`, background: COLORS.green }} />
-                    <div style={{ width: `${payload.devices.desktop.pct}%`, background: COLORS.blue }} />
+                );
+              })}
+            </div>
+          </div>
+
+          <PillListCard title="Most Used Routes" rows={data?.topRoutes ?? []} tone="orange" />
+        </section>
+
+        {/* Row 3: UCEJ Campus Spatial Map + Top Depts/Blocks + Entry Channels */}
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-800">UCEJ Campus Spatial Map</h3>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => setMapZoom((z) => Math.min(1.4, +(z + 0.15).toFixed(2)))}
+                  className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                >
+                  Zoom+
+                </button>
+                <button
+                  onClick={() => setMapZoom((z) => Math.max(0.85, +(z - 0.15).toFixed(2)))}
+                  className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                >
+                  Zoom-
+                </button>
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-xl bg-slate-50 p-3">
+              <div
+                className="grid grid-cols-2 gap-2 transition-transform"
+                style={{ transform: `scale(${mapZoom})`, transformOrigin: 'center' }}
+              >
+                {(data?.campusZones ?? []).map((zone) => (
+                  <div
+                    key={zone.id}
+                    className="rounded-xl border border-slate-200 bg-white p-2.5 hover:border-orange-400"
+                  >
+                    <p className="truncate text-xs font-semibold text-slate-800">{zone.name}</p>
+                    <p className="mt-1 text-xs tabular-nums text-slate-500">
+                      {zone.count.toLocaleString()} · <span className="font-semibold text-orange-600">{zone.sharePct}%</span>
+                    </p>
                   </div>
-                </div>
-                <div className="space-y-1">
-                  {payload.devices.os.slice(0, 4).map((o) => (
-                    <div key={o.name} className="flex items-center justify-between text-xs">
-                      <span style={{ color: COLORS.textMuted }}>{o.name}</span>
-                      <span className="tabular-nums" style={{ color: COLORS.text }}>{o.pct}%</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="space-y-1">
-                  {payload.browsers.slice(0, 4).map((b) => (
-                    <div key={b.name} className="flex items-center justify-between text-xs">
-                      <span style={{ color: COLORS.textMuted }}>{b.name}</span>
-                      <span className="tabular-nums" style={{ color: COLORS.text }}>{b.count}</span>
-                    </div>
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* Sankey Funnel Tabs */}
-          <div
-            className="rounded-2xl border p-4"
-            style={{ background: COLORS.card, borderColor: COLORS.border }}
-          >
-            <div className="mb-3 flex gap-2">
-              {([
-                ["gatePass", "Gate Pass"],
-                ["circularNoted", "Circular 'Noted'"],
-                ["agentDoubt", "Agent & Doubt"],
-              ] as const).map(([key, label]) => (
+          <PillListCard title="Top Departments & Hostel Blocks" rows={data?.topDeptsAndBlocks ?? []} tone="blue" />
+          <PillListCard title="Entry Channels" rows={data?.entryChannels ?? []} tone="green" />
+        </section>
+
+        {/* Row 4: Devices & OS + Top Actions + Browsers */}
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+            <h3 className="mb-3 text-sm font-semibold text-slate-800">Devices & OS Split</h3>
+            <div className="mb-4 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-blue-50/70 p-3">
+                <p className="text-xs text-slate-500">Mobile</p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-blue-700">
+                  {data?.devices.mobile.pct ?? 0}%
+                </p>
+              </div>
+              <div className="rounded-xl bg-emerald-50/70 p-3">
+                <p className="text-xs text-slate-500">Desktop / Kiosk</p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-emerald-700">
+                  {data?.devices.desktop.pct ?? 0}%
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(data?.devices.os ?? []).map((os) => (
+                <span
+                  key={os.name}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${
+                    os.name === 'iOS' || os.name === 'macOS'
+                      ? 'bg-indigo-950 text-white'
+                      : os.name === 'Android'
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-blue-600 text-white'
+                  }`}
+                >
+                  {os.name} · {os.pct}%
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <PillListCard title="Top Actions Triggered" rows={data?.topActions ?? []} tone="blue" />
+          <PillListCard title="Client / Browser Breakdown" rows={data?.browsers ?? []} tone="green" />
+        </section>
+
+        {/* Row 5: Full-Width 3-Tab 4-Step Sankey Funnel */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-slate-800">Operational Journey Map (4-Step Funnel)</h3>
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-medium">
+              {(
+                [
+                  ['gatePass', 'Gate Pass Funnel'],
+                  ['circularNoted', 'Circular "Noted"'],
+                  ['agentDoubt', 'Agent & Doubt'],
+                ] as const
+              ).map(([key, label]) => (
                 <button
                   key={key}
-                  onClick={() => setActiveSankeyTab(key)}
-                  className="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-                  style={{
-                    background: activeSankeyTab === key ? COLORS.indigo : COLORS.canvas,
-                    color: activeSankeyTab === key ? "#fff" : COLORS.textMuted,
-                  }}
+                  onClick={() => setFunnelTab(key)}
+                  className={`rounded-lg px-3 py-1 transition ${
+                    funnelTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                  }`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <SankeyDiagram
-              funnel={payload.sankey[activeSankeyTab]}
-              title={
-                activeSankeyTab === "gatePass"
-                  ? "Gate Pass: Draft → Consent → Approval → Scan"
-                  : activeSankeyTab === "circularNoted"
-                  ? "Circular: Published → Viewed → Noted → Action Met"
-                  : "Agent: Opened → KB Hit → Draft → Confirmed"
-              }
-            />
           </div>
-        </div>
-      )}
+
+          {activeFunnel?.empty ? (
+            <div className="py-10 text-center text-xs text-slate-500">
+              No funnel events recorded for the selected filters.
+            </div>
+          ) : (
+            <div className="overflow-x-auto pb-2">
+              <div className="grid min-w-[720px] grid-cols-4 gap-4">
+                {(activeFunnel?.steps ?? []).map((step) => (
+                  <div key={step.step} className="space-y-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      {step.title}
+                    </p>
+                    <div className="rounded-2xl bg-gradient-to-br from-orange-500 to-orange-400 p-4 text-white shadow-sm">
+                      <p className="text-xs font-medium opacity-90">{step.activeLabel}</p>
+                      <p className="mt-1 text-xl font-bold tabular-nums">
+                        {step.activeCount.toLocaleString()}
+                      </p>
+                    </div>
+                    {step.dropOffLabel && (
+                      <div className="rounded-xl bg-slate-200/80 p-3 text-slate-700">
+                        <p className="text-[11px] font-medium text-slate-500">Drop Off · {step.dropOffLabel}</p>
+                        <p className="mt-0.5 text-sm font-bold tabular-nums">
+                          {step.dropOffCount?.toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

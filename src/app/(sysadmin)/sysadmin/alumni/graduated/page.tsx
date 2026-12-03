@@ -2,8 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-// This module now lives in the /sysadmin Mission Control dashboard as the
-// "alumni-grad" view. Redirect so all data is in one canonical console.
+// Consolidated into the single Alumni & Deprovision view (internal tabs).
 export default function RedirectPage() {
-  redirect("/sysadmin?view=alumni-grad");
+  redirect("/sysadmin?view=alumni");
 }

@@ -42,3 +42,21 @@ async function handlePatch(req: NextRequest) {
 }
 
 export const PATCH = withMutationGuard(handlePatch, {requiredRole: ["sysadmin", "admin"]});
+
+// ── DELETE: remove an integration config (cascades logs) ─────────────────────
+async function handleDelete(req: NextRequest) {
+  try {
+    const id = getIdFromPath(req);
+    const supabase = getSupabaseServiceClient();
+    const { error } = await supabase.from("integration_configs").delete().eq("id", id);
+    if (error) {
+      console.error("Integration delete failed:", error);
+      return NextResponse.json({ success: false, error: { code: "DELETE_FAILED", message: errMsg(error) } }, { status: 500 });
+    }
+    return NextResponse.json({ success: true, data: { id, deleted: true } });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: errMsg(error) } }, { status: 500 });
+  }
+}
+
+export const DELETE = withMutationGuard(handleDelete, {requiredRole: ["sysadmin", "admin"]});

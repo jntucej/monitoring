@@ -14,7 +14,7 @@
  */
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useSynchronization } from "@/hooks/useSynchronization";
 import { usePrincipalWorkspace } from "@/hooks/usePrincipalWorkspace";
@@ -36,6 +36,11 @@ import { SinceLastVisitCard } from "@/components/principal/shared/SinceLastVisit
 import { PrincipalWidgetBoundary } from "@/components/principal/shared/PrincipalWidgetBoundary";
 import { PrincipalEmptyState } from "@/components/principal/shared/PrincipalEmptyState";
 import { SpatialPeopleMapWorkspace } from "@/components/dashboard/SpatialPeopleMap";
+import {
+  MiniGauge,
+  MiniSparkline,
+  MiniStackedBar,
+} from "@/components/sysadmin/kit/sidebar";
 
 interface DashboardResponse {
   counts: {
@@ -68,6 +73,15 @@ interface DigestResponse {
   insight?: string;
   /** Weekly decision series for the StoryChart (backend follow-up — optional). */
   series?: Array<Record<string, number | string>>;
+}
+
+function relativeAge(iso: string): string {
+  const ms = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(ms / 60_000);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
 }
 
 export default function PrincipalCommandCenter() {
@@ -302,6 +316,21 @@ export default function PrincipalCommandCenter() {
         </PrincipalWidgetBoundary>
       </section>
 
+      {/* ── Capabilities at a glance (combines the role's core surfaces) ── */}
+      <PrincipalWidgetBoundary>
+        <CapabilitiesOverview
+          counts={counts}
+          deleg={deleg}
+          digest={digest}
+          onNavigate={(href) => router.push(href)}
+        />
+      </PrincipalWidgetBoundary>
+
+      {/* ── Role Activity Overview ── */}
+      <PrincipalWidgetBoundary>
+        <RoleActivitySection />
+      </PrincipalWidgetBoundary>
+
       {/* ── G. Upcoming obligations (PR-12): real deadlines — exam
             clearances due + candidates today + SLA-due decisions ── */}
       <PrincipalWidgetBoundary>
@@ -521,6 +550,176 @@ function PlaybookTile({
         Open the command plane →
       </a>
     </div>
+  );
+}
+
+/* ── Role Activity Overview ──
+   Adaptive grid driven from /api/principal/role-activity. Roles are NOT
+   hardcoded — whatever roles exist in `users` / `audit_events` render as cards.
+   Each card carries mini-infographics (sparkline + stacked bar + gauge) and is
+   reactive (hover lift + tint). No new deps; thin client projection. */
+type RoleActivity = {
+  role: string;
+  activeUsers: number;
+  recentEventsLast7Days: number;
+  lastEventAt: string | null;
+  lastIp: string | null;
+  lastUserAgent: string | null;
+  series: number[];
+};
+
+function RoleActivitySection() {
+  const [data, setData] = useState<RoleActivity[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await fetch("/api/principal/role-activity");
+        const json = await res.json();
+        if (!cancelled) setData(json?.data ?? json ?? null);
+        setError(null);
+      } catch {
+        if (!cancelled) setError("Failed to load role activity");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (loading || error || !data || data.length === 0) return null;
+
+  const totalActive = data.reduce((s, r) => s + r.activeUsers, 0) || 1;
+
+  return (
+    <section className="surface-card bg-bg-surface p-5 flex flex-col gap-4">
+      <SectionHeader
+        label="Role Activity Overview"
+        hint={`${data.length} roles · ${totalActive} active users`}
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        {data.map((r) => {
+          const share = r.activeUsers / totalActive;
+          const events = r.recentEventsLast7Days;
+          const evtColor =
+            events === 0
+              ? "var(--border)"
+              : events < 5
+                ? "var(--action-primary)"
+                : "var(--action-warning)";
+          return (
+            <div
+              key={r.role}
+              className="group surface-card bg-bg-elevated p-3 flex flex-col gap-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 hover:bg-bg-surface"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-text-muted group-hover:text-action-primary transition-colors duration-300">
+                  {r.role}
+                </span>
+                <MiniGauge
+                  label={`${r.role} share`}
+                  value={share}
+                  size={16}
+                  color="var(--action-primary)"
+                />
+              </div>
+              <div className="flex items-end justify-between gap-2">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-2xl font-bold text-text-primary tabular-nums">
+                    {r.activeUsers}
+                  </span>
+                  <span className="text-sm text-text-muted">users</span>
+                </div>
+                <MiniSparkline
+                  label={`${r.role} events trend`}
+                  values={r.series}
+                  width={56}
+                  height={18}
+                  color={evtColor}
+                />
+              </div>
+              <MiniStackedBar
+                label={`${r.role} activity share`}
+                segments={[
+                  { value: r.activeUsers, color: "var(--action-primary)" },
+                  { value: Math.max(totalActive - r.activeUsers, 0), color: "var(--border)" },
+                ]}
+              />
+              <span className="text-xs text-text-muted">
+                {events} event{events === 1 ? "" : "s"} · 7d
+                {r.lastEventAt ? ` · ${relativeAge(r.lastEventAt)}` : ""}
+              </span>
+              {r.lastIp && (
+                <span className="text-[10px] text-text-muted font-mono truncate">
+                  {r.lastIp}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/* ── Capabilities at a glance ──
+   Combines the principal's core surfaces into ONE reactive overview row so the
+   dashboard answers "what can I do / what needs me" without leaving the page.
+   Driven entirely by the dashboard + digest payloads (no new fetch, no routing).
+   Each tile is reactive (hover lift + tint) and drills on click. */
+function CapabilitiesOverview({
+  counts,
+  deleg,
+  digest,
+  onNavigate,
+}: {
+  counts: DashboardResponse["counts"];
+  deleg: DashboardResponse["delegations"];
+  digest?: DigestResponse | null;
+  onNavigate: (href: string) => void;
+}) {
+  const caps: Array<{
+    label: string;
+    value: number | string;
+    hint: string;
+    href: string;
+    accent: string;
+    higherIsBetter?: boolean;
+  }> = [
+    { label: "Approvals", value: counts.pending, hint: "pending in your queue", href: "/principal/approvals/pending", accent: "var(--action-primary)" },
+    { label: "Escalations", value: counts.escalated, hint: "escalated to you", href: "/principal/escalations", accent: "var(--action-warning)", higherIsBetter: false },
+    { label: "SLA breaches", value: counts.overdue, hint: "past deadline", href: "/principal/attention", accent: "var(--action-danger)", higherIsBetter: false },
+    { label: "Delegations", value: deleg.active, hint: `${deleg.expiringSoon} expiring soon`, href: "/principal/governance/delegations", accent: "var(--action-primary)" },
+    { label: "Decisions · 7d", value: digest?.approved ?? 0, hint: "approved this week", href: "/principal/decisions", accent: "var(--action-success)" },
+  ];
+
+  return (
+    <section className="surface-card bg-bg-surface p-5 flex flex-col gap-4">
+      <SectionHeader label="Capabilities at a glance" hint="Everything in your role, one click away" />
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+        {caps.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            onClick={() => onNavigate(c.href)}
+            className="group surface-card bg-bg-elevated p-3 flex flex-col gap-1 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]"
+            style={{ borderLeft: `3px solid ${c.accent}` }}
+          >
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted group-hover:text-text-primary transition-colors duration-300">
+              {c.label}
+            </span>
+            <span className="text-2xl font-bold text-text-primary tabular-nums">{c.value}</span>
+            <span className="text-[11px] text-text-muted">{c.hint}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

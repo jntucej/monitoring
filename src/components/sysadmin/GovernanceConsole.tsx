@@ -31,7 +31,7 @@ import {
 import { useCatalog } from "@/hooks/useCatalog";
 import { getAuthHeaders } from "@/lib/utils";
 
-type TabValue = "linter" | "dryrun" | "clone" | "quorum";
+type TabValue = "linter" | "dryrun" | "verify" | "clone" | "quorum";
 
 export function GovernanceConsole() {
   const { catalog } = useCatalog();
@@ -56,6 +56,14 @@ export function GovernanceConsole() {
   const [cloneResult, setCloneResult] = useState<Record<string, unknown> | null>(null);
   const [cloneError, setCloneError] = useState<string | null>(null);
   const [cloneLoading, setCloneLoading] = useState(false);
+
+  // Dry-run-verify state
+  const [verifyDomain, setVerifyDomain] = useState<string>("governance_matrix");
+  const [verifyRow, setVerifyRow] = useState<string>("");
+  const [verifyApprover, setVerifyApprover] = useState<string>("");
+  const [verifyResult, setVerifyResult] = useState<Record<string, unknown> | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyLoading, setVerifyLoading] = useState(false);
 
   const domains = ["routing_policies", "governance_matrix", "retention_policy_rules", "spatial_policies"];
 
@@ -93,6 +101,30 @@ export function GovernanceConsole() {
     setDryLoading(false);
   };
 
+  const runVerify = async () => {
+    setVerifyLoading(true);
+    setVerifyError(null);
+    setVerifyResult(null);
+    try {
+      const res = await fetch("/api/sysadmin/policy-console/dry-run-verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({
+          domain: verifyDomain,
+          rowId: verifyRow,
+          dryRunSummary: { generatedAt: new Date().toISOString(), note: "dry-run verify" },
+          ...(verifyApprover ? { approvedBy: verifyApprover } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (json.success) setVerifyResult(json.data);
+      else setVerifyError(json.error?.message ?? "Dry-run verify failed");
+    } catch (e) {
+      setVerifyError(e instanceof Error ? e.message : "Error");
+    }
+    setVerifyLoading(false);
+  };
+
   const runClone = async () => {
     setCloneLoading(true); setCloneError(null); setCloneResult(null);
     try {
@@ -118,6 +150,7 @@ export function GovernanceConsole() {
   const tabs: Array<{ val: TabValue; label: string; icon: React.ReactNode }> = [
     { val: "linter", label: "Linter", icon: <ShieldCheck className="h-3.5 w-3.5" /> },
     { val: "dryrun", label: "Dry-Run", icon: <FlaskConical className="h-3.5 w-3.5" /> },
+    { val: "verify", label: "Verify", icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
     { val: "clone", label: "Clone", icon: <GitBranch className="h-3.5 w-3.5" /> },
     { val: "quorum", label: "Quorum", icon: <Lock className="h-3.5 w-3.5" /> },
   ];
@@ -219,6 +252,43 @@ export function GovernanceConsole() {
         </Card>
       )}
 
+      {/* ── Dry-Run Verify ─────────────────────────────────────── */}
+      {tab === "verify" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Mark Dry-Run Verified</CardTitle>
+            <p className="text-xs text-text-secondary">
+              Flip a DRAFT row to DRY_RUN_VERIFIED and attach the dry-run summary.
+              The two-person publish step then requires this verified row.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Select
+                  aria-label="Domain"
+                  value={verifyDomain}
+                  onChange={(v) => { setVerifyDomain(v); setVerifyRow(""); setVerifyResult(null); setVerifyError(null); }}
+                  options={domains.map((d) => ({ value: d, label: d }))}
+                />
+                <Input aria-label="Row UUID" placeholder="Row UUID (DRAFT status)" value={verifyRow} onChange={(e) => setVerifyRow(e.target.value)} />
+              </div>
+              <Input aria-label="Second approver UUID" placeholder="Second approver UUID (optional — defaults to you)" value={verifyApprover} onChange={(e) => setVerifyApprover(e.target.value)} />
+              <Button variant="primary" size="sm" onClick={runVerify} disabled={!verifyRow || verifyLoading}>
+                {verifyLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                Mark Verified
+              </Button>
+              {verifyError && <p className="text-sm text-rose-600">{verifyError}</p>}
+              {verifyResult && (
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800">
+                  Verified <code>{String(verifyResult.domain)}</code> row <code>{String(verifyResult.rowId)}</code> → DRY_RUN_VERIFIED.
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* ── Clone ──────────────────────────────────────────────── */}
       {tab === "clone" && (
         <Card>
@@ -273,9 +343,10 @@ export function GovernanceConsole() {
               <li>1. Draft the change (any of the 4 domains) → <Badge variant="entry" dot={false}>DRAFT</Badge></li>
               <li>2. Run Linter Preview → <Badge variant="entry" dot={false}>Clean</Badge></li>
               <li>3. Run Dry-Run Impact → attach the summary</li>
-              <li>4. Two-Person: <code>approvedBy</code> must differ from the actor</li>
-              <li>5. Step-Up: re-enter password within 5 min (stamps <code>sessions.step_up_at</code>)</li>
-              <li>6. Publish → <Badge variant="success" dot={false}>ACTIVE</Badge></li>
+              <li>4. Mark Verified → <Badge variant="entry" dot={false}>DRY_RUN_VERIFIED</Badge></li>
+              <li>5. Two-Person: <code>approvedBy</code> must differ from the actor</li>
+              <li>6. Step-Up: re-enter password within 5 min (stamps <code>sessions.step_up_at</code>)</li>
+              <li>7. Publish → <Badge variant="success" dot={false}>ACTIVE</Badge></li>
             </ul>
             <p className="mt-3 text-xs text-text-secondary">
               The governance_matrix meta-rule trigger is the DB backstop: a downgrade of a two-person action

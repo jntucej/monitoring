@@ -19,7 +19,7 @@ import { getDefaultRouteForRole } from "@/lib/route-helpers";
 
 interface LoginFormProps {
   title: string;
-  subtitle: string;
+  subtitle?: string;
 }
 
 function formatLoginError(code?: string, defaultMsg?: string): string {
@@ -249,11 +249,32 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
   }
 
   // ── Login view ────────────────────────────────────────────────────────────
+  // Live, reactive field validation (drives label + ring colors as the user types).
+  const idTrim = loginIdentifier.trim();
+  const identifierValid = /^[A-Za-z0-9._-]{3,}$/.test(idTrim);
+  const passwordValid = password.length >= 6;
+  const idState: "idle" | "valid" | "invalid" =
+    idTrim.length === 0 ? "idle" : identifierValid ? "valid" : "invalid";
+  const pwState: "idle" | "valid" | "invalid" =
+    password.length === 0 ? "idle" : passwordValid ? "valid" : "invalid";
+  const labelColor = (s: "idle" | "valid" | "invalid") =>
+    s === "valid"
+      ? "text-action-success"
+      : s === "invalid"
+        ? "text-action-danger"
+        : "text-text-muted";
+  const fieldRing = (s: "idle" | "valid" | "invalid") =>
+    s === "valid"
+      ? "border-action-success/60 focus-within:ring-2 focus-within:ring-action-success/30"
+      : s === "invalid"
+        ? "border-action-danger/60 focus-within:ring-2 focus-within:ring-action-danger/30"
+        : "border-border focus-within:ring-2 focus-within:ring-border/40";
+
   return (
     <div className="w-full max-w-sm space-y-5">
       <div>
         <h1 className="text-2xl font-semibold text-text-primary">{title}</h1>
-        <p className="mt-1 text-sm text-text-muted">{subtitle}</p>
+        {subtitle ? <p className="mt-1 text-sm text-text-muted">{subtitle}</p> : null}
       </div>
 
       {error && (
@@ -276,7 +297,7 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
       >
         <div className="space-y-1">
           <div className="flex items-center gap-1.5">
-            <label htmlFor="identifier" className="text-xs font-medium text-text-muted">
+            <label htmlFor="identifier" className={`text-xs font-medium transition-colors duration-300 ${labelColor(idState)}`}>
               Username / Roll number
             </label>
             <HelpTip
@@ -285,7 +306,7 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
               text="Students: enter your college roll number (e.g. 23JJ1A0599). Faculty, wardens, operators, and staff: enter your assigned username."
             />
           </div>
-          <div className="relative">
+          <div className={`relative surface-card bg-bg-surface transition-all duration-300 ${fieldRing(idState)}`}>
             <input
               id="identifier"
               name="login"
@@ -294,20 +315,21 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
               onChange={(e) => setLoginIdentifier(e.target.value)}
               autoComplete="username"
               autoCapitalize="characters"
-              aria-describedby="identifier-hint"
               required
-              className="surface-card w-full bg-bg-surface px-3 py-2 pl-10 text-sm text-text-primary"
+              className="w-full bg-transparent px-3 py-2 pl-10 pr-9 text-sm text-text-primary outline-none"
             />
-            <UserCheck className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <UserCheck className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors duration-300 ${labelColor(idState)}`} />
+            {idState !== "idle" && (
+              <span className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold ${labelColor(idState)}`}>
+                {idState === "valid" ? "✓" : "!"}
+              </span>
+            )}
           </div>
-          <p id="identifier-hint" className="text-[11px] text-text-muted">
-            Students use roll number (e.g. 23JJ1A0599); staff use assigned username.
-          </p>
         </div>
 
         <div className="space-y-1">
           <div className="flex items-center gap-1.5">
-            <label htmlFor="password" className="text-xs font-medium text-text-muted">
+            <label htmlFor="password" className={`text-xs font-medium transition-colors duration-300 ${labelColor(pwState)}`}>
               Password
             </label>
             <HelpTip
@@ -316,7 +338,7 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
               text="First-time or admin-reset accounts will be prompted to set a new password right after signing in. Repeated failed attempts lock the account for 15 minutes."
             />
           </div>
-          <div className="relative">
+          <div className={`relative surface-card bg-bg-surface transition-all duration-300 ${fieldRing(pwState)}`}>
             <input
               id="password"
               name="password"
@@ -325,9 +347,9 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
-              className="surface-card w-full bg-bg-surface px-3 py-2 pl-10 pr-10 text-sm text-text-primary"
+              className="w-full bg-transparent px-3 py-2 pl-10 pr-10 text-sm text-text-primary outline-none"
             />
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <Lock className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transition-colors duration-300 ${labelColor(pwState)}`} />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
@@ -367,10 +389,16 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
           <button
             type="submit"
             disabled={disabled}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-action-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+            className={`group flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${
+              idState === "valid" && pwState === "valid"
+                ? "bg-action-primary shadow-lg shadow-action-primary/30 hover:brightness-110 hover:shadow-action-primary/50 active:scale-[0.98]"
+                : "bg-action-primary shadow-sm hover:brightness-110"
+            }`}
           >
             {submitting ? "Signing in…" : "Sign In"}
-            {!submitting && <ArrowRight className="h-4 w-4" />}
+            {!submitting && (
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            )}
           </button>
           <p className="text-center text-[11px] text-text-muted">
             Signs you in and opens your role-specific dashboard automatically.

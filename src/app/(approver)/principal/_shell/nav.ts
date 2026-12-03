@@ -87,6 +87,7 @@ export const PRINCIPAL_NAV: PrincipalEntry[] = [
     label: "Governance",
     icon: Scale,
     children: [
+      { href: "/principal/contents", label: "Contents" },
       { href: "/principal/governance/audit", label: "Audit" },
       { href: "/principal/cases", label: "Cases" },
       { href: "/principal/attention", label: "Attention" },

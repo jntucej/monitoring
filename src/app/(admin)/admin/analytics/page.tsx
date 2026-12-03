@@ -1,13 +1,6 @@
-"use client";
+import AlyzeAnalyticsDashboard from '@/components/analytics/AlyzeAnalyticsDashboard';
 
-import { useAuthStore } from "@/stores/authStore";
-import { AlyzeAnalyticsDashboard } from "@/components/analytics/AlyzeAnalyticsDashboard";
-
-export default function AdminAnalyticsPage() {
-  const role = useAuthStore((s) => s.role);
-  const isSuperAdmin = role === "admin" || role === "sysadmin";
-
-  return (
-    <AlyzeAnalyticsDashboard mode="admin" canDrillDown={isSuperAdmin} />
-  );
+export default async function AdminAnalyticsPage() {
+  const canDrillDown = true;
+  return <AlyzeAnalyticsDashboard mode="admin" canDrillDown={canDrillDown} />;
 }

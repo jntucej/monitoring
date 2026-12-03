@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentManifest",
+  "type": "object",
+  "required": ["agent", "scope", "capabilities", "tools", "permissions", "execution"],
+  "properties": {
+    "agent": {
+      "type": "object",
+      "required": ["id", "name", "version"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["tenant_required", "domains"],
+      "properties": {
+        "tenant_required": { "type": "boolean" },
+        "domains": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "capabilities": { "type": "array", "items": { "type": "string" } },
+    "tools": { "type": "array", "items": { "type": "string" } },
+    "permissions": {
+      "type": "object",
+      "required": ["mode", "external_communication"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["policy_enforced", "strict", "permissive"] },
+        "external_communication": { "type": "string" }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "required": ["max_steps", "max_retries", "timeout_seconds"],
+      "properties": {
+        "max_steps": { "type": "integer" },
+        "max_retries": { "type": "integer" },
+        "timeout_seconds": { "type": "integer" }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-12-01T17:41:07.075Z",
+  "platform": "darwin",
+  "release": "27.0.0",
+  "arch": "arm64",
+  "totalMemoryMB": 16384,
+  "freeMemoryMB": 102,
+  "cpus": 12,
+  "loadAvg": [
+    3.046875,
+    3.142578125,
+    3.783203125
+  ],
+  "nodeVersion": "v24.15.0",
+  "gitStatus": " M .app-map.json\n M Dockerfile\n M docker-compose.yml\n M src/app/(admin)/admin/analytics/page.tsx\n M src/app/(approver)/hod/_shell/nav.ts\n M src/app/(approver)/principal/_shell/nav.ts\n M src/app/(approver)/principal/governance/analytics/page.tsx\n M src/app/(approver)/principal/page.tsx\n M src/app/(operator)/operator/_shell/nav.ts\n M src/app/(student)/student/_shell/nav.ts\n M src/app/(sysadmin)/sysadmin/alumni/auto/page.tsx\n M src/app/(sysadmin)/sysadmin/alumni/deprovisioned/page.tsx\n M src/app/(sysadmin)/sysadmin/alumni/graduated/page.tsx\n M src/app/(sysadmin)/sysadmin/alumni/page.tsx\n M src/app/(sysadmin)/sysadmin/roles/page.tsx\n M src/app/about/page.tsx\n M src/app/api/admin/alerts/safety/overview/route.ts\n M src/app/api/admin/analytics/alyze/route.ts\n M src/app/api/admin/analytics/live/route.ts\n M src/app/api/admin/scheduled-jobs/route.ts\n M src/app/api/integrations/[id]/route.ts\n M src/app/api/student/marks/route.ts\n M src/app/api/sysadmin/state/route.ts\n D src/app/caretaker/spatial-map/page.tsx\n D src/app/deputy-warden/spatial-map/page.tsx\n D src/app/hod/spatial-map/page.tsx\n D src/app/hostel-manager/spatial-map/page.tsx\n M src/app/login/page.tsx\n D src/app/oie/spatial-map/page.tsx\n D src/app/principal/spatial-map/page.tsx\n D src/app/vice-principal/spatial-map/page.tsx\n M src/components/analytics/AlyzeAnalyticsDashboard.tsx\n M src/components/bot/BotComposer.tsx\n M src/components/shared/LoginForm.tsx\n M src/components/student/StudentDashboardShell.tsx\n M src/components/student/registration/CourseRegistrationWidget.tsx\n M src/components/sysadmin/AlumniPanel.tsx\n M src/components/sysadmin/CrudModules.tsx\n M src/components/sysadmin/SysAdminRolesHierarchyMap.tsx\n D src/components/sysadmin/SysadminMissionControl.tsx\n M src/components/sysadmin/domains/alerts/SafetyContent.tsx\n M src/components/sysadmin/domains/alerts/types.ts\n?? database/migrations/20270131000058_document_scanner_engine.sql\n?? database/migrations/20270131000059_master_reliability_tables.sql\n?? database/migrations/20270131000060_presence_gateway.sql\n?? database/migrations/20270201000000_webhooks_maintenance.sql\n?? docker-compose.dev.yml\n?? docs/VISUAL_GATEWAY_SETUP.md\n?? docs/autonomous/\n?? docs/implementation/\n?? services/\n?? src/app/(approver)/hod/contents/\n?? src/app/(approver)/principal/contents/\n?? src/app/(operator)/operator/advanced/\n?? src/app/(student)/student/academics/\n?? src/app/api/admin/maintenance/route.ts\n?? src/app/api/admin/notifications/\n?? src/app/api/admin/settings/\n?? src/app/api/admin/webhooks/\n?? src/app/api/agent/vision/\n?? src/app/api/hod/contents/\n?? src/app/api/operator/advanced/\n?? src/app/api/principal/contents/\n?? src/app/api/principal/role-activity/\n?? src/app/api/principal/student-overview/\n?? src/app/api/scans/\n?? src/app/api/student/capabilities/\n?? src/app/api/student/insights/\n?? src/app/api/sysadmin/topology/manage/\n?? src/app/sysadmin/\n?? src/components/scanner/\n?? src/components/student/AcademicCommandCentre.tsx\n?? src/components/sysadmin/AddOneUser.tsx\n?? src/components/sysadmin/CrudManager.tsx\n?? src/components/sysadmin/session-types.ts\n?? src/server/services/autonomous/master-executor.ts\n?? src/server/services/autonomous/scanner/\n?? src/server/services/autonomous/vision/\n?? src/types/analytics.ts\n",
+  "gitBranch": "main",
+  "diskSpace": "Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   285Gi   148Gi    66%    3.2M  1.5G    0%   /System/Volumes/Data\n",
+  "docker": "Docker version 29.10.1, build c48360f",
+  "dockerCompose": "Docker Compose version v5.8.1",
+  "ollama": "not found",
+  "python": "Python 3.9.6",
+  "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)"
+}

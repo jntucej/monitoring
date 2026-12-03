@@ -105,7 +105,7 @@ export function CourseRegistrationWidget() {
           <p className="text-xs text-text-muted">Select your courses for the upcoming semester. Enforces credit caps & prerequisites.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-xs font-mono">
+          <Badge variant="entry" className="text-xs font-mono border border-border">
             {totalCredits} / 26 Credits
           </Badge>
         </div>
@@ -126,7 +126,7 @@ export function CourseRegistrationWidget() {
                     <span className="text-xs font-semibold text-text-primary font-mono">{o.course_code}</span>
                     <span className="text-xs font-medium text-text-secondary">{o.course_name}</span>
                   <Badge
-                    variant="primary"
+                    variant="entry"
                     className="text-[10px]"
                   >
                     {o.category}

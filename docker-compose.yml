@@ -467,12 +467,12 @@ services:
       retries: 3
 
   # L8 — Falco runtime security detection (modern eBPF driver, no legacy
-  # kernel module required). falcosecurity/falco-no-driver:0.41.0 uses the
+  # kernel module required). falcosecurity/falco-no-driver:aarch64-0.39.2 uses the
   # modern eBPF probe — works across kernels ≥ 5.8 without per-host
   # compilation. Alerts POST to the worker's falco-webhook listener
   # (worker/webhooks/falco_receiver.js — see L8b).
   falco:
-    image: falcosecurity/falco-no-driver:0.41.0
+    image: falcosecurity/falco-no-driver:aarch64-0.39.2
     container_name: gate_falco
     restart: always
     cpu_shares: 768
