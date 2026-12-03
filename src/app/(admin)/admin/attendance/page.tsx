@@ -137,7 +137,7 @@ const api = useApi();
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="bg-[var(--bg-surface)] rounded-xl border border-[var(--border)] p-4 text-center">
           <p className="text-2xl font-bold text-emerald-400">{stats.present}</p>
           <p className="text-xs text-[var(--text-muted)]">Present</p>

@@ -95,13 +95,13 @@ function RedisWorkerInner() {
               <StatusPill status={d?.redis?.status} />
             </div>
             {busy ? (
-              <div className="p-4 grid grid-cols-3 gap-2">
+              <div className="p-4 grid grid-cols-3 gap-1.5 sm:gap-2">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="h-12 animate-pulse rounded-lg bg-slate-800/40" />
                 ))}
               </div>
             ) : d?.redisDetails ? (
-              <div className="grid grid-cols-3 gap-3 p-4 min-w-0">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 min-w-0">
                 <div className="rounded-lg border border-slate-800 bg-slate-900/40 p-3 min-w-0">
                   <p className="text-[10px] text-slate-500 uppercase">Clients</p>
                   <p className="text-lg font-bold text-sky-400">

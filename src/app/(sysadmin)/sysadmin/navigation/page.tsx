@@ -139,7 +139,7 @@ const api = useApi();
         )}
 
         {/* Role tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-2">
+        <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
           {["sysadmin", "admin", "principal", "warden", "operator", "faculty", "student", "parent"].map((role) => (
             <button
               type="button"
@@ -259,7 +259,7 @@ const api = useApi();
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[var(--text-muted)] uppercase mb-1">
                       Lucide Icon Name
