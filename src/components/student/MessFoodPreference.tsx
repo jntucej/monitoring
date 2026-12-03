@@ -117,8 +117,12 @@ function MessFoodPreferenceInner() {
   const { addToast } = useUIStore();
   const authUser = useAuthUser();
 
-  const preference = useApiResource<MessPreferenceData>("/api/mess/preference", { ttlMs: 10_000 });
-  const menu = useApiResource<MessMenuData>("/api/mess/menu", { ttlMs: 10_000 });
+  const preferenceEnvelope = useApiResource<{ data: MessPreferenceData }>("/api/mess/preference", { ttlMs: 10_000 });
+  const menuEnvelope = useApiResource<{ data: MessMenuData }>("/api/mess/menu", { ttlMs: 10_000 });
+  // Both endpoints return the standard { success, data } envelope; unwrap once
+  // so the rest of this component reads the payload directly.
+  const preference = { ...preferenceEnvelope, data: preferenceEnvelope.data?.data ?? null };
+  const menu = { ...menuEnvelope, data: menuEnvelope.data?.data ?? null };
 
   /* live clock — drives the window countdown without refetching */
   const [now, setNow] = useState(() => Date.now());

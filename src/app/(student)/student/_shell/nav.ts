@@ -22,9 +22,10 @@ import {
 //
 // Catalog visibility rules are evaluated HERE (pure predicates over
 // NavContext), never inside a component:
-//   - Hostel & Mess + Fees & Aid are residential-gated: a day scholar's
-//     rail renders 5 items (the reference's "hide Hostel for day
-//     scholars" rule).
+//   - Hostel & Mess is residential-gated: a day scholar's rail renders 5
+//     items (the reference's "hide Hostel for day scholars" rule).
+//   - Fees & Aid is NOT residential: every student pays fees and may receive
+//     aid, so it stays visible for day scholars too.
 //   - SOS stays reachable from Home + the global SOS button; support
 //     items are nested under Authority Bridge / Map & Services.
 // ============================================================================
@@ -43,6 +44,7 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/marks", label: "Marks & Grades" },
       { href: "/student/attendance", label: "Attendance Summary" },
       { href: "/student/attendance-calendar", label: "Attendance Calendar" },
+      { href: "/student/class-dashboard", label: "Class Dashboard" },
       { href: "/student/exams", label: "Exam Schedule" },
       { href: "/student/assignments", label: "Assignments" },
       { href: "/student/class-requests", label: "Class Requests" },
@@ -77,7 +79,6 @@ export const STUDENT_NAV: NavEntry[] = [
     id: "fees-aid",
     label: "Fees & Aid",
     icon: Wallet,
-    when: isHosteller,
     children: [
       { href: "/student/fees", label: "Fees & Dues" },
       { href: "/student/scholarships", label: "Scholarships (ePASS)" },
@@ -123,8 +124,9 @@ export const STUDENT_NAV: NavEntry[] = [
 ];
 
 // The reference's mobile bottom tab bar = the 6 top-level modules. Day
-// scholars see 5 (Hostel & Mess / Fees & Aid filtered out by the catalog
-// visibility rules above). The mobile tab bar resolves these slugs.
+// scholars see 5 (Hostel & Mess filtered out by the catalog visibility rule
+// above; Fees & Aid stays visible because fees apply to every student). The
+// mobile tab bar resolves these slugs.
 export const STUDENT_MOBILE_TABS: Array<{
   key: string;
   label: string;
@@ -135,7 +137,7 @@ export const STUDENT_MOBILE_TABS: Array<{
   { key: "home", label: "Home", href: "/student/dashboard", icon: Home },
   { key: "academics", label: "Academics", href: "/student/academics", icon: GraduationCap },
   { key: "hostel-mess", label: "Hostel", href: "/student/hostel-mess", icon: Building2, when: isHosteller },
-  { key: "fees-aid", label: "Fees", href: "/student/fees", icon: Wallet, when: isHosteller },
+  { key: "fees-aid", label: "Fees", href: "/student/fees", icon: Wallet },
   { key: "authority-bridge", label: "Bridge", href: "/student/bridge", icon: MessageSquare },
   { key: "map-services", label: "Map", href: "/student/services", icon: Compass },
 ];

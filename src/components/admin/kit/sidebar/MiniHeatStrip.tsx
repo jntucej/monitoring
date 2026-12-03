@@ -29,3 +29,4 @@ export function MiniHeatStrip({ cells, label, onClick, className }: MiniHeatStri
     </button>
   );
 }
+export default MiniHeatStrip;

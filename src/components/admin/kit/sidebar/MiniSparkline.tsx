@@ -72,3 +72,4 @@ export function MiniSparkline({
     </button>
   );
 }
+export default MiniSparkline;

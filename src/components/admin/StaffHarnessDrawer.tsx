@@ -112,3 +112,4 @@ export function StaffHarnessDrawer({
     </Drawer>
   );
 }
+export default StaffHarnessPill;

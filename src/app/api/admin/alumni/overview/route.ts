@@ -24,13 +24,12 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
   // ── status cohort counts (REAL: users WHERE role='student') ────────
   let statusRows: Array<{ status: string; n: number }> = [];
   try {
-    const statusRes = await query<{ status: string; n: number }>(
+    statusRows = await query<{ status: string; n: number }>(
       `SELECT status, COUNT(*)::int AS n
        FROM public.users
        WHERE role = 'student'
        GROUP BY status`
     );
-    statusRows = statusRes.rows as Array<{ status: string; n: number }>;
   } catch {
     statusRows = [];
   }
@@ -52,7 +51,7 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
   // most-recent alumni students (REAL: users role=student, non-active status)
   let recent: Array<{ id: string; name: string; status: string; updated_at: string | null }> = [];
   try {
-    const recentRes = await query<{ id: string; name: string; status: string; updated_at: string | null }>(
+    recent = await query<{ id: string; name: string; status: string; updated_at: string | null }>(
       `
       SELECT id::text, name, status, COALESCE(updated_at, created_at) AS updated_at
       FROM public.users
@@ -61,7 +60,6 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
       LIMIT 20
       `
     );
-    recent = recentRes.rows as Array<{ id: string; name: string; status: string; updated_at: string | null }>;
   } catch {
     recent = [];
   }

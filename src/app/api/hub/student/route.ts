@@ -101,7 +101,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       // 4. Upcoming assignments for the student's class (year + section).
       query<AssignmentRow>(
         `SELECT a.title, a.due_at,
-                CASE WHEN sub.submitted_at IS NOT NULL AND sub.grade IS NOT NULL THEN 'GRADED'
+                CASE WHEN sub.submitted_at IS NOT NULL AND sub.marks IS NOT NULL THEN 'GRADED'
                      WHEN sub.submitted_at IS NOT NULL THEN 'SUBMITTED'
                      ELSE 'PENDING' END AS status
            FROM public.assignments a
@@ -121,7 +121,6 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
           WHERE (data->>'status' IS NULL OR data->>'status' = 'ACTIVE')
           ORDER BY created_at DESC
           LIMIT 10`,
-        [uid],
       ),
     ]);
 

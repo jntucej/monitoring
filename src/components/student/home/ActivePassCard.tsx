@@ -25,9 +25,10 @@ interface QrResponse {
 }
 
 export function ActivePassCard() {
-  const { data, loading } = useApiResource<DashboardPayload>("/api/student/dashboard", {
+  const { data: envelope, loading } = useApiResource<{ data: DashboardPayload }>("/api/student/dashboard", {
     ttlMs: 20_000,
   });
+  const data = envelope?.data ?? null;
   const passes = (data?.activePasses ?? []).filter((p) => p.status === "APPROVED");
   const single = passes.length === 1 ? passes[0] : null;
 

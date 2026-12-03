@@ -1,3 +1,5 @@
-"use client";
 import AdminDashboard from "@/components/admin/AdminDashboard";
-export default function Page() { return <AdminDashboard />; }
+
+export default function AdminDashboardPage() {
+  return <AdminDashboard />;
+}

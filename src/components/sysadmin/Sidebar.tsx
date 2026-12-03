@@ -376,7 +376,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
       aria-label="Sysadmin navigation"
     >
       {/* Top bar: brand + collapse toggle + expand/collapse all */}
-      <div className="surface-card flex items-center gap-2 px-3 py-3">
+      <div className="flex items-center gap-2 px-3 py-3">
         <button
           type="button"
           onClick={() => (forceExpanded ? undefined : setCollapsed((v) => !v))}
@@ -462,7 +462,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
                   type="button"
                   onClick={() => toggleCat(cat.id)}
                   aria-expanded={isOpen}
-                  className="surface-card flex items-center gap-1.5 flex-1 min-w-0 py-0.5 hover:text-text-primary text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary hover:bg-bg-elevated"
+                  className="flex items-center gap-1.5 flex-1 min-w-0 py-0.5 hover:text-text-primary text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary hover:bg-bg-elevated"
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="text-xs font-medium uppercase tracking-wider truncate flex-1 text-left">
@@ -525,7 +525,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
                             />
                           </button>
                           {isGroupOpen && (
-                            <ul className="surface-card pl-2.5 space-y-0.5 ml-3 my-0.5">
+                            <ul className="pl-2.5 space-y-0.5 ml-3 my-0.5">
                               {page.children.map((child) => {
                                 const childHref = child.route
                                   ? `/sysadmin/${child.route}`
@@ -620,7 +620,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
 
         {/* Personal footer routes (manifest `personal`) */}
         {!collapsed && personalRoutes.length > 0 && (
-          <div className="surface-card mt-2 pt-2 px-1">
+          <div className="mt-2 pt-2 px-1">
             {personalRoutes.map((p) => {
               const href = p.route ? `/sysadmin/${p.route}` : "/sysadmin";
               const isActive =
@@ -651,7 +651,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
       </nav>
 
       {/* Account footer: profile button + appearance + sign out */}
-      <div className="surface-card shrink-0 p-2 space-y-1.5">
+      <div className="shrink-0 p-2 space-y-1.5">
         <ProfileMenuButton consoleRoot="/sysadmin" compact={collapsed} />
         {!collapsed && (
           <RoleLogoutButton variant="compact" className="w-full justify-center" />

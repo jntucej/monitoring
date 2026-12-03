@@ -25,10 +25,28 @@ export default function RecapPage() {
   const isSakuga = useIsSakuga();
   const [mood, setMood] = useState(3);
 
-  const { data, loading } = useApiResource<RecapPayload>("/api/campus/recap", {
+  const { data, loading, error, refresh } = useApiResource<RecapPayload>("/api/campus/recap", {
     ttlMs: 60_000,
   });
-  if (loading || !data?.data) return <PageLoading />;
+  if (loading) return <PageLoading />;
+  if (error || !data?.data) {
+    return (
+      <div className="mx-auto max-w-md space-y-3 p-4">
+        <div className="surface-card border border-border p-6 text-center">
+          <p className="text-sm font-semibold text-text-primary">Couldn&apos;t load your recap</p>
+          <p className="mt-1 text-xs text-text-muted">
+            {error ?? "No recap data is available yet for this period."}
+          </p>
+          <button
+            onClick={() => void refresh()}
+            className="mt-4 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
   const r = data.data;
   const share = async () => {
     const text = `${r.userName} · ${r.periodLabel}

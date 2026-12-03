@@ -283,3 +283,4 @@ export function HealthDashboard() {
     </div>
   );
 }
+export default HealthDashboard;

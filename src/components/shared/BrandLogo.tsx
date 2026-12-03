@@ -36,6 +36,14 @@ export interface BrandLogoProps {
   status?: BrandStatus;
   /** Collapse a lockup down to a bare mark (used when a sidebar collapses). */
   collapsed?: boolean;
+  /** Hide the stacked text wordmark beneath the crest (compact horizontal headers). */
+  showWordmark?: boolean;
+  /**
+   * Size the crest from CSS instead of the fixed `size` map. The crest then
+   * follows `--blg-crest-w` (default 44px) so callers can make it responsive,
+   * e.g. `className="[--blg-crest-w:26px] sm:[--blg-crest-w:32px]"`.
+   */
+  fluid?: boolean;
   alt?: string;
   className?: string;
   style?: React.CSSProperties;
@@ -71,6 +79,8 @@ const KEYFRAMES = `
 @keyframes blg-breathe       { 0%,100%{transform:scale(.96)} 50%{transform:scale(1.02)} }
 
 .blg { position:relative; display:inline-flex; flex-direction:column; align-items:center; gap:6px; contain:layout; line-height:0; flex:none; }
+/* fluid mode — crest width comes from CSS so it can respond to breakpoints */
+.blg-fluid .blg-crest-zone { width:var(--blg-crest-w,44px); height:auto; aspect-ratio:338 / 514; }
 .blg-tile { position:relative; display:flex; flex-direction:column; align-items:center; transition:transform 240ms cubic-bezier(.22,1,.36,1); transform-origin:50% 40%; will-change:transform; }
 .blg-crest-zone { position:relative; display:block; }
 .blg-crest { display:block; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; opacity:1; }
@@ -132,6 +142,8 @@ export function BrandLogo({
   motion = "static",
   status = "idle",
   collapsed = false,
+  showWordmark = true,
+  fluid = false,
   alt = "JNTUH UCEJ — University College of Engineering Jagtial",
   className = "",
   style,
@@ -182,16 +194,17 @@ export function BrandLogo({
     status !== "idle" ? `blg-status-${status}` : "",
     activeVariant === "monochrome" ? "blg-monochrome" : "",
     status === "offline" ? "blg-offline" : "",
+    fluid ? "blg-fluid" : "",
     className,
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <div className={cls} style={{ width: totalW, ["--blg-halo" as string]: STATUS_COLOR[status], ...style }} role="img" aria-label={alt}>
+    <div className={cls} style={{ ...style, ["--blg-halo" as string]: STATUS_COLOR[status] }} role="img" aria-label={alt}>
       <style>{KEYFRAMES}</style>
       <div ref={tilt ? tileRef : undefined} className="blg-tile" onMouseMove={tilt ? onMove : undefined} onMouseLeave={tilt ? onLeave : undefined}>
-        <div className="blg-crest-zone" style={{ width: crestW, height: crestH }}>
+        <div className="blg-crest-zone" style={fluid ? undefined : { width: crestW, height: crestH }}>
           {showHalo ? <span className="blg-halo" aria-hidden="true" /> : null}
           <img
             className="blg-crest"
@@ -213,7 +226,7 @@ export function BrandLogo({
           {status === "alert" && !reduced ? <span className="blg-flash-ring" aria-hidden="true" /> : null}
         </div>
 
-        {activeVariant === "lockup" ? (
+        {!showWordmark ? null : activeVariant === "lockup" ? (
           <div style={{ width: wordW }}>
             <img className="blg-label" src="/brand/label.png" width={577} height={95} alt="" draggable={false} loading="lazy" decoding="async" style={{ width: wordW }} />
           </div>

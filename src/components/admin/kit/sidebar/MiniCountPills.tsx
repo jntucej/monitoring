@@ -22,3 +22,4 @@ export function MiniCountPills({ counts, label, onClick, className }: MiniCountP
     </button>
   );
 }
+export default MiniCountPills;

@@ -39,8 +39,8 @@ const GROUNDS = [
 ] as const;
 
 export function CondonationComposer() {
-  const { data } = useApiResource<ThresholdVerdict>("/api/student/attendance/threshold");
-  const verdict = data?.verdict;
+  const { data } = useApiResource<{ data: ThresholdVerdict }>("/api/student/attendance/threshold");
+  const verdict = data?.data?.verdict;
 
   const [grounds, setGrounds] = useState<string>("MEDICAL");
   const [absenceFrom, setAbsenceFrom] = useState("");

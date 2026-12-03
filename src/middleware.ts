@@ -177,7 +177,7 @@ export async function proxy(req: NextRequest) {
   if (SCRAPER_IPS.includes(ip)) return NextResponse.next();
 
   // ── Server-side auth gate for protected HTML routes (opt-in) ────────
-  // Enabled by GATE_ON_HTML_ROUTES=1. Without it the protected role routes
+  // GATED BY GATE_ON_HTML_ROUTES (default ON for prod); set 0 in .env.local for dev. Without it the protected role routes
   // (/admin, /sysadmin, /student, ...) all return 200 with the full app
   // shell to an anonymous request — an attacker can enumerate role → chunk
   // mappings. When enabled, the edge checks for a session cookie and, if
@@ -198,7 +198,14 @@ export async function proxy(req: NextRequest) {
       '/mess', '/exam', '/exam-branch', '/gate', '/visitor', '/person',
       '/campus', '/onboarding', '/settings',
     ];
-    if (PROTECTED_HTML_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
+    // GATED BY GATE_ON_HTML_ROUTES (default ON for production; set 0 in
+    // .env.local for dev) so a cookie-less /admin doesn't 302-loop to /login
+    // when the client's post-login navigation doesn't carry access_token.
+    const gateOn = process.env.GATE_ON_HTML_ROUTES !== "0";
+    if (
+      gateOn &&
+      PROTECTED_HTML_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))
+    ) {
       const token =
         req.cookies.get('access_token')?.value ??
         req.cookies.get('refresh_token')?.value;

@@ -19,7 +19,7 @@ export default function CinematicLoginPage() {
         {/* Left Column: Perfectly Centered Hero Logo & Branding */}
         <div className="surface-card hidden lg:flex lg:col-span-7 flex-col justify-between p-8 xl:p-12 relative z-10">
           <div className="flex items-center gap-3">
-            <BrandLogo variant="mark" size="sm" motion="cinematic" status="idle" className="shrink-0" />
+            <BrandLogo variant="mark" size="sm" motion="cinematic" status="idle" />
             <span className="font-semibold tracking-wide text-text-muted">JNTUH UCEJ Gate Monitor</span>
           </div>
 
@@ -53,7 +53,7 @@ export default function CinematicLoginPage() {
 
             <div className="surface-card backdrop-blur-2xl bg-bg-surface/55 p-8 relative overflow-hidden shadow-xl">
               <div className="absolute inset-x-0 top-0 h-[1px] bg-border" />
-              <LoginForm title="Sign In" />
+              <LoginForm title="Sign in to your dashboard" />
             </div>
           </div>
         </div>

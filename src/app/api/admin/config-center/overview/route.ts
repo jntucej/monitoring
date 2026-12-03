@@ -25,7 +25,7 @@ import { query } from "@/lib/postgres";
 async function countOrZero(sql: string, params?: unknown[]): Promise<number> {
   try {
     const r = await query<{ n: number }>(sql, params);
-    return (r.rows[0] as { n?: number })?.n ?? 0;
+    return r[0]?.n ?? 0;
   } catch {
     return 0;
   }
@@ -39,13 +39,12 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
   );
   let recent_subjects: Array<Record<string, unknown>> = [];
   try {
-    const recentRes = await query<Record<string, unknown>>(
+    recent_subjects = await query<Record<string, unknown>>(
       `SELECT code, label, department_id, is_active, sort_order
        FROM public.subjects
        ORDER BY sort_order, code
        LIMIT 15`
     );
-    recent_subjects = recentRes.rows;
   } catch {
     recent_subjects = [];
   }

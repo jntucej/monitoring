@@ -144,4 +144,4 @@ export function UserAnalytics() {
       </Card>
     </div>
   );
-}
+}export default UserAnalytics;

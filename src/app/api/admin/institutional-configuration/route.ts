@@ -143,38 +143,3 @@ export const GET = withApiChain(handleGet, {
   requiredRole: ["admin", "sysadmin"],
   rateLimit: { keyPrefix: "admin_institutional_config", maxRequests: 60 },
 });
-
-async function handlePut(req: NextRequest, _ctx: { auth: AuthContext }): Promise<Response> {
-  try {
-    const body = await req.json().catch(() => ({}));
-    const { name, shortName, address, phone, email, logo, accreditation, website, principal } = body;
-    
-    await query(
-      `UPDATE public.config_college_info
-          SET name = COALESCE($1, name),
-              short_name = COALESCE($2, short_name),
-              address = COALESCE($3, address),
-              phone = COALESCE($4, phone),
-              email = COALESCE($5, email),
-              logo = COALESCE($6, logo),
-              accreditation = COALESCE($7, accreditation),
-              website = COALESCE($8, website),
-              principal = COALESCE($9, principal),
-              updated_at = NOW()
-        WHERE id = (SELECT id FROM public.config_college_info LIMIT 1)`,
-      [name, shortName, address, phone, email, logo, accreditation, website, principal]
-    );
-
-    return NextResponse.json({ success: true, message: "college_info updated successfully" });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Internal error";
-    return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: msg } }, { status: 500 });
-  }
-}
-
-export const PUT = withApiChain(handlePut, {
-  route: "/api/admin/institutional-configuration",
-  auth: "user",
-  requiredRole: ["admin", "sysadmin"],
-  rateLimit: { keyPrefix: "admin_institutional_config_put", maxRequests: 20 },
-});

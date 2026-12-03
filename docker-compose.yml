@@ -7,8 +7,11 @@ services:
     # Long-run resilience: per-container memory caps so one runaway service
     # cannot OOM-kill the whole stack (see paste #7 month-six failure mode).
     # Postgres shared_buffers is 25% of RAM; give it the largest slice.
-    mem_limit: 2g
-    mem_reservation: 512m
+    # Default cap: ${CORE_MEM_LIMIT:-512m} — one uniform value for the core
+    # stack, overridable per service. Postgres keeps a higher default because
+    # shared_buffers scales with its RAM slice.
+    mem_limit: ${POSTGRES_MEM_LIMIT:-2g}
+    mem_reservation: ${POSTGRES_MEM_RESERVATION:-512m}
     env_file:
       - path: .env
         required: false
@@ -38,8 +41,9 @@ services:
     cpu_shares: 768
     # Long-run resilience: Redis is a hot-path cache/queue; cap it so a
     # key-bloat or unbounded list cannot OOM the host.
-    mem_limit: 512m
-    mem_reservation: 64m
+    # One default limit for the core stack (env-overridable): CORE_MEM_LIMIT.
+    mem_limit: ${CORE_MEM_LIMIT:-512m}
+    mem_reservation: ${CORE_MEM_RESERVATION:-64m}
     env_file:
       - path: .env
         required: false
@@ -170,8 +174,9 @@ services:
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
     # Long-run resilience: cap Next.js so a runaway RSC payload or memory
     # leak in an SSE route cannot consume the whole host and OOM the stack.
-    mem_limit: 1g
-    mem_reservation: 256m
+    # One default limit for the core stack (env-overridable): CORE_MEM_LIMIT.
+    mem_limit: ${CORE_MEM_LIMIT:-512m}
+    mem_reservation: ${CORE_MEM_RESERVATION:-256m}
     container_name: gate_web
     restart: always
     env_file:

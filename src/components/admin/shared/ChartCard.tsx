@@ -87,4 +87,4 @@ export function ChartCard({
       <div aria-hidden="false">{children}</div>
     </section>
   );
-}
+}export default ChartCard;

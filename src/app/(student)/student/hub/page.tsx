@@ -14,7 +14,6 @@
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AppShell, NavItem } from "@/components/app-shell/AppShell";
 import { ContextSituationBar } from "@/components/context/ContextSituationBar";
 import { StateGuard } from "@/components/data-display/StateGuard";
 import {
@@ -23,14 +22,6 @@ import {
 } from "@/components/inspector/GlobalEntityInspector";
 import { useApiResource } from "@/hooks/useApiResource";
 import { PageLoading } from "@/components/shared/LoadingStates";
-
-const studentNavItems: NavItem[] = [
-  { label: "Today", href: "/student" },
-  { label: "Passes & ID", href: "/student/passes" },
-  { label: "Mess & Living", href: "/student/mess" },
-  { label: "Academics", href: "/student/marks" },
-  { label: "Campus & Profile", href: "/student/profile" },
-];
 
 interface HubPass {
   ticket: string;
@@ -136,10 +127,12 @@ function StudentHubPageInner() {
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InspectorItem | null>(null);
 
-  const { data, error, loading, refresh } = useApiResource<HubData>(
+  const { data: envelope, error, loading, refresh } = useApiResource<{ data: HubData }>(
     "/api/hub/student",
     { ttlMs: 30_000 },
   );
+  // useApiResource returns the raw JSON envelope; the hub payload is `.data`.
+  const data = envelope?.data ?? null;
   const openTab = (key: HubTab) => {
     const params = new URLSearchParams(searchParams.toString());
     if (key === "overview") params.delete("tab");
@@ -180,7 +173,7 @@ function StudentHubPageInner() {
   const hasContent = !loading && !error && data;
 
   return (
-    <AppShell roleTitle="Student Portal" navItems={studentNavItems}>
+    <>
       <ContextSituationBar
         roleLabel={
           data?.profile?.roll ? `Student · ${data.profile.roll}` : "Student"
@@ -540,7 +533,7 @@ function StudentHubPageInner() {
         itemHref="/student/passes"
         itemHrefLabel="Open Passes & Requests"
       />
-    </AppShell>
+    </>
   );
 }
 
