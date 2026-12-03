@@ -27,3 +27,4 @@ export function MiniDotCluster({ statuses, label, onClick, className }: MiniDotC
     </button>
   );
 }
+export default MiniDotCluster;

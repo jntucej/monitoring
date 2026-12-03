@@ -198,3 +198,4 @@ export function CollegeInfoForm() {
     </form>
   );
 }
+export default CollegeInfoForm;

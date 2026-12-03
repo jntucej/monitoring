@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { withAuthorization } from "@/middleware/authorization";
-import { errMsg } from "@/lib/err-msg";
 
 /**
  * GET /api/admin/scheduled-jobs
@@ -48,59 +47,3 @@ async function handleGet(_req: NextRequest) {
 export const GET = withAuthorization(handleGet, {
   requiredRole: ["sysadmin", "admin"],
 });
-
-// ── POST: create a scheduled job ─────────────────────────────────────────────
-async function handlePost(req: NextRequest) {
-  try {
-    const b = (await req.json().catch(() => ({}))) as { id?: string; name?: string; description?: string; cron_expression?: string };
-    const name = b.name?.trim();
-    if (!name) return NextResponse.json({ success: false, error: { code: "VALIDATION_ERROR", message: "name is required." } }, { status: 400 });
-    const id = b.id?.trim() || `job_${Date.now()}`;
-    const svc = getSupabaseServiceClient();
-    const { error } = await svc.from("scheduled_jobs").insert({
-      id, name, description: b.description?.trim() || null,
-      cron_expression: b.cron_expression?.trim() || null, enabled: true,
-    });
-    if (error) return NextResponse.json({ success: false, error: { code: "CREATE_FAILED", message: errMsg(error) } }, { status: 500 });
-    return NextResponse.json({ success: true, data: { id, name } }, { status: 201 });
-  } catch (e) {
-    return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: errMsg(e) } }, { status: 500 });
-  }
-}
-
-// ── PATCH: update / enable-disable a job ─────────────────────────────────────
-async function handlePatch(req: NextRequest) {
-  try {
-    const b = (await req.json().catch(() => ({}))) as { id?: string; name?: string; description?: string; cron_expression?: string; enabled?: boolean };
-    if (!b.id) return NextResponse.json({ success: false, error: { code: "VALIDATION_ERROR", message: "id is required." } }, { status: 400 });
-    const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (b.name !== undefined) update.name = b.name.trim();
-    if (b.description !== undefined) update.description = b.description?.trim() || null;
-    if (b.cron_expression !== undefined) update.cron_expression = b.cron_expression?.trim() || null;
-    if (typeof b.enabled === "boolean") update.enabled = b.enabled;
-    const svc = getSupabaseServiceClient();
-    const { error } = await svc.from("scheduled_jobs").update(update).eq("id", b.id);
-    if (error) return NextResponse.json({ success: false, error: { code: "UPDATE_FAILED", message: errMsg(error) } }, { status: 500 });
-    return NextResponse.json({ success: true, data: { id: b.id, updated: true } });
-  } catch (e) {
-    return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: errMsg(e) } }, { status: 500 });
-  }
-}
-
-// ── DELETE: remove a job ─────────────────────────────────────────────────────
-async function handleDelete(req: NextRequest) {
-  try {
-    const id = new URL(req.url).searchParams.get("id");
-    if (!id) return NextResponse.json({ success: false, error: { code: "VALIDATION_ERROR", message: "id query param required." } }, { status: 400 });
-    const svc = getSupabaseServiceClient();
-    const { error } = await svc.from("scheduled_jobs").delete().eq("id", id);
-    if (error) return NextResponse.json({ success: false, error: { code: "DELETE_FAILED", message: errMsg(error) } }, { status: 500 });
-    return NextResponse.json({ success: true, data: { id, deleted: true } });
-  } catch (e) {
-    return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: errMsg(e) } }, { status: 500 });
-  }
-}
-
-export const POST = withAuthorization(handlePost, { requiredRole: ["sysadmin", "admin"] });
-export const PATCH = withAuthorization(handlePatch, { requiredRole: ["sysadmin", "admin"] });
-export const DELETE = withAuthorization(handleDelete, { requiredRole: ["sysadmin", "admin"] });

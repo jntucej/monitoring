@@ -672,3 +672,4 @@ function UserManagementPanelBody({
     </div>
   );
 }
+export default UserManagementPanel;

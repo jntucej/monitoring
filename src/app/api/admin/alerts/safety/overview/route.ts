@@ -84,28 +84,9 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         resolved: a.resolved,
       }));
 
-      // Severity breakdown of open incidents.
-      const by_severity = { critical: 0, high: 0 };
-      for (const a of alerts) {
-        if (a.severity === "critical") by_severity.critical += 1;
-        else if (a.severity === "high") by_severity.high += 1;
-      }
-
-      // Resolved in the last 24h (for the "resolved today" KPI).
-      const resolvedRes = await safeQuery<{ n: number }>(`
-        SELECT COUNT(*)::int AS n
-        FROM alerts
-        WHERE resolved = true
-          AND resolved_at IS NOT NULL
-          AND resolved_at > NOW() - INTERVAL '24 hours'
-      `).catch(() => [{ n: 0 }]);
-      const resolved_today = Number(resolvedRes[0]?.n ?? 0);
-
       const gateAlertSeverity = new Map<string, "critical" | "high">();
-      const gateIncidentCount = new Map<string, number>();
       for (const a of alerts) {
         if (!a.gate_id) continue;
-        gateIncidentCount.set(a.gate_id, (gateIncidentCount.get(a.gate_id) ?? 0) + 1);
         const current = gateAlertSeverity.get(a.gate_id);
         if (a.severity === "critical") {
           gateAlertSeverity.set(a.gate_id, "critical");
@@ -121,7 +102,6 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         return {
           gate_code: g.gate_code,
           state,
-          incidentCount: gateIncidentCount.get(g.id) ?? 0,
         };
       });
 
@@ -129,8 +109,6 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         gate_states,
         incidents,
         open_incidents: incidents.length,
-        by_severity,
-        resolved_today,
       });
     }, {
   route: "/api/admin/alerts/safety/overview",

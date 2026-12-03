@@ -114,3 +114,4 @@ export function CampusStatusBar() {
   );
 }
 
+export default CampusStatusBar;

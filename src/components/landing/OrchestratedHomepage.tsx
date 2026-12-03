@@ -125,8 +125,16 @@ export function OrchestratedHomepage() {
       <header className="sticky top-0 z-40 bg-bg-base/80 backdrop-blur-xl border-b border-border">
         <div className="max-w-5xl mx-auto px-5 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <BrandLogo variant="mark" size="md" motion="static" className="shrink-0 w-8 h-8" />
-            <span className="text-sm font-bold tracking-tight text-text-primary hidden sm:inline">JNTUHCEJ</span>
+            <BrandLogo
+              variant="mark"
+              size="md"
+              motion="reactive"
+              showWordmark={false}
+              fluid
+              style={{ ["--blg-crest-w" as string]: "clamp(26px, 3.2vw, 32px)" }}
+              className="shrink-0"
+            />
+            <span className="text-xs sm:text-sm font-bold tracking-tight text-text-primary whitespace-nowrap">JNTUHCEJ</span>
           </div>
           <nav className="hidden md:flex items-center gap-6 text-[13px] text-text-muted">
             <button type="button" onClick={() => scrollTo("fracture")} className="hover:text-text-primary transition-colors">Architecture</button>

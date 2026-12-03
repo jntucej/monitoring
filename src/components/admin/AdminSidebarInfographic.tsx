@@ -167,3 +167,4 @@ export function AdminSidebarInfographic({ spec, overview }: AdminSidebarInfograp
       return null;
   }
 }
+export default readAdminSource;

@@ -109,4 +109,4 @@ export function SmartSchedulingAssistant() {
       </div>
     </div>
   );
-}
+}export default SmartSchedulingAssistant;

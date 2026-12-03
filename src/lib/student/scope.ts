@@ -49,7 +49,7 @@ export async function resolveScope(userId: string): Promise<ResolvedScope> {
     lib_active: boolean | null;
   }>(
     `SELECT u.role,
-            COALESCE(sd.hostel_block, u.hostel_block) AS hostel_block,
+            COALESCE(sd.hostel_block, u.assigned_hostel) AS hostel_block,
             sd.student_type,
             sd.class_representative,
             sp.state AS presence_state,
@@ -74,8 +74,12 @@ export async function resolveScope(userId: string): Promise<ResolvedScope> {
   const r = rows[0];
   const state: PresenceState = r?.presence_state ?? "unknown";
   const blockId = r?.presence_block ?? r?.hostel_block ?? null;
+  // student_type is coded HM/HF/DM/DF (Hostel/Day · Male/Female); a leading
+  // "H" means hosteller. current_entry_type ('hosteller'|'day_scholar') wins
+  // when present. Presence + a hostel block also imply a resident.
+  const typeCode = (r?.student_type ?? "").toUpperCase();
   const isDayScholar =
-    r?.student_type === "day_scholar" || (!blockId && r?.student_type !== "hosteller");
+    typeCode.startsWith("D") || (!blockId && !typeCode.startsWith("H"));
   const hostelResident = !isDayScholar && Boolean(blockId);
   const messMember = Boolean(r?.mess_active) || hostelResident;
   const messTokenAvailable = messMember && state === "in_hostel";

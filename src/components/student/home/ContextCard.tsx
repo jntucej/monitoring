@@ -15,9 +15,10 @@ interface DashboardPayload {
 type CurfewState = "none" | "late" | "not-returned";
 
 function useCurfewState(): CurfewState {
-  const { data } = useApiResource<DashboardPayload>("/api/student/dashboard", {
+  const { data: envelope } = useApiResource<{ data: DashboardPayload }>("/api/student/dashboard", {
     ttlMs: 20_000,
   });
+  const data = envelope?.data ?? null;
   return useMemo(() => {
     if (!data?.lastScan) return "none";
     const isOut = data.lastScan.direction === "OUT";
@@ -39,10 +40,10 @@ export function ContextCard() {
   // The guardian endpoint returns { guardians: [{ guardianName, guardianRelation,
   // guardianPhoneLast4, … }] } — no raw phone (it is encrypted at rest), so
   // the tel: link only renders when a phone is actually available.
-  const { data: guardianRes } = useApiResource<{
-    guardians?: Array<{ guardianName: string | null }>;
+  const { data: guardianEnvelope } = useApiResource<{
+    data?: { guardians?: Array<{ guardianName: string | null }> };
   }>("/api/student/guardian", { ttlMs: 5 * 60_000 });
-  const firstGuardian = guardianRes?.guardians?.[0];
+  const firstGuardian = guardianEnvelope?.data?.guardians?.[0];
 
   const acknowledge = async () => {
     setAckBusy(true);

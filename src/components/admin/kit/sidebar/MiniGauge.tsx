@@ -43,3 +43,4 @@ export function MiniGauge({ value, label, color, size = 18, onClick, className }
     </button>
   );
 }
+export default MiniGauge;

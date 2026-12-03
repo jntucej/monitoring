@@ -118,3 +118,4 @@ export function AdminHarnessDrawer({
     </Drawer>
   );
 }
+export default AdminHarnessPill;

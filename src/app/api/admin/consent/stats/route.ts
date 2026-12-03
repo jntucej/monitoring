@@ -16,13 +16,7 @@ export const GET = withAuthorization(async (_req: NextRequest, { auth }: { auth:
     .from("consent_records")
     .select("scope, granted_at, revoked_at");
 
-  if (error) {
-    // Degrade gracefully when the consent_records table is not seeded (fresh dev
-    // DB / Supabase schema not migrated) — empty stats, not a 500.
-    const missingTable = /does not exist|relation.*consent|schema cache|42P01/i.test(error.message ?? "");
-    if (missingTable) return ok([]);
-    return fail("DB_ERROR", error.message, 500);
-  }
+  if (error) return fail("DB_ERROR", error.message, 500);
 
   const byScope = new Map<string, { granted: number; revoked: number; total: number }>();
   for (const row of data ?? []) {

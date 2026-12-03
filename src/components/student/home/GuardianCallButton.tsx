@@ -14,11 +14,11 @@ interface GuardianRow {
 
 export function GuardianCallButton() {
   const { data, loading } = useApiResource<{
-    guardians?: GuardianRow[];
+    data?: { guardians?: GuardianRow[] };
   }>("/api/student/guardian", {
     ttlMs: 5 * 60_000,
   });
-  const g = data?.guardians?.[0];
+  const g = data?.data?.guardians?.[0];
   if (loading) return <Skeleton className="h-9 w-32" />;
   if (!g?.phone) return null;
   return (

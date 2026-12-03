@@ -15,9 +15,10 @@ interface DashboardPayload {
 
 export function TodayStatus() {
   const user = useAuthStore((s) => s.user);
-  const { data, loading } = useApiResource<DashboardPayload>("/api/student/dashboard", {
+  const { data: envelope, loading } = useApiResource<{ data: DashboardPayload }>("/api/student/dashboard", {
     ttlMs: 30_000,
   });
+  const data = envelope?.data ?? null;
 
   const state = useMemo(() => {
     if (!data?.lastScan) return { label: "No scans today", tone: "neutral" as const, Icon: Clock };

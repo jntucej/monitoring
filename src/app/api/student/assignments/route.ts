@@ -28,17 +28,14 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   // Assignments for the classes matching this student's section/year/branch
   // (classes.department_id is the branch code — the same join the class
   // reminders cron uses).
-  // NOTE: the live `assignments` table (created by 20270116) has `max_score`
-  // (numeric), NOT `max_marks` — the Flow B migration's `CREATE TABLE IF NOT
-  // EXISTS` no-op'd on the pre-existing table, so the live column is max_score.
-  // Read the real column so this endpoint doesn't 500 on `column a.max_marks
-  // does not exist`.
+  // The live `assignments` table has `max_marks` (numeric). Read the real
+  // column so this endpoint doesn't 500 on `column a.max_score does not exist`.
   const { rows: assignments } = await query<{
     id: string; class_id: string; title: string; description: string | null;
-    due_at: string; max_score: number | null; subject_code: string;
+    due_at: string; max_marks: number | null; subject_code: string;
   }>(
     `SELECT a.id::text, a.class_id::text, a.title, a.description,
-            a.due_at::text, a.max_score, a.subject_code
+            a.due_at::text, a.max_marks, a.subject_code
        FROM public.assignments a
        JOIN public.classes c ON c.id = a.class_id
       WHERE c.section::text = $1 AND c.year = $2 AND c.department_id::text = $3
@@ -46,14 +43,11 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     [s.section, s.year, s.branch],
   );
 
-  // The student's own submission row per assignment.
-  // Live assignment_submissions has no `status` column — a submission is
-  // "made" when submitted_at is set, and the grade lives in `grade` (not
-  // `marks`). Derive status from column presence instead of a missing col.
+  // The live `assignment_submissions` table stores the score in `marks`.
   const out = [];
   for (const a of assignments) {
     const { rows: sub } = await query<{ submitted_at: string | null; grade: number | null; feedback: string | null }>(
-      `SELECT submitted_at, grade, feedback
+      `SELECT submitted_at, marks AS grade, feedback
          FROM public.assignment_submissions
         WHERE assignment_id = $1::uuid AND student_id = $2::uuid
         LIMIT 1`,
@@ -67,7 +61,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       title: a.title,
       description: a.description,
       dueAt: a.due_at,
-      maxMarks: a.max_score,
+      maxMarks: a.max_marks,
       myStatus: s?.submitted_at ? (s.grade != null ? "GRADED" : "SUBMITTED") : "PENDING",
       myMarks: s?.grade ?? null,
       myFeedback: s?.feedback ?? null,
