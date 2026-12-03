@@ -130,4 +130,3 @@ export function GateSchedule() {
   );
 }
 
-export default GateSchedule;

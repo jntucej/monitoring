@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageLoading } from "@/components/shared/LoadingStates";
 
-import SmsTemplates from "@/components/admin/sms/SmsTemplates";
+import { SmsTemplates } from "@/components/admin/sms/SmsTemplates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 export default function SysadminSmsTemplatesPage() {

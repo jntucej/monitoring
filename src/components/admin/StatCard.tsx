@@ -129,4 +129,3 @@ export function StatCard({ label, emoji, value, icon: Icon, color, trend, onClic
 
 
 
-export default StatCard;

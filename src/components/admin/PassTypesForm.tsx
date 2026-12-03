@@ -235,4 +235,3 @@ export function PassTypesForm() {
     </form>
   );
 }
-export default PassTypesForm;

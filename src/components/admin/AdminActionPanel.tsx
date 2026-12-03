@@ -46,4 +46,3 @@ export default function AdminActionPanel() {
     </div>
   );
 }
-export {AdminActionPanel};

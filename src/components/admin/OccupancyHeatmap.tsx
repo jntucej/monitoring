@@ -276,4 +276,3 @@ export function OccupancyHeatmap() {
     </div>
   );
 }
-export default OccupancyHeatmap;

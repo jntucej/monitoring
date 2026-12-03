@@ -257,4 +257,3 @@ const api = useApi();
 }
 
 
-export default StudentInfographics;

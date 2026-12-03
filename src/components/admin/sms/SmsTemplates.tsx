@@ -154,4 +154,3 @@ export function SmsTemplates() {
     </div>
   );
 }
-export default SmsTemplates;

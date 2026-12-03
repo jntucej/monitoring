@@ -154,4 +154,4 @@ export function SustainabilityDashboard() {
       </Card>
     </div>
   );
-}export default SustainabilityDashboard;
+}

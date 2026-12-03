@@ -228,4 +228,3 @@ export function SmsQueue() {
     </div>
   );
 }
-export default SmsQueue;

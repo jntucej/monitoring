@@ -80,4 +80,3 @@ export function CampusStatusCards({ studentStats, facultyStats, staffStats, work
     </div>
   );
 }
-export default CampusStatusCards;

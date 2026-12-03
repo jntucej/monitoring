@@ -163,4 +163,4 @@ export function WorkerShiftTracker({ shifts, summary }: WorkerShiftTrackerProps)
       </div>
     </div>
   );
-}export default WorkerShiftTracker;
+}

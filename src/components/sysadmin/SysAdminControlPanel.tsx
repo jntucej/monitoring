@@ -5,7 +5,7 @@ import Link from "next/link";
 import {User, ShieldAlert, ArrowRight, AlertCircle}  from "lucide-react";
 import { GovernanceModules } from "./SysAdminGovernanceModules";
 import { HealthDashboard } from "./HealthDashboard";
-import DevMessagesPanel from "@/components/admin/DevMessagesPanel";
+import { DevMessagesPanel } from "@/components/admin/DevMessagesPanel";
 
 import { useApi } from "@/hooks/useApi";
 

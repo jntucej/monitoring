@@ -39,4 +39,3 @@ export function MiniDriftPill({ driftCount, label, onClick, className }: MiniDri
     </button>
   );
 }
-export default MiniDriftPill;

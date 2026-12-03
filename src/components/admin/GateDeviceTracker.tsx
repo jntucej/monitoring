@@ -167,4 +167,4 @@ export function GateDeviceTracker({ devices, onRefresh }: GateDeviceTrackerProps
       </div>
     </div>
   );
-}export default GateDeviceTracker;
+}

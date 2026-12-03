@@ -233,7 +233,22 @@ function InstitutionalConfigurationInner() {
 
       <WidgetBoundary title="Exit Reasons">
         <div className="space-y-3">
-          <ExitReasonsManager />
+          <ExitReasonsManager
+            initialReasons={
+              snapshot?.exitReasons?.map((r) => ({
+                code: r.code,
+                name: r.name,
+                description: r.description ?? "",
+                applicableTo: r.applicable_to ?? [],
+                requiresApproval: r.requires_approval,
+                approvalBy: r.approval_by ?? "none",
+                parentNotification: r.parent_notification ?? "silent",
+                maxDurationHours: r.max_duration_hours,
+                is_active: r.is_active,
+              })) ?? []
+            }
+            onChanged={fetchSnapshot}
+          />
         </div>
       </WidgetBoundary>
 

@@ -432,4 +432,3 @@ export function AdminAuditLogViewer({ canViewAll }: { canViewAll?: boolean }) {
     </div>
   );
 }
-export default AdminAuditLogViewer;

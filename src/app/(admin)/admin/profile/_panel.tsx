@@ -6,7 +6,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useUIStore } from "@/stores/uiStore";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { SectionCard } from "@/components/shared/SectionCard";
+import { SectionCard } from "@/components/admin/shared/SectionCard";
 import { RoleProfileSettingsPanel } from "@/components/nav/RoleProfileSettingsPanel";
 import { RoleLogoutButton } from "@/components/shared/RoleLogoutButton";
 import { SakuraDualThemeControl } from "@/components/nav/SakuraDualThemeControl";

@@ -626,4 +626,3 @@ function BoundariesTab({ state }: { state: AdminStewardState }) {
     </div>
   );
 }
-export default AdminStewardShell;

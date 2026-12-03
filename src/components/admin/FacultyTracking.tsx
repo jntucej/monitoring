@@ -644,4 +644,3 @@ export function FacultyTracking({ records, summary, departmentSummaries }: Facul
 }
 
 
-export default FacultyTracking;

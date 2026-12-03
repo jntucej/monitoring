@@ -283,4 +283,4 @@ export function CampusDigitalTwin() {
       )}
     </div>
   );
-}export default CampusDigitalTwin;
+}

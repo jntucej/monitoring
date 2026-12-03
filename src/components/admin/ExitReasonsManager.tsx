@@ -388,4 +388,3 @@ export function ExitReasonsManager({ initialReasons, onChanged }: Props) {
     </div>
   );
 }
-export default ExitReasonsManager;
