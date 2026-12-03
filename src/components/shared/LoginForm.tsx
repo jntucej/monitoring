@@ -399,9 +399,6 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             )}
           </button>
-          <p className="text-center text-[11px] text-text-muted">
-            Signs you in and opens your role-specific dashboard automatically.
-          </p>
         </div>
       </form>
 
