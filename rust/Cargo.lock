@@ -449,11 +449,13 @@ dependencies = [
 name = "gate-application"
 version = "0.1.0"
 dependencies = [
+ "gate-ai",
  "gate-domain",
  "gate-rbac",
  "serde",
  "serde_json",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]
