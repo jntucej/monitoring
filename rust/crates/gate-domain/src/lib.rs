@@ -5,10 +5,12 @@
 //! existing Next.js app continues to serve until contract parity is proven.
 
 pub mod attendance;
+pub mod audit;
 pub mod device;
 pub mod gate;
 pub mod identity;
 pub mod ids;
+pub mod jobs;
 pub mod kpi;
 pub mod lockdown;
 pub mod notification;

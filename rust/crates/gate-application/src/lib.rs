@@ -8,6 +8,7 @@ pub mod identity;
 pub mod kpi;
 pub mod lockdown;
 pub mod notification;
+pub mod reporting;
 
 use gate_domain::DomainError;
 use gate_rbac::decision::Decision;

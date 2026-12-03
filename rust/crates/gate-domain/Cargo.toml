@@ -6,6 +6,5 @@ license.workspace = true
 
 [dependencies]
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
-
-# Domain is pure: no Axum/Postgres/Redis/Tokio. It holds rules + math only.
