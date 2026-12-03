@@ -1,18 +1,20 @@
 # Gate Monitor — Migration State (recovery point)
 
-CURRENT PHASE: U8 COMPLETE — device adapters + lifecycle + security guards
-CURRENT UNIT: U8 -> next: remaining offline units, then DB/model-gated units
+CURRENT PHASE: U13 COMPLETE — cross-domain integration
+CURRENT UNIT: U13 -> next offline units: audit/reporting + background-job model
 STATUS: COMPLETE
-LAST SUCCESSFUL CHECKPOINT: U8 — gate-domain::device (EventGuard dedup/replay/
-  malformed, DeviceHealth lifecycle), gate-application::device (ingest + mapper),
-  gate-interfaces::device (POST /api/gate/device-push contract). 90 tests pass;
-  build/clippy/fmt clean; offline.
-CURRENT BLOCKER: none offline. Approval-gated remaining:
-  - U4.1/U5.1/U8.1 SQLx/Redis-backed sources (need dev DB + Redis URL)
-  - U7.1 real ModelClient + quotas/timeouts (need OmniRoute endpoint + creds)
-  - U9 Caddy routing + deployment + production cutover (approval-gated, rule 9)
-NEXT ACTION: continue offline contract coverage (identity/user-lifecycle,
-  attendance, KPI registry) — these are pure domain+contract, no DB needed.
+LAST SUCCESSFUL CHECKPOINT: U13 — gate-domain::ids (UserId/GateId), integration
+  tests (device->attendance->occupancy flow, model boundary, notification
+  broadcast authz, lockdown expiry recovery). 153 tests pass; build/clippy/
+  fmt clean; offline.
+CURRENT BLOCKER: none offline. Approval-gated remaining (DB/creds/deploy):
+  - U4.1/U5.1/U8.1/U9.1 SQLx/Redis-backed sources (dev DB + Redis URL)
+  - U7.1 real ModelClient + quotas (OmniRoute endpoint + creds)
+  - U12.1 real push/SMS/email adapters (external providers)
+  - U9-Caddy / deployment / production cutover (rule 9)
+NEXT ACTION: offline-safe: audit/reporting domain (append-only audit ledger,
+  report aggregation) + background-job scheduling model (worker loop
+  state machine, idempotent jobs). Pure Rust, in-memory.
 ## ACTIVE FILES
 - rust/Cargo.toml (workspace)
 - rust/crates/gate-{domain,rbac,application,infrastructure,interfaces}/
