@@ -55,7 +55,7 @@ const fmtDate = (iso?: string | null) =>
     ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
     : "—";
 
-export function AlumniPanel({ tab }: { tab: AlumniTab }) {
+export function AlumniPanel({ tab, onTabChange }: { tab: AlumniTab; onTabChange?: (t: AlumniTab) => void }) {
   const addToast = useUIStore((s) => s.addToast);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -309,13 +309,15 @@ export function AlumniPanel({ tab }: { tab: AlumniTab }) {
         </div>
       </div>
 
-      {/* Tab buttons (visual only – navigation handled by sub-routes) */}
+      {/* Tab buttons — interactive when onTabChange is provided (single-page mode) */}
       <div className="flex gap-1 overflow-x-auto">
         {tabs.map((t) => (
           <button
             key={t.id}
-            onClick={() => { /* tab is driven by URL via sub-route; no-op here */ }}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition pointer-events-none ${
+            onClick={() => onTabChange?.(t.id)}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition ${
+              onTabChange ? "cursor-pointer hover:bg-bg-elevated" : "pointer-events-none"
+            } ${
               tab === t.id
                 ? "bg-emerald-500/15 text-action-success border border-emerald-500/30"
                 : "bg-bg-elevated/60 text-text-muted border border-transparent"

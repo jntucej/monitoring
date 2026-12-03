@@ -57,6 +57,75 @@ export function ConductPolicies({ className }: { className?: string }) {
     };
   }, []);
 
+  // ── Conduct flag manager state ──
+  const [flagUserId, setFlagUserId] = useState("");
+  const [flagChoice, setFlagChoice] = useState("watch");
+  const [flagReason, setFlagReason] = useState("");
+  const [flagBusy, setFlagBusy] = useState(false);
+  const [flagMsg, setFlagMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [flagInfo, setFlagInfo] = useState<{
+    currentFlag: string;
+    reason: string;
+    setAt: string | null;
+    expiresAt: string | null;
+    active: boolean;
+  } | null>(null);
+
+  const fetchFlag = async (uid: string) => {
+    if (!uid.trim()) return;
+    setFlagUserId(uid.trim());
+    setFlagMsg(null);
+    try {
+      const res = await fetch(`/api/conduct/flags/${encodeURIComponent(flagUserId)}`, {
+        headers: getAuthHeaders(),
+        credentials: "include",
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (json.success) {
+        setFlagInfo(json.data);
+      } else {
+        setFlagInfo(null);
+        setFlagMsg({ ok: false, text: json.error?.message ?? "Lookup failed" });
+      }
+    } catch (e) {
+      setFlagInfo(null);
+      setFlagMsg({ ok: false, text: errMsg(e) });
+    }
+  };
+
+  const applyFlag = async () => {
+    const uid = flagUserId.trim();
+    if (!uid || flagBusy) return;
+    const isClear = flagChoice === "clear";
+    setFlagBusy(true);
+    setFlagMsg(null);
+    try {
+      const res = await fetch(
+        `/api/conduct/flags/${encodeURIComponent(uid)}/${isClear ? "clear" : "set"}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+          credentials: "include",
+          body: JSON.stringify(
+            isClear ? { reason: flagReason.trim() || "Manual clear" } : { flag: flagChoice, reason: flagReason.trim() },
+          ),
+        }
+      );
+      const json = await res.json();
+      if (json.success) {
+        setFlagMsg({ ok: true, text: isClear ? "Flag cleared." : `Flag set to ${flagChoice}.` });
+        setFlagReason("");
+        await fetchFlag(uid);
+      } else {
+        setFlagMsg({ ok: false, text: json.error?.message ?? "Request failed" });
+      }
+    } catch (e) {
+      setFlagMsg({ ok: false, text: errMsg(e) });
+    }
+    setFlagBusy(false);
+  };
+
   return (
     <WidgetBoundary name="coc-policies">
       <div className={cn("rounded-xl border border-border bg-bg-elevated p-4 space-y-3", className)}>
@@ -103,6 +172,93 @@ export function ConductPolicies({ className }: { className?: string }) {
         <p className="text-[10px] text-text-muted">
           Source: <code className="text-text-secondary">/api/sysadmin/conduct</code> · {source}. DB-backed editing lands in a later phase.
         </p>
+
+        {/* ── Conduct flag manager ── */}
+        <div className="border-t border-border pt-3 space-y-2.5">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-500" />
+            <h3 className="text-sm font-semibold text-text-primary">Conduct Flag Manager</h3>
+            <span className="ml-auto text-[10px] text-text-muted">admin · sysadmin</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              aria-label="User ID"
+              placeholder="User ID or UUID"
+              className="w-full rounded-lg border border-border bg-bg-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-action-primary"
+              value={flagUserId}
+              onChange={(e) => {
+                setFlagUserId(e.target.value);
+                setFlagInfo(null);
+                setFlagMsg(null);
+              }}
+            />
+            <select
+              aria-label="Flag level"
+              className="w-full rounded-lg border border-border bg-bg-base px-3 py-2 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary"
+              value={flagChoice}
+              onChange={(e) => setFlagChoice(e.target.value)}
+            >
+              <option value="watch">watch</option>
+              <option value="probation">probation</option>
+              <option value="suspended">suspended</option>
+              <option value="banned">banned</option>
+              <option value="clear">clear</option>
+            </select>
+          </div>
+
+          <input
+            aria-label="Reason"
+            placeholder={flagChoice === "clear" ? "Clear reason (optional)" : "Reason (required)"}
+            className="w-full rounded-lg border border-border bg-bg-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-action-primary"
+            value={flagReason}
+            onChange={(e) => setFlagReason(e.target.value)}
+          />
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => fetchFlag(flagUserId)}
+              disabled={!flagUserId.trim()}
+              className="rounded-lg bg-bg-elevated border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              Lookup
+            </button>
+            <button
+              onClick={applyFlag}
+              disabled={!flagUserId.trim() || flagBusy || (flagChoice !== "clear" && !flagReason.trim())}
+              className="rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {flagBusy ? "Applying…" : flagChoice === "clear" ? "Clear flag" : `Apply ${flagChoice}`}
+            </button>
+          </div>
+
+          {flagInfo && (
+            <div className="rounded-lg border border-border bg-bg-base px-3 py-2 text-[11px] text-text-secondary space-y-0.5">
+              <div>
+                Current: <strong className="text-text-primary uppercase">{flagInfo.currentFlag}</strong>
+                {flagInfo.active && flagInfo.currentFlag !== "clear" && (
+                  <span className="ml-2 inline-block rounded-full bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-rose-500">active</span>
+                )}
+              </div>
+              {flagInfo.reason && <div>Reason: {flagInfo.reason}</div>}
+              {flagInfo.setAt && <div>Set: {new Date(flagInfo.setAt).toLocaleString()}</div>}
+              {flagInfo.expiresAt && <div>Expires: {new Date(flagInfo.expiresAt).toLocaleString()}</div>}
+            </div>
+          )}
+
+          {flagMsg && (
+            <div
+              className={cn(
+                "rounded-lg border px-3 py-2 text-xs",
+                flagMsg.ok
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800"
+                  : "border-rose-500/30 bg-rose-500/10 text-rose-800"
+              )}
+            >
+              {flagMsg.text}
+            </div>
+          )}
+        </div>
       </div>
     </WidgetBoundary>
   );

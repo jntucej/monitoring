@@ -19,7 +19,12 @@ export default function AdminSidebar() {
   useEffect(() => {
     fetch('/api/admin/navigation', { credentials: "include" })
       .then(r => r.ok ? r.json() : r.text().then(t=>{throw new Error(t)}))
-      .then(data => { setItems(data); setLoading(false); })
+      .then(data => {
+        // /api/admin/navigation returns { success, data: [...] } — unwrap the array.
+        // Be defensive: if the shape is unexpected, fall back to [] so .map never throws.
+        const list = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+        setItems(list); setLoading(false);
+      })
       .catch(() => setLoading(false));
   }, []);
   if (loading) return <div className="p-2">Loading menu…</div>;

@@ -6,6 +6,10 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   compress: true,
+  // Dev-only: Next 16 blocks HMR/font dev resources from these origins unless
+  // allowlisted. Without this, the client never hydrates (buttons dead, page
+  // looks static). No production effect — dev servers only.
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   experimental: {
     optimizePackageImports: [
       "lucide-react",

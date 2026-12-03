@@ -1,0 +1,43 @@
+# Dev environment override.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build postgres redis migrate web
+#
+# This file overrides web to use the dev target (no production build, hot-reload
+# via mounted source). Migrate stays on runner. All other services are untouched
+# in the main compose - just don't start them.
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    command: ["npx", "next", "dev", "-H", "0.0.0.0", "-p", "3000"]
+    environment:
+      - NODE_ENV=development
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./scripts:/app/scripts
+      - ./worker:/app/worker
+      - ./next.config.mjs:/app/next.config.mjs
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./package.json:/app/package.json
+      - ./.app-map.json:/app/.app-map.json
+    restart: "no"
+    ports:
+      - "3000:3000"
+    # In dev, web doesn't need to wait for caddy/falco/cloudflared
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    restart: "no"

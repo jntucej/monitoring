@@ -6,6 +6,7 @@ import {
 
 export const OPERATOR_NAV: NavEntry[] = [
   { kind: "link", href: "/operator", label: "Desk", icon: ScanLine },
+  { kind: "link", href: "/operator/advanced", label: "Advanced Desk", icon: MoreHorizontal },
   {
     kind: "group",
     id: "activity",

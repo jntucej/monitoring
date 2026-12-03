@@ -39,6 +39,7 @@ export const STUDENT_NAV: NavEntry[] = [
     label: "Academics",
     icon: GraduationCap,
     children: [
+      { href: "/student/academics", label: "Academic Command Centre" },
       { href: "/student/marks", label: "Marks & Grades" },
       { href: "/student/attendance", label: "Attendance Summary" },
       { href: "/student/attendance-calendar", label: "Attendance Calendar" },
@@ -132,7 +133,7 @@ export const STUDENT_MOBILE_TABS: Array<{
   when?: (ctx: NavContext) => boolean;
 }> = [
   { key: "home", label: "Home", href: "/student/dashboard", icon: Home },
-  { key: "academics", label: "Academics", href: "/student/marks", icon: GraduationCap },
+  { key: "academics", label: "Academics", href: "/student/academics", icon: GraduationCap },
   { key: "hostel-mess", label: "Hostel", href: "/student/hostel-mess", icon: Building2, when: isHosteller },
   { key: "fees-aid", label: "Fees", href: "/student/fees", icon: Wallet, when: isHosteller },
   { key: "authority-bridge", label: "Bridge", href: "/student/bridge", icon: MessageSquare },

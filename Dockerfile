@@ -26,6 +26,10 @@ ENV NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 # Regenerate the app-map from source so /sysadmin/app-map + InspectOverlay
 # always reflect the current code (the committed .app-map.json is a fallback).
+# TS checking happens locally; skip it in docker to avoid OOM in constrained VMs.
+ENV NEXT_TELEMETRY_DISABLED 1
+ENV SKIP_ENV_VALIDATION 1
+ENV DOCKER_BUILD=true
 RUN npx tsx scripts/build-app-map.ts && npm run build
 
 FROM node:20-alpine AS runner
@@ -129,3 +133,15 @@ ENV XDG_CONFIG_HOME=/app/.config
 # when web is down. The status_data volume is chowned to nextjs:nextjs (1001)
 # on first deploy via `docker run --rm -v compose_status_data:/s alpine chown -R 1001:1001 /s`.
 CMD ["node", "worker/index.mjs"]
+
+# Development: mount source code at runtime, run `next dev` for hot-reload.
+# Source is NOT baked in - the host mounts ./src, ./public, ./scripts etc.
+FROM node:20-alpine AS dev
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 --home /app nextjs
+USER nextjs
+ENV NODE_ENV development
+ENV NEXT_TELEMETRY_DISABLED 1
+CMD ["npx", "next", "dev", "-H", "0.0.0.0", "-p", "3000"]

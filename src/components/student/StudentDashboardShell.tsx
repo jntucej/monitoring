@@ -31,6 +31,7 @@ import { WhatIfAttendanceSimulator } from "@/components/student/WhatIfAttendance
 import { HallTicketGateModal } from "@/components/student/HallTicketGateModal";
 import { ActivePassQrCard } from "@/components/student/ActivePassQrCard";
 import { StudentAuthorityBridge } from "@/components/student/StudentAuthorityBridge";
+import { AcademicCommandCentre } from "@/components/student/AcademicCommandCentre";
 import { RotatingMealQrCard } from "@/components/student/RotatingMealQrCard";
 import {
   GraduationCap,
@@ -356,6 +357,12 @@ export function StudentDashboardShell() {
           </p>
         </div>
       </div>
+
+      {/* ── Academic command centre (compact) ───────────────────────
+          Attendance runway, subject risk and the top deadlines, computed
+          from the student's own records. The full view lives at
+          /student/academics. */}
+      <AcademicCommandCentre compact />
 
       {/* ── Residence-aware workspace ───────────────────────────────
           A hosteller who is physically in their hostel gets the hostel/mess

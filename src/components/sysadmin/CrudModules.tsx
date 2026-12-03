@@ -354,7 +354,7 @@ const MODULES: CrudModuleConfig[] = [
     ],
   },
   {
-    id: "alumni",
+    id: "alumni-management",
     title: "Alumni",
     subtitle: "High-context: /api/admin/alumni/overview (lifecycle)",
     kind: "overview",

@@ -1,879 +1,15 @@
 {
-  "generatedAt": "2026-11-22T06:49:32.307Z",
-  "pageCount": 435,
+  "generatedAt": "2026-12-01T12:03:25.765Z",
+  "pageCount": 465,
   "pages": [
-    {
-      "route": "/admin/academic-automation",
-      "file": "src/app/(admin)/admin/academic-automation/page.tsx",
-      "title": "Configuration-driven workflow engine: rules, autonomy levels, kill-switch, and explain-why audit. No deploy for policy changes.",
-      "subtitle": "Configuration-driven workflow engine: rules, autonomy levels, kill-switch, and explain-why audit. No deploy for policy changes.",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/academic-automation?runs=1&agents=1&levels=1"
-        },
-        {
-          "method": "POST",
-          "url": "/api/academic-automation${path}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "<GitCommitVertical className=\"h-4 w-4\" /> Save + version",
-          "handler": "createRule",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "toggleAgent(a.code, !on)}> <Power className=\"h-3.5 w-3.5\" />",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/alerts",
-      "file": "src/app/(admin)/admin/alerts/page.tsx",
-      "title": "Refresh",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/alerts?includeResolved=true"
-        },
-        {
-          "method": "POST",
-          "url": "/api/admin/alerts"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "<RefreshCw className={`w-4 h-4 ${loading ? \"animate-spin\" : ",
-          "handler": "load",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setFilter(f)} className={`px-3 py-1.5 rounded-lg text-sm fon",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setConfirmTarget(a)} disabled={busyId === a.id} className=\"s",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/alumni",
-      "file": "src/app/(admin)/admin/alumni/page.tsx",
-      "title": "Graduated and checked-out students",
-      "subtitle": "Graduated and checked-out students",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/students?${query ? "
-        }
-      ],
-      "buttons": [
-        {
-          "label": "<RefreshCw className=\"w-4 h-4\" />",
-          "handler": "load",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/analytics/advanced",
-      "file": "src/app/(admin)/admin/analytics/advanced/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/analytics/occupancy",
-      "file": "src/app/(admin)/admin/analytics/occupancy/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
     {
       "route": "/admin/analytics",
       "file": "src/app/(admin)/admin/analytics/page.tsx",
-      "title": "Campus Analytics",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/analytics/daily?date=${dayStr(d)}"
-        },
-        {
-          "method": "GET",
-          "url": "/api/departments"
-        },
-        {
-          "method": "GET",
-          "url": "/api/students"
-        },
-        {
-          "method": "GET",
-          "url": "/api/users"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setRange(days)} className={`px-3 py-1 min-h11 rounded-lg fon",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<Download className=\"w-3.5 h-3.5\" /> Export CSV",
-          "handler": "exportCsv",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<RefreshCw className=\"w-4 h-4\" />",
-          "handler": "load",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/analytics/predictive",
-      "file": "src/app/(admin)/admin/analytics/predictive/page.tsx",
       "title": null,
       "subtitle": null,
       "role": "admin",
       "fetches": [],
       "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/analytics/sustainability",
-      "file": "src/app/(admin)/admin/analytics/sustainability/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/analytics/traffic",
-      "file": "src/app/(admin)/admin/analytics/traffic/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/analytics/users",
-      "file": "src/app/(admin)/admin/analytics/users/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/announcements",
-      "file": "src/app/(admin)/admin/announcements/page.tsx",
-      "title": "Publish, schedule, and manage campus-wide notices",
-      "subtitle": "Publish, schedule, and manage campus-wide notices",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/anti-ragging-config",
-      "file": "src/app/(admin)/admin/anti-ragging-config/page.tsx",
-      "title": "Anti-Ragging Alert Configuration",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/anti-ragging-alert-config"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/admin/anti-ragging-alert-config"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "Save Configuration",
-          "handler": null,
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/attendance/bulk-import",
-      "file": "src/app/(admin)/admin/attendance/bulk-import/page.tsx",
-      "title": "Import attendance entries for a date from CSV. Existing roll+date pairs are skipped.",
-      "subtitle": "Import attendance entries for a date from CSV. Existing roll+date pairs are skipped.",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "POST",
-          "url": "/api/attendance_records"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "<Download className=\"w-3.5 h-3.5 text-text-muted\" /> Attenda",
-          "handler": "handleDownloadTemplate",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{submitting ? ( <Loader2 className=\"w-3.5 h-3.5 animate-spin",
-          "handler": "handleSubmit",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/attendance",
-      "file": "src/app/(admin)/admin/attendance/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/gate/logs?date=${date}&limit=1000"
-        },
-        {
-          "method": "GET",
-          "url": "/api/students"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/audit-logs",
-      "file": "src/app/(admin)/admin/audit-logs/page.tsx",
-      "title": "Audit Trail",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/classes",
-      "file": "src/app/(admin)/admin/classes/page.tsx",
-      "title": "Teaching groups by department, year, and section",
-      "subtitle": "Teaching groups by department, year, and section",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/classes"
-        },
-        {
-          "method": "GET",
-          "url": "/api/departments"
-        },
-        {
-          "method": "POST",
-          "url": "/api/classes"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "{saving ? <Loader2 className=\"w-3.5 h-3.5 animate-spin\" /> :",
-          "handler": null,
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/complaints/categories",
-      "file": "src/app/(admin)/admin/complaints/categories/page.tsx",
-      "title": "Complaint categories",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/complaint-categories"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/admin/complaint-categories/${code}"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/complaints/chains",
-      "file": "src/app/(admin)/admin/complaints/chains/page.tsx",
-      "title": "Complaint escalation chains",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/complaint-categories"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/dashboard",
-      "file": "src/app/(admin)/admin/dashboard/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/departments",
-      "file": "src/app/(admin)/admin/departments/page.tsx",
-      "title": "Department structure and headcount across campus",
-      "subtitle": "Department structure and headcount across campus",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/departments"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/events",
-      "file": "src/app/(admin)/admin/events/page.tsx",
-      "title": "Upcoming campus events and registration volume",
-      "subtitle": "Upcoming campus events and registration volume",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/campus/events"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/exceptions",
-      "file": "src/app/(admin)/admin/exceptions/page.tsx",
-      "title": "Today",
-      "subtitle": "Today",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "setFilter(f)} aria-pressed={filter === f} className={` min-h",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/faculty/[id]",
-      "file": "src/app/(admin)/admin/faculty/[id]/page.tsx",
-      "title": "Class assignments and attendance summary",
-      "subtitle": "Class assignments and attendance summary",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/persons/${encodeURIComponent(id)}"
-        },
-        {
-          "method": "GET",
-          "url": "/api/faculty-assignments"
-        },
-        {
-          "method": "GET",
-          "url": "/api/persons/${encodeURIComponent(id)}/history?limit=20"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/faculty",
-      "file": "src/app/(admin)/admin/faculty/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/faculty/attendance"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/faculty-assignments",
-      "file": "src/app/(admin)/admin/faculty-assignments/page.tsx",
-      "title": "Assign faculty to classes and subjects",
-      "subtitle": "Assign faculty to classes and subjects",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/faculty-assignments"
-        },
-        {
-          "method": "GET",
-          "url": "/api/faculty"
-        },
-        {
-          "method": "GET",
-          "url": "/api/classes"
-        },
-        {
-          "method": "GET",
-          "url": "/api/config/subjects"
-        },
-        {
-          "method": "POST",
-          "url": "/api/faculty-assignments"
-        },
-        {
-          "method": "DELETE",
-          "url": "/api/faculty-assignments/${id}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "{saving ? <Loader2 className=\"w-3.5 h-3.5 animate-spin\" /> :",
-          "handler": null,
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "unassign(r.id)} aria-label=\"Unassign\" className=\"p-2 min-h11",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/gate-device-configuration",
-      "file": "src/app/(admin)/admin/gate-device-configuration/page.tsx",
-      "title": "Gate roster, schedules, and per-device settings",
-      "subtitle": "Gate roster, schedules, and per-device settings",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/gates/[id]",
-      "file": "src/app/(admin)/admin/gates/[id]/page.tsx",
-      "title": "Gate Metrics",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/gates/${gateId}/metrics"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/admin/gates/${gateId}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "router.back()} className=\"surface-card p-2 bg-bg-elevated ho",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<RefreshCw className={`w-3.5 h-3.5 ${loading ? \"animate-spin",
-          "handler": "fetchGateDetails",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setConfirmDeactivate(true)} disabled={toggleBusy} className=",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "toggleActive(true)} disabled={toggleBusy} className=\"surface",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "router.push(`/gate/${gateId}`)} className=\"underline font-se",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/gates",
-      "file": "src/app/(admin)/admin/gates/page.tsx",
-      "title": "Campus Gate Operations Mode",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/operator/mode"
-        },
-        {
-          "method": "POST",
-          "url": "/api/operator/mode"
-        },
-        {
-          "method": "GET",
-          "url": "/api/gate/devices"
-        },
-        {
-          "method": "GET",
-          "url": "/api/admin/gates"
-        },
-        {
-          "method": "POST",
-          "url": "/api/admin/gates"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setShowCreate((v) => !v)} className=\"surface-card flex items",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "handleSetGateMode(\"OPEN\")} className={`px-3 py-2 min-h11 tex",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "handleSetGateMode(\"CURFEW\")} className={`px-3 py-2 min-h11 t",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "handleSetGateMode(\"MAINTENANCE\")} className={`px-3 py-2 min-",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<CheckCircle2 className=\"w-3.5 h-3.5\" /> {creating ? \"Creati",
-          "handler": null,
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/gates/schedule",
-      "file": "src/app/(admin)/admin/gates/schedule/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/health",
-      "file": "src/app/(admin)/admin/health/page.tsx",
-      "title": "Health Snapshot",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/health/full"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/institutional-configuration",
-      "file": "src/app/(admin)/admin/institutional-configuration/page.tsx",
-      "title": "Manage institutional settings. Sysadmin-only sections are read-only here.",
-      "subtitle": "Manage institutional settings. Sysadmin-only sections are read-only here.",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/institutional-configuration"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/config/pass-types"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setConfirmDeactivate(p)} className=\"surface-card px-2 py-1 t",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/kb",
-      "file": "src/app/(admin)/admin/kb/page.tsx",
-      "title": "Ingest policy and SOP documents into the on-campus RAG knowledge base",
-      "subtitle": "Ingest policy and SOP documents into the on-campus RAG knowledge base",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "POST",
-          "url": "/api/admin/kb/documents"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "{busy ? <Loader2 className=\"w-4 h-4 animate-spin\" /> : <Plus",
-          "handler": null,
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/lockdown",
-      "file": "src/app/(admin)/admin/lockdown/page.tsx",
-      "title": "Broadcast or lift a campus-wide gate lockdown",
-      "subtitle": "Broadcast or lift a campus-wide gate lockdown",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/lockdown"
-        },
-        {
-          "method": "POST",
-          "url": "/api/admin/lockdown"
-        },
-        {
-          "method": "DELETE",
-          "url": "/api/admin/lockdown"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setConfirmLift(true)} disabled={busy} className=\"surface-car",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setConfirmBroadcast(true)} disabled={busy} className=\"surfac",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/mess/analytics",
-      "file": "src/app/(admin)/admin/mess/analytics/page.tsx",
-      "title": "Historical meal-day counts — declared vs confirmed vs no-show",
-      "subtitle": "Historical meal-day counts — declared vs confirmed vs no-show",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/mess/days",
-      "file": "src/app/(admin)/admin/mess/days/page.tsx",
-      "title": "Set the date, type, serving window and which menu items are on",
-      "subtitle": "Set the date, type, serving window and which menu items are on",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/mess/items",
-      "file": "src/app/(admin)/admin/mess/items/page.tsx",
-      "title": "Items students can select as their primary or sub-item",
-      "subtitle": "Items students can select as their primary or sub-item",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/mess",
-      "file": "src/app/(admin)/admin/mess/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/mess/today",
-      "file": "src/app/(admin)/admin/mess/today/page.tsx",
-      "title": "Today",
-      "subtitle": "Today",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/notification-settings",
-      "file": "src/app/(admin)/admin/notification-settings/page.tsx",
-      "title": "Queue Depth",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/occupancy",
-      "file": "src/app/(admin)/admin/occupancy/page.tsx",
-      "title": "Live campus presence and the digital twin view",
-      "subtitle": "Live campus presence and the digital twin view",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "setActiveTab(\"heatmap\")} className={`pb-2 text-sm font-semib",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setActiveTab(\"digital-twin\")} className={`pb-2 text-sm font-",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/overview",
-      "file": "src/app/(admin)/admin/overview/page.tsx",
-      "title": "Campus administration",
-      "subtitle": "Campus administration",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/overview"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "{ setIsOffline(false); load(); }} className=\"inline-flex ite",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -885,576 +21,6 @@
       "role": "admin",
       "fetches": [],
       "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/parents",
-      "file": "src/app/(admin)/admin/parents/page.tsx",
-      "title": "Parents & Guardians",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/parents?q=${encodeURIComponent(q)}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "<RefreshCw className=\"w-4 h-4\" />",
-          "handler": "load",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/passes",
-      "file": "src/app/(admin)/admin/passes/page.tsx",
-      "title": "Outing, day-pass, and home-out pass records",
-      "subtitle": "Outing, day-pass, and home-out pass records",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/passes?limit=200"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/permission-policies",
-      "file": "src/app/(admin)/admin/permission-policies/page.tsx",
-      "title": "Workflow stage definitions, SLAs, and open approval requests",
-      "subtitle": "Workflow stage definitions, SLAs, and open approval requests",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "setQuery(\"\")} className=\"absolute right-2 top-1/2 -translate",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setQuery(\"\")} className=\"mt-3 text-xs font-semibold text-act",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/profile/appearance",
-      "file": "src/app/(admin)/admin/profile/appearance/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/profile",
-      "file": "src/app/(admin)/admin/profile/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/profile/personal",
-      "file": "src/app/(admin)/admin/profile/personal/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/profile/security",
-      "file": "src/app/(admin)/admin/profile/security/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/reports",
-      "file": "src/app/(admin)/admin/reports/page.tsx",
-      "title": "Download CSV",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/dashboard"
-        },
-        {
-          "method": "GET",
-          "url": "/api/admin/reports?limit=20"
-        },
-        {
-          "method": "POST",
-          "url": "/api/admin/reports"
-        },
-        {
-          "method": "GET",
-          "url": "/api/analytics/export?from=${todayISO()}&format=csv"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "generate(t)} disabled={busy !== null || loading} className=\"",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<Download className=\"w-4 h-4\" /> Export CSV",
-          "handler": "exportAll",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "downloadReportCSV(report, data)} className=\"surface-card p-2",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/roles",
-      "file": "src/app/(admin)/admin/roles/page.tsx",
-      "title": "Role graph, membership, and on-campus presence",
-      "subtitle": "Role graph, membership, and on-campus presence",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/roles-graph"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "hasChildren && onToggle(node.code)} className=\"surface-card ",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "Expand all",
-          "handler": "expandAll",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "Collapse all",
-          "handler": "collapseAll",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<RefreshCw className=\"w-3.5 h-3.5\" /> Refresh",
-          "handler": "load",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/sessions",
-      "file": "src/app/(admin)/admin/sessions/page.tsx",
-      "title": "Live JWT / refresh-token sessions — revoke any that look off",
-      "subtitle": "Live JWT / refresh-token sessions — revoke any that look off",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/sessions"
-        },
-        {
-          "method": "DELETE",
-          "url": "/api/admin/sessions/${sessionId}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setRevokeTarget(r)} disabled={busy === r.sessionId} classNam",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/settings",
-      "file": "src/app/(admin)/admin/settings/page.tsx",
-      "title": "Configure dynamic system preferences and institutional records",
-      "subtitle": "Configure dynamic system preferences and institutional records",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/sms/compose",
-      "file": "src/app/(admin)/admin/sms/compose/page.tsx",
-      "title": "Compose and queue bulk SMS to campus segments or individual recipients.",
-      "subtitle": "Compose and queue bulk SMS to campus segments or individual recipients.",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/sms/queue",
-      "file": "src/app/(admin)/admin/sms/queue/page.tsx",
-      "title": "Monitor queued, sent, delivered and failed SMS messages.",
-      "subtitle": "Monitor queued, sent, delivered and failed SMS messages.",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/staff/[id]",
-      "file": "src/app/(admin)/admin/staff/[id]/page.tsx",
-      "title": "Duty roster, leave history, and contact info",
-      "subtitle": "Duty roster, leave history, and contact info",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/persons/${encodeURIComponent(id)}"
-        },
-        {
-          "method": "GET",
-          "url": "/api/persons/${encodeURIComponent(id)}/history?limit=20"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/staff",
-      "file": "src/app/(admin)/admin/staff/page.tsx",
-      "title": "Teaching, support, and worker roster with department breakdown",
-      "subtitle": "Teaching, support, and worker roster with department breakdown",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/staff/stats"
-        },
-        {
-          "method": "GET",
-          "url": "/api/staff/my-day"
-        },
-        {
-          "method": "GET",
-          "url": "/api/users"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "toggleIn(roleFilter, r, setRoleFilter)} className={`flex ite",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{ setRoleFilter([]); setQuery(\"\"); }} className=\"text-xs tex",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setActive(null)} className=\"surface-card p-2 min-h11 min-w11",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/student-representatives",
-      "file": "src/app/(admin)/admin/student-representatives/page.tsx",
-      "title": "Revoke representative?",
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/admin/student-representatives"
-        },
-        {
-          "method": "POST",
-          "url": "/api/admin/student-representatives"
-        },
-        {
-          "method": "DELETE",
-          "url": "/api/admin/student-representatives/${id}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "Appoint representative",
-          "handler": null,
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setRevokeId(r.id)} className=\"text-xs text-action-danger hov",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/students/[id]",
-      "file": "src/app/(admin)/admin/students/[id]/page.tsx",
-      "title": "Full record, movement history, flags, and guardian link",
-      "subtitle": "Full record, movement history, flags, and guardian link",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/persons/${encodeURIComponent(id)}"
-        },
-        {
-          "method": "GET",
-          "url": "/api/persons/${encodeURIComponent(id)}/history?limit=20"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/students/import",
-      "file": "src/app/(admin)/admin/students/import/page.tsx",
-      "title": "CSV provisioning with two-phase validation. The role column is read from the CSV; existing students are skipped, never overwritten.",
-      "subtitle": "CSV provisioning with two-phase validation. The role column is read from the CSV; existing students are skipped, never overwritten.",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "POST",
-          "url": "/api/users/bulk/validate"
-        },
-        {
-          "method": "POST",
-          "url": "/api/users/bulk/commit"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "<Download className=\"w-3.5 h-3.5 text-text-muted\" /> Student",
-          "handler": "handleDownloadTemplate",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{validating ? ( <Loader2 className=\"w-3.5 h-3.5 animate-spin",
-          "handler": "handleValidate",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/students",
-      "file": "src/app/(admin)/admin/students/page.tsx",
-      "title": "Full student roster with department, year, and hostel state",
-      "subtitle": "Full student roster with department, year, and hostel state",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/students"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "toggleIn(deptFilter, d.code, setDeptFilter)} className={`tex",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "toggleIn(yearFilter, y.year, setYearFilter)} className={`tex",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setTypeFilter(t)} className={`text-xs px-2 py-1 transition $",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{ setDeptFilter([]); setYearFilter([]); setTypeFilter(\"all\")",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setActive(null)} className=\"surface-card min-h11 min-w11 fle",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/subjects",
-      "file": "src/app/(admin)/admin/subjects/page.tsx",
-      "title": "Subject catalog across departments (read-only)",
-      "subtitle": "Subject catalog across departments (read-only)",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/config/subjects"
-        },
-        {
-          "method": "GET",
-          "url": "/api/departments"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/support",
-      "file": "src/app/(admin)/admin/support/page.tsx",
-      "title": "Tickets, escalation queue, and SLA tracking",
-      "subtitle": "Tickets, escalation queue, and SLA tracking",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/sustainability",
-      "file": "src/app/(admin)/admin/sustainability/page.tsx",
-      "title": "Energy, water, and carbon-footprint tracking",
-      "subtitle": "Energy, water, and carbon-footprint tracking",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/users",
-      "file": "src/app/(admin)/admin/users/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/departments"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setActiveTab(activeTab === \"heatmap\" ? \"roles\" : \"heatmap\")}",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/visitors",
-      "file": "src/app/(admin)/admin/visitors/page.tsx",
-      "title": "Live check-in / check-out board and visit records",
-      "subtitle": "Live check-in / check-out board and visit records",
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/visitors?limit=200"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/workers",
-      "file": "src/app/(admin)/admin/workers/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "admin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/workers/shifts"
-        }
-      ],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/admin/workflow-configuration",
-      "file": "src/app/(admin)/admin/workflow-configuration/page.tsx",
-      "title": "Pass types, pending requests, and approval routing",
-      "subtitle": "Pass types, pending requests, and approval routing",
-      "role": "admin",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "setQuery(\"\")} className=\"absolute right-2 top-1/2 -translate",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -1494,11 +60,67 @@
     {
       "route": "/caretaker/maintenance",
       "file": "src/app/(approver)/caretaker/maintenance/page.tsx",
-      "title": "Maintenance & Complaints",
+      "title": "Maintenance Requests",
       "subtitle": null,
       "role": "approver",
       "fetches": [],
-      "buttons": [],
+      "buttons": [
+        {
+          "label": "void refresh()} className=\"inline-flex items-center gap-1.5 ",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void refresh()} className=\"text-xs font-semibold text-action",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ e.stopPropagation(); setFrontlineSubject({ id: t.ticketNum",
+          "handler": "(e)",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/caretaker/mess",
+      "file": "src/app/(approver)/caretaker/mess/page.tsx",
+      "title": "Block {data.block_id} • {data.session.meal_type} ({data.session.meal_date})",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/caretaker/mess"
+        },
+        {
+          "method": "POST",
+          "url": "/api/caretaker/mess/check-on"
+        },
+        {
+          "method": "POST",
+          "url": "/api/caretaker/mess/report"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "checkOn(r.id)} className=\"px-2 py-0.5 text-xs text-primary u",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "Submit Issue",
+          "handler": null,
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -1514,9 +136,20 @@
       "navEntry": null
     },
     {
+      "route": "/caretaker/profile",
+      "file": "src/app/(approver)/caretaker/profile/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/caretaker/workers",
       "file": "src/app/(approver)/caretaker/workers/page.tsx",
-      "title": "Workers",
+      "title": "Shift Assignments",
       "subtitle": null,
       "role": "approver",
       "fetches": [],
@@ -1648,6 +281,17 @@
       "navEntry": null
     },
     {
+      "route": "/deputy-warden/hierarchy",
+      "file": "src/app/(approver)/deputy-warden/hierarchy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/deputy-warden/home",
       "file": "src/app/(approver)/deputy-warden/home/page.tsx",
       "title": "Hostel delegation & discipline",
@@ -1699,6 +343,17 @@
       "navEntry": null
     },
     {
+      "route": "/deputy-warden/profile",
+      "file": "src/app/(approver)/deputy-warden/profile/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/deputy-warden/shift-handover",
       "file": "src/app/(approver)/deputy-warden/shift-handover/page.tsx",
       "title": "Handover",
@@ -1741,8 +396,19 @@
     {
       "route": "/emo",
       "file": "src/app/(approver)/emo/page.tsx",
-      "title": "Campus electrical and lab-power grievances (category D1)",
-      "subtitle": "Campus electrical and lab-power grievances (category D1)",
+      "title": "EMO KPIs",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/emo/profile",
+      "file": "src/app/(approver)/emo/profile/page.tsx",
+      "title": null,
+      "subtitle": null,
       "role": "approver",
       "fetches": [],
       "buttons": [],
@@ -1776,274 +442,6 @@
       "file": "src/app/(approver)/exam/permissions/vice-principal/page.tsx",
       "title": null,
       "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/attendance/[id]",
-      "file": "src/app/(approver)/faculty/attendance/[id]/page.tsx",
-      "title": "Could not load attendance",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/class/[id]",
-      "file": "src/app/(approver)/faculty/class/[id]/page.tsx",
-      "title": "Could not load this class",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/class",
-      "file": "src/app/(approver)/faculty/class/page.tsx",
-      "title": "Could not load classes",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "setRole(\"class_teacher\")} className={`px-2 py-0.5 text-xs ro",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setRole(\"all\")} className={`px-2 py-0.5 text-xs rounded-full",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/class-requests",
-      "file": "src/app/(approver)/faculty/class-requests/page.tsx",
-      "title": "Class requests",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/class-requests?status=open"
-        },
-        {
-          "method": "GET",
-          "url": "/api/class-level-issues"
-        },
-        {
-          "method": "POST",
-          "url": "/api/class-messages"
-        },
-        {
-          "method": "POST",
-          "url": "/api/class-level-issues/${issue.id}/resolve"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "{publishing ? \"Publishing…\" : \"Publish\"}",
-          "handler": null,
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "resolveIssue(i)} className=\"rounded-lg border border-border ",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/correction-requests",
-      "file": "src/app/(approver)/faculty/correction-requests/page.tsx",
-      "title": "Correction Requests",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/my-classes",
-      "file": "src/app/(approver)/faculty/my-classes/page.tsx",
-      "title": "My Classes Live",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/notifications",
-      "file": "src/app/(approver)/faculty/notifications/page.tsx",
-      "title": "Notifications",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty",
-      "file": "src/app/(approver)/faculty/page.tsx",
-      "title": "Class scope & HOD-stage queue",
-      "subtitle": "Class scope & HOD-stage queue",
-      "role": "approver",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/permissions",
-      "file": "src/app/(approver)/faculty/permissions/page.tsx",
-      "title": "Exam — Faculty / HOD Stage",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/reports",
-      "file": "src/app/(approver)/faculty/reports/page.tsx",
-      "title": "Faculty Reports",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/request-history",
-      "file": "src/app/(approver)/faculty/request-history/page.tsx",
-      "title": "Request History",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/student-directory",
-      "file": "src/app/(approver)/faculty/student-directory/page.tsx",
-      "title": "Student Directory",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/subject/[id]",
-      "file": "src/app/(approver)/faculty/subject/[id]/page.tsx",
-      "title": null,
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [
-        {
-          "label": "router.replace(\"/faculty/subject\", { scroll: false })} class",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/subject/attendance",
-      "file": "src/app/(approver)/faculty/subject/attendance/page.tsx",
-      "title": "Subject Attendance",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/subject/classes",
-      "file": "src/app/(approver)/faculty/subject/classes/page.tsx",
-      "title": "My Classes",
-      "subtitle": null,
-      "role": "approver",
-      "fetches": [],
-      "buttons": [],
-      "capabilities": [],
-      "navEntry": null
-    },
-    {
-      "route": "/faculty/subject",
-      "file": "src/app/(approver)/faculty/subject/page.tsx",
-      "title": "Subject-scoped teaching view",
-      "subtitle": "Subject-scoped teaching view",
       "role": "approver",
       "fetches": [],
       "buttons": [],
@@ -2108,6 +506,12 @@
           "handler": "()",
           "action": null,
           "capability": null
+        },
+        {
+          "label": "openInspector(r)} aria-label={`Inspect request ${ticket} for",
+          "handler": "()",
+          "action": null,
+          "capability": null
         }
       ],
       "capabilities": [],
@@ -2122,10 +526,6 @@
       "fetches": [
         {
           "method": "GET",
-          "url": "/api/pass-requests?wardRoll=${encodeURIComponent(wardRoll)}&limit=5"
-        },
-        {
-          "method": "GET",
           "url": "/api/persons/${encodeURIComponent(roll)}"
         },
         {
@@ -2135,7 +535,19 @@
       ],
       "buttons": [
         {
-          "label": "void refreshPersons()} className=\"surface-card inline-flex i",
+          "label": "onInspectScan?.(a)} aria-label={`Inspect ${label}`} classNam",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void refreshPersons()} className=\"min-h-11 px-3 text-xs font",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void loadStatuses()} className=\"min-h-11 px-3 font-semibold ",
           "handler": "()",
           "action": null,
           "capability": null
@@ -2209,14 +621,21 @@
       "subtitle": null,
       "role": "approver",
       "fetches": [],
-      "buttons": [],
+      "buttons": [
+        {
+          "label": "inspect(buildChildRecordInspection(w))} className=\"surface-c",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
     {
       "route": "/guardian/pass-leave-submission",
       "file": "src/app/(approver)/guardian/pass-leave-submission/page.tsx",
-      "title": null,
+      "title": "How Guardian Submissions Work",
       "subtitle": null,
       "role": "approver",
       "fetches": [
@@ -2245,6 +664,17 @@
     {
       "route": "/guardian/passes",
       "file": "src/app/(approver)/guardian/passes/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/guardian/profile",
+      "file": "src/app/(approver)/guardian/profile/page.tsx",
       "title": null,
       "subtitle": null,
       "role": "approver",
@@ -2371,6 +801,17 @@
     {
       "route": "/hod/classes",
       "file": "src/app/(approver)/hod/classes/page.tsx",
+      "title": "Department Hall Map",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/hod/dashboard",
+      "file": "src/app/(approver)/hod/dashboard/page.tsx",
       "title": null,
       "subtitle": null,
       "role": "approver",
@@ -2413,10 +854,39 @@
       "navEntry": null
     },
     {
+      "route": "/hod/hierarchy",
+      "file": "src/app/(approver)/hod/hierarchy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/hod/home",
       "file": "src/app/(approver)/hod/home/page.tsx",
       "title": "Department leadership console",
       "subtitle": "Department leadership console",
+      "role": "approver",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "{tile}",
+          "handler": "onInspect",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/hod/os",
+      "file": "src/app/(approver)/hod/os/page.tsx",
+      "title": null,
+      "subtitle": null,
       "role": "approver",
       "fetches": [],
       "buttons": [],
@@ -2468,6 +938,39 @@
       "navEntry": null
     },
     {
+      "route": "/hostel/bridge-and-telemetry",
+      "file": "src/app/(approver)/hostel/bridge-and-telemetry/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/hostel/mess-and-config",
+      "file": "src/app/(approver)/hostel/mess-and-config/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/hostel",
+      "file": "src/app/(approver)/hostel/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/hostel/permissions",
       "file": "src/app/(approver)/hostel/permissions/page.tsx",
       "title": "Hostel Occupancy",
@@ -2488,8 +991,8 @@
     {
       "route": "/hostel-manager/allocation",
       "file": "src/app/(approver)/hostel-manager/allocation/page.tsx",
-      "title": "Assign students to beds.",
-      "subtitle": "Assign students to beds.",
+      "title": "View hostel block capacity and resident assignments.",
+      "subtitle": "View hostel block capacity and resident assignments.",
       "role": "approver",
       "fetches": [],
       "buttons": [],
@@ -2519,6 +1022,17 @@
       "navEntry": null
     },
     {
+      "route": "/hostel-manager/hierarchy",
+      "file": "src/app/(approver)/hostel-manager/hierarchy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/hostel-manager/home",
       "file": "src/app/(approver)/hostel-manager/home/page.tsx",
       "title": "Hostel operations & allocation",
@@ -2532,7 +1046,7 @@
     {
       "route": "/hostel-manager/housekeeping-tasks",
       "file": "src/app/(approver)/hostel-manager/housekeeping-tasks/page.tsx",
-      "title": "Housekeeping Tasks",
+      "title": "Housekeeping Task Board",
       "subtitle": null,
       "role": "approver",
       "fetches": [],
@@ -2562,6 +1076,17 @@
       "route": "/hostel-manager",
       "file": "src/app/(approver)/hostel-manager/page.tsx",
       "title": "Resident Tickets",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/hostel-manager/profile",
+      "file": "src/app/(approver)/hostel-manager/profile/page.tsx",
+      "title": null,
       "subtitle": null,
       "role": "approver",
       "fetches": [],
@@ -2617,6 +1142,17 @@
           "capability": null
         }
       ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/oie/bridge",
+      "file": "src/app/(approver)/oie/bridge/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -2681,6 +1217,17 @@
       "navEntry": null
     },
     {
+      "route": "/oie/exam-ops",
+      "file": "src/app/(approver)/oie/exam-ops/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/oie/examination-day-access",
       "file": "src/app/(approver)/oie/examination-day-access/page.tsx",
       "title": "Examination Day Access KPIs",
@@ -2717,10 +1264,32 @@
       "navEntry": null
     },
     {
+      "route": "/oie/hierarchy",
+      "file": "src/app/(approver)/oie/hierarchy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/oie",
       "file": "src/app/(approver)/oie/page.tsx",
-      "title": "Examinations cell — clearances & exceptions",
-      "subtitle": "Examinations cell — clearances & exceptions",
+      "title": "OIE KPIs",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/oie/profile",
+      "file": "src/app/(approver)/oie/profile/page.tsx",
+      "title": null,
+      "subtitle": null,
       "role": "approver",
       "fetches": [],
       "buttons": [],
@@ -2763,7 +1332,7 @@
     {
       "route": "/oie/queue/pending",
       "file": "src/app/(approver)/oie/queue/pending/page.tsx",
-      "title": null,
+      "title": "How OIE Exam Clearance Works",
       "subtitle": null,
       "role": "approver",
       "fetches": [],
@@ -2786,6 +1355,17 @@
           "capability": null
         }
       ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/oie/regulations",
+      "file": "src/app/(approver)/oie/regulations/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -2856,6 +1436,72 @@
       "navEntry": null
     },
     {
+      "route": "/principal/attention",
+      "file": "src/app/(approver)/principal/attention/page.tsx",
+      "title": "What requires your decision — compressed, not raw",
+      "subtitle": "What requires your decision — compressed, not raw",
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/cases",
+      "file": "src/app/(approver)/principal/cases/page.tsx",
+      "title": "Institutional cases — click any case to inspect it in place",
+      "subtitle": "Institutional cases — click any case to inspect it in place",
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/circulars",
+      "file": "src/app/(approver)/principal/circulars/page.tsx",
+      "title": "Principal Circular Approvals & Compliance",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/decisions",
+      "file": "src/app/(approver)/principal/decisions/page.tsx",
+      "title": "Every consequential action — the institutional decision history",
+      "subtitle": "Every consequential action — the institutional decision history",
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/emergency",
+      "file": "src/app/(approver)/principal/emergency/page.tsx",
+      "title": "The command plane — bypasses normal workflows, never bypasses authorization + audit",
+      "subtitle": "The command plane — bypasses normal workflows, never bypasses authorization + audit",
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/escalations",
+      "file": "src/app/(approver)/principal/escalations/page.tsx",
+      "title": "Generated by policy — the principal sees WHY, not just ",
+      "subtitle": "Generated by policy — the principal sees WHY, not just ",
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/principal/examinations",
       "file": "src/app/(approver)/principal/examinations/page.tsx",
       "title": null,
@@ -2880,8 +1526,8 @@
     {
       "route": "/principal/governance/audit",
       "file": "src/app/(approver)/principal/governance/audit/page.tsx",
-      "title": null,
-      "subtitle": null,
+      "title": "Reconstruct why every consequential action happened — click any event to inspect",
+      "subtitle": "Reconstruct why every consequential action happened — click any event to inspect",
       "role": "approver",
       "fetches": [],
       "buttons": [],
@@ -2922,13 +1568,49 @@
       "navEntry": null
     },
     {
+      "route": "/principal/hierarchy",
+      "file": "src/app/(approver)/principal/hierarchy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/principal/home",
       "file": "src/app/(approver)/principal/home/page.tsx",
       "title": "Campus leadership console",
       "subtitle": "Campus leadership console",
       "role": "approver",
       "fetches": [],
-      "buttons": [],
+      "buttons": [
+        {
+          "label": "void trackRefresh()} className=\"inline-flex items-center gap",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/operations/gates/[id]",
+      "file": "src/app/(approver)/principal/operations/gates/[id]/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "router.push(\"/principal/operations/gates\")} className=\"inlin",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -2977,13 +1659,76 @@
       "navEntry": null
     },
     {
-      "route": "/principal",
-      "file": "src/app/(approver)/principal/page.tsx",
-      "title": "Pending at your desk",
+      "route": "/principal/os/oversight",
+      "file": "src/app/(approver)/principal/os/oversight/page.tsx",
+      "title": null,
       "subtitle": null,
       "role": "approver",
       "fetches": [],
       "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/os",
+      "file": "src/app/(approver)/principal/os/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/os/policies",
+      "file": "src/app/(approver)/principal/os/policies/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal",
+      "file": "src/app/(approver)/principal/page.tsx",
+      "title": "Command Center",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [
+        {
+          "method": "PATCH",
+          "url": "/api/permissions/${encodeURIComponent(ticketNumber)}"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "runDecision(selectedItem.ticket_number, \"APPROVE\")} classNam",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ if (!showRejectInput) { setShowRejectInput(true); return; ",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "runDecision(selectedItem.ticket_number, \"ESCALATE\")} classNa",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "onSelectItem(it)} className=\"text-left text-sm text-text-pri",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -3015,6 +1760,17 @@
       "navEntry": null
     },
     {
+      "route": "/principal/people/assignment-tree",
+      "file": "src/app/(approver)/principal/people/assignment-tree/page.tsx",
+      "title": "Institutional Command Map",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/principal/people/attendance",
       "file": "src/app/(approver)/principal/people/attendance/page.tsx",
       "title": null,
@@ -3022,6 +1778,24 @@
       "role": "approver",
       "fetches": [],
       "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/people/departments/[code]",
+      "file": "src/app/(approver)/principal/people/departments/[code]/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "router.push(\"/principal/people/departments\")} className=\"inl",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -3050,7 +1824,7 @@
     {
       "route": "/principal/profile",
       "file": "src/app/(approver)/principal/profile/page.tsx",
-      "title": "Principal Profile",
+      "title": null,
       "subtitle": null,
       "role": "approver",
       "fetches": [],
@@ -3068,6 +1842,49 @@
       "buttons": [
         {
           "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/staff/circulars",
+      "file": "src/app/(approver)/staff/circulars/page.tsx",
+      "title": "Staff Circulars & Operational Duties",
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/circulars/my-inbox"
+        },
+        {
+          "method": "POST",
+          "url": "/api/circulars/${id}/noted"
+        },
+        {
+          "method": "POST",
+          "url": "/api/circulars/${id}/relay"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "markNoted(c.id)} className=\"bg-primary px-3 py-1 text-xs fon",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "logDutyRelay(c.id)} className=\"border border-border px-3 py-",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "markNoted(c.id)} className=\"text-xs text-primary underline d",
           "handler": "()",
           "action": null,
           "capability": null
@@ -3097,7 +1914,7 @@
     {
       "route": "/staff/history",
       "file": "src/app/(approver)/staff/history/page.tsx",
-      "title": "History",
+      "title": "Historical Movement Log",
       "subtitle": null,
       "role": "approver",
       "fetches": [],
@@ -3189,6 +2006,17 @@
       "navEntry": null
     },
     {
+      "route": "/staff/profile",
+      "file": "src/app/(approver)/staff/profile/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/staff/request-status",
       "file": "src/app/(approver)/staff/request-status/page.tsx",
       "title": "Request Status",
@@ -3209,7 +2037,7 @@
     {
       "route": "/staff/requests",
       "file": "src/app/(approver)/staff/requests/page.tsx",
-      "title": "Requests",
+      "title": "Pending Leave Requests",
       "subtitle": null,
       "role": "approver",
       "fetches": [],
@@ -3379,8 +2207,8 @@
       "fetches": [],
       "buttons": [
         {
-          "label": "setOpenTicket(open ? null : r.ticket_number)} aria-expanded=",
-          "handler": "()",
+          "label": "{ e.stopPropagation(); setOpenTicket(open ? null : r.ticket_",
+          "handler": "(e)",
           "action": null,
           "capability": null
         }
@@ -3402,6 +2230,17 @@
     {
       "route": "/vice-principal/examinations",
       "file": "src/app/(approver)/vice-principal/examinations/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "approver",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/vice-principal/hierarchy",
+      "file": "src/app/(approver)/vice-principal/hierarchy/page.tsx",
       "title": null,
       "subtitle": null,
       "role": "approver",
@@ -3510,20 +2349,20 @@
       ],
       "buttons": [
         {
-          "label": "void actOnTicket(r, \"APPROVE\")} disabled={busy || !inScope} ",
-          "handler": "()",
+          "label": "{ e.stopPropagation(); void actOnTicket(r, \"APPROVE\"); }} di",
+          "handler": "(e)",
           "action": null,
           "capability": null
         },
         {
-          "label": "void actOnTicket(r, \"REJECT\")} disabled={busy || !inScope} t",
-          "handler": "()",
+          "label": "{ e.stopPropagation(); void actOnTicket(r, \"REJECT\"); }} dis",
+          "handler": "(e)",
           "action": null,
           "capability": null
         },
         {
-          "label": "void actOnTicket(r, \"ESCALATE\")} disabled={busy} title=\"Esca",
-          "handler": "()",
+          "label": "{ e.stopPropagation(); void actOnTicket(r, \"ESCALATE\"); }} d",
+          "handler": "(e)",
           "action": null,
           "capability": null
         }
@@ -3543,6 +2382,28 @@
           "url": "/api/profile"
         }
       ],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/family",
+      "file": "src/app/(family)/family/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "family",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/family/passes",
+      "file": "src/app/(family)/family/passes/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "family",
+      "fetches": [],
       "buttons": [],
       "capabilities": [],
       "navEntry": null
@@ -3613,6 +2474,29 @@
       "navEntry": null
     },
     {
+      "route": "/mess/live",
+      "file": "src/app/(mess)/mess/live/page.tsx",
+      "title": "{data.session.meal_type} • {data.session.meal_date}",
+      "subtitle": null,
+      "role": "mess",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/mess/live"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "Refresh",
+          "handler": "load",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/mess/meal-attendance",
       "file": "src/app/(mess)/mess/meal-attendance/page.tsx",
       "title": "Meal Attendance",
@@ -3636,11 +2520,22 @@
       "title": "Menu Management",
       "subtitle": null,
       "role": "mess",
-      "fetches": [],
+      "fetches": [
+        {
+          "method": "POST",
+          "url": "/api/mess/menu-items"
+        }
+      ],
       "buttons": [
         {
           "label": "Retry",
           "handler": "onRetry",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{addingItem ? \"Adding…\" : \"Add Menu Item\"}",
+          "handler": null,
           "action": null,
           "capability": null
         }
@@ -3682,6 +2577,12 @@
         {
           "label": "setRaiseOpen(false)} className=\"surface-card inline-flex min",
           "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ e.stopPropagation(); setFrontlineSubject({ id: issue.id, n",
+          "handler": "(e)",
           "action": null,
           "capability": null
         }
@@ -3736,6 +2637,48 @@
       "navEntry": null
     },
     {
+      "route": "/mess/polls",
+      "file": "src/app/(mess)/mess/polls/page.tsx",
+      "title": "Mess Interest Polls",
+      "subtitle": null,
+      "role": "mess",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/mess/interest-polls"
+        },
+        {
+          "method": "GET",
+          "url": "/api/mess/interest-polls/${p.id}/result"
+        },
+        {
+          "method": "POST",
+          "url": "/api/mess/interest-polls"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "Open Poll",
+          "handler": null,
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/mess/profile",
+      "file": "src/app/(mess)/mess/profile/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "mess",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/mess/reviews",
       "file": "src/app/(mess)/mess/reviews/page.tsx",
       "title": "Satisfaction distribution and recent student comments.",
@@ -3749,7 +2692,7 @@
       ],
       "buttons": [
         {
-          "label": "void load()} className=\"surface-card inline-flex min-h11 ite",
+          "label": "void load()} className=\"surface-card inline-flex min-h-11 it",
           "handler": "()",
           "action": null,
           "capability": null
@@ -3761,53 +2704,71 @@
     {
       "route": "/mess/scan",
       "file": "src/app/(mess)/mess/scan/page.tsx",
-      "title": "Scanner",
+      "title": "Attendance station closed",
       "subtitle": null,
       "role": "mess",
       "fetches": [
         {
           "method": "GET",
-          "url": "/api/mess/token/${encodeURIComponent(code)}"
-        },
-        {
-          "method": "POST",
-          "url": "/api/mess/serve"
+          "url": "/api/mess/live"
         }
       ],
       "buttons": [
         {
-          "label": "setShowScanner(true)} className=\"surface-card w-full inline-",
+          "label": "void load()} className=\"mt-1 inline-flex min-h-[44px] items-",
           "handler": "()",
           "action": null,
           "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/mess/scan-v2",
+      "file": "src/app/(mess)/mess/scan-v2/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "mess",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/mess/special",
+      "file": "src/app/(mess)/mess/special/page.tsx",
+      "title": "Special Item Schedules",
+      "subtitle": null,
+      "role": "mess",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/mess/special-items"
         },
         {
-          "label": "setManualOpen((o) => !o)} className=\"surface-card inline-fle",
-          "handler": "()",
-          "action": null,
-          "capability": null
+          "method": "GET",
+          "url": "/api/mess/live"
         },
         {
-          "label": "{manualChecking ? ( <Loader2 className=\"w-3.5 h-3.5 animate-",
+          "method": "POST",
+          "url": "/api/mess/special-items"
+        },
+        {
+          "method": "POST",
+          "url": "/api/mess/special-items/${id}/close"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "Schedule",
           "handler": null,
           "action": null,
           "capability": null
         },
         {
-          "label": "<RotateCcw className=\"w-3.5 h-3.5\" /> Try again",
-          "handler": "reset",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{state.serving ? ( <Loader2 className=\"w-4 h-4 animate-spin\"",
-          "handler": "handleServe",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<RotateCcw className=\"w-4 h-4\" /> New Scan",
-          "handler": "reset",
+          "label": "closeSpecial(it.id)} className=\"rounded border border-border",
+          "handler": "()",
           "action": null,
           "capability": null
         }
@@ -3840,13 +2801,13 @@
       ],
       "buttons": [
         {
-          "label": "setActiveEventId(ev.id)} className=\"surface-card flex min-h1",
+          "label": "setActiveEventId(ev.id)} className=\"surface-card flex min-h-",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "setActiveEventId(null)} className=\"mb-3 inline-flex min-h11 ",
+          "label": "setActiveEventId(null)} className=\"mb-3 inline-flex min-h-11",
           "handler": "()",
           "action": null,
           "capability": null
@@ -3858,10 +2819,14 @@
     {
       "route": "/gate/[gateId]",
       "file": "src/app/(operator)/gate/[gateId]/page.tsx",
-      "title": "Your 8-hour shift window begins the moment you confirm your first scan of the day.",
+      "title": "Your gate",
       "subtitle": null,
       "role": "operator",
       "fetches": [
+        {
+          "method": "POST",
+          "url": "/api/gate/scan/mess"
+        },
         {
           "method": "GET",
           "url": "/api/gates"
@@ -3869,25 +2834,19 @@
       ],
       "buttons": [
         {
-          "label": "<KeyRound className=\"w-5 h-5\" /> <span>Verify Roll Number</s",
-          "handler": null,
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{ setManualOpen(false); setManualRollInput(\"\"); }} className",
+          "label": "router.push(\"/operator\")} className=\"flex items-center gap-1",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "{ if (currentStudent) { void confirmScan(addToast, undefined",
+          "label": "setScanMode(\"gate\")} className={`min-h-[32px] rounded-md px-",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "{ if (isAuthError) { logout(); } else { // Always return to ",
+          "label": "setScanMode(\"mess\")} className={`min-h-[32px] rounded-md px-",
           "handler": "()",
           "action": null,
           "capability": null
@@ -3899,19 +2858,49 @@
           "capability": null
         },
         {
-          "label": "router.push(\"/operator\")} className=\"min-h11 rounded-xl bg-b",
+          "label": "router.push(\"/operator\")} className=\"min-h-[48px] rounded-lg",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "{ void doConfirmWithGeo(\"IN\"); }} className=\"min-h14 rounded",
+          "label": "{ const latest = recentScans[0]; if (!latest) return; setFro",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "{ void doConfirmWithGeo(\"OUT\"); }} className=\"min-h14 rounde",
+          "label": "{ void doConfirmWithGeo(\"IN\"); }} className=\"min-h-[52px] ro",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ void doConfirmWithGeo(\"OUT\"); }} className=\"min-h-[52px] r",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ primeAudioOnGesture(); setManualOpen(true); }} className=\"",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ void logLockdownEscalation(error); reset(); // next person",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "reset()} className=\"min-h-[48px] px-4 py-2 bg-neutral-700 te",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ if (currentStudent) { void confirmScan(addToast, undefined",
           "handler": "()",
           "action": null,
           "capability": null
@@ -3992,12 +2981,39 @@
       "fetches": [],
       "buttons": [
         {
-          "label": "setFilter(f)} className={` min-h11 inline-flex items-center ",
+          "label": "setFilter(f)} className={` min-h-11 inline-flex items-center",
           "handler": "()",
           "action": null,
           "capability": null
         }
       ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/operator/gate-records",
+      "file": "src/app/(operator)/operator/gate-records/page.tsx",
+      "title": "Record gate events with the role-scoped field blueprint; auto-derived fields are read-only",
+      "subtitle": "Record gate events with the role-scoped field blueprint; auto-derived fields are read-only",
+      "role": "operator",
+      "fetches": [
+        {
+          "method": "POST",
+          "url": "/api/gate/events"
+        }
+      ],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/operator/hierarchy",
+      "file": "src/app/(operator)/operator/hierarchy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "operator",
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -4032,6 +3048,10 @@
       "role": "operator",
       "fetches": [
         {
+          "method": "POST",
+          "url": "/api/operator/manual-entry"
+        },
+        {
           "method": "GET",
           "url": "/api/operator/lookup?id=${encodeURIComponent(id)}"
         }
@@ -4045,6 +3065,24 @@
         },
         {
           "label": "void runLookup()} disabled={lookupState === \"loading\" || !id",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setFrontlineSubject({ id: result.id, name: result.name, code",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void handleQuickRecord(\"IN\")} className=\"min-h-11 rounded-lg",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void handleQuickRecord(\"OUT\")} className=\"min-h-11 rounded-l",
           "handler": "()",
           "action": null,
           "capability": null
@@ -4134,7 +3172,19 @@
           "capability": null
         },
         {
-          "label": "void loadMode()} className=\"ml-auto min-h11 inline-flex item",
+          "label": "void loadMode()} className=\"ml-auto min-h-11 inline-flex ite",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ const target = pendingMode; setPendingMode(null); void han",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setPendingMode(null)} className=\"min-h-11 rounded-lg bg-bg-e",
           "handler": "()",
           "action": null,
           "capability": null
@@ -4163,8 +3213,8 @@
     {
       "route": "/operator",
       "file": "src/app/(operator)/operator/page.tsx",
-      "title": "Gate operations",
-      "subtitle": "Gate operations",
+      "title": "Your Desk",
+      "subtitle": null,
       "role": "operator",
       "fetches": [],
       "buttons": [],
@@ -4185,7 +3235,7 @@
       ],
       "buttons": [
         {
-          "label": "void refresh()} className=\"surface-card min-h11 inline-flex ",
+          "label": "void refresh()} className=\"surface-card min-h-11 inline-flex",
           "handler": "()",
           "action": null,
           "capability": null
@@ -4243,7 +3293,7 @@
       ],
       "buttons": [
         {
-          "label": "setEditingPhone(true)} className=\"inline-flex min-h11 items-",
+          "label": "setEditingPhone(true)} className=\"inline-flex min-h-11 items",
           "handler": "()",
           "action": null,
           "capability": null
@@ -4273,7 +3323,7 @@
       "fetches": [],
       "buttons": [
         {
-          "label": "void refresh()} className=\"surface-card min-h11 inline-flex ",
+          "label": "void refresh()} className=\"surface-card min-h-11 inline-flex",
           "handler": "()",
           "action": null,
           "capability": null
@@ -4288,22 +3338,27 @@
       "title": "Movement Log",
       "subtitle": null,
       "role": "operator",
-      "fetches": [],
+      "fetches": [
+        {
+          "method": "PATCH",
+          "url": "/api/operator/scans/${encodeURIComponent(activeTxn.id)}/category"
+        }
+      ],
       "buttons": [
         {
-          "label": "void refresh()} className=\"surface-card min-h11 inline-flex ",
+          "label": "void refresh()} className=\"surface-card min-h-11 inline-flex",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "setFilter(f)} className={`min-h11 inline-flex items-center j",
+          "label": "setFilter(f)} className={`min-h-11 inline-flex items-center ",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "void refreshAll()} className=\"surface-card min-h11 inline-fl",
+          "label": "void refreshAll()} className=\"surface-card min-h-11 inline-f",
           "handler": "()",
           "action": null,
           "capability": null
@@ -4311,6 +3366,18 @@
         {
           "label": "setFilter(\"ALL\")} className=\"text-xs font-semibold text-acti",
           "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ setActiveTxn(null); setReclassError(null); }} className=\"t",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{reclassBusy ? \"Saving...\" : \"Reclassify Scan\"}",
+          "handler": "handleReclassify",
           "action": null,
           "capability": null
         }
@@ -4341,6 +3408,24 @@
       "navEntry": null
     },
     {
+      "route": "/worker/profile",
+      "file": "src/app/(operator)/worker/profile/page.tsx",
+      "title": "Worker Profile",
+      "subtitle": null,
+      "role": "operator",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "void refresh()} className=\"underline\"> Retry",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/worker/shifts",
       "file": "src/app/(operator)/worker/shifts/page.tsx",
       "title": "Today",
@@ -4357,6 +3442,35 @@
       "title": "Open",
       "subtitle": null,
       "role": "operator",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "{ e.stopPropagation(); setFrontlineSubject({ id: o.id, name:",
+          "handler": "(e)",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/ops",
+      "file": "src/app/(ops)/ops/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "ops",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/ops/work-orders",
+      "file": "src/app/(ops)/ops/work-orders/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "ops",
       "fetches": [],
       "buttons": [],
       "capabilities": [],
@@ -4461,7 +3575,7 @@
     {
       "route": "/student/attendance-calendar",
       "file": "src/app/(student)/student/attendance-calendar/page.tsx",
-      "title": null,
+      "title": "Attendance Calendar",
       "subtitle": null,
       "role": "student",
       "fetches": [],
@@ -4501,6 +3615,17 @@
       "navEntry": null
     },
     {
+      "route": "/student/bridge",
+      "file": "src/app/(student)/student/bridge/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "student",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/student/calendar",
       "file": "src/app/(student)/student/calendar/page.tsx",
       "title": "My Calendar",
@@ -4514,10 +3639,26 @@
     {
       "route": "/student/campus",
       "file": "src/app/(student)/student/campus/page.tsx",
-      "title": "Campus",
+      "title": null,
       "subtitle": null,
       "role": "student",
       "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/student/class-dashboard",
+      "file": "src/app/(student)/student/class-dashboard/page.tsx",
+      "title": "Class Dashboard — {classId}",
+      "subtitle": null,
+      "role": "student",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/class/${encodeURIComponent(classId)}/leaderboard"
+        }
+      ],
       "buttons": [],
       "capabilities": [],
       "navEntry": null
@@ -4573,7 +3714,7 @@
     {
       "route": "/student/complaints/new",
       "file": "src/app/(student)/student/complaints/new/page.tsx",
-      "title": "New Complaint",
+      "title": "How Complaint Routing Works",
       "subtitle": null,
       "role": "student",
       "fetches": [],
@@ -4595,7 +3736,7 @@
     {
       "route": "/student/coordinator",
       "file": "src/app/(student)/student/coordinator/page.tsx",
-      "title": "Coordinator",
+      "title": "Class Coordinator Portal",
       "subtitle": null,
       "role": "student",
       "fetches": [
@@ -4638,6 +3779,17 @@
       "navEntry": null
     },
     {
+      "route": "/student/dashboard",
+      "file": "src/app/(student)/student/dashboard/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "student",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/student/exams",
       "file": "src/app/(student)/student/exams/page.tsx",
       "title": null,
@@ -4673,7 +3825,7 @@
     {
       "route": "/student/history",
       "file": "src/app/(student)/student/history/page.tsx",
-      "title": null,
+      "title": "Gate Scan History",
       "subtitle": null,
       "role": "student",
       "fetches": [
@@ -4684,7 +3836,36 @@
       ],
       "buttons": [
         {
-          "label": "setFilter(f)} className={`min-h11 inline-flex items-center j",
+          "label": "setFilter(f)} className={`min-h-11 inline-flex items-center ",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/student/hostel-mess",
+      "file": "src/app/(student)/student/hostel-mess/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "student",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/student/hub",
+      "file": "src/app/(student)/student/hub/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "student",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "openTab(tab.key)} className={`px-4 py-2 rounded-xl text-xs f",
           "handler": "()",
           "action": null,
           "capability": null
@@ -4696,7 +3877,7 @@
     {
       "route": "/student/id",
       "file": "src/app/(student)/student/id/page.tsx",
-      "title": null,
+      "title": "Digital Campus ID",
       "subtitle": null,
       "role": "student",
       "fetches": [],
@@ -4751,11 +3932,47 @@
     {
       "route": "/student/mess",
       "file": "src/app/(student)/student/mess/page.tsx",
-      "title": null,
+      "title": "Today",
       "subtitle": null,
       "role": "student",
-      "fetches": [],
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/student/mess-bill"
+        }
+      ],
       "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/student/mess/qr",
+      "file": "src/app/(student)/student/mess/qr/page.tsx",
+      "title": "My Rotating Mess Token",
+      "subtitle": null,
+      "role": "student",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/mess/my-qr"
+        },
+        {
+          "method": "GET",
+          "url": "/api/mess/interest-polls?status=open"
+        },
+        {
+          "method": "POST",
+          "url": "/api/mess/interest-polls/${pollId}/vote"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "vote(p.id, v)} className=\"rounded border border-border px-2.",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -4830,8 +4047,14 @@
       ],
       "buttons": [
         {
-          "label": "Confirm opt-out",
+          "label": "{isSubmitting ? \"Submitting…\" : \"Confirm opt-out\"}",
           "handler": null,
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void submitOptOut()} className=\"underline font-semibold disa",
+          "handler": "()",
           "action": null,
           "capability": null
         }
@@ -4842,8 +4065,8 @@
     {
       "route": "/student/my-events",
       "file": "src/app/(student)/student/my-events/page.tsx",
-      "title": "RSVP, check in, track, and dispute — your full event loop",
-      "subtitle": "RSVP, check in, track, and dispute — your full event loop",
+      "title": "My Events",
+      "subtitle": null,
       "role": "student",
       "fetches": [],
       "buttons": [],
@@ -4868,7 +4091,14 @@
       "subtitle": null,
       "role": "student",
       "fetches": [],
-      "buttons": [],
+      "buttons": [
+        {
+          "label": "setActiveKind(k)} className={`flex items-center gap-1.5 roun",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -4920,14 +4150,7 @@
       "subtitle": null,
       "role": "student",
       "fetches": [],
-      "buttons": [
-        {
-          "label": "<RotateCw className={`h-3 w-3 ${retrying ? \"animate-spin\" : ",
-          "handler": "onRetry",
-          "action": null,
-          "capability": null
-        }
-      ],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -4956,10 +4179,15 @@
     {
       "route": "/student/passes",
       "file": "src/app/(student)/student/passes/page.tsx",
-      "title": null,
+      "title": "Upload proof",
       "subtitle": null,
       "role": "student",
-      "fetches": [],
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/student/dashboard"
+        }
+      ],
       "buttons": [],
       "capabilities": [],
       "navEntry": null
@@ -4967,7 +4195,7 @@
     {
       "route": "/student/permissions/new",
       "file": "src/app/(student)/student/permissions/new/page.tsx",
-      "title": null,
+      "title": "How Pass Requests Work",
       "subtitle": null,
       "role": "student",
       "fetches": [],
@@ -4978,7 +4206,7 @@
     {
       "route": "/student/permissions",
       "file": "src/app/(student)/student/permissions/page.tsx",
-      "title": null,
+      "title": "My Permission &amp; Leave Requests",
       "subtitle": null,
       "role": "student",
       "fetches": [
@@ -4995,7 +4223,19 @@
           "capability": null
         },
         {
-          "label": "setFilter(f)} className={`min-h11 inline-flex items-center j",
+          "label": "Retry",
+          "handler": "fetchTickets",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setFilter(f)} className={`min-h-11 inline-flex items-center ",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setFilter(\"ALL\")} className=\"border border-border bg-bg-surf",
           "handler": "()",
           "action": null,
           "capability": null
@@ -5007,7 +4247,7 @@
     {
       "route": "/student/profile",
       "file": "src/app/(student)/student/profile/page.tsx",
-      "title": null,
+      "title": "Your Student Profile &amp; Settings",
       "subtitle": null,
       "role": "student",
       "fetches": [],
@@ -5081,6 +4321,17 @@
       "navEntry": null
     },
     {
+      "route": "/student/qr",
+      "file": "src/app/(student)/student/qr/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "student",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/student/recap",
       "file": "src/app/(student)/student/recap/page.tsx",
       "title": "{r.userName}",
@@ -5121,6 +4372,28 @@
       "navEntry": null
     },
     {
+      "route": "/student/services",
+      "file": "src/app/(student)/student/services/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "student",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/student/sos",
+      "file": "src/app/(student)/student/sos/page.tsx",
+      "title": "Campus Emergency SOS",
+      "subtitle": null,
+      "role": "student",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/supervisor/gates/activity",
       "file": "src/app/(supervisor)/supervisor/gates/activity/page.tsx",
       "title": null,
@@ -5134,7 +4407,7 @@
     {
       "route": "/supervisor/gates/live",
       "file": "src/app/(supervisor)/supervisor/gates/live/page.tsx",
-      "title": null,
+      "title": "Security & Gate Footprint",
       "subtitle": null,
       "role": "supervisor",
       "fetches": [],
@@ -5156,6 +4429,17 @@
     {
       "route": "/supervisor/gates/wall",
       "file": "src/app/(supervisor)/supervisor/gates/wall/page.tsx",
+      "title": "No gates assigned",
+      "subtitle": null,
+      "role": "supervisor",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/supervisor/hierarchy",
+      "file": "src/app/(supervisor)/supervisor/hierarchy/page.tsx",
       "title": null,
       "subtitle": null,
       "role": "supervisor",
@@ -5249,6 +4533,24 @@
       "role": "supervisor",
       "fetches": [],
       "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/supervisor/security",
+      "file": "src/app/(supervisor)/supervisor/security/page.tsx",
+      "title": "Campus Security & Shift Operations",
+      "subtitle": null,
+      "role": "supervisor",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "setTab(k)} className={`px-3 py-1.5 text-xs font-semibold upp",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
       "capabilities": [],
       "navEntry": null
     },
@@ -5354,12 +4656,32 @@
         {
           "method": "POST",
           "url": "/api/academic-status"
+        },
+        {
+          "method": "GET",
+          "url": "/api/academic-status/pending"
+        },
+        {
+          "method": "POST",
+          "url": "/api/academic-status/pending"
         }
       ],
       "buttons": [
         {
           "label": "Try again",
           "handler": "load",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void decidePending(pf.user_id, \"approve\")} className=\"min-h-",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void decidePending(pf.user_id, \"reject\")} className=\"min-h-1",
+          "handler": "()",
           "action": null,
           "capability": null
         },
@@ -5403,7 +4725,16 @@
       "title": null,
       "subtitle": null,
       "role": "sysadmin",
-      "fetches": [],
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/admin/sessions"
+        },
+        {
+          "method": "GET",
+          "url": "/api/roles-graph"
+        }
+      ],
       "buttons": [],
       "capabilities": [],
       "navEntry": null
@@ -5486,6 +4817,30 @@
       "fetches": [],
       "buttons": [
         {
+          "label": "void decide(decisionError.id, decisionError.decision)} class",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setDecisionError(null)} className=\"text-text-muted hover:tex",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void refresh()} className=\"font-semibold underline\">Retry",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void refresh()} className=\"font-semibold underline\">Retry",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
           "label": "toggleControl(c.name, !c.enabled, c.enabled ? \"Re-enabled vi",
           "handler": "()",
           "action": null,
@@ -5514,10 +4869,136 @@
       "navEntry": null
     },
     {
+      "route": "/sysadmin/adapters-and-runtime",
+      "file": "src/app/(sysadmin)/sysadmin/adapters-and-runtime/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/admin-center",
+      "file": "src/app/(sysadmin)/sysadmin/admin-center/page.tsx",
+      "title": "System Administration Center",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/sysadmin/operations/agent-status"
+        },
+        {
+          "method": "POST",
+          "url": "/api/sysadmin/operations"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "setTab(k)} className={`px-2.5 py-1 text-xs font-medium ${ ta",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "Retry",
+          "handler": "load",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "router.push(\"/sysadmin/docker-services\")} className=\"underli",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "router.push(\"/sysadmin/infrastructure\")} className=\"underlin",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "router.push(\"/sysadmin/redis-worker\")} className=\"underline\"",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "router.push(\"/sysadmin/jobs\")} className=\"underline\"> /sysad",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "runOp(\"verify_latest_backup\")} className=\"bg-primary px-3 py",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "runOp(\"list_backups\", { limit: 20 })} className=\"px-3 py-1 t",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "router.push(\"/sysadmin/security\")} className=\"underline\"> /s",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "runOp(\"retry_failed_notifications\")} className=\"bg-primary p",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "runOp(\"refresh_infra_snapshot\")} className=\"px-3 py-1 text-x",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "runOp(\"host_diagnostics\")} className=\"px-3 py-1 text-xs unde",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/agent-command-center",
+      "file": "src/app/(sysadmin)/sysadmin/agent-command-center/page.tsx",
+      "title": "Unified oversight of agents, automations, knowledge base, and infrastructure — one hub, no nested navigation.",
+      "subtitle": "Unified oversight of agents, automations, knowledge base, and infrastructure — one hub, no nested navigation.",
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/ai",
+      "file": "src/app/(sysadmin)/sysadmin/ai/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/sysadmin/alerts",
       "file": "src/app/(sysadmin)/sysadmin/alerts/page.tsx",
-      "title": "Live feed, rule heat, and severity KPIs for the alerts domain",
-      "subtitle": "Live feed, rule heat, and severity KPIs for the alerts domain",
+      "title": null,
+      "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
       "buttons": [],
@@ -5643,7 +5124,7 @@
       ],
       "buttons": [
         {
-          "label": "setRange(d)} className={`text-xs px-3 py-1 min-h11 rounded-l",
+          "label": "setRange(d)} className={`text-xs px-3 py-1 min-h-11 rounded-",
           "handler": "()",
           "action": null,
           "capability": null
@@ -5710,6 +5191,17 @@
       "navEntry": null
     },
     {
+      "route": "/sysadmin/approvals",
+      "file": "src/app/(sysadmin)/sysadmin/approvals/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/sysadmin/attendance",
       "file": "src/app/(sysadmin)/sysadmin/attendance/page.tsx",
       "title": "Daily student attendance records",
@@ -5732,7 +5224,7 @@
     {
       "route": "/sysadmin/audit",
       "file": "src/app/(sysadmin)/sysadmin/audit/page.tsx",
-      "title": "Audit Log Viewer",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -5748,11 +5240,21 @@
       "role": "sysadmin",
       "fetches": [
         {
+          "method": "POST",
+          "url": "/api/sysadmin/autonomous-monitoring"
+        },
+        {
           "method": "GET",
           "url": "/api/sysadmin/autonomous-monitoring"
         }
       ],
       "buttons": [
+        {
+          "label": "void runSweep()} className=\"min-h-11 rounded-lg bg-action-pr",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
         {
           "label": "<RefreshCw className={cn(\"h-4 w-4\", loading && \"animate-spin",
           "handler": "loadData",
@@ -5760,6 +5262,17 @@
           "capability": null
         }
       ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/autopilot",
+      "file": "src/app/(sysadmin)/sysadmin/autopilot/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -5779,6 +5292,84 @@
         },
         {
           "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/backup-maintenance",
+      "file": "src/app/(sysadmin)/sysadmin/backup-maintenance/page.tsx",
+      "title": "Backup &amp; Maintenance Center",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "router.push(\"/sysadmin/admin-center\")} className=\"mt-2 text-",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void post(\"/api/sysadmin/backup-repo\", { action: \"backup_now",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void post(\"/api/sysadmin/backup-maintenance-center\", { actio",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void load()} className=\"bg-muted px-3 py-2 text-sm text-fore",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setShowRegister(!showRegister)} className=\"text-xs text-prim",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ void post(\"/api/sysadmin/storage-devices\", { action: \"regi",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void post(\"/api/sysadmin/storage-devices\", { action: \"set_pr",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void post(\"/api/sysadmin/storage-devices\", { action: \"remove",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void post(\"/api/sysadmin/recovery\", { action: \"execute_resto",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ const snap = snapshots[0]; if (!snap) return; if (confirm(",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "void post(\"/api/sysadmin/recovery\", { action: \"preview_resto",
           "handler": "()",
           "action": null,
           "capability": null
@@ -5842,6 +5433,41 @@
       "navEntry": null
     },
     {
+      "route": "/sysadmin/campus-map",
+      "file": "src/app/(sysadmin)/sysadmin/campus-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/center",
+      "file": "src/app/(sysadmin)/sysadmin/center/page.tsx",
+      "title": "System Administration Center",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "setTab(k)} className={`px-2.5 py-1 text-xs font-medium ${ ta",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "Retry",
+          "handler": "refetch",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/sysadmin/classes",
       "file": "src/app/(sysadmin)/sysadmin/classes/page.tsx",
       "title": "Teaching groups by department, year, and section",
@@ -5869,6 +5495,17 @@
           "capability": null
         }
       ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/coc",
+      "file": "src/app/(sysadmin)/sysadmin/coc/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -5956,62 +5593,18 @@
     {
       "route": "/sysadmin/departments",
       "file": "src/app/(sysadmin)/sysadmin/departments/page.tsx",
-      "title": "Delete department?",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/departments?t=${Date.now()}"
-        },
-        {
-          "method": "POST",
-          "url": "/api/departments"
-        },
-        {
-          "method": "DELETE",
-          "url": "/api/departments?code=${deptToDelete}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setEditingDept({ code: \"\", name: \"\", hod: \"Not Assigned\", ho",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setEditingDept({ ...d, hodIdInput: \"\", hodUserId: null }) } ",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "handleDelete(d.code)} className=\"surface-card p-1.5 bg-rose-",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setEditingDept(null)} className=\"surface-card px-4 py-2 bg-b",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "Save Department",
-          "handler": null,
-          "action": null,
-          "capability": null
-        }
-      ],
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
     {
       "route": "/sysadmin/deployments",
       "file": "src/app/(sysadmin)/sysadmin/deployments/page.tsx",
-      "title": "Deployments",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -6121,13 +5714,13 @@
           "capability": null
         },
         {
-          "label": "setEditingReason(r)} className=\"surface-card p-2 min-h11 min",
+          "label": "setEditingReason(r)} aria-label={`Edit ${r.name}`} title={`E",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "handleDelete(r.code)} className=\"surface-card p-2 min-h11 mi",
+          "label": "handleDelete(r.code)} aria-label={`Delete ${r.name}`} title=",
           "handler": "()",
           "action": null,
           "capability": null
@@ -6188,7 +5781,7 @@
           "capability": null
         },
         {
-          "label": "unassign(r.id)} aria-label=\"Unassign\" className=\"p-2 min-h11",
+          "label": "unassign(r.id)} aria-label=\"Unassign\" className=\"p-2 min-h-1",
           "handler": "()",
           "action": null,
           "capability": null
@@ -6200,7 +5793,7 @@
     {
       "route": "/sysadmin/feature-flags",
       "file": "src/app/(sysadmin)/sysadmin/feature-flags/page.tsx",
-      "title": "Feature Flags",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -6221,12 +5814,6 @@
         }
       ],
       "buttons": [
-        {
-          "label": "setPeriod(key)} className={`rounded-md px-3 py-1 text-xs fon",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
         {
           "label": "<FileDown className=\"h-3.5 w-3.5\" />",
           "handler": "handleExport",
@@ -6311,31 +5898,31 @@
           "capability": null
         },
         {
-          "label": "setAssigningGate(g)} className=\"surface-card p-2 min-h11 min",
+          "label": "setAssigningGate(g)} className=\"surface-card p-2 min-h-11 mi",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "toggleActive(g)} className=\"surface-card p-2 min-h11 min-w11",
+          "label": "toggleActive(g)} className=\"surface-card p-2 min-h-11 min-w-",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "removeGate(g)} className=\"surface-card p-2 min-h11 min-w11 f",
+          "label": "removeGate(g)} className=\"surface-card p-2 min-h-11 min-w-11",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "setShowAdd(false)} className=\"text-text-muted hover:text-whi",
+          "label": "setShowAdd(false)} className=\"text-text-muted hover:text-tex",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "setShowAdd(false)} className=\"surface-card px-4 py-2 min-h11",
+          "label": "setShowAdd(false)} className=\"surface-card px-4 py-2 min-h-1",
           "handler": "()",
           "action": null,
           "capability": null
@@ -6375,6 +5962,17 @@
       "navEntry": null
     },
     {
+      "route": "/sysadmin/governance",
+      "file": "src/app/(sysadmin)/sysadmin/governance/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/sysadmin/health/[tab]",
       "file": "src/app/(sysadmin)/sysadmin/health/[tab]/page.tsx",
       "title": null,
@@ -6410,7 +6008,7 @@
     {
       "route": "/sysadmin/infrastructure",
       "file": "src/app/(sysadmin)/sysadmin/infrastructure/page.tsx",
-      "title": null,
+      "title": "Telemetry Grid",
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -6432,7 +6030,18 @@
     {
       "route": "/sysadmin/jobs",
       "file": "src/app/(sysadmin)/sysadmin/jobs/page.tsx",
-      "title": "Jobs",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/kernel-health",
+      "file": "src/app/(sysadmin)/sysadmin/kernel-health/page.tsx",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -6443,7 +6052,18 @@
     {
       "route": "/sysadmin/maintenance",
       "file": "src/app/(sysadmin)/sysadmin/maintenance/page.tsx",
-      "title": "Maintenance",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/manage",
+      "file": "src/app/(sysadmin)/sysadmin/manage/page.tsx",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -6507,6 +6127,92 @@
       "navEntry": null
     },
     {
+      "route": "/sysadmin/modules",
+      "file": "src/app/(sysadmin)/sysadmin/modules/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/monitoring/containers",
+      "file": "src/app/(sysadmin)/sysadmin/monitoring/containers/page.tsx",
+      "title": "Containers",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/monitoring/database",
+      "file": "src/app/(sysadmin)/sysadmin/monitoring/database/page.tsx",
+      "title": "Database & Cache",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/sysadmin/database-health"
+        },
+        {
+          "method": "GET",
+          "url": "/api/sysadmin/redis"
+        }
+      ],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/monitoring/grafana",
+      "file": "src/app/(sysadmin)/sysadmin/monitoring/grafana/page.tsx",
+      "title": "Observability · Grafana",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/monitoring/logs",
+      "file": "src/app/(sysadmin)/sysadmin/monitoring/logs/page.tsx",
+      "title": "Logs",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/monitoring/metrics",
+      "file": "src/app/(sysadmin)/sysadmin/monitoring/metrics/page.tsx",
+      "title": "Prometheus Metrics",
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/monitoring",
+      "file": "src/app/(sysadmin)/sysadmin/monitoring/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/sysadmin/navigation",
       "file": "src/app/(sysadmin)/sysadmin/navigation/page.tsx",
       "title": "Delete navigation item?",
@@ -6534,7 +6240,7 @@
           "capability": null
         },
         {
-          "label": "setSelectedRole(role)} className={`px-4 py-2 min-h11 rounded",
+          "label": "setSelectedRole(role)} className={`px-4 py-2 min-h-11 rounde",
           "handler": "()",
           "action": null,
           "capability": null
@@ -6570,7 +6276,7 @@
     {
       "route": "/sysadmin/notifications",
       "file": "src/app/(sysadmin)/sysadmin/notifications/page.tsx",
-      "title": "Notifications",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -6581,18 +6287,11 @@
     {
       "route": "/sysadmin",
       "file": "src/app/(sysadmin)/sysadmin/page.tsx",
-      "title": "Live operational state",
-      "subtitle": "Live operational state",
+      "title": null,
+      "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
-      "buttons": [
-        {
-          "label": "<RefreshCw className=\"h-3.5 w-3.5\" /> Retry",
-          "handler": "refresh",
-          "action": null,
-          "capability": null
-        }
-      ],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -6704,8 +6403,30 @@
     {
       "route": "/sysadmin/people",
       "file": "src/app/(sysadmin)/sysadmin/people/page.tsx",
-      "title": "Identity directory",
-      "subtitle": "Identity directory",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/policy",
+      "file": "src/app/(sysadmin)/sysadmin/policy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/policy-console",
+      "file": "src/app/(sysadmin)/sysadmin/policy-console/page.tsx",
+      "title": null,
+      "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
       "buttons": [],
@@ -6800,18 +6521,6 @@
         {
           "label": "<Plus className=\"w-4 h-4\" /> Add Reason",
           "handler": "openCreateModal",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setActiveTab(\"all\")} className={cn( \"px-3.5 py-1.5 rounded-l",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setActiveTab(opt.value)} className={cn( \"px-3.5 py-1.5 round",
-          "handler": "()",
           "action": null,
           "capability": null
         },
@@ -6914,128 +6623,29 @@
     {
       "route": "/sysadmin/roles",
       "file": "src/app/(sysadmin)/sysadmin/roles/page.tsx",
-      "title": "Edit",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/users?role=hod"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/users/${userId}"
-        },
-        {
-          "method": "GET",
-          "url": "/api/config/roles"
-        },
-        {
-          "method": "GET",
-          "url": "/api/roles-graph"
-        },
-        {
-          "method": "GET",
-          "url": "/api/users?q=${encodeURIComponent(q.trim())}"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/users/${user.id}"
-        },
-        {
-          "method": "GET",
-          "url": "/api/users"
-        },
-        {
-          "method": "POST",
-          "url": "/api/config/roles"
-        },
-        {
-          "method": "DELETE",
-          "url": "/api/config/roles?code=${roleToDeactivate}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "hasChildren && toggleExpand(node.code)} disabled={!hasChildr",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "openGrantPanel(node.code)} className=\"surface-card inline-fl",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setEditingRole({ code: \"\", display_name: \"\", description: \"\"",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "void refreshGraph()} disabled={countLoading} className=\"surf",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "Expand All",
-          "handler": "expandAll",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "Collapse All",
-          "handler": "collapseAll",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setEditingRole(r)} className=\"surface-card p-1.5 bg-bg-eleva",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "handleDelete(r.code)} className=\"surface-card p-1.5 bg-rose-",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "<X className=\"w-4 h-4 text-text-muted\" />",
-          "handler": "closeGrantPanel",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{ setGrantSearch(\"\"); setGrantResults([]); }} className=\"abs",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "grantRole(u)} disabled={grantBusy || hasRole} className={`px",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "revokeRole(u)} disabled={grantBusy || !roleParents[grantRole",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        }
-      ],
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
     {
       "route": "/sysadmin/runbooks",
       "file": "src/app/(sysadmin)/sysadmin/runbooks/page.tsx",
-      "title": "Runbooks",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/runtime",
+      "file": "src/app/(sysadmin)/sysadmin/runtime/page.tsx",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -7046,8 +6656,8 @@
     {
       "route": "/sysadmin/safety",
       "file": "src/app/(sysadmin)/sysadmin/safety/page.tsx",
-      "title": "Gate lockdown cockpit: secure / elevated / critical states plus the incident timeline",
-      "subtitle": "Gate lockdown cockpit: secure / elevated / critical states plus the incident timeline",
+      "title": null,
+      "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
       "buttons": [],
@@ -7106,8 +6716,30 @@
       "navEntry": null
     },
     {
+      "route": "/sysadmin/security-and-topology",
+      "file": "src/app/(sysadmin)/sysadmin/security-and-topology/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/sysadmin/sessions",
       "file": "src/app/(sysadmin)/sysadmin/sessions/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "sysadmin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/sysadmin/settings",
+      "file": "src/app/(sysadmin)/sysadmin/settings/page.tsx",
       "title": null,
       "subtitle": null,
       "role": "sysadmin",
@@ -7130,103 +6762,11 @@
     {
       "route": "/sysadmin/staff",
       "file": "src/app/(sysadmin)/sysadmin/staff/page.tsx",
-      "title": "Enrollment Code",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
-      "fetches": [
-        {
-          "method": "GET",
-          "url": "/api/users"
-        },
-        {
-          "method": "GET",
-          "url": "/api/staff/stats?role=${encodeURIComponent(roleFilter)}&dept=${encodeURIComponent(deptFilter)}&status=${encodeURIComponent(statusFilter)}"
-        },
-        {
-          "method": "POST",
-          "url": "/api/users"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/users/${editingStaff.id}"
-        },
-        {
-          "method": "PATCH",
-          "url": "/api/users/${s.id}"
-        },
-        {
-          "method": "DELETE",
-          "url": "/api/users/${s.id}"
-        }
-      ],
-      "buttons": [
-        {
-          "label": "setShowCreateModal(true)} className=\"surface-card flex items",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setEnrollmentModalUser({ id: s.id, name: s.name })} classNam",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "openEditModal(s)} className=\"surface-card p-2 min-h11 min-w1",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "handleToggleStatus(s)} className=\"surface-card p-2 min-h11 m",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "handleDeleteStaff(s)} className=\"surface-card p-2 min-h11 mi",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setShowCreateModal(false)} className=\"surface-card p-2 min-h",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setShowCreateModal(false)} className=\"surface-card px-4 py-2",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{busy ? \"Creating...\" : \"Create Staff\"}",
-          "handler": null,
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setEditingStaff(null)} className=\"surface-card p-1 hover:bg-",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "setEditingStaff(null)} className=\"surface-card px-4 py-2 min",
-          "handler": "()",
-          "action": null,
-          "capability": null
-        },
-        {
-          "label": "{busy ? \"Saving...\" : \"Update Staff\"}",
-          "handler": null,
-          "action": null,
-          "capability": null
-        }
-      ],
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -7296,25 +6836,25 @@
           "capability": null
         },
         {
-          "label": "openLinkParentModal(s)} className=\"surface-card p-2 min-h11 ",
+          "label": "openLinkParentModal(s)} className=\"surface-card p-2 min-h-11",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "handleResetPassword(s)} className=\"surface-card p-2 min-h11 ",
+          "label": "handleResetPassword(s)} className=\"surface-card p-2 min-h-11",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "openEditModal(s)} className=\"surface-card p-2 min-h11 min-w1",
+          "label": "openEditModal(s)} className=\"surface-card p-2 min-h-11 min-w",
           "handler": "()",
           "action": null,
           "capability": null
         },
         {
-          "label": "handleDeleteStudent(s)} className=\"surface-card p-2 min-h11 ",
+          "label": "handleDeleteStudent(s)} className=\"surface-card p-2 min-h-11",
           "handler": "()",
           "action": null,
           "capability": null
@@ -7372,7 +6912,20 @@
       "title": null,
       "subtitle": null,
       "role": "sysadmin",
-      "fetches": [],
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/sysadmin/database-health"
+        },
+        {
+          "method": "GET",
+          "url": "/api/sysadmin/redis"
+        },
+        {
+          "method": "GET",
+          "url": "/api/sysadmin/worker-jobs"
+        }
+      ],
       "buttons": [],
       "capabilities": [],
       "navEntry": null
@@ -7380,7 +6933,7 @@
     {
       "route": "/sysadmin/webhooks",
       "file": "src/app/(sysadmin)/sysadmin/webhooks/page.tsx",
-      "title": "Webhooks",
+      "title": null,
       "subtitle": null,
       "role": "sysadmin",
       "fetches": [],
@@ -7394,6 +6947,17 @@
       "title": "About {COLLEGE.officialName}",
       "subtitle": null,
       "role": "about",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/admin/spatial-map",
+      "file": "src/app/admin/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "admin",
       "fetches": [],
       "buttons": [],
       "capabilities": [],
@@ -7428,6 +6992,143 @@
       "title": null,
       "subtitle": null,
       "role": "campus",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/caretaker/spatial-map",
+      "file": "src/app/caretaker/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "caretaker",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/chat",
+      "file": "src/app/chat/page.tsx",
+      "title": "Group Threads",
+      "subtitle": null,
+      "role": "chat",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "void loadGroups()} className=\"text-xs font-semibold text-act",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setActiveSlug(g.slug)} className={`w-full flex items-center ",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setFilterMode((m) => (m === \"all\" ? \"needs_action\" : \"all\"))",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "markNoted(m.id)} className=\"rounded-md bg-accent-primary px-",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "<Send className=\"size-4\" />",
+          "handler": null,
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "sendMessage(\"@agent What is pending or unnoted in this group",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "Submit Doubt",
+          "handler": "submitDoubt",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "Confirm &amp; Announce",
+          "handler": "dispatchAnnouncement",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "routeDoubt(d.id)} className=\"rounded border border-border-su",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/circulars/share/[token]",
+      "file": "src/app/circulars/share/[token]/page.tsx",
+      "title": "{circ.title}",
+      "subtitle": null,
+      "role": "circulars",
+      "fetches": [
+        {
+          "method": "GET",
+          "url": "/api/circulars/share/${params.token}"
+        },
+        {
+          "method": "POST",
+          "url": "/api/circulars/${circ.id}/noted"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "{noted ? \"Marked as Noted\" : \"Mark Noted\"}",
+          "handler": "markNoted",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/class-advisor/spatial-map",
+      "file": "src/app/class-advisor/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "class-advisor",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/dean/spatial-map",
+      "file": "src/app/dean/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "dean",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/deputy-warden/spatial-map",
+      "file": "src/app/deputy-warden/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "deputy-warden",
       "fetches": [],
       "buttons": [],
       "capabilities": [],
@@ -7571,6 +7272,17 @@
       "navEntry": null
     },
     {
+      "route": "/exam-branch/hierarchy",
+      "file": "src/app/exam-branch/hierarchy/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "exam-branch",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/exam-branch/home",
       "file": "src/app/exam-branch/home/page.tsx",
       "title": "Exam Branch Dashboard",
@@ -7605,7 +7317,12 @@
       "title": "OIE Handoff",
       "subtitle": null,
       "role": "exam-branch",
-      "fetches": [],
+      "fetches": [
+        {
+          "method": "POST",
+          "url": "/api/permissions/${encodeURIComponent(r.ticket_number ?? r.id)}/forward"
+        }
+      ],
       "buttons": [
         {
           "label": "void refresh()} className=\"surface-card px-3 py-1 text-xs fo",
@@ -7647,6 +7364,17 @@
       "navEntry": null
     },
     {
+      "route": "/exam-branch/profile",
+      "file": "src/app/exam-branch/profile/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "exam-branch",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/exam-branch/records",
       "file": "src/app/exam-branch/records/page.tsx",
       "title": "Records Summary",
@@ -7683,6 +7411,17 @@
       "navEntry": null
     },
     {
+      "route": "/exam-branch/spatial-map",
+      "file": "src/app/exam-branch/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "exam-branch",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/exam-branch/verification",
       "file": "src/app/exam-branch/verification/page.tsx",
       "title": "On-Campus Presence",
@@ -7707,20 +7446,124 @@
       "navEntry": null
     },
     {
+      "route": "/exam-superintendent/spatial-map",
+      "file": "src/app/exam-superintendent/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "exam-superintendent",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/faculty/attendance",
       "file": "src/app/faculty/attendance/page.tsx",
+      "title": "Lock Fortnight Register",
+      "subtitle": null,
+      "role": "faculty",
+      "fetches": [
+        {
+          "method": "POST",
+          "url": "/api/faculty/attendance/lock"
+        },
+        {
+          "method": "PATCH",
+          "url": "/api/faculty/attendance/roster/${s.studentId}"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "setActiveLockId(l.classId)} className={cn( \"flex items-cente",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setShowLockModal(true)}> <Lock className=\"h-3.5 w-3.5\" /> Lo",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setShowAmendDrawer(true)}> <Pencil className=\"h-3.5 w-3.5\" /",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setMidTermBonus((v) => !v)} className={cn( \"relative h-5 w-9",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ setAmendStudent({ id: s.studentId, roll: s.roll ?? \"\" }); ",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ try { const res = await fetch(`/api/faculty/attendance/ros",
+          "handler": "async",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{ try { const res = await fetch(`/api/faculty/attendance/ros",
+          "handler": "async",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setShowLockModal(false)}>Cancel",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{busy ? <Loader2 className=\"h-3.5 w-3.5 animate-spin\" /> : <",
+          "handler": "confirmLock",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/faculty/bridge",
+      "file": "src/app/faculty/bridge/page.tsx",
       "title": null,
       "subtitle": null,
       "role": "faculty",
       "fetches": [
         {
-          "method": "GET",
-          "url": "/api/faculty/attendance"
+          "method": "POST",
+          "url": "/api/faculty/bridge/reply"
         }
       ],
       "buttons": [
         {
-          "label": "fetchFacultyAttendance()} className=\"surface-card inline-fle",
+          "label": "setTab(t.k)} className={cn( \"border-b-2 px-3 py-2 text-xs fo",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setActiveGap(expanded ? null : g.clusterId)}> {expanded ? \"C",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "publish(g.clusterId, false)} disabled={busy || !answer.trim(",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "publish(g.clusterId, true)} disabled={busy || !answer.trim()",
           "handler": "()",
           "action": null,
           "capability": null
@@ -7730,15 +7573,149 @@
       "navEntry": null
     },
     {
+      "route": "/faculty/evaluations",
+      "file": "src/app/faculty/evaluations/page.tsx",
+      "title": "Preview & Submit to Exam Branch",
+      "subtitle": null,
+      "role": "faculty",
+      "fetches": [
+        {
+          "method": "POST",
+          "url": "/api/faculty/evaluations/save"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "setMode(\"theory\")} className={cn( \"rounded-lg border px-3 py",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setMode(\"lab\")} className={cn( \"rounded-lg border px-3 py-1.",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setShowSubmitModal(true)}> <Save className=\"h-3.5 w-3.5\" /> ",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setShowSubmitModal(false)}>Cancel",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "{submitting ? <Loader2 className=\"h-3.5 w-3.5 animate-spin\" ",
+          "handler": "submit",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/faculty/mentees",
+      "file": "src/app/faculty/mentees/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "faculty",
+      "fetches": [
+        {
+          "method": "POST",
+          "url": "/api/faculty/mentees/act"
+        }
+      ],
+      "buttons": [
+        {
+          "label": "setFilter(f.k)} className={cn( \"rounded-lg border px-3 py-1.",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setActiveMentee(m)}> Inspect & Advise",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "approve(activeMentee.studentId)}> <CheckCircle2 className=\"h",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "ret(activeMentee.studentId)}> <XCircle className=\"h-3.5 w-3.",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "Append Note",
+          "handler": "appendNote",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/faculty",
+      "file": "src/app/faculty/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "faculty",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/faculty/schedule",
+      "file": "src/app/faculty/schedule/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "faculty",
+      "fetches": [],
+      "buttons": [
+        {
+          "label": "setOpenKey(l.key)} > Launch Form <Loader2 className=\"h-3 w-3",
+          "handler": "()",
+          "action": null,
+          "capability": null
+        }
+      ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/faculty/spatial-map",
+      "file": "src/app/faculty/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "faculty",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/forbidden",
       "file": "src/app/forbidden/page.tsx",
-      "title": null,
+      "title": "403 — Access Restricted",
       "subtitle": null,
       "role": "forbidden",
       "fetches": [],
       "buttons": [
         {
-          "label": "<ArrowLeft className=\"w-4 h-4\" /> Go to Dashboard",
+          "label": "<ArrowLeft className=\"w-4 h-4\" /> {user?.role ? \"Go to My Da",
           "handler": "handleGoToDashboard",
           "action": null,
           "capability": null
@@ -7759,6 +7736,28 @@
       "navEntry": null
     },
     {
+      "route": "/hod/spatial-map",
+      "file": "src/app/hod/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "hod",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/hostel-manager/spatial-map",
+      "file": "src/app/hostel-manager/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "hostel-manager",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/lock",
       "file": "src/app/lock/page.tsx",
       "title": "Account locked",
@@ -7772,7 +7771,7 @@
       ],
       "buttons": [
         {
-          "label": "{busy ? \"Locking...\" : \"Lock now\"}",
+          "label": "<Lock className=\"w-4 h-4\" /> {busy ? \"Locking...\" : \"Lock ac",
           "handler": "lock",
           "action": null,
           "capability": null
@@ -7809,6 +7808,17 @@
       "title": "Welcome Back",
       "subtitle": null,
       "role": "login",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/mentor/spatial-map",
+      "file": "src/app/mentor/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "mentor",
       "fetches": [],
       "buttons": [],
       "capabilities": [],
@@ -7862,6 +7872,50 @@
           "capability": null
         }
       ],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/mess-incharge/spatial-map",
+      "file": "src/app/mess-incharge/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "mess-incharge",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/oie/spatial-map",
+      "file": "src/app/oie/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "oie",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/org-map",
+      "file": "src/app/org-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "org-map",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/principal/spatial-map",
+      "file": "src/app/principal/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "principal",
+      "fetches": [],
+      "buttons": [],
       "capabilities": [],
       "navEntry": null
     },
@@ -7981,6 +8035,17 @@
       "navEntry": null
     },
     {
+      "route": "/security-lead/spatial-map",
+      "file": "src/app/security-lead/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "security-lead",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/settings/notifications",
       "file": "src/app/settings/notifications/page.tsx",
       "title": null,
@@ -8030,6 +8095,28 @@
       "navEntry": null
     },
     {
+      "route": "/super-admin/spatial-map",
+      "file": "src/app/super-admin/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "super-admin",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/supervisor/spatial-map",
+      "file": "src/app/supervisor/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "supervisor",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/support",
       "file": "src/app/support/page.tsx",
       "title": null,
@@ -8073,6 +8160,17 @@
       "navEntry": null
     },
     {
+      "route": "/vice-principal/spatial-map",
+      "file": "src/app/vice-principal/spatial-map/page.tsx",
+      "title": null,
+      "subtitle": null,
+      "role": "vice-principal",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
       "route": "/visitor/approval-status",
       "file": "src/app/visitor/approval-status/page.tsx",
       "title": null,
@@ -8107,6 +8205,12 @@
           "handler": "()",
           "action": null,
           "capability": null
+        },
+        {
+          "label": "setInspection(visitorVisitInspection(l))} className=\"w-full ",
+          "handler": "()",
+          "action": null,
+          "capability": null
         }
       ],
       "capabilities": [],
@@ -8127,6 +8231,17 @@
       "route": "/visitor",
       "file": "src/app/visitor/page.tsx",
       "title": "Your visit",
+      "subtitle": null,
+      "role": "visitor",
+      "fetches": [],
+      "buttons": [],
+      "capabilities": [],
+      "navEntry": null
+    },
+    {
+      "route": "/visitor/profile",
+      "file": "src/app/visitor/profile/page.tsx",
+      "title": null,
       "subtitle": null,
       "role": "visitor",
       "fetches": [],
@@ -8173,7 +8288,7 @@
     {
       "route": "/visitor/visit",
       "file": "src/app/visitor/visit/page.tsx",
-      "title": "No visit",
+      "title": "No active visit",
       "subtitle": null,
       "role": "visitor",
       "fetches": [],
@@ -8181,6 +8296,12 @@
         {
           "label": "{acting ? <Loader2 className=\"h-4 w-4 animate-spin\" /> : <Ma",
           "handler": "act",
+          "action": null,
+          "capability": null
+        },
+        {
+          "label": "setInspection(visitorVisitInspection(d.active!.log as unknow",
+          "handler": "()",
           "action": null,
           "capability": null
         }

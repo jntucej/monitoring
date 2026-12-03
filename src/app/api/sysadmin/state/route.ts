@@ -234,9 +234,11 @@ async function rbacQuorum() {
   const gov = await query<{ action_key: string; channel: string; required_approvers_count: number; status: string }>(
     `SELECT action_key, channel, required_approvers_count, status FROM public.governance_matrix ORDER BY action_key`,
   ).catch(() => ({ rows: [] as { action_key: string; channel: string; required_approvers_count: number; status: string }[] }));
-  // Pending quorum co-signatures (policy_change_requests awaiting activation
-  // on the Immutable Meta-Rule actions). The Meta-Rule target_ref encodes the
-  // governance_matrix action key.
+  // Pending quorum co-signatures come from TWO real sources, merged:
+  //   1. policy_change_requests awaiting activation (legacy two-person flow)
+  //   2. governance_matrix rows still in DRAFT / DRY_RUN_VERIFIED — these are
+  //      what the policy console actually writes and were previously invisible
+  //      here (the drift: queue read one table, console wrote the other).
   const pending = await query<{ target_ref: string; drafted_by: string | null; created_at: string }>(
     `SELECT pcr.target_ref, pcr.drafted_by, pcr.created_at::text
        FROM public.policy_change_requests pcr
@@ -244,6 +246,12 @@ async function rbacQuorum() {
         AND pcr.target_ref IN ('publish_regulation','edit_thresholds','campus_lockdown','rbac_edit','governance_matrix')
       ORDER BY pcr.created_at DESC LIMIT 25`,
   ).catch(() => ({ rows: [] as { target_ref: string; drafted_by: string | null; created_at: string }[] }));
+  const pendingGov = await query<{ action_key: string; created_by: string | null; created_at: string }>(
+    `SELECT action_key, created_by, created_at::text
+       FROM public.governance_matrix
+      WHERE status IN ('DRAFT','DRY_RUN_VERIFIED')
+      ORDER BY created_at DESC LIMIT 25`,
+  ).catch(() => ({ rows: [] as { action_key: string; created_by: string | null; created_at: string }[] }));
   const roles = await query<{ code: string; name: string | null }>(
     `SELECT code, name FROM public.config_roles ORDER BY code`,
   ).catch(() => ({ rows: [] as { code: string; name: string | null }[] }));
@@ -255,7 +263,10 @@ async function rbacQuorum() {
       status: g.status,
       isMetaRule: g.channel === "step_up_quorum",
     })),
-    pendingQuorum: pending.rows.map((p) => ({ actionKey: p.target_ref, requestedBy: p.drafted_by, createdAt: p.created_at })),
+    pendingQuorum: [
+      ...pending.rows.map((p) => ({ actionKey: p.target_ref, requestedBy: p.drafted_by, createdAt: p.created_at })),
+      ...pendingGov.rows.map((g) => ({ actionKey: g.action_key, requestedBy: g.created_by, createdAt: g.created_at })),
+    ],
     roles: roles.rows.map((r) => ({ code: r.code, name: r.name })),
   };
 }

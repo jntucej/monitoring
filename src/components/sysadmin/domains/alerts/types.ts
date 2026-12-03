@@ -57,6 +57,7 @@ export type SafetyGateState = "secure" | "elevated" | "critical";
 export interface SafetyGateStateEntry {
   gate_code: string;
   state: SafetyGateState;
+  incidentCount?: number;
 }
 
 export interface SafetyIncident {
@@ -71,6 +72,8 @@ export interface SafetyData {
   gate_states: SafetyGateStateEntry[];
   incidents: SafetyIncident[];
   open_incidents: number;
+  by_severity?: { critical: number; high: number };
+  resolved_today?: number;
 }
 
 // ── Runbooks ─────────────────────────────────────────────────────────────────

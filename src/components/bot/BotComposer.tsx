@@ -1,7 +1,7 @@
 "use client";
 import { forwardRef, memo, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Send, Mic, MicOff, Square, Loader2 } from "lucide-react";
+import { Send, Mic, MicOff, Square, Loader2, Paperclip, Camera } from "lucide-react";
 import type { BotStrings } from "@/lib/i18n/bot-strings";
 
 interface Props {
@@ -14,25 +14,26 @@ interface Props {
   streaming: boolean;
   micSupported: boolean;
   onToggleMic: () => void;
-  /** Seconds remaining before the mic hard-caps its recording (null = no countdown showing). */
+  onScanFile?: (file: File) => void;
   micRemainingSeconds?: number | null;
 }
 
 export const BotComposer = memo(forwardRef<HTMLTextAreaElement, Props>(function BotComposer(
-  { t, value, onChange, onSend, onStop, listening, streaming, micSupported, onToggleMic, micRemainingSeconds },
+  { t, value, onChange, onSend, onStop, listening, streaming, micSupported, onToggleMic, onScanFile, micRemainingSeconds },
   ref,
 ) {
   const localRef = useRef<HTMLTextAreaElement>(null);
-  // Elapsed-seconds counter for the "Generating…" indicator — so the
-  // user knows the stream is still alive when the LLM is slow, and
-  // can hit Stop (kept right beside the timer) without guessing.
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [streamingSeconds, setStreamingSeconds] = useState(0);
+
   useEffect(() => {
     if (!streaming) { setStreamingSeconds(0); return; }
     const t0 = Date.now();
     const iv = setInterval(() => setStreamingSeconds(Math.floor((Date.now() - t0) / 1000)), 1000);
     return () => clearInterval(iv);
   }, [streaming]);
+
   useEffect(() => {
     const el = (ref as any)?.current ?? localRef.current;
     if (!el) return;
@@ -59,6 +60,51 @@ export const BotComposer = memo(forwardRef<HTMLTextAreaElement, Props>(function 
       className="surface-card p-2.5 flex items-end gap-1.5 bg-bg-surface/80 backdrop-blur-md"
       style={{ paddingBottom: "calc(0.625rem + env(safe-area-inset-bottom, 0px))" }}
     >
+      <input
+        type="file"
+        ref={cameraInputRef}
+        className="hidden"
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && onScanFile) onScanFile(file);
+          if (cameraInputRef.current) cameraInputRef.current.value = "";
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => cameraInputRef.current?.click()}
+        disabled={streaming}
+        title="Take photo with camera to scan"
+        aria-label="Capture photo for scanning"
+        className="size-8 shrink-0 rounded-full flex items-center justify-center transition bg-bg-elevated text-text-secondary hover:text-text-primary disabled:opacity-40"
+      >
+        <Camera className="h-4 w-4" />
+      </button>
+
+      <input
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        accept="application/pdf,image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && onScanFile) onScanFile(file);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => fileInputRef.current?.click()}
+        disabled={streaming}
+        title="Scan PDF or image circular / marks / pass"
+        aria-label="Upload document for scanning"
+        className="size-8 shrink-0 rounded-full flex items-center justify-center transition bg-bg-elevated text-text-secondary hover:text-text-primary disabled:opacity-40"
+      >
+        <Paperclip className="h-4 w-4" />
+      </button>
+
       <button
         type="button"
         onClick={onToggleMic}
@@ -66,27 +112,19 @@ export const BotComposer = memo(forwardRef<HTMLTextAreaElement, Props>(function 
         title={micSupported ? t.listening : t.micUnsupported}
         aria-label={listening ? "Stop listening" : "Start voice input"}
         aria-pressed={listening}
-        className={`relative size-5 shrink-0 rounded-full flex items-center justify-center transition
+        className={`relative size-8 shrink-0 rounded-full flex items-center justify-center transition
           disabled:opacity-40 disabled:cursor-not-allowed active:scale-95
           ${listening
             ? "bg-action-danger text-white shadow-lg"
             : "bg-bg-elevated text-text-secondary hover:text-text-primary"}`}
       >
-        {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+        {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
         {listening && (
           <motion.span
             className="absolute inset-0 rounded-full border-2 border-action-danger"
             animate={{ scale: [1, 1.4], opacity: [0.7, 0] }}
             transition={{ duration: 1.1, repeat: Infinity }}
           />
-        )}
-        {listening && micRemainingSeconds != null && (
-          <span
-            className="surface-card absolute -top-1 -right-1 h-4 min-w-4 px-0.5 bg-action-danger text-white text-xs font-semibold flex items-center justify-center leading-none"
-            aria-label={`${micRemainingSeconds} seconds remaining`}
-          >
-            {micRemainingSeconds}
-          </span>
         )}
       </button>
 
@@ -99,40 +137,27 @@ export const BotComposer = memo(forwardRef<HTMLTextAreaElement, Props>(function 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
-        rows={1}
         placeholder={t.placeholder}
-        aria-label={t.placeholder}
-        enterKeyHint="send"
-        className="flex-1 resize-none bg-transparent outline-none text-sm px-2 py-2.5
-                   max-h-5 text-text-primary placeholder:text-text-muted
-                   [scrollbar-width:thin]"
+        rows={1}
+        className="flex-1 max-h-32 resize-none bg-transparent py-2 px-1 text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
       />
 
       {streaming ? (
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 text-xs text-text-muted" role="status" aria-live="polite">
-            <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            <span className="whitespace-nowrap">Generating… {streamingSeconds}s</span>
-          </div>
-          <button
-            type="button"
-            onClick={onStop}
-            aria-label={t.stop}
-            className="surface-card h-5 px-2.5 bg-bg-elevated text-xs text-text-secondary active:scale-95 transition inline-flex items-center gap-1"
-          >
-            <Square className="size-3.5 fill-current" /> {t.stop}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onStop}
+          className="size-8 shrink-0 rounded-full bg-action-danger text-white flex items-center justify-center shadow-lg hover:opacity-90 transition"
+          title="Stop generating"
+        >
+          <Square className="h-3.5 w-3.5 fill-current" />
+        </button>
       ) : (
         <button
           type="submit"
           disabled={!value.trim()}
-          aria-label={t.send}
-          className="size-5 shrink-0 rounded-lg bg-action-success hover:bg-action-success
-                     disabled:opacity-40 disabled:cursor-not-allowed
-                     flex items-center justify-center transition active:scale-95"
+          className="size-8 shrink-0 rounded-full bg-action-primary text-white flex items-center justify-center shadow-lg disabled:opacity-40 hover:opacity-90 transition"
         >
-          <Send className="h-4 w-4 text-white" />
+          <Send className="h-3.5 w-3.5" />
         </button>
       )}
     </form>
