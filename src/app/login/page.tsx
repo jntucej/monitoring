@@ -21,17 +21,16 @@ export default function CinematicLoginPage() {
             <BrandLogo variant="mark" size="sm" motion="cinematic" status="idle" className="shrink-0" />
             <span className="font-semibold tracking-wide text-text-muted">JNTUH UCEJ Gate Monitor</span>
           </div>
-          <div className="max-w-md space-y-4 my-auto">
-            <div className="surface-card inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/10 text-indigo-600 text-xs font-medium">
-              Secure Institutional Access
+
+          {/* Centered large prominent logo taking up the space */}
+          <div className="flex flex-col items-center justify-center my-auto py-12">
+            <div className="w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 flex items-center justify-center transform hover:scale-105 transition-transform duration-500">
+              <BrandLogo variant="mark" size="hero" motion="cinematic" status="idle" className="w-full h-full object-contain" />
             </div>
-            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
-              Autonomous campus gate & entry control.
-            </h1>
-            <p className="text-text-muted text-sm leading-relaxed">
-              Real-time movement audits, role-based access control, and automated nightly backups secured on institutional encrypted storage.
-            </p>
+            <h2 className="mt-8 text-2xl font-bold tracking-tight text-white">JNTUH UCEJ Gate Monitor</h2>
+            <p className="mt-1 text-sm text-text-muted">University College of Engineering Jagtial</p>
           </div>
+
           <div className="text-xs text-text-muted flex items-center justify-between">
             <span>© JNTUH University College of Engineering Jagtial</span>
             <Link href="/bootstrap" prefetch={false} className="text-action-success hover:underline">
