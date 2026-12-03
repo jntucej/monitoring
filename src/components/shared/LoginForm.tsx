@@ -41,8 +41,13 @@ function formatLoginError(code?: string, defaultMsg?: string): string {
 
 export function LoginForm({ title, subtitle }: LoginFormProps) {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const searchParams = useSearchParams();
-  const code = searchParams?.get("code");
+  const code = mounted ? searchParams?.get("code") : null;
 
   // ── Local form state (NOT tied to store.loading — that's the bug) ───────
   const [loginIdentifier, setLoginIdentifier] = useState("");
