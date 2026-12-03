@@ -273,8 +273,7 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
   return (
     <div className="w-full max-w-sm space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold text-text-primary">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-text-muted">{subtitle}</p> : null}
+        <h1 className="text-xl font-bold text-text-primary">{title}</h1>
       </div>
 
       {error && (
