@@ -3,7 +3,7 @@
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
-import SupportDashboard from "@/components/admin/SupportDashboard";
+import { SupportDashboard } from "@/components/admin/SupportDashboard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 export default function SysAdminSupportPage() {

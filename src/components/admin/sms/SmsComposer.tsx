@@ -160,4 +160,3 @@ export function SmsComposer() {
     </div>
   );
 }
-export default SmsComposer;

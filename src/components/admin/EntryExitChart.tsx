@@ -135,4 +135,3 @@ export function EntryExitChart() {
     </div>
   );
 }
-export default EntryExitChart;

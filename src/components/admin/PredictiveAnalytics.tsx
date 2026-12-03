@@ -193,4 +193,4 @@ export function PredictiveAnalytics() {
       </Card>
     </div>
   );
-}export default PredictiveAnalytics;
+}

@@ -41,4 +41,3 @@ export function MiniSeverityChips({ counts, label, onClick, className }: MiniSev
     </button>
   );
 }
-export default MiniSeverityChips;

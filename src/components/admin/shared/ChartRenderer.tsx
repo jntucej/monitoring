@@ -32,4 +32,3 @@ export { CHART_PALETTE } from "./ChartRendererImpl";
 
 export { ChartRendererImpl as ChartRenderer };
 export default ChartRendererImpl;
-export {ChartRendererImpl};

@@ -66,4 +66,3 @@ export function GateCardsGrid({ locations }: GateCardsGridProps) {
     </div>
   );
 }
-export default GateCard;

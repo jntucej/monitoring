@@ -9,7 +9,7 @@ import {
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { SectionCard } from "@/components/shared/SectionCard";
+import { SectionCard } from "@/components/admin/shared/SectionCard";
 import { getAuthHeaders } from "@/lib/utils";
 import Link from "next/link";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";

@@ -330,4 +330,3 @@ export function AnnouncementsManager() {
     </div>
   );
 }
-export default AnnouncementsManager;

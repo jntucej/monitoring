@@ -92,7 +92,7 @@ const api = useApi();
         </div>
       ) : (
         <>
-          <WorkerShiftTracker />
+          <WorkerShiftTracker shifts={shifts} summary={summary} />
           <Suspense fallback={null}>
             <WorkerMonthlyReviewPanel />
           </Suspense>

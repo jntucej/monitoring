@@ -750,4 +750,3 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
     </aside>
   );
 }
-export default AdminSidebar;

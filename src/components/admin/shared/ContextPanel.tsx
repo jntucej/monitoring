@@ -267,4 +267,3 @@ export function ContextPanel({ row, onClose, historyHref = "/operator/transactio
     </aside>
   );
 }
-export default ContextPanel;

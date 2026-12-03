@@ -134,4 +134,3 @@ const api = useApi();
     </div>
   );
 }
-export default StudentList;

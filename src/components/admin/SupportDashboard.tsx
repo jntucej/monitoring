@@ -239,4 +239,3 @@ export function SupportDashboard() {
     </div>
   );
 }
-export default SupportDashboard;

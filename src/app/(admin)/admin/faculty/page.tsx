@@ -96,7 +96,11 @@ const api = useApi();
         </div>
       ) : (
         <>
-          <FacultyTracking />
+          <FacultyTracking
+            records={records}
+            summary={summary}
+            departmentSummaries={departmentSummaries}
+          />
           <Suspense fallback={null}>
             <FacultyMonthlyReviewPanel />
           </Suspense>

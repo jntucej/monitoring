@@ -117,4 +117,3 @@ export function PersonList() {
 }
 
 export { PersonList as StudentList };
-export default PersonList;

@@ -33,4 +33,3 @@ export function MiniStackedBar({ segments, label, onClick, className }: MiniStac
     </button>
   );
 }
-export default MiniStackedBar;

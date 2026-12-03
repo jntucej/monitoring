@@ -100,4 +100,3 @@ export function DevMessagesPanel() {
     </div>
   );
 }
-export default DevMessagesPanel;
