@@ -8,6 +8,7 @@ pub mod attendance;
 pub mod device;
 pub mod gate;
 pub mod identity;
+pub mod ids;
 pub mod kpi;
 pub mod lockdown;
 pub mod notification;

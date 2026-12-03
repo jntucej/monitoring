@@ -7,6 +7,10 @@ license.workspace = true
 [dependencies]
 gate-domain.workspace = true
 gate-rbac.workspace = true
+gate-ai.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros"] }
