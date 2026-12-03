@@ -197,7 +197,7 @@ function AdminRolesInner() {
     return (
       <div className="space-y-4 p-4 md:p-6">
         <Skeleton className="h-10 w-64" />
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-24 rounded-2xl" />
           ))}
@@ -222,7 +222,7 @@ function AdminRolesInner() {
       )}
 
       {/* KPI row */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <div className="glass-card p-4">
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] mb-1">
             <ShieldCheck className="w-3.5 h-3.5" /> Roles defined

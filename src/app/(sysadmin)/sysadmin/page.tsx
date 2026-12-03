@@ -67,7 +67,7 @@ function CommandCenterSkeleton() {
   return (
     <div className="space-y-6" aria-hidden="true" inert>
       <Skeleton className="h-20 w-full rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Skeleton className="h-28 rounded-2xl" />
         <Skeleton className="h-28 rounded-2xl" />
         <Skeleton className="h-28 rounded-2xl" />

@@ -66,7 +66,7 @@ function SupervisorShiftsInner() {
             </div>
           ) : (
             <div className="space-y-3 min-w-0">
-              <div className="grid grid-cols-3 gap-2 min-w-0">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 min-w-0">
                 <div className="rounded-lg bg-slate-800/40 p-3 min-w-0">
                   <div className="flex items-center gap-2 text-slate-400 mb-1">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />

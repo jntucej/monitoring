@@ -83,6 +83,11 @@ scripts/prov/
 __pycache__/
 *.pyc
 
+# Python virtual environments
+.venv/
+venv/
+.env
+
 # local AI-tooling config (contains credentials — never commit)
 .continue/
 

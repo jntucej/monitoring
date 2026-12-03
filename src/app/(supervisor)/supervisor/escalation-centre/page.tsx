@@ -167,7 +167,7 @@ function SupervisorEscalationCentreInner() {
       </div>
 
       {/* KPI chips */}
-      <div className="grid grid-cols-3 gap-3 min-w-0">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 min-w-0">
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3 min-w-0">
           <div className="flex items-center gap-2 text-rose-400 mb-1">
             <Siren className="w-4 h-4 shrink-0" />

@@ -318,11 +318,18 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--action-primary)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
         >
           {submitting ? "Signing in…" : "Sign In"}
-          {!submitting && <ArrowRight className="h-4 w-4" />}
-        </button>
-      </form>
+            {!submitting && <ArrowRight className="h-4 w-4" />}
+          </button>
 
-      {/* New account? */}
+          <a
+            href="/api/auth/sso"
+            className="w-full rounded-lg border border-[var(--border)] text-[var(--text-primary)] font-semibold text-sm hover:bg-[var(--bg-elevated)] transition-all flex items-center justify-center gap-2 px-4 py-2.5 mt-2"
+          >
+            Sign In with Campus SSO / OIDC
+          </a>
+          </form>
+
+          {/* New account? */}
       {code ? (
         <p className="mt-4 text-center text-sm text-[var(--text-secondary)]">
           It looks like you have an activation code.{" "}
