@@ -1,14 +1,14 @@
 # Gate Monitor — Current Task
 
-UNIT: U13 — COMPLETE
-EVIDENCE: 153 tests; cargo build/clippy/fmt clean; git diff additive rust/ only.
-  Cross-domain: device->attendance->occupancy flow, unknown-subject fails
-  closed, model actions cannot bypass authz, notification broadcast boundary,
-  lockdown expiry recovery, quiet-hours suppression, shared id/event/action
-  contracts.
+STATUS: ALL OFFLINE-SAFE UNITS COMPLETE
+Last batch: audit/reporting domain (AuditLedger append-only + ApiMetric
+  summarize + role-scoped Report) + background-job scheduling model
+  (Job/JobState/WorkerLoop) — 166 tests total, build/clippy/fmt clean.
 
-## Remaining offline-safe units
-- Audit/reporting domain: append-only audit ledger + report aggregation.
-- Background-job scheduling model: worker loop state machine + idempotent jobs
-  (mirrors worker/ops-agent.mjs SRE loop, no live restart).
-Each: pure domain + use-case + tests, in-memory.
+## Approval-gated remaining (cannot proceed without authorization)
+- U4.1/U5.1/U8.1/U9.1: SQLx/Redis-backed data sources (need dev DB + Redis)
+- U7.1: real ModelClient + quotas/timeouts (need OmniRoute endpoint + creds)
+- U12.1: real push/SMS/email delivery adapters (external providers)
+- Caddy routing / Docker deploy / production cutover (rule 9)
+
+No further offline-safe domain work remains.
