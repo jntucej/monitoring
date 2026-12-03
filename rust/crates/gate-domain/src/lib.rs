@@ -10,6 +10,7 @@ pub mod gate;
 pub mod identity;
 pub mod kpi;
 pub mod lockdown;
+pub mod notification;
 pub mod occupancy;
 pub mod scan;
 pub mod visitor;
