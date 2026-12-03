@@ -11,3 +11,8 @@
 | 2026-12-02 | U6 | gate-events crate (ring+broadcast+sse_wire) + /api/occupancy/stream SSE | 71 tests; clippy clean |
 | 2026-12-02 | U7 | gate-ai crate: ModelClient + closed-set action + policy/RBAC/audit chain | 76 tests; clippy clean |
 | 2026-12-02 | U8 | gate-domain::device + application ingest + /api/gate/device-push contract + guards | 90 tests; clippy clean |
+| 2026-12-03 | U9 | identity/user lifecycle: 23-role set, AccountStatus machine, session invalidation, RBAC-gated | 105 tests |
+| 2026-12-03 | U10 | attendance: punctuality, dedupe-key idempotency, weekly summary, corrections | 115 tests |
+| 2026-12-03 | U11 | KPI engine: registry, P50/P95/P99, escalation, role-scoped visibility | 131 tests |
+| 2026-12-03 | U12 | notifications: lifecycle, preferences/quiet-hours, retry/dead-letter, role-aware | 143 tests |
+| 2026-12-03 | U13 | cross-domain integration: shared ids, event/action contracts, authz, model boundary | 153 tests |
