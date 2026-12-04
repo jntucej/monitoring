@@ -33,7 +33,6 @@ import {
 } from "lucide-react";
 import { useHodOsState } from "@/hooks/useHodOsState";
 import { useCatalog } from "@/hooks/useCatalog";
-import { HodHarnessDrawer } from "@/components/hod/HodHarnessDrawer";
 import { QuorumGateModal } from "@/components/hod/QuorumGateModal";
 import { HodSchemaFormDrawer } from "@/components/hod/HodSchemaFormDrawer";
 import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
@@ -78,6 +77,7 @@ export function HodOsShell() {
     authorityBridge,
     committees,
     llmCircuitOpen,
+    deptPulse,
   } = state;
 
   const deptLabel = identity?.department ? `${identity.department.code} · HOD` : "HOD";
@@ -374,6 +374,76 @@ export function HodOsShell() {
               )}
             </CardContent>
           </Card>
+
+          {/* ── Department Pulse ────────────────────────────────────── */}
+          {deptPulse && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-semibold">Attendance Trend</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-text-secondary">Today</span>
+                      <span className="font-semibold">{deptPulse.attendance.todayRate != null ? `${deptPulse.attendance.todayRate}%` : "—"}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-text-secondary">This week</span>
+                      <span className="font-semibold">{deptPulse.attendance.weekRate != null ? `${deptPulse.attendance.weekRate}%` : "—"}</span>
+                    </div>
+                    {deptPulse.attendance.delta != null && (
+                      <div className={`text-xs ${deptPulse.attendance.delta >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                        {deptPulse.attendance.delta >= 0 ? "+" : ""}{deptPulse.attendance.delta} vs last week
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-semibold">Top Faculty Workload</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {deptPulse.facultyWorkload.length === 0 ? (
+                    <p className="text-xs text-text-secondary">No faculty data.</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {deptPulse.facultyWorkload.slice(0, 3).map((f) => (
+                        <div key={f.facultyId} className="flex items-center justify-between text-xs">
+                          <span className="text-text-primary">{f.name ?? f.facultyId}</span>
+                          <span className="text-text-secondary">{f.classes} classes · {f.pendingSwaps} swaps</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-semibold">Recent Incidents</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {deptPulse.recentIncidents.length === 0 ? (
+                    <p className="text-xs text-text-secondary">No open incidents.</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {deptPulse.recentIncidents.slice(0, 3).map((i) => (
+                        <div key={i.id} className="flex items-center justify-between text-xs">
+                          <span className="text-text-primary truncate max-w-[60%]">{i.title}</span>
+                          <span className={`text-text-secondary ${i.severity === "high" ? "text-rose-600" : ""}`}>
+                            {i.severity ?? i.type}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
       )}
 
@@ -621,9 +691,6 @@ export function HodOsShell() {
           onClose={() => setFormDrawer(null)}
         />
       )}
-
-      {/* HOD Dev Harness (left corner, dev-only) */}
-      <HodHarnessDrawer />
     </div>
   );
 }
