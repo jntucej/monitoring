@@ -1,16 +1,20 @@
 // /api/students/[id]/movement-stop
-// POST — stop / allow a student's in-out movement (authority override).
+// POST — stop / allow a student's in-out movement. **Hostel hierarchy only.**
 //
 // "stop": sets user.status = SUSPENDED. Gate check-in and any pass-based
 // movement logic reject suspended users, so their in/out is blocked
 // even if they hold a valid gate pass.
 // "allow": restores user.status to ACTIVE.
 //
-// Authority levels (gated by requiredRole below):
-//   - admin / sysadmin  : any student, any reason
-//   - principal         : any student in their campus, reason required
-//   - hod / supervisor  : only students in their department, reason required
-//   - guardian/parent   : only their own linked child, reason optional
+// Authority levels (gated by requiredRole below) — hostel chain of command:
+//   - admin / sysadmin     : any student (campus-wide), reason optional
+//   - principal            : any student (campus-wide), reason required
+//   - supervisor           : any student (campus-wide), reason required
+//   - deputy_warden        : students in their managed hostel block, reason required
+//   - hostel_manager       : students in their managed hostel block, reason required
+//
+// No other role (hod, dean, faculty, guardian, parent, etc.) may stop/allow
+// a student's movement.
 
 import { NextRequest } from "next/server";
 import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
@@ -33,51 +37,66 @@ async function implPost(req: NextRequest, { auth }: ApiChainContext<unknown, Aut
   const stop = body?.stop ?? false;
   const reason = (body?.reason ?? "").trim();
 
-  // ── Authorization: who may act on whom ─────────────────────────────
-  const { rows: [target] } = await query<{ id: string; role: string; status: string; department_id: string | null }>(
-    `SELECT id, role, status, department_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
+  // ── Load the student; need their hostel block for scoping ──────────
+  const { rows: [target] } = await query<{
+    id: string; role: string; status: string;
+    hostel_block: string | null;
+  }>(
+    `SELECT u.id, u.role, u.status, sd.hostel_block
+       FROM public.users u
+       LEFT JOIN public.student_details sd ON sd.user_id = u.id
+      WHERE u.id = $1::uuid
+      LIMIT 1`,
     [studentId],
   ).catch(() => ({ rows: [] as never[] }));
+
   if (!target || target.role !== "student") {
     return fail("NOT_FOUND", "No student found with that id", 404);
   }
 
+  const targetBlock = target.hostel_block; // may be null (day scholar)
+
+  // ── Hostel hierarchy scoping ───────────────────────────────────────
   const callerRole = auth.role;
   const isSuper = callerRole === "admin" || callerRole === "sysadmin";
-  const isPrincipal = callerRole === "principal";
-  const isDept = callerRole === "hod" || callerRole === "supervisor" || callerRole === "dean";
+  const isCampus = callerRole === "principal" || callerRole === "supervisor";
+  const isBlock = callerRole === "deputy_warden" || callerRole === "hostel_manager";
 
-  let allowed: boolean;
+  let allowed = false;
+  let reasonRequired = false;
+
   if (isSuper) {
     allowed = true;
-  } else if (isPrincipal) {
-    // Principal: campus-wide — must provide a reason.
-    allowed = reason.length > 0;
-  } else if (isDept) {
-    // HOD/supervisor/dean: only their own department, reason required.
-    allowed =
-      !!auth.departmentId &&
-      target.department_id === auth.departmentId &&
-      reason.length > 0;
-  } else if (callerRole === "guardian" || callerRole === "parent") {
-    // Guardian/parent: only their linked child; reason optional but audited.
-    const { rows: linked } = await query<{ id: string }>(
-      `SELECT 1 FROM public.linked_persons WHERE parent_id = $1 AND child_id = $2 LIMIT 1`,
-      [auth.userId, studentId],
-    ).catch(() => ({ rows: [] as never[] }));
-    allowed = linked.length > 0;
-  } else {
-    allowed = false;
+    reasonRequired = false;
+  } else if (isCampus) {
+    allowed = true;
+    reasonRequired = true;
+  } else if (isBlock) {
+    allowed = true;
+    reasonRequired = true;
+    if (targetBlock) {
+      // Block-scoped roles must match the student's block.
+      const { rows: [callerRow] } = await query<{ assigned_hostel: string | null }>(
+        `SELECT assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
+        [auth.userId],
+      ).catch(() => ({ rows: [ { assigned_hostel: null } as { assigned_hostel: string | null } ] }));
+      const callerBlock = callerRow.assigned_hostel;
+      if (callerBlock && callerBlock !== targetBlock) {
+        allowed = false;
+      }
+    }
   }
 
   if (!allowed) {
     return fail(
       "FORBIDDEN",
-      isSuper || isPrincipal || isDept
-        ? "Reason is required to change a student's movement status."
-        : "You do not have authority to change this student's movement status.",
+      "Only the hostel hierarchy (admin, sysadmin, principal, supervisor, deputy warden, hostel manager) may stop or allow a student's movement.",
       403,
     );
+  }
+
+  if (reasonRequired && reason.length === 0) {
+    return fail("VALIDATION_ERROR", "A reason is required to change a student's movement status.", 400);
   }
 
   const newStatus = stop ? "SUSPENDED" : "ACTIVE";
@@ -90,7 +109,7 @@ async function implPost(req: NextRequest, { auth }: ApiChainContext<unknown, Aut
     action: "STUDENT_MOVEMENT_STOP",
     userId: auth.userId,
     role: auth.role,
-    details: `Stopped/allowed movement for student ${studentId} (${stop ? "SUSPENDED" : "ACTIVE"}). Reason: ${reason || "n/a"}`,
+    details: `[Hostel] Stopped/allowed movement for student ${studentId} (${stop ? "SUSPENDED" : "ACTIVE"}). Reason: ${reason || "n/a"}`,
   }).catch(() => { /* audit is best-effort */ });
 
   return ok({ studentId, stopped: stop, status: newStatus, reason: reason || null });
@@ -100,7 +119,7 @@ export const POST = withApiChain(implPost, {
   route: "/api/students/[id]/movement-stop",
   auth: "user",
   requiredRole: [
-    "admin", "sysadmin", "principal", "hod", "dean",
-    "supervisor", "guardian", "parent",
+    "admin", "sysadmin", "principal", "supervisor",
+    "deputy_warden", "hostel_manager",
   ],
 });
