@@ -49,6 +49,7 @@ interface StudentPerson {
   roll: string;
   year: number | null;
   section: string | null;
+  gender: string | null;
 }
 
 function getSegment(req: NextRequest, fromEnd: number): string {
@@ -114,7 +115,8 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
                 u.name AS name,
                 sd.roll AS roll,
                 sd.year AS year,
-                sd.section AS section
+                sd.section AS section,
+                sd.gender AS gender
            FROM public.classes c
            JOIN public.users u
              ON u.role = 'student'
