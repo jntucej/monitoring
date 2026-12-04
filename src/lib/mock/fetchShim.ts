@@ -273,6 +273,24 @@ function mockMutation(
     });
   }
 
+  // ── Faculty assignments: mock echo ──
+  const faPath = path.split("?")[0];
+  if (faPath === "/api/faculty-assignments" && String(method) === "POST") {
+    return mockResponse({
+      success: true,
+      data: { id: `mock-assignment-${Date.now()}` },
+    });
+  }
+  if (faPath === "/api/faculty-assignments" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: [
+        { id: "fa-1", facultyId: "u-faculty", classId: "mock-class-1", subjectCode: "DS", role: "subject_faculty", isActive: true },
+        { id: "fa-2", facultyId: "u-faculty", classId: "mock-class-2", subjectCode: "DBMS", role: "subject_faculty", isActive: true },
+      ],
+    });
+  }
+
   // ── Create class (HOD): mock echo so /hod/classes/create works offline ──
   const createClassPath = path.split("?")[0];
   if (createClassPath === "/api/classes" && String(method) === "POST") {
