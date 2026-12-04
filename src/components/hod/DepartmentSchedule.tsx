@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { CardDiv } from "@/components/dashboard/dashboard-shared";
@@ -59,6 +59,8 @@ export function DepartmentSchedule() {
     }
     return g;
   }, [rows]);
+
+  const [selected, setSelected] = useState<ScheduleRow | null>(null);
 
   // Summary metrics
   const totalPeriods = rows.length;
@@ -141,6 +143,11 @@ export function DepartmentSchedule() {
                     return (
                       <td key={di} className="border border-border p-1 align-top min-w-[120px]">
                         {cell ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelected(cell)}
+                            className="w-full text-left hover:bg-bg-elevated/50 rounded p-1 transition-colors"
+                          >
                           <div className="space-y-1">
                             <div className="font-semibold truncate">{cell.subject}</div>
                             <div className="text-text-muted truncate">{cell.section}</div>
@@ -172,6 +179,7 @@ export function DepartmentSchedule() {
                               <Pencil className="h-2.5 w-2.5" /> Manage
                             </button>
                           </div>
+                        </button>
                         ) : (
                           <div className="text-text-muted text-center py-2">—</div>
                         )}
@@ -220,6 +228,55 @@ export function DepartmentSchedule() {
           </div>
         )}
       </CardDiv>
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setSelected(null)}>
+          <div className="bg-surface rounded-xl p-6 max-w-md w-full mx-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">{selected.subject}</h3>
+              <button type="button" onClick={() => setSelected(null)} className="text-text-muted hover:text-text-primary">✕</button>
+            </div>
+            <div className="text-xs text-text-muted">
+              {selected.section} · Room {selected.room ?? "—"} · {selected.startsAt}–{selected.endsAt}
+            </div>
+            {selected.facultyName && <div className="text-xs text-text-muted">Faculty: {selected.facultyName}</div>}
+            <div className="flex items-center gap-2">
+              {statusBadge(selected.completionStatus)}
+              {selected.reviewRating != null && (
+                <span className="flex items-center gap-0.5 text-amber-600 text-sm">
+                  <Star className="h-3.5 w-3.5 fill-amber-400" /> {selected.reviewRating.toFixed(1)}
+                </span>
+              )}
+            </div>
+            {selected.attendanceCount != null && selected.totalStudents != null && (
+              <div className="rounded-lg border border-border p-3">
+                <div className="text-xs text-text-muted">Attendance</div>
+                <div className="text-xl font-bold">
+                  {selected.attendanceCount} / {selected.totalStudents}
+                </div>
+                <div className="h-2 bg-bg-elevated rounded-full overflow-hidden mt-1">
+                  <div className="h-full bg-indigo-600" style={{ width: `${Math.round((selected.attendanceCount / Math.max(1, selected.totalStudents)) * 100)}%` }} />
+                </div>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <a href="/hod/class-reviews" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700">
+                View class reviews
+              </a>
+              <a href="/hod/classes" className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary hover:bg-bg-elevated">
+                Class details
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="w-full rounded-lg bg-bg-elevated px-4 py-2 text-sm text-text-secondary hover:bg-bg-elevated/80"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
