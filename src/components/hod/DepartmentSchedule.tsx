@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { CardDiv } from "@/components/dashboard/dashboard-shared";
-import { CheckCircle2, Calendar, Clock, Users, Star, Pencil, AlertCircle } from "lucide-react";
+import { CheckCircle2, Calendar, Clock, Users, Star, Pencil, AlertCircle, Settings } from "lucide-react";
+import Link from "next/link";
 
 interface ScheduleRow {
   id: string;
@@ -124,8 +125,8 @@ export function DepartmentSchedule() {
         </CardDiv>
       </div>
 
-      {/* Class selector tabs */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Class selector tabs + Configure button */}
+      <div className="flex flex-wrap items-center gap-1.5">
         {classes.map(([sec]) => (
           <button
             key={sec}
@@ -137,6 +138,14 @@ export function DepartmentSchedule() {
             {sec}
           </button>
         ))}
+        <div className="ml-auto">
+          <Link
+            href={`/hod/classes/${encodeURIComponent(classes.find(([sec]) => sec === activeClass)?.[1]?.find((r) => r.id)?.id ?? "")}/timetable`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+          >
+            <Settings className="h-3.5 w-3.5" /> Configure {activeClass} Timetable
+          </Link>
+        </div>
       </div>
 
       {/* Weekly grid */}
