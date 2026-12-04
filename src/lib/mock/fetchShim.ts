@@ -216,6 +216,14 @@ function mockMutation(
       if (/^\/api\/mess\/interest-polls\/[^/]+\/vote$/.test(path)) {
         return mockResponse({ success: true, data: { poll_id: "mock", vote: bodyJson?.vote ?? "yes" } });
       }
+      // POST /api/mess/preference — save meal preference (VEG/NON_VEG + will_be_present).
+      if (path === "/api/mess/preference") {
+        return mockResponse({ success: true, data: { saved: true, messDayId: bodyJson?.messDayId ?? "mock-day" } });
+      }
+      // POST /api/mess/reviews — submit meal rating.
+      if (path === "/api/mess/reviews") {
+        return mockResponse({ success: true, data: { review: { id: id(), satisfaction: bodyJson?.satisfaction ?? "GOOD" } } });
+      }
       return null;
   }
 }
@@ -235,6 +243,17 @@ function mockMutation(
         authorityBridge: { slaQueue: [], knowledgeGaps: [], privateVault: [], oieEscalations: [], circulars: [], escalationChain: [] },
         committees: { iqacEntries: 0, boEntries: 0, drcEntries: 0, examResultVerification: { pending: false } },
         llmCircuitOpen: false,
+        deptPulse: {
+          attendance: { todayRate: 87, weekRate: 82, delta: 5 },
+          facultyWorkload: [
+            { facultyId: "u-fac-1", name: "Dr. A. Faculty", classes: 4, pendingSwaps: 1 },
+            { facultyId: "u-fac-2", name: "Dr. B. Faculty", classes: 3, pendingSwaps: 0 },
+          ],
+          recentIncidents: [
+            { id: "inc-1", type: "complaint", title: "Hostel water issue", severity: "medium", occurredAt: new Date().toISOString() },
+            { id: "inc-2", type: "escalation", title: "Lab swap request", severity: "high", occurredAt: new Date(Date.now() - 86400000).toISOString() },
+          ],
+        },
         bosIqacLogs: [],
         quorumProposals: [],
         projectCommittees: [],
