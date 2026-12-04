@@ -25,10 +25,12 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       pulse: { myRate: 0, collegeAvg: 0, myRank: 0, totalDepts: 0 },
       schedule: [],
       insights: { thisWeek: 0, lastWeek: 0, avgResponseSec: 0 },
+      liveClasses: [],
+      overallAttendanceRate: 0,
     });
   }
 
-  const [countsRes, priorityRes, facultyRes, studentsRes, pulseRes, scheduleRes, insightsRes] =
+  const [countsRes, priorityRes, facultyRes, studentsRes, pulseRes, scheduleRes, liveClassesRes, insightsRes] =
     await Promise.all([
       // Approval counts for this department
       query<{
@@ -199,6 +201,41 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
         [auth.userId]
       ).catch(() => ({ rows: [] as any[] })),
 
+      // Live classes: today's sessions with status
+      query<{
+        id: string;
+        classLabel: string;
+        period: number;
+        facultyName: string;
+        startTime: string;
+        endTime: string;
+        status: string;
+      }>(
+        `SELECT c.id::text AS id,
+                COALESCE(c.name, c.section) AS classLabel,
+                1 AS period,
+                COALESCE(u.name, 'Unassigned') AS facultyName,
+                '09:00' AS startTime,
+                '10:00' AS endTime,
+                CASE
+                  WHEN EXISTS (
+                      SELECT 1 FROM attendance_records ar
+                       WHERE ar.person_id = u.id
+                         AND ar.date = CURRENT_DATE
+                         AND ar.meta->>'class_id' = c.id::text
+                       LIMIT 1
+                   ) THEN 'live'
+                  ELSE 'upcoming'
+                END AS status
+           FROM classes c
+           LEFT JOIN users u ON u.id = c.class_teacher_id
+           WHERE c.class_teacher_id = $1
+             AND c.is_active = TRUE
+           ORDER BY c.section
+           LIMIT 10`,
+        [auth.userId]
+      ).catch(() => ({ rows: [] as never[] })),
+
       // Personal pace vs. previous 7d (insights) — mirrors the VP dashboard
       // but scoped to this HOD's department and the 'hod' approval stage.
       query<{ this_week: string; last_week: string; avg_response_sec: string }>(
@@ -285,6 +322,17 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       lastWeek: Number(ins.last_week),
       avgResponseSec: Number(ins.avg_response_sec),
     },
+    liveClasses: liveClassesRes.rows.map((r) => ({
+      id: r.id,
+      classLabel: r.classLabel,
+      period: r.period,
+      facultyName: r.facultyName,
+      startTime: r.startTime,
+      endTime: r.endTime,
+      status: r.status,
+      attendanceRate: undefined as number | undefined,
+    })),
+    overallAttendanceRate: Number(pulseRes.rows[0]?.my_rate ?? 0) || 0,
   });
 }
 

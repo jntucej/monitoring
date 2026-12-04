@@ -379,9 +379,9 @@ function mockMutation(
       success: true,
       data: {
         liveClasses: [
-          { id: "lc1", classLabel: "CSE-A · P3", period: 3, facultyName: "Dr. A. Faculty", startTime: "11:00", endTime: "12:00", status: "live", attendanceRate: 85 },
-          { id: "lc2", classLabel: "CSE-B · P1", period: 1, facultyName: "Dr. B. Faculty", startTime: "09:00", endTime: "10:00", status: "upcoming", attendanceRate: undefined },
-          { id: "lc3", classLabel: "CSE-A · P2", period: 2, facultyName: "Dr. A. Faculty", startTime: "10:00", endTime: "11:00", status: "completed", attendanceRate: 92 },
+          { id: "lc1", classLabel: "CSE-A · P3", period: 3, facultyName: "Dr. A. Faculty", startTime: "11:00", endTime: "12:00", status: "live", attendanceRate: 85, facultyId: "u-fac-1" },
+          { id: "lc2", classLabel: "CSE-B · P1", period: 1, facultyName: "Dr. B. Faculty", startTime: "09:00", endTime: "10:00", status: "upcoming", attendanceRate: undefined, facultyId: "u-fac-2" },
+          { id: "lc3", classLabel: "CSE-A · P2", period: 2, facultyName: "Dr. A. Faculty", startTime: "10:00", endTime: "11:00", status: "completed", attendanceRate: 92, facultyId: "u-fac-1" },
         ],
         overallAttendanceRate: 87,
       },
