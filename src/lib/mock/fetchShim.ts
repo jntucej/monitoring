@@ -137,7 +137,7 @@ function handleMock(input: RequestInfo | URL, init?: RequestInit): Response | nu
   //    ack so the UI's generic "saved" path resolves too.
   if (method !== "GET" && method !== "HEAD") {
     const cleanPath = path.split("?")[0];
-    const mutationAck = mockMutation(cleanPath, method);
+    const mutationAck = mockMutation(cleanPath, method, init?.body as BodyInit | string | null);
     if (mutationAck) return mutationAck;
     // Generic catch-all for write routes not in the switch above.
     return mockResponse({ success: true, data: { id: `mock-${Date.now()}`, acknowledged: true } });
@@ -146,7 +146,20 @@ function handleMock(input: RequestInfo | URL, init?: RequestInit): Response | nu
   // ── Per-route mock mutation acks. Dev-only: returns a synthetic success
 //    envelope for writes so forms resolve instead of 405. Never touches a DB.
 //    Unknown routes fall through to the generic mutation ack below.
-function mockMutation(path: string, _method: string): Response | null {
+function mockMutation(
+  path: string,
+  _method: string,
+  body?: unknown,
+): Response | null {
+  // Parse the JSON body once for acks that echo it back (e.g. isAnonymous).
+  let bodyJson: Record<string, unknown> = {};
+  if (body && typeof body === "string") {
+    try {
+      bodyJson = JSON.parse(body);
+    } catch {
+      bodyJson = {};
+    }
+  }
   const id = () => `mock-${Date.now()}`;
   switch (path) {
     case "/api/student/attendance/condonation":
@@ -173,7 +186,24 @@ function mockMutation(path: string, _method: string): Response | null {
       return mockResponse({ success: true, data: { utrRef: "MOCK-UTR-0001", status: "PENDING_WEBHOOK" } });
     case "/api/student/meal-opt-out":
       return mockResponse({ success: true, data: { optOutId: id(), success: true } });
+    case "/api/class-sessions/live":
+      return mockResponse({
+        success: true,
+        data: { sessions: [], counts: { total: 0, live: 0, upcoming: 0, missed: 0, substituted: 0 } },
+      });
     default:
+      if (/^\/api\/class-sessions\/[^/]+\/review$/.test(path)) {
+        // Class-session review submit (dynamic [sessionId]). Dev-only ack —
+        // the real route enforces "one review per student per session".
+        return mockResponse({
+          success: true,
+          data: {
+            id: id(),
+            submitted: true,
+            isAnonymous: Boolean(bodyJson?.isAnonymous),
+          },
+        });
+      }
       return null;
   }
 }
@@ -198,6 +228,50 @@ function mockMutation(path: string, _method: string): Response | null {
         projectCommittees: [],
         resultAnalysis: null,
         leaveNomination: null,
+      },
+    });
+  }
+
+  // ── HOD schedule: minimal valid shape so /hod/schedule renders in mock mode ──
+  const hodSchedPath = path.split("?")[0];
+  if (hodSchedPath === "/api/hod/schedule" && method === "GET") {
+    return mockResponse({
+      success: true,
+      data: {
+        schedule: [
+          { id: "s1", subject: "Data Structures", section: "CSE-A", room: "101", startsAt: "09:00", endsAt: "10:00", marked: true, dayOfWeek: 1, periodNumber: 1, facultyName: "Dr. A. Faculty", attendanceCount: 42, totalStudents: 50, completionStatus: "completed", reviewRating: 4.5, reviewCompleted: true },
+          { id: "s2", subject: "Operating Systems", section: "CSE-A", room: "102", startsAt: "10:00", endsAt: "11:00", marked: false, dayOfWeek: 1, periodNumber: 2, facultyName: "Dr. A. Faculty", attendanceCount: 38, totalStudents: 50, completionStatus: "completed", reviewRating: 4.2, reviewCompleted: false },
+          { id: "s3", subject: "Database Systems", section: "CSE-B", room: "103", startsAt: "11:00", endsAt: "12:00", marked: true, dayOfWeek: 2, periodNumber: 3, facultyName: "Dr. B. Faculty", attendanceCount: 45, totalStudents: 55, completionStatus: "scheduled", reviewRating: null, reviewCompleted: false },
+          { id: "s4", subject: "Computer Networks", section: "CSE-B", room: "104", startsAt: "09:00", endsAt: "10:00", marked: false, dayOfWeek: 3, periodNumber: 1, facultyName: "Dr. B. Faculty", attendanceCount: 0, totalStudents: 55, completionStatus: "scheduled", reviewRating: null, reviewCompleted: false },
+        ],
+      },
+    });
+  }
+
+  // ── Create class (HOD): mock echo so /hod/classes/create works offline ──
+  const createClassPath = path.split("?")[0];
+  if (createClassPath === "/api/classes" && method === "POST") {
+    let body: Record<string, unknown> = {};
+    try {
+      body = typeof init?.body === "string" ? JSON.parse(init.body) : (init?.body as Record<string, unknown>) ?? {};
+    } catch {
+      body = {};
+    }
+    const name = String(body.name ?? "New Class").trim() || "New Class";
+    return mockResponse({
+      success: true,
+      data: {
+        id: `mock-class-${Date.now()}`,
+        departmentId: body.departmentId,
+        year: body.year ?? 1,
+        section: body.section ?? "A",
+        name,
+        classTeacherId: null,
+        roomNumber: body.roomNumber ?? null,
+        capacity: body.capacity ?? null,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       },
     });
   }
