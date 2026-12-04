@@ -7,6 +7,7 @@ import {
   Users, BookOpen, Star, Home, GraduationCap,
   Shield, AlertTriangle, FileText, Phone, Mail,
   Clock, CheckCircle2, XCircle, LogIn, LogOut, ArrowLeftRight,
+  Lock, Unlock,
 } from "lucide-react";
 
 interface StudentDetail {
@@ -81,6 +82,35 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
     ttlMs: 60_000,
     enabled: !loading && student !== null,
   });
+
+  const [stopReason, setStopReason] = useState("");
+  const [stopBusy, setStopBusy] = useState(false);
+
+  const isSuspended = (student?.status ?? "").toUpperCase() === "SUSPENDED";
+
+  const handleToggleStop = async () => {
+    if (!stopReason.trim() && !isSuspended) return; // reason required when stopping
+    setStopBusy(true);
+    try {
+      const res = await fetch(`/api/students/${encodeURIComponent(studentId)}/movement-stop`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ stop: !isSuspended, reason: stopReason.trim() || "—" }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(json?.error?.message ?? "Failed to update movement status");
+        return;
+      }
+      setStopReason("");
+      // Reload student to refresh status badge
+      window.location.reload();
+    } catch {
+      alert("Failed to update movement status");
+    } finally {
+      setStopBusy(false);
+    }
+  };
 
   const { data: movements, loading: movLoading } = useApiResource<{
     movements?: Array<{
@@ -217,6 +247,49 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
           ) : (
             <p className="text-xs text-text-muted">No complaints on record.</p>
           )}
+        </Card>
+
+        <Card title={isSuspended ? "Movement Stopped" : "Stop / Allow Movements"} icon={isSuspended ? <Lock className="h-4 w-4 text-rose-600" /> : <Unlock className="h-4 w-4" />}>
+          {isSuspended ? (
+            <div className="space-y-2">
+              <p className="text-xs text-text-muted">
+                This student's movement is <strong className="text-rose-600">stopped</strong>. Gate check-in is blocked even with valid passes.
+              </p>
+              <button
+                type="button"
+                onClick={handleToggleStop}
+                disabled={stopBusy}
+                className="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {stopBusy ? "Allowing…" : <><Unlock className="h-3.5 w-3.5" /> Allow Movements</>}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-xs text-text-muted">
+                Stop this student's in/out movement. Applies immediately, even with valid gate passes.
+              </p>
+              <input
+                type="text"
+                className="w-full rounded border border-input bg-input px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-rose-500"
+                value={stopReason}
+                onChange={(e) => setStopReason(e.target.value)}
+                placeholder="Reason (required to stop)"
+              />
+              <button
+                type="button"
+                onClick={handleToggleStop}
+                disabled={stopBusy || !stopReason.trim()}
+                className="w-full rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {stopBusy ? "Stopping…" : <><Lock className="h-3.5 w-3.5" /> Stop Movements</>}
+              </button>
+            </div>
+          )}
+          <p className="text-[10px] text-text-muted mt-2">
+            Authority levels: admin/sysadmin (any), principal (campus, reason required),
+            HOD/supervisor/dean (own department, reason required), guardian/parent (their child).
+          </p>
         </Card>
 
         <Card title="In / Out Movements" icon={<ArrowLeftRight className="h-4 w-4" />}>
