@@ -23,6 +23,9 @@ export function ClassTeacherAssigner({ classId }: { classId: string }) {
   const [classRow, setClassRow] = useState<ClassRow | null>(null);
   const [assigning, setAssigning] = useState(false);
   const [newTeacherId, setNewTeacherId] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editFields, setEditFields] = useState({ name: "", roomNumber: "" });
 
   useEffect(() => {
     fetchClass();
@@ -67,6 +70,39 @@ export function ClassTeacherAssigner({ classId }: { classId: string }) {
     }
   };
 
+  const startEdit = () => {
+    if (classRow) {
+      setEditFields({ name: classRow.name ?? "", roomNumber: "" });
+      setEditing(true);
+    }
+  };
+
+  const handleUpdate = async () => {
+    setSaving(true);
+    try {
+      const payload: Record<string, unknown> = {};
+      if (editFields.name.trim()) payload.name = editFields.name.trim();
+      if (editFields.roomNumber.trim()) payload.roomNumber = editFields.roomNumber.trim();
+      const res = await fetch(`/api/classes/${encodeURIComponent(classId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(json?.error?.message ?? "Update failed");
+        return;
+      }
+      setClassRow((prev) => prev ? { ...prev, name: editFields.name.trim() || null } : null);
+      setEditing(false);
+      setSaving(false);
+      fetchClass();
+    } catch {
+      alert("Update failed");
+      setSaving(false);
+    }
+  };
+
   const currentTeacher = classRow?.classTeacherId
     ? faculty.find((f) => f.id === classRow.classTeacherId)
     : null;
@@ -78,6 +114,13 @@ export function ClassTeacherAssigner({ classId }: { classId: string }) {
           {"👩‍🏫"}
         </span>
         <h2 className="text-lg font-semibold text-text-primary">Class Teacher</h2>
+        <button
+          type="button"
+          onClick={startEdit}
+          className="ml-auto text-xs text-indigo-600 hover:underline"
+        >
+          Edit class
+        </button>
       </header>
       <p className="text-xs text-text-muted">
         Assign a faculty member as the class teacher. Only one teacher per class.
@@ -132,9 +175,48 @@ export function ClassTeacherAssigner({ classId }: { classId: string }) {
                 : "bg-indigo-600 text-white hover:bg-indigo-700"
             }`}
           >
-            {assigning ? "Assigning…" : newTeacherId.trim() ? "Assign Teacher" : "Assign Teacher"}
+            {assigning ? "Assigning…" : "Assign Teacher"}
           </button>
-        </div>
+
+        {editing && classRow && (
+          <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-4 space-y-2">
+            <h3 className="text-sm font-semibold text-indigo-800">Edit class details</h3>
+            <div className="space-y-2">
+              <label className="text-[10px] uppercase font-semibold text-text-muted">Class name</label>
+              <input
+                className="w-full rounded border border-input bg-input px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                value={editFields.name}
+                onChange={(e) => setEditFields({ ...editFields, name: e.target.value })}
+                placeholder="e.g. Data Structures – CSE A"
+              />
+              <label className="text-[10px] uppercase font-semibold text-text-muted">Room number</label>
+              <input
+                className="w-full rounded border border-input bg-input px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                value={editFields.roomNumber}
+                onChange={(e) => setEditFields({ ...editFields, roomNumber: e.target.value })}
+                placeholder="101"
+              />
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleUpdate}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 hover:bg-indigo-700"
+              >
+                {saving ? "Saving…" : "Save changes"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="rounded-lg border border-border bg-surface px-4 py-2 text-sm text-text-secondary hover:bg-bg-elevated"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
       )}
     </section>
   );
