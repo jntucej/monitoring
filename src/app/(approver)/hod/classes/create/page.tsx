@@ -13,11 +13,11 @@ export default function HodCreateClassPage() {
       <div className="space-y-4 min-w-0">
         <ContextSituationBar
           roleLabel="Head of Department"
-          purpose="Create a new class for your department: name it, set year/section/room, and add roll numbers."
-          why="Naming and grouping classes by roll numbers lets the HOD label students and track attendance per class."
-          contextLabel="Create Class"
+          purpose="Create a class in 3 steps: define it, assign students, configure its timetable."
+          why="Each class gets its own weekly timetable. Step 1 creates the class, Step 2 filters students by year/section to assign, Step 3 opens the timetable configurator."
+          contextLabel="Create Class (3-step wizard)"
           statusTone="info"
-          statusSummary="Add a new class section to your department."
+          statusSummary="Define → Assign students → Configure timetable"
           primaryAction={{ label: "Classes", href: "/hod/classes" }}
           secondaryActions={[{ label: "Schedule", href: "/hod/schedule" }]}
         />
