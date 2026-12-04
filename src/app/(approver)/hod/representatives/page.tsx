@@ -45,12 +45,20 @@ export default function HodRepresentativesPage() {
                     <div className="font-medium">{c.name ?? `Class ${c.section}`}</div>
                     <div className="text-xs text-text-muted">Year {c.year} · Section {c.section}</div>
                   </div>
-                  <Link
-                    href={`/hod/classes/${encodeURIComponent(c.id)}/representatives`}
-                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
-                  >
-                    Assign reps
-                  </Link>
+                  <div className="flex gap-2">
+                    <Link
+                      href={`/hod/classes/${encodeURIComponent(c.id)}/representatives`}
+                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
+                    >
+                      Assign reps
+                    </Link>
+                    <Link
+                      href={`/hod/classes/${encodeURIComponent(c.id)}/teacher`}
+                      className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary hover:bg-bg-elevated"
+                    >
+                      Assign teacher
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}

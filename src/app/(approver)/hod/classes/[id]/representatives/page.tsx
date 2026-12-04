@@ -16,7 +16,7 @@ export default function HodClassRepresentativesPage({
     `/api/classes/${encodeURIComponent(classId)}`,
     { ttlMs: 30_000 },
   );
-  const cls = data?.data;
+  const cls = data;
   return (
     <Suspense fallback={<PageLoading />}>
       <div className="space-y-4 min-w-0">
