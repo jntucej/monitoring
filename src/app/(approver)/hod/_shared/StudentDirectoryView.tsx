@@ -102,6 +102,9 @@ export function StudentDirectoryView() {
   const hostelCount = students.filter((s) => !!s.hostelBlock).length;
   const dayScholarCount = students.length - hostelCount;
   const openInspector = (s: StudentRow) => inspect(buildStudentDirectoryInspection(s, true));
+  const goToDetail = (s: StudentRow) => {
+    window.location.href = `/hod/students/${encodeURIComponent(s.id)}`;
+  };
 
   // Extract distinct classes/sections
   const classSections = Array.from(
