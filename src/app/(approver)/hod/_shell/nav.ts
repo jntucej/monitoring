@@ -12,6 +12,7 @@ import {
   Plus,
   BarChart3,
   Clock,
+  Star,
   type LucideIcon,
 } from "lucide-react";
 
@@ -63,6 +64,7 @@ export const HOD_NAV: HodEntry[] = [
   { kind: "link", href: "/hod/schedule", label: "Schedule", icon: Calendar },
   { kind: "link", href: "/hod/contents", label: "Contents", icon: FileText },
   { kind: "link", href: "/hod/pulse", label: "Pulse", icon: BarChart3 },
+  { kind: "link", href: "/hod/class-reviews", label: "Class Reviews", icon: Star },
   { kind: "link", href: "/hod/exam-review", label: "Exam Review", icon: GraduationCap },
   { kind: "link", href: "/hod/flexible-class", label: "Flexible Class", icon: Clock },
   { kind: "link", href: "/hod/reports", label: "Reports", icon: FileBarChart },
