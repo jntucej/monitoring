@@ -1,32 +1,84 @@
 "use client";
 
+import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { SpatialPeopleMapWorkspace } from "@/components/dashboard/SpatialPeopleMap";
 import { ClassesView } from "../_shared/ClassesView";
+import { Plus, Calendar, BookOpen } from "lucide-react";
+import Link from "next/link";
+
+interface ClassItem {
+  id: string;
+  name: string | null;
+  section: string;
+  year: number;
+}
 
 export default function ClassesPage() {
+  const { data: classesData } = useApiResource<{ data: ClassItem[] }>("/api/classes", { ttlMs: 30_000 });
+  const classes = Array.isArray(classesData?.data) ? classesData.data : [];
+
   return (
     <div className="space-y-4 min-w-0">
       <ContextSituationBar
         roleLabel="Head of Department"
-        purpose="Review departmental classes, batch allocations, and class teacher assignments."
-        why="Reviewing class allocations ensures balanced section cohorts and clear mentorship ownership across batches."
+        purpose="Manage your department's classes: view rosters, assign teachers, and configure weekly timetables."
+        why="Each class gets its own timetable. Configure periods, assign subjects, and track attendance per class."
         contextLabel="Department Classes"
         statusTone="info"
-        statusSummary="Monitor class section capacities, course tracks, and teacher assignments."
+        statusSummary={`${classes.length} classes · Click any class to configure its timetable`}
         primaryAction={{ label: "Today Overview", href: "/hod/home" }}
         secondaryActions={[
           { label: "Faculty Directory", href: "/hod/faculty/directory" },
           { label: "Student Directory", href: "/hod/students" },
         ]}
       />
+
+      {/* Class cards with Manage buttons */}
+      {classes.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {classes.map((c) => (
+            <div key={c.id} className="rounded-xl border border-border bg-surface p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium text-text-primary">{c.name ?? `Class ${c.section}`}</div>
+                  <div className="text-xs text-text-muted">Year {c.year} · Section {c.section}</div>
+                </div>
+                <BookOpen className="h-5 w-5 text-indigo-600" />
+              </div>
+              <div className="flex gap-2">
+                <Link
+                  href={`/hod/classes/${encodeURIComponent(c.id)}/timetable`}
+                  className="flex-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 text-center flex items-center justify-center gap-1"
+                >
+                  <Calendar className="h-3.5 w-3.5" /> Timetable
+                </Link>
+                <Link
+                  href={`/hod/classes/${encodeURIComponent(c.id)}/teacher`}
+                  className="flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated text-center"
+                >
+                  Teacher
+                </Link>
+                <Link
+                  href={`/hod/classes/${encodeURIComponent(c.id)}/representatives`}
+                  className="flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated text-center"
+                >
+                  Reps
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <ClassesView />
-      {/* Department domain map — locked to the department area (no 5-tab
-          switcher). Live data via GET /api/org-map?area=department. */}
-      <WidgetBoundary name="SpatialPeopleMap" title="Department Hall Map">
-        <SpatialPeopleMapWorkspace defaultArea="department" lockedArea compact />
-      </WidgetBoundary>
+      <div className="flex gap-2">
+        <Link
+          href="/hod/classes/create"
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 flex items-center gap-2"
+        >
+          <Plus className="h-4 w-4" /> Create Class
+        </Link>
+      </div>
     </div>
   );
 }
