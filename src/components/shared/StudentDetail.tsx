@@ -89,13 +89,12 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
   const isSuspended = (student?.status ?? "").toUpperCase() === "SUSPENDED";
 
   const handleToggleStop = async () => {
-    if (!stopReason.trim() && !isSuspended) return; // reason required when stopping
     setStopBusy(true);
     try {
       const res = await fetch(`/api/students/${encodeURIComponent(studentId)}/movement-stop`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-        body: JSON.stringify({ stop: !isSuspended, reason: stopReason.trim() || "—" }),
+        body: JSON.stringify({ stop: !isSuspended, reason: stopReason.trim() }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -274,12 +273,12 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
                 className="w-full rounded border border-input bg-input px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-rose-500"
                 value={stopReason}
                 onChange={(e) => setStopReason(e.target.value)}
-                placeholder="Reason (required to stop)"
+                placeholder="Reason (optional, logged for audit)"
               />
               <button
                 type="button"
                 onClick={handleToggleStop}
-                disabled={stopBusy || !stopReason.trim()}
+                disabled={stopBusy}
                 className="w-full rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {stopBusy ? "Stopping…" : <><Lock className="h-3.5 w-3.5" /> Stop Movements</>}
@@ -287,9 +286,9 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
             </div>
           )}
           <p className="text-[10px] text-text-muted mt-2">
-            Hostel hierarchy only: admin/sysadmin (campus, optional reason),
-            principal/supervisor (campus, reason required),
-            deputy warden/hostel manager (their block, reason required).
+            Hostel hierarchy only: admin/sysadmin, principal, supervisor
+            (campus-wide), deputy warden, hostel manager (their block).
+            When stopped, a notification is sent to the student and guardian.
           </p>
         </Card>
 

@@ -26,6 +26,7 @@ import { UpcomingPreview, type UpcomingItem } from "../_retention/UpcomingPrevie
 import { CelebrateOverlay } from "../_retention/CelebrateOverlay";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
+import { StoppedStudentsWidget } from "@/components/shared/StoppedStudentsWidget";
 import { PrincipalWidgetBoundary as WidgetBoundary } from "@/components/principal/shared/PrincipalWidgetBoundary";
 import { OverallClassSatisfactionCard } from "@/components/principal/OverallClassSatisfactionCard";
 import { ExecutiveErpOverview, type ErpKpiItem, type ExamPerformanceBarItem, type UpcomingEventItem, type RecentActivityItem } from "@/components/principal/ExecutiveErpOverview";
@@ -220,6 +221,7 @@ const user = useAuthStore((s) => s.user);
           secondaryAction={{ label: "Attention Queue", href: "/principal/attention" }}
         />
       <LivePulseStrip items={[{ id: "exec", label: "Executive Queue", valueLabel: "Live", tone: "warn", benchmark: "Final sign-off & emergency overrides" }, { id: "campus", label: "Campus Ops", valueLabel: "Active", tone: "ok", benchmark: "Gates, hostels & exam governance" }]} />
+      <StoppedStudentsWidget />
 
         {/* Schola-Pattern Executive ERP Overview Band */}
         <WidgetBoundary name="ExecutiveErpOverview" title="Executive ERP Overview">

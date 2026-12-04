@@ -7,14 +7,18 @@
 // "allow": restores user.status to ACTIVE.
 //
 // Authority levels (gated by requiredRole below) — hostel chain of command:
-//   - admin / sysadmin     : any student (campus-wide), reason optional
-//   - principal            : any student (campus-wide), reason required
-//   - supervisor           : any student (campus-wide), reason required
-//   - deputy_warden        : students in their managed hostel block, reason required
-//   - hostel_manager       : students in their managed hostel block, reason required
+//   - admin / sysadmin     : any student (campus-wide)
+//   - principal            : any student (campus-wide)
+//   - supervisor           : any student (campus-wide)
+//   - deputy_warden        : students in their managed hostel block
+//   - hostel_manager       : students in their managed hostel block
 //
-// No other role (hod, dean, faculty, guardian, parent, etc.) may stop/allow
-// a student's movement.
+// No reason field required. Any of the above roles may stop or re-allow
+// a student's movement. No other role (hod, dean, faculty, guardian, parent,
+// etc.) may stop/allow a student's movement.
+//
+// When a student's movement is stopped, a `student.movement_stopped`
+// notification is sent to the student (and their guardian if linked).
 
 import { NextRequest } from "next/server";
 import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
@@ -63,17 +67,11 @@ async function implPost(req: NextRequest, { auth }: ApiChainContext<unknown, Aut
   const isBlock = callerRole === "deputy_warden" || callerRole === "hostel_manager";
 
   let allowed = false;
-  let reasonRequired = false;
 
-  if (isSuper) {
+  if (isSuper || isCampus) {
     allowed = true;
-    reasonRequired = false;
-  } else if (isCampus) {
-    allowed = true;
-    reasonRequired = true;
   } else if (isBlock) {
     allowed = true;
-    reasonRequired = true;
     if (targetBlock) {
       // Block-scoped roles must match the student's block.
       const { rows: [callerRow] } = await query<{ assigned_hostel: string | null }>(
@@ -95,10 +93,6 @@ async function implPost(req: NextRequest, { auth }: ApiChainContext<unknown, Aut
     );
   }
 
-  if (reasonRequired && reason.length === 0) {
-    return fail("VALIDATION_ERROR", "A reason is required to change a student's movement status.", 400);
-  }
-
   const newStatus = stop ? "SUSPENDED" : "ACTIVE";
   await query(
     `UPDATE public.users SET status = $1, updated_at = now() WHERE id = $2::uuid`,
@@ -109,8 +103,34 @@ async function implPost(req: NextRequest, { auth }: ApiChainContext<unknown, Aut
     action: "STUDENT_MOVEMENT_STOP",
     userId: auth.userId,
     role: auth.role,
-    details: `[Hostel] Stopped/allowed movement for student ${studentId} (${stop ? "SUSPENDED" : "ACTIVE"}). Reason: ${reason || "n/a"}`,
+    details: `[Hostel] ${stop ? "Stopped" : "Allowed"} movement for student ${studentId} (${newStatus}). Actor: ${auth.role}. Reason: ${reason || "n/a"}`,
   }).catch(() => { /* audit is best-effort */ });
+
+  // ── Notify the student (and their guardian if linked) ─────────────
+  if (stop) {
+    await query(
+      `INSERT INTO public.notifications (id, user_id, type, title, body, created_at)
+       VALUES (gen_random_uuid(), $1::uuid, 'student.movement_stopped',
+               'Movement stopped',
+               'Your in/out movement has been stopped by a hostel authority. Gate check-in is blocked even with a valid pass.',
+               now())`,
+      [studentId],
+    ).catch(() => { /* notify is best-effort */ });
+
+    // If the student has a linked guardian/parent, notify them too.
+    await query(
+      `INSERT INTO public.notifications (id, user_id, type, title, body, created_at)
+       FROM public.linked_persons lp
+       JOIN public.users g ON g.id = lp.parent_id
+       WHERE lp.child_id = $1::uuid AND g.role IN ('guardian','parent')
+       AND NOT EXISTS (
+         SELECT 1 FROM public.notifications n
+          WHERE n.user_id = g.id AND n.type = 'student.movement_stopped'
+            AND n.created_at > now() - interval '1 hour'
+       )`,
+      [studentId],
+    ).catch(() => { /* guardian notify is best-effort */ });
+  }
 
   return ok({ studentId, stopped: stop, status: newStatus, reason: reason || null });
 }
