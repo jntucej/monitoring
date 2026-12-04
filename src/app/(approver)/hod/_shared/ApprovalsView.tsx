@@ -38,7 +38,7 @@ export function ApprovalsView({
   });
   usePolling(refresh, { intervalMs: 15_000 });
 
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? (data as unknown as PermissionItem[]) : [];
 
   return (
     <div className="space-y-4">
