@@ -208,6 +208,14 @@ function mockMutation(
           },
         });
       }
+      // Dynamic mess interests (POST /api/mess/special-events/:id/interests).
+      if (/^\/api\/mess\/special-events\/[^/]+\/interests$/.test(path)) {
+        return mockResponse({ success: true, data: { saved: true } });
+      }
+      // Dynamic mess interest-poll vote (POST /api/mess/interest-polls/:id/vote).
+      if (/^\/api\/mess\/interest-polls\/[^/]+\/vote$/.test(path)) {
+        return mockResponse({ success: true, data: { poll_id: "mock", vote: bodyJson?.vote ?? "yes" } });
+      }
       return null;
   }
 }
@@ -225,7 +233,7 @@ function mockMutation(
         facultyRoster: [],
         approvals: { labSwaps: 0, classReschedules: 0, leaveDelegations: 0 },
         authorityBridge: { slaQueue: [], knowledgeGaps: [], privateVault: [], oieEscalations: [], circulars: [], escalationChain: [] },
-        committees: [],
+        committees: { iqacEntries: 0, boEntries: 0, examResultVerification: { pending: false } },
         llmCircuitOpen: false,
         bosIqacLogs: [],
         quorumProposals: [],
