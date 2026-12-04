@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Users, BarChart3, Clock, BookOpen, Star } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -11,12 +11,11 @@ interface InfoCard {
   sub: string;
   icon: React.ReactNode;
   tone: string;
+  href: string;
   detail: { title: string; body: React.ReactNode };
 }
 
 export function HodInfographicGrid({ state }: { state: any }) {
-  const [open, setOpen] = useState<string | null>(null);
-
   const deptSummary = state?.deptSummary ?? { sections: [], totalStudents: 0, eligibility: { eligible: 0, condonationRequired: 0, detained: 0, total: 0, hasAttendanceData: false } };
   const approvals = state?.approvals ?? { labSwaps: 0, classReschedules: 0, leaveDelegations: 0 };
   const facultyRoster = state?.facultyRoster ?? [];
@@ -35,6 +34,7 @@ export function HodInfographicGrid({ state }: { state: any }) {
       sub: `${eligibility.eligible} safe · ${eligibility.condonationRequired} condonation · ${eligibility.detained} detained`,
       icon: <BarChart3 className="h-4 w-4" />,
       tone: "text-emerald-600",
+      href: "/hod/eligibility",
       detail: {
         title: "Eligibility health",
         body: (
@@ -69,6 +69,7 @@ export function HodInfographicGrid({ state }: { state: any }) {
       sub: `${approvals.labSwaps ?? 0} lab · ${approvals.classReschedules ?? 0} reschedule · ${approvals.leaveDelegations ?? 0} leave`,
       icon: <Clock className="h-4 w-4" />,
       tone: "text-amber-600",
+      href: "/hod/approvals",
       detail: {
         title: "Pending approvals",
         body: (
@@ -96,6 +97,7 @@ export function HodInfographicGrid({ state }: { state: any }) {
       sub: `${totalStudents} students across ${sections.length} sections`,
       icon: <Users className="h-4 w-4" />,
       tone: "text-indigo-600",
+      href: "/hod/faculty/directory",
       detail: {
         title: "Faculty & sections",
         body: (
@@ -117,6 +119,7 @@ export function HodInfographicGrid({ state }: { state: any }) {
       sub: "sections active this term",
       icon: <BookOpen className="h-4 w-4" />,
       tone: "text-sky-600",
+      href: "/hod/classes",
       detail: {
         title: "Department sections",
         body: (
@@ -137,10 +140,9 @@ export function HodInfographicGrid({ state }: { state: any }) {
     <>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map((c) => (
-          <button
+          <Link
             key={c.id}
-            type="button"
-            onClick={() => setOpen(c.id)}
+            href={c.href}
             className="group rounded-xl border border-border bg-surface p-4 text-left hover:shadow-md transition-shadow"
           >
             <div className={`flex items-center gap-2 text-xs font-medium text-text-secondary`}>
@@ -152,28 +154,10 @@ export function HodInfographicGrid({ state }: { state: any }) {
             <div className="mt-2 flex items-center gap-1 text-[10px] text-indigo-600 group-hover:underline">
               <Star className="h-2.5 w-2.5" /> View details
             </div>
-          </button>
+          </Link>
         ))}
       </div>
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setOpen(null)}>
-          <div className="bg-surface rounded-xl p-6 max-w-md w-full mx-4 space-y-3" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">{cards.find((c) => c.id === open)?.detail.title}</h3>
-              <button type="button" onClick={() => setOpen(null)} className="text-text-muted hover:text-text-primary">✕</button>
-            </div>
-            {cards.find((c) => c.id === open)?.detail.body}
-            <button
-              type="button"
-              onClick={() => setOpen(null)}
-              className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 }
