@@ -1,0 +1,251 @@
+// Frontend-independence (U2/U3): install a dev-only window.fetch interceptor.
+//
+// When mock mode is ON, every `/api/*` request from the client is answered
+// from the in-memory MOCK_DATA corpus instead of reaching the network. This
+// is what lets the entire UI run with zero backend. When mock mode is OFF,
+// the shim passes every request through to the real fetch untouched.
+//
+// Safety:
+//  - Only installed in a browser ("use client" entry).
+//  - Only active when isMockMode() AND we are not in a production build.
+//  - Never mutates global response caches used by the real API path; it
+//    replaces the global fetch but still calls the captured original when
+//    off, so integrated mode is byte-identical to before.
+
+import { isMockMode } from "./mode";
+import { MOCK_DATA, MOCK_USERS, findMockUser, MOCK_PASSWORD, type MockUser } from "./data";
+
+type Handler = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+let installed = false;
+
+function mockResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+// Build a fake JWT so the session/auth store has a token to persist in dev.
+// The value is opaque to the UI; only its presence matters for mock mode.
+function mockJwt(user: MockUser): string {
+  const payload = { sub: user.id, role: user.role, email: user.email, mock: true, exp: 9999999999 };
+  return `mock.${btoa(JSON.stringify(payload))}.sig`;
+}
+
+function handleMock(input: RequestInfo | URL, init?: RequestInit): Response | null {
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : (input as Request).url;
+
+  const path = url.replace(/^https?:\/\/[^/]+/, "");
+  const method = (init?.method ?? "GET").toUpperCase();
+  const isApi = path.startsWith("/api/");
+
+  if (!isApi) return null; // let non-api requests (static, cdn) through
+
+  // ── SSE / stream endpoints: return a stream that immediately closes so
+  //    EventSource-style consumers don't hang or error in dev. ──
+  if (path.includes("/stream") || path.endsWith("/events")) {
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.close();
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "text/event-stream" } },
+    );
+  }
+
+  // ── Auth endpoints ──
+  if (path === "/api/auth/login" && method === "POST") {
+    try {
+      const rawBody = init?.body;
+      const parsed =
+        typeof rawBody === "string" ? JSON.parse(rawBody) : (rawBody as unknown as Record<string, string>);
+      const identifier = (parsed?.login || parsed?.email || "").toString();
+      const password = (parsed?.password || "").toString();
+      const user = findMockUser(identifier);
+      if (!user || password !== MOCK_PASSWORD) {
+        return mockResponse(
+          { success: false, error: { code: "INVALID_CREDENTIALS", message: "Invalid credentials or user not found." } },
+          401,
+        );
+      }
+      const token = mockJwt(user);
+      return mockResponse({
+        success: true,
+        data: {
+          token,
+          refreshToken: token + ".refresh",
+          user,
+        },
+      });
+    } catch {
+      return mockResponse({ success: false, error: { code: "BAD_REQUEST", message: "Malformed login." } }, 400);
+    }
+  }
+
+  if (path === "/api/auth/session") {
+    const auth = init?.headers as Record<string, string> | Headers | undefined;
+    let bearer: string | undefined;
+    if (auth) {
+      if (auth instanceof Headers) bearer = auth.get("Authorization") ?? undefined;
+      else bearer = auth.Authorization ?? auth.authorization;
+    }
+    const token = bearer?.replace(/^Bearer\s+/i, "");
+    if (!token) {
+      return mockResponse({ success: false, error: { code: "UNAUTHENTICATED", message: "No session." } }, 401);
+    }
+    // Decode the mock JWT (format: "mock.<base64(payload)>.sig") to get the
+    // logged-in user's id, then return THAT user — not a hardcoded admin.
+    // This keeps mock mode deterministic while making the student UI
+    // reachable when a student logs in.
+    let sub: string | null = null;
+    try {
+      const parts = token.split(".");
+      if (parts.length >= 2 && parts[0] === "mock") {
+        const payload = JSON.parse(atob(parts[1])) as { sub?: string };
+        sub = payload.sub ?? null;
+      }
+    } catch {
+      sub = null;
+    }
+    const user = sub
+      ? (MOCK_USERS.find((u) => u.id === sub) ?? findMockUser(sub))
+      : null;
+    if (!user) {
+      return mockResponse(
+        { success: false, error: { code: "UNAUTHENTICATED", message: "Unknown session." } },
+        401,
+      );
+    }
+    return mockResponse({ success: true, user });
+  }
+
+  if (path === "/api/auth/logout") {
+    return mockResponse({ success: true });
+  }
+
+  // ── Mock mutations: any non-GET/HEAD write to a known route returns a
+  //    per-route success envelope so forms don't 405 in dev. The payload is a
+  //    synthetic ack — never a real DB write (mock mode is dev-only + gated).
+  //    Unknown write routes get a generic { success: true, data: { id } }
+  //    ack so the UI's generic "saved" path resolves too.
+  if (method !== "GET" && method !== "HEAD") {
+    const cleanPath = path.split("?")[0];
+    const mutationAck = mockMutation(cleanPath, method);
+    if (mutationAck) return mutationAck;
+    // Generic catch-all for write routes not in the switch above.
+    return mockResponse({ success: true, data: { id: `mock-${Date.now()}`, acknowledged: true } });
+  }
+
+  // ── Per-route mock mutation acks. Dev-only: returns a synthetic success
+//    envelope for writes so forms resolve instead of 405. Never touches a DB.
+//    Unknown routes fall through to the generic mutation ack below.
+function mockMutation(path: string, _method: string): Response | null {
+  const id = () => `mock-${Date.now()}`;
+  switch (path) {
+    case "/api/student/attendance/condonation":
+      return mockResponse({ success: true, data: { id: id(), status: "PENDING_HOD", submittedPct: 72 } });
+    case "/api/student/attendance/dispute":
+      return mockResponse({ success: true, data: { id: id(), status: "OPEN" } });
+    case "/api/student/guardian-link":
+      return mockResponse({ success: true, data: { linkId: id(), sent: true } });
+    case "/api/student/parent-visits":
+      return mockResponse({ success: true, data: { id: id(), status: "PENDING" } });
+    case "/api/student/emergency-alert":
+      return mockResponse({ success: true, data: { alertId: id(), raised: true } });
+    case "/api/student/facility-feedback":
+      return mockResponse({ success: true, data: { id: id(), recorded: true } });
+    case "/api/student/curfew-acknowledge":
+      return mockResponse({ success: true, data: { acknowledgedAt: new Date().toISOString() } });
+    case "/api/student/identity":
+      return mockResponse({ success: true, data: { updated: true } });
+    case "/api/student/commute":
+      return mockResponse({ success: true, data: { updated: true } });
+    case "/api/student/outpass-defaults":
+      return mockResponse({ success: true, data: { updated: true } });
+    case "/api/student/fees":
+      return mockResponse({ success: true, data: { utrRef: "MOCK-UTR-0001", status: "PENDING_WEBHOOK" } });
+    case "/api/student/meal-opt-out":
+      return mockResponse({ success: true, data: { optOutId: id(), success: true } });
+    default:
+      return null;
+  }
+}
+
+// ── HOD OS state: minimal valid shape so /hod/dashboard renders in mock mode ──
+  const hodCleanPath = path.split("?")[0];
+  if (hodCleanPath === "/api/hod/os/state" && method === "GET") {
+    return mockResponse({
+      success: true,
+      data: {
+        identity: { name: "HOD CSE", role: "hod", department: { code: "CSE", name: "Computer Science & Engineering" } },
+        deptSummary: { sections: [], totalStudents: 0, eligibility: { eligible: 0, condonationRequired: 0, detained: 0, total: 0, hasAttendanceData: false } },
+        courseOfferings: [],
+        countersignQueue: [],
+        facultyRoster: [],
+        approvals: { labSwaps: 0, classReschedules: 0, leaveDelegations: 0 },
+        authorityBridge: { slaQueue: [], knowledgeGaps: [], privateVault: [], oieEscalations: [], circulars: [], escalationChain: [] },
+        committees: [],
+        llmCircuitOpen: false,
+        bosIqacLogs: [],
+        quorumProposals: [],
+        projectCommittees: [],
+        resultAnalysis: null,
+        leaveNomination: null,
+      },
+    });
+  }
+
+  // ── General data routes: serve from MOCK_DATA, else a safe empty envelope
+  //    so the UI renders an empty state instead of crashing on a 500.
+  //    The fallback includes the field names components most often iterate
+  //    over (items, events, categories, followedCategories, predictions) so
+  //    that an unknown route never hands back a `data` missing those keys —
+  //    which is what caused `for (const ev of events)` to throw on
+  //    `undefined` in UnifiedCampusCalendar. ──
+  const cleanPath = path.split("?")[0];
+  const hit = MOCK_DATA[cleanPath];
+  if (hit) return mockResponse(hit);
+  return mockResponse({
+    success: true,
+    data: {
+      items: [],
+      count: 0,
+      events: [],
+      categories: [],
+      followedCategories: [],
+      predictions: [],
+      trend: "stable",
+    },
+  });
+}
+
+export function installMockFetch(): { active: boolean } {
+  if (installed) return { active: isMockMode() };
+  if (typeof window === "undefined") return { active: false };
+  if (!isMockMode()) return { active: false };
+
+  const original = window.fetch.bind(window) as Handler;
+  window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const mock = handleMock(input, init);
+    if (mock) return Promise.resolve(mock);
+    return original(input, init);
+  }) as typeof fetch;
+  installed = true;
+  // eslint-disable-next-line no-console
+  console.info("[mock] frontend-independence active: /api/* served from in-memory corpus");
+  return { active: true };
+}
+
+export function uninstallMockFetch(): void {
+  // Best-effort restore. The real fetch is captured on install; without
+  // storing it we rely on the page being fresh. Kept as a no-op hook so the
+  // install/uninstall contract is symmetric and testable.
+  installed = false;
+}
