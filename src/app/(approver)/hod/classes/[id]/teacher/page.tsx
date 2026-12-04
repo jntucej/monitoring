@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ClassTeacherAssigner } from "@/components/hod/ClassTeacherAssigner";
+import { ConfigureTimetable } from "@/components/hod/ConfigureTimetable";
 
 export default function HodClassTeacherPage({
   params,
@@ -16,15 +17,16 @@ export default function HodClassTeacherPage({
       <div className="space-y-4 min-w-0">
         <ContextSituationBar
           roleLabel="Head of Department"
-          purpose="Assign a class teacher to this class."
-          why="Every class must have a class teacher responsible for attendance, assessments, and communication."
-          contextLabel="Class Teacher"
+          purpose="Manage class teacher, class details, and weekly timetable for this class."
+          why="Every class must have a class teacher, configured periods, and a clear weekly schedule."
+          contextLabel="Class Management"
           statusTone="info"
-          statusSummary="Assign one faculty member as class teacher."
+          statusSummary="Assign teacher, edit class details, configure timetable."
           primaryAction={{ label: "Classes", href: "/hod/classes" }}
           secondaryActions={[{ label: "Schedule", href: "/hod/schedule" }]}
         />
         <ClassTeacherAssigner classId={classId} />
+        <ConfigureTimetable classId={classId} />
       </div>
     </Suspense>
   );

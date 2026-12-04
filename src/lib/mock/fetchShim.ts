@@ -264,6 +264,15 @@ function mockMutation(
     });
   }
 
+  // ── HOD schedule POST: mock echo for timetable configuration ──
+  const hodSchedPostPath = path.split("?")[0];
+  if (hodSchedPostPath === "/api/hod/schedule" && String(method) === "POST") {
+    return mockResponse({
+      success: true,
+      data: { id: `mock-timetable-${Date.now()}` },
+    });
+  }
+
   // ── Create class (HOD): mock echo so /hod/classes/create works offline ──
   const createClassPath = path.split("?")[0];
   if (createClassPath === "/api/classes" && String(method) === "POST") {
