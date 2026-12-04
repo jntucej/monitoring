@@ -1,17 +1,18 @@
-# Evolution State — SysAdmin Console
+# Evolution State — HOD Role Frontend (Fresh Pass)
 
 ## Status
-- **Phase**: Phase 1 & 2 Completed (Discovery & Issue Inventory)
-- **Target**: SysAdmin Console (`src/app/(sysadmin)/sysadmin/`)
-- **Working Tree**: Clean / reviewed
+- **Phase**: Phase 1 discovery + targeted crash fixes done; typecheck clean.
+- **Target**: HOD role (`src/app/(approver)/hod/`, `src/components/hod/`)
+- **Working Tree**: dirty (pre-existing user WIP + prior student pass + these fixes). Branch: main.
+- **Typecheck**: 0 errors project-wide (verified).
+- **UI tests**: blocked — dev server /api/health unhealthy (DB env). Not verified in browser.
 
-## Completed Actions
-- Verified IA manifest vs actual route pages (`102` pages/layouts).
-- Fixed sidebar UI alignment and misplaced `surface-card` wrapper classes.
-- Fixed `BrandLogo` TypeScript style array bug.
-- Validated complete build (`npm run build`).
+## What Was Done
+- `src/app/(approver)/hod/_shared/ApprovalsView.tsx` — `rows` coerced to array (fixed `items.filter is not a function`).
+- `src/app/(approver)/hod/_retention/FocusMode.tsx` — `items` coerced to array defensively.
 
-## Next Actions
-1. Conduct deep UX/UI coherence audit on high-traffic SysAdmin panels (Command Center, Access Control, Health monitoring).
-2. Verify empty/loading/error states across critical management workflows.
-3. Finalize product evolution sign-off.
+## Next Action
+- Re-run HOD UI tests once dev DB is healthy; audit remaining unguarded `.data`/`.filter` sites in HOD components.
+
+## Approval Gates
+- None currently.
