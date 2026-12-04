@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
 import {
-  Users, BookOpen, Star, TrendingUp, Home, GraduationCap,
+  Users, BookOpen, Star, Home, GraduationCap,
   Shield, AlertTriangle, FileText, Phone, Mail,
+  Clock, CheckCircle2, XCircle,
 } from "lucide-react";
 
 interface StudentDetail {
@@ -63,6 +64,23 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
       }
     })();
   }, [studentId]);
+
+  const { data: attendance, loading: attLoading } = useApiResource<{
+    totalClasses?: number;
+    presentClasses?: number;
+    absentClasses?: number;
+    attendanceRate?: number;
+  }>("/api/student/attendance", {
+    ttlMs: 60_000,
+    enabled: !loading && student !== null,
+  });
+
+  const { data: complaints, loading: complaintsLoading } = useApiResource<{
+    items?: Array<{ id: string; subject: string; status: string; date: string; category?: string }>;
+  }>("/api/complaints?studentId=" + encodeURIComponent(studentId), {
+    ttlMs: 60_000,
+    enabled: !loading && student !== null,
+  });
 
   if (loading) {
     return <div className="text-sm text-text-muted p-4">Loading student record…</div>;
@@ -133,6 +151,74 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
           <Row label="Status" value={s.status} />
           <Row label="Gender" value={s.gender} />
           <Row label="Unique ID" value={s.uniqueId} />
+        </Card>
+      </div>
+
+      {/* ── Activity sections ─────────────────────────────────────── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card title="Attendance" icon={<Clock className="h-4 w-4" />}>
+          {attLoading ? (
+            <p className="text-xs text-text-muted">Loading…</p>
+          ) : attendance?.totalClasses != null ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-text-muted">Overall Rate</span>
+                <span className="font-bold text-emerald-600">{attendance.attendanceRate ?? "—"}%</span>
+              </div>
+              <div className="h-2 bg-bg-elevated rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500"
+                  style={{ width: `${Math.min(100, attendance.attendanceRate ?? 0)}%` }}
+                />
+              </div>
+              <div className="flex gap-3 text-xs text-text-muted">
+                <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> {attendance.presentClasses ?? 0} present</span>
+                <span className="flex items-center gap-1"><XCircle className="h-3 w-3 text-rose-600" /> {attendance.absentClasses ?? 0} absent</span>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-text-muted">No attendance data.</p>
+          )}
+        </Card>
+
+        <Card title="Complaints & Issues" icon={<AlertTriangle className="h-4 w-4" />}>
+          {complaintsLoading ? (
+            <p className="text-xs text-text-muted">Loading…</p>
+          ) : (complaints?.items?.length ?? 0) > 0 ? (
+            <div className="space-y-2 max-h-40 overflow-y-auto">
+              {complaints!.items!.map((c) => (
+                <div key={c.id} className="flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">{c.subject ?? c.id}</div>
+                    <div className="text-text-muted">{c.date}</div>
+                  </div>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                    c.status === "RESOLVED" ? "bg-emerald-100 text-emerald-700" :
+                    c.status === "OPEN" ? "bg-amber-100 text-amber-700" : "bg-rose-100 text-rose-700"
+                  }`}>{c.status}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-text-muted">No complaints on record.</p>
+          )}
+        </Card>
+
+        <Card title="Gate Passes" icon={<FileText className="h-4 w-4" />}>
+          <p className="text-xs text-text-muted">
+            Gate passes are managed by the gate system. Use the Gate Monitor admin console
+            to view pass history for this student.
+          </p>
+        </Card>
+
+        <Card title="Reviews & Ratings" icon={<Star className="h-4 w-4 text-amber-500" />}>
+          <p className="text-xs text-text-muted">
+            Student reviews of their own classes are shown on the faculty review summary.
+            Use the Class Reviews dashboard to see department-wide ratings.
+          </p>
+          <div className="flex gap-2 pt-2">
+            <a href="/hod/class-reviews" className="text-xs text-indigo-600 hover:underline">View Class Reviews</a>
+          </div>
         </Card>
       </div>
     </div>
