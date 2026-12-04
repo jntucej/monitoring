@@ -9,6 +9,7 @@ interface LiveClass {
   classLabel: string;
   period: number;
   facultyName: string;
+  facultyId?: string;
   startTime: string;
   endTime: string;
   status: "live" | "upcoming" | "completed";
@@ -49,6 +50,14 @@ export function LiveClassStatus() {
                   <div className="text-xs text-text-muted">Period {c.period} · {c.facultyName}</div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
+                  {c.facultyId && (
+                    <a
+                      href={`/hod/faculty/${encodeURIComponent(c.facultyId)}/classes`}
+                      className="text-[10px] text-indigo-600 hover:underline"
+                    >
+                      View classes
+                    </a>
+                  )}
                   <span className={`text-[10px] font-semibold rounded-full px-1.5 py-0.5 ${
                     c.status === "live" ? "bg-emerald-100 text-emerald-700" :
                     c.status === "upcoming" ? "bg-blue-100 text-blue-700" :
