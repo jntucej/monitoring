@@ -112,6 +112,31 @@ export interface HodOsState {
   };
   llmCircuitOpen: boolean;
   /**
+   * Department pulse: attendance trend, faculty workload, and recent
+   * incidents — the "what's going on" summary for the HOD dashboard.
+   * All null-tolerant; each degrades to zero/empty when data is absent.
+   */
+  deptPulse: {
+    attendance: {
+      todayRate: number | null;
+      weekRate: number | null;
+      delta: number | null;
+    };
+    facultyWorkload: Array<{
+      facultyId: string;
+      name: string | null;
+      classes: number;
+      pendingSwaps: number;
+    }>;
+    recentIncidents: Array<{
+      id: string;
+      type: string;
+      title: string;
+      severity: string | null;
+      occurredAt: string;
+    }>;
+  };
+  /**
    * HOD OS kernel (Stage-2 Authority Bridge + BoS/IQAC governance).
    * The live course-offering / countersign / leave-delegate / committee /
    * quorum-proposal tables the dashboard reads. Null-tolerant: every loader
@@ -561,6 +586,68 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     [dept?.code ?? null],
   ).catch(() => ({ rows: [] as { id: string; action_key: string; target_authority: string; status: string; created_at: string }[] }));
 
+  // ── Dept pulse: attendance trend, faculty workload, recent incidents ──
+  const todayAtt = await query<{ n: number; total: number }>(
+    `SELECT COUNT(*) FILTER (WHERE ar.outcome = 'present')::int AS n,
+            COUNT(*)::int AS total
+       FROM public.attendance_records ar
+      WHERE ar.date = CURRENT_DATE
+        AND ar.meta->>'dept' = $1`,
+    [dept?.code ?? ""],
+  ).catch(() => ({ rows: [{ n: 0, total: 0 }] }));
+  const weekAtt = await query<{ n: number; total: number }>(
+    `SELECT COUNT(*) FILTER (WHERE ar.outcome = 'present')::int AS n,
+            COUNT(*)::int AS total
+       FROM public.attendance_records ar
+      WHERE ar.date >= CURRENT_DATE - 6
+        AND ar.meta->>'dept' = $1`,
+    [dept?.code ?? ""],
+  ).catch(() => ({ rows: [{ n: 0, total: 0 }] }));
+  const todayRate = todayAtt.rows[0]?.total ? (todayAtt.rows[0].n / todayAtt.rows[0].total) * 100 : null;
+  const weekRate = weekAtt.rows[0]?.total ? (weekAtt.rows[0].n / weekAtt.rows[0].total) * 100 : null;
+  const delta = todayRate != null && weekRate != null ? Math.round(todayRate - weekRate) : null;
+
+  const workload = await query<{
+    faculty_id: string; name: string | null; classes: number; pendingSwaps: number;
+  }>(
+    `SELECT u.id AS faculty_id, u.name,
+            COUNT(DISTINCT c.id)::int AS classes,
+            (SELECT COUNT(*) FROM public.permissions p
+               WHERE p.requester_user_id = u.id
+                 AND p.workflow_type = 'lab_swap'
+                 AND p.status = 'PENDING')::int AS pendingSwaps
+       FROM public.users u
+       JOIN public.classes c ON c.class_teacher_id = u.id
+      WHERE u.role = 'faculty' AND c.department_id = $1
+      GROUP BY u.id, u.name
+      ORDER BY classes DESC
+      LIMIT 10`,
+    [dept?.code ?? ""],
+  ).catch(() => ({ rows: [] as { faculty_id: string; name: string | null; classes: number; pendingSwaps: number }[] }));
+
+  const incidents = await query<{
+    id: string; type: string; title: string; severity: string | null; occurred_at: string;
+  }>(
+    `SELECT id::text, 'complaint' AS type, title, severity, created_at::text AS occurred_at
+       FROM public.complaints
+      WHERE status IN ('OPEN','IN_PROGRESS')
+        AND COALESCE(metadata->>'department', '') = $1
+      ORDER BY created_at DESC LIMIT 5
+     UNION ALL
+     SELECT id::text, 'escalation' AS type, topic, 'high', created_at::text
+       FROM public.hod_quorum_proposals
+      WHERE department_code = $1 AND status = 'PENDING'
+      ORDER BY created_at DESC LIMIT 5
+     ORDER BY occurred_at DESC LIMIT 10`,
+    [dept?.code ?? ""],
+  ).catch(() => ({ rows: [] as { id: string; type: string; title: string; severity: string | null; occurred_at: string }[] }));
+
+  const deptPulse: HodOsState["deptPulse"] = {
+    attendance: { todayRate: todayRate ? Math.round(todayRate) : null, weekRate: weekRate ? Math.round(weekRate) : null, delta },
+    facultyWorkload: workload.rows.map((r) => ({ facultyId: r.faculty_id, name: r.name, classes: r.classes, pendingSwaps: r.pendingSwaps })),
+    recentIncidents: incidents.rows.map((r) => ({ id: r.id, type: r.type, title: r.title, severity: r.severity, occurredAt: r.occurred_at })),
+  };
+
   return ok({
     identity,
     deptSummary,
@@ -568,6 +655,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     countersignQueue,
     facultyRoster,
     approvals,
+    deptPulse,
     authorityBridge: {
       slaQueue: slaQueue.rows.map((s) => ({
         id: s.id,
