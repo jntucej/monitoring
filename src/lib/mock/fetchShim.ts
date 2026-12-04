@@ -273,6 +273,26 @@ function mockMutation(
     });
   }
 
+  // ── Student detail pages: attendance, complaints ──
+  const stdPath = path.split("?")[0];
+  if (stdPath === "/api/student/attendance" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: { totalClasses: 42, presentClasses: 37, absentClasses: 5, attendanceRate: 88 },
+    });
+  }
+  if (stdPath === "/api/complaints" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: {
+        items: [
+          { id: "cmp-1", subject: "Hostel issue", status: "RESOLVED", date: "2026-05-10", category: "housing" },
+          { id: "cmp-2", subject: "Exam query", status: "OPEN", date: "2026-05-20", category: "academic" },
+        ],
+      },
+    });
+  }
+
   // ── HOD dashboard live classes + satisfaction ──
   const hodDashPath = path.split("?")[0];
   if (hodDashPath === "/api/hod/dashboard" && String(method) === "GET") {
