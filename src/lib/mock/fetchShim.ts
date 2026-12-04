@@ -293,6 +293,22 @@ function mockMutation(
     });
   }
 
+  // ── Student movements (in/out) ──
+  const movMatch = path.split("?")[0].match(/^\/api\/students\/([^/]+)\/movements$/);
+  if (movMatch && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: {
+        studentId: movMatch[1],
+        movements: [
+          { id: "mv-1", direction: "IN", reason: "Morning entry", gate_name: "Main Gate", timestamp: new Date().toISOString(), category: "Regular", curfew_violation: false },
+          { id: "mv-2", direction: "OUT", reason: "Lunch break", gate_name: "Main Gate", timestamp: new Date(Date.now() - 86400000).toISOString(), category: "Break", curfew_violation: false },
+          { id: "mv-3", direction: "IN", reason: "Evening return", gate_name: "Hostel Gate", timestamp: new Date(Date.now() - 172800000).toISOString(), category: "Hostel", curfew_violation: true },
+        ],
+      },
+    });
+  }
+
   // ── HOD dashboard live classes + satisfaction ──
   const hodDashPath = path.split("?")[0];
   if (hodDashPath === "/api/hod/dashboard" && String(method) === "GET") {
