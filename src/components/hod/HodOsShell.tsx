@@ -38,6 +38,7 @@ import { HodSchemaFormDrawer } from "@/components/hod/HodSchemaFormDrawer";
 import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
 import { LiveClassStatus } from "@/components/hod/LiveClassStatus";
 import { StudentSatisfaction } from "@/components/hod/StudentSatisfaction";
+import { NeedsAttention } from "@/components/hod/NeedsAttention";
 
 type TabValue = "overview" | "academics" | "faculty" | "bridge" | "governance";
 
@@ -221,6 +222,9 @@ export function HodOsShell() {
 
       {/* ── Infographics ─────────────────────────────────────────────── */}
       <HodInfographicGrid state={state} />
+
+      {/* ── Needs Attention ────────────────────────────────────────── */}
+      <NeedsAttention />
 
       {/* ── Live Classes + Satisfaction ──────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
