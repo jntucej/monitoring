@@ -1,0 +1,31 @@
+"use client";
+
+import { Suspense } from "react";
+import { PageLoading } from "@/components/shared/LoadingStates";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { ConfigureTimetable } from "@/components/hod/ConfigureTimetable";
+
+export default function HodClassTimetablePage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const classId = decodeURIComponent(params.id);
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <div className="space-y-4 min-w-0">
+        <ContextSituationBar
+          roleLabel="Head of Department"
+          purpose="Configure the weekly timetable for this class: assign subjects, faculty, and time slots."
+          why="A well-configured timetable ensures no two classes overlap and attendance is tracked per period."
+          contextLabel="Configure Timetable"
+          statusTone="info"
+          statusSummary="Set up periods, subjects, and faculty for this class."
+          primaryAction={{ label: "Classes", href: "/hod/classes" }}
+          secondaryActions={[{ label: "Schedule", href: "/hod/schedule" }]}
+        />
+        <ConfigureTimetable classId={classId} />
+      </div>
+    </Suspense>
+  );
+}
