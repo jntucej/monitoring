@@ -273,6 +273,34 @@ function mockMutation(
     });
   }
 
+  // ── HOD dashboard live classes + satisfaction ──
+  const hodDashPath = path.split("?")[0];
+  if (hodDashPath === "/api/hod/dashboard" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: {
+        liveClasses: [
+          { id: "lc1", classLabel: "CSE-A · P3", period: 3, facultyName: "Dr. A. Faculty", startTime: "11:00", endTime: "12:00", status: "live", attendanceRate: 85 },
+          { id: "lc2", classLabel: "CSE-B · P1", period: 1, facultyName: "Dr. B. Faculty", startTime: "09:00", endTime: "10:00", status: "upcoming", attendanceRate: undefined },
+          { id: "lc3", classLabel: "CSE-A · P2", period: 2, facultyName: "Dr. A. Faculty", startTime: "10:00", endTime: "11:00", status: "completed", attendanceRate: 92 },
+        ],
+        overallAttendanceRate: 87,
+      },
+    });
+  }
+
+  // ── Class review summary (dept) ──
+  const reviewSummaryPath = path.split("?")[0];
+  if (reviewSummaryPath === "/api/class-sessions/reviews/summary" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: {
+        averageRating: 4.2,
+        totalReviews: 156,
+      },
+    });
+  }
+
   // ── Faculty assignments: mock echo ──
   const faPath = path.split("?")[0];
   if (faPath === "/api/faculty-assignments" && String(method) === "POST") {

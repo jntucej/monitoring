@@ -37,6 +37,8 @@ import { HodHarnessDrawer } from "@/components/hod/HodHarnessDrawer";
 import { QuorumGateModal } from "@/components/hod/QuorumGateModal";
 import { HodSchemaFormDrawer } from "@/components/hod/HodSchemaFormDrawer";
 import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
+import { LiveClassStatus } from "@/components/hod/LiveClassStatus";
+import { StudentSatisfaction } from "@/components/hod/StudentSatisfaction";
 
 type TabValue = "overview" | "academics" | "faculty" | "bridge" | "governance";
 
@@ -219,6 +221,12 @@ export function HodOsShell() {
 
       {/* ── Infographics ─────────────────────────────────────────────── */}
       <HodInfographicGrid state={state} />
+
+      {/* ── Live Classes + Satisfaction ──────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <LiveClassStatus />
+        <StudentSatisfaction />
+      </div>
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-1.5">
