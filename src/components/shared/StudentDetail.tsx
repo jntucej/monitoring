@@ -6,7 +6,7 @@ import { getAuthHeaders } from "@/lib/utils";
 import {
   Users, BookOpen, Star, Home, GraduationCap,
   Shield, AlertTriangle, FileText, Phone, Mail,
-  Clock, CheckCircle2, XCircle,
+  Clock, CheckCircle2, XCircle, LogIn, LogOut, ArrowLeftRight,
 } from "lucide-react";
 
 interface StudentDetail {
@@ -78,6 +78,21 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
   const { data: complaints, loading: complaintsLoading } = useApiResource<{
     items?: Array<{ id: string; subject: string; status: string; date: string; category?: string }>;
   }>("/api/complaints?studentId=" + encodeURIComponent(studentId), {
+    ttlMs: 60_000,
+    enabled: !loading && student !== null,
+  });
+
+  const { data: movements, loading: movLoading } = useApiResource<{
+    movements?: Array<{
+      id: string;
+      direction: string;
+      reason: string | null;
+      gate_name: string | null;
+      timestamp: string;
+      category: string | null;
+      curfew_violation: boolean;
+    }>;
+  }>(`/api/students/${encodeURIComponent(studentId)}/movements`, {
     ttlMs: 60_000,
     enabled: !loading && student !== null,
   });
@@ -204,11 +219,44 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
           )}
         </Card>
 
-        <Card title="Gate Passes" icon={<FileText className="h-4 w-4" />}>
-          <p className="text-xs text-text-muted">
-            Gate passes are managed by the gate system. Use the Gate Monitor admin console
-            to view pass history for this student.
-          </p>
+        <Card title="In / Out Movements" icon={<ArrowLeftRight className="h-4 w-4" />}>
+          {movLoading ? (
+            <p className="text-xs text-text-muted">Loading…</p>
+          ) : (movements?.movements?.length ?? 0) > 0 ? (
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {movements!.movements!.map((m) => {
+                const isIn = m.direction?.toUpperCase() === "IN";
+                return (
+                  <div key={m.id} className="flex items-center justify-between gap-2 text-xs p-2 rounded-lg border border-border">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {isIn ? (
+                        <LogIn className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      ) : (
+                        <LogOut className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">
+                          {m.category ?? (isIn ? "Entered" : "Exited")}
+                          {m.reason ? ` · ${m.reason}` : ""}
+                        </div>
+                        <div className="text-text-muted truncate">{m.gate_name ?? "—"} · {new Date(m.timestamp).toLocaleString()}</div>
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end shrink-0">
+                      <span className={`text-[10px] font-semibold ${isIn ? "text-emerald-600" : "text-rose-600"}`}>
+                        {isIn ? "IN" : "OUT"}
+                      </span>
+                      {m.curfew_violation && (
+                        <span className="text-[9px] text-rose-600">Curfew</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-text-muted">No movement logs yet.</p>
+          )}
         </Card>
 
         <Card title="Reviews & Ratings" icon={<Star className="h-4 w-4 text-amber-500" />}>
