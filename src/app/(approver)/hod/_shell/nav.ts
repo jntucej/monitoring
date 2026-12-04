@@ -8,6 +8,7 @@ import {
   UserCog,
   BrainCircuit,
   FileText,
+  Calendar,
   type LucideIcon,
 } from "lucide-react";
 
@@ -54,6 +55,7 @@ export const HOD_NAV: HodEntry[] = [
   },
   { kind: "link", href: "/hod/students", label: "Students", icon: GraduationCap },
   { kind: "link", href: "/hod/classes", label: "Classes", icon: BookOpen },
+  { kind: "link", href: "/hod/schedule", label: "Schedule", icon: Calendar },
   { kind: "link", href: "/hod/contents", label: "Contents", icon: FileText },
   { kind: "link", href: "/hod/reports", label: "Reports", icon: FileBarChart },
   { kind: "link", href: "/hod/profile", label: "Profile", icon: UserCog },
