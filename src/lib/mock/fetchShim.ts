@@ -356,6 +356,22 @@ function mockMutation(
     });
   }
 
+  // ── Open complaints ──
+  const cmpPath = path.split("?")[0];
+  if (cmpPath === "/api/complaints" && String(method) === "GET") {
+    const qs = path.split("?")[1] ?? "";
+    const isOpen = qs.includes("OPEN");
+    return mockResponse({
+      success: true,
+      data: {
+        items: isOpen ? [
+          { id: "cmp-1", subject: "Hostel water shortage", status: "OPEN", severity: "high", date: new Date().toISOString() },
+          { id: "cmp-2", subject: "Exam schedule change", status: "OPEN", severity: "medium", date: new Date(Date.now() - 86400000).toISOString() },
+        ] : [],
+      },
+    });
+  }
+
   // ── HOD dashboard live classes + satisfaction ──
   const hodDashPath = path.split("?")[0];
   if (hodDashPath === "/api/hod/dashboard" && String(method) === "GET") {
