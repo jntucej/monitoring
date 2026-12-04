@@ -250,10 +250,10 @@ function mockMutation(
 
   // ── Create class (HOD): mock echo so /hod/classes/create works offline ──
   const createClassPath = path.split("?")[0];
-  if (createClassPath === "/api/classes" && method === "POST") {
+  if (createClassPath === "/api/classes" && String(method) === "POST") {
     let body: Record<string, unknown> = {};
     try {
-      body = typeof init?.body === "string" ? JSON.parse(init.body) : (init?.body as Record<string, unknown>) ?? {};
+      body = typeof init?.body === "string" ? JSON.parse(init.body) : ((init?.body as unknown) as Record<string, unknown>) ?? {};
     } catch {
       body = {};
     }
