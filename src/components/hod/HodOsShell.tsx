@@ -36,6 +36,7 @@ import { useCatalog } from "@/hooks/useCatalog";
 import { HodHarnessDrawer } from "@/components/hod/HodHarnessDrawer";
 import { QuorumGateModal } from "@/components/hod/QuorumGateModal";
 import { HodSchemaFormDrawer } from "@/components/hod/HodSchemaFormDrawer";
+import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
 
 type TabValue = "overview" | "academics" | "faculty" | "bridge" | "governance";
 
@@ -215,6 +216,9 @@ export function HodOsShell() {
           </Card>
         ))}
       </div>
+
+      {/* ── Infographics ─────────────────────────────────────────────── */}
+      <HodInfographicGrid state={state} />
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-1.5">
