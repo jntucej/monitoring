@@ -309,6 +309,17 @@ function mockMutation(
     });
   }
 
+  // ── Student movement stop/allow ──
+  const movStopMatch = path.split("?")[0].match(/^\/api\/students\/([^/]+)\/movement-stop$/);
+  if (movStopMatch && String(method) === "POST") {
+    let body: Record<string, unknown> = {};
+    try { body = typeof init?.body === "string" ? JSON.parse(init.body) : ((init?.body as unknown) as Record<string, unknown>) ?? {}; } catch { body = {}; }
+    return mockResponse({
+      success: true,
+      data: { studentId: movStopMatch[1], stopped: body.stop !== false, status: body.stop !== false ? "SUSPENDED" : "ACTIVE", reason: (body.reason as string) ?? null },
+    });
+  }
+
   // ── HOD dashboard live classes + satisfaction ──
   const hodDashPath = path.split("?")[0];
   if (hodDashPath === "/api/hod/dashboard" && String(method) === "GET") {
