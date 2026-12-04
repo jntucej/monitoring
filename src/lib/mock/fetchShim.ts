@@ -192,6 +192,10 @@ function mockMutation(
         data: { sessions: [], counts: { total: 0, live: 0, upcoming: 0, missed: 0, substituted: 0 } },
       });
     default:
+      // Dynamic class-session confirm (POST /api/class-sessions/:id/confirm).
+      if (/^\/api\/class-sessions\/[^/]+\/confirm$/.test(path) && _method === "POST") {
+        return mockResponse({ success: true, data: { confirmationState: "CONFIRMED" } });
+      }
       if (/^\/api\/class-sessions\/[^/]+\/review$/.test(path)) {
         // Class-session review submit (dynamic [sessionId]). Dev-only ack —
         // the real route enforces "one review per student per session".
@@ -273,6 +277,49 @@ function mockMutation(
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       },
+    });
+  }
+
+  // ── HOD class representatives: mock so /hod/representatives works offline ──
+  const repPath = path.split("?")[0];
+  if (repPath === "/api/classes" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: [
+        { id: "mock-class-1", departmentId: "cse", year: 2, section: "A", name: "Data Structures – CSE A", classTeacherId: null, roomNumber: "101", capacity: 60, isActive: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+        { id: "mock-class-2", departmentId: "cse", year: 2, section: "B", name: "Operating Systems – CSE B", classTeacherId: null, roomNumber: "102", capacity: 60, isActive: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+      ],
+    });
+  }
+  const clsMatch = repPath.match(/^\/api\/classes\/([^/]+)\/?$/);
+  if (clsMatch && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: { id: clsMatch[1], departmentId: "cse", year: 2, section: "A", name: "Data Structures – CSE A", classTeacherId: null, roomNumber: "101", capacity: 60, isActive: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+    });
+  }
+  const studentsMatch = repPath.match(/^\/api\/classes\/([^/]+)\/students$/);
+  if (studentsMatch && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: [
+        { id: "s1", name: "Aarav", roll: "2711201", year: 2, section: "A", gender: "male" },
+        { id: "s2", name: "Rohan", roll: "2711202", year: 2, section: "A", gender: "male" },
+        { id: "s3", name: "Ananya", roll: "2711203", year: 2, section: "A", gender: "female" },
+        { id: "s4", name: "Priya", roll: "2711204", year: 2, section: "A", gender: "female" },
+      ],
+    });
+  }
+  if (repPath === "/api/class-coordinators" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: [],
+    });
+  }
+  if (repPath === "/api/class-coordinators" && String(method) === "POST") {
+    return mockResponse({
+      success: true,
+      data: { id: `mock-rep-${Date.now()}` },
     });
   }
 
