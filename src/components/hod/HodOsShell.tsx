@@ -285,16 +285,16 @@ export function HodOsShell() {
             <CardContent>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-lg border border-border p-3 text-center">
-                  <p className="text-xl font-semibold text-text-primary">{committees.iqacEntries}</p>
+                  <p className="text-xl font-semibold text-text-primary">{committees?.iqacEntries ?? 0}</p>
                   <p className="text-xs text-text-secondary">IQAC entries</p>
                 </div>
                 <div className="rounded-lg border border-border p-3 text-center">
-                  <p className="text-xl font-semibold text-text-primary">{committees.boEntries}</p>
+                  <p className="text-xl font-semibold text-text-primary">{committees?.boEntries ?? 0}</p>
                   <p className="text-xs text-text-secondary">BoS / DRC entries</p>
                 </div>
                 <div className="rounded-lg border border-border p-3 text-center">
                   <p className="text-xl font-semibold text-text-primary">
-                    {committees.examResultVerification.pending ? "Pending" : "—"}
+                    {committees?.examResultVerification?.pending ? "Pending" : "—"}
                   </p>
                   <p className="text-xs text-text-secondary">Exam result verification</p>
                 </div>
