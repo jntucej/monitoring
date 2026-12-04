@@ -309,6 +309,23 @@ function mockMutation(
     });
   }
 
+  // ── Stopped students list ──
+  const stoppedPath = path.split("?")[0];
+  if (stoppedPath === "/api/students" && String(method) === "GET") {
+    const qs = path.split("?")[1] ?? "";
+    const hasSusp = qs.includes("SUSPENDED");
+    return mockResponse({
+      success: true,
+      data: hasSusp ? [
+        { id: "std-1", name: "Aarav", roll: "2711201", section: "A", year: 2, department: "CSE", hostelBlock: "BOYS-2", status: "SUSPENDED" },
+        { id: "std-2", name: "Priya", roll: "2711203", section: "A", year: 2, department: "CSE", hostelBlock: "GIRLS-1", status: "SUSPENDED" },
+      ] : [
+        { id: "std-1", name: "Aarav", roll: "2711201", section: "A", year: 2, department: "CSE", hostelBlock: "BOYS-2", status: "SUSPENDED" },
+        { id: "std-3", name: "Rohan", roll: "2711202", section: "A", year: 2, department: "CSE", hostelBlock: "BOYS-2", status: "ACTIVE" },
+      ],
+    });
+  }
+
   // ── Student movement stop/allow ──
   const movStopMatch = path.split("?")[0].match(/^\/api\/students\/([^/]+)\/movement-stop$/);
   if (movStopMatch && String(method) === "POST") {

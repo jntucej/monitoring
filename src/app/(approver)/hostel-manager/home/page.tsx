@@ -17,6 +17,7 @@ import { RoleOnboarding } from "@/components/RoleOnboarding";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PresenceSplitPanel } from "@/components/shared/PresenceSplitPanel";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
+import { StoppedStudentsWidget } from "@/components/shared/StoppedStudentsWidget";
 
 export default function HostelManagerPage() {
 const user = useAuthStore((s) => s.user);
@@ -44,6 +45,7 @@ return (
             ]}
           />
       <LivePulseStrip items={[{ id: "blocks", label: "Hostel Blocks", valueLabel: "Live", tone: "ok", benchmark: "Monitor occupancy & resident passes" }, { id: "complaints", label: "Maintenance", valueLabel: "Active", tone: "warn", benchmark: "Triage block complaints & repairs" }]} />
+      <StoppedStudentsWidget />
           {/* Live Inside vs. Outside headcount split by branch + hostel block. */}
           <PresenceSplitPanel compact />
           <WidgetBoundary name="RoleDashboardPanel" title="Hostel Manager Dashboard">
