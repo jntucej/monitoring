@@ -49,26 +49,44 @@ export function DepartmentSchedule() {
 
   const rows = Array.isArray(data?.data?.schedule) ? data.data.schedule : [];
 
-  // Group by (dayOfWeek, periodNumber) for the weekly grid.
+  // Group rows by section/class
+  const classes = useMemo(() => {
+    const m = new Map<string, ScheduleRow[]>();
+    for (const r of rows) {
+      const key = r.section ?? "Unknown";
+      const arr = m.get(key) ?? [];
+      arr.push(r);
+      m.set(key, arr);
+    }
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [rows]);
+
+  const [selectedClass, setSelectedClass] = useState<string | null>(null);
+  const activeClass = selectedClass ?? classes[0]?.[0] ?? null;
+
+  // Build a weekly grid for the active class
   const grid = useMemo(() => {
     const g = new Map<string, ScheduleRow>();
-    for (const r of rows) {
+    const classRows = classes.find(([k]) => k === activeClass)?.[1] ?? [];
+    for (const r of classRows) {
       const d = r.dayOfWeek ?? 1;
       const p = r.periodNumber ?? 1;
       g.set(`${d}-${p}`, r);
     }
     return g;
-  }, [rows]);
+  }, [classes, activeClass]);
 
   const [selected, setSelected] = useState<ScheduleRow | null>(null);
 
-  // Summary metrics
+  // Summary metrics (overall, not per-class)
   const totalPeriods = rows.length;
   const completed = rows.filter((r) => r.completionStatus === "completed").length;
   const rated = rows.filter((r) => r.reviewCompleted).length;
   const avgRating =
     rows.filter((r) => r.reviewRating != null).reduce((a, r) => a + (r.reviewRating ?? 0), 0) /
     Math.max(1, rows.filter((r) => r.reviewRating != null).length);
+
+  const classRows = useMemo(() => classes.find(([k]) => k === activeClass)?.[1] ?? [], [classes, activeClass]);
 
   return (
     <div className="space-y-4 min-w-0">
@@ -106,43 +124,55 @@ export function DepartmentSchedule() {
         </CardDiv>
       </div>
 
+      {/* Class selector tabs */}
+      <div className="flex flex-wrap gap-1.5">
+        {classes.map(([sec]) => (
+          <button
+            key={sec}
+            onClick={() => setSelectedClass(sec)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              sec === activeClass ? "bg-indigo-600 text-white" : "bg-bg-elevated text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            {sec}
+          </button>
+        ))}
+      </div>
+
       {/* Weekly grid */}
       <CardDiv className="p-4 overflow-x-auto">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold flex items-center gap-2">
-            <Calendar className="h-4 w-4" /> Weekly Timetable
+            <Calendar className="h-4 w-4" /> Weekly Timetable — {activeClass}
           </h2>
-          <button
-            type="button"
-            onClick={() => refresh()}
-            className="text-xs text-indigo-600 hover:underline"
-          >
+          <button type="button" onClick={() => refresh()} className="text-xs text-indigo-600 hover:underline">
             Refresh
           </button>
         </div>
         {loading && rows.length === 0 ? (
           <div className="text-sm text-text-muted py-8 text-center">Loading schedule…</div>
-        ) : rows.length === 0 ? (
-          <div className="text-sm text-text-muted py-8 text-center">No scheduled periods yet.</div>
+        ) : classRows.length === 0 ? (
+          <div className="text-sm text-text-muted py-8 text-center">No scheduled periods for {activeClass}.</div>
         ) : (
-          <table className="w-full text-xs border-collapse">
-            <thead>
-              <tr>
-                <th className="border border-border bg-surface p-2 text-left font-semibold">Period</th>
-                {DAYS.map((d) => (
-                  <th key={d} className="border border-border bg-surface p-2 text-center font-semibold">{d}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {PERIODS.map((p) => (
-                <tr key={p}>
-                  <td className="border border-border bg-surface p-2 font-semibold text-center">P{p}</td>
-                  {DAYS.map((d, di) => {
-                    const cell = grid.get(`${di}-${p}`);
-                    return (
-                      <td key={di} className="border border-border p-1 align-top min-w-[120px]">
-                        {cell ? (
+          <div className="overflow-x-auto">
+            <table className="text-xs border-collapse min-w-[640px]">
+              <thead>
+                <tr>
+                  <th className="border border-border bg-surface p-2 text-left font-semibold w-10">P</th>
+                  {DAYS.map((d) => (
+                    <th key={d} className="border border-border bg-surface p-2 text-center font-semibold w-24">{d}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PERIODS.map((p) => (
+                  <tr key={p}>
+                    <td className="border border-border bg-surface p-2 font-semibold text-center">P{p}</td>
+                    {DAYS.map((d, di) => {
+                      const cell = grid.get(`${di}-${p}`);
+                      return (
+                        <td key={di} className="border border-border p-1 align-top min-w-[120px]">
+                          {cell ? (
                           <button
                             type="button"
                             onClick={() => setSelected(cell)}
@@ -190,19 +220,20 @@ export function DepartmentSchedule() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </CardDiv>
 
       {/* Period detail list */}
       <CardDiv className="p-4">
         <h2 className="text-sm font-semibold mb-3 flex items-center gap-2">
-          <AlertCircle className="h-4 w-4" /> Period Details & Reviews
+          <AlertCircle className="h-4 w-4" /> Period Details & Reviews — {activeClass}
         </h2>
-        {rows.length === 0 ? (
-          <div className="text-sm text-text-muted">No periods to review.</div>
+        {classRows.length === 0 ? (
+          <div className="text-sm text-text-muted">No periods to review for {activeClass}.</div>
         ) : (
           <div className="space-y-2">
-            {rows.map((r) => (
+            {classRows.map((r) => (
               <div key={r.id} className="flex items-center justify-between gap-3 p-2 rounded-lg border border-border">
                 <div className="min-w-0">
                   <div className="font-medium truncate">{r.subject} · {r.section}</div>
