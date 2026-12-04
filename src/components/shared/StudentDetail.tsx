@@ -287,8 +287,9 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
             </div>
           )}
           <p className="text-[10px] text-text-muted mt-2">
-            Authority levels: admin/sysadmin (any), principal (campus, reason required),
-            HOD/supervisor/dean (own department, reason required), guardian/parent (their child).
+            Hostel hierarchy only: admin/sysadmin (campus, optional reason),
+            principal/supervisor (campus, reason required),
+            deputy warden/hostel manager (their block, reason required).
           </p>
         </Card>
 
