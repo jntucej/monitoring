@@ -39,6 +39,7 @@ import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
 import { LiveClassStatus } from "@/components/hod/LiveClassStatus";
 import { StudentSatisfaction } from "@/components/hod/StudentSatisfaction";
 import { NeedsAttention } from "@/components/hod/NeedsAttention";
+import { TodaysSchedule } from "@/components/hod/TodaysSchedule";
 
 type TabValue = "overview" | "academics" | "faculty" | "bridge" | "governance";
 
@@ -226,10 +227,11 @@ export function HodOsShell() {
       {/* ── Needs Attention ────────────────────────────────────────── */}
       <NeedsAttention />
 
-      {/* ── Live Classes + Satisfaction ──────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* ── Live Classes + Satisfaction + Today's Schedule ──────────── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <LiveClassStatus />
         <StudentSatisfaction />
+        <TodaysSchedule />
       </div>
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
