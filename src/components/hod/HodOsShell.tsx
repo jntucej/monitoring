@@ -77,7 +77,7 @@ export function HodOsShell() {
     llmCircuitOpen,
   } = state;
 
-  const deptLabel = identity.department ? `${identity.department.code} · HOD` : "HOD";
+  const deptLabel = identity?.department ? `${identity.department.code} · HOD` : "HOD";
 
   const tabs: Array<{ value: TabValue; label: string; icon: React.ReactNode }> = [
     { value: "overview", label: "Overview", icon: <LayoutDashboard className="h-3.5 w-3.5" /> },
@@ -186,7 +186,7 @@ export function HodOsShell() {
       {/* ── Identity + dept chip ─────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold text-text-primary">
-          {identity.name ?? "HOD"}
+          {identity?.name ?? "HOD"}
         </h1>
         <Badge variant="entry" dot={false}>
           {deptLabel}
