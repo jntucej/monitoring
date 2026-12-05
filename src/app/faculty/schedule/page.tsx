@@ -16,9 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/hooks/useCatalog";
+import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
+import { useFacultyState } from "@/hooks/useFacultyState";
+import { MyTimetableCard } from "@/components/faculty/MyTimetableCard";
+import { useUrlState } from "@/hooks/useUrlState";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
 import { RosterSpatialToggle } from "@/components/shared/RosterSpatialToggle";
 import { useRosterFocus } from "@/hooks/useRosterFocus";
+import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
+import { getAuthHeaders } from "@/lib/utils";
+import { Check, ArrowRight } from "lucide-react";
 
 function SpatialFocusBanner() {
   const { focusUserId, focusDate } = useRosterFocus();
@@ -33,7 +40,6 @@ function SpatialFocusBanner() {
   );
 }
 import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
-import { cn } from "@/lib/utils";
 import {
   CalendarDays,
   FlaskConical,
@@ -54,11 +60,69 @@ const LAUNCHERS: Array<{
   { key: "leave_delegation", label: "Nominate Leave Delegate", hint: "HOD / Principal Activation", icon: "delegate" },
 ];
 
+interface TodaySession {
+  sessionId: string;
+  className: string;
+  periodNo: number;
+  startTime: string;
+  confirmationState: string;
+  hall?: string;
+}
+interface TodayResp {
+  success: boolean;
+  data: { sessions: TodaySession[]; pendingToday: number };
+}
+
 export default function FacultySchedulePage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-400">
+          Loading schedule…
+        </div>
+      }
+    >
+      <ScheduleInner />
+    </React.Suspense>
+  );
+}
+
+function ScheduleInner() {
   const { state, loading } = useFacultyGatekeeper(true);
   const { catalog } = useCatalog(true);
+  const { focusOptions } = useMyClassesFocus();
+  const { state: fstate } = useFacultyState(true);
+  const [focusClassId] = useUrlState("class");
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmOk, setConfirmOk] = useState(false);
+
+  // Today's sessions with confirmation state (the "next class" quick-action
+  // source), driven by the confirmations/today endpoint — the same one the
+  // dashboard's ClassConfirmCard uses.
+  const { data: todayRes } = useApiResource<TodayResp>(
+    "/api/class-sessions/confirmations/today",
+    { ttlMs: 30_000 },
+  );
+  const todaySessions = useMemo(() => todayRes?.data?.sessions ?? [], [todayRes]);
+
+  const confirmSession = async (sessionId: string) => {
+    setConfirmBusy(true);
+    setConfirmOk(false);
+    const res = await fetch(`/api/class-sessions/${sessionId}/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      credentials: "include",
+      body: JSON.stringify({}),
+    });
+    setConfirmBusy(false);
+    if (res.ok) {
+      setConfirmOk(true);
+      invalidateApiCache("/api/class-sessions/confirmations/today");
+      setTimeout(() => setConfirmOk(false), 2000);
+    }
+  };
 
   const facilities = useMemo(
     () => (catalog?.facilities ?? []).filter((f) => f.category === "block" || f.category === "classroom" || f.category === "lab"),
@@ -93,6 +157,65 @@ export default function FacultySchedulePage() {
       <Suspense fallback={null}>
         <SpatialFocusBanner />
       </Suspense>
+
+      {/* Next class I'm teaching today — confirm or reschedule, scoped to my sessions */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <CalendarDays className="h-4 w-4 text-slate-400" />
+            Next up today
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {todaySessions.length === 0 ? (
+            <p className="text-xs text-slate-400">No sessions scheduled today.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {todaySessions.slice(0, 4).map((s) => {
+                const isPending = s.confirmationState === "PENDING" || s.confirmationState === "NOT_SCHEDULED";
+                return (
+                  <li
+                    key={s.sessionId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/40"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                        {s.className} · Period {s.periodNo}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {s.startTime}
+                        {s.hall ? ` · ${s.hall}` : ""}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={isPending ? "dayout" : "success"} dot={false} className="text-[10px]">
+                        {s.confirmationState === "CONFIRMED" ? "CONFIRMED" : isPending ? "PENDING" : s.confirmationState}
+                      </Badge>
+                      {isPending && (
+                        <Button size="sm" variant="secondary" disabled={confirmBusy} onClick={() => confirmSession(s.sessionId)}>
+                          {confirmOk ? <Check className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
+                          Confirm
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" onClick={() => setOpenKey("class_reschedule")}>
+                        Reschedule
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* My classes' weekly timetable (real schedule data, scoped to my classes) */}
+      <MyTimetableCard
+        focusOptions={focusOptions}
+        schedule={fstate?.schedule}
+        focusClassId={focusClassId}
+      />
+
       {/* 1-click form launchers */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {LAUNCHERS.map((l) => (

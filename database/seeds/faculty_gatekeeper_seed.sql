@@ -182,10 +182,15 @@ INSERT INTO public.faculty_nav_items (item_key, label, icon, href, sort_order)
 VALUES
   ('overview',   'Overview',              'gauge',     '/faculty',            1),
   ('attendance', 'Attendance & Roll Call','clipboard', '/faculty/attendance', 2),
-  ('evaluations','CIE & Lab Marks',       'list',      '/faculty/evaluations',3),
-  ('mentees',    'Mentees & Reg',         'users',     '/faculty/mentees',    4),
-  ('bridge',     'Authority Bridge',      'shield',    '/faculty/bridge',     5),
-  ('schedule',   'Schedule & Map',        'calendar',  '/faculty/schedule',   6)
+  ('evaluations','Academics',              'users',     '/faculty/academics',3),
+  ('mentees',    'Mentees & Reg',         'users',     '/faculty/academics?tab=mentees', 4),
+  ('bridge',     'Authority Bridge',      'shield',    '/faculty/academics?tab=bridge',5),
+  ('schedule',   'Schedule & Map',        'calendar',  '/faculty/schedule',   6),
+  ('marks',      'CIE Marks Entry',        'list',      '/faculty/marks',      7),
+  ('attendance-take','Take Attendance',     'list',      '/faculty/attendance/take', 8),
+  ('assignments','Assignments',            'clipboard', '/faculty/assignments',8),
+  ('materials',  'Study Materials',        'book',      '/faculty/materials',  9),
+  ('exams',      'Internal Exam Proposals','calendar',  '/faculty/academics?tab=internal', 10)
 ON CONFLICT (item_key) DO NOTHING;
 
 SELECT 'nav:', COUNT(*) FROM public.faculty_nav_items;

@@ -41,15 +41,10 @@ interface WeeklyScheduleGridProps {
   dateRangeLabel?: string;
 }
 
-const WEEKDAYS = [
-  { day: 1, label: "Mon", short: "1 · Mon" },
-  { day: 2, label: "Tue", short: "2 · Tue" },
-  { day: 3, label: "Wed", short: "3 · Wed" },
-  { day: 4, label: "Thu", short: "4 · Thu" },
-  { day: 5, label: "Fri", short: "5 · Fri" },
-  { day: 6, label: "Sat", short: "6 · Sat" },
-  { day: 7, label: "Sun", short: "7 · Sun" },
-];
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7].map((day) => {
+  const short = new Date(2024, 0, day).toLocaleDateString("en", { weekday: "short" });
+  return { day, label: short, short: `${day} · ${short}` };
+});
 
 const TIME_BLOCKS = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "14:00", "15:00"];
 
@@ -168,7 +163,7 @@ export function WeeklyScheduleGrid({
             <div
               key={w.day}
               className={`p-3 text-center border-l border-neutral-100 ${
-                w.day === 2 ? "bg-neutral-900 text-white font-semibold" : ""
+                w.day === (new Date().getDay() === 0 ? 7 : new Date().getDay()) ? "bg-neutral-900 text-white font-semibold" : ""
               }`}
             >
               {w.short}

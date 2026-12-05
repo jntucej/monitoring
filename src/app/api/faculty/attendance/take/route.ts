@@ -1,0 +1,90 @@
+// /api/faculty/attendance/take — POST bulk-record today's attendance for a class.
+//
+// The thin "take attendance" action behind the faculty attendance dashboard:
+// pick a class + period, flip present/absent/late per student, one call
+// persists it. It owns the class-scope guard (teacher or active subject
+// faculty) and the same per-day upsert / dedupe_key invariant as
+// /api/classes/[id]/attendance, so the faculty UI stays simple.
+//
+// Body:     { classId, records: [{ personId, status: "present"|"absent"|"late" }] }
+// Response: { classId, inserted }
+//
+// One row per person per day: `dedupe_key = personId-YYYY-MM-DD`, so a second
+// "take attendance" for the same class+day updates in place, never duplicates.
+
+import { NextRequest } from "next/server";
+import { withAuthorization } from "@/middleware/authorization";
+import { withRateLimit } from "@/lib/rate-limit";
+import { ok, fail } from "@/server/http/response";
+import { query } from "@/lib/postgres";
+import type { AuthContext } from "@/lib/authContext";
+
+const VALID_STATUS = new Set(["present", "absent", "late"]);
+
+async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const body = (await req.json().catch(() => null)) as {
+    classId?: string;
+    records?: Array<{ personId?: string; status?: string }>;
+  } | null;
+
+  if (!body?.classId || !Array.isArray(body.records) || body.records.length === 0) {
+    return fail("VALIDATION_ERROR", "classId and records[] are required", 400);
+  }
+
+  // Scope guard: the caller must teach this class (class teacher or an active
+  // subject-faculty assignment) — identical to the live-session + roster guard.
+  const { rows: allowed } = await query<{ ok: boolean }>(
+    `SELECT TRUE AS ok
+       FROM public.classes c
+      WHERE c.id = $1::uuid
+        AND (
+          c.class_teacher_id = $2
+          OR EXISTS (
+            SELECT 1 FROM public.faculty_assignments fa
+             WHERE fa.class_id = c.id AND fa.faculty_id = $2 AND fa.is_active
+          )
+        )
+      LIMIT 1`,
+    [body.classId, auth.userId],
+  );
+  if (allowed.length === 0) {
+    return fail("FORBIDDEN", "You are not assigned to this class", 403);
+  }
+
+  for (const r of body.records) {
+    if (!r?.personId || !VALID_STATUS.has(r.status ?? "")) {
+      return fail(
+        "VALIDATION_ERROR",
+        "each record needs personId and status present|absent|late",
+        400,
+      );
+    }
+  }
+
+  // One-row-per-person-per-day upsert. dedupe_key = personId-YYYY-MM-DD keeps
+  // a re-take for the same day an update, not a new row.
+  const dateKey = new Date().toISOString().slice(0, 10);
+  const values = body.records
+    .map(
+      (r, i) => `($${i * 2 + 1}::uuid, CURRENT_DATE, $${i * 2 + 2}, $${i * 2 + 3})`,
+    )
+    .join(", ");
+  const params: unknown[] = [];
+  for (const r of body.records) {
+    params.push(r.personId, r.status as string, `${r.personId}-${dateKey}`);
+  }
+
+  const { rowCount } = await query(
+    `INSERT INTO public.attendance_records (person_id, date, status, dedupe_key)
+     VALUES ${values}
+     ON CONFLICT (dedupe_key) DO UPDATE SET status = EXCLUDED.status, updated_at = NOW()`,
+    params,
+  );
+
+  return ok({ classId: body.classId, inserted: rowCount ?? 0 });
+}
+
+export const POST = withRateLimit(
+  withAuthorization(implPost),
+  { keyPrefix: "faculty-attendance-take", maxRequests: 30, windowMs: 60_000 },
+);

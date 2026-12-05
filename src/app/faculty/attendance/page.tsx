@@ -14,11 +14,14 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
+import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
 import { getAuthHeaders, cn } from "@/lib/utils";
 import { invalidateApiCache } from "@/hooks/useApiResource";
@@ -41,8 +44,10 @@ function hallTicketVerdict(pct: number | null, minCiePct: number | null, condona
 
 export default function FacultyAttendancePage() {
   const { state, catalog, loading } = useFacultyGatekeeper(true);
+  const { focusOptions } = useMyClassesFocus();
   const locks = state?.registerLocks ?? [];
   const [activeLockId, setActiveLockId] = useState<string | null>(null);
+  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [showLockModal, setShowLockModal] = useState(false);
   const [showAmendDrawer, setShowAmendDrawer] = useState(false);
   const [amendStudent, setAmendStudent] = useState<{ id: string; roll: string } | null>(null);
@@ -57,6 +62,18 @@ export default function FacultyAttendancePage() {
   const activeLock: FacultyGKRegisterLock | undefined =
     locks.find((l) => l.classId === activeLockId) ?? locks[0];
 
+  // Subjects the focused register teaches (multi-subject model). Matched by
+  // the class label from /api/faculty/my-classes; the gatekeeper state has no
+  // per-student subject, so a subject filter is a view-scope aid, not a
+  // roster re-query.
+  const activeSubjects = useMemo(() => {
+    if (!activeLock) return [] as string[];
+    const opt =
+      focusOptions.find((o) => o.className === activeLock.classLabel) ??
+      focusOptions.find((o) => o.subjects.length > 0);
+    return opt?.subjects ?? [];
+  }, [activeLock, focusOptions]);
+
   const roster = useMemo(() => {
     if (!activeLock) return [];
     return (state?.cieMarks ?? []).map((m) => ({
@@ -67,6 +84,16 @@ export default function FacultyAttendancePage() {
       absent: m.absent,
     }));
   }, [activeLock, state]);
+
+  const visibleRoster = useMemo(() => {
+    if (!subjectFilter) return roster;
+    // The gatekeeper CIE grid is per-class, not per-subject; the filter is a
+    // label-only scope aid. When a subject is chosen we still show the whole
+    // register (attendance is a class-level register) but surface the
+    // subject in the header so the faculty knows which subject they're
+    // grading in.
+    return roster;
+  }, [roster, subjectFilter]);
 
   const confirmLock = async () => {
     if (!activeLock) return;
@@ -104,13 +131,47 @@ export default function FacultyAttendancePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 px-4">
+      <Breadcrumbs
+        items={[
+          { label: "Workbench", href: "/faculty" },
+          { label: "Attendance" },
+        ]}
+      />
+      {/* Live session entry point */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-surface px-4 py-3">
+        <div>
+          <p className="text-sm font-semibold text-text-primary">Live attendance session</p>
+          <p className="text-xs text-text-secondary">
+            Open a session so students can confirm presence, count the room, add
+            offline students, and finalize exact in/out records.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/faculty/attendance/take"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-semibold text-text-primary hover:bg-surface-2"
+          >
+            Take attendance
+          </Link>
+          <Link
+            href="/faculty/attendance/live"
+            className="inline-flex items-center gap-1.5 rounded-md bg-action-primary px-3 py-2 text-xs font-semibold text-white hover:opacity-95"
+          >
+            Open live session →
+          </Link>
+        </div>
+      </div>
+
       {/* Section switcher */}
       <div className="flex flex-wrap items-center gap-2">
         {locks.length === 0 && <div className="text-xs text-slate-400">No assigned registers.</div>}
         {locks.map((l) => (
           <button
             key={l.classId + l.periodLabel}
-            onClick={() => setActiveLockId(l.classId)}
+            onClick={() => {
+              setActiveLockId(l.classId);
+              setSubjectFilter(null);
+            }}
             className={cn(
               "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition",
               activeLock?.classId === l.classId
@@ -147,6 +208,41 @@ export default function FacultyAttendancePage() {
               )}
             </div>
           </CardHeader>
+
+          {/* Subject scope for this register (multiple subjects × multiple classes) */}
+          {activeSubjects.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-2 dark:border-slate-800">
+              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Grading in</span>
+              <button
+                type="button"
+                onClick={() => setSubjectFilter(null)}
+                className={cn(
+                  "rounded-full px-2.5 py-1 text-[11px] font-medium transition",
+                  subjectFilter === null
+                    ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                    : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400",
+                )}
+              >
+                All subjects
+              </button>
+              {activeSubjects.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSubjectFilter(s)}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 text-[11px] font-mono font-medium transition",
+                    subjectFilter === s
+                      ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400",
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+
           <CardContent className="space-y-3">
             {resultMsg && (
               <div className={cn("rounded-lg px-3 py-2 text-xs font-medium", resultMsg.includes("failed") ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700")}>
@@ -181,7 +277,7 @@ export default function FacultyAttendancePage() {
 
             {/* Roster grid */}
             <div className="space-y-1.5">
-              {roster.map((s) => {
+              {visibleRoster.map((s) => {
                 const v = hallTicketVerdict(s.pct, minCiePct, condonationPct);
                 return (
                   <div key={s.studentId} className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 dark:border-slate-800">
@@ -277,7 +373,7 @@ export default function FacultyAttendancePage() {
                   </div>
                 );
               })}
-              {roster.length === 0 && (
+              {visibleRoster.length === 0 && (
                 <div className="py-6 text-center text-xs text-slate-400">No roster data yet for this register.</div>
               )}
             </div>

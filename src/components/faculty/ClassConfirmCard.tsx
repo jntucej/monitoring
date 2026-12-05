@@ -17,6 +17,7 @@
 
 import { useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
+import { getAuthHeaders } from "@/lib/utils";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { Check, Clock, CheckCheck, UserMinus } from "lucide-react";
@@ -39,14 +40,14 @@ interface TodayResp {
   data: { sessions: TodaySession[]; pendingToday: number; canConfirmAll: boolean; date: string };
 }
 
-// Same-origin browser fetch: assertCsrf validates the Origin header, which a
-// same-origin app request always carries — no token needed. Credentials are
-// "include" so the HttpOnly access_token cookie rides the POST.
+// Same-origin browser fetch: the bearer token from getAuthHeaders() is what
+// the app's authorization middleware verifies, and the Origin header also
+// satisfies assertCsrf. Credentials are "include" for cookie-based sessions.
 async function postJson(url: string, body: unknown) {
   const res = await fetch(url, {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
     body: JSON.stringify(body),
   });
   return res.json();

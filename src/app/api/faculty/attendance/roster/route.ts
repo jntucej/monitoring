@@ -81,15 +81,20 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             COALESCE(SUM(CASE WHEN ar.status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present,
             COALESCE(SUM(CASE WHEN ar.status = 'ABSENT' THEN 1 ELSE 0 END), 0)::text AS absent,
             COALESCE(SUM(CASE WHEN ar.status IS NULL OR ar.status = 'UNMARKED' THEN 1 ELSE 0 END), 0)::text AS unmarked
-       FROM users u
-       LEFT JOIN attendance_records ar
-         ON ar.person_id = u.id AND ar.class_id = $1::uuid
-            AND ar.date >= $2::date AND ar.date <= $3::date
-      WHERE EXISTS (
-          SELECT 1 FROM classes c WHERE c.department_id = u.department_id
-        )
-      GROUP BY u.id, u.name, u.unique_id
-      ORDER BY u.name`,
+       FROM public.classes c
+       JOIN public.users u
+         ON u.role = 'student'
+        AND u.department_id = c.department_id
+       JOIN public.student_details sd
+         ON sd.user_id = u.id
+        AND sd.year = c.year
+        AND sd.section = c.section
+       LEFT JOIN public.attendance_records ar
+         ON ar.person_id = u.id AND ar.class_id = c.id
+        AND ar.date >= $2::date AND ar.date <= $3::date
+      WHERE c.id = $1::uuid
+      GROUP BY u.id, u.name, u.unique_id, sd.roll
+      ORDER BY sd.roll NULLS LAST, u.name`,
     [classId, from, to]
   );
 
