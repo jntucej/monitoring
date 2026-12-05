@@ -58,9 +58,17 @@ export function ProfilePersonalPanel() {
       const res = await fetch("/api/profile", { headers: authHeaders() });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Failed to load profile");
-      setProfile(json.data);
-      setName(json.data.name ?? "");
-      setPhone(json.data.phone ?? "");
+      // The profile endpoint may omit name/email (e.g. mock catch-all). Seed
+      // them from the authenticated user so the panel always has a real name
+      // for the initials + display.
+      const authUser = useAuthStore.getState().user;
+      setProfile({
+        ...json.data,
+        name: json.data?.name ?? authUser?.name ?? "",
+        email: json.data?.email ?? authUser?.email ?? "",
+      } as Profile);
+      setName(json.data?.name ?? authUser?.name ?? "");
+      setPhone(json.data?.phone ?? "");
     } catch (e) { addError(errMsg(e) || "Failed to load profile"); }
     finally { setLoading(false); }
   }, [addError]);
@@ -86,7 +94,10 @@ export function ProfilePersonalPanel() {
   if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><Loader2 className="animate-spin size-6 text-action-primary" /></div>;
   if (!profile) return <div className="surface-card max-w-2xl mx-auto mt-16 p-8 text-center"><p className="text-text-secondary">Could not load profile.</p><Button className="mt-4" onClick={load}>Retry</Button></div>;
 
-  const initials = profile.name.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase();
+  const nameStr = typeof profile.name === "string" && profile.name.trim() ? profile.name : "";
+  const initials = nameStr
+    ? nameStr.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase()
+    : "";
 
   return (
     <div className="relative min-h-dvh overflow-hidden bg-bg-base text-text-primary">
@@ -112,7 +123,7 @@ export function ProfilePersonalPanel() {
         <div className="surface-card p-6 flex items-center gap-5">
           <div className="w-6 h-6 rounded-card bg-action-success flex items-center justify-center text-white text-2xl font-bold">{initials || <UserIcon className="size-6" />}</div>
           <div className="flex-1 min-w-4">
-            <p className="text-sm font-medium text-text-secondary mb-3">{profile.name}</p>
+            <p className="text-sm font-medium text-text-secondary mb-3">{nameStr || "Your profile"}</p>
             <p className="text-sm text-text-secondary truncate">{profile.email}</p>
             <div className="flex flex-wrap gap-2 mt-2">
               <Badge variant="success">{roleLabel(profile.role)}</Badge>
@@ -139,7 +150,7 @@ export function ProfilePersonalPanel() {
               <label className="block text-sm text-text-secondary">Email</label>
               <HelpTip text="Official college email address tied to account authentication." />
             </div>
-            <Input value={profile.email} disabled />
+            <Input value={profile.email ?? ""} disabled />
             <p className="text-xs text-text-muted mt-1">Email changes require administrator approval.</p>
           </div>
           <div>

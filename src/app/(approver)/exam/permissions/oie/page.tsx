@@ -28,8 +28,8 @@ export default function ExamPermissionsOie() {
         </div>
       </Suspense>
     <DrillDownNav links={[
-  { href: "/exam", label: "Approvals" },
-  { href: "/exam/home", label: "Today" }
+  { href: "/exam/superintendent", label: "Approvals" },
+  { href: "/exam/superintendent", label: "Today" }
 ]} />
 </AuthGuard>
   );

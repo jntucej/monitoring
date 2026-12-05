@@ -376,7 +376,7 @@ export default function VisitSchedulePage() {
       </Suspense>
     <DrillDownNav links={[
   { href: "/guardian", label: "Approvals" },
-  { href: "/guardian/home", label: "Today" }
+  { href: "/guardian", label: "Today" }
 ]} />
 </AuthGuard>
   );

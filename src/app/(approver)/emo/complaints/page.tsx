@@ -15,7 +15,7 @@ export default function Page() {
         statusSummary="Monitor and resolve electrical tickets across labs, departments, and residential blocks."
         severity="info"
         primaryAction={{ label: "EMO Dashboard", href: "/emo" }}
-        secondaryAction={{ label: "Resolved Tickets", href: "/emo/complaints?status=resolved" }}
+        secondaryAction={{ label: "Resolved Tickets", href: "/emo/complaints" }}
       />
       <ComplaintConsole role="emo" basePath="/emo/complaints" title="Electrical Maintenance Queue" />
     <DrillDownNav links={[

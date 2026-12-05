@@ -85,7 +85,7 @@ export default function EmoLandingPage() {
             : "No open electrical maintenance complaints right now."
         }
         primaryAction={{ label: "Open Complaint Queue", href: "/emo/complaints", badgeCount: openBacklog }}
-        secondaryAction={{ label: "Resolved Tickets", href: "/emo/complaints?status=resolved" }}
+        secondaryAction={{ label: "Resolved Tickets", href: "/emo/complaints" }}
       />
       <LivePulseStrip items={[{ id: "emo", label: "Electrical Ops", valueLabel: "Live", tone: "warn", benchmark: "Triage campus power & lab complaints" }, { id: "sla", label: "Resolution", valueLabel: "Active", tone: "info", benchmark: "Update status & close resolved tickets" }]} />
 

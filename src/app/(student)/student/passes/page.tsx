@@ -67,7 +67,7 @@ export default function StudentPassesPage() {
   const selectedSteps: NextActionStep[] = selectedTicket
     ? [
         { label: "Full Timeline", href: `/student/passes/${encodeURIComponent(selectedTicket)}` },
-        { label: "Proof Status", href: "#documents", badge: "docs" },
+        { label: "Proof Status", href: "/student/passes", badge: "docs" },
         { label: "Gate Scans", href: "/student/activity" },
       ]
     : [];

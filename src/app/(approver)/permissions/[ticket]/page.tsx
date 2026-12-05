@@ -51,8 +51,8 @@ export default function PermissionTicketPage() {
         <PermissionTicketInner />
       </Suspense>
     <DrillDownNav links={[
-  { href: "/permissions", label: "Approvals" },
-  { href: "/permissions/home", label: "Today" }
+  { href: "/student/permissions", label: "Approvals" },
+  { href: "/student/permissions", label: "Today" }
 ]} />
 </AuthGuard>
   );

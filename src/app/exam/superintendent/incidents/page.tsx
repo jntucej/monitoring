@@ -206,7 +206,7 @@ function ExamSuperintendentIncidentsInner() {
         </div>
       </WidgetBoundary>
       <DrillDownNav links={ [
-  { href: "/exam", label: "Home" },
+  { href: "/exam/superintendent", label: "Home" },
 ] } />
 
     </div>
