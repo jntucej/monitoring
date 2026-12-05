@@ -28,5 +28,25 @@
   on the bill page after the next dev-server restart is pending (page data fetch
   returned null mid-session due to a stale Turbopack module; re-verify on reload).
 
+## Done (this pass — special-dish token workflow, end-to-end)
+- **Student side**: special-events → pick items + submit interest + vote →
+  "Open the token screen" → rotating 6-char per-student token (letters+digits)
+  + QR encoding the live value. Rotates every 60s ONLY while active; frozen
+  when inactive. Seeded on the logged-in student's user id → different code per
+  student for the same event.
+- **In-charge side**: new `TokenClaimsPanel` on `/mess/special-events` (expands
+  per event) — issued-token table (Active/Used/Revoked/Locked) + MESS_TOKEN
+  audit trail + **revoke-by-roll**. Wired the 2 previously-dead APIs
+  (`GET token/audit`, `POST token/revoke`).
+- Verified: 0 TS errors repo-wide; both mess routes 200; mock audit/revoke
+  present; student side browser-verified (event + items + interest + token link).
+- In-charge panel verified by code+mock+route (admin/mess_incharge role switch
+  not driven in-browser this session; panel renders for any IN_CHARGE role).
+
+## Gates
+- No RBAC/policy changes: panel uses the existing IN_CHARGE gate on the
+  revoke/audit APIs; student rotating code is a dev-only display layer
+  (real credential remains the JWT jti).
+
 ## Gates
 - No backend/API/DB/RBAC changes. New route is additive; mock corpus only.
