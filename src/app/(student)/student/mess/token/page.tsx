@@ -6,6 +6,7 @@ import { PageLoading } from "@/components/shared/LoadingStates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import Link from "next/link";
 import { UtensilsCrossed, Info, BookOpen } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Token {
   token_code?: string | null;
@@ -43,13 +44,34 @@ function StudentMessTokenInner() {
   // Today's menu is a separate record node: what's actually being served.
   // The token page is where a hosteller decides whether to eat, so the menu
   // belongs here — and each item links out to the bill / reviews records.
-  const menu = useApiResource<{ data: { mealDate: string; items: Array<{ id: string; code: string; label: string; isAvailable: boolean }> } }>(
-    "/api/mess/menu",
-    { ttlMs: 300_000 },
-  );
-  const menuItems = menu.data?.data?.items ?? [];
+  // Special-meal menus: the token page only surfaces menus that are backed by
+  // an event token (special meals). The regular daily menu (/api/mess/menu)
+  // does NOT carry event tokens, so it is intentionally NOT shown here.
+  const special = useApiResource<{
+    data: {
+      events: Array<{
+        id: string;
+        title: string;
+        eventDate: string;
+        mealType: string;
+        status: string;
+        canGetToken: boolean;
+        items: Array<{ id: string; code: string; label: string; category?: string; isPrimary?: boolean }>;
+        myItemIds?: string[];
+      }>;
+    };
+  }>("/api/mess/special-events", {
+    ttlMs: 300_000,
+  });
   const mealTokens = data?.data?.mealTokens ?? [];
   const eventTokens = data?.data?.eventTokens ?? [];
+  // Only special events the student actually holds a token for (or can get one
+  // for) belong on this page. Events with canGetToken=false and no event token
+  // are not yet token-eligible — exclude them so the menu stays special-only.
+  const eventTokenIds = new Set(eventTokens.map((t) => t.event_id).filter(Boolean));
+  const specialMenus = (special.data?.data?.events ?? []).filter(
+    (ev) => eventTokenIds.has(ev.id) || ev.canGetToken,
+  );
   const eligibility = data?.data?.eligibility;
   const hasToken = mealTokens.length > 0 || eventTokens.length > 0;
 
@@ -186,41 +208,55 @@ function StudentMessTokenInner() {
         </div>
       )}
 
-      {/* Today's menu: what's actually being served, as a record node. Each
-          item links out to the bill (if it's a billed meal) or to the
-          reviews composer so the student can rate it. */}
-      {menuItems.length > 0 && (
+      {/* Special-meal menus only: the menus behind the event tokens above. Each
+          event's dishes are shown so the student can see what their token buys;
+          items they selected are highlighted. The regular daily menu is not
+          token-backed, so it is intentionally excluded here. */}
+      {specialMenus.length > 0 && (
         <div className="surface-card bg-bg-surface p-4 space-y-3">
           <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-            <BookOpen className="h-3.5 w-3.5" /> Today&apos;s menu
+            <BookOpen className="h-3.5 w-3.5" /> Special meal menus
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {menuItems.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between rounded-lg border border-border px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-text-primary">{item.label}</p>
-                  <p className="text-xs text-text-muted">
-                    {item.code} · {item.isAvailable ? "Available" : "Unavailable"}
-                  </p>
+          <div className="space-y-3">
+            {specialMenus.map((ev) => {
+              const picked = new Set(ev.myItemIds ?? []);
+              return (
+                <div key={ev.id} className="rounded-lg border border-border p-3">
+                  <div className="flex items-center justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-text-primary truncate">{ev.title}</p>
+                      <p className="text-xs text-text-muted">
+                        {ev.mealType} · {new Date(ev.eventDate).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
+                        {ev.status === "OPEN" ? " · open" : ` · ${ev.status.toLowerCase()}`}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/student/mess/token/${encodeURIComponent(ev.id)}`}
+                      className="shrink-0 text-xs text-action-primary hover:underline"
+                    >
+                      Open menu →
+                    </Link>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {ev.items.map((it) => (
+                      <span
+                        key={it.id}
+                        className={cn(
+                          "rounded-full border px-2 py-0.5 text-xs",
+                          picked.has(it.id)
+                            ? "border-action-primary/50 bg-action-primary/10 text-action-primary"
+                            : "border-border bg-bg-elevated text-text-secondary",
+                        )}
+                      >
+                        {it.label}
+                        {it.isPrimary ? " ★" : ""}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3 text-xs shrink-0">
-                  <Link href="/student/mess-bill" className="text-text-secondary hover:text-action-primary hover:underline">
-                    Bill
-                  </Link>
-                  <Link href="/student/mess/reviews" className="text-text-secondary hover:text-action-primary hover:underline">
-                    Rate
-                  </Link>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-          <p className="text-xs text-text-muted">
-            Menu is set per mess day. Unavailable items are still shown so you can see the full
-            list — only <span className="text-text-primary">Available</span> items are being served today.
-          </p>
         </div>
       )}
     </div>
