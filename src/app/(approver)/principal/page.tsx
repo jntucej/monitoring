@@ -463,8 +463,10 @@ export default function PrincipalCommandCenter() {
   { href: "/principal", label: "Approvals" },
   { href: "/principal/home", label: "Today" },
   { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/operations/gates", label: "Gates" },
+  { href: "/principal/operations/incidents", label: "Incidents" },
   { href: "/principal/people", label: "People" },
-  { href: "/principal/operations", label: "Operations" }
+  { href: "/principal/people/attendance", label: "Attendance" },
 ]} />
 </PrincipalShell>
   );

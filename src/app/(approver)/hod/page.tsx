@@ -27,6 +27,7 @@ export default function PendingApprovalsPage() {
         { href: "/hod/home", label: "Home" },
         { href: "/hod/approvals", label: "Approvals" },
         { href: "/hod/faculty/directory", label: "Faculty" },
+        { href: "/hod/faculty/attendance", label: "Faculty Attendance" },
         { href: "/hod/students", label: "Students" },
         { href: "/hod/classes", label: "Classes" }
       ]} />

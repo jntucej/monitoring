@@ -74,7 +74,8 @@ export default function StaffPage() {
         { href: "/staff/my-day", label: "My Day" },
         { href: "/staff/assigned-tasks", label: "Tasks" },
         { href: "/staff/duties", label: "Duties" },
-        { href: "/staff/leaves", label: "Leaves" }
+        { href: "/staff/leaves", label: "Leaves" },
+        { href: "/gate", label: "Gate" }
       ]} />
     </Suspense>
   );
