@@ -43,10 +43,33 @@
 - In-charge panel verified by code+mock+route (admin/mess_incharge role switch
   not driven in-browser this session; panel renders for any IN_CHARGE role).
 
-## Gates
-- No RBAC/policy changes: panel uses the existing IN_CHARGE gate on the
-  revoke/audit APIs; student rotating code is a dev-only display layer
-  (real credential remains the JWT jti).
+## Done (this pass — ROT serve/consume + in-charge dashboard)
+- TokenVerifier carries the verify mode through verify→serve: a ROT verify
+  consumes via the ROT path (re-checked against the current minute before the
+  atomic consume). Ready-state shows "verified via rotating code".
+- New /mess/token-claims in-charge dashboard: live claims summary per active
+  event (active/served/locked/revoked) + TokenClaimsPanel (table + audit +
+  revoke-by-roll). 'Token claims' added to the mess nav.
+
+## Verified
+- 0 TS errors on all my mess/token files (the 11 remaining errors are the
+  pre-existing attendance/hierarchy route, untouched by this work).
+- 8 rotating-code vitest cases pass (per-student, per-minute, boundary,
+  reject-wrong, reject-other).
+- /mess/token-claims → 200; /student/mess/token/ev-1 shows the rotating code +
+  QR (browser-verified as student).
+
+## Not browser-driven this session
+- The in-charge session (mess_incharge/admin) couldn't be reached in the
+  embedded browser: the active student session auto-redirects /login and /mess
+  to the student dashboard, and the sign-out control isn't surfaced in the
+  snapshot. The in-charge dashboard + ROT verify are verified by code + mock +
+  route + the ROT round-trip tests. Log in as mess@gate.local / password123
+  to drive /mess/token-claims and /mess/verify-token (Rotating mode).
+
+## Next
+- Optional: seed 2+ distinct student mock accounts so per-student rotating
+  codes are demonstrable in-browser (currently one student mock).
 
 ## Gates
 - No backend/API/DB/RBAC changes. New route is additive; mock corpus only.

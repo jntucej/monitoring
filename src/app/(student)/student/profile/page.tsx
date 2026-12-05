@@ -5,6 +5,7 @@ import { UserProfileTab } from "@/components/shared/UserProfileTab";
 import { RoleProfileSettingsPanel } from "@/components/nav/RoleProfileSettingsPanel";
 import { RoleLogoutButton } from "@/components/shared/RoleLogoutButton";
 import { AcademicPersonalSection } from "@/components/student/AcademicPersonalSection";
+import { StudentMentorCard } from "@/components/student/StudentMentorCard";
 import { ThemePicker } from "@/components/student/ThemePicker";
 import { SakugaControls } from "@/components/student/SakugaControls";
 import { StudentPositionCard } from "@/components/student/StudentPositionCard";
@@ -51,6 +52,7 @@ function StudentProfileInner() {
       <ThemePicker />
       {isFemale && <SakugaControls />}
       <AcademicPersonalSection />
+      <StudentMentorCard />
       <RoleProfileSettingsPanel role="student" />
       <div className="flex justify-end">
         <RoleLogoutButton />

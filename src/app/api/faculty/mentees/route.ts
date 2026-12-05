@@ -28,7 +28,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   for (let i = 0; i < mentees.length; i++) {
     const m = mentees[i];
     const att = await query<{ present: string; total: string }>(
-      `SELECT COUNT(*) FILTER (WHERE status = 'PRESENT')::text AS present,
+      `SELECT COUNT(*) FILTER (WHERE LOWER(status) = 'present')::text AS present,
               COUNT(*)::text AS total
          FROM public.attendance_records
         WHERE person_id = $1 AND date > now() - INTERVAL '60 days'`,

@@ -53,6 +53,7 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/class-dashboard", label: "Class Dashboard" },
       { href: "/student/exams", label: "Exam Schedule" },
       { href: "/student/assignments", label: "Assignments" },
+      { href: "/student/materials", label: "Study Materials" },
       { href: "/student/class-requests", label: "Class Requests" },
       { href: "/student/coordinator", label: "Class Rep (CR) Portal" },
       { href: "/student/calendar", label: "My Calendar" },
