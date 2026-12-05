@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { FeatureContextPage } from "@/components/dashboard/FeatureContextPage";
 import { ReportsView } from "../_shared/ReportsView";
