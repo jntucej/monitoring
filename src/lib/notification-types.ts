@@ -7,6 +7,8 @@ export type NotificationType =
   | 'worker_schedule_change'
   | 'faculty_absent'
   | 'faculty_late'
+  | 'student_absent'
+  | 'student_late'
   | 'gate_offline'
   | 'gate_online'
   | 'emergency_broadcast'
@@ -61,6 +63,8 @@ export interface NotificationPreferences {
     worker_schedule_change: boolean;
     faculty_absent: boolean;
     faculty_late: boolean;
+    student_absent: boolean;
+    student_late: boolean;
     gate_offline: boolean;
     gate_online: boolean;
     emergency_broadcast: boolean;

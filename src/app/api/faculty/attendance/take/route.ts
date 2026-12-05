@@ -81,6 +81,41 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     params,
   );
 
+  // Fire-and-forget attendance notifications for absent/late students.
+  // Only notify on the initial take (not on re-takes) to avoid spam.
+  // We look up student names + class label for the notification payload.
+  try {
+    const absentStudents = body.records.filter((r) => r.status === "absent" || r.status === "late");
+    if (absentStudents.length > 0) {
+      // Fetch class label + student names
+      const { rows: classRows } = await query<{ name: string; class_label: string | null }>(
+        `SELECT c.class_label, c.name AS name
+           FROM public.classes c WHERE c.id = $1::uuid LIMIT 1`,
+        [body.classId],
+      );
+      const className = classRows[0]?.class_label || classRows[0]?.name || "Class";
+      const personIds = absentStudents.map((r) => r.personId!);
+      const { rows: userRows } = await query<{ id: string; name: string; unique_id: string | null }>(
+        `SELECT id, name, unique_id FROM public.users WHERE id = ANY($1::uuid[])`,
+        [personIds],
+      );
+      const userMap = new Map(userRows.map((u) => [u.id, u]));
+      // Dynamic import to avoid circular deps
+      const { notifyStudentAbsent, notifyStudentLate } = await import("@/lib/notification-service");
+      for (const r of absentStudents) {
+        const u = userMap.get(r.personId!);
+        if (!u) continue;
+        if (r.status === "absent") {
+          notifyStudentAbsent(u.name, u.id, u.unique_id ?? "", className, u.id).catch(() => {});
+        } else {
+          notifyStudentLate(u.name, u.id, u.unique_id ?? "", className, u.id).catch(() => {});
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("[attendance/take] notification fire failed:", e);
+  }
+
   return ok({ classId: body.classId, inserted: rowCount ?? 0 });
 }
 

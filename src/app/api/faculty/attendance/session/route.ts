@@ -200,6 +200,30 @@ async function implPost(req: NextRequest, _ctx: { auth: AuthContext }) {
       persistenceWarning =
         e instanceof Error ? e.message : "Could not persist attendance records";
     }
+
+    // Fire-and-forget notifications for students who ended up absent
+    // after finalizing the live session (unconfirmed → absent).
+    try {
+      const absentStudents = closed.roster.filter(
+        (r) => r.status === "absent" || r.status === "unconfirmed"
+      );
+      if (absentStudents.length > 0) {
+        const { rows: userRows } = await query<{ id: string; name: string; unique_id: string | null }>(
+          `SELECT id, name, unique_id FROM public.users WHERE id = ANY($1::uuid[])`,
+          [absentStudents.map((r) => r.studentId).filter((id): id is string => isUuid(id))],
+        );
+        const userMap = new Map(userRows.map((u) => [u.id, u]));
+        const { notifyStudentAbsent } = await import("@/lib/notification-service");
+        for (const r of absentStudents) {
+          const u = userMap.get(r.studentId);
+          if (!u || !isUuid(r.studentId)) continue;
+          notifyStudentAbsent(u.name, u.id, u.unique_id ?? "", `${closed.classLabel} · ${closed.subjectCode}`, u.id).catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.warn("[attendance/session] close notification fire failed:", e);
+    }
+
     return ok({ ...closed, persisted, persistenceWarning });
   }
   return fail("UNKNOWN_ACTION", "Unknown session action", 400);

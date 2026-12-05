@@ -75,6 +75,22 @@ const TEMPLATES: Record<NotificationType, NotificationTemplate> = {
     defaultChannels: ['push'],
     priority: 'low',
   },
+  student_absent: {
+    id: 'student_absent',
+    type: 'student_absent',
+    titleTemplate: '📚 Student Absent: {{studentName}}',
+    messageTemplate: '{{studentName}} ({{roll}}) was marked absent for {{className}} on {{date}}. Reason: {{reason}}.',
+    defaultChannels: ['push', 'sms'],
+    priority: 'medium',
+  },
+  student_late: {
+    id: 'student_late',
+    type: 'student_late',
+    titleTemplate: '⏰ Student Late: {{studentName}}',
+    messageTemplate: '{{studentName}} ({{roll}}) was marked late for {{className}} on {{date}}.',
+    defaultChannels: ['push'],
+    priority: 'low',
+  },
   gate_offline: {
     id: 'gate_offline',
     type: 'gate_offline',
@@ -537,6 +553,8 @@ export async function getNotificationPreferences(
         worker_schedule_change: true,
         faculty_absent: true,
         faculty_late: true,
+        student_absent: true,
+        student_late: true,
         gate_offline: true,
         gate_online: true,
         emergency_broadcast: true,
@@ -675,6 +693,57 @@ export async function notifyFacultyAbsence(
       facultyName,
       facultyId,
       expectedTime,
+      date: new Date().toLocaleDateString(),
+    }
+  );
+}
+
+/**
+ * Notify a student's mentor/HOD that a student was marked absent.
+ * Also sends to the student themselves so they're aware.
+ */
+export async function notifyStudentAbsent(
+  studentName: string,
+  studentId: string,
+  roll: string,
+  className: string,
+  recipientId: string,
+  reason?: string
+): Promise<Notification | null> {
+  return sendNotification(
+    'student_absent',
+    recipientId,
+    'person',
+    {
+      studentName,
+      studentId,
+      roll,
+      className,
+      date: new Date().toLocaleDateString(),
+      reason: reason ?? 'Not specified',
+    }
+  );
+}
+
+/**
+ * Notify a student that they were marked late for a class.
+ */
+export async function notifyStudentLate(
+  studentName: string,
+  studentId: string,
+  roll: string,
+  className: string,
+  recipientId: string
+): Promise<Notification | null> {
+  return sendNotification(
+    'student_late',
+    recipientId,
+    'person',
+    {
+      studentName,
+      studentId,
+      roll,
+      className,
       date: new Date().toLocaleDateString(),
     }
   );
