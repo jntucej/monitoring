@@ -24,7 +24,8 @@ import { AuthGuard } from "@/components/shared/AuthGuard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useCatalog } from "@/hooks/useCatalog";
-import { DevHarnessDrawer } from "@/components/shared/DevHarnessDrawer";
+import { useFacultyState } from "@/hooks/useFacultyState";
+import { useFacultyProfile } from "@/hooks/useFacultyProfile";
 import { invalidateApiCache } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,7 @@ import {
   Users,
   ShieldCheck,
   CalendarDays,
+  BookOpen,
   Moon,
   Sun,
   MessageSquareWarning,
@@ -44,6 +46,7 @@ import {
   PanelLeftClose,
 } from "lucide-react";
 import type { FacultyGKNav } from "@/lib/faculty-gatekeeper-types";
+import { mergeFacultyNav } from "@/lib/faculty-nav";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   gauge: LayoutDashboard,
@@ -52,6 +55,8 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   users: Users,
   shield: ShieldCheck,
   calendar: CalendarDays,
+  user: UserCog,
+  book: BookOpen,
 };
 
 async function submitGrievance(title: string, description: string) {
@@ -149,10 +154,19 @@ function ShellInner({ children }: { children: React.ReactNode }) {
   const { catalog, loading } = useCatalog(true);
   const [railOpen, setRailOpen] = useState(true);
 
-  const nav: FacultyGKNav[] = catalog?.facultyGatekeeper?.nav ?? [];
-  // identity + department come from the live state endpoint, never hardcoded.
-  const identityName = "Faculty Advisor";
-  const deptBadge = "CSE · Faculty Advisor";
+  const nav: FacultyGKNav[] = useMemo(
+    () => mergeFacultyNav(catalog?.facultyGatekeeper?.nav),
+    [catalog?.facultyGatekeeper?.nav],
+  );
+  // identity + department come from the live state/profile endpoints — never hardcoded.
+  const { state: facultyState } = useFacultyState();
+  const { profile } = useFacultyProfile();
+  const identityName = profile?.identity?.name ?? facultyState?.identity?.name ?? "Faculty";
+  const deptBadge =
+    (profile?.identity?.department ? `${profile.identity.department} · ${profile.identity.role}` : null) ??
+    (facultyState?.scope?.classes?.length
+      ? `${facultyState.scope.classes.map((c) => c.name || `${c.year} ${c.section}`).slice(0, 2).join(", ")} · ${facultyState.identity.role}`
+      : facultyState?.identity?.role ?? "Faculty");
 
   const activeKey = useMemo(() => {
     if (pathname === "/faculty") return "overview";
@@ -173,9 +187,6 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           {railOpen && (
             <div className="flex items-center gap-2 overflow-hidden">
               <span className="truncate text-sm font-semibold">{deptBadge}</span>
-              <Badge variant="success" className="shrink-0 text-[10px] font-medium px-1.5">
-                {catalog?.facultyGatekeeper ? "Gatekeeper" : "…"}
-              </Badge>
             </div>
           )}
           <Button variant="icon" className="h-7 w-7 shrink-0" onClick={() => setRailOpen((v) => !v)} aria-label="Toggle rail">
@@ -221,20 +232,19 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               </div>
             </div>
           )}
-          <DevHarnessDrawer />
         </div>
       </aside>
 
       {/* ── Top utility bar ────────────────────────────────────────────── */}
       <header
         className={cn(
-          "sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95",
-          "md:pl-0",
+          "sticky top-0 z-20 hidden h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur transition-[margin] dark:border-slate-800 dark:bg-slate-900/95 md:flex",
+          railOpen ? "md:ml-60" : "md:ml-16",
+          "md:pl-4",
         )}
-        style={{ marginLeft: railOpen ? 15 : 0, width: "calc(100% - 15px)" } as React.CSSProperties}
       >
         <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold">Stage-1 Gatekeeper</span>
+          <span className="text-sm font-semibold">Faculty</span>
           {catalog?.facultyGatekeeper?.llmCircuitOpen && (
             <Badge variant="dayout" className="text-[10px] font-semibold px-1.5">
               @agent Circuit Breaker Open — Fast-Lookup Mode
@@ -271,7 +281,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* ── Mobile bottom tab bar (<md) ───────────────────────────────── */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-stretch border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-stretch overflow-x-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:hidden" aria-label="Faculty mobile navigation">
         {nav.map((item) => {
           const Icon = ICONS[item.icon] ?? LayoutDashboard;
           const active = item.key === activeKey;
@@ -280,7 +290,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               key={item.key}
               href={item.href}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-0.5 text-[9px]",
+                "flex min-w-[68px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[9px]",
                 active ? "font-semibold text-slate-900 dark:text-slate-100" : "text-slate-400",
               )}
             >

@@ -75,8 +75,8 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
     entries?: { studentId: string; score: number; maxMarks?: number }[];
   } | null;
 
-  if (!body || !body.classId || !body.entries?.length) {
-    return fail("VALIDATION_ERROR", "classId and entries[] are required", 400);
+  if (!body || !body.classId || !body.subjectCode?.trim() || !body.entries?.length) {
+    return fail("VALIDATION_ERROR", "classId, subjectCode and entries[] are required", 400);
   }
   const classes = await assignedClassIds(auth);
   if (!classes.includes(body.classId)) {
@@ -87,6 +87,11 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
     return fail("VALIDATION_ERROR", "examType must be INTERNAL | EXTERNAL | CONTINUOUS", 400);
   }
   const academicYear = body.academicYear ?? new Date().getFullYear();
+  const subjectCode = body.subjectCode.trim();
+  // The unique key includes `term`; NULLs are distinct in Postgres, so an
+  // empty term must be persisted as "" for repeated saves to update the same
+  // row instead of inserting a duplicate.
+  const term = body.term?.trim() || "";
 
   let inserted = 0;
   for (const e of body.entries) {
@@ -99,8 +104,8 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
        DO UPDATE SET score = EXCLUDED.score, max_marks = EXCLUDED.max_marks,
                      status = 'DRAFT', updated_at = now()
        RETURNING id`,
-      [e.studentId, body.classId, body.subjectCode ?? null, examType, academicYear,
-       body.term ?? null, e.maxMarks ?? 100, e.score, auth.userId],
+      [e.studentId, body.classId, subjectCode, examType, academicYear,
+       term, e.maxMarks ?? 100, e.score, auth.userId],
     );
     if (res.rows.length > 0) inserted += 1;
   }

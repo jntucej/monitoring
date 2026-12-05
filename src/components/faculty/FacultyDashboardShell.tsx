@@ -16,30 +16,38 @@
  * resolveAttendanceVerdict (identical to the student dashboard).
  */
 import { useState } from "react";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, type Column } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
 import {
   CalendarClock,
-  Shield,
   BrainCircuit,
   AlertTriangle,
   Clock,
   Users,
+  User,
   DoorOpen,
   Lock,
+  Sparkles,
+  ChevronRight,
 } from "lucide-react";
 import { useFacultyState } from "@/hooks/useFacultyState";
 import { useCatalog } from "@/hooks/useCatalog";
-import { DevHarnessDrawer } from "@/components/shared/DevHarnessDrawer";
+import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
+import { FacultyFocusProvider } from "./FacultyFocusContext";
+import { ClassFocusSwitcher } from "./ClassFocusSwitcher";
+import { NextTopicCard } from "./NextTopicCard";
+import { StudentInterestsCard } from "./StudentInterestsCard";
+import { StudyMaterialsCard } from "./StudyMaterialsCard";
 
-type TabValue = "today" | "sla" | "gaps" | "mentees" | "vault" | "schedule";
+type TabValue = "today" | "sla" | "gaps" | "mentees" | "vault" | "schedule" | "focus";
 
 export function FacultyDashboardShell() {
   const { state, loading, error } = useFacultyState();
   const { catalog } = useCatalog();
+  const { focusOptions, subjectCodes } = useMyClassesFocus();
   const [tab, setTab] = useState<TabValue>("today");
 
   if (loading) {
@@ -121,6 +129,7 @@ export function FacultyDashboardShell() {
   const scheduleDays = schedule.filter((d) => d.periods.length > 0);
 
   return (
+    <FacultyFocusProvider focusOptions={focusOptions} subjectCodes={subjectCodes}>
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6">
       {/* ── Identity ─────────────────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-3">
@@ -131,11 +140,21 @@ export function FacultyDashboardShell() {
           {identity.role}
           {scope.hasScope ? ` · ${scope.classes.map((c) => c.name || `${c.year} ${c.section}`).join(", ")}` : ""}
         </Badge>
+        <Link
+          href="/faculty/profile"
+          className="ml-auto inline-flex items-center gap-1 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+        >
+          <User className="h-3.5 w-3.5" />
+          My profile
+        </Link>
       </div>
+
+      {/* ── Class/Subject focus switcher ─────────────────────────── */}
+      <ClassFocusSwitcher />
 
       {/* ── Command strip ────────────────────────────────────────── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card>
+        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("today")}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <CalendarClock className="h-4 w-4 text-text-secondary" />
@@ -144,10 +163,10 @@ export function FacultyDashboardShell() {
           </CardHeader>
           <CardContent>
             <span className="text-2xl font-semibold text-text-primary">{commandStrip.todayPeriods}</span>
-            <p className="text-xs text-text-secondary">periods scheduled</p>
+            <p className="text-xs text-text-secondary">periods scheduled · view</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("sla")}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <Clock className="h-4 w-4 text-text-secondary" />
@@ -156,10 +175,10 @@ export function FacultyDashboardShell() {
           </CardHeader>
           <CardContent>
             <span className="text-2xl font-semibold text-text-primary">{commandStrip.slaOpen}</span>
-            <p className="text-xs text-text-secondary">open escalations</p>
+            <p className="text-xs text-text-secondary">open escalations · view</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("gaps")}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <BrainCircuit className="h-4 w-4 text-text-secondary" />
@@ -168,10 +187,10 @@ export function FacultyDashboardShell() {
           </CardHeader>
           <CardContent>
             <span className="text-2xl font-semibold text-text-primary">{commandStrip.knowledgeGapCards}</span>
-            <p className="text-xs text-text-secondary">clustered cards</p>
+            <p className="text-xs text-text-secondary">clustered cards · view</p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("mentees")}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <AlertTriangle className="h-4 w-4 text-text-secondary" />
@@ -182,7 +201,7 @@ export function FacultyDashboardShell() {
             <span className={`text-2xl font-semibold ${commandStrip.atRiskMentees > 0 ? "text-rose-600" : "text-emerald-600"}`}>
               {commandStrip.atRiskMentees}
             </span>
-            <p className="text-xs text-text-secondary">hall ticket locked</p>
+            <p className="text-xs text-text-secondary">hall ticket locked · view</p>
           </CardContent>
         </Card>
       </div>
@@ -192,6 +211,7 @@ export function FacultyDashboardShell() {
         <div className="flex flex-wrap gap-1.5">
           {([
             ["today", "Today", CalendarClock],
+            ["focus", "My Focus", Sparkles],
             ["sla", "SLA Queue", Clock],
             ["gaps", "Knowledge Gaps", BrainCircuit],
             ["mentees", "Mentees", Users],
@@ -217,7 +237,7 @@ export function FacultyDashboardShell() {
         {tab === "today" && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Today's periods</CardTitle>
+              <CardTitle className="text-base">Today&apos;s periods</CardTitle>
             </CardHeader>
             <CardContent>
               {today.length === 0 ? (
@@ -225,15 +245,43 @@ export function FacultyDashboardShell() {
               ) : (
                 <ul className="flex flex-col gap-2">
                   {today.map((p, i) => (
-                    <li key={i} className="flex items-center justify-between rounded-lg border border-border p-3 text-sm">
-                      <span className="text-text-primary">{p.start}–{p.end} · {p.className}</span>
-                      <Badge variant="entry" dot={false}>Period {p.periodNo}{p.hall ? ` · ${p.hall}` : ""}</Badge>
+                    <li key={i}>
+                      <Link
+                        href={`/faculty/periods/${p.periodNo}?classId=${encodeURIComponent(p.classId)}`}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm transition-colors hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
+                      >
+                        <span className="text-text-primary">
+                          {p.start}–{p.end} · {p.className}
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <Badge variant="entry" dot={false}>
+                            Period {p.periodNo}
+                            {p.hall ? ` · ${p.hall}` : ""}
+                          </Badge>
+                          <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                        </span>
+                      </Link>
                     </li>
                   ))}
                 </ul>
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* My Focus — the multi-class/multi-subject teaching context */}
+        {tab === "focus" && (
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-text-secondary">
+              Focused view of what you&rsquo;ll teach next, what your students care about, and the materials you&rsquo;re
+              managing — for the class and subject selected above.
+            </p>
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+              <NextTopicCard />
+              <StudentInterestsCard />
+              <StudyMaterialsCard />
+            </div>
+          </div>
         )}
 
         {/* SLA Queue */}
@@ -328,7 +376,7 @@ export function FacultyDashboardShell() {
                   {scheduleDays.map((d) => (
                     <div key={d.day} className="rounded-lg border border-border p-3">
                       <h4 className="mb-2 text-sm font-medium text-text-primary">
-                        {["","Mon","Tue","Wed","Thu","Fri"][d.day]}
+                        {d.day >= 1 && d.day <= 7 ? new Date(2024, 0, d.day).toLocaleDateString("en", { weekday: "short" }) : `Day ${d.day}`}
                       </h4>
                       <ul className="flex flex-col gap-1.5">
                         {d.periods.map((p, i) => (
@@ -347,9 +395,7 @@ export function FacultyDashboardShell() {
           </Card>
         )}
       </Tabs>
-
-      {/* Live Dev Harness — env-gated to development; 404 in prod. */}
-      <DevHarnessDrawer />
     </div>
+    </FacultyFocusProvider>
   );
 }

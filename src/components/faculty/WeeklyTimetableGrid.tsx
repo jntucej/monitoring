@@ -21,7 +21,7 @@ interface Props {
   onInspectSession?: (s: UpcomingSession) => void;
 }
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const DAYS = [1, 2, 3, 4, 5].map((d) => new Date(2024, 0, d).toLocaleDateString("en", { weekday: "short" }));
 
 /** Group upcoming sessions by weekday (Sun=0..Sat=6) and keep Mon–Fri. */
 function byWeekday(sessions: UpcomingSession[]) {

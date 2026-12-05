@@ -239,3 +239,30 @@ export function humanizeCode(
 
 export { isSuperAdmin } from "./roles";
 
+
+/**
+ * authFetch POST a JSON body and parse the canonical envelope.
+ *
+ * Shared helper for the faculty pages' mutations: one place builds the
+ * auth headers (via authFetch), sends the JSON body, and normalizes the
+ * canonical envelope — resolving to the parsed JSON on success and throwing
+ * with the server's `error.message` on a non-2xx or `{ success:false }`.
+ */
+export async function postJson(
+  url: string,
+  body: Record<string, unknown> = {},
+): Promise<Record<string, unknown>> {
+  const res = await authFetch(url, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  const json: Record<string, unknown> = await res.json().catch(() => ({}));
+  if (!res.ok || json.success === false) {
+    const msg =
+      typeof json.error === "string"
+        ? json.error
+        : (json.error as { message?: string } | undefined)?.message ?? `HTTP ${res.status}`;
+    throw new Error(msg);
+  }
+  return json;
+}
