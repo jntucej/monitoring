@@ -15,6 +15,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   CalendarDays,
   FileDown,
@@ -109,6 +110,14 @@ function buildAttendanceInspection(
               <span className="text-text-muted">{c.start}–{c.end}</span>
               <span className="text-text-muted">{c.faculty}</span>
               <span className="text-text-muted">{c.hall}</span>
+              {c.subject ? (
+                <Link
+                  href={`/student/subject/${encodeURIComponent(c.subject)}`}
+                  className="text-action-primary hover:underline"
+                >
+                  {c.subject} →
+                </Link>
+              ) : null}
             </div>
           ))}
         </div>
@@ -463,28 +472,56 @@ export function StudentAttendancePage() {
               </div>
               {(data.nextClasses?.length ?? 0) > 0 ? (
                 <div className="flex gap-2 overflow-x-auto pb-1">
-                  {(data.nextClasses ?? []).map((c) => (
-                    <div
-                      key={c.periodNo}
-                      className={cn(
-                        "min-w-[140px] rounded-lg border px-3 py-2 text-xs flex-shrink-0",
-                        c.start === nowStr
-                          ? "border-action-primary bg-action-primary/10"
-                          : "border-border bg-bg-base"
-                      )}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-text-primary">P{c.periodNo}</span>
-                        <span className="text-text-muted tabular-nums">{c.start}–{c.end}</span>
+                  {(data.nextClasses ?? []).map((c) => {
+                    const hasSubject = !!c.subject;
+                    const CardBody = (
+                      <>
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-text-primary">P{c.periodNo}</span>
+                          <span className="text-text-muted tabular-nums">{c.start}–{c.end}</span>
+                        </div>
+                        <p className="text-text-secondary mt-1 flex items-center gap-1">
+                          <User className="h-4 w-4" /> {c.faculty}
+                        </p>
+                        <p className="text-text-muted flex items-center gap-1">
+                          <MapPin className="h-4 w-4" /> {c.hall || "TBA"}
+                        </p>
+                        {hasSubject && (
+                          <p className="mt-1.5 text-[11px] font-medium text-action-primary">
+                            {c.subject} · view subject →
+                          </p>
+                        )}
+                      </>
+                    );
+                    return (
+                      <div key={c.periodNo} className="min-w-[140px] flex-shrink-0">
+                        {hasSubject ? (
+                          <Link
+                            href={`/student/subject/${encodeURIComponent(c.subject!)}`}
+                            className={cn(
+                              "block rounded-lg border px-3 py-2 text-xs transition-colors hover:border-action-primary/50",
+                              c.start === nowStr
+                                ? "border-action-primary bg-action-primary/10"
+                                : "border-border bg-bg-base"
+                            )}
+                          >
+                            {CardBody}
+                          </Link>
+                        ) : (
+                          <div
+                            className={cn(
+                              "rounded-lg border px-3 py-2 text-xs",
+                              c.start === nowStr
+                                ? "border-action-primary bg-action-primary/10"
+                                : "border-border bg-bg-base"
+                            )}
+                          >
+                            {CardBody}
+                          </div>
+                        )}
                       </div>
-                      <p className="text-text-secondary mt-1 flex items-center gap-1">
-                        <User className="h-4 w-4" /> {c.faculty}
-                      </p>
-                      <p className="text-text-muted flex items-center gap-1">
-                        <MapPin className="h-4 w-4" /> {c.hall || "TBA"}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="text-xs text-text-muted">No classes scheduled today.</p>

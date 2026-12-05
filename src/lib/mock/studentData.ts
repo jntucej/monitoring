@@ -297,6 +297,54 @@ export const STUDENT_MOCK = {
     success: true,
     data: { month: "2026-12", mealRateInr: 60, totalServed: 12, totalAmount: 720, cutoffTime: "8:00 AM local time on meal date" },
   },
+
+  // /api/student/subject-detail?code=… — per-subject drill-down. The live
+  // route reads ?code; the shim strips the query, so this entry serves any
+  // subject code the student is bound to. facultyId is non-null so the
+  // "View faculty profile →" link resolves to the mocked faculty-profile
+  // below and the /student/faculty/[id] route we add.
+  "/api/student/subject-detail": {
+    success: true,
+    data: {
+      code: "DBMS",
+      name: "Database Management Systems",
+      faculty: "Dr. K. Rao",
+      facultyId: "f-2",
+      totalSessions: 24,
+      present: 22,
+      absent: 2,
+      attendancePct: 92,
+      sessions: [
+        { sessionDate: "2026-12-04", periodNo: 1, topic: "Normalization", facultyName: "Dr. K. Rao", hall: "B-101", startTime: "09:00:00", endTime: "10:00:00", attendanceCount: 40, studentPresent: true },
+        { sessionDate: "2026-12-03", periodNo: 1, topic: "ER Diagrams", facultyName: "Dr. K. Rao", hall: "B-101", startTime: "09:00:00", endTime: "10:00:00", attendanceCount: 38, studentPresent: true },
+        { sessionDate: "2026-12-01", periodNo: 1, topic: "SQL Joins", facultyName: "Dr. K. Rao", hall: "B-101", startTime: "09:00:00", endTime: "10:00:00", attendanceCount: 36, studentPresent: false },
+      ],
+    },
+  },
+
+  "/api/student/faculty-profile": {
+    success: true,
+    data: {
+      facultyId: "f-2",
+      name: "Dr. K. Rao",
+      designation: "Associate Professor",
+      department: "CSE",
+      email: "k.rao@gate.local",
+      subjects: [
+        { code: "CSE", name: "Computer Science & Engineering", sessionsThisTerm: 26 },
+        { code: "DBMS", name: "Database Management Systems", sessionsThisTerm: 24 },
+      ],
+      myAttendance: { totalSessions: 26, present: 24, absent: 2, pct: 92 },
+      lastSeen: "2026-12-04T09:42:00Z",
+      officeHours: "Mon/Wed 14:00–16:00, Office CSE-204",
+      actions: [
+        { key: "raise-question", label: "Raise a question", to: "/student/class-requests" },
+        { key: "view-subject", label: "View CSE sessions", to: "/student/subject/CSE" },
+        { key: "back", label: "Back to subject", to: "/student/subject/DBMS" },
+      ],
+    },
+  },
+
   "/api/student/session-distribution": {
     success: true,
     data: {
