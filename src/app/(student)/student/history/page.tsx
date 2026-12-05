@@ -70,6 +70,18 @@ const api = useApi();
               {f}
             </button>
           ))}
+          <button
+            onClick={() => {
+              const auth = useAuthStore.getState();
+              const roll = auth?.user?.uniqueId;
+              if (roll) {
+                window.open(`/api/persons/${encodeURIComponent(roll)}/history/csv`, "_blank");
+              }
+            }}
+            className="min-h-11 inline-flex items-center justify-center px-3 py-1 text-sm rounded-md transition text-text-muted hover:text-white"
+          >
+            Export CSV
+          </button>
         </div>
       </div>
 

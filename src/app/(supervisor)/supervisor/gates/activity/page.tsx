@@ -19,10 +19,12 @@ export default function GateActivityPage() {
         primaryAction={{ label: "Live Wall", href: "/supervisor/gates/live" }}
         secondaryAction={{ label: "Curfew Roster", href: "/supervisor/team/curfew" }}
       />
-      <GateActivityView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <GateActivityView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/gates/live", label: "Live" },
+  { href: "/supervisor/gates/wall", label: "Wall" },
+  { href: "/supervisor/gates/monitoring", label: "Monitoring" },
 ] } />
-
-    </div>
+</div>
   );
 }

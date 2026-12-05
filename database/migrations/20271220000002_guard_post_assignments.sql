@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS public.guard_posts (
   location TEXT,
   hostel_id TEXT,
   gender_scope TEXT CHECK (gender_scope IN ('male', 'female', 'mixed', 'all')) DEFAULT 'all',
+  gate_id UUID REFERENCES public.gates(id) ON DELETE SET NULL,
   is_temporary BOOLEAN NOT NULL DEFAULT false,
   assigned_guard_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
   created_by UUID REFERENCES public.users(id),

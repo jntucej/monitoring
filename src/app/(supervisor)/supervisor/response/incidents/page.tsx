@@ -31,10 +31,12 @@ export default function IncidentsPage() {
         relatedLabel="Live Gates"
       />
       <IncidentsView onInspect={inspect} />
-      <EntityInspector inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <EntityInspector inspection={inspection} onClose={closeInspection} />
+      <DrillDownNav links={ [
+  { href: "/supervisor/response/escalations", label: "Escalations" },
+  { href: "/supervisor/response/exceptions", label: "Exceptions" },
+  { href: "/supervisor/security", label: "Security ops" },
 ] } />
-
-    </div>
+</div>
   );
 }

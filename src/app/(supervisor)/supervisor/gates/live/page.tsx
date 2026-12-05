@@ -22,12 +22,22 @@ export default function GateLivePage() {
         secondaryAction={{ label: "Hourly Activity", href: "/supervisor/gates/activity" }}
       />
       <GateActivityView />
+      {/* Export CSV button */}
+      <button
+        onClick={() => window.open("/api/movements/csv", "_blank")}
+        className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-border bg-bg-surface hover:bg-surface-2 transition-colors"
+      >
+        Export CSV
+      </button>
       {/* Security domain map — locked to the security area (no 5-tab
           switcher). Live data via GET /api/org-map?area=security. */}
       <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+  { href: "/supervisor/gates/wall", label: "Wall" },
+  { href: "/supervisor/gates/activity", label: "Activity" },
+  { href: "/supervisor/gates/monitoring", label: "Monitoring" },
+  { href: "/supervisor/response/escalations", label: "Escalations" },
+  { href: "/supervisor/home", label: "Home" },
 ] } />
-
-    </div>
+</div>
   );
 }

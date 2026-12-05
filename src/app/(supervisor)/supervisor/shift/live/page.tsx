@@ -19,10 +19,13 @@ export default function ShiftLivePage() {
         primaryAction={{ label: "Shift Handover", href: "/supervisor/shift/handover" }}
         secondaryAction={{ label: "Guard Roster", href: "/supervisor/team/shifts" }}
       />
-      <ShiftLiveView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <ShiftLiveView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/shift/handover", label: "Handover" },
+  { href: "/supervisor/shift/history", label: "History" },
+  { href: "/supervisor/team/shifts", label: "Assignments" },
+  { href: "/supervisor/team/posts", label: "Guard posts" },
 ] } />
-
-    </div>
+</div>
   );
 }

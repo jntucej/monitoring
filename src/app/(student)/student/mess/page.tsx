@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { MyMealHistory } from "@/components/shared/meals/MyMealHistory";
 import { RotatingMealQrCard } from "@/components/student/RotatingMealQrCard";
+import { MessRegisterCard } from "@/components/student/MessRegisterCard";
 import { MealOptOutComposer } from "@/components/student/MealOptOutComposer";
 import { DishReviewComposer } from "@/components/student/DishReviewComposer";
 import { MonthlyRebateLedger } from "@/components/student/MonthlyRebateLedger";
@@ -103,6 +104,13 @@ export default function StudentMessLanding() {
           <DishReviewComposer />
         </WidgetBoundary>
       </div>
+
+      {/* Register before token: the student confirms presence + meal so the
+          counter can scan them. The returned block + scan link is shared with
+          the caretaker / mess in-charge. */}
+      <WidgetBoundary name="mess-register" title="Register for today's meal">
+        <MessRegisterCard />
+      </WidgetBoundary>
 
       {/* Real mess-bill figures: rebate ledger + daily cutoff (no fabrication) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

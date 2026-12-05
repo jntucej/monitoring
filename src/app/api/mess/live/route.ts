@@ -3,9 +3,11 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
+import { categorizeHostelBlock, ALL_BLOCKS } from "@/lib/mess/block-categorization";
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const sessionIdParam = req.nextUrl.searchParams.get("session_id");
+  const blockParam = req.nextUrl.searchParams.get("block");
 
   const { rows: sessionRows } = await query<{
     id: string;
@@ -27,18 +29,25 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const session = sessionRows[0];
   if (!session) return fail("NO_SESSION", "No meal session found", 404);
 
-  // Caretaker is strictly block-scoped
-  let caretakerBlock: string | null = null;
+  // Caretaker is strictly block-scoped; a shared scan link (?block=) can also
+  // pre-scope the counters to one hostel-block category.
+  let blockScope: string | null = null;
   if (auth.role === "caretaker") {
     const { rows: uRows } = await query<{ hostel_block: string | null; assigned_hostel: string | null }>(
       `SELECT hostel_block, assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
       [auth.userId],
     );
-    caretakerBlock = uRows[0]?.hostel_block ?? uRows[0]?.assigned_hostel ?? null;
-    if (!caretakerBlock) {
+    blockScope = uRows[0]?.hostel_block ?? uRows[0]?.assigned_hostel ?? null;
+    if (!blockScope) {
       return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
     }
+  } else if (blockParam) {
+    const categorized = categorizeHostelBlock(blockParam);
+    if ((ALL_BLOCKS as string[]).includes(categorized) && categorized !== "UNASSIGNED") {
+      blockScope = categorized;
+    }
   }
+  const caretakerBlock = blockScope;
 
   const { rows: counters } = await query(
     `SELECT c.id, c.name, c.block_id,

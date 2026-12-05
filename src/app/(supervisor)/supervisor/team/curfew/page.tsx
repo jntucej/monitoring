@@ -20,10 +20,11 @@ export default function TeamCurfewPage() {
         primaryAction={{ label: "Workers on Post", href: "/supervisor/team/workers" }}
         secondaryAction={{ label: "Shift Schedule", href: "/supervisor/team/shifts" }}
       />
-      <TeamCurfewView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <TeamCurfewView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/team/workers", label: "Workers" },
+  { href: "/supervisor/team/shifts", label: "Assignments" },
 ] } />
-
-    </div>
+</div>
   );
 }

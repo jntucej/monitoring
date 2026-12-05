@@ -19,10 +19,12 @@ export default function WorkersPage() {
         primaryAction={{ label: "Shift Schedule", href: "/supervisor/team/shifts" }}
         secondaryAction={{ label: "Curfew Oversight", href: "/supervisor/team/curfew" }}
       />
-      <WorkersView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <WorkersView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/team/shifts", label: "Assignments" },
+  { href: "/supervisor/team/posts", label: "Guard posts" },
+  { href: "/supervisor/team/curfew", label: "Curfew" },
 ] } />
-
-    </div>
+</div>
   );
 }

@@ -13,6 +13,10 @@ export const MESS_NAV: NavEntry[] = [
       { href: "/mess/daily-meal-counts", label: "Daily counts" },
       { href: "/mess/meal-attendance", label: "Attendance" },
       { href: "/mess/consumption-reports", label: "Consumption" },
+      { href: "/mess/token-usage/BH1", label: "Tokens: Boys 1" },
+      { href: "/mess/token-usage/BH2", label: "Tokens: Boys 2" },
+      { href: "/mess/token-usage/GH1", label: "Tokens: Girls 1" },
+      { href: "/mess/token-usage/GH2", label: "Tokens: Girls 2" },
     ],
   },
   {

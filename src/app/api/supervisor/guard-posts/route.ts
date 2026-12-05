@@ -6,18 +6,22 @@ import type { AuthContext } from "@/lib/authContext";
 
 async function handleGet() {
   const { rows: posts } = await query(
-    `SELECT gp.id, gp.code, gp.name, gp.location, gp.hostel_id, gp.gender_scope,
-            gp.is_temporary, gp.assigned_guard_id, u.name AS assigned_guard_name,
+    `SELECT gp.id, gp.code, gp.name, gp.location, gp.hostel_id, gp.gender_scope, gp.gate_id,
+            g.name AS gate_name, gp.is_temporary, gp.assigned_guard_id, u.name AS assigned_guard_name,
             cb.name AS created_by_name, gp.created_at, gp.updated_at
        FROM public.guard_posts gp
        LEFT JOIN public.users u ON u.id = gp.assigned_guard_id
        LEFT JOIN public.users cb ON cb.id = gp.created_by
+       LEFT JOIN public.gates g ON g.id = gp.gate_id
       ORDER BY gp.is_temporary ASC, gp.code ASC`
   );
   const { rows: guards } = await query(
     `SELECT id, name FROM public.users WHERE role='operator' AND status='ACTIVE' ORDER BY name ASC`
   );
-  return ok({ posts, guards });
+  const { rows: gates } = await query(
+    `SELECT id, name FROM public.gates ORDER BY name ASC`
+  );
+  return ok({ posts, guards, gates });
 }
 
 async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
@@ -28,16 +32,17 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const hostel_id = b?.hostel_id ? String(b.hostel_id).trim() : null;
   const gender_scope = b?.gender_scope ?? "all";
   const is_temporary = Boolean(b?.is_temporary ?? true);
+  const gate_id = b?.gate_id ? String(b.gate_id).trim() : null;
   if (!code || !name) return ok({ ok: false, error: "code and name required" }, 400);
   const { rows } = await query<{ id: string }>(
-    `INSERT INTO public.guard_posts (code, name, location, hostel_id, gender_scope, is_temporary, assigned_guard_id, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,NULL,$7) RETURNING id`,
-    [code, name, location, hostel_id, gender_scope, is_temporary, auth.userId]
+    `INSERT INTO public.guard_posts (code, name, location, hostel_id, gender_scope, gate_id, is_temporary, assigned_guard_id, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,$8) RETURNING id`,
+    [code, name, location, hostel_id, gender_scope, gate_id, is_temporary, auth.userId]
   );
   await query(
     `INSERT INTO public.guard_post_audit (post_id, actor_id, action, details)
      VALUES ($1,$2,'created', $3::jsonb)`,
-    [rows[0].id, auth.userId, JSON.stringify({ code, name, hostel_id, gender_scope, is_temporary })]
+    [rows[0].id, auth.userId, JSON.stringify({ code, name, hostel_id, gender_scope, gate_id, is_temporary })]
   );
   return ok({ ok: true, id: rows[0].id });
 }
@@ -46,18 +51,24 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
   const b = await req.json().catch(() => null);
   const id = String(b?.id ?? "").trim();
   const assigned_guard_id = b?.assigned_guard_id ? String(b.assigned_guard_id).trim() : null;
+  const gate_id = b?.gate_id ? String(b.gate_id).trim() : null;
   if (!id) return ok({ ok: false, error: "id required" }, 400);
-  const { rows: before } = await query<{ assigned_guard_id: string | null }>(
-    `SELECT assigned_guard_id FROM public.guard_posts WHERE id=$1::uuid`, [id]
+  const { rows: before } = await query<{ assigned_guard_id: string | null; gate_id: string | null }>(
+    `SELECT assigned_guard_id, gate_id FROM public.guard_posts WHERE id=$1::uuid`, [id]
   );
+  if (!before[0]) return ok({ ok: false, error: "post not found" }, 404);
   await query(
-    `UPDATE public.guard_posts SET assigned_guard_id=$2::uuid, updated_at=NOW() WHERE id=$1::uuid`,
-    [id, assigned_guard_id]
+    `UPDATE public.guard_posts SET assigned_guard_id=$2::uuid, gate_id=$3::uuid, updated_at=NOW() WHERE id=$1::uuid`,
+    [id, assigned_guard_id, gate_id]
   );
+  // Bind the gate to the operator so they know which gate they own.
+  if (assigned_guard_id && gate_id) {
+    await query(`UPDATE public.users SET gate_id=$2::uuid WHERE id=$1::uuid`, [assigned_guard_id, gate_id]);
+  }
   await query(
     `INSERT INTO public.guard_post_audit (post_id, actor_id, action, details)
      VALUES ($1,$2,'assigned', $3::jsonb)`,
-    [id, auth.userId, JSON.stringify({ previous: before[0]?.assigned_guard_id, current: assigned_guard_id })]
+    [id, auth.userId, JSON.stringify({ previous: before[0], current: { assigned_guard_id, gate_id } })]
   );
   return ok({ ok: true });
 }

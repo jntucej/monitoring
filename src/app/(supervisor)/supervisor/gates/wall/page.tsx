@@ -34,10 +34,12 @@ export default function GateWallPage() {
         <EmptyState title="No gates assigned" description="No supervised gates found." />
       ) : (
         <GateWall gates={gates} />
-      )}      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      )}
+      <DrillDownNav links={ [
+  { href: "/supervisor/gates/live", label: "Live" },
+  { href: "/supervisor/gates/activity", label: "Activity" },
+  { href: "/supervisor/gates/monitoring", label: "Monitoring" },
 ] } />
-
-    </div>
+</div>
   );
 }
