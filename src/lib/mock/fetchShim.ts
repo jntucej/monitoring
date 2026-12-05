@@ -19,6 +19,45 @@ type Handler = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respons
 
 let installed = false;
 
+// ── Live attendance session store (mock) ────────────────────────────────
+// In-memory store so the faculty "live attendance" flow works end-to-end in
+// mock mode: open a session, students confirm (online pool), faculty counts
+// people in the room, faculty/CR add offline students, then close & finalize.
+interface LiveSessionStudent { studentId: string; name: string; roll: string; }
+interface LiveSessionConfirm { studentId: string; name: string; roll: string; confirmedAt: string; }
+interface LiveSessionOffline { studentId: string; name: string; roll: string; reason: string; addedBy: string; addedAt: string; }
+interface LiveSession {
+  id: string;
+  classId: string;
+  classLabel: string;
+  subjectCode: string;
+  hall: string;
+  periodNo: number;
+  periodLabel: string;
+  facultyId: string;
+  openedAt: string;
+  status: "open" | "closed";
+  physicalCount: number;
+  onlinePool: LiveSessionConfirm[];
+  offlineAdded: LiveSessionOffline[];
+  roster: { studentId: string; name: string; roll: string; status: string; note?: string }[];
+  photo?: string;
+  closedAt?: string;
+  finalCount?: number;
+  notes?: string;
+}
+const MOCK_ROSTER: LiveSessionStudent[] = [
+  { studentId: "s1", roll: "C20240001", name: "Aarav Mehta" },
+  { studentId: "s2", roll: "C20240002", name: "Diya Nair" },
+  { studentId: "s3", roll: "C20240003", name: "Rohan Iyer" },
+  { studentId: "s4", roll: "C20240004", name: "Meera Pillai" },
+  { studentId: "s5", roll: "C20240005", name: "Kabir Singh" },
+  { studentId: "s6", roll: "C20240006", name: "Ananya Rao" },
+  { studentId: "s7", roll: "C20240007", name: "Vikram Joshi" },
+  { studentId: "s8", roll: "C20240008", name: "Priya Sharma" },
+];
+const liveSessions: Map<string, LiveSession> = new Map();
+
 function mockResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -356,6 +395,38 @@ function mockMutation(
     });
   }
 
+  // ── HOD attendance/performance ──
+  const perfPath = path.split("?")[0];
+  if (perfPath === "/api/hod/attendance/performance" && String(method) === "GET") {
+    const qs = path.split("?")[1] ?? "";
+    const isFaculty = qs.includes("role=faculty");
+    return mockResponse({
+      success: true,
+      data: {
+        role: isFaculty ? "faculty" : "student",
+        deptId: "CSE",
+        count: 4,
+        members: isFaculty ? [
+          { id: "u-fac-1", name: "Dr. A. Faculty", roll: "FAC-001", role: "faculty", department: "CSE", totalClasses: 4, present: 18, absent: 2, late: 1, attendanceRate: 85.0, avgReviewRating: 4.5, reviewCount: 12, status: "ACTIVE" },
+          { id: "u-fac-2", name: "Dr. B. Faculty", roll: "FAC-002", role: "faculty", department: "CSE", totalClasses: 3, present: 14, absent: 1, late: 0, attendanceRate: 90.0, avgReviewRating: 4.1, reviewCount: 8, status: "ACTIVE" },
+          { id: "u-fac-3", name: "Dr. C. Faculty", roll: "FAC-003", role: "faculty", department: "CSE", totalClasses: 2, present: 5, absent: 3, late: 2, attendanceRate: 45.0, avgReviewRating: 3.2, reviewCount: 5, status: "ACTIVE" },
+        ] : [
+          { id: "std-1", name: "Aarav", roll: "2711201", role: "student", department: "CSE", year: 2, section: "A", totalClasses: 20, present: 17, absent: 3, late: 0, attendanceRate: 80.0, avgReviewRating: null, reviewCount: 0, status: "ACTIVE" },
+          { id: "std-2", name: "Priya", roll: "2711203", role: "student", department: "CSE", year: 2, section: "A", totalClasses: 20, present: 12, absent: 6, late: 2, attendanceRate: 55.0, avgReviewRating: null, reviewCount: 0, status: "ACTIVE" },
+          { id: "std-3", name: "Rohan", roll: "2711202", role: "student", department: "CSE", year: 2, section: "A", totalClasses: 20, present: 19, absent: 0, late: 1, attendanceRate: 92.0, avgReviewRating: null, reviewCount: 0, status: "SUSPENDED" },
+        ],
+      },
+    });
+  }
+
+  // ── Campus lockdown / visitor freeze ──
+  if (perfPath === "/api/admin/lockdown/state" && String(method) === "GET") {
+    return mockResponse({ success: true, data: { frozen: false, frozenBy: null, frozenAt: null, reason: null } });
+  }
+  if (perfPath === "/api/visitors/freeze" && String(method) === "GET") {
+    return mockResponse({ success: true, data: { frozen: false } });
+  }
+
   // ── Open complaints ──
   const cmpPath = path.split("?")[0];
   if (cmpPath === "/api/complaints" && String(method) === "GET") {
@@ -368,6 +439,42 @@ function mockMutation(
           { id: "cmp-1", subject: "Hostel water shortage", status: "OPEN", severity: "high", date: new Date().toISOString() },
           { id: "cmp-2", subject: "Exam schedule change", status: "OPEN", severity: "medium", date: new Date(Date.now() - 86400000).toISOString() },
         ] : [],
+      },
+    });
+  }
+
+  // ── Live sessions (auto-detect) ──
+  const liveSessPath = path.split("?")[0];
+  if (liveSessPath === "/api/class-sessions/live" && String(method) === "GET") {
+    const now = new Date();
+    const hour = now.getHours();
+    const nowTime = `${String(hour).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const make = (p: number, start: number, end: number, name: string, fac: string, room: string) => {
+      const st = `${String(start).padStart(2, "0")}:00`;
+      const et = `${String(end).padStart(2, "0")}:00`;
+      const status = nowTime >= st && nowTime < et ? "live" : nowTime >= et ? "ended" : "upcoming";
+      return {
+        sessionId: `mock-${p}`,
+        classId: `cls-${p}`,
+        className: name,
+        section: "A",
+        periodNo: p,
+        startTime: st,
+        endTime: et,
+        room,
+        facultyId: `u-fac-${p}`,
+        facultyName: fac,
+        confirmationStatus: status === "live" ? "CONFIRMED" : "PENDING",
+        status,
+      };
+    };
+    return mockResponse({
+      success: true,
+      data: {
+        live: [make(2, 10, 11, "Data Structures", "Dr. A. Faculty", "B-101")].filter((s) => s.status === "live"),
+        upcoming: [make(3, 11, 12, "Database Systems", "Dr. B. Faculty", "B-102"), make(4, 13, 14, "Computer Networks", "Dr. C. Faculty", "B-103")].filter((s) => s.status === "upcoming"),
+        ended: [make(1, 9, 10, "Operating Systems", "Dr. A. Faculty", "B-101")].filter((s) => s.status === "ended"),
+        now: now.toISOString(),
       },
     });
   }
@@ -416,6 +523,135 @@ function mockMutation(
         { id: "fa-2", facultyId: "u-faculty", classId: "mock-class-2", subjectCode: "DBMS", role: "subject_faculty", isActive: true },
       ],
     });
+  }
+
+  // ── Live attendance session API (mock) ────────────────────────────────
+  const sessPath = path.split("?")[0];
+  if (sessPath.startsWith("/api/faculty/attendance/session")) {
+    // GET /api/faculty/attendance/session?id=X  → get one session
+    // GET /api/faculty/attendance/session        → list open sessions
+    if (String(method) === "GET") {
+      const id = new URL(path, "http://localhost").searchParams.get("id") ?? "";
+      if (id) {
+        const s = liveSessions.get(id);
+        if (!s) return mockResponse({ success: false, error: "Session not found" }, 404);
+        return mockResponse({ success: true, data: s });
+      }
+      const open = [...liveSessions.values()]
+        .filter((s) => s.status === "open")
+        .sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+      return mockResponse({ success: true, data: { sessions: open } });
+    }
+
+    if (String(method) === "POST") {
+      let body: Record<string, unknown> = {};
+      try {
+        body = typeof init?.body === "string" ? JSON.parse(init.body) : ((init?.body as unknown) as Record<string, unknown>) ?? {};
+      } catch {
+        body = {};
+      }
+      const action = String(body.action ?? "");
+
+      // ── Start a session ──────────────────────────────────────────────
+      if (action === "start") {
+        const classId = String(body.classId ?? "");
+        const classLabel = String(body.classLabel ?? `Class ${classId}`);
+        const subjectCode = String(body.subjectCode ?? "");
+        const hall = String(body.hall ?? "");
+        const periodNo = Number(body.periodNo ?? 1);
+        const facultyId = String(body.facultyId ?? "u-faculty");
+        const id = `sess-${Date.now()}`;
+        const now = new Date().toISOString();
+        const roster = MOCK_ROSTER.map((r) => ({ ...r, status: "unconfirmed" as const }));
+        const session: LiveSession = {
+          id, classId, classLabel, subjectCode, hall, periodNo,
+          periodLabel: `Period ${periodNo}`,
+          facultyId, openedAt: now, status: "open",
+          physicalCount: 0, onlinePool: [], offlineAdded: [], roster,
+        };
+        liveSessions.set(id, session);
+        return mockResponse({ success: true, data: session });
+      }
+
+      // ── Student confirms presence (online pool) ──────────────────────
+      if (action === "confirm") {
+        const id = String(body.sessionId ?? "");
+        const studentId = String(body.studentId ?? "");
+        const s = liveSessions.get(id);
+        if (!s || s.status !== "open") return mockResponse({ success: false, error: "No open session" }, 400);
+        const already = s.onlinePool.some((c) => c.studentId === studentId);
+        if (!already) {
+          const stu = MOCK_ROSTER.find((r) => r.studentId === studentId);
+          s.onlinePool.push({
+            studentId, name: stu?.name ?? `Student ${studentId}`,
+            roll: stu?.roll ?? `ROLL-${studentId}`,
+            confirmedAt: new Date().toISOString(),
+          });
+        }
+        if (s.roster) { const r = s.roster.find((e: { studentId: string }) => e.studentId === studentId); if (r) r.status = "present_online"; }
+        return mockResponse({ success: true, data: { onlinePool: s.onlinePool, total: s.onlinePool.length } });
+      }
+
+      // ── Faculty/CR adds an offline student ───────────────────────────
+      if (action === "add-offline") {
+        const id = String(body.sessionId ?? "");
+        const studentId = String(body.studentId ?? "");
+        const name = String(body.name ?? "Offline student");
+        const roll = String(body.roll ?? "");
+        const reason = String(body.reason ?? "Unable to join online");
+        const addedBy = String(body.addedBy ?? "faculty");
+        const s = liveSessions.get(id);
+        if (!s || s.status !== "open") return mockResponse({ success: false, error: "No open session" }, 400);
+        if (!s.offlineAdded.some((o) => o.studentId === studentId)) {
+          s.offlineAdded.push({ studentId, name, roll, reason, addedBy, addedAt: new Date().toISOString() });
+        }
+        if (s.roster) { const r = s.roster.find((e: { studentId: string }) => e.studentId === studentId); if (r) r.status = "present_offline"; }
+        return mockResponse({ success: true, data: { offlineAdded: s.offlineAdded, total: s.onlinePool.length + s.offlineAdded.length } });
+      }
+
+      // ── Manual mark: set student present/absent with optional note ────
+      if (action === "mark") {
+        const sid = String(body.studentId ?? "");
+        const status = String(body.status ?? "absent");
+        const s = liveSessions.get(id);
+        if (!s || s.status !== "open") return mockResponse({ success: false, error: "No open session" }, 400);
+        const r = s.roster?.find((e: { studentId: string }) => e.studentId === sid);
+        if (r) { r.status = status as any; r.note = body.note ? String(body.note) : r.note; }
+        return mockResponse({ success: true, data: { roster: s.roster } });
+      }
+
+      // ── Upload proof photo ───────────────────────────────────────────
+      if (action === "photo") {
+        const s = liveSessions.get(id);
+        if (!s) return mockResponse({ success: false, error: "Session not found" }, 404);
+        s.photo = String(body.photo ?? "");
+        return mockResponse({ success: true, data: { hasPhoto: !!s.photo } });
+      }
+
+      // ── Close / finalize session ─────────────────────────────────────
+      if (action === "close") {
+        const id = String(body.sessionId ?? "");
+        const s = liveSessions.get(id);
+        if (!s) return mockResponse({ success: false, error: "Session not found" }, 404);
+        s.status = "closed";
+        s.closedAt = new Date().toISOString();
+        s.finalCount = s.physicalCount + s.onlinePool.length + s.offlineAdded.length;
+        if (s.roster) s.roster.forEach((r: { status: string }) => { if (r.status === "unconfirmed") r.status = "absent"; });
+        if (body.notes) s.notes = String(body.notes);
+        return mockResponse({ success: true, data: s });
+      }
+
+      // ── Update physical count ────────────────────────────────────────
+      if (action === "count") {
+        const id = String(body.sessionId ?? "");
+        const count = Number(body.count ?? 0);
+        const s = liveSessions.get(id);
+        if (!s || s.status !== "open") return mockResponse({ success: false, error: "No open session" }, 400);
+        s.physicalCount = Math.max(0, count);
+        return mockResponse({ success: true, data: { physicalCount: s.physicalCount } });
+      }
+    }
+    return mockResponse({ success: false, error: "Unknown session action" }, 400);
   }
 
   // ── Create class (HOD): mock echo so /hod/classes/create works offline ──
