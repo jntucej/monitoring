@@ -1,20 +1,4 @@
-import {
-  LayoutDashboard,
-  CheckSquare,
-  Users,
-  GraduationCap,
-  BookOpen,
-  FileBarChart,
-  UserCog,
-  BrainCircuit,
-  FileText,
-  Calendar,
-  Plus,
-  BarChart3,
-  Clock,
-  Star,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart3, BookOpen, BrainCircuit, Calendar, CheckSquare, Clock, FileBarChart, FileText, GraduationCap, LayoutDashboard, Lock, Network, Plus, Star, UserCog, Users, type LucideIcon } from "lucide-react";
 
 export interface HodLink {
   kind: "link";
@@ -64,11 +48,22 @@ export const HOD_NAV: HodEntry[] = [
   { kind: "link", href: "/hod/schedule", label: "Schedule", icon: Calendar },
   { kind: "link", href: "/hod/contents", label: "Contents", icon: FileText },
   { kind: "link", href: "/hod/pulse", label: "Pulse", icon: BarChart3 },
+  { kind: "link", href: "/hod/attendance", label: "Attendance & Perf", icon: Users },
+  { kind: "link", href: "/hod/freeze-status", label: "Freeze Status", icon: Lock },
+  {
+    kind: "group",
+    id: "members",
+    label: "Members",
+    icon: Users,
+    children: [
+      { href: "/hod/attendance", label: "Attendance & Performance" },
+    ],
+  },
   { kind: "link", href: "/hod/class-reviews", label: "Class Reviews", icon: Star },
   { kind: "link", href: "/hod/exam-review", label: "Exam Review", icon: GraduationCap },
   { kind: "link", href: "/hod/flexible-class", label: "Flexible Class", icon: Clock },
   { kind: "link", href: "/hod/reports", label: "Reports", icon: FileBarChart },
-  { kind: "link", href: "/hod/profile", label: "Profile", icon: UserCog },
+  { kind: "link", href: "/hod/profile", label: "Profile", icon: UserCog },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export function isPathActive(pathname: string | null, href: string): boolean {

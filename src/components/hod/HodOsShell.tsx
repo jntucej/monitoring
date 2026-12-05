@@ -39,6 +39,8 @@ import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
 import { LiveClassStatus } from "@/components/hod/LiveClassStatus";
 import { StudentSatisfaction } from "@/components/hod/StudentSatisfaction";
 import { NeedsAttention } from "@/components/hod/NeedsAttention";
+import { LiveSessionsStrip } from "@/components/hod/LiveSessionsStrip";
+import { SessionControl } from "@/components/hod/SessionControl";
 import { TodaysSchedule } from "@/components/hod/TodaysSchedule";
 
 type TabValue = "overview" | "academics" | "faculty" | "bridge" | "governance";
@@ -227,12 +229,18 @@ export function HodOsShell() {
       {/* ── Needs Attention ────────────────────────────────────────── */}
       <NeedsAttention />
 
+      {/* ── Live Sessions Strip (auto-detects running periods) ─────── */}
+      <LiveSessionsStrip />
+
       {/* ── Live Classes + Satisfaction + Today's Schedule ──────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <LiveClassStatus />
         <StudentSatisfaction />
         <TodaysSchedule />
       </div>
+
+      {/* ── Session Control (faculty: "I'm teaching" confirm/complete) ── */}
+      <SessionControl />
 
       {/* ── Tabs ─────────────────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-1.5">
