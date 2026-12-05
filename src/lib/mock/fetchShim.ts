@@ -41,6 +41,7 @@ interface LiveSession {
   onlinePool: LiveSessionConfirm[];
   offlineAdded: LiveSessionOffline[];
   roster: { studentId: string; name: string; roll: string; status: string; note?: string }[];
+  seenBy: string[];
   photo?: string;
   closedAt?: string;
   finalCount?: number;
@@ -57,6 +58,103 @@ const MOCK_ROSTER: LiveSessionStudent[] = [
   { studentId: "s8", roll: "C20240008", name: "Priya Sharma" },
 ];
 const liveSessions: Map<string, LiveSession> = new Map();
+
+// ── HOD attendance roster (mock) ─────────────────────────────────────────
+// Deterministic CSE roster shared by /api/hod/students/attendance and the
+// per-class attendance drill-down. Every record mirrors the live endpoint
+// shape so the HOD student directory + class overview render REAL-looking
+// attendance instead of index-modulo fabrication.
+type MockTodayStatus = "present" | "absent" | "late" | "none";
+interface HodMockStudent {
+  id: string;
+  name: string;
+  roll: string;
+  year: number;
+  section: string;
+  hostelBlock: string | null;
+  roomNumber: string | null;
+  present: number;
+  absent: number;
+  late: number;
+  todayStatus: MockTodayStatus;
+}
+const HOD_STUDENTS: HodMockStudent[] = [
+  // Year 2 · Section A
+  { id: "std-1", name: "Aarav Mehta", roll: "2711201", year: 2, section: "A", hostelBlock: "BOYS-2", roomNumber: "B-204", present: 17, absent: 3, late: 0, todayStatus: "present" },
+  { id: "std-2", name: "Priya Sharma", roll: "2711203", year: 2, section: "A", hostelBlock: "GIRLS-1", roomNumber: "G-112", present: 12, absent: 6, late: 2, todayStatus: "absent" },
+  { id: "std-3", name: "Rohan Iyer", roll: "2711202", year: 2, section: "A", hostelBlock: "BOYS-2", roomNumber: "B-208", present: 19, absent: 0, late: 1, todayStatus: "present" },
+  { id: "std-4", name: "Meera Pillai", roll: "2711204", year: 2, section: "A", hostelBlock: null, roomNumber: null, present: 14, absent: 4, late: 1, todayStatus: "late" },
+  // Year 2 · Section B
+  { id: "std-5", name: "Kabir Singh", roll: "2711211", year: 2, section: "B", hostelBlock: "BOYS-2", roomNumber: "B-311", present: 18, absent: 2, late: 0, todayStatus: "present" },
+  { id: "std-6", name: "Ananya Rao", roll: "2711212", year: 2, section: "B", hostelBlock: "GIRLS-1", roomNumber: "G-207", present: 15, absent: 4, late: 1, todayStatus: "present" },
+  { id: "std-7", name: "Vikram Joshi", roll: "2711213", year: 2, section: "B", hostelBlock: "BOYS-2", roomNumber: "B-315", present: 10, absent: 8, late: 2, todayStatus: "absent" },
+  { id: "std-8", name: "Diya Nair", roll: "2711214", year: 2, section: "B", hostelBlock: null, roomNumber: null, present: 16, absent: 3, late: 1, todayStatus: "none" },
+  // Year 3 · Section A
+  { id: "std-9", name: "Ishaan Gupta", roll: "2711301", year: 3, section: "A", hostelBlock: "BOYS-3", roomNumber: "B-102", present: 19, absent: 1, late: 0, todayStatus: "present" },
+  { id: "std-10", name: "Sneha Reddy", roll: "2711302", year: 3, section: "A", hostelBlock: "GIRLS-2", roomNumber: "G-304", present: 13, absent: 5, late: 2, todayStatus: "absent" },
+  { id: "std-11", name: "Arjun Menon", roll: "2711303", year: 3, section: "A", hostelBlock: "BOYS-3", roomNumber: "B-109", present: 17, absent: 2, late: 1, todayStatus: "present" },
+  { id: "std-12", name: "Kavya Nair", roll: "2711304", year: 3, section: "A", hostelBlock: null, roomNumber: null, present: 11, absent: 7, late: 2, todayStatus: "none" },
+  // Year 3 · Section B
+  { id: "std-13", name: "Aditya Verma", roll: "2711311", year: 3, section: "B", hostelBlock: "BOYS-3", roomNumber: "B-210", present: 18, absent: 2, late: 0, todayStatus: "present" },
+  { id: "std-14", name: "Riya Kapoor", roll: "2711312", year: 3, section: "B", hostelBlock: "GIRLS-2", roomNumber: "G-211", present: 14, absent: 4, late: 2, todayStatus: "late" },
+  { id: "std-15", name: "Nisha Patel", roll: "2711313", year: 3, section: "B", hostelBlock: "GIRLS-2", roomNumber: "G-215", present: 19, absent: 1, late: 0, todayStatus: "present" },
+  { id: "std-16", name: "Sahil Khan", roll: "2711314", year: 3, section: "B", hostelBlock: "BOYS-3", roomNumber: "B-218", present: 9, absent: 9, late: 2, todayStatus: "absent" },
+];
+
+const HOD_CLASSES = [
+  { id: "mock-class-1", departmentId: "cse", year: 2, section: "A", name: "Data Structures – CSE 2A", classTeacherId: "u-fac-1", teacherName: "Dr. A. Faculty", roomNumber: "101", capacity: 60, isActive: true },
+  { id: "mock-class-2", departmentId: "cse", year: 2, section: "B", name: "Operating Systems – CSE 2B", classTeacherId: "u-fac-2", teacherName: "Dr. B. Faculty", roomNumber: "102", capacity: 60, isActive: true },
+  { id: "mock-class-3", departmentId: "cse", year: 3, section: "A", name: "Computer Networks – CSE 3A", classTeacherId: "u-fac-3", teacherName: "Dr. C. Faculty", roomNumber: "201", capacity: 60, isActive: true },
+  { id: "mock-class-4", departmentId: "cse", year: 3, section: "B", name: "Database Systems – CSE 3B", classTeacherId: "u-fac-4", teacherName: "Dr. D. Faculty", roomNumber: "202", capacity: 60, isActive: true },
+];
+
+function hodAttendanceRate(s: HodMockStudent): number | null {
+  const total = s.present + s.absent + s.late;
+  return total > 0 ? Number(((s.present / total) * 100).toFixed(1)) : null;
+}
+function hodRisk(rate: number | null): "ok" | "warn" | "critical" {
+  if (rate == null) return "ok";
+  if (rate < 60) return "critical";
+  if (rate < 75) return "warn";
+  return "ok";
+}
+function mapHodStudent(s: HodMockStudent) {
+  const rate = hodAttendanceRate(s);
+  return {
+    id: s.id,
+    name: s.name,
+    roll: s.roll,
+    department: "CSE",
+    year: s.year,
+    section: s.section,
+    hostelBlock: s.hostelBlock,
+    roomNumber: s.roomNumber,
+    present: s.present,
+    absent: s.absent,
+    late: s.late,
+    totalClasses: s.present + s.absent + s.late,
+    attendanceRate: rate,
+    todayStatus: s.todayStatus,
+    riskLevel: hodRisk(rate),
+  };
+}
+function hodAttendanceSummary(students: ReturnType<typeof mapHodStudent>[]) {
+  const rated = students.filter((s) => s.attendanceRate != null);
+  return {
+    total: students.length,
+    present: students.filter((s) => s.todayStatus === "present").length,
+    absent: students.filter((s) => s.todayStatus === "absent").length,
+    late: students.filter((s) => s.todayStatus === "late").length,
+    notMarked: students.filter((s) => s.todayStatus === "none").length,
+    atRisk: students.filter((s) => s.riskLevel !== "ok").length,
+    averageRate:
+      rated.length > 0
+        ? Number(
+            (rated.reduce((acc, s) => acc + (s.attendanceRate ?? 0), 0) / rated.length).toFixed(1),
+          )
+        : null,
+  };
+}
 
 function mockResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -176,6 +274,10 @@ function handleMock(input: RequestInfo | URL, init?: RequestInit): Response | nu
   //    ack so the UI's generic "saved" path resolves too.
   if (method !== "GET" && method !== "HEAD") {
     const cleanPath = path.split("?")[0];
+    // Prefer an explicit MOCK_DATA entry for this route (any method) so
+    // purpose-built mock payloads (e.g. bulk validate/commit) are honored.
+    const hit = MOCK_DATA[cleanPath];
+    if (hit) return mockResponse(hit);
     const mutationAck = mockMutation(cleanPath, method, init?.body as BodyInit | string | null);
     if (mutationAck) return mutationAck;
     // Generic catch-all for write routes not in the switch above.
@@ -230,6 +332,38 @@ function mockMutation(
         success: true,
         data: { sessions: [], counts: { total: 0, live: 0, upcoming: 0, missed: 0, substituted: 0 } },
       });
+    case "/api/faculty/marks": {
+      const entries = Array.isArray(bodyJson?.entries) ? bodyJson.entries : [];
+      return mockResponse({ success: true, data: { inserted: entries.length, acknowledged: true } });
+    }
+    case "/api/faculty/marks/submit":
+      return mockResponse({ success: true, data: { locked: 3, acknowledged: true } });
+    case "/api/faculty/assignments":
+      return mockResponse({
+        success: true,
+        data: { id: id(), title: bodyJson?.title ?? "Assignment", status: "OPEN" },
+      });
+    case "/api/faculty/internal-exam/propose":
+      return mockResponse({ success: true, data: { id: id(), status: "PROPOSED" } });
+    case "/api/faculty/study-materials":
+      return mockResponse(
+        {
+          success: true,
+          data: {
+            id: id(),
+            class_id: bodyJson?.class_id ?? "",
+            subject_code: bodyJson?.subject_code ?? null,
+            title: bodyJson?.title ?? "Material",
+            description: bodyJson?.description ?? null,
+            url: bodyJson?.file_url ?? bodyJson?.url ?? "",
+            file_url: bodyJson?.file_url ?? bodyJson?.url ?? "",
+            kind: bodyJson?.kind ?? "LINK",
+            created_at: new Date().toISOString(),
+            faculty_name: "Dr. A. Faculty",
+          },
+        },
+        201,
+      );
     default:
       // Dynamic class-session confirm (POST /api/class-sessions/:id/confirm).
       if (/^\/api\/class-sessions\/[^/]+\/confirm$/.test(path) && _method === "POST") {
@@ -274,13 +408,35 @@ function mockMutation(
       success: true,
       data: {
         identity: { name: "HOD CSE", role: "hod", department: { code: "CSE", name: "Computer Science & Engineering" } },
-        deptSummary: { sections: [], totalStudents: 0, eligibility: { eligible: 0, condonationRequired: 0, detained: 0, total: 0, hasAttendanceData: false } },
-        courseOfferings: [],
-        countersignQueue: [],
-        facultyRoster: [],
-        approvals: { labSwaps: 0, classReschedules: 0, leaveDelegations: 0 },
+        deptSummary: {
+          totalStudents: 220,
+          sections: [
+            { code: "CSE-A", year: 2, name: "CSE Year 2 A", students: 55, capacity: 60, teacher: "Dr. A. Faculty" },
+            { code: "CSE-B", year: 2, name: "CSE Year 2 B", students: 50, capacity: 60, teacher: "Dr. B. Faculty" },
+            { code: "CSE-A", year: 3, name: "CSE Year 3 A", students: 58, capacity: 60, teacher: "Dr. C. Faculty" },
+            { code: "CSE-B", year: 3, name: "CSE Year 3 B", students: 57, capacity: 60, teacher: "Dr. D. Faculty" },
+          ],
+          eligibility: { eligible: 186, condonationRequired: 22, detained: 12, total: 220, hasAttendanceData: true },
+        },
+        courseOfferings: [
+          { code: "DS", name: "Data Structures", year: 2, credits: 4 },
+          { code: "OS", name: "Operating Systems", year: 2, credits: 4 },
+          { code: "DBMS", name: "Database Systems", year: 2, credits: 4 },
+          { code: "CN", name: "Computer Networks", year: 2, credits: 3 },
+        ],
+        countersignQueue: [
+          { id: "cs-1", type: "lab-swap", title: "Lab swap: OS P3 → P5", requestedBy: "Dr. A. Faculty", createdAt: new Date().toISOString(), status: "PENDING" },
+          { id: "cs-2", type: "class-reschedule", title: "Reschedule CN lecture to Fri", requestedBy: "Dr. B. Faculty", createdAt: new Date(Date.now() - 3600000).toISOString(), status: "PENDING" },
+        ],
+        facultyRoster: [
+          { id: "u-fac-1", name: "Dr. A. Faculty", department: "CSE", role: "Asst. Prof.", classes: 4, email: "a.faculty@gate.local" },
+          { id: "u-fac-2", name: "Dr. B. Faculty", department: "CSE", role: "Asst. Prof.", classes: 3, email: "b.faculty@gate.local" },
+          { id: "u-fac-3", name: "Dr. C. Faculty", department: "CSE", role: "Assoc. Prof.", classes: 2, email: "c.faculty@gate.local" },
+          { id: "u-fac-4", name: "Dr. D. Faculty", department: "CSE", role: "Prof.", classes: 3, email: "d.faculty@gate.local" },
+        ],
+        approvals: { labSwaps: 3, classReschedules: 2, leaveDelegations: 1 },
         authorityBridge: { slaQueue: [], knowledgeGaps: [], privateVault: [], oieEscalations: [], circulars: [], escalationChain: [] },
-        committees: { iqacEntries: 0, boEntries: 0, drcEntries: 0, examResultVerification: { pending: false } },
+        committees: { iqacEntries: 4, boEntries: 2, drcEntries: 1, examResultVerification: { pending: true } },
         llmCircuitOpen: false,
         deptPulse: {
           attendance: { todayRate: 87, weekRate: 82, delta: 5 },
@@ -351,6 +507,26 @@ function mockMutation(
     });
   }
 
+  // ── Per-student attendance aggregate (shared StudentDetail) ──
+  const studentAttMatch = path.split("?")[0].match(/^\/api\/students\/([^/]+)\/attendance$/);
+  if (studentAttMatch && String(method) === "GET") {
+    const sid = decodeURIComponent(studentAttMatch[1]);
+    const roster = HOD_STUDENTS.find((s) => s.id === sid);
+    const total = roster ? roster.present + roster.absent + roster.late : 0;
+    return mockResponse({
+      success: true,
+      data: {
+        studentId: sid,
+        totalClasses: total,
+        presentClasses: roster?.present ?? 0,
+        absentClasses: roster?.absent ?? 0,
+        lateClasses: roster?.late ?? 0,
+        attendanceRate:
+          roster && total > 0 ? Number(((roster.present / total) * 100).toFixed(1)) : null,
+      },
+    });
+  }
+
   // ── Student movements (in/out) ──
   const movMatch = path.split("?")[0].match(/^\/api\/students\/([^/]+)\/movements$/);
   if (movMatch && String(method) === "GET") {
@@ -367,21 +543,48 @@ function mockMutation(
     });
   }
 
-  // ── Stopped students list ──
+  // ── Student roster (used by shared StudentDetail + stopped-student views) ──
   const stoppedPath = path.split("?")[0];
   if (stoppedPath === "/api/students" && String(method) === "GET") {
-    const qs = path.split("?")[1] ?? "";
-    const hasSusp = qs.includes("SUSPENDED");
-    return mockResponse({
-      success: true,
-      data: hasSusp ? [
-        { id: "std-1", name: "Aarav", roll: "2711201", section: "A", year: 2, department: "CSE", hostelBlock: "BOYS-2", status: "SUSPENDED" },
-        { id: "std-2", name: "Priya", roll: "2711203", section: "A", year: 2, department: "CSE", hostelBlock: "GIRLS-1", status: "SUSPENDED" },
-      ] : [
-        { id: "std-1", name: "Aarav", roll: "2711201", section: "A", year: 2, department: "CSE", hostelBlock: "BOYS-2", status: "SUSPENDED" },
-        { id: "std-3", name: "Rohan", roll: "2711202", section: "A", year: 2, department: "CSE", hostelBlock: "BOYS-2", status: "ACTIVE" },
-      ],
-    });
+    const qs = new URLSearchParams(path.split("?")[1] ?? "");
+    const search = (qs.get("search") ?? "").trim().toLowerCase();
+    const suspendedOnly = qs.toString().toUpperCase().includes("SUSPENDED");
+    // Keep two students suspended so the movement-stop / freeze views have data.
+    const suspendedIds = new Set(["std-1", "std-2"]);
+    let rows = HOD_STUDENTS.map((s) => ({
+      id: s.id,
+      name: s.name,
+      roll: s.roll,
+      uniqueId: s.roll,
+      section: s.section,
+      year: s.year,
+      department: "CSE",
+      hostelBlock: s.hostelBlock,
+      roomNumber: s.roomNumber,
+      status: suspendedIds.has(s.id) ? "SUSPENDED" : "ACTIVE",
+      email: `${s.roll}@student.local`,
+      phone: "+91 90000 00000",
+      gender: s.hostelBlock?.startsWith("GIRLS")
+        ? "female"
+        : s.hostelBlock?.startsWith("BOYS")
+          ? "male"
+          : null,
+      studentDetails: {
+        studentType: s.hostelBlock ? "Hosteller" : "Day Scholar",
+        guardianName: `Guardian of ${s.name.split(" ")[0]}`,
+        guardianPhone: "+91 90000 00000",
+        guardianEmail: `guardian.${s.roll}@example.com`,
+      },
+    }));
+    if (suspendedOnly) rows = rows.filter((r) => r.status === "SUSPENDED");
+    if (search) {
+      rows = rows.filter(
+        (r) =>
+          r.id.toLowerCase() === search ||
+          `${r.name} ${r.roll}`.toLowerCase().includes(search),
+      );
+    }
+    return mockResponse({ success: true, data: rows });
   }
 
   // ── Student movement stop/allow ──
@@ -415,6 +618,49 @@ function mockMutation(
           { id: "std-2", name: "Priya", roll: "2711203", role: "student", department: "CSE", year: 2, section: "A", totalClasses: 20, present: 12, absent: 6, late: 2, attendanceRate: 55.0, avgReviewRating: null, reviewCount: 0, status: "ACTIVE" },
           { id: "std-3", name: "Rohan", roll: "2711202", role: "student", department: "CSE", year: 2, section: "A", totalClasses: 20, present: 19, absent: 0, late: 1, attendanceRate: 92.0, avgReviewRating: null, reviewCount: 0, status: "SUSPENDED" },
         ],
+      },
+    });
+  }
+
+  // ── HOD student attendance (real per-student today status + 30-day rate) ──
+  if (perfPath === "/api/hod/students/attendance" && String(method) === "GET") {
+    const qs = new URLSearchParams(path.split("?")[1] ?? "");
+    const year = qs.get("year");
+    const section = qs.get("section");
+    const search = (qs.get("search") ?? "").trim().toLowerCase();
+    let list = HOD_STUDENTS.map(mapHodStudent);
+    if (year && year !== "all") list = list.filter((s) => s.year === Number(year));
+    if (section && section !== "all") list = list.filter((s) => s.section === section);
+    if (search) list = list.filter((s) => `${s.name} ${s.roll}`.toLowerCase().includes(search));
+    return mockResponse({
+      success: true,
+      data: { students: list, summary: hodAttendanceSummary(list) },
+    });
+  }
+
+  // ── HOD class attendance drill-down ──
+  const classAttMatch = path.split("?")[0].match(/^\/api\/hod\/classes\/([^/]+)\/attendance$/);
+  if (classAttMatch && String(method) === "GET") {
+    const classId = decodeURIComponent(classAttMatch[1]);
+    const cls = HOD_CLASSES.find((c) => c.id === classId) ?? HOD_CLASSES[0];
+    const students = HOD_STUDENTS.filter(
+      (s) => s.year === cls.year && s.section === cls.section,
+    ).map(mapHodStudent);
+    return mockResponse({
+      success: true,
+      data: {
+        class: {
+          id: cls.id,
+          name: cls.name,
+          year: cls.year,
+          section: cls.section,
+          department: "CSE",
+          room: cls.roomNumber,
+          teacherId: cls.classTeacherId,
+          teacherName: cls.teacherName,
+        },
+        students,
+        summary: hodAttendanceSummary(students),
       },
     });
   }
@@ -476,6 +722,15 @@ function mockMutation(
         ended: [make(1, 9, 10, "Operating Systems", "Dr. A. Faculty", "B-101")].filter((s) => s.status === "ended"),
         now: now.toISOString(),
       },
+    });
+  }
+
+  // ── HOD pulse: dept vs college attendance comparison ──
+  const pulsePath = path.split("?")[0];
+  if (pulsePath === "/api/hod/pulse" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: { myDept: "CSE", myRate: "87", collegeAvg: "82", myRank: "3", totalDepts: "12" },
     });
   }
 
@@ -562,12 +817,26 @@ function mockMutation(
         const facultyId = String(body.facultyId ?? "u-faculty");
         const id = `sess-${Date.now()}`;
         const now = new Date().toISOString();
-        const roster = MOCK_ROSTER.map((r) => ({ ...r, status: "unconfirmed" as const }));
+        const provided = Array.isArray(body.students) ? (body.students as Array<Record<string, unknown>>) : [];
+        const roster = provided.length > 0
+          ? provided
+              .map((s) => {
+                const sid = String(s.studentId ?? s.id ?? "");
+                const known = MOCK_ROSTER.find((r) => r.studentId === sid);
+                return {
+                  studentId: sid,
+                  name: String(s.name ?? known?.name ?? `Student ${sid}`),
+                  roll: String(s.roll ?? s.uniqueId ?? known?.roll ?? ""),
+                  status: "unconfirmed",
+                };
+              })
+              .filter((r) => r.studentId)
+          : MOCK_ROSTER.map((r) => ({ ...r, status: "unconfirmed" as const }));
         const session: LiveSession = {
           id, classId, classLabel, subjectCode, hall, periodNo,
           periodLabel: `Period ${periodNo}`,
           facultyId, openedAt: now, status: "open",
-          physicalCount: 0, onlinePool: [], offlineAdded: [], roster,
+          physicalCount: 0, onlinePool: [], offlineAdded: [], roster, seenBy: [],
         };
         liveSessions.set(id, session);
         return mockResponse({ success: true, data: session });
@@ -609,10 +878,40 @@ function mockMutation(
         return mockResponse({ success: true, data: { offlineAdded: s.offlineAdded, total: s.onlinePool.length + s.offlineAdded.length } });
       }
 
+      // ── Undo an offline addition ─────────────────────────────────────
+      if (action === "remove-offline") {
+        const id = String(body.sessionId ?? "");
+        const studentId = String(body.studentId ?? "");
+        const s = liveSessions.get(id);
+        if (!s || s.status !== "open") return mockResponse({ success: false, error: "Session is not open" }, 400);
+        s.offlineAdded = s.offlineAdded.filter((o) => o.studentId !== studentId);
+        const entry = (s.roster ?? []).find((r) => r.studentId === studentId);
+        if (entry) {
+          entry.status = s.onlinePool.some((c) => c.studentId === studentId)
+            ? "present_online"
+            : "unconfirmed";
+        }
+        return mockResponse({ success: true, data: { offlineAdded: s.offlineAdded, roster: s.roster } });
+      }
+
+      // ── Bulk-finalize remaining unconfirmed students ─────────────────
+      if (action === "mark-remaining") {
+        const id = String(body.sessionId ?? "");
+        const status = String(body.status ?? "present_counted") === "absent" ? "absent" : "present_counted";
+        const s = liveSessions.get(id);
+        if (!s || s.status !== "open") return mockResponse({ success: false, error: "Session is not open" }, 400);
+        let updated = 0;
+        (s.roster ?? []).forEach((r) => {
+          if (r.status === "unconfirmed") { r.status = status; updated += 1; }
+        });
+        return mockResponse({ success: true, data: { roster: s.roster, updated } });
+      }
+
       // ── Manual mark: set student present/absent with optional note ────
       if (action === "mark") {
         const sid = String(body.studentId ?? "");
         const status = String(body.status ?? "absent");
+        const id = String(body.sessionId ?? "");
         const s = liveSessions.get(id);
         if (!s || s.status !== "open") return mockResponse({ success: false, error: "No open session" }, 400);
         const r = s.roster?.find((e: { studentId: string }) => e.studentId === sid);
@@ -622,6 +921,7 @@ function mockMutation(
 
       // ── Upload proof photo ───────────────────────────────────────────
       if (action === "photo") {
+        const id = String(body.sessionId ?? "");
         const s = liveSessions.get(id);
         if (!s) return mockResponse({ success: false, error: "Session not found" }, 404);
         s.photo = String(body.photo ?? "");
@@ -635,8 +935,8 @@ function mockMutation(
         if (!s) return mockResponse({ success: false, error: "Session not found" }, 404);
         s.status = "closed";
         s.closedAt = new Date().toISOString();
-        s.finalCount = s.physicalCount + s.onlinePool.length + s.offlineAdded.length;
         if (s.roster) s.roster.forEach((r: { status: string }) => { if (r.status === "unconfirmed") r.status = "absent"; });
+        s.finalCount = (s.roster ?? []).filter((r) => r.status.startsWith("present_")).length;
         if (body.notes) s.notes = String(body.notes);
         return mockResponse({ success: true, data: s });
       }
@@ -652,6 +952,96 @@ function mockMutation(
       }
     }
     return mockResponse({ success: false, error: "Unknown session action" }, 400);
+  }
+
+  // ── Student live attendance API (mock) ────────────────────────────────
+  if (sessPath === "/api/student/attendance/live") {
+    const statusLabel = (status: string) =>
+      status === "present_online" ? "Present (confirmed online)"
+        : status === "present_offline" ? "Present (added by faculty/CR)"
+          : status === "present_counted" ? "Present (counted in room)"
+            : status === "absent" ? "Absent" : "Unconfirmed";
+
+    if (String(method) === "GET") {
+      const studentId = new URL(path, "http://localhost").searchParams.get("studentId") ?? "s1";
+      const all = [...liveSessions.values()];
+      const belongs = (s: LiveSession) => (s.roster ?? []).some((r) => r.studentId === studentId);
+
+      const open = all
+        .filter((s) => s.status === "open" && belongs(s))
+        .sort((a, b) => b.openedAt.localeCompare(a.openedAt))
+        .map((s) => {
+          const conf = s.onlinePool.find((c) => c.studentId === studentId);
+          return {
+            id: s.id, classLabel: s.classLabel, subjectCode: s.subjectCode,
+            hall: s.hall, periodNo: s.periodNo, openedAt: s.openedAt,
+            alreadyConfirmed: !!conf, confirmedAt: conf?.confirmedAt ?? null,
+            totalConfirmed: s.onlinePool.length,
+          };
+        });
+
+      const recent = all
+        .filter((s) => s.status === "closed" && belongs(s))
+        .sort((a, b) => (b.closedAt ?? b.openedAt).localeCompare(a.closedAt ?? a.openedAt))
+        .slice(0, 25)
+        .map((s) => {
+          const entry = (s.roster ?? []).find((r) => r.studentId === studentId);
+          const status = entry?.status ?? "absent";
+          return {
+            id: s.id, classLabel: s.classLabel, subjectCode: s.subjectCode,
+            hall: s.hall, periodNo: s.periodNo, openedAt: s.openedAt,
+            closedAt: s.closedAt ?? null, status, present: status.startsWith("present_"),
+            label: statusLabel(status), note: entry?.note ?? null,
+            acknowledged: (s.seenBy ?? []).includes(studentId),
+          };
+        });
+
+      return mockResponse({
+        success: true,
+        data: {
+          studentId, open, recent,
+          pendingCount: open.filter((o) => !o.alreadyConfirmed).length,
+          unreadResults: recent.filter((r) => !r.acknowledged).length,
+        },
+      });
+    }
+
+    if (String(method) === "POST") {
+      let body: Record<string, unknown> = {};
+      try {
+        body = typeof init?.body === "string" ? JSON.parse(init.body) : ((init?.body as unknown) as Record<string, unknown>) ?? {};
+      } catch {
+        body = {};
+      }
+      const action = String(body.action ?? "");
+      const sessionId = String(body.sessionId ?? "");
+      const studentId = String(body.studentId ?? "s1");
+      const s = liveSessions.get(sessionId);
+      if (!s) return mockResponse({ success: false, error: "Session not found" }, 404);
+
+      if (action === "confirm") {
+        if (s.status !== "open") return mockResponse({ success: false, error: "This session is no longer open" }, 400);
+        if (!s.onlinePool.some((c) => c.studentId === studentId)) {
+          const stu = MOCK_ROSTER.find((r) => r.studentId === studentId);
+          s.onlinePool.push({
+            studentId, name: stu?.name ?? `Student ${studentId}`,
+            roll: stu?.roll ?? `ROLL-${studentId}`,
+            confirmedAt: new Date().toISOString(),
+          });
+        }
+        const entry = (s.roster ?? []).find((r) => r.studentId === studentId);
+        if (entry) entry.status = "present_online";
+        return mockResponse({ success: true, data: { confirmed: true, total: s.onlinePool.length } });
+      }
+
+      if (action === "ack") {
+        if (!s.seenBy) s.seenBy = [];
+        if (!s.seenBy.includes(studentId)) s.seenBy.push(studentId);
+        return mockResponse({ success: true, data: { acknowledged: true } });
+      }
+
+      return mockResponse({ success: false, error: "Unknown action" }, 400);
+    }
   }
 
   // ── Create class (HOD): mock echo so /hod/classes/create works offline ──
@@ -685,19 +1075,22 @@ function mockMutation(
   // ── HOD class representatives: mock so /hod/representatives works offline ──
   const repPath = path.split("?")[0];
   if (repPath === "/api/classes" && String(method) === "GET") {
+    const now = new Date().toISOString();
     return mockResponse({
       success: true,
-      data: [
-        { id: "mock-class-1", departmentId: "cse", year: 2, section: "A", name: "Data Structures – CSE A", classTeacherId: null, roomNumber: "101", capacity: 60, isActive: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
-        { id: "mock-class-2", departmentId: "cse", year: 2, section: "B", name: "Operating Systems – CSE B", classTeacherId: null, roomNumber: "102", capacity: 60, isActive: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
-      ],
+      data: HOD_CLASSES.map((c) => ({
+        ...c,
+        createdAt: now,
+        updatedAt: now,
+      })),
     });
   }
   const clsMatch = repPath.match(/^\/api\/classes\/([^/]+)\/?$/);
   if (clsMatch && String(method) === "GET") {
+    const found = HOD_CLASSES.find((c) => c.id === decodeURIComponent(clsMatch[1])) ?? HOD_CLASSES[0];
     return mockResponse({
       success: true,
-      data: { id: clsMatch[1], departmentId: "cse", year: 2, section: "A", name: "Data Structures – CSE A", classTeacherId: null, roomNumber: "101", capacity: 60, isActive: true, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
+      data: { ...found, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
     });
   }
   const studentsMatch = repPath.match(/^\/api\/classes\/([^/]+)\/students$/);
@@ -723,6 +1116,35 @@ function mockMutation(
       success: true,
       data: { id: `mock-rep-${Date.now()}` },
     });
+  }
+
+  // ── Faculty class roster (dynamic /api/faculty/my-class/:id) ───────────
+  {
+    const myClassPath = path.split("?")[0];
+    const match = myClassPath.match(/^\/api\/faculty\/my-class\/([^/]+)$/);
+    if (match && String(method) === "GET") {
+      const classId = decodeURIComponent(match[1]);
+      const students = MOCK_ROSTER.map((s) => ({
+        id: s.studentId,
+        name: s.name,
+        roll: s.roll,
+        year: 3,
+        section: "A",
+      }));
+      return mockResponse({
+        success: true,
+        data: {
+          classRow: { id: classId, department_id: "cse", year: 3, section: "A", name: "CSE-3A", room_number: "B-101" },
+          students,
+          totalStudents: students.length,
+          todayPresent: 0,
+          todayAbsent: 0,
+          weekPresent: 0,
+          weekAbsent: 0,
+          disputesThisWeek: [],
+        },
+      });
+    }
   }
 
   // ── General data routes: serve from MOCK_DATA, else a safe empty envelope

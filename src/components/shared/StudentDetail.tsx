@@ -70,8 +70,9 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
     totalClasses?: number;
     presentClasses?: number;
     absentClasses?: number;
-    attendanceRate?: number;
-  }>("/api/student/attendance", {
+    lateClasses?: number;
+    attendanceRate?: number | null;
+  }>(`/api/students/${encodeURIComponent(studentId)}/attendance`, {
     ttlMs: 60_000,
     enabled: !loading && student !== null,
   });

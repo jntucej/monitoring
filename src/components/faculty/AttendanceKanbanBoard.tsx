@@ -9,12 +9,14 @@ export interface AttendanceStudentRow {
   name: string;
   roll?: string;
   uniqueId?: string;
-  status: "present" | "absent" | "delayed";
+  status: "present" | "absent" | "delayed" | "unmarked";
   subject?: string;
   department?: string;
   year?: number;
   section?: string;
   avatarUrl?: string;
+  /** Optional 30-day attendance rate (0–100) for richer HOD cards. */
+  attendanceRate?: number | null;
 }
 
 export interface AttendanceKanbanKpis {
@@ -22,6 +24,7 @@ export interface AttendanceKanbanKpis {
   present: number;
   absent: number;
   delayed: number;
+  unmarked?: number;
   attendanceRate?: number;
 }
 
@@ -50,11 +53,13 @@ export function AttendanceKanbanBoard({
   const presentRows = rows.filter((r) => r.status === "present");
   const absentRows = rows.filter((r) => r.status === "absent");
   const delayedRows = rows.filter((r) => r.status === "delayed");
+  const unmarkedRows = rows.filter((r) => r.status === "unmarked");
 
   const total = kpis.total > 0 ? kpis.total : rows.length || 1;
   const presentPct = Math.round((kpis.present / total) * 100);
   const absentPct = Math.round((kpis.absent / total) * 100);
   const delayedPct = Math.round((kpis.delayed / total) * 100);
+  const unmarkedPct = Math.round(((kpis.unmarked ?? unmarkedRows.length) / total) * 100);
 
   return (
     <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 shadow-sm">
@@ -217,6 +222,32 @@ export function AttendanceKanbanBoard({
               })}
             </div>
           </div>
+
+          {/* Neutral Unmarked Card — students with no attendance record today */}
+          <div className="p-3.5 rounded-2xl bg-[#F7F7F8] border border-neutral-200 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="w-8 h-8 rounded-full bg-white text-neutral-500 flex items-center justify-center shadow-sm font-bold text-xs">
+                —
+              </span>
+              <div>
+                <div className="text-sm font-bold text-neutral-900">
+                  {kpis.unmarked ?? unmarkedRows.length}/{total}
+                </div>
+                <div className="text-[11px] text-neutral-500">Not marked ({unmarkedPct}%)</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-[2.5px] h-7 w-28">
+              {Array.from({ length: 16 }).map((_, i) => {
+                const filled = i < Math.round((unmarkedPct / 100) * 16);
+                return (
+                  <span
+                    key={i}
+                    className={`flex-1 rounded-sm ${filled ? "h-full bg-neutral-400" : "h-3 bg-neutral-200/60"}`}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -251,8 +282,8 @@ export function AttendanceKanbanBoard({
           )}
         </div>
 
-        {/* 3-Column Kanban Board */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1 min-w-0">
+        {/* 4-Column Kanban Board */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 flex-1 min-w-0">
           {/* Column 1: Attendance (Present) */}
           <div className="bg-[#FAFAFB] rounded-2xl p-3 border border-neutral-100 flex flex-col min-h-[380px]">
             <div className="flex items-center justify-between mb-3 px-1">
@@ -321,6 +352,29 @@ export function AttendanceKanbanBoard({
               )}
             </div>
           </div>
+
+          {/* Column 4: Not marked today */}
+          <div className="bg-[#FAFAFB] rounded-2xl p-3 border border-neutral-100 flex flex-col min-h-[380px]">
+            <div className="flex items-center justify-between mb-3 px-1">
+              <span className="text-xs font-semibold text-neutral-600 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" /> Not marked
+              </span>
+              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center">
+                {unmarkedRows.length}
+              </span>
+            </div>
+            <div className="space-y-2 overflow-y-auto max-h-[500px] pr-0.5 flex-1">
+              {unmarkedRows.length === 0 ? (
+                <div className="h-28 flex items-center justify-center text-xs text-neutral-400 text-center px-2">
+                  Everyone is marked
+                </div>
+              ) : (
+                unmarkedRows.map((s) => (
+                  <StudentCard key={s.id} student={s} tone="slate" onInspect={onInspect} />
+                ))
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -333,7 +387,7 @@ function StudentCard({
   onInspect,
 }: {
   student: AttendanceStudentRow;
-  tone: "emerald" | "orange" | "indigo";
+  tone: "emerald" | "orange" | "indigo" | "slate";
   onInspect?: (s: AttendanceStudentRow) => void;
 }) {
   const rollLabel = student.roll || student.uniqueId || displayId(student.id, "Student");
@@ -346,6 +400,7 @@ function StudentCard({
     emerald: "bg-emerald-50 text-emerald-700 border-emerald-100",
     orange: "bg-orange-50 text-orange-700 border-orange-100",
     indigo: "bg-indigo-50 text-indigo-700 border-indigo-100",
+    slate: "bg-neutral-100 text-neutral-600 border-neutral-200",
   }[tone];
 
   return (
@@ -363,9 +418,21 @@ function StudentCard({
           <div className="text-[11px] font-mono text-neutral-500 truncate">{rollLabel}</div>
         </div>
       </div>
-      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${badgeBg}`}>
-        {metaLabel}
-      </span>
+      <div className="flex flex-col items-end gap-0.5 shrink-0">
+        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${badgeBg}`}>
+          {metaLabel}
+        </span>
+        {student.attendanceRate != null && (
+          <span
+            className={`text-[10px] font-semibold ${
+              student.attendanceRate < 75 ? "text-rose-600" : "text-emerald-600"
+            }`}
+            title="30-day attendance rate"
+          >
+            {student.attendanceRate}%
+          </span>
+        )}
+      </div>
     </button>
   );
 }
