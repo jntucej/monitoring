@@ -75,6 +75,52 @@ export function normalizeManualCode(raw: string): string {
   return raw.replace(/[\s-]/g, "").toUpperCase();
 }
 
+// ── Rotating (TOTP-style) per-minute code ────────────────────────────────────
+// A 6-char code that re-derives every 60s from the token's stable jti + the
+// QR signing secret. The counter verifies it cryptographically (HMAC), so the
+// code is per-token AND per-minute — no plaintext code is ever stored or
+// transmitted; the secret never leaves the server. This is the "rotating key"
+// the user asked for, backed by the same HMAC trust as the QR token.
+const ROT_PERIOD_S = 60; // one code per minute
+
+/** The current rotating 6-char code for a token (same minute → same code). */
+export function computeRotatingCode(jti: string, nowSec: number = Math.floor(Date.now() / 1000)): string {
+  const step = Math.floor(nowSec / ROT_PERIOD_S);
+  const mac = createHmac("sha256", getSigningSecret())
+    .update(`${jti}|${step}`)
+    .digest();
+  // Take 6 chars out of the digest via the code alphabet (wide pool, no 0/O/1/I/L).
+  let out = "";
+  for (let i = 0; i < CODE_LENGTH; i++) {
+    out += CODE_ALPHABET[mac[i] % CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+/**
+ * Verify a presented rotating code against a token's jti. Accepts the current
+ * minute AND the previous minute (60s overlap) so a scan right at a boundary
+ * doesn't reject a code the student was showing. `method` is how it was entered.
+ */
+export function verifyRotatingCode(
+  jti: string,
+  code: string,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): boolean {
+  const presented = normalizeManualCode(code);
+  const step = Math.floor(nowSec / ROT_PERIOD_S);
+  for (const s of [step, step - 1]) {
+    if (s < 0) continue;
+    const mac = createHmac("sha256", getSigningSecret())
+      .update(`${jti}|${s}`)
+      .digest();
+    let candidate = "";
+    for (let i = 0; i < CODE_LENGTH; i++) candidate += CODE_ALPHABET[mac[i] % CODE_ALPHABET.length];
+    if (candidate === presented) return true;
+  }
+  return false;
+}
+
 export interface IssuedToken {
   jti: string;
   qrToken: string;
