@@ -1,26 +1,27 @@
-# Gap Analysis — Faculty Data Flows
+# Gap Analysis — Faculty ↔ Student Data Flows
 
 ## Method
-Audited every `src/app/api/faculty/*` endpoint and traced each to its
-UI consumer (page/component) and downstream consumer (student/HOD/
-controller). Identified endpoints that write data no other role reads,
-and UI surfaces that read from endpoints that faculty writes to.
+Audited every `src/app/api/faculty/*` endpoint and traced each to its UI
+consumer (page/component) and downstream consumer (student/HOD/controller).
+Then re-verified each claimed gap against the current code — several earlier
+"gaps" had already been closed by later work, so this file records the
+**current** state, not the historical one.
 
-## Faculty endpoints → data creation → downstream consumer
+## Endpoint → data creation → downstream consumer
 
 ### 1. Marks entry (faculty → controller → student)
 
-| Step | Endpoint | Role | Writes to | Reads by |
-|------|----------|------|-----------|----------|
+| Step | Endpoint | Role | Writes to | Read by |
+|------|----------|------|-----------|---------|
 | Draft entry | POST /api/faculty/marks | faculty | marks (DRAFT) | /api/faculty/marks (GET) |
 | Lock | POST /api/faculty/marks/submit | faculty | marks (DRAFT → LOCKED) | faculty only |
 | Correction | POST /api/faculty/marks/correct | addl_controller_academic | marks (LOCKED → LOCKED) | — |
-| **Publish** | **POST /api/exam/results/publish** | **controller_examinations** | **marks (LOCKED → PUBLISHED)** | **/api/student/marks (PUBLISHED only)** |
+| Publish | POST /api/exam/results/publish | controller_examinations | marks (LOCKED → PUBLISHED) | /api/student/marks (PUBLISHED only) |
 | Read | GET /api/student/marks | student | — | StudentMarksPage |
 
-**RESOLVED: UI page created at `/oie/marks-publish`.** Controller of
-Examinations can now publish locked marks. Students can view published
-marks via `/student/marks`. Flow: DRAFT → LOCKED → PUBLISHED ✓
+**Status: CONNECTED.** `/oie/marks-publish` is the Controller's publish
+surface (linked from the OIE nav) and calls `/api/exam/results/publish`.
+The earlier note that "no UI page calls publish" was stale.
 
 ### 2. Assignments (faculty → student → faculty grades)
 
@@ -32,84 +33,99 @@ marks via `/student/marks`. Flow: DRAFT → LOCKED → PUBLISHED ✓
 | Grade | POST /api/assignments/:id/grade/:studentId | faculty | assignment_submissions (GRADED + marks + feedback) | /api/student/assignments |
 | Bulk grade | POST /api/assignments/:id/bulk-grade | faculty | assignment_submissions (GRADED) | /api/student/assignments |
 
-**Status: CONNECTED end-to-end.** Faculty creates, student submits, faculty
-grades, student sees grades via `/api/student/assignments`. ✓
+**Status: CONNECTED end-to-end.** ✓
 
 ### 3. Attendance (faculty → student)
 
 | Step | Endpoint | Role | Writes to | Reads by |
 |------|----------|------|-----------|----------|
-| Take | POST /api/faculty/attendance/take | faculty | attendance_records (present/absent/late) | /api/student/attendance |
-| Live session | POST /api/faculty/attendance/session | faculty | in-memory only | student ack via /api/student/attendance/live |
-| Amend | POST /api/faculty/attendance/amend | faculty | attendance_records (amended) | /api/student/attendance |
+| Take | POST /api/faculty/attendance/take | faculty | attendance_records | /api/student/attendance |
+| Live session | POST /api/faculty/attendance/session | faculty | in-memory **+ attendance_records on close** | student ack via /api/student/attendance/live |
+| Amend | POST /api/faculty/attendance/amend | faculty | attendance_records | /api/student/attendance |
 | Lock | POST /api/faculty/attendance/lock | faculty | register lock + ATTENDANCE_LOCKED event | HOD freeze-status |
 | Roster | GET /api/faculty/attendance/roster | faculty | — | faculty pages |
 | Student read | GET /api/student/attendance | student | — | StudentAttendancePage |
 
-**GAP: Live session flow is in-memory only.** When faculty finalizes a live
-session, attendance is NOT written to `attendance_records`. Students who
-confirm via `/api/student/attendance/live` have their status tracked in
-memory, but it never persists to the database. **→ Connect: on session
-close, write confirmed statuses to `attendance_records`.**
+**Status: CONNECTED (close writes to DB).** The live session now:
+- loads the **real class roster** from `/api/faculty/my-class/[id]` when a
+  class is selected (instead of the built-in demo names), and
+- on `close`, upserts every UUID roster row into `attendance_records` with
+  `dedupe_key = personId-YYYY-MM-DD` (same invariant as manual take), storing
+  `{source:"live_session", sessionId, classId, periodNo}` in `meta`.
+Demo ids (s1…s8) are skipped, not fatal. `attendance_records` has **no
+class_id column**, so class/period live in `meta`.
+The route is now auth-gated (`faculty|hod|admin|sysadmin`) — previously it was
+an unauthenticated mutation surface.
 
 ### 4. Study materials (faculty → student)
 
 | Step | Endpoint | Role | Writes to | Reads by |
 |------|----------|------|-----------|----------|
 | Upload | POST /api/faculty/study-materials | faculty | study_materials | /api/faculty/study-materials (faculty GET) |
-| Read | GET /api/faculty/study-materials | student, faculty | — | **NO STUDENT PAGE CALLS IT** |
+| Read | GET /api/faculty/study-materials | student, faculty, … | — | **/student/materials (NEW)** |
 
-**RESOLVED: Student materials page created at `/student/materials`.**
-Students can now view study materials uploaded by their faculty (matched
-by department/year/section). Flow: faculty uploads → student reads ✓
+**Status: CONNECTED.** `/student/materials` is the student shelf: scoped by
+the endpoint to the student's own dept/year/section, with search + type
+filters and open links. Linked from the student Academics nav.
 
 ### 5. Bridge / Knowledge gaps (student → faculty → student)
 
 | Step | Endpoint | Role | Writes to | Reads by |
 |------|----------|------|-----------|----------|
 | Student doubt | POST /api/bot/chat | student | knowledge_gaps, class_doubt_escalations | /api/faculty/bridge |
-| Faculty reply | POST /api/faculty/bridge/reply | faculty | confirmed_knowledge, bridge replies | /api/student/state (classFeedItems) |
-| Private vault | POST /api/faculty/bridge/reply (disputeId) | faculty | class_doubt_escalations (resolved) | student state feed |
+| Faculty reply | POST /api/faculty/bridge/reply | faculty | confirmed_knowledge + cluster status | **/api/student/state → authorityBridge.classFeedItems** |
+| Private vault | POST /api/faculty/bridge/reply (disputeId) | faculty | class_doubt_escalations (resolved) | /api/student/state → privateTickets |
 
-**RESOLVED: Already connected.** `/api/student/state` reads
-`confirmed_knowledge` and surfaces official answers as `classFeedItems` on
-the student bridge page. StudentAuthorityBridge displays them ✓
+**Status: CONNECTED.** `/api/student/state` already serialises
+`confirmed_knowledge` into `authorityBridge.classFeedItems`, which
+`StudentAuthorityBridge` renders in the Class Feed tab. The earlier "no
+student endpoint surfaces replies" note was stale.
 
-### 6. Mentees (faculty → student)
+### 6. Mentees (faculty ↔ student)
 
 | Step | Endpoint | Role | Writes to | Reads by |
 |------|----------|------|-----------|----------|
 | List | GET /api/faculty/mentees | faculty | — | MenteesPanel |
-| Act | POST /api/faculty/mentees/act | faculty | mentee_counseling_notes, mentee_assignments | **NO STUDENT ENDPOINT** |
+| Act | POST /api/faculty/mentees/act | faculty | mentee_counseling_notes | **/api/student/mentor (NEW)** |
+| Student view | GET /api/student/mentor | student | — | **StudentMentorCard on /student/profile** |
 
-**GAP: Faculty mentor actions (APPROVE/RETURN/NOTE) are recorded but
-students have no visibility into mentorship status or counseling notes.**
-**→ Connect: add student mentee status endpoint or surface in student profile.**
+**Status: CONNECTED.** Students now see their mentor (name, dept, email,
+assignment year/status) plus a light snapshot: 60-day attendance, open
+complaints, and the *count* of advising notes. Note content stays private.
+Fixed two real defects in the write path:
+- `mentee_counseling_notes` column is `student_id`, not `mentee_id` — the
+  NOTE action always failed at runtime.
+- Ownership check hardcoded `academic_year = 2027` while the list route did
+  not, so valid mentees could fail every action.
 
 ### 7. Internal exam proposals (faculty → HOD)
-
-| Step | Endpoint | Role | Writes to | Reads by |
-|------|----------|------|-----------|----------|
-| Propose | POST /api/faculty/internal-exam/propose | faculty | internal_exam_proposals | /api/faculty/internal-exam/propose (GET) |
-| Review | GET /api/hod/exam-review | HOD | — | HodExamReview |
 
 **Status: CONNECTED.** Faculty proposes, HOD reviews via /hod/exam-review. ✓
 
 ### 8. Evaluations (faculty → ?)
 
-| Step | Endpoint | Role | Writes to | Reads by |
-|------|----------|------|-----------|----------|
-| Save | POST /api/faculty/evaluations/save | faculty | evaluations table | /api/faculty/evaluations (GET) |
+**Status: Faculty-only by design.** No downstream consumer; CIE entry.
 
-**Status: Faculty-only. No downstream consumer identified (no student or
-HOD reads evaluations). Possibly by design — faculty CIE entry.**
+## Remaining gaps (not fixed in this unit)
 
-## Summary of gaps
+| # | Gap | Why deferred |
+|---|-----|--------------|
+| 1 | `attendance_records.class_id` does not exist, yet `faculty/attendance/roster` joins on it | Schema drift predates this work. Fixing needs an additive migration + backfill, which is a DB change requiring approval. The live-session writer deliberately avoids the column. |
+| 2 | Live-session proof photo / physical-count reconciliation is not persisted | No photo column on `attendance_records`; physical count is a reconciliation input, not an attendance fact. |
+| 3 | Role-page sprawl in principal/vice-principal/HOD | Large, high-risk consolidation; faculty consolidation (the prior slice) is complete and verified. Needs a dedicated pass. |
 
-| # | Gap | Impact | Status |
-|---|-----|--------|--------|
-| 1 | Marks locked but never published (no UI for publish) | Students never see marks | ✅ RESOLVED — /oie/marks-publish page created |
-| 2 | Live attendance not persisted to DB | Student attendance inaccurate after live session | ⏳ OPEN — session-store finalize needs to write attendance_records |
-| 3 | Study materials uploaded but no student UI | Students can't access faculty materials | ✅ RESOLVED — /student/materials page created |
-| 4 | Bridge replies not surfaced to students | Students don't see faculty answers | ✅ ALREADY CONNECTED — /api/student/state reads confirmed_knowledge |
-| 5 | Mentee actions not visible to students | Students don't see mentorship status | ⏳ OPEN — no student mentee status endpoint exists |
+## New cross-cutting additions (this pass)
+
+### Hierarchy attendance page
+
+New `/admin/attendance/hierarchy` page shows attendance across the entire
+institutional hierarchy: staff, faculty, students, security, workers.
+
+- API: `/api/attendance/hierarchy` aggregates from:
+  - `movement_logs` (gate scans for all roles)
+  - `attendance_records` (faculty-taken class attendance)
+  - `worker_attendance_logs` (worker check-ins)
+- Features: summary cards (total, present, absent, late, by-role), role filter,
+  date picker, search, per-person table with status, last scan, direction, gate scans
+- Status: ✅ Implemented
+

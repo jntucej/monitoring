@@ -2,60 +2,96 @@
 
 ## Completed
 
-### 1. Faculty marks → Student marks (GAP: publish step unreachable) ✅ RESOLVED
+### 1. Faculty marks → Student marks ✅ RESOLVED
+- UI at `/oie/marks-publish` (controller_examinations). Flow:
+  DRAFT → LOCKED → PUBLISHED → `/api/student/marks` reads PUBLISHED only.
+- `src/app/(approver)/oie/marks-publish/page.tsx`
 
-- **Status**: UI page created at `/oie/marks-publish`. Controller of Examinations
-  can now publish locked marks. Flow: DRAFT → LOCKED → PUBLISHED → student reads.
-- **Implemented**: `src/app/(approver)/oie/marks-publish/page.tsx`
-- **Documented in**: `GAP_ANALYSIS.md` §1, `RBAC_VALIDATION.md`.
+### 2. Study materials → Student UI ✅ RESOLVED
+- Student shelf at `/student/materials`, scoped by the API to the student's own
+  dept/year/section, with search + type filters and open links.
+- `src/app/(student)/student/materials/page.tsx`
 
-### 2. Study materials → Student UI (GAP: no student page) ✅ RESOLVED
+### 3. Bridge replies → Student ✅ ALREADY CONNECTED
+- `/api/student/state` serialises `confirmed_knowledge` into
+  `authorityBridge.classFeedItems`; `StudentAuthorityBridge` renders them.
 
-- **Status**: Student materials page created at `/student/materials`. Students can
-  view study materials uploaded by their faculty (matched by department/year/section).
-- **Implemented**: `src/app/(student)/student/materials/page.tsx`
-- **Documented in**: `GAP_ANALYSIS.md` §4, `RBAC_VALIDATION.md`.
+### 4. Live attendance → attendance_records ✅ RESOLVED
+- On session `close`, the roster is upserted into `attendance_records`
+  (`dedupe_key = personId-YYYY-MM-DD`, same invariant as manual take).
+  Class/period/session live in `meta` because the table has no `class_id`.
+- The live-start UI now loads the **real class roster** from
+  `/api/faculty/my-class/[id]` instead of the built-in demo names.
+- The route is auth-gated to `faculty|hod|admin|sysadmin` (was unauthenticated).
+- `src/app/api/faculty/attendance/session/route.ts`,
+  `src/app/faculty/attendance/live/page.tsx`
 
-### 3. Bridge replies → Student (GAP: no student endpoint) ✅ ALREADY CONNECTED
+### 5. Mentee actions → Student ✅ RESOLVED
+- `GET /api/student/mentor` returns the student's own mentor (name, dept, email,
+  assignment year/status) + light stats (60-day attendance, open complaints,
+  advising-note count). Note **content** is never serialised.
+- `StudentMentorCard` on `/student/profile`.
+- Fixed two real write-path defects:
+  - `mentee_counseling_notes` column is `student_id`, not `mentee_id`
+    (the NOTE action always failed at runtime).
+  - Ownership check hardcoded `academic_year = 2027` while the list route did
+    not, so valid mentees could fail every action.
 
-- **Status**: Already connected via `/api/student/state` which reads
-  `confirmed_knowledge` and surfaces official answers as `classFeedItems`.
-  StudentAuthorityBridge displays them.
-- **No action needed**: Flow was already connected.
-
-### 4. Live attendance → attendance_records (GAP: in-memory only) ⏳ OPEN
-
-- **Status**: Live session flow is in-memory (`src/lib/attendance/session-store.ts`).
-  Finalize does not write to `attendance_records`.
-- **Action needed**: On session close, write confirmed statuses to `attendance_records`.
-- **Approval boundary**: None — additive data flow.
-- **Documented in**: `GAP_ANALYSIS.md` §3, `WORKFLOW_COMPLETION.md`.
-
-### 5. Mentee actions → Student (GAP: no student visibility) ⏳ OPEN
-
-- **Status**: Faculty acts via `/api/faculty/mentees/act`. No student endpoint.
-- **Action needed**: Add student mentee status endpoint or surface in profile.
-- **Approval boundary**: None — additive.
-- **Documented in**: `GAP_ANALYSIS.md` §6, `WORKFLOW_COMPLETION.md`.
+### 6. Workforce attendance (staff / faculty / security / workers) ✅ NEW
+- **Problem**: `/admin/attendance` was student-only. Staff, faculty, security
+  (supervisor/operator) and workers had no unified in/out ledger, no full
+  movement record, and no way to record a manual entry/correction. The
+  `/api/staff/register` API existed but had **no UI consumer**, and the
+  monthly review panels only showed roll-ups.
+- **API**: `GET /api/admin/workforce/attendance?date=&category=&search=`
+  - Merges `movement_logs` (faculty/staff/security) with
+    `worker_attendance_logs` (workers) into one per-person record.
+  - Returns first-in, last-out, last direction, status
+    (`on_campus|left|absent`), late flag, movement count, and the **complete
+    ordered IN/OUT list** for the day.
+  - Summary: on-campus / present / left / absent / late / total movements,
+    plus per-category counts.
+  - `POST` records a manual `IN`/`OUT` or a correction. Movement-log rows for
+    faculty/staff/security carry `is_manual` / `is_correction` /
+    `original_log_id` / `correction_reason`; worker rows go to the worker
+    ledger. A DB trigger keeps `campus_occupancy` + `daily_stats` in sync.
+  - Authorization: `admin|sysadmin|principal|vice_principal|supervisor`.
+    Students/visitors/parents cannot be targeted (role check on the person).
+- **UI**: `/admin/attendance` now has two tabs — **Students** (existing
+  class-register view) and **Staff, Faculty & Workers** (new
+  `WorkforceAttendancePanel`). The workforce tab has category chips
+  (All/Faculty/Staff/Security/Workers), search, date picker, KPI strip, a
+  per-person table, and a detail drawer with the full movement timeline and
+  actions (Mark IN now / Mark OUT now / Correct last record).
+- `src/app/api/admin/workforce/attendance/route.ts`
+- `src/components/admin/WorkforceAttendancePanel.tsx`
+- `src/app/(admin)/admin/attendance/page.tsx`
+- Mock mode: `/api/admin/workforce/attendance` is served from the fetch shim
+  with realistic staff/faculty/security/worker rows; manual actions persist
+  in-memory for the session so the flow is demonstrable without a backend.
 
 ## Verified connections (no gaps)
 
 | Workflow | Status |
 |----------|--------|
-| Assignment lifecycle (create → submit → grade → student sees grades) | ✓ Connected |
-| Attendance manual take → attendance_records → student reads | ✓ Connected |
-| Attendance amend → ATTENDANCE_LOCKED event → HOD freeze-status | ✓ Connected |
-| Internal exam proposals → HOD exam review | ✓ Connected |
-| Bridge replies → confirmed_knowledge → student state feed | ✓ Connected |
-| Marks publish → controller → student reads PUBLISHED | ✓ Connected (UI added) |
-| Study materials → student materials page | ✓ Connected (UI added) |
+| Assignment lifecycle (create → submit → grade → student sees grades) | ✓ |
+| Attendance manual take → attendance_records → student reads | ✓ |
+| Attendance amend → ATTENDANCE_LOCKED event → HOD freeze-status | ✓ |
+| Internal exam proposals → HOD exam review | ✓ |
+| Bridge replies → confirmed_knowledge → student state feed | ✓ |
+| Marks publish → controller → student reads PUBLISHED | ✓ |
+| Study materials → student materials page | ✓ |
+| Mentee → student mentor card | ✓ |
+| Live attendance close → attendance_records | ✓ |
+| Workforce attendance ledger (staff/faculty/security/workers) | ✓ |
 
-## Next steps (ordered by impact)
+## Remaining (deferred)
 
-1. **Persist live attendance** (medium impact — live sessions don't save)
-   - Modify session-store close/finalize to write attendance_records
-   - No approval needed
-
-2. **Student mentee status** (low impact — mentorship notes invisible)
-   - Add student endpoint or surface in profile
-   - No approval needed
+1. `attendance_records.class_id` does not exist, yet
+   `/api/faculty/attendance/roster` joins on it. Fixing needs an additive
+   migration + backfill — a DB change requiring approval. The live-session
+   writer deliberately avoids the column.
+2. Live-session proof photo / physical-count reconciliation is not persisted
+   (no column; the count is a reconciliation input, not an attendance fact).
+3. Role-page sprawl in principal/vice-principal/HOD — needs a dedicated
+   consolidation pass.
