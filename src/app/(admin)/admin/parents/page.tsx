@@ -89,7 +89,9 @@ function AdminParentsInner() {
     try {
       const res = await fetch(`/api/parents?q=${encodeURIComponent(q)}`, { headers: getAuthHeaders() });
       const body = await res.json();
-      setRows((body?.data ?? []) as ParentRow[]);
+      const rawRows = body?.data;
+      const rows = Array.isArray(rawRows) ? rawRows : Array.isArray(rawRows?.items) ? rawRows.items : [];
+      setRows(rows as ParentRow[]);
     } catch (e) {
       console.error("parents", e);
     } finally {

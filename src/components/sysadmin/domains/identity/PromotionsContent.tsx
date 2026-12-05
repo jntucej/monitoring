@@ -8,8 +8,10 @@
 // from kit/sidebar.
 
 import { useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getAuthHeaders } from "@/lib/utils";
+import { useUIStore } from "@/stores/uiStore";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EntityInspector, KVPairs, InspectorButton, Timeline, type EntityInspection } from "@/components/shared/EntityInspector";
 import { Sankey } from "@/components/sysadmin/kit/viz";
@@ -147,6 +149,7 @@ function promotionInspection(row: PromotionRow, status: PromotionStatus): Entity
  * in-place instead of navigating away.
  */
 export function PromotionsContent({ data, loading, error }: Props) {
+  const addToast = useUIStore((s) => s.addToast);
   const [active, setActive] = useState<{ row: PromotionRow; status: PromotionStatus } | null>(null);
   // Total across all columns for the per-column donuts.
   const total = useMemo(() => {
@@ -187,14 +190,42 @@ export function PromotionsContent({ data, loading, error }: Props) {
     <WidgetBoundary>
       <div className="space-y-6 p-4 sm:p-6">
         {/* Header */}
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-            Role Promotions
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Kanban view of role-change requests. Median decision time{" "}
-            {d.median_time_to_decision_h > 0 ? formatHours(d.median_time_to_decision_h) : "n/a"}.
-          </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+              Role Promotions
+            </h1>
+            <p className="mt-1 text-sm text-text-secondary">
+              Kanban view of role-change requests. Median decision time{" "}
+              {d.median_time_to_decision_h > 0 ? formatHours(d.median_time_to_decision_h) : "n/a"}.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              const uid = window.prompt("User ID or name");
+              if (!uid?.trim()) return;
+              const toRole = window.prompt("New role (e.g. hod, faculty, sysadmin)") || "hod";
+              const fromRole = window.prompt("Current role") || "";
+              const reason = window.prompt("Reason") || "";
+              try {
+                const res = await fetch("/api/admin/promotions", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+                  body: JSON.stringify({ user_id: uid.trim(), from_role: fromRole.trim(), to_role: toRole.trim(), reason: reason.trim() }),
+                });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok || json?.success === false) throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
+                addToast({ message: "Promotion request created", variant: "success" });
+              } catch (err) {
+                addToast({ message: err instanceof Error ? err.message : "Failed to create promotion", variant: "error" });
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl text-xs font-semibold text-white shrink-0"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            <Plus className="size-3.5" /> Promote user
+          </button>
         </div>
 
         {/* KPI row: pending / approved this month / rejected */}

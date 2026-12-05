@@ -70,11 +70,12 @@ export function AdminSidebarInfographic({ spec, overview }: AdminSidebarInfograp
 
   switch (spec.kind) {
     case "dots": {
-      const statuses = readAdminSource<Record<string, unknown>[]>(overview, spec.source)
+      const raw = readAdminSource<Array<string | Record<string, unknown>>>(overview, spec.source);
+      const statuses = raw
         ?.map((s) => {
-          const v = String(s);
-          if (v === "offline" || v === "error") return "error" as const;
-          if (v === "online" || v === "ok") return "ok" as const;
+          const v = String(s).toLowerCase();
+          if (v === "offline" || v === "error" || v === "down") return "error" as const;
+          if (v === "online" || v === "ok" || v === "healthy") return "ok" as const;
           return "warn" as const;
         })
         ?? undefined;
@@ -118,7 +119,7 @@ export function AdminSidebarInfographic({ spec, overview }: AdminSidebarInfograp
     case "heat": {
       const cells = readAdminSource<number[]>(overview, spec.source);
       if (!cells || cells.length === 0) return null;
-      return <MiniHeatStrip label="Activity heat" cells={cells} />;
+      return <MiniHeatStrip label="Activity heat" cells={cells.slice(-7)} />;
     }
 
     case "severity": {

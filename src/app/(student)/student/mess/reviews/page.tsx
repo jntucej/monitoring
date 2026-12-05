@@ -23,8 +23,8 @@ export default function StudentMessReviewsPage() {
         contextLabel="Dining Quality & Feedback"
         statusSummary="Help mess managers improve food quality by rating today's dishes and service."
         why="Student ratings directly determine menu renewals and vendor accountability. Submit feedback within 24 hours of meal service."
-        primaryAction={{ label: "Meal Token", href: "/student/mess/token" }}
-        secondaryAction={{ label: "Mess Bill", href: "/student/mess-bill" }}
+        primaryAction={{ label: "Today's menu", href: "/student/mess/token" }}
+        secondaryAction={{ label: "Mess home", href: "/student/mess" }}
       />
       {isSakuga && (
         <div className="surface-card bg-bg-surface p-4 flex items-center justify-between gap-4">

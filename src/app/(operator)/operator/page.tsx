@@ -8,7 +8,7 @@ import { EntityInspector } from "@/components/shared/EntityInspector";
 import { gateLiveInspection, useRoleInspectorHost } from "@/components/shared/roleInspectors";
 import { DoorOpen, ChevronRight, KeyRound, ScanLine, Clock, BarChart3 } from "lucide-react";
 import { DigitalHandover } from "@/components/retention/DigitalHandover";
-import { SpatialPeopleMapWorkspace } from "@/components/dashboard/SpatialPeopleMap";
+
 import { useAuthStore } from "@/stores/authStore";
 import { useGateStore } from "@/stores/gateStore";
 
@@ -124,9 +124,7 @@ export default function OperatorPage() {
           <WidgetBoundary name="DigitalHandover" title="Digital Handover">
             <DigitalHandover />
           </WidgetBoundary>
-          <WidgetBoundary name="SpatialPeopleMap" title="Gate & Shift Security Map">
-            <SpatialPeopleMapWorkspace defaultArea="security" lockedArea compact />
-          </WidgetBoundary>
+
         </div>
       </AuthGuard>
     </Suspense>

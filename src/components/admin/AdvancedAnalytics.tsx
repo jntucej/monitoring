@@ -40,7 +40,10 @@ export function AdvancedAnalytics() {
     try {
       const res = await fetch("/api/analytics/reports", { headers: getHeaders() });
       const result = await res.json();
-      if (result.success) setSavedReports(result.data || []);
+      if (result.success) {
+        const r = Array.isArray(result?.data) ? result.data : Array.isArray(result?.data?.items) ? result.data.items : [];
+        setSavedReports(r);
+      }
     } catch {}
   };
 

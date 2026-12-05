@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminSidebarInfographic } from "./AdminSidebarInfographic";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 import { ProfileMenuButton } from "@/components/shared/ProfileMenuButton";
 import { RoleLogoutButton } from "@/components/shared/RoleLogoutButton";
 import manifest from "../../../packages/admin-console-kit/manifest/ia.json";
@@ -64,7 +65,7 @@ import manifest from "../../../packages/admin-console-kit/manifest/ia.json";
 export interface AdminOverviewPayload {
   command?: { health: string[] };
   identity?: { active: number; suspended: number; deprovisioned: number };
-  access?: { mfaCoverage: number };
+  access?: { mfaCoverage: number; activeCoverage?: number };
   gates?: { status: string[] };
   monitoring?: { errorRate24h: number[] };
   alerts?: { critical: number; high: number; medium: number; low: number };
@@ -402,22 +403,22 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
   return (
     <aside
       className={cn(
-        "shrink-0 border-r border-border flex flex-col",
+        "shrink-0 h-full bg-bg-surface border-r border-border flex flex-col",
         widthClass,
         "transition-[width] duration-200"
       )}
       aria-label="Admin navigation"
     >
       {/* Top bar: brand + collapse toggle + expand/collapse all */}
-      <div className="surface-card flex items-center gap-2 px-3 py-3">
+      <div className="flex items-center gap-2 px-3 py-3 border-b border-border">
         <button
           type="button"
           onClick={() => (forceExpanded ? undefined : setCollapsed((v) => !v))}
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!isCollapsed}
           className={cn(
-            "inline-flex items-center justify-center p-1.5",
-            "text-text-muted",
+            "inline-flex items-center justify-center rounded-md p-1.5",
+            "text-text-muted hover:text-text-primary hover:bg-bg-elevated",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary",
             "transition-colors"
           )}
@@ -426,28 +427,39 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
         </button>
         {!isCollapsed && (
           <>
+            <BrandLogo
+              variant="mark"
+              size="xs"
+              motion="reactive"
+              status="idle"
+              className="shrink-0"
+              alt="JNTUH UCEJ — Admin"
+            />
+            <span className="text-sm font-semibold tracking-tight text-text-primary flex-1 min-w-0 truncate">
+              Admin
+            </span>
             <button
               type="button"
               onClick={collapseAll}
               title="Collapse all"
-              className="surface-card inline-flex items-center justify-center p-1 text-text-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary hover:bg-bg-elevated"
+              className="inline-flex items-center justify-center rounded-md p-1 text-text-muted hover:text-text-primary hover:bg-bg-elevated focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
             >
-              <ChevronsDownUp className="h-4 w-4" />
+              <ChevronsDownUp className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={expandAll}
               title="Expand all"
-              className="surface-card inline-flex items-center justify-center p-1 text-text-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary hover:bg-bg-elevated"
+              className="inline-flex items-center justify-center rounded-md p-1 text-text-muted hover:text-text-primary hover:bg-bg-elevated focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
             >
-              <ChevronsUpDown className="h-4 w-4" />
+              <ChevronsUpDown className="h-3.5 w-3.5" />
             </button>
             {!showAll && ia.categories.some((c) => c.hidden) && (
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
                 title="Show all categories"
-                className="surface-card mx-1 px-2 py-1 text-xs text-text-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary hover:bg-bg-elevated"
+                className="rounded-md px-2 py-1 text-xs text-text-muted hover:text-text-primary hover:bg-bg-elevated focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
               >
                 Show all
               </button>
@@ -456,7 +468,7 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-1">
+      <nav className="flex-1 overflow-y-auto py-2.5 px-2 space-y-2">
         {categories.map((cat) => {
           const Icon = iconFor(cat.icon);
           const isOpen = open[cat.id] ?? false;
@@ -464,16 +476,16 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
 
           if (isCollapsedInner) {
             return (
-              <div key={cat.id} className="px-1 py-1">
+              <div key={cat.id} className="px-1 py-0.5">
                 <Link
-                  href={cat.pages[0]?.href ?? "/admin"}
+                  href={cat.pages[0]?.href ?? "/admin/overview"}
                   aria-label={cat.label}
                   title={cat.label}
                   onClick={() => {
                     if (!forceExpanded) setCollapsed(false);
                     onNavigate?.();
                   }}
-                  className="flex items-center justify-center h-9 w-full text-text-muted hover:text-text-primary hover:bg-bg-elevated"
+                  className="flex items-center justify-center h-9 w-full rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
                 >
                   <Icon className="h-4 w-4" />
                 </Link>
@@ -483,15 +495,15 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
 
           return (
             <div key={cat.id} className="select-none">
-              <div className="flex items-center gap-1 px-2 py-1.5">
+              <div className="flex items-center gap-1 px-1 py-1">
                 <button
                   type="button"
                   onClick={() => toggleCat(cat.id)}
                   aria-expanded={isOpen}
-                  className="surface-card flex items-center gap-1.5 flex-1 min-w-0 py-0.5 hover:text-text-primary text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary hover:bg-bg-elevated"
+                  className="flex items-center gap-1.5 flex-1 min-w-0 rounded-lg px-2 py-1 text-text-muted hover:text-text-primary hover:bg-bg-elevated/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary transition-colors"
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="text-xs font-medium uppercase tracking-wider truncate flex-1 text-left">
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider truncate flex-1 text-left">
                     {cat.label}
                   </span>
                   <ChevronRight
@@ -511,11 +523,12 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
               </div>
 
               {isOpen && (
-                <ul className="space-y-0.5 pb-1">
+                <ul className="space-y-0.5 pb-1 pl-1">
                   {cat.pages.map((page) => {
                     const pageId = page.id || page.href || page.route || page.label || "";
                     const pageTitle = page.title || page.label || "";
                     const pageHref = page.href || (page.route ? `/admin/${page.route}` : "/admin");
+                    const PageIcon = iconFor(page.icon);
 
                     if (page.children && page.children.length > 0) {
                       const isGroupOpen = groupOpen[pageId] ?? false;
@@ -534,12 +547,13 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                             onClick={() => toggleGroup(pageId)}
                             aria-expanded={isGroupOpen}
                             className={cn(
-                              "flex items-center gap-1.5 w-full px-2.5 py-1.5 text-sm font-medium transition-colors text-left",
+                              "flex items-center gap-2 w-full rounded-lg px-2.5 py-1.5 text-[13px] transition-colors text-left",
                               isGroupActive
-                                ? "text-text-primary font-medium"
-                                : "text-text-muted"
+                                ? "text-text-primary font-medium bg-bg-elevated/60"
+                                : "text-text-secondary hover:text-text-primary hover:bg-bg-elevated/60"
                             )}
                           >
+                            <PageIcon className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
                             <span className="flex-1 truncate">{pageTitle}</span>
                             <ChevronRight
                               className={cn(
@@ -550,7 +564,7 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                             />
                           </button>
                           {isGroupOpen && (
-                            <ul className="surface-card pl-2.5 space-y-0.5 ml-3 my-0.5">
+                            <ul className="border-l border-border pl-2.5 space-y-0.5 ml-4 my-0.5">
                               {page.children.map((child) => {
                                 const childId = child.id || child.href || child.route || child.label || "";
                                 const childHref = child.href || (child.route ? `/admin/${child.route}` : "/admin");
@@ -567,19 +581,19 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                                       aria-current={isChildActive ? "page" : undefined}
                                       onClick={onNavigate}
                                       className={cn(
-                                        "flex items-center gap-1.5 px-2.5 py-1 text-xs transition-colors",
+                                        "flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors",
                                         isChildActive
-                                          ? "text-text-primary font-medium"
-                                          : "text-text-muted"
+                                          ? "bg-action-primary/10 text-action-primary font-medium"
+                                          : "text-text-muted hover:text-text-primary hover:bg-bg-elevated/60"
                                       )}
                                     >
                                       <span className="flex-1 truncate">{childTitle}</span>
                                       {hasLive && (
                                         <span
                                           className={cn(
-                                            "ml-auto inline-flex items-center justify-center text-xs font-medium min-w4 h4 px-1",
+                                            "ml-auto inline-flex items-center justify-center rounded-full bg-bg-elevated text-[11px] font-semibold tabular-nums min-w-4 h-4 px-1.5",
                                             isChildActive
-                                              ? "text-text-primary"
+                                              ? "text-action-primary"
                                               : "text-text-muted"
                                           )}
                                           title={`${childTitle}: ${liveCount} live`}
@@ -597,8 +611,9 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                       );
                     }
 
-                    const isActive =
-                      pathname === pageHref || pathname.startsWith(pageHref + "/");
+                    const isActive = page.exact
+                      ? pathname === pageHref
+                      : pathname === pageHref || pathname.startsWith(pageHref + "/");
                     const countKey = page.label || pageTitle;
                     const liveCount = countKey ? overview?.counts?.[countKey] : undefined;
                     const hasLive =
@@ -610,20 +625,20 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                           aria-current={isActive ? "page" : undefined}
                           onClick={onNavigate}
                           className={cn(
-                            "flex items-center gap-1.5 px-2.5 py-1.5 text-sm",
-                            "transition-colors",
+                            "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
                             isActive
-                              ? "text-text-primary font-medium"
-                              : "text-text-muted"
+                              ? "bg-action-primary/10 text-action-primary font-medium"
+                              : "text-text-secondary hover:text-text-primary hover:bg-bg-elevated/60"
                           )}
                         >
+                          <PageIcon className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
                           <span className="flex-1 truncate">{pageTitle}</span>
                           {hasLive && (
                             <span
                               className={cn(
-                                "ml-auto inline-flex items-center justify-center text-xs font-medium min-w-[18px] h-[18px] px-1",
+                                "ml-auto inline-flex items-center justify-center rounded-full bg-bg-elevated text-[11px] font-semibold tabular-nums min-w-[18px] h-[18px] px-1.5",
                                 isActive
-                                  ? "text-text-primary"
+                                  ? "text-action-primary"
                                   : "text-text-muted"
                               )}
                               title={`${pageTitle}: ${liveCount} live`}
@@ -643,7 +658,7 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
 
         {/* Personal footer routes (manifest `personal`) */}
         {!isCollapsed && personalRoutes.length > 0 && (
-          <div className="surface-card mt-2 pt-2 px-1">
+          <div className="border-t border-border mt-2 pt-2 px-1">
             {personalRoutes.map((p) => {
               const pId = p.id || p.href || p.route || p.label || "";
               const pTitle = p.title || p.label || "";
@@ -666,10 +681,10 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                       onClick={() => toggleGroup(pId)}
                       aria-expanded={isGroupOpen}
                       className={cn(
-                        "flex items-center gap-1.5 w-full px-2.5 py-1.5 text-sm font-medium transition-colors text-left",
+                        "flex items-center gap-1.5 w-full rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors text-left",
                         isGroupActive
-                          ? "text-text-primary font-medium"
-                          : "text-text-muted"
+                          ? "text-text-primary bg-bg-elevated/60"
+                          : "text-text-secondary hover:text-text-primary hover:bg-bg-elevated/60"
                       )}
                     >
                       <span className="flex-1 truncate">{pTitle}</span>
@@ -682,7 +697,7 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                       />
                     </button>
                     {isGroupOpen && (
-                      <ul className="surface-card pl-2.5 space-y-0.5 ml-3 my-0.5">
+                      <ul className="border-l border-border pl-2.5 space-y-0.5 ml-3 my-0.5">
                         {p.children.map((child) => {
                           const childId = child.id || child.href || child.route || child.label || "";
                           const childHref = child.href || (child.route ? `/admin/${child.route}` : "/admin");
@@ -696,10 +711,10 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                                 aria-current={isChildActive ? "page" : undefined}
                                 onClick={onNavigate}
                                 className={cn(
-                                  "flex items-center gap-1.5 px-2.5 py-1 text-xs transition-colors",
+                                  "flex items-center gap-1.5 rounded-md px-2 py-1 text-xs transition-colors",
                                   isChildActive
-                                    ? "text-text-primary font-medium"
-                                    : "text-text-muted"
+                                    ? "bg-action-primary/10 text-action-primary font-medium"
+                                    : "text-text-muted hover:text-text-primary hover:bg-bg-elevated/60"
                                 )}
                               >
                                 <span className="flex-1 truncate">{childTitle}</span>
@@ -722,10 +737,10 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
                   aria-current={isActive ? "page" : undefined}
                   onClick={onNavigate}
                   className={cn(
-                    "flex items-center gap-1.5 px-2.5 py-1.5 text-sm transition-colors",
+                    "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
                     isActive
-                      ? "text-text-primary font-medium"
-                      : "text-text-muted"
+                      ? "bg-action-primary/10 text-action-primary font-medium"
+                      : "text-text-secondary hover:text-text-primary hover:bg-bg-elevated/60"
                   )}
                 >
                   <span className="flex-1 truncate">{pTitle}</span>
@@ -741,7 +756,7 @@ export function AdminSidebar({ overview, forceExpanded, onNavigate }: AdminSideb
       </nav>
 
       {/* Account footer: profile button + appearance + sign out */}
-      <div className="surface-card shrink-0 p-2 space-y-1.5">
+      <div className="border-t border-border shrink-0 p-2.5 space-y-1.5">
         <ProfileMenuButton consoleRoot="/admin" compact={isCollapsed} />
         {!isCollapsed && (
           <RoleLogoutButton variant="compact" className="w-full justify-center" />

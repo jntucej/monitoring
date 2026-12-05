@@ -326,6 +326,11 @@ function AdminStudentsInner() {
         subtitle="Full student roster with department, year, and hostel state"
         onRefresh={load}
       />
+      <div className="flex justify-end">
+        <a href="/admin/students/import" className="inline-flex items-center gap-1.5 rounded border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-bg-elevated">
+          Bulk Import
+        </a>
+      </div>
 
       {error && (
         <div className="surface-card bg-rose-500/5 p-3 text-sm" role="alert">

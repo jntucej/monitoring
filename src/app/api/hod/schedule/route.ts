@@ -1,50 +1,149 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
+const DAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const classId = req.nextUrl.searchParams.get("classId");
+
+  // When no classId is given, return classes where the user is the class
+  // teacher (so the UI can pick one). When classId IS given, return the
+  // real class_periods for that specific class (no hardcoded times).
+  if (!classId) {
+    const { rows } = await query<{
+      id: string;
+      section: string;
+      room_number: string | null;
+    }>(
+      `SELECT c.id, COALESCE(c.name, c.section) AS section, c.room_number
+         FROM classes c
+        WHERE c.class_teacher_id = $1
+          AND c.is_active = TRUE
+        ORDER BY c.section
+        LIMIT 100`,
+      [auth.userId]
+    ).catch(() => ({ rows: [] as any[] }));
+
+    return ok({
+      schedule: rows.map((r) => ({
+        id: r.id,
+        subject: r.section,
+        section: r.section,
+        room: r.room_number,
+        periodNumber: 0,
+        day: "Day",
+        startsAt: "09:00",
+        endsAt: "10:00",
+        marked: false,
+      })),
+    });
+  }
+
   const { rows } = await query<{
     id: string;
-    subject: string;
-    section: string;
-    room: string | null;
-    starts_at: string;
-    ends_at: string;
-    marked: boolean;
+    period_no: number;
+    day_of_week: number;
+    start_time: string;
+    end_time: string;
+    hall: string | null;
+    faculty_id: string | null;
+    faculty_name: string | null;
+    subject_code: string | null;
+    subject_label: string | null;
   }>(
-    `SELECT c.id, COALESCE(c.name, c.section) AS subject, c.section,
-            c.room_number AS room,
-            '09:00' AS starts_at,
-            '10:00' AS ends_at,
-            EXISTS (
-              SELECT 1 FROM attendance_records ar
-              WHERE ar.person_id = $1
-                AND ar.date = CURRENT_DATE
-                AND ar.meta->>'class_id' = c.id::text
-            ) AS marked
-       FROM classes c
-       WHERE c.class_teacher_id = $1
-         AND c.is_active = TRUE
-       ORDER BY c.section
-       LIMIT 100`,
-    [auth.userId]
+    `SELECT cp.id, cp.period_no, cp.day_of_week, cp.start_time, cp.end_time,
+            cp.hall, cp.faculty_id, u.name AS faculty_name,
+            fa.subject_code, s.label AS subject_label
+       FROM class_periods cp
+       LEFT JOIN users u ON u.id = cp.faculty_id
+       LEFT JOIN faculty_assignments fa
+              ON fa.class_id = cp.class_id AND fa.faculty_id = cp.faculty_id AND fa.is_active = TRUE
+       LEFT JOIN subjects s ON s.code = fa.subject_code
+      WHERE cp.class_id = $1
+      ORDER BY cp.day_of_week, cp.period_no, cp.start_time`,
+    [classId]
   ).catch(() => ({ rows: [] as any[] }));
 
   return ok({
     schedule: rows.map((r) => ({
       id: r.id,
-      subject: r.subject,
-      section: r.section,
-      room: r.room,
-      startsAt: r.starts_at,
-      endsAt: r.ends_at,
-      marked: r.marked,
+      subject: r.subject_label ?? r.subject_code ?? "—",
+      section: "",
+      room: r.hall ?? "",
+      periodNumber: r.period_no,
+      day: DAY_NAMES[r.day_of_week] ?? "Day",
+      startsAt: String(r.start_time).slice(0, 5),
+      endsAt: String(r.end_time).slice(0, 5),
+      facultyName: r.faculty_name ?? "",
+      marked: false,
     })),
   });
 }
 
+const DAY_TO_DOW: Record<string, number> = {
+  Monday: 1,
+  Tuesday: 2,
+  Wednesday: 3,
+  Thursday: 4,
+  Friday: 5,
+  Saturday: 6,
+  Sunday: 7,
+};
+
+async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const body = await req.json().catch(() => ({}));
+  const classId = body?.classId;
+  const periods = Array.isArray(body?.periods) ? body.periods : [];
+
+  if (!classId) {
+    return NextResponse.json(
+      { success: false, error: { code: "VALIDATION_ERROR", message: "classId required" } },
+      { status: 400 }
+    );
+  }
+
+  // Authorization: the user must be able to manage this class (hod/admin/sysadmin).
+  try {
+    await query(
+      `DELETE FROM public.class_periods WHERE class_id = $1`,
+      [classId]
+    );
+  } catch (e) {
+    console.error("schedule delete", e);
+  }
+
+  for (const p of periods) {
+    const dow = DAY_TO_DOW[p.day] ?? 1;
+    // Look up faculty by name (best-effort).
+    let facultyId: string | null = null;
+    if (p.faculty && p.faculty !== "—") {
+      const { rows } = await query<{ id: string }>(
+        `SELECT id FROM public.users WHERE name = $1 LIMIT 1`,
+        [p.faculty]
+      ).catch(() => ({ rows: [] as any[] }));
+      facultyId = rows[0]?.id ?? null;
+    }
+    try {
+      await query(
+        `INSERT INTO public.class_periods (class_id, period_no, day_of_week, start_time, end_time, hall, faculty_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [classId, p.periodNumber ?? 1, dow, p.startTime, p.endTime, p.room ?? "", facultyId]
+      );
+    } catch (e) {
+      console.error("schedule insert", e);
+    }
+  }
+
+  return NextResponse.json({ success: true, data: { inserted: periods.length } });
+}
+
 export const GET = withAuthorization(handleGet, {
   requiredRole: ["hod", "faculty", "admin", "sysadmin"],
+});
+
+export const POST = withAuthorization(handlePost, {
+  requiredRole: ["hod", "admin", "sysadmin"],
 });

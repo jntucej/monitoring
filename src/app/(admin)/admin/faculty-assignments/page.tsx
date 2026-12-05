@@ -39,22 +39,22 @@ interface SubjectRow {
 async function fetchAssignments(): Promise<FacultyAssignment[]> {
   const res = await fetch("/api/faculty-assignments", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as FacultyAssignment[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as FacultyAssignment[];
 }
 async function fetchFaculty(): Promise<FacultyUser[]> {
   const res = await fetch("/api/faculty", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as FacultyUser[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as FacultyUser[];
 }
 async function fetchClasses(): Promise<ClassRow[]> {
   const res = await fetch("/api/classes", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as ClassRow[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as ClassRow[];
 }
 async function fetchSubjects(): Promise<SubjectRow[]> {
   const res = await fetch("/api/config/subjects", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as SubjectRow[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as SubjectRow[];
 }
 
 /**

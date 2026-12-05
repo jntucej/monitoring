@@ -18,9 +18,9 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
  * import never overwrites an existing student (roll immutability).
  */
 
-const STUDENT_TEMPLATE = `NAME OF THE STUDENT,EMAIL ID,role,H.T NO.,COURSE,FATHER NAME,DOB,PHONE NUMBER,GENDER
-Arjun Kumar,arjun.kumar@college.edu,student,24JJ1A0501,CSE,M Raj Kumar,2006-02-14,+919****3211,Male
-Meera Nair,meera.nair@college.edu,student,24JJ2B0774,BIOE,M S Nair,2005-11-02,+919****8821,Female`;
+const STUDENT_TEMPLATE = `NAME OF THE STUDENT,EMAIL ID,role,H.T NO.,COURSE,YEAR,SECTION,FATHER NAME,DOB,PHONE NUMBER,GENDER
+Arjun Kumar,arjun.kumar@college.edu,student,24JJ1A0501,CSE,3,A,M Raj Kumar,2006-02-14,+919****3211,Male
+Meera Nair,meera.nair@college.edu,student,24JJ2B0774,BIOE,2,B,M S Nair,2005-11-02,+919****8821,Female`;
 
 export default function AdminStudentsImportPage() {
 

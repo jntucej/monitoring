@@ -6,7 +6,10 @@
 // sub-pages; they are now views inside the single canonical dashboard.
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useDashboardData } from "@/hooks/useDashboardData";
+import { useUIStore } from "@/stores/uiStore";
+import { getAuthHeaders } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { AlertsContent } from "@/components/sysadmin/domains/alerts/AlertsContent";
@@ -84,6 +87,7 @@ export function AlertsSafetyMissionView() {
   const alerts = useDashboardData<AlertsData>("/api/admin/alerts/overview");
   const safety = useDashboardData<SafetyData>("/api/admin/alerts/safety/overview");
   const [tab, setTab] = useState<"alerts" | "safety">("alerts");
+  const addToast = useUIStore((s) => s.addToast);
 
   const loading = alerts.loading || safety.loading;
   const error = alerts.error || safety.error;
@@ -93,30 +97,68 @@ export function AlertsSafetyMissionView() {
     { id: "safety", label: "Safety", badge: safety.data?.open_incidents ?? 0 },
   ];
 
+  const logIncident = async () => {
+    const title = window.prompt("Incident title");
+    if (!title?.trim()) return;
+    const message = window.prompt("Description") || title;
+    const priority = (window.prompt("Severity (low/medium/high/critical)", "high") || "high").toLowerCase();
+    try {
+      const res = await fetch("/api/admin/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({
+          type: "incident",
+          priority: ["low", "medium", "high", "critical"].includes(priority) ? priority : "high",
+          title: title.trim(),
+          message: message.trim(),
+          recipient_id: "all",
+          recipient_type: "all",
+          channels: ["in_app"],
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
+      addToast({ message: "Incident logged", variant: "success" });
+      alerts.refresh?.();
+    } catch (err) {
+      addToast({ message: err instanceof Error ? err.message : "Failed to log", variant: "error" });
+    }
+  };
+
   return (
     <Shell loading={loading} error={error}>
       <div className="flex flex-col gap-4">
-        {/* Responsive tab bar */}
-        <div className="flex gap-1 overflow-x-auto">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                tab === t.id
-                  ? "bg-emerald-500/15 text-action-success border border-emerald-500/30"
-                  : "bg-bg-elevated/60 text-text-muted border border-transparent hover:bg-bg-elevated"
-              }`}
-            >
-              {t.label}
-              {typeof t.badge === "number" && t.badge > 0 && (
-                <span className={`px-1.5 py-0.5 rounded text-xs ${tab === t.id ? "bg-emerald-500/20 text-action-success" : "bg-bg-elevated text-text-muted"}`}>
-                  {t.badge}
-                </span>
-              )}
-            </button>
-          ))}
+        {/* Responsive tab bar + log incident */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex gap-1 overflow-x-auto">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+                  tab === t.id
+                    ? "bg-emerald-500/15 text-action-success border border-emerald-500/30"
+                    : "bg-bg-elevated/60 text-text-muted border border-transparent hover:bg-bg-elevated"
+                }`}
+              >
+                {t.label}
+                {typeof t.badge === "number" && t.badge > 0 && (
+                  <span className={`px-1.5 py-0.5 rounded text-xs ${tab === t.id ? "bg-emerald-500/20 text-action-success" : "bg-bg-elevated text-text-muted"}`}>
+                    {t.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={logIncident}
+            className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            <Plus className="size-3.5" /> Log incident
+          </button>
         </div>
 
         {tab === "alerts" && alerts.data && <AlertsContent data={alerts.data} />}
@@ -323,6 +365,13 @@ export function StaffMissionView() {
               {roles.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
             <button type="button" onClick={() => refresh()} className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs hover:bg-zinc-500/10">Refresh</button>
+            <a
+              href="/sysadmin?view=data&addUser=1"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl text-xs font-semibold text-white"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              <Plus className="size-3.5" /> New user
+            </a>
           </div>
         </div>
 

@@ -36,7 +36,7 @@ export function SmsComposer() {
     fetch("/api/admin/sms/templates", { headers: getAuthHeaders() })
       .then((r) => r.json())
       .then((j) => {
-        if (j.success) setTemplates(j.data.templates as Tpl[]);
+        if (j.success) setTemplates(Array.isArray(j?.data?.templates) ? j.data.templates : []);
       })
       .catch(() => addToast({ variant: "error", title: "Failed", message: "Could not load SMS templates." }));
   }, [addToast]);

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Upload, FileSpreadsheet, CheckCircle2, XCircle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { Upload, FileSpreadsheet } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { CsvBulkImporter } from "@/components/sysadmin/CsvBulkImporter";
 import { BulkUserImportModal } from "@/components/sysadmin/BulkUserImportModal";
@@ -12,9 +14,15 @@ import { BulkUserImportModal } from "@/components/sysadmin/BulkUserImportModal";
  * Two modes, both backed by /api/users/bulk/* :
  *   - CSV  -> CsvBulkImporter (paste/upload + validate + commit)
  *   - Modal-> BulkUserImportModal (form-driven bulk create)
+ *
+ * Accepts ?deptCode=XXX to pre-fill the "preset import key" banner so the
+ * operator uses the same department ID as the branch inspector.
  */
 export function DataImportManager() {
   const [modal, setModal] = useState(false);
+  const searchParams = useSearchParams();
+  const deptCode = searchParams?.get("deptCode") || undefined;
+  const presetDepartment = deptCode ? { code: deptCode, name: deptCode } : undefined;
 
   return (
     <WidgetBoundary name="data-import">
@@ -32,7 +40,9 @@ export function DataImportManager() {
           </button>
         </div>
 
-        <CsvBulkImporter />
+        <Suspense fallback={null}>
+          <CsvBulkImporter presetDepartment={presetDepartment} />
+        </Suspense>
 
         <p className="text-[11px] text-zinc-500">
           Endpoints: <code>/api/users/bulk/validate</code> + <code>/api/users/bulk/commit</code> ·

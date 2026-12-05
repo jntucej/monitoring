@@ -93,7 +93,18 @@ export function HodFlexibleClass() {
         <div className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="font-medium">{loaded.type}</span>
-            <span className={`text-xs uppercase font-semibold rounded-full px-1.5 py-0.5 ${loaded.approval_state === "approved" ? "bg-emerald-100 text-emerald-700" : loaded.approval_state === "rejected" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"}`}>{loaded.approval_state}</span>
+            <span
+              className={
+                "rounded-full px-1.5 py-0.5 text-xs uppercase font-semibold " +
+                (loaded.approval_state === "approved"
+                  ? "bg-emerald-100 text-emerald-700"
+                  : loaded.approval_state === "rejected"
+                    ? "bg-rose-100 text-rose-700"
+                    : "bg-amber-100 text-amber-700")
+              }
+            >
+              {loaded.approval_state}
+            </span>
           </div>
           <div className="text-xs text-text-muted">
             Class {loaded.class_id} · Period {loaded.period_no} · {loaded.session_date}

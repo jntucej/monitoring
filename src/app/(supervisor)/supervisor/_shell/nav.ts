@@ -1,14 +1,4 @@
-import {
-  LayoutDashboard,
-  CheckSquare,
-  Clock,
-  Users,
-  DoorOpen,
-  Siren,
-  BarChart3,
-  UserCog,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart3, CheckSquare, Clock, DoorOpen, LayoutDashboard, Network, Siren, UserCog, Users, type LucideIcon } from "lucide-react";
 import type { IconRailGroup } from "@/components/shared/IconRail";
 
 export interface SupervisorLink {
@@ -93,7 +83,7 @@ export const SUPERVISOR_NAV: SupervisorEntry[] = [
     children: [
       { href: "/supervisor/profile", label: "Profile" },
     ],
-  },
+  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const SUPERVISOR_GROUPS: IconRailGroup[] = SUPERVISOR_NAV.filter(

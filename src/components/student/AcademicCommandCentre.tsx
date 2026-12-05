@@ -392,16 +392,14 @@ export function AcademicCommandCentre({ compact = false }: { compact?: boolean }
   const insights = data?.data ?? null;
 
   const threshold = 75;
-  const attendance = insights?.attendance;
-  const marks = insights?.marks;
   const cushion = useMemo(
     () =>
       computeAttendanceCushion(
-        attendance?.overall.present ?? 0,
-        attendance?.overall.total ?? 0,
+        insights?.attendance?.overall?.present ?? 0,
+        insights?.attendance?.overall?.total ?? 0,
         threshold,
       ),
-    [attendance?.overall.present, attendance?.overall.total],
+    [insights?.attendance?.overall?.present, insights?.attendance?.overall?.total],
   );
 
   if (loading && !insights) {
@@ -432,7 +430,45 @@ export function AcademicCommandCentre({ compact = false }: { compact?: boolean }
     );
   }
 
-  const { identity, academic, fees, exams, library, achievements, deadlines } = insights;
+  const {
+    identity,
+    // The remaining sub-blocks are guarded individually below (a partial/legacy
+    // payload can legitimately omit any of them; they must not crash the page).
+    deadlines: rawDeadlines,
+  } = insights;
+  // Every sub-block is guarded: a partial or legacy payload (or a stale cached
+  // envelope missing a section) must degrade to an empty block, never crash the
+  // whole command centre on `.slice` / `.length` / property reads.
+  const deadlines = rawDeadlines ?? [];
+  const attendance = insights.attendance ?? {
+    overall: { present: 0, absent: 0, total: 0, pct: null },
+    daily: [],
+    monthly: [],
+    weekday: [],
+    streaks: { current: 0, best: 0 },
+    todayStatus: "unmarked" as const,
+    timetable: { periods: [], flexibleToday: [] },
+  };
+  const marks = insights.marks ?? {
+    overallPct: null,
+    publishedCount: 0,
+    subjects: [],
+    byExamType: [],
+    terms: [],
+    bestSubject: null,
+    weakestSubject: null,
+  };
+  const fees = insights.fees ?? { totalBilled: 0, totalPaid: 0, totalDue: 0, byType: [] };
+  const exams = insights.exams ?? { next: null, upcoming: [] };
+  const library = insights.library ?? { active: 0, overdue: 0, items: [] };
+  const achievements = insights.achievements ?? { count: 0, latest: [] };
+  const academic = insights.academic ?? {
+    attendancePct: null,
+    attendedClasses: 0,
+    totalClasses: 0,
+    duesBalanceInr: 0,
+    disciplinaryClearance: null,
+  };
   const attendancePct = academic.attendancePct;
   const topDeadlines = deadlines.slice(0, compact ? 4 : deadlines.length);
 

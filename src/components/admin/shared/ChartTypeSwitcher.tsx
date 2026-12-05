@@ -22,15 +22,20 @@ export const CHART_TYPE_OPTIONS: { id: ChartType; label: string; icon: React.Ele
 ];
 
 export function ChartTypeSwitcher({
-  value, onChange, compact = false,
+  value, onChange, compact = false, types,
 }: {
   value: ChartType;
   onChange: (t: ChartType) => void;
   compact?: boolean;
+  types?: ChartType[];
 }) {
+  const options = types && types.length > 0
+    ? CHART_TYPE_OPTIONS.filter((c) => types.includes(c.id))
+    : CHART_TYPE_OPTIONS;
+
   return (
-    <div className="surface-card flex flex-wrap items-center gap-1 bg-bg-surface p-1">
-      {CHART_TYPE_OPTIONS.map((c) => {
+    <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border bg-bg-elevated/60 p-0.5">
+      {options.map((c) => {
         const Icon = c.icon;
         const active = value === c.id;
         return (
@@ -39,11 +44,12 @@ export function ChartTypeSwitcher({
             type="button"
             onClick={() => onChange(c.id)}
             title={c.label}
+            aria-label={`Switch chart to ${c.label}`}
             aria-pressed={active}
-            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-all ${
               active
-                ? "bg-emerald-500/15 text-action-success shadow-sm"
-                : "text-text-muted hover:bg-bg-elevated hover:text-text-primary"
+                ? "bg-bg-surface text-action-success shadow-sm"
+                : "text-text-muted hover:bg-bg-surface/60 hover:text-text-primary"
             }`}
           >
             <Icon className="h-3.5 w-3.5" />

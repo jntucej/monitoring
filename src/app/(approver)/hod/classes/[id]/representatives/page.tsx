@@ -12,11 +12,11 @@ export default function HodClassRepresentativesPage({
   params: { id: string };
 }) {
   const classId = decodeURIComponent(params.id);
-  const { data } = useApiResource<{ name: string; section: string }>(
+  const { data } = useApiResource<{ data: { name: string | null; section: string } }>(
     `/api/classes/${encodeURIComponent(classId)}`,
     { ttlMs: 30_000 },
   );
-  const cls = data;
+  const cls = data?.data;
   return (
     <Suspense fallback={<PageLoading />}>
       <div className="space-y-4 min-w-0">

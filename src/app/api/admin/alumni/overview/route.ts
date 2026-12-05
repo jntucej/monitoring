@@ -13,6 +13,7 @@
 // the deprovisioned cohort (never fabricate).
 
 import { type NextRequest } from "next/server";
+import type { QueryResult } from "pg";
 import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
 import { withAuthorization } from "@/middleware/authorization";
@@ -24,12 +25,13 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
   // ── status cohort counts (REAL: users WHERE role='student') ────────
   let statusRows: Array<{ status: string; n: number }> = [];
   try {
-    statusRows = await query<{ status: string; n: number }>(
+    const res: QueryResult<{ status: string; n: number }> = await query<{ status: string; n: number }>(
       `SELECT status, COUNT(*)::int AS n
        FROM public.users
        WHERE role = 'student'
        GROUP BY status`
     );
+    statusRows = res.rows;
   } catch {
     statusRows = [];
   }
@@ -51,7 +53,7 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
   // most-recent alumni students (REAL: users role=student, non-active status)
   let recent: Array<{ id: string; name: string; status: string; updated_at: string | null }> = [];
   try {
-    recent = await query<{ id: string; name: string; status: string; updated_at: string | null }>(
+    const res: QueryResult<{ id: string; name: string; status: string; updated_at: string | null }> = await query<{ id: string; name: string; status: string; updated_at: string | null }>(
       `
       SELECT id::text, name, status, COALESCE(updated_at, created_at) AS updated_at
       FROM public.users
@@ -60,6 +62,7 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
       LIMIT 20
       `
     );
+    recent = res.rows;
   } catch {
     recent = [];
   }

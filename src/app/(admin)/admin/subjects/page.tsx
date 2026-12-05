@@ -26,13 +26,13 @@ interface Dept {
 async function fetchSubjects(): Promise<Subject[]> {
   const res = await fetch("/api/config/subjects", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as Subject[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as Subject[];
 }
 
 async function fetchDepartments(): Promise<Dept[]> {
   const res = await fetch("/api/departments", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as Dept[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as Dept[];
 }
 
 /**

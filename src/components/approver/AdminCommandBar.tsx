@@ -123,16 +123,31 @@ export function AdminCommandBar({ role, open, onClose }: AdminCommandBarProps) {
   // switches to the navigation commands.
   const ALL_PAGES = useMemo(() => {
     const root = "/admin";
-    return (adminManifest.categories ?? []).flatMap((c: { label?: string; pages?: Array<Record<string, unknown>> }) =>
-      (c.pages ?? []).map((p) => {
+    const flatten = (
+      pages: Array<Record<string, unknown>>,
+      category: string,
+    ): Array<{ label: string; href: string; category: string }> =>
+      pages.flatMap((p) => {
+        const children = Array.isArray(p.children)
+          ? (p.children as Array<Record<string, unknown>>)
+          : [];
+        if (children.length > 0) {
+          return flatten(children, category);
+        }
         const raw = String(p.href ?? p.route ?? p.label ?? "");
         const href = raw.startsWith("/") ? raw : `${root}/${raw}`;
-        return {
-          label: String(p.label ?? p.title ?? raw),
-          href,
-          category: String(c.label ?? ""),
-        };
-      }),
+        return [
+          {
+            label: String(p.label ?? p.title ?? raw),
+            href,
+            category,
+          },
+        ];
+      });
+
+    return (adminManifest.categories ?? []).flatMap(
+      (c: { label?: string; pages?: Array<Record<string, unknown>> }) =>
+        flatten(c.pages ?? [], String(c.label ?? "")),
     );
   }, []);
 

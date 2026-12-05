@@ -45,7 +45,7 @@ export function ConfigureTimetable({ classId }: { classId: string }) {
       if (json.success && Array.isArray(json.data?.schedule)) {
         const mapped: TimetablePeriod[] = json.data.schedule.map((r: any, i: number) => ({
           id: r.id,
-          day: "Day",
+          day: r.day ?? "Day",
           periodNumber: r.periodNumber ?? i + 1,
           subject: r.subject,
           faculty: r.facultyName ?? "—",
@@ -187,6 +187,7 @@ export function ConfigureTimetable({ classId }: { classId: string }) {
         <table className="w-full text-xs border-collapse">
           <thead>
             <tr>
+              <th className="border border-border bg-surface p-2 text-left font-semibold">Day</th>
               <th className="border border-border bg-surface p-2 text-left font-semibold">Period</th>
               <th className="border border-border bg-surface p-2 text-left font-semibold">Subject</th>
               <th className="border border-border bg-surface p-2 text-left font-semibold">Faculty</th>
@@ -198,6 +199,7 @@ export function ConfigureTimetable({ classId }: { classId: string }) {
           <tbody>
             {periods.map((p, i) => (
               <tr key={p.id}>
+                <td className="border border-border p-2 font-semibold">{p.day}</td>
                 <td className="border border-border p-2 font-semibold">P{p.periodNumber || i + 1}</td>
                 <td className="border border-border p-2">
                   {editing === p.id ? (

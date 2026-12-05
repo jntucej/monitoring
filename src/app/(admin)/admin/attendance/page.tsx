@@ -76,7 +76,7 @@ const api = useApi();
         if (cancelled) return;
 
         const logs: Scan[] = logsJson?.data?.logs ?? [];
-        const students: Student[] = stuJson?.data ?? [];
+        const students: Student[] = Array.isArray(stuJson?.data) ? stuJson.data : (Array.isArray(stuJson?.data?.items) ? stuJson.data.items : []);
 
         // For each student: find first IN and last OUT of the day
         const byRoll: Record<string, Row> = {};

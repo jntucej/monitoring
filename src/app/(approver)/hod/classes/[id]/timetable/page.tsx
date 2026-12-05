@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, use } from "react";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ConfigureTimetable } from "@/components/hod/ConfigureTimetable";
@@ -8,9 +8,10 @@ import { ConfigureTimetable } from "@/components/hod/ConfigureTimetable";
 export default function HodClassTimetablePage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const classId = decodeURIComponent(params.id);
+  const { id } = use(params);
+  const classId = decodeURIComponent(id);
   return (
     <Suspense fallback={<PageLoading />}>
       <div className="space-y-4 min-w-0">

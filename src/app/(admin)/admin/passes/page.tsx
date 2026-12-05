@@ -26,7 +26,7 @@ interface PassRow {
 async function fetchPasses(): Promise<PassRow[]> {
   const res = await fetch("/api/passes?limit=200", { headers: getAuthHeaders() });
   const body = await res.json();
-  const raw = (body?.data ?? body ?? []) as any[];
+  const raw = (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as any[];
   return raw.map((p) => ({
     id: p.id,
     type: p.type ?? p.passType ?? "UNKNOWN",

@@ -1,107 +1,36 @@
-# SysAdmin Product Inventory
+# Student Role Inventory
 
-Total pages/layouts: 102
+## Student routes (55 page files under `src/app/(student)/student/`)
+Grouped by module:
 
-## Routes
-- academic-status/page.tsx
-- access/page.tsx
-- access-keys/page.tsx
-- achievements/page.tsx
-- actions/page.tsx
-- adapters-and-runtime/page.tsx
-- admin-center/page.tsx
-- agent-command-center/page.tsx
-- ai/page.tsx
-- alerts/page.tsx
-- alerts/rules/page.tsx
-- alumni/auto/page.tsx
-- alumni/deprovisioned/page.tsx
-- alumni/graduated/page.tsx
-- alumni/page.tsx
-- analytics/page.tsx
-- announcements/page.tsx
-- app-map/page.tsx
-- application-health/page.tsx
-- approvals/page.tsx
-- attendance/page.tsx
-- audit/page.tsx
-- autonomous/page.tsx
-- autopilot/page.tsx
-- backup/page.tsx
-- backup-maintenance/page.tsx
-- bot/page.tsx
-- campus-map/page.tsx
-- center/page.tsx
-- classes/page.tsx
-- coc/page.tsx
-- communities/page.tsx
-- compliance/page.tsx
-- consent/page.tsx
-- cron/page.tsx
-- data/page.tsx
-- database-health/page.tsx
-- departments/page.tsx
-- deployments/page.tsx
-- devices/page.tsx
-- docker-services/page.tsx
-- events/page.tsx
-- exam-day/page.tsx
-- exit-reasons/page.tsx
-- faculty-assignments/page.tsx
-- feature-flags/page.tsx
-- gate-schedule/page.tsx
-- gates/page.tsx
-- governance/page.tsx
-- health/[tab]/page.tsx
-- health/page.tsx
-- hostel-tickets/page.tsx
-- infrastructure/page.tsx
-- integrations/page.tsx
-- jobs/page.tsx
-- kernel-health/page.tsx
-- layout.tsx
-- maintenance/page.tsx
-- manage/page.tsx
-- mess/analytics/page.tsx
-- mess/days/page.tsx
-- mess/items/page.tsx
-- mess/page.tsx
-- mess/today/page.tsx
-- modules/page.tsx
-- monitoring/containers/page.tsx
-- monitoring/database/page.tsx
-- monitoring/grafana/page.tsx
-- monitoring/logs/page.tsx
-- monitoring/metrics/page.tsx
-- monitoring/page.tsx
-- navigation/page.tsx
-- notifications/page.tsx
-- page.tsx
-- parents/page.tsx
-- people/page.tsx
-- policy/page.tsx
-- policy-console/page.tsx
-- profile/page.tsx
-- promotions/page.tsx
-- reasons/page.tsx
-- redis-worker/page.tsx
-- reports/page.tsx
-- retention-policies/page.tsx
-- roles/page.tsx
-- runbooks/page.tsx
-- runtime/page.tsx
-- safety/page.tsx
-- scheduled-jobs/page.tsx
-- scheduling/page.tsx
-- security/page.tsx
-- security/posture/page.tsx
-- security-and-topology/page.tsx
-- sessions/page.tsx
-- settings/page.tsx
-- sms/templates/page.tsx
-- staff/page.tsx
-- students/page.tsx
-- subjects/page.tsx
-- support/page.tsx
-- system/page.tsx
-- webhooks/page.tsx
+| Module | Routes |
+|--------|--------|
+| **Entry / dashboard** | `page.tsx` (→ `/student/dashboard`), `dashboard/`, `legacy-home.tsx` (legacy), `hub/`, `class-dashboard/` |
+| **Academics** | `academics/`, `marks/`, `exams/`, `assignments/`, `calendar/`, `knowledge/`, `achievements/` |
+| **Attendance** | `attendance/`, `attendance-calendar/` |
+| **Hostel & mess** | `hostel-mess/`, `mess/`, `mess/token/`, `mess/token/[eventId]/`, `mess/qr/`, `mess/special/`, `mess/reviews/`, `mess-bill/` |
+| **Passes & requests** | `passes/`, `passes/[ticket]/`, `gate-pass/` (→ `passes`), `pass-application/` (→ `requests`), `leave-requests/` (→ `permissions/new`), `class-requests/`, `request-tracking/`, `permissions/`, `permissions/new/` |
+| **Campus & services** | `campus/`, `my-events/`, `services/`, `bridge/` |
+| **Complaints & safety** | `complaints/`, `complaints/[id]/`, `complaints/new/`, `sos/`, `anti-ragging/` |
+| **Profile & security** | `profile/`, `profile/privacy/`, `profile-security/`, `profile-security/sessions/`, **`profile-security/pass-qr/` (NEW this pass)** |
+| **Misc** | `activity/`, `history/`, `id/`, `coordinator/` |
+
+## Student APIs (27 routes under `src/app/api/student/`)
+`academic-plan`, `assignments`, `attendance`, `attendance-calendar`, `attendance/condonation`, `attendance/dispute`, `attendance/overview`, `attendance/threshold`, `capabilities`, `curfew-acknowledge`, `dashboard`, `emergency-alert`, `facility-feedback`, `fees`, `guardian`, `guardian-link`, `insights`, `library`, `marks`, `me/class`, `meal-opt-out`, `meal-opt-out/[id]`, `mess-bill`, `next-exam`, `parent-visits`, `registration`, `scholarships`, `state`
+
+Plus BFF aggregators: `/api/hub/student` (single-call student hub), `/api/config/catalog` (institutional policy metadata: thresholds, form schemas, pass types, etc.).
+
+## Key components (`src/components/student/`)
+- `StudentDashboardShell` (legacy, now unused), `StudentLivingHub`, `StudentAttendancePage`, `StudentMarksPage`, `StudentExamsPage`, `StudentFeesPage`, `StudentHostelMess`, `StudentLibraryPage`, `StudentScholarshipsPage`, `StudentServices`
+- Home widgets (`src/components/student/home/`): `ContextCard`, `MyStatsCard`, `TodayStatus`, `MyDayStrip`, `ActionItemsStrip`, `ActivePassCard`, `CampusPulseStrip`, `QuickLinksRow`, `GuardianCallButton`
+- Pass/QR: `ActivePassQrCard`, `PassQrModal`, `QuickPassComposer`
+- Auth/state hooks: `useStudentState` (wraps `/api/student/state`), `useCatalog` (wraps `/api/config/catalog`), `useApiResource` (generic)
+
+## Role config
+- `src/config/roles/student.ts` — STUDENT_CONFIG (teal/playful identity, vocabulary, predicates over WorkspaceContext).
+- Nav manifest: `src/app/(student)/student/_shell/nav.ts` — `STUDENT_NAV` + `STUDENT_MOBILE_TABS`.
+- Persona: `src/hooks/usePersona.ts` — hosteller/day_scholar resolution (auth-store field → entry type → hostel evidence → default day_scholar).
+- AuthGuard allowed roles for the student area: `["student","admin","sysadmin"]`.
+
+## Mock-mode gap
+`src/lib/mock/data.ts` + `src/lib/mock/fetchShim.ts` provide dev-only in-memory responses for a **small** set of endpoints. Student-specific `/api/student/*` and `/api/hub/student` are **not** in `MOCK_DATA` — they 401/404 in pure mock mode.

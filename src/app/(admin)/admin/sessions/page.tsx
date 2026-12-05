@@ -26,7 +26,8 @@ interface SessionRow {
 async function fetchSessions(): Promise<SessionRow[]> {
   const res = await fetch("/api/admin/sessions", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? []) as SessionRow[];
+  const raw = Array.isArray(body?.data) ? body.data : (Array.isArray(body?.data?.items) ? body.data.items : []);
+  return raw as SessionRow[];
 }
 
 /**

@@ -1,8 +1,6 @@
 import type { NavEntry, NavGroup } from "@/components/shell/types";
 import type { IconRailGroup } from "@/components/shared/IconRail";
-import {
-  ScanLine, History, MoreHorizontal,
-} from "lucide-react";
+import { History, MoreHorizontal, Network, ScanLine } from "lucide-react";
 
 export const OPERATOR_NAV: NavEntry[] = [
   { kind: "link", href: "/operator", label: "Desk", icon: ScanLine },
@@ -29,7 +27,7 @@ export const OPERATOR_NAV: NavEntry[] = [
       { href: "/operator/claim", label: "Claim gate" },
       { href: "/operator/kiosk-pin", label: "Kiosk PIN" },
     ],
-  },
+  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const OPERATOR_GROUPS: IconRailGroup[] = OPERATOR_NAV.filter(

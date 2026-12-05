@@ -1,13 +1,4 @@
-import {
-  LayoutDashboard,
-  CheckSquare,
-  Users,
-  DoorOpen,
-  FileText,
-  Scale,
-  UserCog,
-  type LucideIcon,
-} from "lucide-react";
+import { CheckSquare, DoorOpen, FileText, LayoutDashboard, Network, Scale, UserCog, Users, type LucideIcon } from "lucide-react";
 
 export interface PrincipalLink {
   kind: "link";
@@ -99,7 +90,7 @@ export const PRINCIPAL_NAV: PrincipalEntry[] = [
       { href: "/principal/governance/reports", label: "Reports" },
     ],
   },
-  { kind: "link", href: "/principal/profile", label: "Profile", icon: UserCog },
+  { kind: "link", href: "/principal/profile", label: "Profile", icon: UserCog },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 /** True when the current URL is the link OR a descendant of it. */

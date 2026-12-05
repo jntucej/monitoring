@@ -88,7 +88,7 @@ async function fetchRows(): Promise<StaffRow[]> {
     const res = await fetch("/api/staff/my-day", { headers: getAuthHeaders() });
     if (res.ok) {
       const body = await res.json();
-      const records = (body?.records ?? body?.data ?? []) as Array<Record<string, unknown>>;
+      const records = (Array.isArray(body?.records) ? body.records : Array.isArray(body?.data) ? body.data : (Array.isArray(body?.data?.items) ? body.data.items : [])) as Array<Record<string, unknown>>;
       const rows: StaffRow[] = records
         .map((r) => {
           const role = normalizeRole(String(r.role ?? ""));
@@ -119,7 +119,7 @@ async function fetchRows(): Promise<StaffRow[]> {
     const res = await fetch("/api/users", { headers: getAuthHeaders() });
     if (!res.ok) return [];
     const body = await res.json();
-    const arr = (body?.data ?? body ?? []) as Array<Record<string, unknown>>;
+    const arr = (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as Array<Record<string, unknown>>;
     return arr
       .map((r) => {
         const role = normalizeRole(String(r.role ?? ""));

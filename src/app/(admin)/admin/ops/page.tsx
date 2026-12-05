@@ -27,7 +27,7 @@ import {
   type ActivityItem,
 } from "@/components/dashboard/StatusFilteredActivityFeed";
 import { OpsCompliancePanel } from "@/components/security/OpsCompliancePanel";
-import { SpatialPeopleMapWorkspace } from "@/components/dashboard/SpatialPeopleMap";
+
 import { AlertTriangle } from "lucide-react";
 
 interface JobsOverview {
@@ -208,9 +208,7 @@ function OpsInner() {
         <OpsCompliancePanel />
       </WidgetBoundary>
 
-      <WidgetBoundary name="SpatialPeopleMap" title="Security Footprint">
-        <SpatialPeopleMapWorkspace defaultArea="security" lockedArea compact />
-      </WidgetBoundary>
+
 
       <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />
     </div>

@@ -4,15 +4,9 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   Shield,
   AlertTriangle,
-  Info,
   ArrowRight,
   Activity,
-  GraduationCap,
-  UserCheck,
-  Briefcase,
-  HardHat,
   Zap,
-  Database,
   Users,
   Ticket,
   Clock,
@@ -28,35 +22,18 @@ import { NotificationCenter } from "@/components/shared/NotificationCenter";
 import { LiveEventsPanel } from "@/components/shared/LiveEventsPanel";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { HoverPreview, MetricPreview } from "@/components/shared/HoverPreview";
+import { AnalyticsChartCard } from "@/components/admin/shared/analytics/AnalyticsChartCard";
 import { EntityInspector, KVPairs, InspectorButton, Timeline } from "@/components/shared/EntityInspector";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { DataFreshness } from "@/components/shared/DataFreshness";
-
 import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
 import { useApiResource } from "@/hooks/useApiResource";
 import { TaskContinuity } from "@/components/retention/TaskContinuity";
 import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalendar";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
-import { SpatialPeopleMapWorkspace } from "@/components/dashboard/SpatialPeopleMap";
+
 import { GenderDonutChart } from "@/components/dashboard/GenderDonutChart";
 import { DualSeriesBarChart } from "@/components/dashboard/DualSeriesBarChart";
-
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Activity,
-  Shield,
-  AlertTriangle,
-  Clock,
-  Info,
-  ArrowRight,
-  GraduationCap,
-  UserCheck,
-  Briefcase,
-  HardHat,
-  Zap,
-  Database,
-};
 
 interface AuditEvent {
   id: string;
@@ -69,9 +46,16 @@ interface AuditEvent {
 interface OverviewData {
   command: { health: string[] };
   identity: { active: number; suspended: number; deprovisioned: number };
-  access: { mfaCoverage: number };
+  access: { mfaCoverage: number; activeCoverage?: number };
   gates: { status: string[] };
+  monitoring?: { errorRate24h: number[]; requests24h?: number[] };
   alerts: { critical: number; high: number; medium: number; low: number };
+  automation?: { runs14d: number[] };
+  data?: { backupFreshness: number };
+  reference?: { departments: number; courses: number; sections: number };
+  platform?: { envDrift: number; schemaDrift: number; schemaVersions?: number };
+  governance?: { events7d: number[] };
+  operations?: { traffic24h: number[] };
   counts: Record<string, number>;
   recentAuditEvents?: AuditEvent[];
 }
@@ -81,8 +65,6 @@ function fmt(n: number | string | null | undefined): string {
   return (typeof n === "number" && !Number.isNaN(n) ? n : 0).toLocaleString("en-IN");
 }
 
-// RC11/AX4 — accessible name now computed from DOM text (title + description) via aria-describedby,
-// instead of an aria-label that suppressed the description.
 const descId = (label: string) => `module-desc-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
 function AdminOverviewInner() {
@@ -93,8 +75,8 @@ function AdminOverviewInner() {
   const [isOffline, setIsOffline] = useState(false);
   const [activeAuditEvent, setActiveAuditEvent] = useState<AuditEvent | null>(null);
 
-  // RC7/AX3 — announce data changes to screen readers without moving focus.
   const liveRef = useRef<HTMLParagraphElement | null>(null);
+  const prevAlertsRef = useRef<OverviewData["alerts"] | null>(null);
 
   const load = useCallback(async () => {
     if (!isOffline) setIsRefreshing(true);
@@ -102,14 +84,17 @@ function AdminOverviewInner() {
       const res = await fetch("/api/admin/overview", { headers: getAuthHeaders(), cache: "no-store" });
       const json = await res.json();
       if (json.success) {
-        const prev = data;
+        const prevAlerts = prevAlertsRef.current;
+        prevAlertsRef.current = json.data?.alerts ?? null;
         setData(json.data);
         setError(null);
         setLastUpdated(new Date());
-        // announce only when the alert counts actually change (avoid chatty updates)
-        const a = json.data?.alerts, b = prev?.alerts;
+        const a = json.data?.alerts;
+        const b = prevAlerts;
         if (a && b && (a.critical !== b.critical || a.high !== b.high || a.medium !== b.medium || a.low !== b.low)) {
-          const critical = a.critical ?? 0, high = a.high ?? 0, low = (a.medium ?? 0) + (a.low ?? 0);
+          const critical = a.critical ?? 0;
+          const high = a.high ?? 0;
+          const low = (a.medium ?? 0) + (a.low ?? 0);
           if (liveRef.current) {
             liveRef.current.textContent =
               critical > 0
@@ -122,22 +107,18 @@ function AdminOverviewInner() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load overview");
-      setIsOffline(true); // RC10/SD5 — preserve last data; show offline badge, don't destroy the view
+      setIsOffline(true);
     } finally {
       setIsRefreshing(false);
     }
-  }, [data, isOffline]);
+  }, [isOffline]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  // Poll only while online; pause when offline (RC10/SD5).
   usePolling(load, { intervalMs: 30_000, enabled: !isOffline });
 
-  // Board 2 — campus demographics (gender breakdown). Loaded INDEPENDENTLY of
-  // the overview fetch so a transient /api/students/stats error or rate limit
-  // does not blank the operational-metrics panel. Explicit error/empty state.
   const {
     data: statsData,
     error: statsError,
@@ -147,12 +128,10 @@ function AdminOverviewInner() {
     "/api/students/stats",
     { ttlMs: 60_000 },
   );
+
   const genderSlices = (statsData?.data?.byGender ?? []).map((g) => ({
     label: g.gender ? g.gender.charAt(0).toUpperCase() + g.gender.slice(1) : "Unknown",
     value: g.count,
-    // The API returns Tailwind bg-* classes; map to a concrete CSS color so the
-    // SVG stroke is theme-consistent. Male -> info blue, Female -> a distinct
-    // accent; Unknown -> muted.
     color:
       g.gender === "female"
         ? "var(--action-info)"
@@ -161,7 +140,6 @@ function AdminOverviewInner() {
           : "var(--text-muted)",
   }));
 
-  // RC10/SD5 — track connectivity; resume polling + refresh on reconnect.
   useEffect(() => {
     const goOffline = () => setIsOffline(true);
     const goOnline = () => {
@@ -176,11 +154,12 @@ function AdminOverviewInner() {
     };
   }, [load]);
 
-  const activeGates = (data?.gates.status ?? []).filter((s) => s === "online").length;
-  const totalGates = data?.gates.status.length ?? 0;
+  const gateStatuses = Array.isArray(data?.gates?.status) ? data.gates.status : [];
+  const activeGates = gateStatuses.filter((s) => s === "online").length;
+  const totalGates = gateStatuses.length;
 
-  // RC1 — per-severity alert breakdown (no longer a single lumped scalar).
-  const alerts = data?.alerts ?? { critical: 0, high: 0, medium: 0, low: 0 };
+  const rawAlerts = data?.alerts && typeof data.alerts === "object" ? data.alerts : null;
+  const alerts = rawAlerts ?? { critical: 0, high: 0, medium: 0, low: 0 };
   const openAlerts =
     (alerts.critical ?? 0) + (alerts.high ?? 0) + (alerts.medium ?? 0) + (alerts.low ?? 0);
   const hasCritical = (alerts.critical ?? 0) > 0;
@@ -191,16 +170,44 @@ function AdminOverviewInner() {
     value: string | number;
     hint: string;
     href: string;
+    tone?: "ok" | "warn" | "danger";
   }> = data
     ? [
-        { icon: Users, label: "Active Users", value: data.identity?.active ?? 0, hint: `${data.identity?.suspended ?? 0} suspended`, href: "/admin/users" },
-        { icon: Shield, label: "Gates Online", value: `${activeGates}/${totalGates}`, hint: totalGates - activeGates > 0 ? `${totalGates - activeGates} offline` : "All online", href: "/admin/gates" },
-        { icon: Ticket, label: "Pending Approvals", value: data.counts?.access ?? 0, hint: (data.counts?.access ?? 0) > 0 ? "Action required" : "Inbox clear", href: "/admin/passes" },
-        { icon: Zap, label: "Suspended Users", value: data.identity?.suspended ?? 0, hint: `${data.identity?.deprovisioned ?? 0} deprovisioned`, href: "/admin/users" },
+        {
+          icon: Users,
+          label: "Active Users",
+          value: data.identity?.active ?? 0,
+          hint: `${data.access?.activeCoverage ?? 100}% active · ${data.identity?.suspended ?? 0} suspended`,
+          href: "/admin/users",
+          tone: "ok",
+        },
+        {
+          icon: Shield,
+          label: "Gates Online",
+          value: `${activeGates}/${totalGates}`,
+          hint: totalGates - activeGates > 0 ? `${totalGates - activeGates} offline` : "All gates online",
+          href: "/admin/gates",
+          tone: totalGates - activeGates > 0 ? "warn" : "ok",
+        },
+        {
+          icon: AlertTriangle,
+          label: "Open Alerts",
+          value: openAlerts,
+          hint: hasCritical ? `${alerts.critical} critical · ${alerts.high} high` : openAlerts > 0 ? `${alerts.high} high · ${alerts.medium + alerts.low} low` : "All clear",
+          href: "/admin/alerts",
+          tone: hasCritical ? "danger" : openAlerts > 0 ? "warn" : "ok",
+        },
+        {
+          icon: Ticket,
+          label: "Pending Approvals",
+          value: data.counts?.access ?? 0,
+          hint: (data.counts?.access ?? 0) > 0 ? "Action required" : "Inbox clear",
+          href: "/admin/passes",
+          tone: (data.counts?.access ?? 0) > 0 ? "warn" : "ok",
+        },
       ]
     : [];
 
-  /** Standardized inspection model for a recent campus audit event (kind audit_event). */
   const auditEventInspection = activeAuditEvent
     ? {
         kind: "audit_event",
@@ -264,46 +271,57 @@ function AdminOverviewInner() {
       }
     : null;
 
-  // Skeleton grid matching the final 4-card layout (RC4/SD4 — no layout shift on load).
   const skeleton = (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true" role="status">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" aria-busy="true" role="status">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="surface-card bg-bg-surface p-2.5 animate-pulse">
-          <div className="size-5 rounded-lg bg-bg-elevated" />
-          <p className="mt-3 h-7 w-16 rounded bg-bg-elevated" />
-          <p className="mt-1.5 h-3 w-24 rounded bg-bg-elevated" />
+        <div key={i} className="surface-card bg-bg-surface p-4 animate-pulse">
+          <div className="size-8 rounded-lg bg-bg-elevated" />
+          <p className="mt-3 h-7 w-20 rounded bg-bg-elevated" />
+          <p className="mt-2 h-3 w-28 rounded bg-bg-elevated" />
         </div>
       ))}
     </div>
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-      <ContextSituationBar
-        roleLabel="Campus Admin"
-        purpose="Campus administration"
-        why="Treat this as your first stop each shift — any red or amber item here needs follow-up before campus operations."
-        contextLabel="Campus administration"
-        statusSummary="Review current campus administration state and take action below."
-        primaryAction={{ label: "Admin Overview", href: "/admin" }}
-        secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
-      />
-      <LivePulseStrip items={[{ id: "campus", label: "Campus Admin", valueLabel: "Live", tone: "ok", benchmark: "Users, gates, passes & lockdown control" }, { id: "policies", label: "Governance", valueLabel: "Active", tone: "info", benchmark: "Manage classes, faculty & policies" }]} />
-      <h1 className="sr-only">Campus administration overview</h1>
-      <PageHeader title="Admin" subtitle="Campus administration" onRefresh={load} refreshing={isRefreshing} />
+    <div className="mx-auto w-full max-w-7xl space-y-6">
+      {/* Header bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border">
+        <PageHeader
+          title="Campus Command"
+          subtitle="Live telemetry, identity, gates & campus operations"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {lastUpdated && (
+            <DataFreshness timestamp={lastUpdated} status={isOffline ? "offline" : undefined} autoRefresh />
+          )}
+          <button
+            type="button"
+            onClick={() => { setIsOffline(false); load(); }}
+            disabled={isRefreshing}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated transition-colors disabled:opacity-50"
+          >
+            <RotateCw className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+            Refresh
+          </button>
+          <Link
+            href="/admin/analytics"
+            className="inline-flex items-center gap-1 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110 transition"
+          >
+            Analytics <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      </div>
 
-      {/* RC1/UE1 — dominant, conditional alert cluster. Only present when alerts exist;
-          critical gets danger weight. Replaces the old quiet bottom amber banner. */}
+      {/* Conditional alert banner */}
       {data && openAlerts > 0 && (
         <div
-          className={`surface-card p-2.5 sm:p-3.5 flex flex-wrap items-center gap-3 ${
-            hasCritical ? "bg-rose-500/10" : "bg-bg-elevated"
+          className={`surface-card p-3.5 flex flex-wrap items-center gap-3 ${
+            hasCritical ? "bg-rose-500/10 border-action-danger/30" : "bg-amber-500/10 border-action-warning/30"
           }`}
           role="alert"
         >
-          <div className="size-5 grid place-items-center shrink-0">
-            <AlertTriangle className={`size-4 ${hasCritical ? "text-action-danger" : "text-action-warning"}`} />
-          </div>
+          <AlertTriangle className={`size-4 shrink-0 ${hasCritical ? "text-action-danger" : "text-action-warning"}`} />
           <div className="flex-1 min-w-[14rem]">
             <p className={`text-sm font-semibold ${hasCritical ? "text-action-danger" : "text-text-primary"}`}>
               {hasCritical ? "Critical security alerts open" : "Security alerts open"}
@@ -314,20 +332,19 @@ function AdminOverviewInner() {
           </div>
           <Link
             href="/admin/alerts"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
               hasCritical
                 ? "bg-action-danger text-white hover:bg-action-danger/90"
                 : "border border-border bg-bg-surface text-text-primary hover:bg-bg-elevated"
             }`}
           >
-            Triage alerts <ArrowRight className="size-4" />
+            Triage alerts <ArrowRight className="size-3.5" />
           </Link>
         </div>
       )}
 
-      {/* RC10/SD5 — offline badge, only when disconnected; last data is preserved, not destroyed. */}
       {isOffline && (
-        <div className="surface-card bg-amber-500/10 p-2.5 flex items-center gap-2.5" role="status">
+        <div className="surface-card bg-amber-500/10 p-3 flex items-center gap-2.5" role="status">
           <WifiOff className="size-4 text-action-warning shrink-0" />
           <p className="text-xs text-text-secondary">
             Offline — showing cached telemetry{lastUpdated ? ` from ${lastUpdated.toLocaleTimeString("en-IN")}` : ""}. Polling paused; will revalidate on reconnect.
@@ -335,20 +352,13 @@ function AdminOverviewInner() {
         </div>
       )}
 
-      {/* RC7/AX3 — screen-reader announcer for poll-driven alert changes (visually hidden). */}
       <p ref={liveRef} aria-live="polite" aria-atomic="true" className="sr-only" />
 
-      {/* Grid of Key Admin Functions */}
+      {/* 4-Column KPI Strip */}
       <WidgetBoundary name="LiveOverview" title="Operational Metrics">
-        <div>
-          {/* RC12/AX5 — h2 section heading */}
-          <h2 className="text-xs font-bold uppercase tracking-widest text-text-muted mb-3">
-            Operational Metrics
-          </h2>
-
+        <section aria-label="Operational metrics" className="space-y-4">
           {error ? (
-            // RC8/SD2 — recoverable error card with retry (was a bare string with no action).
-            <div className="surface-card bg-rose-500/5 p-2.5 text-sm" role="alert">
+            <div className="surface-card bg-rose-500/5 p-4 text-sm" role="alert">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="size-4 text-action-danger shrink-0 mt-0.5" />
                 <div className="flex-1">
@@ -356,6 +366,7 @@ function AdminOverviewInner() {
                   <p className="text-xs text-text-muted mt-0.5">{error}</p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => { setIsOffline(false); load(); }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated"
                 >
@@ -365,10 +376,21 @@ function AdminOverviewInner() {
             </div>
           ) : !data ? (
             skeleton
+          ) : statCards.length === 0 ? (
+            <EmptyState
+              title="No operational metrics"
+              description="Telemetry has been loaded but no modules are reporting yet."
+            />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {statCards.map((card) => {
                 const Icon = card.icon;
+                const iconTone =
+                  card.tone === "danger"
+                    ? "bg-rose-500/10 text-action-danger"
+                    : card.tone === "warn"
+                      ? "bg-amber-500/10 text-action-warning"
+                      : "bg-emerald-500/10 text-action-success";
                 return (
                   <HoverPreview
                     key={card.label}
@@ -377,17 +399,18 @@ function AdminOverviewInner() {
                     <Link
                       href={card.href}
                       aria-describedby={descId(card.label)}
-                      className="surface-card group bg-bg-surface p-2.5 hover:bg-emerald-500/5 transition-all"
+                      className="surface-card group block bg-bg-surface p-4 hover:border-action-primary/40 transition-all"
                     >
                       <div className="flex items-center justify-between">
-                        <div className="p-2 bg-emerald-500/10 text-action-success">
+                        <span className={`p-2 rounded-lg ${iconTone}`}>
                           <Icon className="w-4 h-4" />
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-text-muted group-hover:text-action-success group-hover:translate-x-1 transition-all" />
+                        </span>
+                        <ArrowRight className="w-4 h-4 text-text-muted group-hover:text-action-primary group-hover:translate-x-0.5 transition-all" />
                       </div>
-                      <p className="mt-3 text-2xl font-black text-text-primary">{fmt(card.value)}</p>
-                      <p id={descId(card.label)} className="text-xs text-text-muted mt-0.5">
-                        {card.label}
+                      <p className="mt-3 text-2xl font-black text-text-primary tabular-nums">{fmt(card.value)}</p>
+                      <p className="text-xs font-semibold text-text-primary mt-0.5">{card.label}</p>
+                      <p id={descId(card.label)} className="text-[11px] text-text-muted mt-0.5 truncate">
+                        {card.hint}
                       </p>
                     </Link>
                   </HoverPreview>
@@ -395,197 +418,264 @@ function AdminOverviewInner() {
               })}
             </div>
           )}
+        </section>
+      </WidgetBoundary>
 
-          {data && statCards.length > 0 && lastUpdated ? (
-            <div className="mt-2 flex justify-end">
-              <DataFreshness timestamp={lastUpdated} status={isOffline ? "offline" : undefined} autoRefresh />
+      {/* Live Telemetry & Infographics */}
+      {data && (
+        <WidgetBoundary name="TelemetryInfographics" title="Live Telemetry & Infographics">
+          <section aria-label="Live telemetry and infographics" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-widest text-text-muted flex items-center gap-2">
+                <Activity className="w-3.5 h-3.5" /> Live Telemetry &amp; Infographics
+              </h2>
+              <Link href="/admin/analytics" className="text-xs font-medium text-action-primary hover:underline">
+                Full analytics →
+              </Link>
             </div>
-          ) : null}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              <AnalyticsChartCard
+                type="line"
+                label="API Error Rate (24h)"
+                value={`${(
+                  (data.monitoring?.errorRate24h ?? []).reduce((a, b) => a + b, 0) /
+                  Math.max(1, (data.monitoring?.errorRate24h ?? []).length)
+                ).toFixed(1)}%`}
+                hint="24h avg 5xx"
+                href="/admin/health"
+                icon={Activity}
+                height={180}
+                badgeVariant="entry"
+                xKey="hour"
+                data={(data.monitoring?.errorRate24h ?? []).map((rate, idx, arr) => ({
+                  hour: `-${arr.length - 1 - idx}h`,
+                  rate,
+                }))}
+                series={[{ key: "rate", label: "Error %", color: "var(--action-danger)", type: "line" }]}
+              />
 
-          {data && statCards.length === 0 && !error ? (
-            <EmptyState
-              title="No operational metrics"
-              description="Telemetry has been loaded but no modules are reporting yet. Open a module below to begin tracking."
-            />
-          ) : null}
+              <AnalyticsChartCard
+                type="area"
+                label="Audit Activity (7d)"
+                value={(data.governance?.events7d ?? []).reduce((a, b) => a + b, 0)}
+                hint="events logged"
+                href="/admin/audit-logs"
+                icon={Clock}
+                height={180}
+                badgeVariant="success"
+                xKey="day"
+                data={(data.governance?.events7d ?? []).map((events, idx, arr) => ({
+                  day: idx === arr.length - 1 ? "Today" : `D-${arr.length - 1 - idx}`,
+                  events,
+                }))}
+                series={[{ key: "events", label: "Audit Events", color: "var(--action-success)", type: "area" }]}
+              />
 
-          {data && data.recentAuditEvents && data.recentAuditEvents.length > 0 && (
-              <div className="mt-6">
-                {/* RC12/AX5 — h3 subsection under the h2 section */}
-                <h3 className="text-xs font-bold uppercase tracking-widest text-text-muted mb-3 flex items-center gap-2">
-                  <Clock className="w-3.5 h-3.5" /> Recent Campus Events
-                </h3>
-                <div className="surface-card bg-bg-surface divide-y divide-border">
-                  {data.recentAuditEvents.map((e) => (
-                    <div
-                      key={e.id}
-                      onClick={() => setActiveAuditEvent(e)}
-                      className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-bg-elevated/30 transition"
-                    >
-                      <div className="min-w-4">
-                        <code className="text-xs bg-bg-elevated px-1.5 py-1.5 text-action-success">
-                          {e.action}
-                        </code>
-                        <p className="text-xs text-text-muted mt-1 truncate">
-                          {e.userName || e.userRole || "system"}
-                        </p>
-                      </div>
-                      <span className="text-xs text-text-muted whitespace-nowrap shrink-0">
-                        {e.timestamp ? new Date(e.timestamp).toLocaleString("en-IN") : "—"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <AnalyticsChartCard
+                type="bar"
+                label="Scheduled Job Runs (14d)"
+                value={(data.automation?.runs14d ?? []).reduce((a, b) => a + b, 0)}
+                hint="total runs"
+                href="/admin/ops"
+                icon={Zap}
+                height={180}
+                badgeVariant="leave"
+                xKey="day"
+                data={(data.automation?.runs14d ?? []).map((runs, idx, arr) => ({
+                  day: idx === arr.length - 1 ? "Today" : `D-${arr.length - 1 - idx}`,
+                  runs,
+                }))}
+                series={[{ key: "runs", label: "Job Runs", color: "var(--action-primary)", type: "bar" }]}
+              />
+
+              <AnalyticsChartCard
+                type="pie"
+                label="Identity Mix"
+                value={data.identity?.active ?? 0}
+                hint={`${data.access?.activeCoverage ?? 100}% active`}
+                href="/admin/users"
+                icon={Users}
+                height={180}
+                badgeVariant="success"
+                allowedTypes={["pie", "radial", "bar", "line"]}
+                xKey="status"
+                data={[
+                  { status: "Active", count: data.identity?.active ?? 0 },
+                  { status: "Suspended", count: data.identity?.suspended ?? 0 },
+                  { status: "Deprovisioned", count: data.identity?.deprovisioned ?? 0 },
+                ]}
+                series={[{ key: "count", label: "Accounts", color: "var(--action-success)", type: "bar" }]}
+              />
+
+              <AnalyticsChartCard
+                type="bar"
+                label="Alert Severity"
+                value={openAlerts}
+                hint={hasCritical ? `${alerts.critical} critical` : "No critical"}
+                href="/admin/alerts"
+                icon={AlertTriangle}
+                height={180}
+                badgeVariant={hasCritical ? "error" : "dayout"}
+                allowedTypes={["bar", "pie", "radial", "line"]}
+                xKey="severity"
+                data={[
+                  { severity: "Critical", count: alerts.critical ?? 0 },
+                  { severity: "High", count: alerts.high ?? 0 },
+                  { severity: "Medium", count: alerts.medium ?? 0 },
+                  { severity: "Low", count: alerts.low ?? 0 },
+                ]}
+                series={[{ key: "count", label: "Open Alerts", color: "var(--action-warning)", type: "bar" }]}
+              />
+
+              <AnalyticsChartCard
+                type="radial"
+                label="Gate Fleet Status"
+                value={`${activeGates}/${totalGates}`}
+                hint={totalGates - activeGates > 0 ? `${totalGates - activeGates} offline` : "All online"}
+                href="/admin/gates"
+                icon={Shield}
+                height={180}
+                badgeVariant={totalGates - activeGates > 0 ? "offline" : "success"}
+                allowedTypes={["radial", "pie", "bar", "line"]}
+                xKey="state"
+                data={[
+                  { state: "Online", count: activeGates },
+                  { state: "Offline", count: Math.max(0, totalGates - activeGates) },
+                ]}
+                series={[{ key: "count", label: "Gates", color: "var(--action-primary)", type: "bar" }]}
+              />
+            </div>
+          </section>
+        </WidgetBoundary>
+      )}
+
+      {/* Demographics & Recent Campus Events */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-5 space-y-4">
+          <WidgetBoundary name="GenderDonut" title="Student Gender Breakdown">
+            <div className="surface-card bg-bg-surface p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-text-primary">Student Demographics</h3>
+                <Link href="/admin/students" className="text-xs text-action-primary hover:underline">
+                  Roster →
+                </Link>
               </div>
-            )}
+              {statsLoading && !statsData ? (
+                <div className="py-6 text-xs text-text-muted">Loading demographics…</div>
+              ) : statsError && !statsData ? (
+                <div className="py-4 text-xs text-action-danger flex items-center justify-between gap-2">
+                  <span>Demographics unavailable: {statsError}</span>
+                  <button
+                    type="button"
+                    onClick={() => statsRefresh()}
+                    className="rounded-md border border-border px-2 py-1 text-xs hover:bg-bg-elevated"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (
+                <GenderDonutChart slices={genderSlices} centerLabel={String(statsData?.data?.total ?? 0)} />
+              )}
+            </div>
+          </WidgetBoundary>
 
-          {/* RC9/SD3 — explicit empty state instead of the section silently vanishing. */}
-          {data && (data.recentAuditEvents?.length ?? 0) === 0 && (
-            <div className="mt-6">
-              <h3 className="text-xs font-bold uppercase tracking-widest text-text-muted mb-3 flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5" /> Recent Campus Events
+          <WidgetBoundary name="UsersByStatus" title="Active vs Suspended Users">
+            <div className="surface-card bg-bg-surface p-4 sm:p-5 space-y-3">
+              <h3 className="text-sm font-semibold text-text-primary">Account Status Split</h3>
+              <DualSeriesBarChart
+                data={[
+                  {
+                    label: "Identity",
+                    a: data?.identity?.active ?? 0,
+                    b: (data?.identity?.suspended ?? 0) + (data?.identity?.deprovisioned ?? 0),
+                  },
+                ]}
+                seriesA={{ label: "Active", color: "var(--action-success)" }}
+                seriesB={{ label: "Suspended + Deprovisioned", color: "var(--action-warning)" }}
+                height={160}
+              />
+            </div>
+          </WidgetBoundary>
+        </div>
+
+        <div className="lg:col-span-7">
+          <div className="surface-card bg-bg-surface p-4 sm:p-5 h-full flex flex-col">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
+                <Clock className="w-4 h-4 text-text-muted" /> Recent Campus Events
               </h3>
-              <div className="surface-card bg-bg-surface border border-border p-6 text-center">
-                <p className="text-sm text-text-secondary">No recent security or gate events recorded in the last 24 hours.</p>
+              <Link href="/admin/audit-logs" className="text-xs font-medium text-action-primary hover:underline">
+                Full audit trail →
+              </Link>
+            </div>
+            {data && data.recentAuditEvents && data.recentAuditEvents.length > 0 ? (
+              <div className="divide-y divide-border flex-1">
+                {data.recentAuditEvents.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => setActiveAuditEvent(e)}
+                    className="w-full text-left py-2.5 px-2 -mx-2 rounded-lg flex items-center justify-between gap-3 hover:bg-bg-elevated/50 transition"
+                  >
+                    <div className="min-w-0">
+                      <code className="text-xs font-mono rounded bg-bg-elevated px-1.5 py-0.5 text-action-success">
+                        {e.action}
+                      </code>
+                      <p className="text-xs text-text-muted mt-1 truncate">
+                        {e.userName || e.userRole || "system"}
+                      </p>
+                    </div>
+                    <span className="text-xs text-text-muted whitespace-nowrap shrink-0 tabular-nums">
+                      {e.timestamp ? new Date(e.timestamp).toLocaleString("en-IN") : "—"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center py-8 text-center">
+                <p className="text-sm text-text-secondary">No recent security or gate events recorded.</p>
                 <p className="text-xs text-text-muted mt-1">
-                  This is normal when campus activity is quiet. Open the{" "}
+                  Open{" "}
                   <Link href="/admin/reports" className="underline text-action-primary">
-                    Reports & Analytics
+                    Reports &amp; Analytics
                   </Link>{" "}
-                  module for historical logs.
+                  for historical logs.
                 </p>
               </div>
-            </div>
-          )}
-        </div>
-      </WidgetBoundary>
-
-      {/* Board 2 — campus demographics & operations (independently loaded panels) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <WidgetBoundary name="GenderDonut" title="Student Gender Breakdown">
-          {statsLoading && !statsData ? (
-            <div className="p-4 text-sm text-text-muted">Loading demographics…</div>
-          ) : statsError && !statsData ? (
-            <div className="p-4 text-sm text-action-danger flex items-center justify-between gap-2">
-              <span>Demographics unavailable: {statsError}</span>
-              <button
-                type="button"
-                onClick={() => statsRefresh()}
-                className="surface-card px-2 py-1 text-xs hover:bg-bg-elev-2"
-              >
-                Retry
-              </button>
-            </div>
-          ) : (
-            <div className="p-4">
-              <GenderDonutChart slices={genderSlices} centerLabel={String(statsData?.data?.total ?? 0)} />
-            </div>
-          )}
-        </WidgetBoundary>
-
-        <WidgetBoundary name="UsersByStatus" title="Active vs Suspended Users">
-          <div className="p-4">
-            <DualSeriesBarChart
-              data={[
-                {
-                  label: "Identity",
-                  a: data?.identity?.active ?? 0,
-                  b: (data?.identity?.suspended ?? 0) + (data?.identity?.deprovisioned ?? 0),
-                },
-              ]}
-              seriesA={{ label: "Active", color: "var(--action-success)" }}
-              seriesB={{ label: "Suspended + Deprovisioned", color: "var(--action-warning)" }}
-            />
+            )}
           </div>
-        </WidgetBoundary>
-      </div>
-
-      {/* Module Cards */}
-      <div>
-        <h2 className="text-xs font-bold uppercase tracking-widest text-text-muted mb-4">Modules</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            { href: "/admin", icon: "Activity", label: "Live Dashboard", desc: "Real-time campus status & gate telemetry" },
-            { href: "/admin/gates", icon: "Shield", label: "Gate Management", desc: "Hardware status, operators & scan logs" },
-            { href: "/admin/students", icon: "GraduationCap", label: "Student Roster", desc: "Master student directory & ID management" },
-            { href: "/admin/faculty", icon: "UserCheck", label: "Faculty Tracking", desc: "Attendance & movement for teaching staff" },
-            { href: "/admin/staff", icon: "Briefcase", label: "Staff Oversight", desc: "Staff check-in/out tracking" },
-            { href: "/admin/workers", icon: "HardHat", label: "Worker Shifts", desc: "Contractor shift & attendance tracking" },
-            { href: "/admin/alerts", icon: "AlertTriangle", label: "Alert Center", desc: "Security alerts & incident management" },
-            { href: "/admin/occupancy", icon: "Zap", label: "Spatial Density", desc: "Zone capacity & digital twin monitoring" },
-            { href: "/admin/reports", icon: "Database", label: "Reports & Analytics", desc: "Historical data & exportable reports" },
-          ].map((mod, i) => {
-            const IconComp = iconMap[mod.icon];
-            return (
-              <Link
-                key={i}
-                href={mod.href}
-                aria-describedby={descId(mod.label)}
-                className="surface-card group p-2.5 bg-bg-surface hover:bg-emerald-500/5 transition-all cursor-pointer"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-emerald-500/10 text-action-success group-hover:scale-110 transition-transform">
-                      {IconComp && <IconComp className="w-4 h-4" />}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-sm text-text-primary group-hover:text-action-success transition-colors">
-                        {mod.label}
-                      </p>
-                      <p id={descId(mod.label)} className="text-xs text-text-muted mt-0.5">
-                        {mod.desc}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-text-muted group-hover:text-action-success group-hover:translate-x-1 transition-all shrink-0" />
-                </div>
-              </Link>
-            );
-          })}
         </div>
       </div>
 
-      <WidgetBoundary name="QuickActions" title="Quick Actions">
-        <QuickActions />
-      </WidgetBoundary>
-      <WidgetBoundary name="NotificationCenter" title="Notification Center">
-        <NotificationCenter />
-      </WidgetBoundary>
-      <WidgetBoundary name="LiveEvents" title="Live Events">
-        <LiveEventsPanel />
+      {/* Quick Actions & Live Feed */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="space-y-4">
+          <WidgetBoundary name="QuickActions" title="Quick Actions">
+            <QuickActions />
+          </WidgetBoundary>
+        </div>
+        <div className="space-y-4">
+          <WidgetBoundary name="LiveEvents" title="Live Events">
+            <LiveEventsPanel />
+          </WidgetBoundary>
+        </div>
+      </div>
+
+      {/* Notifications & Continuity */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <WidgetBoundary name="NotificationCenter" title="Notification Center">
+          <NotificationCenter />
+        </WidgetBoundary>
+        <WidgetBoundary name="TaskContinuity" title="Task Continuity">
+          <TaskContinuity />
+        </WidgetBoundary>
+      </div>
+
+      <WidgetBoundary name="UnifiedCampusCalendar" title="Unified Campus Calendar">
+        <UnifiedCampusCalendar />
       </WidgetBoundary>
 
       <EntityInspector inspection={auditEventInspection} onClose={() => setActiveAuditEvent(null)} />
-
-      {/* RC2/UE2 — retention widgets demoted to a secondary rail, below the operational modules. */}
-      <section aria-label="Secondary campus widgets">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-text-muted mb-4">Secondary</h2>
-        <div className="space-y-6">
-          <WidgetBoundary name="TaskContinuity" title="Task Continuity">
-            <TaskContinuity />
-          </WidgetBoundary>
-          <WidgetBoundary name="UnifiedCampusCalendar" title="Unified Campus Calendar">
-            <UnifiedCampusCalendar />
-          </WidgetBoundary>
-        </div>
-      </section>
-
-      <WidgetBoundary name="SpatialPeopleMap" title="Institutional Command Map">
-        <SpatialPeopleMapWorkspace defaultArea="institutional" compact />
-      </WidgetBoundary>
-
-      {/* RC6/AX2 — info strip restyled to a neutral, non-alert tone so it no longer mimics an alert.
-          (contrast verify-first; not assumed a failure) */}
-      <div className="surface-card bg-bg-elevated p-2.5 flex items-center gap-3">
-        <Info className="w-4 h-4 text-text-muted shrink-0" />
-        <div>
-          <p className="text-xs font-semibold text-text-primary">Command Overview</p>
-          <p className="text-xs text-text-muted mt-0.5">
-            All modules read from one live telemetry feed. The Dashboard shows real-time status; open
-            a module to go deeper.
-          </p>
-        </div>
-      </div>
     </div>
   );
 }

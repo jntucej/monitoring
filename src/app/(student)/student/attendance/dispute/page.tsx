@@ -1,0 +1,138 @@
+// src/app/(student)/student/attendance/dispute/page.tsx
+//
+// Student — file an attendance dispute ("I was present" / "mark was wrong").
+// Creates a row in attendance_disputes.
+
+"use client";
+
+import { useState } from "react";
+import { AlertTriangle, CheckCircle2, Loader2, Send } from "lucide-react";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export default function StudentAttendanceDisputePage() {
+  const [date, setDate] = useState("");
+  const [reason, setReason] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!date || !reason.trim()) return;
+
+    setSubmitting(true);
+    setResult(null);
+    try {
+      const res = await fetch("/api/student/attendance/dispute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, reason: reason.trim(), evidence: evidence.trim() || undefined }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json?.success) {
+        setResult({ ok: true, message: "Dispute filed. The faculty will review it." });
+        setDate("");
+        setReason("");
+        setEvidence("");
+      } else {
+        setResult({ ok: false, message: json?.error?.message ?? json?.error ?? "Failed to file dispute." });
+      }
+    } catch {
+      setResult({ ok: false, message: "Network error. Try again." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl p-4 sm:p-6 space-y-5">
+      <ContextSituationBar
+        roleLabel="Student"
+        purpose="File an attendance dispute if you were present but marked absent by mistake"
+        contextLabel="File attendance dispute"
+        statusSummary="Submit date, reason, and optional evidence. Faculty will review and update your record."
+        why="Use this when your attendance mark does not match reality — e.g., you were present but not marked."
+        primaryAction={{ label: "Session overview", href: "/student/session-overview" }}
+        secondaryAction={{ label: "Attendance summary", href: "/student/attendance" }}
+      />
+      <div>
+        <h1 className="text-lg font-bold text-text-primary">File attendance dispute</h1>
+        <p className="text-xs text-text-muted mt-0.5">
+          If your attendance was marked incorrectly, file a dispute here.
+          The faculty will review and update your record.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center gap-2 space-y-0">
+          <AlertTriangle className="w-4 h-4 text-action-warning" />
+          <CardTitle className="text-sm font-medium">Dispute details</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={submit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                Date of the session
+              </label>
+              <Input
+                type="date"
+                value={date}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDate(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                Reason for dispute
+              </label>
+              <textarea
+                value={reason}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
+                placeholder="Explain why your attendance was marked incorrectly…"
+                className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary resize-none h-24"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                Evidence (optional)
+              </label>
+              <textarea
+                value={evidence}
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEvidence(e.target.value)}
+                placeholder="Any supporting evidence (e.g., gate entry log, screenshot link)…"
+                className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary resize-none h-16"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={submitting || !date || !reason.trim()}
+            >
+              {submitting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5 mr-1.5" />
+                  File dispute
+                </>
+              )}
+            </Button>
+            {result && (
+              <p
+                className={
+                  "text-xs " + (result.ok ? "text-action-success" : "text-action-danger")
+                }
+              >
+                {result.ok && <CheckCircle2 className="w-3.5 h-3.5 inline mr-1" />}
+                {result.message}
+              </p>
+            )}
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

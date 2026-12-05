@@ -1,9 +1,6 @@
 import type { NavEntry, NavGroup } from "@/components/shell/types";
 import type { IconRailGroup } from "@/components/shared/IconRail";
-import {
-  LayoutDashboard, CheckSquare, CalendarClock,
-  ClipboardList, FlaskConical,
-} from "lucide-react";
+import { CalendarClock, CheckSquare, ClipboardList, FlaskConical, LayoutDashboard, Network } from "lucide-react";
 
 export const OIE_NAV: NavEntry[] = [
   { kind: "link", href: "/oie", label: "Exam Day Overview", icon: LayoutDashboard },
@@ -39,7 +36,7 @@ export const OIE_NAV: NavEntry[] = [
       { href: "/oie/decision-history", label: "Decision history" },
       { href: "/oie/examination-reports", label: "Reports" },
     ],
-  },
+  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const OIE_GROUPS: IconRailGroup[] = OIE_NAV.filter(

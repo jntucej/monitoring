@@ -51,8 +51,8 @@ export function SmsQueue() {
       const res = await fetch(`/api/admin/sms/queue?${params}`, { headers: getAuthHeaders() });
       const json = await res.json();
       if (json.success) {
-        setRows(json.data.rows as Row[]);
-        setTotal(json.data.total as number);
+        setRows(Array.isArray(json?.data?.rows) ? json.data.rows : []);
+        setTotal(Number(json?.data?.total ?? 0));
       }
     } catch {
       addToast({ variant: "error", title: "Failed", message: "Could not load SMS queue." });

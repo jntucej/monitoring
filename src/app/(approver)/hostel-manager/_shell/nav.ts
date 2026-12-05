@@ -1,8 +1,6 @@
 import type { NavEntry, NavGroup } from "@/components/shell/types";
 import type { IconRailGroup } from "@/components/shared/IconRail";
-import {
-  LayoutDashboard, Ticket, Building2, Users,
-} from "lucide-react";
+import { Building2, LayoutDashboard, Network, Ticket, Users } from "lucide-react";
 
 export const HOSTEL_MANAGER_NAV: NavEntry[] = [
   { kind: "link", href: "/hostel-manager", label: "Resident tickets", icon: Ticket },
@@ -29,7 +27,7 @@ export const HOSTEL_MANAGER_NAV: NavEntry[] = [
       { href: "/hostel-manager/rooms", label: "Rooms" },
       { href: "/hostel-manager/allocation", label: "Allocation" },
     ],
-  },
+  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const HOSTEL_MANAGER_GROUPS: IconRailGroup[] = HOSTEL_MANAGER_NAV.filter(

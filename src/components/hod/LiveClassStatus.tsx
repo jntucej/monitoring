@@ -12,7 +12,7 @@ interface LiveClass {
   facultyId?: string;
   startTime: string;
   endTime: string;
-  status: "live" | "upcoming" | "completed";
+  status: string;
   attendanceRate?: number;
 }
 

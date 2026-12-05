@@ -18,6 +18,11 @@ export default function AttendancePage() {
         why="Maintaining at least 75% attendance prevents exam debarment. Use Safe Skips to plan leaves safely or file a dispute if marked absent by mistake."
         primaryAction={{ label: "Attendance Calendar", href: "/student/attendance-calendar" }}
         secondaryAction={{ label: "Gate Scan Log", href: "/student/history" }}
+        secondaryActions={[
+          { label: "Session overview", href: "/student/session-overview" },
+          { label: "Session distribution", href: "/student/session-distribution" },
+          { label: "File attendance dispute", href: "/student/attendance/dispute" },
+        ]}
       />
       <Suspense fallback={null}>
         <StudentAttendancePage />

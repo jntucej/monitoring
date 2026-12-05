@@ -8,7 +8,6 @@ import { STUDENT_NAV, STUDENT_MOBILE_TABS, NAV_STORAGE_KEY } from "./_shell/nav"
 import { GlobalEntityInspector } from "@/components/shared/GlobalEntityInspector";
 import type { Role } from "@/lib/types";
 import { useNavContext } from "@/hooks/useNavContext";
-import type { NavContext } from "@/components/shell/types";
 
 const MANIFEST_BASE = {
   role: "student",
