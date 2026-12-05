@@ -33,6 +33,7 @@ is not authorization.
 | /api/student/mentor | GET | student | Own mentor row + own stats only; note content never serialised |
 | /api/admin/workforce/attendance | GET | admin, sysadmin, principal, vice_principal, supervisor | Workforce roles only (no students/visitors/parents) |
 | /api/admin/workforce/attendance | POST | admin, sysadmin, principal, vice_principal, supervisor | Target must be a workforce role; manual/correction flagged |
+| /api/hod/workforce | GET | hod, admin, sysadmin, principal, vice_principal | HOD forced to `auth.departmentId`; oversight may pass `?department=` |
 
 ## Preserved security boundaries
 
@@ -56,6 +57,12 @@ is not authorization.
   target that is not a workforce role. Manual/correction rows are flagged
   (`is_manual` / `is_correction` / `original_log_id`) so the audit trail is
   preserved. No existing permission grant or role definition was changed.
+- **HOD department workforce**: ✅ ADDED. `/api/hod/workforce` is scoped to
+  the caller's own `department_id` for the HOD role — the `?department=` query
+  param is ignored for HODs, so an HOD cannot read another branch's roster.
+  Oversight roles (admin/sysadmin/principal/vice_principal) may pass
+  `?department=` to inspect a specific branch. Reuses the same loader as the
+  admin ledger; no permission grants changed.
 - **Student mentor visibility**: ✅ ADDED. `/api/student/mentor` returns only
   the authenticated student's own assignment and never serialises counseling
   note content (count only).

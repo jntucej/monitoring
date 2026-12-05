@@ -1,6 +1,7 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { DepartmentWorkforceCard } from "@/components/hod/DepartmentWorkforceCard";
 import { FacultyAttendanceView } from "../../_shared/FacultyAttendanceView";
 
 export default function FacultyAttendancePage() {
@@ -19,6 +20,7 @@ export default function FacultyAttendancePage() {
           { label: "Approvals Queue", href: "/hod" },
         ]}
       />
+      <DepartmentWorkforceCard />
       <FacultyAttendanceView />
     </div>
   );

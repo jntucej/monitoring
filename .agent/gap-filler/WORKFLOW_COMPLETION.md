@@ -14,6 +14,9 @@
 | Mentee visibility | Faculty acts → mentee_counseling_notes → /api/student/mentor → profile card | ✓ Connected |
 | Internal exam proposals | Faculty proposes → HOD reviews/approves | ✓ Connected |
 | Hierarchy attendance | movement_logs + attendance_records + worker_attendance_logs → /admin/attendance/hierarchy | ✓ Connected |
+| Workforce ledger | gate movement + worker shifts → /admin/attendance → Staff, Faculty & Workers tab → manual entry/correction | ✓ Connected |
+| Department workforce → HOD | HOD's own department roster, categorised (faculty/staff/security/workers), first-in/last-out + movement record | ✓ /hod/home + /hod/faculty/attendance |
+| Staff sub-categorisation | `employee_details.staff_category` exposed per person + `byStaffCategory` | ✓ GET /api/hod/workforce |
 
 ## Not started (none remaining)
 

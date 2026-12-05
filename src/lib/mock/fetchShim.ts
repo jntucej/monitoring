@@ -1407,6 +1407,117 @@ function mockMutation(
     }
   }
 
+  // ── HOD department workforce (mock): staff/faculty under this HOD ──────
+  {
+    const hodWfPath = path.split("?")[0];
+    if (hodWfPath === "/api/hod/workforce" && String(method) === "GET") {
+      const qs = new URLSearchParams(path.split("?")[1] ?? "");
+      const date = qs.get("date") || new Date().toISOString().slice(0, 10);
+      const at = (h: number, m: number) =>
+        new Date(`${date}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`).toISOString();
+
+      type MockHodWf = {
+        id: string;
+        name: string;
+        role: string;
+        category: "faculty" | "staff" | "security" | "worker";
+        employeeId: string;
+        designation: string;
+        staffCategory: string | null;
+        inAt: string | null;
+        outAt: string | null;
+      };
+      const base: MockHodWf[] = [
+        { id: "hod-fac-1", name: "Dr. A. Faculty", role: "faculty", category: "faculty", employeeId: "FAC001", designation: "Professor", staffCategory: "professor", inAt: at(8, 55), outAt: at(17, 10) },
+        { id: "hod-fac-2", name: "Dr. K. Rao", role: "faculty", category: "faculty", employeeId: "FAC002", designation: "Associate Professor", staffCategory: "associate_professor", inAt: at(9, 40), outAt: null },
+        { id: "hod-stf-1", name: "Support Staff", role: "staff", category: "staff", employeeId: "STF001", designation: "Office Assistant", staffCategory: "office_staff", inAt: at(9, 2), outAt: at(18, 5) },
+        { id: "hod-stf-2", name: "Lab Assistant", role: "staff", category: "staff", employeeId: "STF002", designation: "Lab Assistant", staffCategory: "lab_assistant", inAt: at(8, 50), outAt: null },
+        { id: "hod-sec-1", name: "Gate Operator", role: "operator", category: "security", employeeId: "SEC001", designation: "Gate Operator", staffCategory: "security", inAt: at(7, 45), outAt: null },
+        { id: "hod-wrk-1", name: "Ramesh Kumar", role: "worker", category: "worker", employeeId: "WRK001", designation: "Housekeeping", staffCategory: "maintenance", inAt: at(6, 5), outAt: at(14, 10) },
+      ];
+
+      const people = base.map((p) => {
+        const movements: Array<{
+          id: string;
+          direction: "IN" | "OUT";
+          timestamp: string;
+          gateName: string | null;
+          reason: string | null;
+          isManual: boolean;
+          isCorrection: boolean;
+          source: "gate" | "worker";
+        }> = [];
+        const source = p.category === "worker" ? "worker" : "gate";
+        if (p.inAt) movements.push({ id: `${p.id}-in`, direction: "IN", timestamp: p.inAt, gateName: "Main Gate", reason: null, isManual: false, isCorrection: false, source });
+        if (p.outAt) movements.push({ id: `${p.id}-out`, direction: "OUT", timestamp: p.outAt, gateName: "Main Gate", reason: null, isManual: false, isCorrection: false, source });
+        const firstIn = movements.find((m) => m.direction === "IN") ?? null;
+        const lastOut = [...movements].reverse().find((m) => m.direction === "OUT") ?? null;
+        const last = movements[movements.length - 1] ?? null;
+        const status: "on_campus" | "left" | "absent" =
+          !firstIn && !lastOut ? "absent" : last?.direction === "IN" ? "on_campus" : "left";
+        let late = false;
+        if (firstIn) {
+          const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(firstIn.timestamp));
+          const hh = Number(parts.find((x) => x.type === "hour")?.value ?? 0);
+          const mm = Number(parts.find((x) => x.type === "minute")?.value ?? 0);
+          const cutoff = p.category === "faculty" || p.category === "staff" ? 9 * 60 + 15 : 8 * 60;
+          late = hh * 60 + mm > cutoff;
+        }
+        return {
+          id: p.id, name: p.name, role: p.role, category: p.category,
+          employeeId: p.employeeId, designation: p.designation, staffCategory: p.staffCategory,
+          department: "cse", firstIn: firstIn?.timestamp ?? null, lastOut: lastOut?.timestamp ?? null,
+          lastDirection: last?.direction ?? null, status, late,
+          movementCount: movements.length, movements,
+        };
+      });
+
+      const order: Array<"faculty" | "staff" | "security" | "worker"> = ["faculty", "staff", "security", "worker"];
+      const categories = order.map((key) => {
+        const members = people.filter((p) => p.category === key);
+        return {
+          key,
+          label: key === "worker" ? "Workers" : key.charAt(0).toUpperCase() + key.slice(1),
+          count: members.length,
+          onCampus: members.filter((p) => p.status === "on_campus").length,
+          absent: members.filter((p) => p.status === "absent").length,
+          late: members.filter((p) => p.late).length,
+          people: members,
+        };
+      });
+      const byStaffCategory: Record<string, number> = {};
+      for (const p of people) {
+        if (p.category !== "staff") continue;
+        const k = p.staffCategory ?? "unclassified";
+        byStaffCategory[k] = (byStaffCategory[k] ?? 0) + 1;
+      }
+      return mockResponse({
+        success: true,
+        data: {
+          department: { id: "cse", code: "cse", name: "CSE" },
+          date,
+          summary: {
+            total: people.length,
+            present: people.filter((p) => p.status !== "absent").length,
+            onCampus: people.filter((p) => p.status === "on_campus").length,
+            left: people.filter((p) => p.status === "left").length,
+            absent: people.filter((p) => p.status === "absent").length,
+            late: people.filter((p) => p.late).length,
+            movements: people.reduce((n, p) => n + p.movementCount, 0),
+            byCategory: {
+              faculty: people.filter((p) => p.category === "faculty").length,
+              staff: people.filter((p) => p.category === "staff").length,
+              security: people.filter((p) => p.category === "security").length,
+              worker: people.filter((p) => p.category === "worker").length,
+            },
+          },
+          categories,
+          byStaffCategory,
+        },
+      });
+    }
+  }
+
   // ── Study materials feed (mock): students read what faculty publish ─────
   {
     const matPath = path.split("?")[0];
