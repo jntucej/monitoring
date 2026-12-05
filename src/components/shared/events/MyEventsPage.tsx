@@ -8,6 +8,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { EventRsvpBar } from "@/components/shared/events/EventRsvpBar";
@@ -123,6 +124,12 @@ export function MyEventsPage() {
               checkedIn={row.checkedIn}
               isOver={tab === "past"}
             />
+            <Link
+              href={`/campus/events/${encodeURIComponent(row.event.id)}`}
+              className="inline-block text-xs font-semibold text-action-primary hover:underline"
+            >
+              View event details →
+            </Link>
             <EventRsvpBar
               eventId={row.event.id}
               currentStatus={row.rsvp}

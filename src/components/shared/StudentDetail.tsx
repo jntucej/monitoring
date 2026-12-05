@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useApiResource } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
 import {
@@ -301,7 +302,11 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
               {movements!.movements!.map((m) => {
                 const isIn = m.direction?.toUpperCase() === "IN";
                 return (
-                  <div key={m.id} className="flex items-center justify-between gap-2 text-xs p-2 rounded-lg border border-border">
+                  <Link
+                    key={m.id}
+                    href={`/movements/${encodeURIComponent(m.id)}`}
+                    className="flex items-center justify-between gap-2 text-xs p-2 rounded-lg border border-border hover:bg-[var(--bg-raised)]"
+                  >
                     <div className="flex items-center gap-2 min-w-0">
                       {isIn ? (
                         <LogIn className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -324,7 +329,7 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
                         <span className="text-[9px] text-rose-600">Curfew</span>
                       )}
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>

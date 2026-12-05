@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -335,7 +336,14 @@ export default function GateDetailPage() {
                         {data?.recentScans && data.recentScans.length > 0 ? (
                           data.recentScans.map((scan) => (
                             <tr key={scan.id} className="hover:bg-bg-elevated/50 transition-colors">
-                              <td className="py-3 px-3 font-semibold text-text-primary">{scan.personName}</td>
+                              <td className="py-3 px-3 font-semibold text-text-primary">
+                                <Link
+                                  href={`/movements/${encodeURIComponent(scan.id)}`}
+                                  className="hover:text-action-primary hover:underline"
+                                >
+                                  {scan.personName}
+                                </Link>
+                              </td>
                               <td className="py-3 px-3 text-text-muted">{scan.personRole}</td>
                               <td className="py-3 px-3">
                                 <span

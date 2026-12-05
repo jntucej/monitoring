@@ -16,6 +16,7 @@ import type {
   EntityInspection,
   InspectionSection,
 } from "@/components/shared/EntityInspector";
+import Link from "next/link";
 
 export {
   buildStudentDirectoryInspection,
@@ -114,8 +115,8 @@ export function buildHodScheduleInspection(r: HodScheduleRecord): EntityInspecti
       </span>
     ),
     sections,
-    detailHref: "/hod/faculty/attendance",
-    detailLabel: "Check faculty attendance",
+    detailHref: `/class-sessions/${encodeURIComponent(r.id)}`,
+    detailLabel: "Open session detail",
   };
 }
 
@@ -287,12 +288,12 @@ export function buildHodReportMetricInspection(r: HodReportMetricRecord): Entity
           <p className="text-xs text-text-muted">
             Inspection only — aggregated department metrics cannot be modified manually.
           </p>
-          <a
+          <Link
             href="/hod/students"
             className="inline-block text-xs font-semibold text-action-primary hover:underline focus-visible:ring-2 focus-visible:ring-action-primary focus:outline-none rounded"
           >
             Open student directory →
-          </a>
+          </Link>
         </div>
       ),
     },

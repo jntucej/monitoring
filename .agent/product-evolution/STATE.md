@@ -105,3 +105,45 @@
 - `npm run typecheck` — 0 errors.
 - `/hod/students`, `/hod/students/[id]`, `/hod/classes/[id]/attendance`, `/person/[id]` → HTTP 200.
 - New API routes compile and return structured 401 under mock mode (auth expected).
+
+## Session — Event detail interfaces (campus event · alert · movement · session)
+Goal: every read-only event representation drills into a dedicated page that
+shows the specific event clearly, so lists stay scannable and the detail
+carries the full record + the one action that belongs to it.
+
+### New pages
+- `/campus/events/[id]` — one campus event: when/where/capacity, description,
+  registration progress, your registration state + register action, publishing.
+- `/alerts/[id]` — one alert/incident: severity, message, gate/student scope,
+  resolution state + resolve action for admin/sysadmin/principal.
+- `/movements/[id]` — one gate scan: person, direction, gate, operator,
+  verification, flags (manual/correction/curfew/watchlist), correction chain.
+- `/class-sessions/[sessionId]` — one class period: slot, faculty, room,
+  live/upcoming/ended state, roster attendance for that date, review aggregate.
+- `/hod/complaints/[id]` — one department complaint (reuses `ComplaintDetail role="hod"`).
+
+### New endpoints
+- `GET /api/campus/events/[id]` — single event (was orphaned; now consumed).
+- `GET /api/alerts/[id]` — single alert with the same tier/role visibility gate as the list.
+- `GET /api/gate/scan/[id]` — single movement + correction chain (PATCH-only before).
+- `GET /api/class-sessions/[sessionId]` — session resolved from markers →
+  `class_periods` → `class_sessions`, with roster attendance + review aggregate.
+
+### Wired drill-downs
+- `EventCard` → event detail; admin/sysadmin event titles → event detail;
+  My Events rows → event detail.
+- HOD dashboard "Recent Incidents" rows → `/hod/complaints/[id]` (complaints)
+  or `/hod/approvals` (escalations).
+- Admin alert titles → `/alerts/[id]`.
+- `StudentDetail` movement rows, admin gate detail scans, principal gate detail
+  scans → `/movements/[id]`.
+- HOD schedule cells/period list, `ClassesView` inspector, and
+  `LiveSessionsStrip` → `/class-sessions/[sessionId]`.
+- Mock shim: campus events (list/detail/register), alert, movement, session,
+  and complaint-detail mocks.
+
+### Verified
+- `npm run typecheck` — 0 errors.
+- `/campus/events/[id]`, `/alerts/[id]`, `/movements/[id]`,
+  `/class-sessions/[id]`, `/hod/complaints/[id]` → HTTP 200.
+- ESLint on touched files — 0 errors (only pre-existing warning patterns).

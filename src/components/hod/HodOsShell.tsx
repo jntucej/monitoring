@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { useHodOsState } from "@/hooks/useHodOsState";
 import { useCatalog } from "@/hooks/useCatalog";
+import Link from "next/link";
 import { QuorumGateModal } from "@/components/hod/QuorumGateModal";
 import { HodSchemaFormDrawer } from "@/components/hod/HodSchemaFormDrawer";
 import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
@@ -445,12 +446,20 @@ export function HodOsShell() {
                   ) : (
                     <div className="space-y-1">
                       {deptPulse.recentIncidents.slice(0, 3).map((i) => (
-                        <div key={i.id} className="flex items-center justify-between text-xs">
+                        <Link
+                          key={i.id}
+                          href={
+                            i.type === "complaint"
+                              ? `/hod/complaints/${encodeURIComponent(i.id)}`
+                              : "/hod/approvals"
+                          }
+                          className="flex items-center justify-between gap-2 rounded-md px-1 py-1 text-xs hover:bg-[var(--bg-raised)]"
+                        >
                           <span className="text-text-primary truncate max-w-[60%]">{i.title}</span>
-                          <span className={`text-text-secondary ${i.severity === "high" ? "text-rose-600" : ""}`}>
+                          <span className={`shrink-0 text-text-secondary ${i.severity === "high" ? "text-rose-600" : ""}`}>
                             {i.severity ?? i.type}
                           </span>
-                        </div>
+                        </Link>
                       ))}
                     </div>
                   )}
