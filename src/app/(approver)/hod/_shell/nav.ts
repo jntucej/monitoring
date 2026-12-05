@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, BrainCircuit, Calendar, CheckSquare, Clock, FileBarChart, FileText, GraduationCap, LayoutDashboard, Lock, Network, Plus, Star, UserCog, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, BrainCircuit, Calendar, CheckSquare, Clock, FileBarChart, FileText, GraduationCap, LayoutDashboard, Lock, Network, Plus, Star, UserCog, Users, List, type LucideIcon } from "lucide-react";
 
 export interface HodLink {
   kind: "link";
@@ -62,6 +62,7 @@ export const HOD_NAV: HodEntry[] = [
   { kind: "link", href: "/hod/class-reviews", label: "Class Reviews", icon: Star },
   { kind: "link", href: "/hod/exam-review", label: "Exam Review", icon: GraduationCap },
   { kind: "link", href: "/hod/flexible-class", label: "Flexible Class", icon: Clock },
+  { kind: "link", href: "/hod/records", label: "Records Hub", icon: List },
   { kind: "link", href: "/hod/reports", label: "Reports", icon: FileBarChart },
   { kind: "link", href: "/hod/profile", label: "Profile", icon: UserCog },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
