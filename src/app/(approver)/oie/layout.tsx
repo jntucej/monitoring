@@ -19,7 +19,7 @@ const MANIFEST = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <AuthGuard allowedRoles={["oie", "exam_superintendent", "principal", "admin", "sysadmin"] as Role[]}>
+    <AuthGuard allowedRoles={["oie", "exam_superintendent", "principal", "admin", "sysadmin", "controller_examinations"] as Role[]}>
       <Suspense fallback={<PageLoading />}>
         <RoleResponsiveShell manifest={MANIFEST}>{children}</RoleResponsiveShell>
         <GlobalEntityInspector />
