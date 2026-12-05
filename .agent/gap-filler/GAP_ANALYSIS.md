@@ -133,6 +133,28 @@ Notes:
 - The route is auth-gated and rejects a target whose role is not a workforce
   role (students/visitors/parents cannot be marked here).
 
+### 10. Department workforce → HOD dashboard (staff/faculty under a branch)
+
+| Step | Endpoint | Role | Scope | Read by |
+|------|----------|------|-------|---------|
+| Categorised roster | GET /api/hod/workforce | hod (+ oversight) | `users.department_id = hod.departmentId` | **/hod/home → Department Workforce (NEW)**, **/hod/faculty/attendance (NEW header)** |
+| Shared loader | `src/lib/workforce/attendance.ts` | — | role list + optional department | both the admin ledger and the HOD view |
+
+**Status: CONNECTED.** Any faculty or staff member whose `department_id`
+matches the HOD's department now appears on the HOD dashboard, grouped into
+Faculty / Staff / Security / Workers, with today's first-in, last-out, status
+and full movement record. Staff are additionally sub-categorised by
+`employee_details.staff_category` (teaching / office / support / security / …).
+
+- **Server-side scoping**: an HOD always reads only `auth.departmentId`; the
+  query param is ignored for the HOD role. Admin/principal may pass
+  `?department=` to inspect a specific branch.
+- **No duplication**: the admin-wide ledger and the HOD view both call the same
+  `loadWorkforceAttendance()` loader, so counts cannot drift.
+- **Where it is wired**: `/hod/home` (Today) as a `Department Workforce` widget,
+  and `/hod/faculty/attendance` as a summary header above the existing
+  `FacultyAttendanceView`.
+
 ## Remaining gaps (not fixed in this unit)
 
 | # | Gap | Why deferred |

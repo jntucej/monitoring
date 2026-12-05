@@ -65,3 +65,16 @@ under:
 | profile | Profile | /faculty/profile |
 
 `mergeFacultyNav` dedupes catalog+registry on key+href to prevent double-render.
+
+## HOD — no new routes
+
+The department-workforce view was **wired into existing routes** rather than
+adding a page:
+
+| Existing route | Change |
+|----------------|--------|
+| /hod/home | Added `Department Workforce` widget (categorised staff/faculty/security/workers) |
+| /hod/faculty/attendance | Added the same categorised summary card above the existing faculty view |
+
+Data comes from the new `GET /api/hod/workforce` (department-scoped). No HOD
+route was added, removed, or redirected.

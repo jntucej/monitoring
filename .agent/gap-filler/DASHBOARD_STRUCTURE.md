@@ -31,6 +31,26 @@ Faculty Workbench (/faculty)
     └── /faculty/spatial-map
 ```
 
+## HOD dashboard (department-scoped)
+
+```
+HOD Today (/hod/home)
+├── Department Workforce (NEW)
+│   ├── category chips: Faculty / Staff / Security / Workers (+ All)
+│   ├── KPI strip: Present, On campus, Late, Absent
+│   ├── person row → movement-record inspector (every IN/OUT today)
+│   └── "Full attendance" → /hod/faculty/attendance
+└── existing widgets (pulse, faculty care, impact, scorecard, …)
+
+Faculty Attendance (/hod/faculty/attendance)
+├── Department Workforce summary card (same component, full list)
+└── FacultyAttendanceView (check-in status, punctuality, exceptions)
+```
+
+Scope: every person whose `users.department_id` equals the HOD's department.
+Staff are sub-categorised by `employee_details.staff_category`
+(teaching / office / support / security / maintenance / …).
+
 ## Drill-down chain
 
 ```

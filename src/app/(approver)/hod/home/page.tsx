@@ -18,6 +18,7 @@ import { Scorecard } from "../_retention/Scorecard";
 import { WinFeed } from "../_retention/WinFeed";
 import { InsightCard } from "../_retention/InsightCard";
 import { DeptClassReviewsCard } from "@/components/hod/DeptClassReviewsCard";
+import { DepartmentWorkforceCard } from "@/components/hod/DepartmentWorkforceCard";
 import { UpcomingPreview, type UpcomingItem } from "../_retention/UpcomingPreview";
 import { CelebrateOverlay } from "../_retention/CelebrateOverlay";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -304,6 +305,12 @@ const user = useAuthStore((s) => s.user);
               absentToday={d?.faculty.absentToday ?? 0}
             />
           </div>
+        </WidgetBoundary>
+
+        {/* 4b. Department workforce — every staff/faculty member under this HOD,
+            categorized, with today's in/out record. */}
+        <WidgetBoundary name="DepartmentWorkforce" title="Department Workforce">
+          <DepartmentWorkforceCard compact />
         </WidgetBoundary>
 
         {/* 5. Student impact */}
