@@ -53,6 +53,11 @@ interface TokenData {
     itemIds: string[];
     itemLabels: string[];
     expiresAt: string;
+    // Rotating per-minute code (server-minted, HMAC over jti). The QR encodes
+    // this live value; the counter verifies it against the same HMAC.
+    rotatingCode?: string;
+    codePeriodS?: number;
+    codeSecIntoPeriod?: number;
   };
 }
 
@@ -156,28 +161,41 @@ export function MyEventToken({
     Boolean(data?.token) && new Date(data?.token?.expiresAt ?? 0).getTime() > Date.now();
 
   // ── Per-student, per-minute rotating code + QR ───────────────────────────
-  //  - Per student: seeded with the logged-in student's own user id (their
-  //    identity), so every student gets a DIFFERENT code for the same meal.
-  //  - 6 alphanumeric chars (wider pool than digits).
-  //  - Rotates every 60s, but ONLY while the token/meal is active — when the
-  //    window is closed the code freezes (no pointless churn while inactive).
-  //  - QR encodes the live rotating value so the counter can scan it.
-  // The real credential is the JWT (jti); this is a dev-only convenience layer.
+  // The rotating code is SERVER-minted (HMAC over jti + minute), so the counter
+  // verifies the exact same value the student sees. The client just displays it
+  // and re-fetches at the 60s boundary so it never shows a stale minute's code.
+  // Per-student: derived from the token's jti (unique to this student+event).
+  // 6 alphanumeric chars; rotates only while the window is active, frozen after.
   const user = useAuthStore((s) => s.user);
   const studentSeed = user?.id ?? data?.token?.jti ?? "anonymous";
+  const serverCode = data?.token?.rotatingCode ?? null;
+  const periodS = data?.token?.codePeriodS ?? 60;
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
-    // Only advance the clock while the token is active.
     if (!active) return;
     const t = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(t);
   }, [active]);
-  const rotCode = active ? deriveMinuteCode(studentSeed, nowSec) : "------";
-  // When inactive, freeze the code so it stops changing; show a static hint.
+  const secIntoPeriod = nowSec % periodS;
+  const refreshIn = periodS - secIntoPeriod;
+
+  // When the minute boundary is crossed, re-fetch so the displayed code matches
+  // the server's current rotating value (the counter will verify against this).
+  const prevMinuteRef = useRef(Math.floor(nowSec / periodS));
+  useEffect(() => {
+    if (!active) return;
+    const curMinute = Math.floor(nowSec / periodS);
+    if (curMinute !== prevMinuteRef.current) {
+      prevMinuteRef.current = curMinute;
+      void load(); // refresh → server returns the new minute's rotatingCode
+    }
+  }, [nowSec, active, periodS, load]);
+
+  // Displayed code: prefer the server value; fall back to a local derive so the
+  // UI is never blank even before the first fetch resolves.
+  const rotCode = serverCode ?? (active ? deriveMinuteCode(data?.token?.jti ?? studentSeed, nowSec) : "------");
   const frozen = !active;
-  const secIntoMinute = nowSec % 60; // 0..59
-  const refreshIn = 60 - secIntoMinute; // seconds until the code changes
-  // The QR carries the rotating value so a scanner reads the current code.
+  // The QR encodes the live rotating value so a scanner reads the current code.
   const qrValue = `GM|${studentSeed}|${rotCode}`;
 
 
@@ -267,7 +285,7 @@ export function MyEventToken({
               <div className="h-1 flex-1 rounded-full bg-bg-elevated overflow-hidden">
                 <div
                   className={`h-full bg-action-primary ${active ? "transition-[width] duration-1000 ease-linear" : "w-0"}`}
-                  style={{ width: active ? `${((60 - refreshIn) / 60) * 100}%` : "0%" }}
+                  style={{ width: active ? `${(secIntoPeriod / periodS) * 100}%` : "0%" }}
                 />
               </div>
             </div>
