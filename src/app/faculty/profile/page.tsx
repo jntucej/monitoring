@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/profile — the self-facing faculty profile.
@@ -281,7 +282,10 @@ function AchievementCell({ icon, label, value, hint, href }: { icon: React.React
       <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">{icon}{label}</div>
       <div className="mt-1 text-lg font-semibold text-text-primary">{value}</div>
       {hint && <div className="text-[10px] text-text-secondary">{hint}</div>}
-      {href && <div className="mt-1 text-[10px] font-medium text-sky-600">View details →</div>}
+      {href && <div className="mt-1 text-[10px] font-medium text-sky-600">View details →</div>}      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
   return href ? <Link href={href}>{inner}</Link> : inner;

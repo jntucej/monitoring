@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /student/materials — the student's study-materials shelf.
@@ -258,7 +259,10 @@ export default function StudentMaterialsPage() {
           academic command centre
         </Link>
         .
-      </p>
+      </p>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

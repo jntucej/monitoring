@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /sysadmin/center — System Administration Center.
@@ -295,7 +296,15 @@ export default function SysadminCenterPage() {
           </a>{" "}
           for the full dead-man&apos;s-switch view.
         </div>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }

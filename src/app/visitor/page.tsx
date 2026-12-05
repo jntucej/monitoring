@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import Link from "next/link";
 import { UserCheck, FileText, History, MapPin, ArrowRight, HelpCircle } from "lucide-react";
@@ -95,7 +96,10 @@ export default function VisitorLandingPage() {
             </Link>
           ))}
         </div>
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/visitor", label: "Home" },
+] } />
+
     </div>
   );
 }

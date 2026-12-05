@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
@@ -155,7 +156,10 @@ function Inner() {
             );
           })}
         </ul>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

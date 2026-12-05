@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // src/app/(admin)/admin/analytics/traffic/page.tsx
 // SCAFFOLD:PAGE — thin wrapper around the TrafficAnalytics component.
@@ -16,7 +17,14 @@ export default function TrafficPage() {
         statusSummary="Review the current traffic state and export reports below."
         primaryAction={{ label: "Admin Overview", href: "/admin" }}
       />
-      <TrafficAnalytics />
+      <TrafficAnalytics />      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

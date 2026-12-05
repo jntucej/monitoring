@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState, useMemo } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -179,7 +180,14 @@ export function HodAttendancePerformance() {
           )}
         </CardContent>
       </Card>
-    </div>
+    <DrillDownNav links={[
+  { href: "/hod/home", label: "Home" },
+  { href: "/hod/approvals", label: "Approvals" },
+  { href: "/hod/faculty/directory", label: "Faculty" },
+  { href: "/hod/students", label: "Students" },
+  { href: "/hod/classes", label: "Classes" }
+]} />
+</div>
   );
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -675,7 +676,14 @@ function AdminOverviewInner() {
         <UnifiedCampusCalendar />
       </WidgetBoundary>
 
-      <EntityInspector inspection={auditEventInspection} onClose={() => setActiveAuditEvent(null)} />
+      <EntityInspector inspection={auditEventInspection} onClose={() => setActiveAuditEvent(null)} />      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

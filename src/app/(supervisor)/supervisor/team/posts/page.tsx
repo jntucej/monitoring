@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -243,7 +244,10 @@ export default function GuardPostsPage() {
             </tbody>
           </table>
         </div>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

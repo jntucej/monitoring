@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // src/app/(student)/student/profile-security/pass-qr/page.tsx
 //
@@ -252,7 +253,10 @@ function QrModal({ ticket, onClose }: { ticket: PassTicket; onClose: () => void 
             approved.
           </p>
         )}
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -69,7 +70,10 @@ function StudentIdInner() {
         ) : (
           <RotatingMealQrCard />
         )}
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

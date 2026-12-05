@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import React, { Suspense, useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -251,7 +252,14 @@ function HierarchyInner() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

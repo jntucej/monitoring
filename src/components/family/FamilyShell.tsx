@@ -209,8 +209,8 @@ function VisitorView({ data, view, onRefresh }: { data: any; view: "pulse" | "pa
     const cols: Column<any>[] = [
       { key: "purpose", header: "Purpose" },
       { key: "destination_block", header: "Destination" },
-      { key: "gate_in_at", header: "Check-In", render: (r) => r.gate_in_at ? new Date(r.gate_in_at).toLocaleString() : "—" },
-      { key: "gate_out_at", header: "Check-Out", render: (r) => r.gate_out_at ? new Date(r.gate_out_at).toLocaleString() : "—" },
+      { key: "gate_in_at", header: "Gate In", render: (r) => r.gate_in_at ? `${new Date(r.gate_in_at).toLocaleString()} · ${r.operator_gate_id ?? "gate"}` : "—" },
+      { key: "gate_out_at", header: "Gate Out", render: (r) => r.gate_out_at ? `${new Date(r.gate_out_at).toLocaleString()} · ${r.operator_gate_id ?? "gate"}` : "—" },
       { key: "operator_gate_id", header: "Gate" },
       { key: "status", header: "Status", render: (r) => <Badge variant={r.status === "CHECKED_OUT" ? "success" : r.status === "CHECKED_IN" ? "entry" : "dayout"}>{r.status}</Badge> },
     ];

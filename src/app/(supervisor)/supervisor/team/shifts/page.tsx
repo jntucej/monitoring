@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -71,7 +72,10 @@ export default function TeamShiftsPage() {
         onDateChange={setDate}
       />
       <PostTimetableBoard assignments={[]} incidents={[]} />
-      <WorkersView />
+      <WorkersView />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

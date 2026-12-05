@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /oie/exam-ops — OIE Exam Ops, Hall Ticket Gate & Results.
@@ -13,6 +14,11 @@ export default function OieExamOpsPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <OieShell view="exam-ops" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/oie", label: "Approvals" },
+  { href: "/oie/examination-day-access", label: "Exam Day Access" },
+  { href: "/oie/queue/pending", label: "Pending Queue" }
+]} />
+</Suspense>
   );
 }

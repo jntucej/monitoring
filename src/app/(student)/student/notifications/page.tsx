@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useState, useCallback } from "react";
 import Link from "next/link";
@@ -260,7 +261,10 @@ function Inner() {
 
       {selected && (
         <NotificationModal n={selected} onClose={() => setSelected(null)} />
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

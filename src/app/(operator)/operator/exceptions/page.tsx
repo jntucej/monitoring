@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useMemo, useState } from "react";
@@ -388,7 +389,10 @@ function ExceptionsInner() {
         </div>
       </OperatorWidgetBoundary>
 
-      <EntityInspector inspection={inspection} onClose={closeInspection} />
+      <EntityInspector inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
+
     </div>
   );
 }

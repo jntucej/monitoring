@@ -4,6 +4,7 @@
 // Rank-aware: the caller's role tier bounds which reasons they may issue.
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { useEffect, useMemo, useState } from "react";
@@ -259,6 +260,13 @@ export default function PrincipalPassesPage() {
       </section>
 
       <EntityInspector inspection={active} onClose={() => setActivePass(null)} />
-    </div>
+    <DrillDownNav links={[
+  { href: "/principal", label: "Approvals" },
+  { href: "/principal/home", label: "Today" },
+  { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/people", label: "People" },
+  { href: "/principal/operations", label: "Operations" }
+]} />
+</div>
   );
 }

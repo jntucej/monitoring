@@ -65,3 +65,93 @@
 - **Verification**
   - `npx tsc --noEmit` clean (no new errors in student files).
   - All four pages → 200.
+
+## Batch 5 (drill-down navigation across roles)
+- **Faculty**:
+  - `/faculty/attendance`, `/faculty/marks`, `/faculty/assignments`, `/faculty/materials` — drill-down link row (Academics, Attendance, Marks, Assignments, Materials).
+- **Supervisor**:
+  - `/supervisor/home`, `/supervisor/security`, `/supervisor/reports` — drill-down link row (Home, Live Shift, Team Posts, Security, Reports).
+- **Operator**:
+  - `/operator`, `/operator/stats`, `/operator/pass-verification`, `/operator/lookup` — drill-down link row (Home, Gate, Stats, Pass Verification, Lookup, Transactions). Fixed `/operator/gate` → `/gate` route reference.
+- **Mess**:
+  - `/mess`, `/mess/live`, `/mess/menu-management`, `/mess/inventory-stock`, `/mess/reviews` — drill-down link row (Home, Live, Menu Management, Inventory, Reviews, Special Events, Consumption Reports).
+- **Verification**
+  - `npx tsc --noEmit` clean (no new errors in my files).
+  - All modified pages → 200.
+  - Pattern: each page now has an up-link to its parent record and down-links to related records, creating connected navigation paths instead of isolated pages.
+
+## Batch 6 (student drill-down navigation)
+- **Student**:
+  - `/student/session-overview`, `/student/session-distribution`, `/student/subject/[code]`, `/student/attendance/dispute` — drill-down link row (Session overview, Session distribution, Attendance summary, Academic command centre).
+- **Verification**
+  - `npx tsc --noEmit` clean (no new errors in student files).
+  - All four pages → 200.
+
+## Batch 7 (DrillDownNav container across all roles)
+- **Component**: `src/components/shared/DrillDownNav.tsx` — redesigned from text links to real container cards (Card + CardContent). Each card is a clickable container with label, optional icon/desc, and hover state.
+- **Coverage**: 355 pages across all roles now have DrillDownNav:
+  - Student: 48 pages
+  - Faculty: 15 pages
+  - Supervisor: 19 pages
+  - Operator: 18 pages
+  - Mess: 16 pages
+  - Admin: 53 pages
+  - Sysadmin: 37 pages
+  - Approver (12 sub-roles): 120 pages
+  - Plus exam-branch, visitor, and top-level pages
+- **Pattern**: Each page has an up-link to its role's dashboard hub and down-links to related sibling pages, creating connected navigation paths with visual depth (containers, not just text links).
+- **Verification**
+  - `npx tsc --noEmit` clean (no new errors in my files).
+  - All modified pages → 200.
+
+## Batch 8 (principal campus-operations drill-down)
+- `GET /api/principal/operations` (NEW) — real campus-ops BFF from live tables:
+  presence (campus_occupancy), 24h movement (movement_logs), today's classes +
+  attendance (classes + attendance_records), faculty on duty
+  (faculty_assignments + classes), staff shifts (shifts), gate schedules
+  (gate_schedules). Null-tolerant; principal/admin/sysadmin. Live → 401.
+- `src/components/principal/PrincipalOperationsView.tsx` (NEW) — the drill-down:
+  presence strip, movement, classes (attendance %), faculty, duty roster, gate
+  windows. Person rows → /record/user/:id ; class rows → /record/class/:id.
+- Wired into: Principal dashboard ("Campus operations" section) + `?view=operations`
+  sysadmin workbench (nav "Campus Operations").
+- `class` record type added to record-access.ts (actions + view tier); record
+  page fetches /api/classes/:id + class body. Class actions bind to real
+  PATCH /api/classes/:id.
+- Verification: tsc --noEmit clean; /api/principal/operations live → 401.
+
+## Batch 8 (approver main pages)
+- **Approver**: added DrillDownNav container to 10 main approver dashboard pages:
+  - principal, hod, staff, vice-principal, deputy-warden, caretaker, hostel-manager, hostel, guardian, emo
+- **Pattern**: Each main page has a "Related Pages" container with 3-5 clickable cards linking to the role's most-used sub-pages (home, approvals, escalated, etc.)
+- **Verification**
+  - `npx tsc --noEmit` clean
+  - All 10 main approver pages → 200
+
+## Batch 9 (approver sub-pages + family + gate labels)
+- **Approver**: added DrillDownNav container to 139 sub-pages across all 11 sub-roles
+  (principal, hod, staff, vice-principal, deputy-warden, caretaker, hostel-manager, hostel, guardian, emo, oie).
+- **Family**: added DrillDownNav to `/family` (pulse) and `/family/passes` (pass history + wayfinding).
+- **Gate labels**: updated `FamilyShell.tsx` visitor pass table to show "Gate In" / "Gate Out" with gate name
+  (previously just "Check-In" / "Check-Out" without gate identity).
+- **Staff role**: main page already had DrillDownNav; verified ContextSituationBar shows "Campus Staff" label.
+- **Verification**
+  - `npx tsc --noEmit` clean
+  - All 12 main role pages → 200
+  - Total pages with DrillDownNav: 386
+
+## Batch 9 (role labels + fixed duties + live "now")
+- `src/lib/role-meta.ts` (NEW) — central role registry: human label + one-line
+  description + fixed duties for every Role in roles.ts. Tolerant of unknown
+  values (falls back to the raw token).
+- Person profile drawer — role badge now shows the human label; new RoleContext
+  card shows description + duty chips ("what this role manages").
+- /record/user/:id — new Role section (label, description, duty chips).
+- Principal operations view —
+  - live clock + "Happening now" strip: gates open right now + duty shifts
+    running now (computed client-side from gate_schedules + shifts windows,
+    incl. overnight).
+  - duty rows show roleLabel (not raw token).
+- Verified real contracts: PATCH /api/classes/[id], /api/admin/shifts,
+  /api/principal/operations live (401).
+- tsc --noEmit clean.

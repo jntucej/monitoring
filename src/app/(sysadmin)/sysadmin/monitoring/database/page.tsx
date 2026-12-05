@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useEffect, useState } from "react";
 import { Database, Loader2, AlertTriangle } from "lucide-react";
@@ -146,7 +147,15 @@ function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-center justify-between border-b border-border/40 py-1.5 last:border-0">
       <span className="text-text-muted">{k}</span>
-      <span className="font-medium tabular-nums text-text-primary">{v}</span>
+      <span className="font-medium tabular-nums text-text-primary">{v}</span>      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }

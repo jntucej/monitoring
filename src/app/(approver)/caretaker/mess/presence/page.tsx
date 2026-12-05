@@ -4,6 +4,7 @@
 // Mark each student present/absent for the active meal day (breakfast/lunch/dinner).
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Users, UtensilsCrossed } from "lucide-react";
@@ -172,6 +173,12 @@ export default function CaretakerMealPresencePage() {
         Marking a resident present inserts a <code className="text-[10px]">mess_meal_served</code> row for the active meal day.
         Marking absent removes it. Only caretakers of this block can update.
       </p>
-    </div>
+    <DrillDownNav links={[
+  { href: "/caretaker", label: "Approvals" },
+  { href: "/caretaker/home", label: "Today" },
+  { href: "/caretaker/maintenance", label: "Maintenance" },
+  { href: "/caretaker/workers", label: "Workers" }
+]} />
+</div>
   );
 }

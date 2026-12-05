@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/attendance/take — the simple "take attendance" dashboard.
@@ -315,7 +316,10 @@ function TakeAttendance() {
             )}
           </CardContent>
         </Card>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

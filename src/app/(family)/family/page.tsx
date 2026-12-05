@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /family — Ward Pulse & Step-2 Consent. PARENT / GUARDIAN see ward academic
@@ -18,6 +19,10 @@ export default function FamilyPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <FamilyShell view="pulse" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/family", label: "Pulse" },
+  { href: "/family/passes", label: "Passes" }
+]} />
+</Suspense>
   );
 }

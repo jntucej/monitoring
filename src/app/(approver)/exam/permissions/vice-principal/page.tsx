@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { Suspense } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { PageLoading } from "@/components/shared/LoadingStates";
@@ -26,6 +27,10 @@ export default function ExamPermissionsVp() {
           <ExamPermissionsPanel queue="vice_principal" />
         </div>
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/exam", label: "Approvals" },
+  { href: "/exam/home", label: "Today" }
+]} />
+</AuthGuard>
   );
 }

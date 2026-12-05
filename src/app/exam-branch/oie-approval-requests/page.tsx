@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useMemo } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -316,7 +317,10 @@ function OieApprovalRequestsInner() {
         </div>
       </WidgetBoundary>
 
-      <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />
+      <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
+  { href: "/exam-branch", label: "Home" },
+] } />
+
     </div>
   );
 }

@@ -8,6 +8,7 @@
 // record: who's teaching which subject, my attendance against them, and
 // the next useful actions. A real record node — not a decorative card.
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -181,7 +182,10 @@ export default function StudentFacultyProfilePage() {
             {a.label}
           </Link>
         ))}
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

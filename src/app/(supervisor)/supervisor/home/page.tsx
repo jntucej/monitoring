@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -66,7 +67,15 @@ function KpiTile({
         <Link href="/supervisor/team/posts" className="text-xs text-action-primary underline">Team Posts →</Link>
         <Link href="/supervisor/security" className="text-xs text-action-primary underline">Security →</Link>
         <Link href="/supervisor/reports" className="text-xs text-action-primary underline">Reports →</Link>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/supervisor/home", label: "Home" },
+  { href: "/supervisor/shift/live", label: "Live Shift" },
+  { href: "/supervisor/team/posts", label: "Team Posts" },
+  { href: "/supervisor/security", label: "Security" },
+  { href: "/supervisor/gates/live", label: "Live Gates" },
+  { href: "/supervisor/reports", label: "Reports" },
+] } />
+
     </div>
   );
 }

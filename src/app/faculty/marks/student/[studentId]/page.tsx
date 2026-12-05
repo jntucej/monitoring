@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/marks/student/[studentId] — one student's mark history.
@@ -262,7 +263,10 @@ function StudentMarkDetail() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

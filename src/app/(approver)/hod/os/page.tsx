@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /hod/os — the full HOD OS dashboard (Stage-2 Authority Bridge & BoS/IQAC
@@ -14,6 +15,13 @@ export default function HodOsPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <HodOsShellV2 />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/hod/home", label: "Home" },
+  { href: "/hod/approvals", label: "Approvals" },
+  { href: "/hod/faculty/directory", label: "Faculty" },
+  { href: "/hod/students", label: "Students" },
+  { href: "/hod/classes", label: "Classes" }
+]} />
+</Suspense>
   );
 }

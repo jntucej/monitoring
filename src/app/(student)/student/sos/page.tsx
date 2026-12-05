@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { SosButton } from "@/components/security/SosButton";
@@ -14,7 +15,10 @@ export default function StudentSosPage() {
         <SosStatusCard sosId={activeSosId} onDone={() => setActiveSosId(null)} />
       ) : (
         <SosButton onCreated={(id) => setActiveSosId(id)} />
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

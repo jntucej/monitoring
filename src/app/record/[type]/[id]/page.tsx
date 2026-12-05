@@ -1,3 +1,4 @@
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // /record/[type]/[id] — the standard record page.
 //
 // One route serves every record type. It:
@@ -17,6 +18,7 @@ import { actionsFor, viewTierFor, type RecordType } from "@/lib/record-access";
 import { getRoleTier } from "@/lib/alert-hierarchy";
 import { useUIStore } from "@/stores/uiStore";
 import { RecordShell } from "@/components/records/RecordShell";
+import { roleLabel, roleDescription, roleDuties } from "@/lib/role-meta";
 import { useEffect, useState, type ReactNode } from "react";
 
 // ── record fetcher per type ──────────────────────────────────────────────────
@@ -198,17 +200,30 @@ function RecordSection({ label, empty, children }: { label: string; empty?: stri
   );
 }
 
-// ── person-specific body: presence, movement, shifts ────────────────────────
+// ── person-specific body: role context, presence, movement, shifts ──────────
 function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
   const r = record as {
+    person?: { role?: string };
     presence?: { state: string; lastGate: string | null; since: string } | null;
     movement?: Array<{ direction: string; gate_name: string; timestamp: string }>;
     shifts?: Array<Record<string, unknown>>;
     nextShifts?: Array<Record<string, unknown>>;
   };
+  const role = r.person?.role ?? "";
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   return (
     <div className="space-y-4">
+      <RecordSection label="Role">
+        <div className="text-sm font-medium text-text-primary">{roleLabel(role)}</div>
+        {roleDescription(role) && <div className="mt-0.5 text-xs text-text-muted">{roleDescription(role)}</div>}
+        {roleDuties(role).length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {roleDuties(role).map((d, i) => (
+              <span key={i} className="rounded border border-border bg-bg-elevated px-1.5 py-0.5 text-[10px] text-text-muted">{d}</span>
+            ))}
+          </div>
+        )}
+      </RecordSection>
       <RecordSection
         label="On campus"
         empty="No current in/out state recorded."
@@ -256,6 +271,29 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
           </ul>
         ) : undefined}
       />
+      <DrillDownNav links={[{ href: "/", label: "Home" }]} />
+    </div>
+  );
+}
+
+// ── class-specific body: teacher link + today's attendance ───────────────────
+function ClassRecordBody({ record }: { record: Record<string, unknown> }) {
+  const c = record as Record<string, unknown>;
+  const teacher = c.class_teacher_id ? String(c.class_teacher_id) : "";
+  return (
+    <div className="space-y-4">
+      {teacher && (
+        <RecordSection label="Class teacher">
+          <a href={`/record/user/${teacher}`} className="text-xs font-medium text-text-primary hover:underline">
+            Open teacher record →
+          </a>
+        </RecordSection>
+      )}
+      <RecordSection label="Today's attendance" empty="No attendance recorded for this class yet.">
+        <p className="text-xs text-text-muted">
+          Roster and present counts sync via the faculty attendance flow.
+        </p>
+      </RecordSection>
     </div>
   );
 }

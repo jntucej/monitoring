@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useSearchParams } from "next/navigation";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -26,6 +27,13 @@ export default function PrincipalApprovalsPage() {
         relatedLabel="Escalated Queue"
       />
       <ApprovalsView status="PENDING" title="Pending approvals" workflowType={workflowType} />
-    </div>
+    <DrillDownNav links={[
+  { href: "/principal", label: "Approvals" },
+  { href: "/principal/home", label: "Today" },
+  { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/people", label: "People" },
+  { href: "/principal/operations", label: "Operations" }
+]} />
+</div>
   );
 }

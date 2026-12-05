@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -56,7 +57,10 @@ export default function KnowledgePage() {
       </WidgetBoundary>
       <WidgetBoundary name="feedback-desk">
         <CampusFeedbackDesk />
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

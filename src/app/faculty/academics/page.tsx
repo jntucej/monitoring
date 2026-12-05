@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // /faculty/academics — one combined "Academics" workspace.
 //
@@ -108,7 +109,14 @@ function AcademicsInner() {
             </Suspense>
           )}
         </Tabs.Panel>
-      </Tabs>
+      </Tabs>      <DrillDownNav links={ [
+  { href: "/faculty/academics", label: "Academics" },
+  { href: "/faculty/attendance", label: "Attendance" },
+  { href: "/faculty/marks", label: "Marks" },
+  { href: "/faculty/assignments", label: "Assignments" },
+  { href: "/faculty/materials", label: "Materials" },
+] } />
+
     </div>
   );
 }

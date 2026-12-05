@@ -6,6 +6,7 @@
  */
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useState, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -183,7 +184,10 @@ export default function StudentPassesPage() {
           meta="Selected pass — where to take it next"
           steps={selectedSteps}
         />
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

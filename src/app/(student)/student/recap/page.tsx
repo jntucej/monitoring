@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -114,7 +115,10 @@ ${r.completedGoals}/${r.totalGoals} goals completed`;
         className="surface-card inline-flex w-full items-center justify-center gap-2 px-4 py-3 text-sm"
       >
         <Share2 className="h-4 w-4" aria-hidden /> Share
-      </button>
+      </button>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

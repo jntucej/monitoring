@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -418,6 +419,10 @@ export default function ChildStatusPage() {
       <Suspense fallback={<PageLoading />}>
         <ChildStatusInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/guardian", label: "Approvals" },
+  { href: "/guardian/home", label: "Today" }
+]} />
+</AuthGuard>
   );
 }

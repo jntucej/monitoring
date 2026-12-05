@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /hostel/bridge-and-telemetry — Hostel Bridge, Circulars & Gate Telemetry.
@@ -13,6 +14,11 @@ export default function HostelBridgePage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <HostelShell view="bridge" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/hostel", label: "Approvals" },
+  { href: "/hostel/mess-and-config", label: "Mess & Config" },
+  { href: "/hostel/bridge-and-telemetry", label: "Bridge & Telemetry" }
+]} />
+</Suspense>
   );
 }

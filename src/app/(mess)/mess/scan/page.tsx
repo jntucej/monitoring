@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /mess/scan — the counter's attendance station.
@@ -137,7 +138,10 @@ export default function MessScanPage() {
         mealType={live.session.meal_type}
         initialServed={counter.served}
         capacity={counter.capacity}
-      />
+      />      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+] } />
+
     </div>
   );
 }

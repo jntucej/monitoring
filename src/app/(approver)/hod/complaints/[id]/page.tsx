@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /hod/complaints/[id] — one department complaint in full.
@@ -29,6 +30,13 @@ export default function HodComplaintDetailPage() {
         ]}
       />
       <ComplaintDetail role="hod" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/hod/home", label: "Home" },
+  { href: "/hod/approvals", label: "Approvals" },
+  { href: "/hod/faculty/directory", label: "Faculty" },
+  { href: "/hod/students", label: "Students" },
+  { href: "/hod/classes", label: "Classes" }
+]} />
+</div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -19,7 +20,10 @@ export default function EscalationsPage() {
         primaryAction={{ label: "Incident Log", href: "/supervisor/response/incidents" }}
         secondaryAction={{ label: "Active Gates", href: "/supervisor/gates/live" }}
       />
-      <EscalationsView />
+      <EscalationsView />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

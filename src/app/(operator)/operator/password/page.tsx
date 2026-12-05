@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense } from "react";
@@ -29,6 +30,9 @@ function OperatorPasswordInner() {
       <OperatorWidgetBoundary title="">
         <OperatorChangePasswordCard />
       </OperatorWidgetBoundary>
+      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
 
     </div>
   );

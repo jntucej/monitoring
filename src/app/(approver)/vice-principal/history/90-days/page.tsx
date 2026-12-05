@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { HistoryView } from "../../_shared/HistoryView";
@@ -16,6 +17,12 @@ export default function Page() {
         secondaryAction={{ label: "Delegated Responsibilities", href: "/vice-principal/delegated-responsibilities" }}
       />
       <HistoryView days={90} title="History · Last 90 days" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/vice-principal", label: "Approvals" },
+  { href: "/vice-principal/home", label: "Today" },
+  { href: "/vice-principal/approvals/escalated", label: "Escalated" },
+  { href: "/vice-principal/academics/departments", label: "Departments" }
+]} />
+</div>
   );
 }

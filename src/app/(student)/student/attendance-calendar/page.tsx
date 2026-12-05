@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
@@ -360,6 +361,9 @@ function StudentAttendanceCalendarInner() {
           Entry/Exit History <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
+      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
 
     </div>
   );

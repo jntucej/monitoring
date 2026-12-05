@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -18,7 +19,10 @@ export default function GateActivityPage() {
         primaryAction={{ label: "Live Wall", href: "/supervisor/gates/live" }}
         secondaryAction={{ label: "Curfew Roster", href: "/supervisor/team/curfew" }}
       />
-      <GateActivityView />
+      <GateActivityView />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

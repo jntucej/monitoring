@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(approver)/hostel-manager/complaints/[id]/page.tsx
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ComplaintDetail } from "@/components/complaints/ComplaintDetail";
@@ -19,6 +20,13 @@ export default function Page() {
         ]}
       />
       <ComplaintDetail role="hostel_manager" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/hostel-manager", label: "Approvals" },
+  { href: "/hostel-manager/home", label: "Today" },
+  { href: "/hostel-manager/complaints", label: "Complaints" },
+  { href: "/hostel-manager/residents", label: "Residents" },
+  { href: "/hostel-manager/rooms", label: "Rooms" }
+]} />
+</div>
   );
 }

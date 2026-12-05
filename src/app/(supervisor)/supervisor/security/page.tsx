@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -60,7 +61,15 @@ export default function SupervisorSecurityPage() {
         <Link href="/supervisor/security/presence" className="text-xs text-action-primary underline">Presence →</Link>
         <Link href="/supervisor/gates" className="text-xs text-action-primary underline">Gates →</Link>
         <Link href="/supervisor/home" className="text-xs text-action-primary underline">Home →</Link>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/supervisor/home", label: "Home" },
+  { href: "/supervisor/shift/live", label: "Live Shift" },
+  { href: "/supervisor/team/posts", label: "Team Posts" },
+  { href: "/supervisor/security", label: "Security" },
+  { href: "/supervisor/gates/live", label: "Live Gates" },
+  { href: "/supervisor/reports", label: "Reports" },
+] } />
+
     </div>
   );
 }

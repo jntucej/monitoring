@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ApprovalsView } from "../../_shared/ApprovalsView";
@@ -17,6 +18,13 @@ export default function Page() {
         secondaryAction={{ label: "Attention Queue", href: "/principal/attention" }}
       />
       <ApprovalsView status="OVERDUE" title="SLA breached" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/principal", label: "Approvals" },
+  { href: "/principal/home", label: "Today" },
+  { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/people", label: "People" },
+  { href: "/principal/operations", label: "Operations" }
+]} />
+</div>
   );
 }

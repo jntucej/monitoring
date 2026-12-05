@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(student)/student/complaints/new/page.tsx
 import { ComplaintForm } from "@/components/complaints/ComplaintForm";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -31,7 +32,10 @@ export default function Page() {
       <p className="text-[11px] text-text-muted">
         After submitting, your complaint receives a ticket ID and appears in{" "}
         <span className="font-medium text-text-secondary">View Complaints</span>, where you can track status updates or escalate if overdue.
-      </p>
+      </p>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

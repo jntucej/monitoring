@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -283,7 +284,14 @@ function Fact({
       <p className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
         <Icon className="w-3.5 h-3.5" /> {label}
       </p>
-      <p className="text-sm text-text-primary mt-0.5">{value || "—"}</p>
+      <p className="text-sm text-text-primary mt-0.5">{value || "—"}</p>      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -129,7 +130,15 @@ function MessDashboardInner() {
         </div>
       </WidgetBoundary>
 
-      <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />
+      <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+  { href: "/mess/live", label: "Live" },
+  { href: "/mess/menu-management", label: "Menu" },
+  { href: "/mess/inventory-stock", label: "Inventory" },
+  { href: "/mess/reviews", label: "Reviews" },
+  { href: "/mess/special-events", label: "Special Events" },
+] } />
+
     </div>
   );
 }

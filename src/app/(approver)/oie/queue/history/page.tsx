@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { KanbanBoard } from "@/components/shared/KanbanBoard";
@@ -33,6 +34,11 @@ export default function Page() {
         onSelect={(row) => setActive(row as HMBoardRow)}
       />
       <EntityInspector inspection={inspection} onClose={() => setActive(null)} />
-    </div>
+    <DrillDownNav links={[
+  { href: "/oie", label: "Approvals" },
+  { href: "/oie/examination-day-access", label: "Exam Day Access" },
+  { href: "/oie/queue/pending", label: "Pending Queue" }
+]} />
+</div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import { Building2, ChevronRight } from "lucide-react";
@@ -161,7 +162,14 @@ function AdminDepartmentsInner() {
         </div>
       </WidgetBoundary>
 
-      <EntityInspector inspection={deptInspection} onClose={() => setActive(null)} />
+      <EntityInspector inspection={deptInspection} onClose={() => setActive(null)} />      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

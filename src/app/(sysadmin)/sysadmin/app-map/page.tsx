@@ -10,6 +10,7 @@
 // so only sysadmin can open it. The page is intentionally plain HTML (no
 // rich UI) — it is meant to be scanned, not polished.
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -247,7 +248,15 @@ function AppMapInner() {
             </section>
           ))}
         </>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }

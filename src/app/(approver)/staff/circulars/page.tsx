@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -120,6 +121,13 @@ export default function StaffCircularsPage() {
           ))}
         </div>
       </section>
-    </div>
+    <DrillDownNav links={[
+  { href: "/staff", label: "My Day" },
+  { href: "/staff/my-day", label: "My Day" },
+  { href: "/staff/assigned-tasks", label: "Tasks" },
+  { href: "/staff/duties", label: "Duties" },
+  { href: "/staff/leaves", label: "Leaves" }
+]} />
+</div>
   );
 }

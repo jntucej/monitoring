@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -139,7 +140,10 @@ export default function StudentMessLanding() {
           </div>
         </div>
         <MyMealHistory limit={14} />
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

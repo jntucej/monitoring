@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { useState } from "react";
@@ -171,7 +172,10 @@ export default function OperatorKioskPinPage() {
             )}
           </button>
         </div>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
+
     </div>
   );
 }

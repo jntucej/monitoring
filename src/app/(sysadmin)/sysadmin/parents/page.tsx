@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState, useCallback, useEffect } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -106,7 +107,15 @@ function EnrollmentCodeModal({ userId, userName, onClose }: { userId: string; us
         <div className="flex justify-end pt-2">
           <button type="button" onClick={onClose} className="surface-card px-4 py-2 bg-bg-elevated hover:bg-bg-elevated text-text-secondary text-xs font-semibold">Done</button>
         </div>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -187,6 +188,9 @@ function VisitorRegistrationInner() {
           )}
         </div>
       </WidgetBoundary>
+      <DrillDownNav links={ [
+  { href: "/visitor", label: "Home" },
+] } />
 
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, lazy } from "react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -38,7 +39,10 @@ export default function AchievementsPage() {
       </WidgetBoundary>
       <WidgetBoundary name="contribution-portfolio">
         <ContributionPortfolio />
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

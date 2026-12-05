@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ProfileView } from "../_shared/ProfileView";
@@ -20,6 +21,13 @@ export default function ProfilePage() {
         ]}
       />
       <ProfileView />
-    </div>
+    <DrillDownNav links={[
+  { href: "/hod/home", label: "Home" },
+  { href: "/hod/approvals", label: "Approvals" },
+  { href: "/hod/faculty/directory", label: "Faculty" },
+  { href: "/hod/students", label: "Students" },
+  { href: "/hod/classes", label: "Classes" }
+]} />
+</div>
   );
 }

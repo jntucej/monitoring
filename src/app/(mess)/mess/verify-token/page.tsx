@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useState } from "react";
 import { ScanLine } from "lucide-react";
@@ -101,7 +102,10 @@ export default function VerifyTokenPage() {
             <TokenVerifier eventId={activeEventId} />
           </>
         )}
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+] } />
+
     </div>
   );
 }

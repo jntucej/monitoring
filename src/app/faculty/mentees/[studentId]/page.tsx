@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/mentees/[studentId] — one mentee's advising summary.
@@ -170,7 +171,10 @@ function MenteeDetail() {
       <p className="text-xs text-text-secondary">
         Counseling notes are captured from the mentee cohort drawer. A read-only
         note history is not exposed by the API yet.
-      </p>
+      </p>      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

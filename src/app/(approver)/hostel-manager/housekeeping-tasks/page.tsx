@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -149,6 +150,13 @@ export default function HostelManagerHousekeepingPage() {
       <Suspense fallback={<PageLoading />}>
         <HostelManagerHousekeepingInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/hostel-manager", label: "Approvals" },
+  { href: "/hostel-manager/home", label: "Today" },
+  { href: "/hostel-manager/complaints", label: "Complaints" },
+  { href: "/hostel-manager/residents", label: "Residents" },
+  { href: "/hostel-manager/rooms", label: "Rooms" }
+]} />
+</AuthGuard>
   );
 }

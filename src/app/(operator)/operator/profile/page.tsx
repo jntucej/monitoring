@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Suspense, useEffect, useState } from "react";
@@ -195,7 +196,10 @@ function OperatorProfileInner() {
       <RoleProfileSettingsPanel role={user?.role ?? "operator"} />
       <div className="flex justify-end">
         <RoleLogoutButton />
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
+
     </div>
   );
 }

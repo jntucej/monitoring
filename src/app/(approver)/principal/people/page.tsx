@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -28,6 +29,13 @@ export default function Page() {
   return (
     <Suspense fallback={null}>
       <PeopleRegister />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/principal", label: "Approvals" },
+  { href: "/principal/home", label: "Today" },
+  { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/people", label: "People" },
+  { href: "/principal/operations", label: "Operations" }
+]} />
+</Suspense>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useEffect, useState } from "react";
 
@@ -244,6 +245,10 @@ export default function ContactInfoPage() {
       <Suspense fallback={<PageLoading />}>
         <ContactInfoInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/guardian", label: "Approvals" },
+  { href: "/guardian/home", label: "Today" }
+]} />
+</AuthGuard>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import Link from "next/link";
 import { Suspense, useCallback, useState, useEffect } from "react";
@@ -328,7 +329,10 @@ function BootstrapPageInner() {
             </p>
           </div>
         </div>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/bootstrap", label: "Home" },
+] } />
+
     </div>
   );
 }

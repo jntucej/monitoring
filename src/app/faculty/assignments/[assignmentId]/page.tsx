@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/assignments/[assignmentId] — one assignment's full picture + the
@@ -323,7 +324,10 @@ function Detail() {
             already marked absent need the academic controller to correct them.
           </p>
         </>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

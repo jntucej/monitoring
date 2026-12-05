@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useState, useRef, useCallback, Suspense, useMemo } from "react";
 import { usePolling } from "@/hooks/usePolling";
@@ -1106,7 +1107,10 @@ const shift = useOperatorShiftClock();
           subject={frontlineSubject}
           onClose={() => setFrontlineSubject(null)}
         />
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
+
     </div>
   );
 }

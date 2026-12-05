@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useState } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -168,7 +169,10 @@ function VisitorHistoryInner() {
           actions — a visitor cannot act on their own visit records). */}
       {inspection ? (
         <EntityInspector inspection={inspection} onClose={() => setInspection(null)} />
-      ) : null}
+      ) : null}      <DrillDownNav links={ [
+  { href: "/visitor", label: "Home" },
+] } />
+
     </div>
   );
 }

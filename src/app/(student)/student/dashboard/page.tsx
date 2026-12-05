@@ -8,6 +8,7 @@
 // Replaces the legacy catalog-driven shell. The legacy component stays
 // on disk (unused).
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -1004,7 +1005,10 @@ function AlertBanner({
             </Button>
           )}
         </div>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

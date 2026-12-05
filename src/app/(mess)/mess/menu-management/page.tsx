@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
@@ -284,7 +285,15 @@ function MessMenuInner() {
         <MenuEditor />
       </div>
 
-      <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />
+      <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+  { href: "/mess/live", label: "Live" },
+  { href: "/mess/menu-management", label: "Menu" },
+  { href: "/mess/inventory-stock", label: "Inventory" },
+  { href: "/mess/reviews", label: "Reviews" },
+  { href: "/mess/special-events", label: "Special Events" },
+] } />
+
     </div>
   );
 }

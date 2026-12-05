@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bot, Check, Filter, MessageSquare, Send, ShieldAlert, Users } from "lucide-react";
@@ -552,7 +553,10 @@ export default function GroupChatPage() {
             ))}
           </div>
         </div>
-      </aside>
+      </aside>      <DrillDownNav links={ [
+  { href: "/chat", label: "Home" },
+] } />
+
     </div>
   );
 }

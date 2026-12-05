@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 
 import { Suspense, useCallback } from "react";
@@ -360,6 +361,11 @@ export default function HostelPermissionsPage() {
       <Suspense fallback={<PageLoading />}>
         <HostelPermissionsInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/hostel", label: "Approvals" },
+  { href: "/hostel/mess-and-config", label: "Mess & Config" },
+  { href: "/hostel/bridge-and-telemetry", label: "Bridge & Telemetry" }
+]} />
+</AuthGuard>
   );
 }

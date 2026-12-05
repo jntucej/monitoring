@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(approver)/deputy-warden/complaints/page.tsx
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ComplaintConsole } from "@/components/complaints/ComplaintConsole";
@@ -19,6 +20,12 @@ export default function Page() {
         ]}
       />
       <ComplaintConsole role="deputy_warden" basePath="/deputy-warden/complaints" title="Deputy Warden Complaint Queue" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/deputy-warden", label: "Approvals" },
+  { href: "/deputy-warden/home", label: "Today" },
+  { href: "/deputy-warden/daily-overview", label: "Daily Overview" },
+  { href: "/deputy-warden/gate-movement", label: "Gate Movement" }
+]} />
+</div>
   );
 }

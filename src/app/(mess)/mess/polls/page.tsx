@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import { InterestResultCard, type InterestResultData } from "@/components/mess/InterestResultCard";
@@ -98,7 +99,10 @@ export default function MessPollsPage() {
             </div>
           ),
         )}
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+] } />
+
     </div>
   );
 }

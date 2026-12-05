@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useState } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -385,7 +386,10 @@ function MessIssuesInner() {
       <FrontlineSubjectSheet
         subject={frontlineSubject}
         onClose={() => setFrontlineSubject(null)}
-      />
+      />      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+] } />
+
     </div>
   );
 }

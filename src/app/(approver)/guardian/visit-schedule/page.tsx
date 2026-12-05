@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useMemo, useState } from "react";
 
@@ -373,6 +374,10 @@ export default function VisitSchedulePage() {
       <Suspense fallback={<PageLoading />}>
         <VisitScheduleInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/guardian", label: "Approvals" },
+  { href: "/guardian/home", label: "Today" }
+]} />
+</AuthGuard>
   );
 }

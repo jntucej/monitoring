@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/attendance/live — Live Attendance Session (faculty).
@@ -697,7 +698,10 @@ function LiveAttendanceInner() {
             <Button variant="ghost" onClick={() => setSession(null)}>New session</Button>
           </div>
         </>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

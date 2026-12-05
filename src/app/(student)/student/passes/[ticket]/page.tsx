@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -70,7 +71,10 @@ export default function PassLifecyclePage() {
         />
       </div>
       <PermissionTicketCard ticket={pass} />
-      <RequestTimeline ticket={ticket} />
+      <RequestTimeline ticket={ticket} />      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

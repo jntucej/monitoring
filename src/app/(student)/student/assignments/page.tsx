@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // src/app/(student)/student/assignments/page.tsx
 // Student portal: "My assignments" — list the assignments for the student's
@@ -245,7 +246,10 @@ function StudentAssignmentsInner() {
 export default function StudentAssignmentsPage() {
   return (
     <div className="mx-auto max-w-7xl w-full min-w-0 overflow-x-hidden space-y-6 px-4 py-6 md:px-6">
-      <StudentAssignmentsInner />
+      <StudentAssignmentsInner />      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

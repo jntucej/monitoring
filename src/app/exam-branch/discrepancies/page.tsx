@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useMemo } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -267,6 +268,9 @@ function ExamBranchDiscrepanciesInner() {
           )}
         </div>
       </WidgetBoundary>
+      <DrillDownNav links={ [
+  { href: "/exam-branch", label: "Home" },
+] } />
 
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /hostel — Gate Passes, Curfew Watches & Biometric Feed.
@@ -13,6 +14,11 @@ export default function HostelGatePage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <HostelShell view="gate" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/hostel", label: "Approvals" },
+  { href: "/hostel/mess-and-config", label: "Mess & Config" },
+  { href: "/hostel/bridge-and-telemetry", label: "Bridge & Telemetry" }
+]} />
+</Suspense>
   );
 }

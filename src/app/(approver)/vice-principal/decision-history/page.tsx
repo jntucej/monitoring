@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useState } from "react";
@@ -215,6 +216,12 @@ export default function VpDecisionHistoryPage() {
       <Suspense fallback={<PageLoading />}>
         <VpDecisionHistoryInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/vice-principal", label: "Approvals" },
+  { href: "/vice-principal/home", label: "Today" },
+  { href: "/vice-principal/approvals/escalated", label: "Escalated" },
+  { href: "/vice-principal/academics/departments", label: "Departments" }
+]} />
+</AuthGuard>
   );
 }

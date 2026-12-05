@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense } from "react";
 import { FacultyDashboardShell } from "@/components/faculty/FacultyDashboardShell";
@@ -18,6 +19,13 @@ export default function FacultyPage() {
         </div>
       }
     >
+      <DrillDownNav links={ [
+  { href: "/faculty/academics", label: "Academics" },
+  { href: "/faculty/attendance", label: "Attendance" },
+  { href: "/faculty/marks", label: "Marks" },
+  { href: "/faculty/assignments", label: "Assignments" },
+  { href: "/faculty/materials", label: "Materials" },
+] } />
       <FacultyDashboardShell />
     </Suspense>
   );

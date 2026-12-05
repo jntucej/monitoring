@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // src/app/(approver)/hostel-manager/page.tsx
 // Resident ticket inbox for hostel staff: permission requests routed to this
@@ -59,6 +60,12 @@ export default function HostelManagerTicketsPage() {
       <Suspense fallback={<PageLoading />}>
         <Inner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/hostel-manager", label: "Approvals" },
+  { href: "/hostel-manager/home", label: "Today" },
+  { href: "/hostel-manager/complaints", label: "Complaints" },
+  { href: "/hostel-manager/residents", label: "Residents" }
+]} />
+</AuthGuard>
   );
 }

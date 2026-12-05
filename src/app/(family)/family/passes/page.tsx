@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /family/passes — Pass History & Static Wayfinding (PARENT/GUARDIAN) or
@@ -18,6 +19,10 @@ export default function FamilyPassesPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <FamilyShell view="passes" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/family", label: "Pulse" },
+  { href: "/family/passes", label: "Passes" }
+]} />
+</Suspense>
   );
 }

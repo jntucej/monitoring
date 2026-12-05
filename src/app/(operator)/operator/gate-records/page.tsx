@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 /**
  * Operator gate-records console.
  *
@@ -230,7 +231,10 @@ function GateRecordsSkeleton() {
       <div className="flex items-center gap-2 text-sm text-text-muted">
         <Loader2 className="size-4 animate-spin" />
         <span>Loading gate records console…</span>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
+
     </div>
   );
 }

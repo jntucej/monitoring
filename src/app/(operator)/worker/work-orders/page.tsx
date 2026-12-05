@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useMemo, useState, Suspense } from "react";
 import Link from "next/link";
@@ -195,7 +196,10 @@ function WorkerWorkOrdersInner() {
       <FrontlineSubjectSheet
         subject={frontlineSubject}
         onClose={() => setFrontlineSubject(null)}
-      />
+      />      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
+
     </div>
   );
 }

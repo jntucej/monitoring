@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useState } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -353,6 +354,11 @@ export default function OieRecordsPage() {
       <Suspense fallback={<PageLoading />}>
         <OieRecordsInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/oie", label: "Approvals" },
+  { href: "/oie/examination-day-access", label: "Exam Day Access" },
+  { href: "/oie/queue/pending", label: "Pending Queue" }
+]} />
+</AuthGuard>
   );
 }

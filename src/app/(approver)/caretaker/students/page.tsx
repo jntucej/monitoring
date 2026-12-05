@@ -5,6 +5,7 @@
 // status, active passes, and can approve/reject pending passes.
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Clock, Loader2, XCircle, CheckCircle2 } from "lucide-react";
@@ -173,6 +174,12 @@ export default function CaretakerStudentsPage() {
         </CardContent>
       </Card>
 
-    </div>
+    <DrillDownNav links={[
+  { href: "/caretaker", label: "Approvals" },
+  { href: "/caretaker/home", label: "Today" },
+  { href: "/caretaker/maintenance", label: "Maintenance" },
+  { href: "/caretaker/workers", label: "Workers" }
+]} />
+</div>
   );
 }

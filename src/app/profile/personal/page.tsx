@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { errMsg } from "@/lib/err-msg";
 
 import { useEffect, useState, useCallback } from "react";
@@ -163,7 +164,10 @@ export function ProfilePersonalPanel() {
             </Button>
           </div>
         </form>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/profile", label: "Home" },
+] } />
+
     </div>
   );
 }

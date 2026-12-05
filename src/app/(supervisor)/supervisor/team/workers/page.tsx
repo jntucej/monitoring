@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -18,7 +19,10 @@ export default function WorkersPage() {
         primaryAction={{ label: "Shift Schedule", href: "/supervisor/team/shifts" }}
         secondaryAction={{ label: "Curfew Oversight", href: "/supervisor/team/curfew" }}
       />
-      <WorkersView />
+      <WorkersView />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

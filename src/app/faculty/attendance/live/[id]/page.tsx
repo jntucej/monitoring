@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/attendance/live/[id] — Session details: exactly who's in / out.
@@ -475,7 +476,10 @@ export default function SessionDetailPage({ params }: { params: { id: string } }
         )}
         <Link href="/faculty/attendance/live"><Button variant="ghost">New session</Button></Link>
         <Link href="/faculty/attendance"><Button variant="ghost">Attendance hub</Button></Link>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

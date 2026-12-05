@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
@@ -154,7 +155,15 @@ export default function MessReviewsPage() {
             </SectionCard>
           </div>
         )}
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+  { href: "/mess/live", label: "Live" },
+  { href: "/mess/menu-management", label: "Menu" },
+  { href: "/mess/inventory-stock", label: "Inventory" },
+  { href: "/mess/reviews", label: "Reviews" },
+  { href: "/mess/special-events", label: "Special Events" },
+] } />
+
     </div>
   );
 }

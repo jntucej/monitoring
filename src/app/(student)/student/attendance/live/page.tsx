@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /student/attendance/live — Student live attendance.
@@ -326,7 +327,10 @@ export default function StudentLiveAttendancePage() {
           Review your attendance summary
         </Link>{" "}
         or file a dispute there.
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

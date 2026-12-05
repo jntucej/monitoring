@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 
 import { useEffect, useState } from "react";
@@ -167,7 +168,15 @@ export default function SystemHubPage() {
             <p className="text-xs text-text-secondary mt-0.5">Docker fleet, CPU/memory, container telemetry</p>
           </div>
         </Link>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }
