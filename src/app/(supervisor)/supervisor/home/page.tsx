@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useApiResource } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { useSupervisorRetention } from "@/stores/supervisorRetentionStore";
@@ -57,6 +58,15 @@ function KpiTile({
     >
       <div className="text-xs font-bold uppercase tracking-wider text-text-muted">{label}</div>
       <div className={`mt-1 text-lg font-extrabold truncate ${toneClass}`}>{value}</div>
+      {/* Drill-down navigation */}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Link href="/supervisor/home" className="text-xs text-action-primary underline">Home →</Link>
+        <Link href="/supervisor" className="text-xs text-action-primary underline">Approvals →</Link>
+        <Link href="/supervisor/shift/live" className="text-xs text-action-primary underline">Live Shift →</Link>
+        <Link href="/supervisor/team/posts" className="text-xs text-action-primary underline">Team Posts →</Link>
+        <Link href="/supervisor/security" className="text-xs text-action-primary underline">Security →</Link>
+        <Link href="/supervisor/reports" className="text-xs text-action-primary underline">Reports →</Link>
+      </div>
     </div>
   );
 }

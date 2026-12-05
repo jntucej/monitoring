@@ -8,6 +8,7 @@ import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoadin
 import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders, displayId } from "@/lib/utils";
 import { RoleProfileSettingsPanel } from "@/components/nav/RoleProfileSettingsPanel";
+import { IdQrCard } from "@/components/shared/IdQrCard";
 import { RoleLogoutButton } from "@/components/shared/RoleLogoutButton";
 import {
   Loader2,
@@ -88,6 +89,12 @@ function OperatorProfileInner() {
         primaryAction={{ label: "Change Password", href: "/operator/password" }}
         secondaryAction={{ label: "Kiosk PIN", href: "/operator/kiosk-pin" }}
       />
+
+      {user && (
+        <div className="flex gap-3 mb-4">
+          <IdQrCard value={user?.id ?? user?.uniqueId ?? ""} label="Operator ID" />
+        </div>
+      )}
 
       {error && (
         <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger flex items-center gap-2 min-w-0">

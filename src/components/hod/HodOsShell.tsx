@@ -38,6 +38,7 @@ import { QuorumGateModal } from "@/components/hod/QuorumGateModal";
 import { HodSchemaFormDrawer } from "@/components/hod/HodSchemaFormDrawer";
 import { HodInfographicGrid } from "@/components/hod/HodInfographicGrid";
 import { LiveClassStatus } from "@/components/hod/LiveClassStatus";
+import { DepartmentWorkforceCard } from "@/components/hod/DepartmentWorkforceCard";
 import { StudentSatisfaction } from "@/components/hod/StudentSatisfaction";
 import { NeedsAttention } from "@/components/hod/NeedsAttention";
 import { LiveSessionsStrip } from "@/components/hod/LiveSessionsStrip";
@@ -473,6 +474,8 @@ export function HodOsShell() {
       {/* ── Faculty & Timetable ──────────────────────────────────────── */}
       {tab === "faculty" && (
         <div className="flex flex-col gap-4">
+          <DepartmentWorkforceCard />
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Faculty Roster</CardTitle>

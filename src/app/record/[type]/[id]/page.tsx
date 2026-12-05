@@ -1,0 +1,262 @@
+// /record/[type]/[id] — the standard record page.
+//
+// One route serves every record type. It:
+//   - reads the type + id from the dynamic segments,
+//   - fetches the full record from the type's canonical source,
+//   - shows the record body,
+//   - computes which ACTIONS the signed-in caller may perform (record-access)
+//     and renders only those, with confirmation on destructive verbs.
+//
+// Read access is tier-gated; write access is enforced again server-side on
+// each action endpoint (this page only decides what to offer).
+
+import { useParams } from "next/navigation";
+import { useAuthStore } from "@/stores/authStore";
+import { getAuthHeaders } from "@/lib/utils";
+import { actionsFor, viewTierFor, type RecordType } from "@/lib/record-access";
+import { getRoleTier } from "@/lib/alert-hierarchy";
+import { useUIStore } from "@/stores/uiStore";
+import { RecordShell } from "@/components/records/RecordShell";
+import { useEffect, useState, type ReactNode } from "react";
+
+// ── record fetcher per type ──────────────────────────────────────────────────
+// Returns a plain record + the title/fields to display. Types with no live
+// endpoint yet degrade to a placeholder record (never a fabricated value).
+type Resolved =
+  | { ok: true; record: Record<string, unknown>; title: string; subtitle?: string; meta: Array<{ label: string; value: string }> }
+  | { ok: false; title: string };
+
+export default function RecordPage() {
+  const user = useAuthStore((s) => s.user);
+  const addToast = useUIStore((s) => s.addToast);
+
+  const [resolved, setResolved] = useState<Resolved | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  // Dynamic segments are read client-side via useParams (this is a client page).
+  const segments = useParams();
+  const type = (segments.type as string) as RecordType;
+  const id = segments.id as string;
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const out = await fetchRecord(type, id, user?.id ?? "");
+        if (!cancelled) setResolved(out);
+      } catch {
+        if (!cancelled) setResolved({ ok: false, title: `${type} record` });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [type, id, user?.id]);
+
+  if (resolved === null) {
+    return <div className="p-6 text-sm text-text-muted">Loading record…</div>;
+  }
+
+  // View gate: if the caller's tier is below the record's floor, show a
+  // notice instead of the body. (Server endpoints re-enforce this.)
+  if (user) {
+    const tier = getRoleTier(user.role);
+    if (tier < viewTierFor(type)) {
+      return (
+        <RecordShell title={`${type} record`} backHref="/">
+          <p className="text-sm text-text-muted">
+            You need a higher authority level to view this {type} record.
+          </p>
+        </RecordShell>
+      );
+    }
+  }
+
+  const record = resolved.ok ? resolved.record : {};
+  const actions = user ? actionsFor(type, record, { role: user.role, userId: user.id }) : [];
+
+  const run = async (endpoint: string, method: string, body: Record<string, unknown>, label: string, destructive?: boolean) => {
+    if (destructive && !window.confirm(`Confirm: ${label}? This may be irreversible.`)) return;
+    setBusy(label);
+    try {
+      const url = endpoint.replace(":id", encodeURIComponent(id));
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: method === "GET" ? undefined : JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.error?.message ?? json?.message ?? `HTTP ${res.status}`);
+      }
+      addToast({ message: `${label} done`, variant: "success" });
+    } catch (err) {
+      addToast({ message: err instanceof Error ? err.message : `${label} failed`, variant: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const actionButtons = actions.map((a) => (
+    <button
+      key={a.label}
+      type="button"
+      disabled={busy !== null}
+      onClick={() => run(a.endpoint, a.method, a.body ?? {}, a.label, a.destructive)}
+      className={`rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
+        a.destructive
+          ? "border border-action-danger/40 text-action-danger hover:bg-action-danger/10"
+          : "border border-border bg-bg-elevated text-text-primary hover:bg-bg-surface"
+      }`}
+      title={a.note ? `${a.label} — ${a.note}` : a.label}
+    >
+      {busy === a.label ? "…" : a.label}
+    </button>
+  ));
+
+  if (!resolved.ok) {
+    return (
+      <RecordShell title={resolved.title} subtitle={`No live data source for this ${type} yet.`} backHref="/">
+        <p className="text-sm text-text-muted">This record type has not been connected to a backend source.</p>
+      </RecordShell>
+    );
+  }
+
+  const hasActions = actionButtons.length > 0;
+
+  return (
+    <RecordShell
+      title={resolved.title}
+      subtitle={resolved.subtitle}
+      backHref="/"
+      backLabel={`Back to ${type}s`}
+      recordMeta={resolved.meta.map((m) => ({ label: m.label, value: m.value }))}
+      actions={hasActions ? actionButtons : (
+        <span className="rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-muted">
+          View only — no actions for your role
+        </span>
+      )}
+    >
+      {type === "user" && <PersonRecordBody record={record} />}
+      {!hasActions && type !== "user" && (
+        <p className="mt-4 text-xs text-text-muted">
+          This record type shows its canonical fields above; manage actions become available here once your role is authorized for them.
+        </p>
+      )}
+    </RecordShell>
+  );
+}
+
+// ── fetchers ──────────────────────────────────────────────────────────────────
+async function fetchRecord(type: RecordType, id: string, _userId: string): Promise<Resolved> {
+  const get = async (url: string): Promise<Record<string, unknown> | null> => {
+    const res = await fetch(url, { headers: getAuthHeaders(), cache: "no-store" });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => ({}));
+    return json?.data ?? json ?? null;
+  };
+
+  switch (type) {
+    case "user": {
+      const data = await get(`/api/admin/people/${id}`);
+      if (!data) return { ok: false, title: "Person" };
+      const p = (data.person ?? {}) as Record<string, unknown>;
+      return {
+        ok: true,
+        record: data as unknown as Record<string, unknown>,
+        title: String(p.name ?? "Person"),
+        subtitle: `${String(p.role)} · ${String(p.uniqueId)}`,
+        meta: [
+          { label: "ID", value: String(p.uniqueId ?? p.id ?? "—") },
+          { label: "Role", value: String(p.role ?? "—") },
+          { label: "Status", value: String(p.status ?? "—") },
+          { label: "Email", value: String(p.email ?? "—") },
+          { label: "Phone", value: String(p.phone ?? "—") },
+        ],
+      };
+    }
+    default:
+      // No dedicated BFF yet for this type — surface a placeholder so the page
+      // still renders and the action buttons (if authorized) remain usable.
+      return { ok: true, record: { id }, title: `${type} ${id}`, subtitle: "Connected source pending." , meta: [{ label: "ID", value: id }] };
+  }
+}
+
+// ── small consistent section card used by record bodies ─────────────────────
+function RecordSection({ label, empty, children }: { label: string; empty?: string; children?: ReactNode }) {
+  if (children == null) {
+    return (
+      <section className="rounded-xl border border-border bg-bg-surface p-4 text-sm">
+        <div className="text-xs uppercase tracking-wide text-text-muted">{label}</div>
+        <p className="mt-1 text-xs text-text-muted">{empty ?? "No data yet."}</p>
+      </section>
+    );
+  }
+  return (
+    <section className="rounded-xl border border-border bg-bg-surface p-4 text-sm">
+      <div className="mb-2 text-xs uppercase tracking-wide text-text-muted">{label}</div>
+      {children}
+    </section>
+  );
+}
+
+// ── person-specific body: presence, movement, shifts ────────────────────────
+function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
+  const r = record as {
+    presence?: { state: string; lastGate: string | null; since: string } | null;
+    movement?: Array<{ direction: string; gate_name: string; timestamp: string }>;
+    shifts?: Array<Record<string, unknown>>;
+    nextShifts?: Array<Record<string, unknown>>;
+  };
+  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return (
+    <div className="space-y-4">
+      <RecordSection
+        label="On campus"
+        empty="No current in/out state recorded."
+        children={r.presence ? (
+          <div className="font-semibold">
+            <span className={r.presence.state === "IN" ? "text-action-success" : "text-text-muted"}>
+              {r.presence.state === "IN" ? "Inside" : "Outside"}
+            </span>
+            {r.presence.lastGate ? <span className="font-normal text-text-muted"> · last at {r.presence.lastGate}</span> : null}
+          </div>
+        ) : undefined}
+      />
+      <RecordSection
+        label={`Recent in / out (${r.movement?.length ?? 0})`}
+        empty="No movement recorded."
+        children={r.movement && r.movement.length > 0 ? (
+          <ul className="space-y-1">
+            {r.movement.slice(0, 8).map((m, i) => (
+              <li key={i} className="flex items-center justify-between text-xs">
+                <span className={m.direction === "IN" ? "text-action-success" : "text-action-danger"}>
+                  {m.direction === "IN" ? "In" : "Out"} · {m.gate_name}
+                </span>
+                <span className="text-text-muted">{new Date(m.timestamp).toLocaleString()}</span>
+              </li>
+            ))}
+          </ul>
+        ) : undefined}
+      />
+      <RecordSection
+        label="Shift / duty roster"
+        empty="No duty pattern on file."
+        children={(r.shifts?.length || r.nextShifts?.length) ? (
+          <ul className="space-y-1 text-xs">
+            {(r.shifts ?? []).map((s, i) => (
+              <li key={i}>
+                {weekdays[Number(s.weekday)]} · {String(s.start_time)}–{String(s.end_time)}
+                {s.gate_code ? ` · ${String(s.gate_code)}` : ""}
+              </li>
+            ))}
+            {(r.nextShifts ?? []).map((s, i) => (
+              <li key={`n${i}`} className="text-text-muted">
+                {new Date(String(s.shift_date)).toLocaleDateString()} · upcoming
+              </li>
+            ))}
+          </ul>
+        ) : undefined}
+      />
+    </div>
+  );
+}
+

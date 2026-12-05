@@ -40,6 +40,7 @@ export const SUPERVISOR_NAV: SupervisorEntry[] = [
     children: [
       { href: "/supervisor/team/workers", label: "Workers & Security" },
       { href: "/supervisor/team/shifts", label: "Shift assignments" },
+      { href: "/supervisor/team/posts", label: "Guard posts" },
       { href: "/supervisor/team/curfew", label: "Curfew" },
     ],
   },
@@ -64,6 +65,7 @@ export const SUPERVISOR_NAV: SupervisorEntry[] = [
       { href: "/supervisor/response/escalations", label: "Escalations" },
       { href: "/supervisor/response/incidents", label: "Incidents" },
       { href: "/supervisor/response/exceptions", label: "Exceptions" },
+      { href: "/supervisor/security/presence", label: "Presence history" },
     ],
   },
   {
@@ -84,7 +86,7 @@ export const SUPERVISOR_NAV: SupervisorEntry[] = [
     children: [
       { href: "/supervisor/profile", label: "Profile" },
     ],
-  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  },  { kind: "link", href: "/supervisor/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const SUPERVISOR_GROUPS: IconRailGroup[] = SUPERVISOR_NAV.filter(

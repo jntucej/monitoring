@@ -111,19 +111,27 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
     ttlMs: 30_000,
   });
   const [activeKey, setActiveKey] = useState<WorkforceCategory | "all">("all");
+  const [staffSub, setStaffSub] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const summary = data?.data?.summary;
   const categories = useMemo(() => data?.data?.categories ?? [], [data]);
+  const byStaffCategory = useMemo(
+    () => data?.data?.byStaffCategory ?? {},
+    [data],
+  );
   const all = useMemo(
     () => categories.flatMap((c) => c.people),
     [categories],
   );
 
   const shown = useMemo(() => {
-    const list = activeKey === "all" ? all : categories.find((c) => c.key === activeKey)?.people ?? [];
+    let list = activeKey === "all" ? all : categories.find((c) => c.key === activeKey)?.people ?? [];
+    if (activeKey === "staff" && staffSub !== "all") {
+      list = list.filter((p) => (p.staffCategory ?? "unclassified") === staffSub);
+    }
     return compact ? list.slice(0, 8) : list;
-  }, [activeKey, all, categories, compact]);
+  }, [activeKey, all, categories, compact, staffSub]);
 
   const selected = useMemo(
     () => all.find((p) => p.id === selectedId) ?? null,
@@ -251,7 +259,10 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
           <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category">
             <button
               type="button"
-              onClick={() => setActiveKey("all")}
+              onClick={() => {
+                setActiveKey("all");
+                setStaffSub("all");
+              }}
               aria-pressed={activeKey === "all"}
               className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                 activeKey === "all"
@@ -268,7 +279,10 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
                 <button
                   key={c.key}
                   type="button"
-                  onClick={() => setActiveKey(c.key)}
+                  onClick={() => {
+                    setActiveKey(c.key);
+                    setStaffSub("all");
+                  }}
                   aria-pressed={active}
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     active
@@ -282,6 +296,47 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
               );
             })}
           </div>
+
+          {activeKey === "staff" && Object.keys(byStaffCategory).length > 0 && (
+            <div
+              className="mt-2 flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Filter staff by type"
+            >
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                Staff type
+              </span>
+              <button
+                type="button"
+                onClick={() => setStaffSub("all")}
+                aria-pressed={staffSub === "all"}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                  staffSub === "all"
+                    ? "bg-text-primary text-bg-base"
+                    : "bg-[var(--bg-raised)] text-text-secondary hover:text-text-primary"
+                }`}
+              >
+                All
+              </button>
+              {Object.entries(byStaffCategory)
+                .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                .map(([key, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setStaffSub(key)}
+                    aria-pressed={staffSub === key}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                      staffSub === key
+                        ? "bg-text-primary text-bg-base"
+                        : "bg-[var(--bg-raised)] text-text-secondary hover:text-text-primary"
+                    }`}
+                  >
+                    {STAFF_CATEGORY_LABEL[key] ?? key} {count}
+                  </button>
+                ))}
+            </div>
+          )}
 
           {shown.length === 0 ? (
             <p className="mt-3 text-xs text-text-muted">No people in this category.</p>

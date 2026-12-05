@@ -1,53 +1,67 @@
-# Implementation Log — Gap Filler
+# Implementation Log — Person Profile Gap-Fill
 
-## All gaps resolved ✅
+## Batch 1 (this session)
+- **Backend**
+  - `src/app/api/admin/people/[id]/route.ts` (NEW) — universal profile BFF.
+    Admin/sysadmin/principal. Null-tolerant; reads users, campus_occupancy,
+    movement_logs, student_details, employee_details, classes, attendance_records,
+    gates, shifts, shift_instances.
+  - `src/app/api/principal/dashboard/route.ts` — added `requester_id` to
+    `priorityItems` so the principal dashboard can open a requester's profile.
+- **Frontend**
+  - `src/components/sysadmin/PersonProfileDrawer.tsx` (NEW) — reusable drawer,
+    now includes a **Shift / duty roster** section (recurring pattern + upcoming
+    instances).
+  - `src/components/sysadmin/mission/MissionViewWrappers.tsx` — Staff rows open
+    the profile drawer.
+  - `src/components/sysadmin/DepartmentBranchView.tsx` — roster rows open the
+    profile drawer.
+  - `src/app/(approver)/principal/page.tsx` — "View profile" on decision
+    requesters.
+- **Schema**
+  - `database/schema.sql` + `database/migrations/20270202000000_shifts.sql`
+    (NEW) — `shifts` (recurring duty pattern: person+gate+weekday+time) and
+    `shift_instances` (dated occurrences), with indexes.
 
-| # | Gap | Resolution | Status | File(s) |
-|---|-----|-----------|--------|---------|
-| 1 | Marks locked but never published | `/oie/marks-publish` page calls `/api/exam/results/publish` | ✅ RESOLVED | `src/app/(approver)/oie/marks-publish/page.tsx` |
-| 2 | Live attendance not persisted | `persistClosedSession` already writes to `attendance_records` on close | ✅ RESOLVED | `src/app/api/faculty/attendance/session/route.ts` |
-| 3 | Study materials no student UI | `/student/materials` page calls `/api/faculty/study-materials` | ✅ RESOLVED | `src/app/(student)/student/materials/page.tsx` |
-| 4 | Bridge replies not surfaced | `/api/student/state` reads `confirmed_knowledge` → StudentAuthorityBridge | ✅ RESOLVED | Already existed |
-| 5 | Mentee actions invisible to students | `/api/student/mentor` + StudentMentorCard in profile page | ✅ RESOLVED | Already existed |
+## Verification
+- `tsc --noEmit` clean (excluding pre-existing StudentDetail.tsx errors).
+- `GET /api/admin/people/:id` live → 401 (auth-gated, route reachable).
+- **NOT applied to DB / NOT browser-verified** — Docker Desktop + Postgres were
+  down this whole session; DB was unreachable (localhost:5432 connection
+  refused). No code was exercised against live data.
 
-## New cross-cutting additions (this pass)
+## Next (blocked on Postgres being up)
+1. Apply migrations (safe, idempotent):
+   ```
+   docker exec -i gate_postgres psql -U postgres -d gate_monitor \
+     < database/migrations/20270201000000_webhooks_maintenance.sql
+   docker exec -i gate_postgres psql -U postgres -d gate_monitor \
+     < database/migrations/20270202000000_shifts.sql
+   ```
+2. Optional: add a small "New shift" form to the drawer (the tables support it;
+   no write endpoint exists yet — POST `/api/admin/shifts` would be the follow-up).
+3. Browser-verify: log in as sysadmin → `?view=staff` → click a row.
 
-| Item | Description | Status | File(s) |
-|------|-------------|--------|---------|
-| Hierarchy attendance | `/admin/attendance/hierarchy` — unified attendance across staff, faculty, students, security, workers via `/api/attendance/hierarchy` aggregating movement_logs + attendance_records + worker_attendance_logs | ✅ Implemented | `src/app/(admin)/admin/attendance/hierarchy/page.tsx`, `src/app/api/attendance/hierarchy/route.ts` |
+## Batch 2 (standard record page)
+- `src/lib/record-access.ts` (NEW) — one "who can do what" map; `actionsFor`
+  (tier + ownership) + `viewTierFor` + `recordHref`.
+- `src/components/records/RecordShell.tsx` (NEW) — presentational shell + link
+  helpers.
+- `src/app/record/[type]/[id]/page.tsx` (NEW) — the ONE standard record page.
+- Wired entry points:
+  - `?view=staff` roster rows link to `/record/user/:id`.
+  - Principal dashboard decision → "Open profile →" to `/record/user/:id`.
+- `tsc --noEmit` clean.
 
-### 7. Department workforce → HOD dashboard ✅ NEW
-- **Problem**: staff/faculty assigned to a department had no categorised view
-  on the HOD dashboard. `/api/faculty/attendance` returned faculty+staff mixed
-  with no `role`/category, so an HOD could not tell teaching faculty from
-  office/support staff, and staff were not first-class.
-- **Shared loader**: `src/lib/workforce/attendance.ts` — single source of truth
-  for workforce queries. Both the admin ledger and the HOD view use it.
-- **API**: `GET /api/hod/workforce`
-  - Scoped to `users.department_id = auth.departmentId` for HODs (query param
-    ignored for HOD; oversight roles may pass `?department=`).
-  - Returns `categories[]` (faculty / staff / security / worker) with counts,
-    on-campus/absent/late, and each person's first-in, last-out, status and
-    full movement record; plus `byStaffCategory` (teaching / office / support /
-    security / …) derived from `employee_details.staff_category`.
-- **UI**: `DepartmentWorkforceCard` wired onto `/hod/home` (Today) and
-  `/hod/faculty/attendance`. Category chips, KPI strip, per-person rows that
-  open a movement-record inspector, and a link to full attendance.
-- Mock mode: `/api/hod/workforce` served from the fetch shim (CSE roster).
-
-## Verified connections (no gaps)
-
-| Workflow | Status |
-|----------|--------|
-| Assignment lifecycle (create → submit → grade → student sees grades) | ✓ Connected |
-| Attendance manual take → attendance_records → student reads | ✓ Connected |
-| Live attendance close → attendance_records (persisted) | ✓ Connected |
-| Attendance amend → ATTENDANCE_LOCKED event → HOD freeze-status | ✓ Connected |
-| Internal exam proposals → HOD exam review | ✓ Connected |
-| Bridge replies → confirmed_knowledge → student state feed | ✓ Connected |
-| Marks publish → controller → student reads PUBLISHED | ✓ Connected |
-| Study materials → student materials page | ✓ Connected |
-| Mentee visibility → student mentor card in profile | ✓ Connected |
-| Hierarchy attendance → all roles unified | ✓ Connected |
-
-No remaining open gaps.
+## Batch 4 (student drill-down navigation)
+- **Frontend**
+  - Added drill-down link row to every student session page so students navigate
+    page-to-page (depth) instead of backtracking to the rail:
+    - `src/app/(student)/student/session-overview/page.tsx`
+    - `src/app/(student)/student/session-distribution/page.tsx`
+    - `src/app/(student)/student/subject/[code]/page.tsx`
+    - `src/app/(student)/student/attendance/dispute/page.tsx`
+  - Each links: Session overview → Session distribution → Attendance summary → Academic command centre.
+- **Verification**
+  - `npx tsc --noEmit` clean (no new errors in student files).
+  - All four pages → 200.

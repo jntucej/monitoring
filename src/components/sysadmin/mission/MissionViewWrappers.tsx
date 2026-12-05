@@ -10,6 +10,7 @@ import { Plus } from "lucide-react";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { useUIStore } from "@/stores/uiStore";
 import { getAuthHeaders } from "@/lib/utils";
+import { recordHref } from "@/lib/record-access";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { AlertsContent } from "@/components/sysadmin/domains/alerts/AlertsContent";
@@ -18,6 +19,7 @@ import { RunbooksDrawer } from "@/components/sysadmin/domains/alerts/RunbooksDra
 import { SafetyContent } from "@/components/sysadmin/domains/alerts/SafetyContent";
 import { DepartmentsManager } from "@/components/sysadmin/domains/reference/DepartmentsManager";
 import { CrudManager } from "@/components/sysadmin/CrudManager";
+import { PersonProfileDrawer } from "@/components/sysadmin/PersonProfileDrawer";
 import type {
   RunbooksData, RunbooksEntity,
   SafetyData,
@@ -320,6 +322,7 @@ export function StaffMissionView() {
   const { data, loading, error, refresh } = useDashboardData<StaffData>("/api/admin/people/overview");
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
+  const [openProfile, setOpenProfile] = useState<string | null>(null);
 
   const rows = data?.rows ?? [];
   const roles = Array.from(new Set(rows.map((r) => r.role))).filter(Boolean);
@@ -391,8 +394,28 @@ export function StaffMissionView() {
               </thead>
               <tbody>
                 {filtered.map((r) => (
-                  <tr key={r.id} className="border-b border-white/5 hover:bg-zinc-500/5 transition-colors">
-                    <td className="px-3 py-2 font-medium text-white">{r.name || "—"}</td>
+                  <tr
+                    key={r.id}
+                    onClick={() => setOpenProfile(r.id)}
+                    className="border-b border-white/5 hover:bg-zinc-500/5 transition-colors cursor-pointer"
+                    title={`Open ${r.name || "this person"}'s full profile`}
+                  >
+                    <td className="px-3 py-2 font-medium text-white flex items-center gap-1.5">
+                      <a
+                        href={recordHref("user", r.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="hover:text-[var(--accent)] hover:underline"
+                        title={`Open full record for ${r.name || "this person"}`}
+                      >
+                        {r.name || "—"}
+                      </a>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); setOpenProfile(r.id); }}
+                        className="text-[9px] text-zinc-500 hover:text-zinc-300"
+                        title="Quick view"
+                      >▸</button>
+                    </td>
                     <td className="px-3 py-2 text-zinc-400">{r.email || "—"}</td>
                     <td className="px-3 py-2"><span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-zinc-500/25 text-zinc-300">{r.role}</span></td>
                     <td className="px-3 py-2">
@@ -405,6 +428,8 @@ export function StaffMissionView() {
             </table>
           </div>
         )}
+
+        {openProfile && <PersonProfileDrawer userId={openProfile} onClose={() => setOpenProfile(null)} />}
       </div>
     </Shell>
   );

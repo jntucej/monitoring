@@ -438,6 +438,14 @@ function MarksInner() {
           </CardContent>
         </Card>
       )}
+      {/* Drill-down navigation */}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Link href="/faculty/academics" className="text-xs text-action-primary underline">Academics →</Link>
+        <Link href="/faculty/attendance" className="text-xs text-action-primary underline">Attendance →</Link>
+        <Link href="/faculty/marks" className="text-xs text-action-primary underline">Marks →</Link>
+        <Link href="/faculty/assignments" className="text-xs text-action-primary underline">Assignments →</Link>
+        <Link href="/faculty/materials" className="text-xs text-action-primary underline">Materials →</Link>
+      </div>
     </div>
   );
 }

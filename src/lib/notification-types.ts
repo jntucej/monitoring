@@ -9,6 +9,8 @@ export type NotificationType =
   | 'faculty_late'
   | 'student_absent'
   | 'student_late'
+  | 'class_schedule_changed'
+  | 'class_cancelled'
   | 'gate_offline'
   | 'gate_online'
   | 'emergency_broadcast'
@@ -65,6 +67,8 @@ export interface NotificationPreferences {
     faculty_late: boolean;
     student_absent: boolean;
     student_late: boolean;
+    class_schedule_changed: boolean;
+    class_cancelled: boolean;
     gate_offline: boolean;
     gate_online: boolean;
     emergency_broadcast: boolean;

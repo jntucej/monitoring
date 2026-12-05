@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ShiftLiveView } from "../../_shared/ShiftLiveView";
 
 export default function ShiftLivePage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Shift", href: "/supervisor/shift/live" }, { label: "Live shift" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Live shift tracking, active guard allocations, and real-time station roster monitoring"

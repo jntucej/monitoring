@@ -57,6 +57,7 @@ interface DashboardResponse {
     sla_deadline?: string | null;
     student_name?: string | null;
     is_emergency: boolean;
+    requester_id?: string | null;
   }>;
   chainImpact: { students: number; faculty: number; total: number };
   delegations: { active: number; expiringSoon: number };
@@ -397,6 +398,16 @@ export default function PrincipalCommandCenter() {
                           >
                             {actionBusy === "APPROVE" ? "Approving..." : "Approve & Confirm"}
                           </button>
+                          {selectedItem.requester_id && (
+                            <a
+                              href={`/record/user/${selectedItem.requester_id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="rounded-lg border border-border bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-surface"
+                            >
+                              Open profile →
+                            </a>
+                          )}
                           <button
                             type="button"
                             disabled={actionBusy !== null}

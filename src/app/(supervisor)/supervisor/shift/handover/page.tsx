@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ShiftHandoverView } from "../../_shared/ShiftHandoverView";
 
 export default function ShiftHandoverPage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Shift", href: "/supervisor/shift/handover" }, { label: "Handover" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Facilitate seamless operational briefing, outstanding issue transfer, and shift sign-off"

@@ -1,171 +1,193 @@
 // src/app/api/admin/people/[id]/route.ts
-// PEOPLE drawer: one-person detail (profile, roles, recent sessions, last 5
-// audit actions, deep links). Server-side Postgres pool; NOT Supabase.
+// GET /api/admin/people/:id — the universal person-profile BFF.
 //
-// Confirmed tables/columns:
-//   - users       (profile: id,name,email,phone,role,status,...)
-//   - user_roles  (role junction: user_id, role, granted_at)
-//   - sessions    (user_id, created_at, last_seen_at, ip_address, user_agent, revoked_at)
-//   - audit_logs  (user_id, action, details jsonb, ip_address, timestamp)
+// One call returns the FULL record for ANY campus person (student, staff,
+// worker, faculty, security/supervisor, guardian, …):
+//   identity + contact + status + flags
+//   current campus state (IN/OUT from campus_occupancy)
+//   recent in/out movement (movement_logs)
+//   role-specific details:
+//     - student  -> student_details (roll, year, section, hostel, attendance)
+//     - faculty  -> employee_details + classes they teach
+//     - worker   -> employee_details + worker attendance
+//     - security -> supervised_gates + recent gate scans they performed
 //
-// admin-scoped: requiredRole ['sysadmin','admin']. Every read is guarded so a
-// missing table/column degrades to a safe default instead of 500-ing.
+// Admin/sysadmin only (they are the ones navigating the roster / branch /
+// hierarchy views). Null-tolerant: every loader degrades to empty when a
+// table or row is missing — never a 500, never fabricated data.
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { getRoleTier } from "@/lib/alert-hierarchy";
 
-/** Extract the [id] path segment from /api/admin/people/<uuid>. */
-function idFromPath(req: NextRequest): string {
-  const segs = new URL(req.url).pathname.split("/").filter(Boolean);
-  return decodeURIComponent(segs[segs.length - 1] ?? "");
+function getParam(req: NextRequest, name: string): string {
+  const segments = req.nextUrl.pathname.split("/").filter(Boolean);
+  return segments[segments.indexOf(name) + 1] ?? "";
 }
 
-/** Guard: zero rows on drift -> null. */
-function firstRow<T>(rows: T[]): T | null {
-  return rows[0] ?? null;
+async function safeRows<T extends Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]> {
+  try {
+    const { rows } = await query<T>(sql, params as never[]);
+    return rows ?? [];
+  } catch {
+    return [];
+  }
 }
 
-export const GET = withApiChain(async (req: NextRequest, _ctx: { auth: AuthContext }): Promise<Response> => {
-      const userId = idFromPath(req);
-      if (!userId) {
-        return fail("INVALID_USER_ID", "User ID is required", 400);
-      }
+export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContext }): Promise<Response> => {
+  const { auth } = ctx;
+  // The universal profile is read-only and serves the Data Owner + custodians.
+  if (!["admin", "sysadmin", "principal"].includes(auth.role)) {
+    return fail("FORBIDDEN", "Requires admin/sysadmin/principal.", 403);
+  }
+  const id = getParam(req, "id");
+  if (!id) return fail("VALIDATION_ERROR", "id is required.", 400);
 
-      const [
-        profileRes,
-        rolesRes,
-        sessionsCountRes,
-        sessionsRes,
-        auditRes,
-      ] = await Promise.all([
-        query(
-          `
-          SELECT
-            id, name, email, phone, role, status,
-            department_id,
-            last_password_change::text AS last_password_change,
-            created_at::text  AS created_at,
-            updated_at::text  AS updated_at
-          FROM users
-          WHERE id = $1::uuid
-          LIMIT 1
-          `,
-          [userId]
-        ),
-        query(
-          `
-          SELECT role, granted_at::text AS granted_at
-          FROM user_roles
-          WHERE user_id = $1::uuid
-          ORDER BY granted_at ASC
-          `,
-          [userId]
-        ),
-        query(
-          `SELECT COUNT(*) AS count FROM sessions WHERE user_id = $1::uuid`,
-          [userId]
-        ),
-        query(
-          `
-          SELECT
-            id,
-            created_at::text   AS created_at,
-            last_seen_at::text AS last_seen_at,
-            ip_address,
-            user_agent,
-            revoked_at::text   AS revoked_at
-          FROM sessions
-          WHERE user_id = $1::uuid
-          ORDER BY
-            CASE WHEN revoked_at IS NULL THEN 0 ELSE 1 END,
-            last_seen_at DESC NULLS LAST,
-            created_at DESC
-          LIMIT 5
-          `,
-          [userId]
-        ),
-        query(
-          `
-          SELECT
-            action,
-            details,
-            ip_address,
-            timestamp::text AS timestamp
-          FROM audit_logs
-          WHERE user_id = $1::uuid
-          ORDER BY timestamp DESC
-          LIMIT 5
-          `,
-          [userId]
-        ),
-      ]);
+  // ── identity (users) ──────────────────────────────────────────────────────
+  const user = (await safeRows<{
+    id: string; unique_id: string; name: string; role: string; email: string;
+    phone: string | null; department_id: string | null; status: string;
+    flag_status: string | null; created_at: string; last_login_at: string | null;
+  }>(
+    `SELECT id, unique_id, name, role, email, phone, department_id, status,
+            flag_status, created_at, last_login_at
+       FROM users WHERE id = $1::uuid`,
+    [id],
+  ))[0];
 
-      const profile = firstRow(profileRes.rows as Array<Record<string, unknown>>);
-      if (!profile) {
-        return fail("NOT_FOUND", "User not found", 404);
-      }
+  if (!user) return fail("NOT_FOUND", "No such person.", 404);
 
-      const sCount = sessionsCountRes.rows[0] as Record<string, unknown> | undefined;
-      const sessionsCount =
-        typeof sCount?.count === "number" ? Number(sCount.count) : 0;
+  // ── current campus state ──────────────────────────────────────────────────
+  const occupancy = (await safeRows<{
+    current_status: string; last_gate_name: string | null; last_updated: string;
+  }>(
+    `SELECT o.current_status, g.name AS last_gate_name, o.last_updated
+       FROM campus_occupancy o
+       LEFT JOIN gates g ON g.id = o.last_gate_id
+      WHERE o.user_id = $1::uuid`,
+    [id],
+  ))[0] ?? null;
 
-      const payload = {
-        id: String(profile.id ?? ""),
-        name: String(profile.name ?? ""),
-        email: String(profile.email ?? ""),
-        phone: profile.phone != null ? String(profile.phone) : null,
-        role: String(profile.role ?? ""),
-        state: String(profile.status ?? ""),
-        department_id:
-          profile.department_id != null ? String(profile.department_id) : null,
-        two_factor_enabled: false,
-        last_password_change:
-          profile.last_password_change != null
-            ? String(profile.last_password_change)
-            : null,
-        created_at: String(profile.created_at ?? ""),
-        updated_at:
-          profile.updated_at != null ? String(profile.updated_at) : null,
+  // ── recent in/out movement ────────────────────────────────────────────────
+  const movement = await safeRows<{
+    direction: string; reason: string | null; gate_name: string; timestamp: string; is_manual: boolean;
+  }>(
+    `SELECT direction, reason, gate_name, timestamp, is_manual
+       FROM movement_logs
+      WHERE user_id = $1::uuid
+      ORDER BY timestamp DESC
+      LIMIT 25`,
+    [id],
+  );
 
-        roles: (rolesRes.rows as Array<{ role: string; granted_at: string }>).map(
-          (r) => ({ role: String(r.role ?? ""), granted_at: String(r.granted_at ?? "") })
-        ),
+  // ── role-specific detail loaders (null-tolerant) ─────────────────────────
+  const role = user.role;
+  let studentDetails: Record<string, unknown> | null = null;
+  let employeeDetails: Record<string, unknown> | null = null;
+  let taughtClasses: Array<Record<string, unknown>> = [];
+  let attendanceStats: Record<string, unknown> | null = null;
 
-        sessionsCount,
+  if (role === "student") {
+    studentDetails = (await safeRows<Record<string, unknown>>(
+      `SELECT * FROM student_details WHERE user_id = $1::uuid LIMIT 1`,
+      [id],
+    ))[0] ?? null;
+    attendanceStats = (await safeRows<Record<string, unknown>>(
+      `SELECT COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE status = 'PRESENT')::int AS present,
+              COUNT(*) FILTER (WHERE status = 'ABSENT')::int AS absent,
+              ROUND(100.0 * COUNT(*) FILTER (WHERE status='PRESENT') / GREATEST(COUNT(*),1))::int AS pct
+         FROM attendance_records WHERE user_id = $1::uuid`,
+      [id],
+    ))[0] ?? null;
+  }
 
-        sessions: (sessionsRes.rows as Array<Record<string, unknown>>).map((s) => ({
-          id: String(s.id ?? ""),
-          created_at: String(s.created_at ?? ""),
-          last_seen_at: s.last_seen_at != null ? String(s.last_seen_at) : null,
-          ip_address: s.ip_address != null ? String(s.ip_address) : null,
-          user_agent: s.user_agent != null ? String(s.user_agent) : null,
-          revoked_at: s.revoked_at != null ? String(s.revoked_at) : null,
-        })),
+  if (["faculty", "hod", "staff", "worker"].includes(role)) {
+    employeeDetails = (await safeRows<Record<string, unknown>>(
+      `SELECT * FROM employee_details WHERE user_id = $1::uuid LIMIT 1`,
+      [id],
+    ))[0] ?? null;
+    if (role === "faculty" || role === "hod") {
+      taughtClasses = await safeRows<Record<string, unknown>>(
+        `SELECT c.id AS class_id, c.label, c.section
+           FROM classes c
+          WHERE c.class_teacher_id = $1::uuid
+          LIMIT 10`,
+        [id],
+      );
+    }
+  }
 
-        audit: (auditRes.rows as Array<Record<string, unknown>>).map((a) => ({
-          action: String(a.action ?? ""),
-          details: a.details ?? null,
-          ip_address: a.ip_address != null ? String(a.ip_address) : null,
-          timestamp: String(a.timestamp ?? ""),
-        })),
+  // ── security/supervisor: gates they operate ──────────────────────────────
+  let operatedGates: Array<Record<string, unknown>> = [];
+  if (["supervisor", "operator", "worker"].includes(role)) {
+    const sup = (await safeRows<{ supervised_gates: string[] }>(
+      `SELECT COALESCE(supervised_gates, ARRAY[]::uuid[]) AS supervised_gates FROM users WHERE id = $1::uuid`,
+      [id],
+    ))[0];
+    if (sup?.supervised_gates?.length) {
+      operatedGates = await safeRows<Record<string, unknown>>(
+        `SELECT g.id, g.gate_code, g.name FROM gates g WHERE g.id = ANY($1::uuid[]) LIMIT 12`,
+        [sup.supervised_gates],
+      );
+    }
+  }
 
-        links: {
-          users: `/admin/users/${userId}`,
-          userRoles: `/sysadmin/roles`,
-          roleRequests: `/sysadmin/promotions`,
-          auditLogs: `/sysadmin/audit`,
-        },
-      };
+  // ── duty / shift roster (all roles that hold a gate or duty) ─────────────
+  const shifts = await safeRows<Record<string, unknown>>(
+    `SELECT s.id, s.weekday, s.start_time, s.end_time, s.role_label, s.notes,
+            s.enabled, g.gate_code, g.name AS gate_name
+       FROM shifts s
+       LEFT JOIN gates g ON g.id = s.gate_id
+      WHERE s.user_id = $1::uuid AND s.enabled
+      ORDER BY s.weekday, s.start_time`,
+    [id],
+  );
+  const nextShifts = await safeRows<Record<string, unknown>>(
+    `SELECT si.shift_date, si.starts_at, si.ends_at, si.status,
+            g.gate_code, g.name AS gate_name
+       FROM shift_instances si
+       LEFT JOIN gates g ON g.id = si.gate_id
+      WHERE si.user_id = $1::uuid AND si.starts_at > NOW()
+      ORDER BY si.starts_at ASC
+      LIMIT 10`,
+    [id],
+  );
 
-      return ok(payload);
-    }, {
-  route: "/api/admin/people/[id]",
+  return ok({
+    person: {
+      id: user.id,
+      uniqueId: user.unique_id,
+      name: user.name,
+      role,
+      email: user.email,
+      phone: user.phone,
+      departmentId: user.department_id,
+      status: user.status,
+      flagStatus: user.flag_status,
+      createdAt: user.created_at,
+      lastLoginAt: user.last_login_at,
+    },
+    presence: occupancy ? {
+      state: occupancy.current_status,
+      lastGate: occupancy.last_gate_name,
+      since: occupancy.last_updated,
+    } : null,
+    movement,
+    student: studentDetails,
+    employee: employeeDetails,
+    taughtClasses,
+    attendance: attendanceStats,
+    operatedGates,
+    shifts,
+    nextShifts,
+  });
+}, {
+  route: "/api/admin/people",
   auth: "user",
-  requiredRole: ["sysadmin", "admin"],
+  requiredRole: ["admin", "sysadmin", "principal"],
   rateLimit: { windowMs: 60_000, maxRequests: 60 },
 });

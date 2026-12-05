@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { OperatorWidgetBoundary as WidgetBoundary } from "@/components/operator/shared/OperatorWidgetBoundary";
@@ -8,6 +8,7 @@ import { EntityInspector } from "@/components/shared/EntityInspector";
 import { gateLiveInspection, useRoleInspectorHost } from "@/components/shared/roleInspectors";
 import { DoorOpen, ChevronRight, KeyRound, ScanLine, Clock, BarChart3 } from "lucide-react";
 import { DigitalHandover } from "@/components/retention/DigitalHandover";
+import { SecurityPresencePanel } from "@/components/operator/SecurityPresencePanel";
 
 import { useAuthStore } from "@/stores/authStore";
 import { useGateStore } from "@/stores/gateStore";
@@ -107,11 +108,32 @@ function OperatorQuickGrid() {
   );
 }
 
+function OperatorLocationPinger() {
+  useEffect(() => {
+    if (!("geolocation" in navigator)) return;
+    const ping = (pos: GeolocationPosition) => {
+      fetch("/api/operator/location", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy_m: pos.coords.accuracy,
+        }),
+      }).catch(() => {});
+    };
+    const id = navigator.geolocation.watchPosition(ping, () => {}, { enableHighAccuracy: true, maximumAge: 15000 });
+    return () => navigator.geolocation.clearWatch(id);
+  }, []);
+  return null;
+}
+
 export default function OperatorPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <AuthGuard allowedRoles={["operator", "admin", "sysadmin"]}>
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
+          <OperatorLocationPinger />
           {/* Compact mobile-first operator layout: header + primary CTA + 2×2
               grid above the fold; retention widgets below. */}
           <div className="space-y-4">
@@ -123,6 +145,10 @@ export default function OperatorPage() {
 
           <WidgetBoundary name="DigitalHandover" title="Digital Handover">
             <DigitalHandover />
+          </WidgetBoundary>
+
+          <WidgetBoundary name="SecurityPresence" title="Security Presence">
+            <SecurityPresencePanel />
           </WidgetBoundary>
 
         </div>

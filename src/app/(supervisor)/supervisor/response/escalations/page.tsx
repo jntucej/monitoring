@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EscalationsView } from "../../_shared/EscalationsView";
 
 export default function EscalationsPage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Response", href: "/supervisor/response/escalations" }, { label: "Escalations" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Resolve security and transit exceptions escalated directly from frontline gate operators"

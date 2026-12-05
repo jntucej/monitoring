@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ShiftHistoryView } from "../../_shared/ShiftHistoryView";
 
 export default function ShiftHistoryPage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Shift", href: "/supervisor/shift/history" }, { label: "Shift history" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Audit previous shift logs, guard attendance fidelity, and historical incident resolutions"

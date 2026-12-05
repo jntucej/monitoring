@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ProfileView } from "../_shared/ProfileView";
 
 export default function ProfilePage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Profile" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Manage supervisor credentials, contact information, and duty preferences"

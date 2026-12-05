@@ -20,6 +20,14 @@ export default function ReportsPage() {
       breakdownTitle="Security Post Distribution"
     >
       <ReportsView />
+      {/* Drill-down navigation */}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Link href="/supervisor/home" className="text-xs text-action-primary underline">Home →</Link>
+        <Link href="/supervisor/shift/live" className="text-xs text-action-primary underline">Live Shift →</Link>
+        <Link href="/supervisor/team/posts" className="text-xs text-action-primary underline">Team Posts →</Link>
+        <Link href="/supervisor/security" className="text-xs text-action-primary underline">Security →</Link>
+        <Link href="/supervisor/reports" className="text-xs text-action-primary underline">Reports →</Link>
+      </div>
     </FeatureContextPage>
   );
 }

@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EscalationsView } from "../../_shared/EscalationsView";
 
 export default function ExceptionsPage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Response", href: "/supervisor/response/exceptions" }, { label: "Exceptions" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Audit policy deviations, pass mismatch warnings, and transit exception logs"
