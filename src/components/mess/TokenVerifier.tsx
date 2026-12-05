@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 import {
-  Camera, CheckCircle2, KeyRound, Loader2, ScanLine, XCircle,
+  Camera, CheckCircle2, KeyRound, Loader2, ScanLine, Timer, XCircle,
 } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { SectionCard } from "@/components/shared/SectionCard";
@@ -42,7 +42,7 @@ type Step =
 export function TokenVerifier({ eventId }: { eventId: string }) {
   const addToast = useUIStore((s) => s.addToast);
   const [step, setStep] = useState<Step>({ kind: "idle" });
-  const [mode, setMode] = useState<"QR" | "MANUAL">("QR");
+  const [mode, setMode] = useState<"QR" | "MANUAL" | "ROT">("QR");
   const [roll, setRoll] = useState("");
   const [code, setCode] = useState("");
 
@@ -112,11 +112,12 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
   useEffect(() => () => { stopCamera(); }, [stopCamera]);
 
   const verify = useCallback(
-    async (m: "QR" | "MANUAL", qrToken?: string) => {
+    async (m: "QR" | "MANUAL" | "ROT", qrToken?: string) => {
       setStep({ kind: "verifying" });
       try {
         const payload: Record<string, unknown> = { mode: m, serve: false };
         if (m === "QR") payload.qrToken = qrToken;
+        else if (m === "ROT") { payload.roll = roll; payload.rotatingCode = code; }
         else { payload.roll = roll; payload.manualCode = code; }
         const res = await fetch(`/api/mess/special-events/${eventId}/token/verify`, {
           method: "POST",
@@ -152,7 +153,7 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
       const m = step.result.method;
       const payload: Record<string, unknown> = { mode: m, serve: true };
       if (m === "QR") payload.qrToken = step.token;
-      else { payload.roll = step.result.uniqueId; payload.manualCode = code; }
+      else { payload.roll = step.result.uniqueId; payload.manualCode = code; payload.rotatingCode = code; }
       const res = await fetch(`/api/mess/special-events/${eventId}/token/verify`, {
         method: "POST",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
@@ -194,6 +195,13 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
           >
             <KeyRound className="h-4 w-4" /> Manual code
           </button>
+          <button
+            type="button"
+            onClick={() => { stopCamera(); setMode("ROT"); }}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${mode === "ROT" ? "bg-action-primary text-white" : "text-text-secondary"}`}
+          >
+            <Timer className="h-4 w-4" /> Rotating
+          </button>
         </div>
 
         {/* Opaque QR viewfinder — renders only while scanning. */}
@@ -220,9 +228,9 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
           </button>
         )}
 
-        {step.kind === "idle" && mode === "MANUAL" && (
+        {step.kind === "idle" && (mode === "MANUAL" || mode === "ROT") && (
           <form
-            onSubmit={(e) => { e.preventDefault(); void verify("MANUAL"); }}
+            onSubmit={(e) => { e.preventDefault(); void verify(mode); }}
             className="grid gap-3 md:grid-cols-2"
           >
             <label className="text-sm text-text-secondary">
@@ -235,7 +243,7 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
               />
             </label>
             <label className="text-sm text-text-secondary">
-              6-character code
+              {mode === "ROT" ? "6-char rotating code" : "6-character code"}
               <input
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}

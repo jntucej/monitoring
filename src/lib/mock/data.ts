@@ -38,6 +38,7 @@ export const MOCK_USERS: MockUser[] = [
   { id: "u-staff", name: "Support Staff", email: "staff@gate.local", role: "staff", status: "ACTIVE" },
   { id: "u-operator", name: "Gate Operator", email: "operator@gate.local", role: "operator", status: "ACTIVE", gateId: "gate-01" },
   { id: "u-student", name: "Student One", email: "student@gate.local", role: "student", status: "ACTIVE", uniqueId: "27112faa" },
+  { id: "u-mess-incharge", name: "Mess In-Charge", email: "mess@gate.local", role: "mess_incharge", status: "ACTIVE" },
 ];
 
 export function findMockUser(identifier: string): MockUser | undefined {

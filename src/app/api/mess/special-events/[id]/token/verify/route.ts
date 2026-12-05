@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
-import { verifyQrToken, verifyManualCode, serveToken, type VerifyResult, type VerifyFailure } from "@/lib/mess-event-token";
+import { verifyQrToken, verifyManualCode, verifyRotatingCodeForRoll, serveToken, type VerifyResult, type VerifyFailure } from "@/lib/mess-event-token";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -14,10 +14,11 @@ function eventIdFromUrl(req: NextRequest): string {
 }
 
 interface Body {
-  mode?: "QR" | "MANUAL";
+  mode?: "QR" | "MANUAL" | "ROT";
   qrToken?: string;
   roll?: string;
   manualCode?: string;
+  rotatingCode?: string;
   serve?: boolean;
 }
 
@@ -28,13 +29,17 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!eventId) return fail("VALIDATION_ERROR", "Missing event id", 400);
 
   const body = (await req.json().catch(() => null)) as Body | null;
-  if (!body || (body.mode !== "QR" && body.mode !== "MANUAL"))
-    return fail("VALIDATION_ERROR", "mode must be QR or MANUAL", 400);
+  if (!body || (body.mode !== "QR" && body.mode !== "MANUAL" && body.mode !== "ROT"))
+    return fail("VALIDATION_ERROR", "mode must be QR, MANUAL, or ROT", 400);
 
   let result: VerifyResult | VerifyFailure;
   if (body.mode === "QR") {
     if (!body.qrToken) return fail("VALIDATION_ERROR", "qrToken required", 400);
     result = await verifyQrToken(body.qrToken);
+  } else if (body.mode === "ROT") {
+    if (!body.roll || !body.rotatingCode)
+      return fail("VALIDATION_ERROR", "roll and rotatingCode required", 400);
+    result = await verifyRotatingCodeForRoll(body.roll, body.rotatingCode);
   } else {
     if (!body.roll || !body.manualCode)
       return fail("VALIDATION_ERROR", "roll and manualCode required", 400);

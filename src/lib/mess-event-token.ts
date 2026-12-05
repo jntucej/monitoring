@@ -404,7 +404,52 @@ export async function verifyManualCode(
   return evaluateRow(row, "MANUAL");
 }
 
-/** Atomically consume a token. Returns the details or a failure. */
+/**
+ * Verify a presented ROTATING code for a roll number. Same eligibility /
+ * window / lockout rules as the manual code, but the code is checked against
+ * the HMAC-derived rotating value for the token's jti (current ±1 minute).
+ * A wrong well-formed code counts as a failed attempt (lockout applies).
+ */
+export async function verifyRotatingCodeForRoll(
+  roll: string,
+  rawCode: string,
+): Promise<VerifyResult | VerifyFailure> {
+  const code = normalizeManualCode(rawCode);
+  if (!code || code.length !== CODE_LENGTH) return fail("INVALID_CODE", "Invalid code format");
+  const { rows } = await query<(VerifyRow & { jti: string })>(
+    `SELECT t.id, t.user_id, t.event_id, t.used_at, t.revoked_at, t.expires_at,
+            t.failed_attempts, t.locked_until, t.item_ids, t.item_labels,
+            t.jti,
+            u.name, u.unique_id, u.role,
+            sd.student_type, sd.current_entry_type, sd.hostel_block,
+            e.status AS event_status, e.serving_start_at, e.serving_end_at
+       FROM public.mess_event_tokens t
+       JOIN public.users u ON u.id = t.user_id
+       LEFT JOIN public.student_details sd ON sd.user_id = t.user_id
+       JOIN public.mess_special_events e ON e.id = t.event_id
+      WHERE u.unique_id = $1 AND t.used_at IS NULL AND t.revoked_at IS NULL
+      ORDER BY t.issued_at DESC
+      LIMIT 1`,
+    [roll.trim().toUpperCase()],
+  );
+  const row = rows[0];
+  if (!row) return fail("INVALID_ROLL", "No active token found for this roll number");
+  if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
+    return fail("TOKEN_LOCKED", "Too many wrong codes. Try again later.");
+  }
+  const match = verifyRotatingCode(row.jti, code);
+  if (!match) {
+    if (code.length === CODE_LENGTH) {
+      await recordFailedAttempt(row.id);
+      await auditEventTokenEvent("MESS_TOKEN_VERIFY_FAILED", row.id, {
+        method: "ROTATING",
+        reason: "code_mismatch",
+      });
+    }
+    return fail("INVALID_CODE", "Wrong code");
+  }
+  return evaluateRow(row, "MANUAL");
+}
 export async function serveToken(
   tokenId: string,
   servedByUserId: string,

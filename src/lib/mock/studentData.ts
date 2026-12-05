@@ -871,13 +871,19 @@ export const STUDENT_MOCK = {
     success: true,
     data: {
       created: true,
-      token: {
+       token: {
         jti: "jti-ev-1-u-student",
         qrToken: "MOCK-EV1-QR-4821",
-        manualCode: "4821",
+        manualCode: "K7BQ2X",
         itemIds: ["si-1"],
         itemLabels: ["Paneer Tikka"],
         expiresAt: "2026-12-06T21:30:00Z",
+        // Rotating per-minute code (in prod this is HMAC(jti, minute, secret),
+        // recomputed server-side each fetch). The mock returns a stable value
+        // so the UI's rotating display + QR + counter-verify path is exercised.
+        rotatingCode: "K7BQ2X",
+        codePeriodS: 60,
+        codeSecIntoPeriod: 0,
       },
     },
   },
@@ -928,6 +934,27 @@ export const STUDENT_MOCK = {
   "/api/mess/special-events/ev-1/token/revoke": {
     success: true,
     data: { revoked: true },
+  },
+
+  // POST /api/mess/special-events/:id/token/verify — the counter verifies a
+  // token (QR / static manual / rotating code) and optionally serves it. The
+  // mock returns a valid "verified" result for ev-1 so all three verify modes
+  // (QR, MANUAL, ROT) resolve in mock mode.
+  "/api/mess/special-events/ev-1/token/verify": {
+    success: true,
+    data: {
+      result: {
+        ok: true,
+        tokenId: "tok-ev1-1",
+        userId: "u-student",
+        name: "Student One",
+        uniqueId: "27112faa",
+        itemIds: ["si-1"],
+        itemLabels: ["Paneer Tikka"],
+        method: "MANUAL",
+        expiresAt: "2026-12-06T21:30:00Z",
+      },
+    },
   },
 
   "/api/mess/interest-polls": {
