@@ -262,6 +262,12 @@ export function DepartmentSchedule() {
                   ) : (
                     <span className="text-xs text-text-muted">Pending review</span>
                   )}
+                  <Link
+                    href={`/class-sessions/${encodeURIComponent(r.id)}`}
+                    className="text-xs font-semibold text-action-primary hover:underline"
+                  >
+                    Session detail →
+                  </Link>
                 </div>
               </div>
             ))}
@@ -300,8 +306,11 @@ export function DepartmentSchedule() {
               </div>
             )}
             <div className="flex gap-2">
-              <a href="/hod/class-reviews" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700">
-                View class reviews
+              <Link href={`/class-sessions/${encodeURIComponent(selected.id)}`} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700">
+                Session detail
+              </Link>
+              <a href="/hod/class-reviews" className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary hover:bg-bg-elevated">
+                Class reviews
               </a>
               <a href="/hod/classes" className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-primary hover:bg-bg-elevated">
                 Class details

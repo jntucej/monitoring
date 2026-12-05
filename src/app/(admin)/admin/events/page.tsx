@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
@@ -89,7 +90,11 @@ function AdminEventsInner() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-semibold text-text-primary">{r.title}</p>
+                      <p className="text-sm font-semibold text-text-primary">
+                        <Link href={`/campus/events/${encodeURIComponent(r.id)}`} className="hover:text-action-primary hover:underline">
+                          {r.title}
+                        </Link>
+                      </p>
                       {r.category && (
                         <span className="surface-card px-2 py-0.5 text-xs bg-action-primary/10 text-action-primary">{r.category}</span>
                       )}

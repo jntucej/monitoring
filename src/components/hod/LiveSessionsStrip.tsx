@@ -1,6 +1,7 @@
 "use client";
 
 import { useApiResource } from "@/hooks/useApiResource";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PlayCircle, Clock, CheckCircle2, Radio, Users } from "lucide-react";
 
@@ -62,7 +63,11 @@ export function LiveSessionsStrip() {
         ) : (
           <div className="space-y-2">
             {live.map((s) => (
-              <div key={s.sessionId} className="flex items-center gap-2 p-2 rounded-lg bg-rose-50 border border-rose-100">
+              <Link
+                key={s.sessionId}
+                href={`/class-sessions/${encodeURIComponent(s.sessionId)}`}
+                className="flex items-center gap-2 p-2 rounded-lg bg-rose-50 border border-rose-100 hover:bg-rose-100"
+              >
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-semibold flex items-center gap-1">
                     <PlayCircle className="h-3.5 w-3.5 text-rose-600" />
@@ -82,7 +87,7 @@ export function LiveSessionsStrip() {
                   </div>
                   <div className="text-[10px] text-text-muted">{s.section}</div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

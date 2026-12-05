@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { usePolling } from "@/hooks/usePolling";
 import { DataTable } from "@/components/ui/DataTable";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
@@ -20,6 +21,7 @@ const SEVERITY_STYLES: Record<string, { bg: string; text: string; label: string 
 
 import { fmtRelative } from "@/lib/formatters";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { AnalyticsChartCard } from "@/components/admin/shared/analytics/AnalyticsChartCard";
 const timeAgo = fmtRelative;
 
 function AdminAlertsInner() {
@@ -231,6 +233,22 @@ function AdminAlertsInner() {
         primaryAction={{ label: "Exceptions Log", href: "/admin/exceptions" }}
         secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
       />
+      <AnalyticsChartCard
+        label="Alert Severity Distribution"
+        value={alerts.length}
+        hint="Active and resolved alerts by severity"
+        href="/admin/alerts"
+        data={[
+          { name: "Critical", value: alerts.filter((a) => a.severity === "critical").length },
+          { name: "High", value: alerts.filter((a) => a.severity === "high").length },
+          { name: "Medium", value: alerts.filter((a) => a.severity === "medium").length },
+          { name: "Low", value: alerts.filter((a) => a.severity === "low").length },
+        ]}
+        xKey="name"
+        series={[{ key: "value", label: "Alerts", color: "#ef4444" }]}
+        type="bar"
+        allowedTypes={["bar", "pie", "radial"]}
+      />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold text-text-primary">Alert Center</h1>
@@ -296,7 +314,13 @@ function AdminAlertsInner() {
                         {a.resolved ? <CheckCircle className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
                       </div>
                       <div>
-                        <p className="font-medium text-text-primary hover:text-action-primary transition-colors">{a.title}</p>
+                        <Link
+                          href={`/alerts/${encodeURIComponent(a.id)}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-medium text-text-primary hover:text-action-primary transition-colors hover:underline"
+                        >
+                          {a.title}
+                        </Link>
                         <p className="text-xs text-text-muted mt-0.5">{a.message}</p>
                       </div>
                     </div>

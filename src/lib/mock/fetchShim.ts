@@ -108,6 +108,86 @@ const HOD_CLASSES = [
   { id: "mock-class-4", departmentId: "cse", year: 3, section: "B", name: "Database Systems – CSE 3B", classTeacherId: "u-fac-4", teacherName: "Dr. D. Faculty", roomNumber: "202", capacity: 60, isActive: true },
 ];
 
+interface MockCampusEvent {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  capacity: number | null;
+  registrations: number;
+  isRegistered: boolean;
+  registrationStatus: "registered" | "attended" | "cancelled" | null;
+}
+
+const inDays = (n: number, hour = 10) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  d.setHours(hour, 0, 0, 0);
+  return d.toISOString();
+};
+
+const MOCK_CAMPUS_EVENTS: MockCampusEvent[] = [
+  {
+    id: "evt-1",
+    title: "TechSprint 2026 — 24h Hackathon",
+    description:
+      "Build a working product in 24 hours. Teams of 2–4, mentors on the floor all night, and a demo showcase to the whole campus. Bring your own laptop; power and Wi-Fi are provided.",
+    category: "technical",
+    location: "Innovation Lab, Block C",
+    startsAt: inDays(3, 9),
+    endsAt: inDays(4, 9),
+    capacity: 120,
+    registrations: 87,
+    isRegistered: false,
+    registrationStatus: null,
+  },
+  {
+    id: "evt-2",
+    title: "Placement Readiness Workshop",
+    description:
+      "Aptitude refresher, resume teardown, and mock HR rounds with the placement cell. Open to all pre-final year students.",
+    category: "career",
+    location: "Seminar Hall 2",
+    startsAt: inDays(1, 14),
+    endsAt: inDays(1, 17),
+    capacity: 60,
+    registrations: 54,
+    isRegistered: true,
+    registrationStatus: "registered",
+  },
+  {
+    id: "evt-3",
+    title: "Annual Cultural Night — Rhythm",
+    description:
+      "Music, dance, and drama from every department. Guest performers at 7pm. Entry with campus ID.",
+    category: "cultural",
+    location: "Open Air Theatre",
+    startsAt: inDays(6, 18),
+    endsAt: inDays(6, 22),
+    capacity: 500,
+    registrations: 412,
+    isRegistered: false,
+    registrationStatus: null,
+  },
+  {
+    id: "evt-4",
+    title: "Blood Donation Camp",
+    description:
+      "Partnered with the city blood bank. Donors receive a fitness check and refreshments. Walk-ins welcome.",
+    category: "social",
+    location: "Health Centre",
+    startsAt: inDays(-2, 10),
+    endsAt: inDays(-2, 16),
+    capacity: 200,
+    registrations: 188,
+    isRegistered: true,
+    registrationStatus: "attended",
+  },
+];
+
 function hodAttendanceRate(s: HodMockStudent): number | null {
   const total = s.present + s.absent + s.late;
   return total > 0 ? Number(((s.present / total) * 100).toFixed(1)) : null;
@@ -1145,6 +1225,199 @@ function mockMutation(
         },
       });
     }
+  }
+
+  // ── Campus events: list + single-event detail + register (mock) ─────────
+  const campusEventsPath = path.split("?")[0];
+  if (campusEventsPath === "/api/campus/events" && String(method) === "GET") {
+    return mockResponse({ success: true, data: { events: MOCK_CAMPUS_EVENTS } });
+  }
+  const campusEventMatch = campusEventsPath.match(/^\/api\/campus\/events\/([^/]+)\/?$/);
+  if (campusEventMatch && String(method) === "GET") {
+    const id = decodeURIComponent(campusEventMatch[1]);
+    const found = MOCK_CAMPUS_EVENTS.find((e) => e.id === id);
+    if (!found) {
+      return mockResponse(
+        { success: false, error: { code: "EVENT_NOT_FOUND", message: "Event not found" } },
+        404,
+      );
+    }
+    return mockResponse({
+      success: true,
+      data: {
+        event: {
+          ...found,
+          isPublished: true,
+          isPublic: true,
+          publishedBy: "campus",
+          createdAt: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+        },
+      },
+    });
+  }
+  const campusRegisterMatch = campusEventsPath.match(
+    /^\/api\/campus\/events\/([^/]+)\/register$/,
+  );
+  if (campusRegisterMatch && String(method) === "POST") {
+    const id = decodeURIComponent(campusRegisterMatch[1]);
+    const ev = MOCK_CAMPUS_EVENTS.find((e) => e.id === id);
+    const already = ev?.isRegistered ?? false;
+    if (ev && !already) {
+      ev.isRegistered = true;
+      ev.registrationStatus = "registered";
+      ev.registrations += 1;
+    }
+    return mockResponse({
+      success: true,
+      data: {
+        eventId: id,
+        status: already ? "already_registered" : "registered",
+        registrations: ev?.registrations ?? 0,
+      },
+    });
+  }
+
+  // ── Alert detail (mock) ─────────────────────────────────────────────────
+  const alertDetailMatch = campusEventsPath.match(/^\/api\/alerts\/([^/]+)\/?$/);
+  if (alertDetailMatch && String(method) === "GET") {
+    const alertId = decodeURIComponent(alertDetailMatch[1]);
+    return mockResponse({
+      success: true,
+      data: {
+        id: alertId,
+        severity: "high",
+        title: "Unauthorized exit at Main Gate",
+        message:
+          "A student scanned OUT after curfew without an approved gate pass. The gate operator was notified and the guardian contact is on file.",
+        gateId: "gate-1",
+        studentRoll: "2711201",
+        timestamp: new Date(Date.now() - 45 * 60_000).toISOString(),
+        resolved: false,
+      },
+    });
+  }
+
+  // ── Gate movement detail (mock) ─────────────────────────────────────────
+  const movementMatch = campusEventsPath.match(/^\/api\/gate\/scan\/([^/]+)\/?$/);
+  if (movementMatch && String(method) === "GET") {
+    const movementId = decodeURIComponent(movementMatch[1]);
+    const person = HOD_STUDENTS[0];
+    return mockResponse({
+      success: true,
+      data: {
+        movement: {
+          id: movementId,
+          personId: person.id,
+          personName: person.name,
+          personRole: "student",
+          personUniqueId: person.roll,
+          personDepartment: "CSE",
+          direction: "OUT",
+          reason: "Evening errand",
+          gateId: "gate-1",
+          gateName: "Main Gate",
+          operatorName: "Operator R. Kumar",
+          timestamp: new Date(Date.now() - 30 * 60_000).toISOString(),
+          isManual: false,
+          isCorrection: false,
+          correctionReason: null,
+          originalLogId: null,
+          eventType: "student_exit",
+          verificationMethod: "face",
+          purposeCode: "personal",
+          outcome: "approved",
+          watchlistHit: false,
+          curfewViolation: false,
+          duplicateScan: false,
+          photoUrl: null,
+          subjectRef: null,
+        },
+        corrections: [],
+        original: null,
+      },
+    });
+  }
+
+  // ── Class session detail (mock) ─────────────────────────────────────────
+  const sessionMatch = campusEventsPath.match(/^\/api\/class-sessions\/([^/]+)\/?$/);
+  if (sessionMatch && String(method) === "GET") {
+    const sessionId = decodeURIComponent(sessionMatch[1]);
+    const cls = HOD_CLASSES[0];
+    const roster = HOD_STUDENTS.filter(
+      (s) => s.year === cls.year && s.section === cls.section,
+    ).map((s) => ({
+      id: s.id,
+      name: s.name,
+      roll: s.roll,
+      status: s.todayStatus === "none" ? "none" : s.todayStatus,
+      timeIn: null,
+    }));
+    return mockResponse({
+      success: true,
+      data: {
+        session: {
+          sessionId,
+          classId: cls.id,
+          className: cls.name,
+          section: cls.section,
+          year: cls.year,
+          department: cls.departmentId,
+          periodNo: 2,
+          startTime: "10:00",
+          endTime: "11:00",
+          room: cls.roomNumber,
+          facultyId: cls.classTeacherId,
+          facultyName: cls.teacherName,
+          sessionDate: new Date().toISOString().slice(0, 10),
+          dayOfWeek: 1,
+          dayName: "Monday",
+          status: "ended",
+        },
+        students: roster,
+        summary: {
+          total: roster.length,
+          present: roster.filter((r) => r.status === "present").length,
+          absent: roster.filter((r) => r.status === "absent").length,
+          late: roster.filter((r) => r.status === "late").length,
+          notMarked: roster.filter((r) => r.status === "none").length,
+        },
+        reviews: { count: 12, average: 4.3 },
+      },
+    });
+  }
+
+  // ── Complaint detail (mock) ─────────────────────────────────────────────
+  const complaintDetailMatch = campusEventsPath.match(/^\/api\/complaints\/([^/]+)\/?$/);
+  if (complaintDetailMatch && String(method) === "GET") {
+    const complaintId = decodeURIComponent(complaintDetailMatch[1]);
+    return mockResponse({
+      success: true,
+      data: {
+        complaint: {
+          id: complaintId,
+          complaintNumber: "CMP-2026-0042",
+          title: "Hostel water shortage",
+          description:
+            "No running water in the CSE hostel block since morning. Students have been carrying buckets from the mess.",
+          category: "facility",
+          categoryLabel: "Facility / Maintenance",
+          status: "in_progress",
+          severity: "high",
+          currentOwnerRole: "hod",
+          raised_by_user_id: "std-1",
+          raisedByName: "Aarav Sharma",
+          created_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+          slaDeadline: new Date(Date.now() + 86_400_000).toISOString(),
+        },
+        tasks: [],
+        attachments: [],
+        feedback: null,
+        timeline: [
+          { id: "t1", action: "created", actorName: "Aarav Sharma", at: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+          { id: "t2", action: "acknowledged", actorName: "Hostel Office", at: new Date(Date.now() - 86_400_000).toISOString() },
+        ],
+      },
+    });
   }
 
   // ── General data routes: serve from MOCK_DATA, else a safe empty envelope

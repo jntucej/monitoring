@@ -210,7 +210,17 @@ export default function PrincipalGateDetailPage() {
               keyExtractor={(r) => r.id}
               emptyMessage="No recent scans recorded at this gate."
               columns={[
-                { header: "Person", accessor: (r) => r.personName },
+                {
+                  header: "Person",
+                  accessor: (r) => (
+                    <Link
+                      href={`/movements/${encodeURIComponent(r.id)}`}
+                      className="font-medium hover:text-action-primary hover:underline"
+                    >
+                      {r.personName}
+                    </Link>
+                  ),
+                },
                 { header: "Role", accessor: (r) => r.personRole },
                 { header: "Direction", accessor: (r) => <span className="font-mono font-semibold">{r.direction}</span> },
                 {

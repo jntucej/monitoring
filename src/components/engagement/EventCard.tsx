@@ -6,6 +6,7 @@
  * authenticated-only) and reflects the resulting state locally.
  */
 import { useState } from "react";
+import Link from "next/link";
 import {
   CalendarDays,
   MapPin,
@@ -186,6 +187,13 @@ export function EventCard({
             : ""}
         </p>
       </div>
+
+      <Link
+        href={`/campus/events/${encodeURIComponent(event.id)}`}
+        className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-action-primary hover:underline"
+      >
+        View event details <ArrowRight className="h-3 w-3" aria-hidden />
+      </Link>
 
       <div className="mt-4 pt-1">
         {button}
