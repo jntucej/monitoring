@@ -6,6 +6,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -133,6 +134,13 @@ export default function StudentAttendanceDisputePage() {
           </form>
         </CardContent>
       </Card>
+      {/* Drill-down navigation */}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Link href="/student/session-overview" className="text-xs text-action-primary underline">Session overview →</Link>
+        <Link href="/student/session-distribution" className="text-xs text-action-primary underline">Session distribution →</Link>
+        <Link href="/student/attendance" className="text-xs text-action-primary underline">Attendance summary →</Link>
+        <Link href="/student/academics" className="text-xs text-action-primary underline">Academic command centre →</Link>
+      </div>
     </div>
   );
 }

@@ -1,23 +1,44 @@
-# Workflow Completion — Faculty
+# Standard Record Page & Role-Aware Actions
 
-## Connected (all workflows complete)
+## Goal
+Every record/event in the system gets ONE standard, shareable page that shows
+the full record to anyone who may view it, and exposes manage-actions only to
+the roles/owners who are actually allowed to perform them.
 
-| Workflow | Steps connected | Status |
-|----------|----------------|--------|
-| Assignment lifecycle | Faculty creates → eager PENDING rows → student submits → faculty grades → student sees grades | ✓ Connected |
-| Attendance (manual) | Faculty takes attendance → writes attendance_records → student reads | ✓ Connected |
-| Attendance (live) | Faculty session → student confirm → close → persistClosedSession → attendance_records | ✓ Connected |
-| Attendance (amend) | Faculty amends locked record → ATTENDANCE_LOCKED event → HOD freeze-status reflects | ✓ Connected |
-| Marks → Student | Faculty DRAFT → LOCKED → Controller PUBLISH → PUBLISHED → Student reads | ✓ Connected |
-| Study materials | Faculty uploads → API supports student GET → /student/materials page | ✓ Connected |
-| Bridge replies | Faculty replies → confirmed_knowledge → /api/student/state → bridge page | ✓ Connected |
-| Mentee visibility | Faculty acts → mentee_counseling_notes → /api/student/mentor → profile card | ✓ Connected |
-| Internal exam proposals | Faculty proposes → HOD reviews/approves | ✓ Connected |
-| Hierarchy attendance | movement_logs + attendance_records + worker_attendance_logs → /admin/attendance/hierarchy | ✓ Connected |
-| Workforce ledger | gate movement + worker shifts → /admin/attendance → Staff, Faculty & Workers tab → manual entry/correction | ✓ Connected |
-| Department workforce → HOD | HOD's own department roster, categorised (faculty/staff/security/workers), first-in/last-out + movement record | ✓ /hod/home + /hod/faculty/attendance |
-| Staff sub-categorisation | `employee_details.staff_category` exposed per person + `byStaffCategory` | ✓ GET /api/hod/workforce |
+## How it works (no per-entity page sprawl)
+- **One route** serves every type: `/record/[type]/[id]`
+  - `src/app/record/[type]/[id]/page.tsx`
+- **Presentational shell**: `src/components/records/RecordShell.tsx`
+  (RecordShell + recordHref + parseRecordRef).
+- **Action model (the single source of truth for "who can do what")**:
+  `src/lib/record-access.ts`
+  - `actionsFor(type, record, { role, userId })` → only the actions whose
+    `can()` passes (tier + ownership).
+  - `viewTierFor(type)` → minimum tier to view the body.
+  - `recordHref(type, id)` → canonical deep-link.
+  Uses `getRoleTier` from `@/lib/alert-hierarchy`.
 
-## Not started (none remaining)
+## What renders where
+- **Body**: type-specific. `user` → presence + in/out + shift roster (from
+  `/api/admin/people/:id`). Other types → canonical source when available,
+  placeholder record otherwise (never fabricated).
+- **Actions**: buttons in the header, destructive ones confirm(). Each action
+  calls its endpoint; the SERVER re-enforces authorization (the UI only decides
+  what to offer).
 
-All identified gaps have been resolved. No remaining open work items.
+## Wired-in entry points (so a record is reachable everywhere)
+- Staff roster (`?view=staff`): name → `/record/user/:id` (quick drawer still
+  available inline).
+- Principal dashboard decision: "Open profile →" → `/record/user/:requesterId`.
+- Departments branch roster: rows → quick drawer (and can be linked here).
+
+## RBAC note
+Read access on `/api/admin/people/:id` includes `principal` (Data Owner).
+Action buttons are additionally filtered client-side by tier/ownership, but the
+authoritative check remains on each action endpoint server-side.
+
+## Known gaps (not blocking, flagged)
+- No live BFF yet for record types: permission, pass, incident, maintenance,
+  integration, webhook, notification, feature_flag, shift, department. They
+  render a placeholder body until a fetcher is added to `fetchRecord()`.
+- `POST /api/admin/shifts` write endpoint not yet added (read-only roster now).

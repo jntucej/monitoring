@@ -6,6 +6,7 @@ import { RoleProfileSettingsPanel } from "@/components/nav/RoleProfileSettingsPa
 import { RoleLogoutButton } from "@/components/shared/RoleLogoutButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiCard } from "./KpiCard";
+import { IdQrCard } from "@/components/shared/IdQrCard";
 import { WeekBar } from "./WeekBar";
 
 interface ProfileData {
@@ -41,6 +42,12 @@ export function ProfileView() {
         <KpiCard label="Authority Tier" value="Shift Supervisor" tone="ok" />
         <KpiCard label="Security" value="MFA Enabled" tone="ok" />
       </div>
+
+      {profile?.id && (
+        <div className="flex gap-3">
+          <IdQrCard value={profile.id} label="Supervisor ID" />
+        </div>
+      )}
 
       {loading && !profile ? (
         <div className="space-y-2">

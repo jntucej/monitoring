@@ -9,6 +9,7 @@
  * subject and description fields.
  */
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -264,6 +265,22 @@ function MaterialsInner() {
           )}
         </CardContent>
       </Card>
+      {/* Drill-down navigation */}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Link href="/faculty/academics" className="text-xs text-action-primary underline">Academics →</Link>
+        <Link href="/faculty/attendance" className="text-xs text-action-primary underline">Attendance →</Link>
+        <Link href="/faculty/marks" className="text-xs text-action-primary underline">Marks →</Link>
+        <Link href="/faculty/assignments" className="text-xs text-action-primary underline">Assignments →</Link>
+        <Link href="/faculty/materials" className="text-xs text-action-primary underline">Materials →</Link>
+      </div>
+      {/* Drill-down navigation */}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Link href="/faculty/academics" className="text-xs text-action-primary underline">Academics →</Link>
+        <Link href="/faculty/attendance" className="text-xs text-action-primary underline">Attendance →</Link>
+        <Link href="/faculty/marks" className="text-xs text-action-primary underline">Marks →</Link>
+        <Link href="/faculty/assignments" className="text-xs text-action-primary underline">Assignments →</Link>
+        <Link href="/faculty/materials" className="text-xs text-action-primary underline">Materials →</Link>
+      </div>
     </div>
   );
 }

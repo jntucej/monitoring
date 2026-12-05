@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { TeamCurfewView } from "../../_shared/TeamCurfewView";
 
 export default function TeamCurfewPage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Team", href: "/supervisor/team/curfew" }, { label: "Curfew" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Enforce campus curfew policies, track overnight student transit, and flag late returns"

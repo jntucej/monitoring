@@ -1,6 +1,7 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { GateWall, type Gate } from "../../_retention/GateWall";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ListSkeleton } from "../../_shared/ListSkeleton";
@@ -15,6 +16,8 @@ export default function GateWallPage() {
 
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Gates", href: "/supervisor/gates/wall" }, { label: "Wall display" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Visual command wall providing instantaneous high-level status across all campus access portals"

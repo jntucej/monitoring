@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { HorizontalPillBarList } from "@/components/sysadmin/kit/viz";
+import { PersonProfileDrawer } from "@/components/sysadmin/PersonProfileDrawer";
 import { useUIStore } from "@/stores/uiStore";
 import { cn } from "@/lib/utils";
 
@@ -153,6 +154,7 @@ export function DepartmentBranchView({ departmentId, fallback, onClose }: Props)
   const addToast = useUIStore((s) => s.addToast);
   const [memberQuery, setMemberQuery] = useState("");
   const [roleTab, setRoleTab] = useState("all");
+  const [profileId, setProfileId] = useState<string | null>(null);
 
   const dept = data?.department ?? fallback;
   const stats = data?.stats;
@@ -432,9 +434,16 @@ export function DepartmentBranchView({ departmentId, fallback, onClose }: Props)
                       </thead>
                       <tbody className="divide-y divide-white/5">
                         {filteredMembers.map((m) => (
-                          <tr key={m.id} className="hover:bg-white/[0.03]">
+                          <tr
+                            key={m.id}
+                            onClick={() => setProfileId(m.id)}
+                            className="cursor-pointer hover:bg-white/[0.06] transition-colors"
+                            title={`Open ${m.name}'s full profile`}
+                          >
                             <td className="px-3 py-2">
-                              <div className="truncate font-semibold text-white">{m.name}</div>
+                              <div className="truncate font-semibold text-white flex items-center gap-1">
+                                {m.name} <span className="text-[9px] text-zinc-500">▸</span>
+                              </div>
                               <div className="truncate text-[10px] text-zinc-500">{m.email}</div>
                             </td>
                             <td className="px-3 py-2">
@@ -472,6 +481,7 @@ export function DepartmentBranchView({ departmentId, fallback, onClose }: Props)
           )}
         </div>
       </aside>
+      {profileId && <PersonProfileDrawer userId={profileId} onClose={() => setProfileId(null)} />}
     </div>
   );
 }

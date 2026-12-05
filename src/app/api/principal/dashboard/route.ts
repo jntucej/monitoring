@@ -52,10 +52,11 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
         sla_deadline: string | null;
         created_at: string;
         student_name: string | null;
+        requester_id: string | null;
         is_emergency: boolean;
       }>(
         `SELECT p.id, p.ticket_number, p.workflow_type, p.reason, p.sla_deadline,
-                p.created_at, u.name AS student_name,
+                p.created_at, u.name AS student_name, p.requester_user_id AS requester_id,
                 (COALESCE(p.priority, 'normal') = 'urgent' OR p.reason ILIKE '%emergency%') AS is_emergency
            FROM permissions p
            LEFT JOIN users u ON u.id = p.requester_user_id
@@ -172,6 +173,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
     slaDeadline: r.sla_deadline,
     age: relativeAge(r.created_at, now),
     href: `/principal/approvals/pending?ticket=${encodeURIComponent(r.ticket_number)}`,
+    requesterId: r.requester_id ?? undefined,
   }));
 
   const pendingCount = Number(c.pending);

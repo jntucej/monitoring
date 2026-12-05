@@ -37,10 +37,14 @@ Faculty Workbench (/faculty)
 HOD Today (/hod/home)
 ├── Department Workforce (NEW)
 │   ├── category chips: Faculty / Staff / Security / Workers (+ All)
+│   ├── staff-type chips (teaching / office / support / security / …)
 │   ├── KPI strip: Present, On campus, Late, Absent
 │   ├── person row → movement-record inspector (every IN/OUT today)
 │   └── "Full attendance" → /hod/faculty/attendance
 └── existing widgets (pulse, faculty care, impact, scorecard, …)
+
+HOD OS Dashboard (/hod/dashboard → Faculty tab)
+└── Department Workforce (NEW) — same card, full list
 
 Faculty Attendance (/hod/faculty/attendance)
 ├── Department Workforce summary card (same component, full list)

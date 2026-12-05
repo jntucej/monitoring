@@ -1,6 +1,7 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { useState, Suspense } from "react";
 import { WorkersView } from "../../_shared/WorkersView";
 import { PostTimetableBoard } from "@/components/supervisor/PostTimetableBoard";
@@ -25,6 +26,13 @@ export default function TeamShiftsPage() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   return (
     <div className="space-y-6">
+      <Breadcrumbs
+        items={[
+          { label: "Supervisor", href: "/supervisor" },
+          { label: "Team", href: "/supervisor/team/shifts" },
+          { label: "Shift assignments" },
+        ]}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-neutral-500 dark:text-zinc-400">
           Shift Scheduling · Gate Supervisor · <b>{date}</b>

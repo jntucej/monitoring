@@ -74,6 +74,7 @@ adding a page:
 | Existing route | Change |
 |----------------|--------|
 | /hod/home | Added `Department Workforce` widget (categorised staff/faculty/security/workers) |
+| /hod/dashboard | Added the same card to the Faculty tab (HOD OS) |
 | /hod/faculty/attendance | Added the same categorised summary card above the existing faculty view |
 
 Data comes from the new `GET /api/hod/workforce` (department-scoped). No HOD

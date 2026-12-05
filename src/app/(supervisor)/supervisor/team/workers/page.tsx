@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { WorkersView } from "../../_shared/WorkersView";
 
 export default function WorkersPage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Team", href: "/supervisor/team/workers" }, { label: "Workers & Security" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Supervise security guard personnel, verify on-duty station status, and allocate relief staff"

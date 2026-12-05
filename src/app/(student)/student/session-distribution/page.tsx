@@ -9,6 +9,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   CalendarDays,
   Clock,
@@ -256,6 +257,12 @@ export default function StudentSessionDistributionPage() {
           })}
         </ul>
       )}
+      <div className="flex flex-wrap gap-2 pt-2">
+        <Link href="/student/session-overview" className="text-xs text-action-primary underline">Session overview →</Link>
+        <Link href="/student/attendance" className="text-xs text-action-primary underline">Attendance summary →</Link>
+        <Link href="/student/attendance/dispute" className="text-xs text-action-primary underline">File a dispute →</Link>
+        <Link href="/student/academics" className="text-xs text-action-primary underline">Academic command centre →</Link>
+      </div>
     </div>
   );
 }

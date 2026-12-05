@@ -1,6 +1,7 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ApproverDecisionQueue } from "@/components/approver/ApproverDecisionQueue";
 import { IncidentsView } from "../../_shared/IncidentsView";
 import { EntityInspector } from "@/components/shared/EntityInspector";
@@ -10,6 +11,8 @@ export default function IncidentsPage() {
   const { inspection, inspect, closeInspection } = useEntityInspector();
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Response", href: "/supervisor/response/incidents" }, { label: "Incidents" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Investigate and record security incidents, unauthorized perimeter crossings, and contraband alerts"

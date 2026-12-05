@@ -93,6 +93,19 @@ export function OpsCompliancePanel() {
     load();
   }
 
+  async function replaceDevice(oldDeviceId: string) {
+    const newSerial = window.prompt("Enter new device serial number:");
+    if (!newSerial) return;
+    const reason = window.prompt("Reason (optional):") || "Hardware replacement";
+    const r = await fetch("/api/supervisor/gates/devices/replace", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ old_device_id: oldDeviceId, new_serial: newSerial, reason }),
+    });
+    if (r.ok) load();
+    else alert("Failed to replace device");
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,7 +141,16 @@ export function OpsCompliancePanel() {
               <span>
                 {d.serial} ({d.station_type}) — {d.gate_name ?? "Unassigned"}
               </span>
-              <span className="uppercase text-primary">{d.health_state}</span>
+              <span className="flex items-center gap-2">
+                <span className="uppercase text-primary">{d.health_state}</span>
+                <button
+                  type="button"
+                  onClick={() => replaceDevice(d.id)}
+                  className="text-primary underline"
+                >
+                  Replace
+                </button>
+              </span>
             </div>
           ))}
         </div>

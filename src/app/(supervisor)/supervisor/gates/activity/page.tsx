@@ -1,11 +1,14 @@
 "use client";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { GateActivityView } from "../../_shared/GateActivityView";
 
 export default function GateActivityPage() {
   return (
     <div className="space-y-4">
+      <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Gates", href: "/supervisor/gates/activity" }, { label: "Activity" }]} />
+
       <ContextSituationBar
         roleLabel="Gate Supervisor"
         purpose="Monitor live gate operations, entry and exit flow volumes, and guard post occupancy"

@@ -1391,6 +1391,48 @@ CREATE TABLE IF NOT EXISTS public.security_alerts (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 2.x DUTY / SHIFT ROSTER
+-- `shifts` is the recurring duty pattern for a person at a gate (security,
+-- caretaker, warden, worker). One row = "person P works gate G on weekday W
+-- from start to end". `shift_instances` is the materialized schedule: concrete
+-- dated occurrences generated from the pattern, so a supervisor/principal can
+-- answer "who is on duty at gate G at time T?". Both are null-tolerant and
+-- read via /api/admin/people/:id.
+CREATE TABLE IF NOT EXISTS public.shifts (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  gate_id      UUID REFERENCES gates(id) ON DELETE SET NULL,
+  role_label   TEXT,               -- e.g. 'gate_guard', 'caretaker', 'hostel_warden'
+  weekday      INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6), -- 0=Sun .. 6=Sat
+  start_time   TIME NOT NULL DEFAULT '08:00',
+  end_time     TIME NOT NULL DEFAULT '16:00',
+  notes        TEXT,
+  enabled      BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_shifts_user ON public.shifts(user_id);
+CREATE INDEX IF NOT EXISTS idx_shifts_gate ON public.shifts(gate_id);
+CREATE INDEX IF NOT EXISTS idx_shifts_active ON public.shifts (user_id, gate_id, weekday) WHERE enabled;
+
+-- Dated, materialized shift occurrences (generated from `shifts` patterns or
+-- entered ad-hoc). Lets "who is on duty now / on date D" be answered directly.
+CREATE TABLE IF NOT EXISTS public.shift_instances (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  shift_id     UUID REFERENCES shifts(id) ON DELETE SET NULL,
+  user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  gate_id      UUID REFERENCES gates(id) ON DELETE SET NULL,
+  shift_date   DATE NOT NULL,
+  starts_at    TIMESTAMPTZ NOT NULL,
+  ends_at      TIMESTAMPTZ NOT NULL,
+  status       TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','in_progress','completed','missed')),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_shift_instances_user_date ON public.shift_instances(user_id, shift_date);
+CREATE INDEX IF NOT EXISTS idx_shift_instances_gate_date ON public.shift_instances(gate_id, shift_date);
+CREATE INDEX IF NOT EXISTS idx_shift_instances_window ON public.shift_instances (starts_at, ends_at);
+
 CREATE TABLE IF NOT EXISTS public.sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
