@@ -50,6 +50,7 @@ export const SUPERVISOR_NAV: SupervisorEntry[] = [
     icon: DoorOpen,
     children: [
       { href: "/supervisor/gates/live", label: "Live status" },
+      { href: "/supervisor/gates/monitoring", label: "Monitoring" },
       { href: "/supervisor/gates/activity", label: "Activity" },
       { href: "/supervisor/gates/wall", label: "Wall display" },
     ],
