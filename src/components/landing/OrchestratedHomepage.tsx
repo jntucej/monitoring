@@ -6,6 +6,7 @@ import {
   ChevronRight, Radio, EyeOff, AlertTriangle, ShieldCheck, Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { getDefaultRouteForRole } from "@/lib/route-helpers";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Preset = {
@@ -28,10 +29,23 @@ const FALLBACK_PRESETS: Record<string, Preset> = {
 };
 
 
-
 // Vercel-style shadow-as-border + elevation
 const SHADOW_BORDER = "shadow-[0_0_0_1px_rgba(255,255,255,0.08)]";
 const SHADOW_LIFT = "shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_4px_12px_rgba(0,0,0,0.4)]";
+
+// Home CTA role labels → the actual role slug passed to /login?role=<slug>.
+// Every value is a valid, console-backed role (see src/config/consoles.ts) so
+// picking one lands on a real role dashboard, not an empty "Gate Monitor
+// Console" shell.
+const ROLE_LABEL: Record<string, string> = {
+  student: "Student",
+  faculty: "Faculty",
+  hod: "HOD",
+  operator: "Gate Operator",
+  mess_incharge: "Mess In-Charge",
+  principal: "Principal",
+  admin: "Admin",
+};
 
 export function OrchestratedHomepage() {
   const [eraMode, setEraMode] = useState("orchestrated");
@@ -271,10 +285,18 @@ export function OrchestratedHomepage() {
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">Step into your hub.</h2>
             <p className="mt-2 text-text-muted text-[14px]">Pick your role to authenticate.</p>
             <div className="mt-6 flex flex-wrap gap-1.5">
-              {["Student", "Parent", "Faculty & HOD", "Hostel", "Gate", "Exam", "Principal"].map((r) => (
-                <button key={r} type="button" onClick={() => setModalRole(r)}
+              {[
+                { label: "Student", role: "student" },
+                { label: "Faculty", role: "faculty" },
+                { label: "HOD", role: "hod" },
+                { label: "Gate", role: "operator" },
+                { label: "Mess", role: "mess_incharge" },
+                { label: "Principal", role: "principal" },
+                { label: "Admin", role: "admin" },
+              ].map((r) => (
+                <button key={r.role} type="button" onClick={() => setModalRole(r.role)}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-border/60 text-[11px] font-semibold text-text-muted hover:bg-gray-100 hover:text-text-primary transition-all active:scale-[0.97]">
-                  {r}<ChevronRight className="w-3 h-3 text-text-muted" />
+                  {r.label}<ChevronRight className="w-3 h-3 text-text-muted" />
                 </button>
               ))}
             </div>
@@ -295,14 +317,40 @@ export function OrchestratedHomepage() {
               <button type="button" onClick={() => setModalRole(null)} className="w-7 h-7 rounded-full bg-gray-200/70 flex items-center justify-center text-text-muted hover:text-text-primary" aria-label="Close"><X className="w-3.5 h-3.5" /></button>
             </div>
             <h3 className="text-base font-semibold text-text-primary">INSTITUTIONAL SIGN-IN</h3>
-            <p className="text-[13px] text-text-muted">Sign in as {modalRole}</p>
+            <p className="text-[13px] text-text-muted">
+              {modalRole === "Campus Portal"
+                ? "Choose your role after signing in."
+                : `Sign in as ${ROLE_LABEL[modalRole] ?? modalRole}`}
+            </p>
             <div className="space-y-2.5">
-              <input type="text" placeholder="Roll number / ID" className="w-full rounded-xl bg-gray-100 border border-white/[0.1] px-3 py-2 text-[13px] text-text-primary placeholder:text-text-muted focus:outline-none focus:border-white/30" />
+              <input
+                type="text"
+                defaultValue={modalRole === "Campus Portal" ? "" : modalRole}
+                placeholder="Role / Roll / email (pre-filled)"
+                className="w-full rounded-xl bg-gray-100 border border-white/[0.1] px-3 py-2 text-[13px] text-text-primary placeholder:text-text-muted focus:outline-none focus:border-white/30"
+              />
               <input type="password" placeholder="Password" className="w-full rounded-xl bg-gray-100 border border-white/[0.1] px-3 py-2 text-[13px] text-text-primary placeholder:text-text-muted focus:outline-none focus:border-white/30" />
             </div>
             <button type="button" onClick={() => {
-              const roleParam = modalRole?.toLowerCase().replace(/\s+/g, '-') || 'student';
-              window.location.href = `/login?role=${encodeURIComponent(roleParam)}`;
+              // modalRole is already a valid slug (or "Campus Portal" for the
+              // generic entry). LoginForm does NOT read ?role= — the role comes
+              // from the signed-in session. So we steer the post-login redirect
+              // with ?next=<the role's default route>, which LoginForm honors
+              // (it falls back to getDefaultRouteForRole when next is absent).
+              // Pre-filling the identifier (the role slug) means the mock
+              // login resolves that role's account, and ?next lands on the
+              // matching dashboard instead of a bare "Gate Monitor Console".
+              const base = "/login";
+              if (modalRole === "Campus Portal") {
+                window.location.href = base;
+                return;
+              }
+              try {
+                const defRoute = getDefaultRouteForRole(modalRole);
+                window.location.href = `${base}?next=${encodeURIComponent(defRoute)}&role=${encodeURIComponent(modalRole)}`;
+              } catch {
+                window.location.href = `${base}?role=${encodeURIComponent(modalRole)}`;
+              }
             }} className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-[13px] font-semibold hover:bg-indigo-700 transition-all active:scale-[0.98]">Continue to Campus Portal</button>
           </div>
         </div>

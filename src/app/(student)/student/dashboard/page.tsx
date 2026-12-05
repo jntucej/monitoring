@@ -24,7 +24,6 @@ import {
   GraduationCap,
   Megaphone,
   ShieldAlert,
-  Wallet,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -47,8 +46,6 @@ interface NextClass {
 }
 // ── Facilities config slice (mirrors /api/config/catalog facilitiesConfig) ─
 interface FacilitiesConfig {
-  messDailyRateInr: number;
-  messRebateMinConsecutiveDays: number;
   curfewTime: string | null;
   gateMode: string;
 }
@@ -105,7 +102,6 @@ interface HubData {
   persona: "hosteller" | "day_scholar";
   profile: {
     roll: string | null;
-    hostelBlock: string | null;
     year: number | null;
     section: string | null;
   } | null;
@@ -222,8 +218,6 @@ function DashboardBody() {
   const roll = hub?.profile?.roll ?? user?.uniqueId ?? null;
   const section = hub?.profile?.section;
   const year = hub?.profile?.year;
-  const hostelBlock = hub?.profile?.hostelBlock;
-  const isHosteller = persona === "hosteller";
 
   const attTotal = hub?.attendance?.total ?? 0;
   const attPresent = hub?.attendance?.present ?? 0;
@@ -239,14 +233,6 @@ function DashboardBody() {
     .filter((a) => a.status !== "DONE" && a.status !== "SUBMITTED")
     .slice(0, 5);
   const hasPartialErrors = (hub?.partialErrors?.length ?? 0) > 0;
-
-  // ── Hosteller-only derived values (day scholars render nothing extra) ──
-  const curfewScore = dash?.curfew?.today?.score ?? null;
-  const curfewLate = dash?.curfew?.today?.late ?? 0;
-  const curfewTime = catalogEn?.data?.facilitiesConfig?.curfewTime ?? null;
-  const messRate = catalogEn?.data?.facilitiesConfig?.messDailyRateInr ?? null;
-  const messRebateDays =
-    catalogEn?.data?.facilitiesConfig?.messRebateMinConsecutiveDays ?? null;
 
   // ── KPI strip ──────────────────────────────────────────────────────────
   const kpis: {
@@ -318,9 +304,6 @@ function DashboardBody() {
             {roll ?? "No roll number linked"}
             {section ? ` · ${section}` : ""}
             {year ? ` · Year ${year}` : ""}
-            {isHosteller
-              ? ` · Hosteller${hostelBlock ? ` (${hostelBlock})` : ""}`
-              : " · Day scholar"}
           </p>
         </div>
         <div className="ml-auto flex gap-2">
@@ -345,20 +328,6 @@ function DashboardBody() {
           title="Live status unavailable"
           body="Your gate/curfew snapshot could not load. The rest of your dashboard is still showing real data."
           onRetry={() => window.location.reload()}
-        />
-      )}
-
-      {/* Hosteller-only section: curfew compliance + mess status. Day
-          scholars have no hostel/mess, so this block is conditionally
-          rendered (no fake empty cards for them). */}
-      {isHosteller && (
-        <HostellerSection
-          curfewScore={curfewScore}
-          curfewLate={curfewLate}
-          curfewTime={curfewTime}
-          messRate={messRate}
-          messRebateDays={messRebateDays}
-          lastScan={dash?.lastScan}
         />
       )}
 
@@ -466,7 +435,6 @@ function DashboardBody() {
             ["all", "All"],
             ["academics", "Academics"],
             ["campus", "Campus"],
-            ["fees", "Fees"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -657,22 +625,6 @@ function DashboardBody() {
           </>
         )}
 
-        {(tab === "all" || tab === "fees") && (
-          <Card className="min-w-0">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-action-primary" />
-                Fees &amp; aid
-              </CardTitle>
-              <Link href="/student/fees" className="text-xs text-action-primary hover:underline">
-                Full statement
-              </Link>
-            </CardHeader>
-            <CardContent>
-              <FeesInline />
-            </CardContent>
-          </Card>
-        )}
       </div>
 
       {/* Quick actions */}
@@ -696,7 +648,7 @@ function DashboardBody() {
           <FileText className="w-3.5 h-3.5" />
         </QuickAction>
         <QuickAction href="/student/profile" label="Profile & settings">
-          <Wallet className="w-3.5 h-3.5" />
+          <FileText className="w-3.5 h-3.5" />
         </QuickAction>
       </div>
     </div>
@@ -761,121 +713,6 @@ function LivePresenceStrip({ dash }: { dash: DashboardData }) {
   );
 }
 
-// ── Hosteller-only section: curfew + mess + outing summary ────────────────
-function HostellerSection({
-  curfewScore,
-  curfewLate,
-  curfewTime,
-  messRate,
-  messRebateDays,
-  lastScan,
-}: {
-  curfewScore: number | null;
-  curfewLate: number;
-  curfewTime: string | null;
-  messRate: number | null;
-  messRebateDays: number | null;
-  lastScan: DashboardData["lastScan"] | null | undefined;
-}) {
-  // Curfew tone: >=90 ok, 75–89 warn, <75 critical. "No data" when null.
-  const curfewTone =
-    curfewScore === null
-      ? "muted"
-      : curfewScore >= 90
-        ? "ok"
-        : curfewScore >= 75
-          ? "warn"
-          : "critical";
-
-  const messBill = useApiResource<{
-    data: { month: string; mealRateInr: number; totalServed: number; totalAmount: number };
-  }>("/api/student/mess-bill", { ttlMs: 10 * 60_000 });
-  const bill = messBill.data?.data;
-
-  return (
-    <section aria-label="Hostel & mess" className="rounded-lg border border-border bg-bg-surface p-4">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text-primary">Hostel &amp; Mess</h2>
-        <Link
-          href="/student/hostel-mess"
-          className="text-xs text-action-primary hover:underline"
-        >
-          Open hostel dashboard →
-        </Link>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {/* Curfew compliance */}
-        <div className="rounded-md border border-border bg-bg-base p-3">
-          <p className="text-[11px] font-medium text-text-muted">Curfew</p>
-          <p
-            className={
-              "text-xl font-bold " +
-              (curfewTone === "critical"
-                ? "text-action-danger"
-                : curfewTone === "warn"
-                  ? "text-action-warning"
-                  : "text-text-primary")
-            }
-          >
-            {curfewScore !== null ? `${curfewScore}/100` : "—"}
-          </p>
-          <p className="text-xs text-text-muted mt-0.5">
-            {curfewLate > 0 ? `${curfewLate} late return${curfewLate === 1 ? "" : "s"}` : "On time"}
-            {curfewTime ? ` · limit ${curfewTime}` : ""}
-          </p>
-        </div>
-
-        {/* Mess bill */}
-        <div className="rounded-md border border-border bg-bg-base p-3">
-          <p className="text-[11px] font-medium text-text-muted">Mess bill</p>
-          {bill ? (
-            <>
-              <p className="text-xl font-bold text-text-primary">
-                ₹{bill.totalAmount.toLocaleString("en-IN")}
-              </p>
-              <p className="text-xs text-text-muted mt-0.5">
-                {bill.totalServed} meals served · {bill.month}
-                {messRate !== null ? ` · ₹${messRate}/meal` : ""}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-text-muted py-2">No mess records yet.</p>
-          )}
-          {messRebateDays != null && (
-            <Link
-              href="/student/mess-bill"
-              className="mt-1 inline-block text-[11px] text-action-primary hover:underline"
-            >
-              Rebate after {messRebateDays} consecutive days →
-            </Link>
-          )}
-        </div>
-
-        {/* Last gate scan */}
-        <div className="rounded-md border border-border bg-bg-base p-3">
-          <p className="text-[11px] font-medium text-text-muted">Last gate scan</p>
-          {lastScan ? (
-            <>
-              <p className="text-lg font-semibold text-text-primary">
-                {lastScan.direction === "IN" ? "In" : "Out"}
-              </p>
-              <p className="text-xs text-text-muted mt-0.5">
-                {lastScan.gateName} ·{" "}
-                {new Date(lastScan.timestamp).toLocaleTimeString("en-IN", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-text-muted py-2">No scan recorded.</p>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 // ── Inline widgets (second fetch, lazy-rendered) ─────────────────────────
 function NextExamInline() {
   const { data, loading } = useApiResource<{
@@ -898,59 +735,7 @@ function NextExamInline() {
   );
 }
 
-function FeesInline() {
-  const { data, loading } = useApiResource<{ data: FeesShape }>(
-    "/api/student/fees",
-    { ttlMs: 10 * 60_000 }
-  );
 
-  if (loading && !data) return <Spinner size={16} />;
-  const fees = data?.data;
-  if (!fees) return emptyState("No fee records yet.");
-  const inr = (n: number) => `₹${(n ?? 0).toLocaleString("en-IN")}`;
-  const netDue = fees.netDue ?? 0;
-  const totalDue = fees.totalDue ?? 0;
-  const open = (fees.items ?? []).filter(
-    (i) => i.status !== "PAID" && i.status !== "WAIVED"
-  );
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-4">
-        <div>
-          <p className="text-xs text-text-muted">Outstanding</p>
-          <p
-            className={
-              "text-lg font-semibold " +
-              (netDue > 0 ? "text-action-danger" : "text-text-primary")
-            }
-          >
-            {inr(netDue)}
-          </p>
-        </div>
-        {totalDue === 0 && netDue === 0 && (
-          <Badge variant="success">All clear</Badge>
-        )}
-      </div>
-      {open.length ? (
-        <ul className="space-y-1.5">
-          {open.slice(0, 4).map((i, idx) => (
-            <li key={idx} className="flex justify-between text-xs">
-              <span className="text-text-secondary">
-                {i.feeType} ·{" "}
-                {i.status === "PARTIAL" ? "partly paid" : "due"}
-              </span>
-              <span className="text-text-primary">
-                {inr(Math.max(0, (i.amount ?? 0) - (i.paid ?? 0)))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        emptyState("Nothing outstanding.")
-      )}
-    </div>
-  );
-}
 
 interface FeesShape {
   totalDue: number | null;
