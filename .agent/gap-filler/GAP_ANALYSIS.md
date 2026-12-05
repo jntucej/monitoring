@@ -18,10 +18,9 @@ and UI surfaces that read from endpoints that faculty writes to.
 | **Publish** | **POST /api/exam/results/publish** | **controller_examinations** | **marks (LOCKED → PUBLISHED)** | **/api/student/marks (PUBLISHED only)** |
 | Read | GET /api/student/marks | student | — | StudentMarksPage |
 
-**GAP: No UI page calls `/api/exam/results/publish`.** The endpoint exists
-but is unreachable from any role's dashboard. Without it, marks stay LOCKED
-forever and students never see them. **→ Connect: add a publish action to
-the controller_examinations role (exam results publish page).**
+**RESOLVED: UI page created at `/oie/marks-publish`.** Controller of
+Examinations can now publish locked marks. Students can view published
+marks via `/student/marks`. Flow: DRAFT → LOCKED → PUBLISHED ✓
 
 ### 2. Assignments (faculty → student → faculty grades)
 
@@ -60,23 +59,21 @@ close, write confirmed statuses to `attendance_records`.**
 | Upload | POST /api/faculty/study-materials | faculty | study_materials | /api/faculty/study-materials (faculty GET) |
 | Read | GET /api/faculty/study-materials | student, faculty | — | **NO STUDENT PAGE CALLS IT** |
 
-**GAP: API supports student reads (STUDENT_ROLES) but no student UI
-consumes it.** Students cannot see faculty-uploaded materials.
-**→ Connect: add a materials section to student academics or a dedicated
-student materials page that calls `/api/faculty/study-materials`.**
+**RESOLVED: Student materials page created at `/student/materials`.**
+Students can now view study materials uploaded by their faculty (matched
+by department/year/section). Flow: faculty uploads → student reads ✓
 
 ### 5. Bridge / Knowledge gaps (student → faculty → student)
 
 | Step | Endpoint | Role | Writes to | Reads by |
 |------|----------|------|-----------|----------|
 | Student doubt | POST /api/bot/chat | student | knowledge_gaps, class_doubt_escalations | /api/faculty/bridge |
-| Faculty reply | POST /api/faculty/bridge/reply | faculty | confirmed_knowledge, bridge replies | **NO STUDENT ENDPOINT READS REPLIES** |
-| Private vault | POST /api/faculty/bridge/reply (disputeId) | faculty | class_doubt_escalations (resolved) | student may not see resolution |
+| Faculty reply | POST /api/faculty/bridge/reply | faculty | confirmed_knowledge, bridge replies | /api/student/state (classFeedItems) |
+| Private vault | POST /api/faculty/bridge/reply (disputeId) | faculty | class_doubt_escalations (resolved) | student state feed |
 
-**GAP: Faculty bridge replies are written to `confirmed_knowledge` but no
-student endpoint surfaces them.** Students who asked a doubt don't see the
-faculty's official answer. **→ Connect: add a student bridge replies
-endpoint that reads from `confirmed_knowledge` or bridge reply tables.**
+**RESOLVED: Already connected.** `/api/student/state` reads
+`confirmed_knowledge` and surfaces official answers as `classFeedItems` on
+the student bridge page. StudentAuthorityBridge displays them ✓
 
 ### 6. Mentees (faculty → student)
 
@@ -109,10 +106,10 @@ HOD reads evaluations). Possibly by design — faculty CIE entry.**
 
 ## Summary of gaps
 
-| # | Gap | Impact | Fix |
-|---|-----|--------|-----|
-| 1 | Marks locked but never published (no UI for publish) | Students never see marks | Add publish action for controller_examinations |
-| 2 | Live attendance not persisted to DB | Student attendance inaccurate after live session | Write confirmed statuses to attendance_records on close |
-| 3 | Study materials uploaded but no student UI | Students can't access faculty materials | Add student materials page calling /api/faculty/study-materials |
-| 4 | Bridge replies not surfaced to students | Students don't see faculty answers | Add student bridge replies endpoint + UI |
-| 5 | Mentee actions not visible to students | Students don't see mentorship status | Add student mentee status endpoint or surface in profile |
+| # | Gap | Impact | Status |
+|---|-----|--------|--------|
+| 1 | Marks locked but never published (no UI for publish) | Students never see marks | ✅ RESOLVED — /oie/marks-publish page created |
+| 2 | Live attendance not persisted to DB | Student attendance inaccurate after live session | ⏳ OPEN — session-store finalize needs to write attendance_records |
+| 3 | Study materials uploaded but no student UI | Students can't access faculty materials | ✅ RESOLVED — /student/materials page created |
+| 4 | Bridge replies not surfaced to students | Students don't see faculty answers | ✅ ALREADY CONNECTED — /api/student/state reads confirmed_knowledge |
+| 5 | Mentee actions not visible to students | Students don't see mentorship status | ⏳ OPEN — no student mentee status endpoint exists |
