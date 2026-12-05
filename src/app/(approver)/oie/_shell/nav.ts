@@ -35,6 +35,7 @@ export const OIE_NAV: NavEntry[] = [
       { href: "/oie/records", label: "Records" },
       { href: "/oie/decision-history", label: "Decision history" },
       { href: "/oie/examination-reports", label: "Reports" },
+      { href: "/oie/marks-publish", label: "Publish marks" },
     ],
   },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
