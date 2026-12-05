@@ -15,11 +15,16 @@
 
 | Workflow | Steps connected | Gap |
 |----------|----------------|-----|
-| Marks → Student | Faculty DRAFT → LOCKED. Student reads PUBLISHED. | No publish UI (controller_examinations only, endpoint exists) |
 | Live attendance | Faculty session → student confirm (in-memory) → finalize | Not persisted to attendance_records |
-| Study materials | Faculty uploads → API supports student GET | No student UI calls the endpoint |
-| Bridge replies | Faculty replies → confirmed_knowledge | No student endpoint surfaces replies |
 | Mentee actions | Faculty acts → mentee_counseling_notes | No student visibility of notes |
+
+## Connected (completed this pass)
+
+| Workflow | Steps connected | Status |
+|----------|----------------|--------|
+| Marks → Student | Faculty DRAFT → LOCKED → Controller PUBLISH → PUBLISHED → Student reads | ✅ /oie/marks-publish + /student/marks |
+| Study materials | Faculty uploads → API supports student GET → /student/materials page | ✅ /student/materials |
+| Bridge replies | Faculty replies → confirmed_knowledge → /api/student/state → bridge page | ✅ Already connected |
 
 ## Not started
 
