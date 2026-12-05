@@ -36,6 +36,8 @@ import { ADDL_CONTROLLER_RESULTS_CONFIG } from "./addl_controller_results";
 import { ADDL_CONTROLLER_AUTOMATION_CONFIG } from "./addl_controller_automation";
 import { DEAN_CONFIG } from "./dean";
 import { HOSTEL_CONFIG } from "./hostel";
+import { PARENT_CONFIG } from "./parent";
+import { CHIEF_WARDEN_CONFIG } from "./chief_warden";
 
 export const ROLE_CONFIGS: RoleRegistry = {
   [STUDENT_CONFIG.id]: STUDENT_CONFIG,
@@ -65,6 +67,8 @@ export const ROLE_CONFIGS: RoleRegistry = {
   [ADDL_CONTROLLER_AUTOMATION_CONFIG.id]: ADDL_CONTROLLER_AUTOMATION_CONFIG,
   [DEAN_CONFIG.id]: DEAN_CONFIG,
   [HOSTEL_CONFIG.id]: HOSTEL_CONFIG,
+  [PARENT_CONFIG.id]: PARENT_CONFIG,
+  [CHIEF_WARDEN_CONFIG.id]: CHIEF_WARDEN_CONFIG,
 };
 
 export function getRoleConfig(role: Role | string | undefined | null): RoleConfig | undefined {
