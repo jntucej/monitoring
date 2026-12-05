@@ -13,6 +13,7 @@ import {
   type MealType, type SpecialEvent, type SpecialItemCategory,
 } from "@/lib/mess-reviews";
 import { InterestCountsPanel } from "./InterestCountsPanel";
+import { TokenClaimsPanel } from "./TokenClaimsPanel";
 import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
 import { KVPairs, ActionRow, InspectorButton } from "@/components/shared/EntityInspector";
 
@@ -326,8 +327,11 @@ export function SpecialEventManager() {
                     </div>
                   </div>
                   {activeEventId === ev.id && (
-                    <div className="mt-3">
+                    <div className="mt-3 space-y-4">
                       <InterestCountsPanel eventId={ev.id} />
+                      {/* Token claims: who got a token for this event + the
+                          in-charge's revoke + audit trail (previously no UI). */}
+                      <TokenClaimsPanel eventId={ev.id} />
                     </div>
                   )}
                 </div>
