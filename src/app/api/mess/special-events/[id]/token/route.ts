@@ -4,7 +4,7 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
-import { issueToken } from "@/lib/mess-event-token";
+import { issueToken, computeRotatingCode } from "@/lib/mess-event-token";
 import { classifyHostelStatus } from "@/lib/mess-reviews";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -104,7 +104,10 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
 
   // qrToken is safe to return to the student — it's signed. The manual code is
-  // only returned on first issue; re-fetches return an empty string.
+  // only returned on first issue; re-fetches return an empty string. The
+  // rotating code is recomputed on every fetch so the student always sees the
+  // current minute's value (the counter verifies it against the same HMAC).
+  const nowSec = Math.floor(Date.now() / 1000);
   return ok({
     created: result.created,
     token: {
@@ -114,6 +117,12 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       itemIds: result.token.itemIds,
       itemLabels: result.token.itemLabels,
       expiresAt: result.token.expiresAt,
+      // Rotating (per-minute) code — the primary presentation. 6 alphanumeric
+      // chars, changes every 60s, per-token (HMAC over jti). The client just
+      // displays/QR-encodes it and refreshes on the 60s boundary.
+      rotatingCode: computeRotatingCode(result.token.jti, nowSec),
+      codePeriodS: 60,
+      codeSecIntoPeriod: nowSec % 60,
     },
   });
 }
