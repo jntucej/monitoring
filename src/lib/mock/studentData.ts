@@ -863,6 +863,73 @@ export const STUDENT_MOCK = {
       ],
     },
   },
+  // GET /api/mess/special-events/:id/token — the per-event token. MyEventToken
+  // sets `data` from tBody.data and then reads data.token.expiresAt, so this
+  // MUST return a TokenData-shaped object (created + token), not the empty
+  // catch-all envelope — otherwise the event page crashes on data.token.
+  "/api/mess/special-events/ev-1/token": {
+    success: true,
+    data: {
+      created: true,
+      token: {
+        jti: "jti-ev-1-u-student",
+        qrToken: "MOCK-EV1-QR-4821",
+        manualCode: "4821",
+        itemIds: ["si-1"],
+        itemLabels: ["Paneer Tikka"],
+        expiresAt: "2026-12-06T21:30:00Z",
+      },
+    },
+  },
+
+  // ── In-charge: token claims for a special event (audit + revoke) ─────────
+  // GET /api/mess/special-events/:id/token/audit → every issued token for the
+  // event + the MESS_TOKEN audit trail. Powers the in-charge "Token Claims"
+  // panel (who claimed, who used, who's locked, and the full audit log).
+  "/api/mess/special-events/ev-1/token/audit": {
+    success: true,
+    data: {
+      tokens: [
+        {
+          id: "tok-ev1-1", user_id: "u-student", name: "Student One", unique_id: "27112faa",
+          jti: "jti-ev-1-u-student", item_labels: ["Paneer Tikka"],
+          issued_at: "2026-12-04T09:12:00Z", expires_at: "2026-12-06T21:30:00Z",
+          used_at: null, used_method: null, revoked_at: null,
+          failed_attempts: 0, locked_until: null,
+        },
+        {
+          id: "tok-ev1-2", user_id: "u-student-2", name: "Priya Nair", unique_id: "27112fb2",
+          jti: "jti-ev-1-u-student-2", item_labels: ["Gulab Jamun", "Masala Buns"],
+          issued_at: "2026-12-04T09:40:00Z", expires_at: "2026-12-06T21:30:00Z",
+          used_at: "2026-12-05T19:05:00Z", used_method: "qr_scan", revoked_at: null,
+          failed_attempts: 0, locked_until: null,
+        },
+        {
+          id: "tok-ev1-3", user_id: "u-student-3", name: "Rahul Verma", unique_id: "27112fc9",
+          jti: "jti-ev-1-u-student-3", item_labels: ["Paneer Tikka"],
+          issued_at: "2026-12-04T10:02:00Z", expires_at: "2026-12-06T21:30:00Z",
+          used_at: null, used_method: null, revoked_at: null,
+          failed_attempts: 5, locked_until: "2026-12-05T02:00:00Z",
+        },
+      ],
+      audit: [
+        { action: "MESS_TOKEN_ISSUED", user_name: "Student One", details: { roll: "27112faa" }, timestamp: "2026-12-04T09:12:00Z" },
+        { action: "MESS_TOKEN_ISSUED", user_name: "Priya Nair", details: { roll: "27112fb2" }, timestamp: "2026-12-04T09:40:00Z" },
+        { action: "MESS_TOKEN_ISSUED", user_name: "Rahul Verma", details: { roll: "27112fc9" }, timestamp: "2026-12-04T10:02:00Z" },
+        { action: "MESS_TOKEN_VERIFIED", user_name: "Priya Nair", details: { method: "qr_scan", counter: "Gate-2" }, timestamp: "2026-12-05T19:05:00Z" },
+        { action: "MESS_TOKEN_FAILED", user_name: "Rahul Verma", details: { reason: "code mismatch" }, timestamp: "2026-12-05T01:58:00Z" },
+      ],
+    },
+  },
+
+  // POST /api/mess/special-events/:id/token/revoke — the in-charge revokes a
+  // student's active token by roll. The mock returns a success ack; the panel
+  // then re-fetches the audit so the token shows as revoked.
+  "/api/mess/special-events/ev-1/token/revoke": {
+    success: true,
+    data: { revoked: true },
+  },
+
   "/api/mess/interest-polls": {
     success: true,
     data: {
