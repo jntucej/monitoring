@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {BookOpen, Search, Building2}  from "lucide-react";
@@ -151,7 +152,15 @@ function AdminSubjectsInner() {
             ))}
           </div>
         </div>
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }

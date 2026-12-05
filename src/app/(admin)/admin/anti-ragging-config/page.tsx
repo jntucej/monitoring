@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(admin)/admin/anti-ragging-config/page.tsx
 "use client";
 
@@ -69,7 +70,14 @@ export default function AntiRaggingConfigPage() {
         <button type="submit" className="surface-card px-4 py-2 bg-bg-surface text-white text-sm font-medium">
           Save Configuration
         </button>
-      </form>
+      </form>      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

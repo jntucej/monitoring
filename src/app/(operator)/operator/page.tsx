@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import Link from "next/link";
 import { Suspense, useEffect } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -103,7 +104,15 @@ function OperatorQuickGrid() {
           <a.icon className="w-5 h-5 text-slate-600" />
           <span className="text-xs font-semibold text-slate-900">{a.label}</span>
         </Link>
-      ))}
+      ))}      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+  { href: "/gate", label: "Gate" },
+  { href: "/operator/stats", label: "Stats" },
+  { href: "/operator/pass-verification", label: "Pass Verification" },
+  { href: "/operator/lookup", label: "Lookup" },
+  { href: "/operator/transactions", label: "Transactions" },
+] } />
+
     </div>
   );
 }

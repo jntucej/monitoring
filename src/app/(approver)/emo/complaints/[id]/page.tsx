@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(approver)/emo/complaints/[id]/page.tsx
 import { ComplaintDetail } from "@/components/complaints/ComplaintDetail";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -17,6 +18,10 @@ export default function Page() {
         secondaryAction={{ label: "EMO Dashboard", href: "/emo" }}
       />
       <ComplaintDetail role="emo" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/emo", label: "Approvals" },
+  { href: "/emo/complaints", label: "Complaints" }
+]} />
+</div>
   );
 }

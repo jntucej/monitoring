@@ -113,6 +113,7 @@ import { PeopleManager } from "@/components/sysadmin/PeopleManager";
 import { DataImportManager } from "@/components/sysadmin/DataImportManager";
 import { AddOneUser } from "@/components/sysadmin/AddOneUser";
 import { CrudManager } from "@/components/sysadmin/CrudManager";
+import { PrincipalOperationsView } from "@/components/principal/PrincipalOperationsView";
 import { ModulesOverview } from "@/components/sysadmin/ModulesOverview";
 import { OrphanPanels } from "@/components/sysadmin/OrphanPanels";
 import { UniversalCircularAgent } from "@/components/sysadmin/UniversalCircularAgent";
@@ -1295,6 +1296,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
     // ── Consolidated sub-domain views (mounted in Mission Control) ──
     { id: "alumni", label: "Alumni & Deprovision", short: "Alumni", icon: GraduationCap, badge: 0, dot: false, group: "gov" },
     { id: "alerts", label: "Alerts & Safety", short: "Alerts", icon: Siren, badge: 0, dot: false, group: "obs" },
+    { id: "operations", label: "Campus Operations", short: "Ops", icon: LayoutGrid, badge: 0, dot: false, group: "obs" },
     { id: "runbooks", label: "Runbooks", short: "Runbooks", icon: ListChecks, badge: 0, dot: false, group: "obs" },
     { id: "audit", label: "Audit Log", short: "Audit", icon: Scroll, badge: 0, dot: false, group: "gov" },
     { id: "autopilot", label: "Autopilot Missions", short: "Autopilot", icon: Bot, badge: 0, dot: false, group: "auto" },
@@ -3099,6 +3101,15 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
             )}
 
             {(activeWorkbench === "alerts" || activeWorkbench === "safety") && <AlertsSafetyMissionView />}
+            {activeWorkbench === "operations" && (
+              <div className={`${surfaceCls} ${pad} col-span-12`}>
+                <div className="mb-4">
+                  <h1 className="text-base sm:text-xl font-bold tracking-tight">Campus Operations</h1>
+                  <p className="text-xs text-zinc-500 mt-0.5">Live who&apos;s-in/out, classes on now, faculty &amp; staff duty, gate schedules — click a person to open their record.</p>
+                </div>
+                <PrincipalOperationsView />
+              </div>
+            )}
             {activeWorkbench === "runbooks" && <RunbooksMissionView />}
             {activeWorkbench === "audit" && (
               <div className={`${surfaceCls} ${pad} col-span-12`}>

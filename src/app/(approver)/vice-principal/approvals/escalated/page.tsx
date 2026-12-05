@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ApprovalsView } from "../../_shared/ApprovalsView";
@@ -17,6 +18,12 @@ export default function Page() {
         secondaryAction={{ label: "Decision History", href: "/vice-principal/decision-history" }}
       />
       <ApprovalsView status="ESCALATED" title="Escalated approvals" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/vice-principal", label: "Approvals" },
+  { href: "/vice-principal/home", label: "Today" },
+  { href: "/vice-principal/approvals/escalated", label: "Escalated" },
+  { href: "/vice-principal/academics/departments", label: "Departments" }
+]} />
+</div>
   );
 }

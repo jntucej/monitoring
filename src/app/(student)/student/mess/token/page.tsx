@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useApiResource } from "@/hooks/useApiResource";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -258,7 +259,10 @@ function StudentMessTokenInner() {
             })}
           </div>
         </div>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

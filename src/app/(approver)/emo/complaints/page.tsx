@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(approver)/emo/complaints/page.tsx
 import { ComplaintConsole } from "@/components/complaints/ComplaintConsole";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -17,6 +18,10 @@ export default function Page() {
         secondaryAction={{ label: "Resolved Tickets", href: "/emo/complaints?status=resolved" }}
       />
       <ComplaintConsole role="emo" basePath="/emo/complaints" title="Electrical Maintenance Queue" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/emo", label: "Approvals" },
+  { href: "/emo/complaints", label: "Complaints" }
+]} />
+</div>
   );
 }

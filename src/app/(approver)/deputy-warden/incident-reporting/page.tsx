@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -207,6 +208,12 @@ export default function DeputyWardenIncidentsPage() {
       <Suspense fallback={<PageLoading />}>
         <DeputyWardenIncidentsInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/deputy-warden", label: "Approvals" },
+  { href: "/deputy-warden/home", label: "Today" },
+  { href: "/deputy-warden/daily-overview", label: "Daily Overview" },
+  { href: "/deputy-warden/gate-movement", label: "Gate Movement" }
+]} />
+</AuthGuard>
   );
 }

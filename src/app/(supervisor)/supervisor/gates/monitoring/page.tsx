@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
@@ -298,7 +299,10 @@ function GateMonitoringInner() {
             </>
           )}
         </CardContent>
-      </Card>
+      </Card>      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

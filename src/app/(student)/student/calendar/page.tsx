@@ -11,6 +11,7 @@
  */
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
@@ -95,7 +96,10 @@ export default function StudentCalendarPage() {
       <p className="text-[11px] text-text-muted">
         Tip: tap any day to see what's scheduled. Passes deep-link to the
         live tracker, events to RSVP, classes to attendance.
-      </p>
+      </p>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

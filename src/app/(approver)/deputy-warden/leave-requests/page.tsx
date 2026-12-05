@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // 1.13 — leave requests are actionable at the deputy-warden stage (they're the
 // hostel L2 link): mount the shared PermissionList instead of the read-only table.
@@ -47,6 +48,12 @@ export default function DeputyWardenLeavePage() {
       <Suspense fallback={<PageLoading />}>
         <DeputyWardenLeaveInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/deputy-warden", label: "Approvals" },
+  { href: "/deputy-warden/home", label: "Today" },
+  { href: "/deputy-warden/daily-overview", label: "Daily Overview" },
+  { href: "/deputy-warden/gate-movement", label: "Gate Movement" }
+]} />
+</AuthGuard>
   );
 }

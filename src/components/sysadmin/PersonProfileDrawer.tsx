@@ -11,10 +11,11 @@
 import { useEffect, useState } from "react";
 import {
   X, RefreshCw, MapPin, DoorOpen, LogIn, LogOut, User, Building2,
-  GraduationCap, Briefcase, ShieldCheck, Loader2,
+  GraduationCap, Briefcase, ShieldCheck, Loader2, ListChecks,
 } from "lucide-react";
 import { useDashboardData } from "@/hooks/useDashboardData";
 import { cn } from "@/lib/utils";
+import { roleLabel, roleDescription, roleDuties } from "@/lib/role-meta";
 
 export interface PersonProfile {
   person: {
@@ -52,8 +53,29 @@ function RoleBadge({ role }: { role: string }) {
     "var(--text-muted)";
   return (
     <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase" style={{ border: `1px solid ${color}`, color }}>
-      {role}
+      {roleLabel(role)}
     </span>
+  );
+}
+
+/** What this role is + the fixed things it manages. */
+function RoleContext({ role }: { role: string }) {
+  const duties = roleDuties(role);
+  if (!roleDescription(role) && duties.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+      <div className="text-[10px] uppercase tracking-wide text-zinc-500 mb-1 flex items-center gap-1">
+        <ListChecks className="size-3" /> {roleLabel(role)}
+      </div>
+      {roleDescription(role) && <p className="text-xs text-zinc-400">{roleDescription(role)}</p>}
+      {duties.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {duties.map((d, i) => (
+            <span key={i} className="rounded bg-white/5 border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-400">{d}</span>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -160,6 +182,9 @@ export function PersonProfileDrawer({
             Flag: {p.flagStatus}
           </div>
         )}
+
+        {/* What this role is + what it manages */}
+        <RoleContext role={p.role} />
 
         {/* Contact */}
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">

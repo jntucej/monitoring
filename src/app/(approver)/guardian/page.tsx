@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useMemo, lazy } from "react";
 import Link from "next/link";
@@ -391,6 +392,10 @@ export default function GuardianOverviewPage() {
       <Suspense fallback={<PageLoading />}>
         <GuardianOverviewInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/guardian", label: "Approvals" },
+  { href: "/guardian/home", label: "Today" }
+]} />
+</AuthGuard>
   );
 }

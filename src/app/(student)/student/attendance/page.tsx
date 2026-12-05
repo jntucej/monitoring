@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, lazy } from "react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -26,7 +27,14 @@ export default function AttendancePage() {
       />
       <Suspense fallback={null}>
         <StudentAttendancePage />
-      </Suspense>
+      </Suspense>      <DrillDownNav links={[
+  { href: "/student/academics", label: "Academics" },
+  { href: "/student/attendance", label: "Attendance" },
+  { href: "/student/session-overview", label: "Session Overview" },
+  { href: "/student/session-distribution", label: "Distribution" },
+  { href: "/student/attendance/dispute", label: "Dispute" },
+]} />
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -25,7 +26,10 @@ export default function MessSpecialEventsPage() {
           { label: "Mess Overview", href: "/mess" },
         ]}
       />
-      <SpecialEventManager />
+      <SpecialEventManager />      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+] } />
+
     </div>
   );
 }

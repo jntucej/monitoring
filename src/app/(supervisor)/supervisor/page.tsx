@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import Link from "next/link";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -51,7 +52,10 @@ export default function ApprovalsPage() {
           );
         })}
       </div>
-      <EscalationsView />
+      <EscalationsView />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

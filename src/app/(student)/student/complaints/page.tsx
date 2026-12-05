@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(student)/student/complaints/page.tsx
 import { ComplaintConsole } from "@/components/complaints/ComplaintConsole";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -19,7 +20,10 @@ export default function Page() {
         Lifecycle: <span className="font-medium text-text-secondary">Submitted → Acknowledged → In Progress → Resolved → Closed</span>.{" "}
         <span className="font-medium text-text-secondary">SLA</span> is the target resolution deadline; overdue tickets can be escalated inside the ticket view.
       </p>
-      <ComplaintConsole role="student" basePath="/student/complaints" title="My Complaints" />
+      <ComplaintConsole role="student" basePath="/student/complaints" title="My Complaints" />      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

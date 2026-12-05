@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useState } from "react";
 import { ShieldCheck, Check, X } from "lucide-react";
@@ -199,7 +200,10 @@ export default function PrivacyPage() {
           About
         </a>{" "}
         page for institutional information.
-      </p>
+      </p>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

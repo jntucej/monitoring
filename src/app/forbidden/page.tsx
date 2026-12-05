@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 
 import { useRouter } from "next/navigation";
@@ -57,7 +58,10 @@ export default function ForbiddenPage() {
             <ArrowLeft className="w-4 h-4" /> {user?.role ? "Go to My Dashboard" : "Sign in"}
           </Button>
         </div>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/forbidden", label: "Home" },
+] } />
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /oie/regulations — OIE Regulation Drafting, Equivalency & Rollover Staging.
@@ -14,6 +15,11 @@ export default function OieRegulationsPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <OieShell view="regulations" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/oie", label: "Approvals" },
+  { href: "/oie/examination-day-access", label: "Exam Day Access" },
+  { href: "/oie/queue/pending", label: "Pending Queue" }
+]} />
+</Suspense>
   );
 }

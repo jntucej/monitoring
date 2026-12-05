@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -33,7 +34,10 @@ export default function GateWallPage() {
         <EmptyState title="No gates assigned" description="No supervised gates found." />
       ) : (
         <GateWall gates={gates} />
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

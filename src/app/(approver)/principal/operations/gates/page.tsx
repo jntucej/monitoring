@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { GatesView } from "../../_shared/GatesView";
@@ -16,6 +17,13 @@ export default function Page() {
         secondaryAction={{ label: "Hostel Oversight", href: "/principal/operations/hostel" }}
       />
       <GatesView />
-    </div>
+    <DrillDownNav links={[
+  { href: "/principal", label: "Approvals" },
+  { href: "/principal/home", label: "Today" },
+  { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/people", label: "People" },
+  { href: "/principal/operations", label: "Operations" }
+]} />
+</div>
   );
 }

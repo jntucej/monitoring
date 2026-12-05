@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // src/app/(admin)/admin/analytics/occupancy/page.tsx
 // SCAFFOLD:PAGE — thin wrapper around the OccupancyAnalytics component.
@@ -19,7 +20,14 @@ export default function OccupancyPage() {
         primaryAction={{ label: "Campus Analytics", href: "/admin/analytics" }}
         secondaryAction={{ label: "Gate Telemetry", href: "/admin/gates" }}
       />
-      <OccupancyAnalytics />
+      <OccupancyAnalytics />      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

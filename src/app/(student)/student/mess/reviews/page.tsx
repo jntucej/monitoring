@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -43,7 +44,10 @@ export default function StudentMessReviewsPage() {
       )}
       <WidgetBoundary title="Meal Reviews">
         <MealReviewPanel />
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

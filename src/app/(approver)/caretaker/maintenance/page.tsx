@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, Suspense, useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -222,6 +223,12 @@ export default function CaretakerMaintenancePage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <CaretakerMaintenanceInner />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/caretaker", label: "Approvals" },
+  { href: "/caretaker/home", label: "Today" },
+  { href: "/caretaker/maintenance", label: "Maintenance" },
+  { href: "/caretaker/workers", label: "Workers" }
+]} />
+</Suspense>
   );
 }

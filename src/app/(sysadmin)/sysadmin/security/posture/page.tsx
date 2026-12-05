@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useMemo } from "react";
 import {
@@ -134,7 +135,15 @@ export default function SecurityPosturePage() {
             ))}
           </div>
         </section>
-      ))}
+      ))}      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }

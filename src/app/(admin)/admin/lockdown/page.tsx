@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -238,7 +239,14 @@ function AdminLockdownInner() {
         confirmText="Broadcast"
         variant="destructive"
         onConfirm={() => { void broadcast(); }}
-      />
+      />      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

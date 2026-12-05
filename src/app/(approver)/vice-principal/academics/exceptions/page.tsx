@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ExceptionsView } from "../../_shared/ExceptionsView";
@@ -17,6 +18,12 @@ export default function Page() {
         secondaryAction={{ label: "Department Performance", href: "/vice-principal/department-performance" }}
       />
       <ExceptionsView />
-    </div>
+    <DrillDownNav links={[
+  { href: "/vice-principal", label: "Approvals" },
+  { href: "/vice-principal/home", label: "Today" },
+  { href: "/vice-principal/approvals/escalated", label: "Escalated" },
+  { href: "/vice-principal/academics/departments", label: "Departments" }
+]} />
+</div>
   );
 }

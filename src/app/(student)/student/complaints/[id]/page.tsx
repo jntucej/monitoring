@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(student)/student/complaints/[id]/page.tsx
 import { ComplaintDetail } from "@/components/complaints/ComplaintDetail";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -15,7 +16,10 @@ export default function Page() {
         primaryAction={{ label: "All Complaints", href: "/student/complaints" }}
         secondaryAction={{ label: "New Complaint", href: "/student/complaints/new" }}
       />
-      <ComplaintDetail role="student" />
+      <ComplaintDetail role="student" />      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

@@ -7,6 +7,7 @@
 // session distribution.
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -262,7 +263,14 @@ export default function StudentSessionDistributionPage() {
         <Link href="/student/attendance" className="text-xs text-action-primary underline">Attendance summary →</Link>
         <Link href="/student/attendance/dispute" className="text-xs text-action-primary underline">File a dispute →</Link>
         <Link href="/student/academics" className="text-xs text-action-primary underline">Academic command centre →</Link>
-      </div>
+      </div>      <DrillDownNav links={[
+  { href: "/student/academics", label: "Academics" },
+  { href: "/student/attendance", label: "Attendance" },
+  { href: "/student/session-overview", label: "Session Overview" },
+  { href: "/student/session-distribution", label: "Distribution" },
+  { href: "/student/attendance/dispute", label: "Dispute" },
+]} />
+
     </div>
   );
 }

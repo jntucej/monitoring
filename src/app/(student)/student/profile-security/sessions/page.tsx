@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useRouter } from "next/navigation";
 
 import { useEffect, useState } from "react";
@@ -69,7 +70,10 @@ export default function SessionsPage() {
       </ul>
       <Button variant="secondary" onClick={signOutAll} disabled={signingOut}>
         {signingOut ? "Signing out…" : "Sign out all sessions"}
-      </Button>
+      </Button>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

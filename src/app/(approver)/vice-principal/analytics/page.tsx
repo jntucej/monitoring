@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { CampusAnalyticsDashboard } from "@/components/dashboard/CampusAnalyticsDashboard";
 
@@ -189,6 +190,12 @@ export default function VpAnalyticsPage() {
       <Suspense fallback={<PageLoading />}>
         <VpAnalyticsInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/vice-principal", label: "Approvals" },
+  { href: "/vice-principal/home", label: "Today" },
+  { href: "/vice-principal/approvals/escalated", label: "Escalated" },
+  { href: "/vice-principal/academics/departments", label: "Departments" }
+]} />
+</AuthGuard>
   );
 }

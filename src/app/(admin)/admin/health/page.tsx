@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useState, useCallback } from "react";
 import { Activity } from "lucide-react";
@@ -132,7 +133,14 @@ export default function SystemHealthPage() {
 
       <WidgetBoundary title="Health Dashboard">
         <HealthDashboard />
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

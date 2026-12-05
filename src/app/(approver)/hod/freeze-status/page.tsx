@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -96,7 +97,14 @@ export function HodFreezeStatus() {
         Lockdown state is managed by admin/sysadmin. Use this page to monitor, not to override.
         To lift a lockdown, escalate through the <strong>Principal</strong> or <strong>Security</strong>.
       </p>
-    </div>
+    <DrillDownNav links={[
+  { href: "/hod/home", label: "Home" },
+  { href: "/hod/approvals", label: "Approvals" },
+  { href: "/hod/faculty/directory", label: "Faculty" },
+  { href: "/hod/students", label: "Students" },
+  { href: "/hod/classes", label: "Classes" }
+]} />
+</div>
   );
 }
 

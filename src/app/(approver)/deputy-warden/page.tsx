@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // 1.13 — the deputy warden is L2 in the hostel chain: the outpass queue must be
 // actionable, not a read-only feed. Mount the shared PermissionList (which has
@@ -52,6 +53,12 @@ export default function DeputyWardenOutpassPage() {
       <Suspense fallback={<PageLoading />}>
         <DeputyWardenOutpassInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/deputy-warden", label: "Approvals" },
+  { href: "/deputy-warden/home", label: "Today" },
+  { href: "/deputy-warden/daily-overview", label: "Daily Overview" },
+  { href: "/deputy-warden/gate-movement", label: "Gate Movement" }
+]} />
+</AuthGuard>
   );
 }

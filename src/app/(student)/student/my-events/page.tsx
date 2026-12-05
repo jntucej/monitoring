@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, lazy } from "react";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
@@ -26,7 +27,10 @@ export default function StudentMyEventsPage() {
       />
       <Suspense fallback={null}>
         <MyEventsPage />
-      </Suspense>
+      </Suspense>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
@@ -51,7 +52,10 @@ export default function MyTokenPage() {
         primaryAction={{ label: "Regular Tokens", href: "/student/mess/token" }}
         secondaryAction={{ label: "Mess Landing", href: "/student/mess" }}
       />
-      {eventId && <MyEventToken eventId={eventId} onStateChange={onStateChange} />}
+      {eventId && <MyEventToken eventId={eventId} onStateChange={onStateChange} />}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

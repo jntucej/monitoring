@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useMemo, useState, useCallback } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -308,7 +309,14 @@ function AdminExceptionsInner() {
         </div>
       </WidgetBoundary>
 
-      <EntityInspector inspection={exceptionInspection} onClose={() => setActiveException(null)} />
+      <EntityInspector inspection={exceptionInspection} onClose={() => setActiveException(null)} />      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

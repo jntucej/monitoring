@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useMemo } from "react";
 import Link from "next/link";
@@ -211,7 +212,10 @@ function WorkerShiftsInner() {
         </div>
       </OperatorWidgetBoundary>
 
-      <EntityInspector inspection={inspection} onClose={closeInspection} />
+      <EntityInspector inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
+
     </div>
   );
 }

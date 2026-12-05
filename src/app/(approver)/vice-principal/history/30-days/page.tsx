@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { HistoryView } from "../../_shared/HistoryView";
@@ -16,6 +17,12 @@ export default function Page() {
         secondaryAction={{ label: "Last 90 Days", href: "/vice-principal/history/90-days" }}
       />
       <HistoryView days={30} title="History · Last 30 days" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/vice-principal", label: "Approvals" },
+  { href: "/vice-principal/home", label: "Today" },
+  { href: "/vice-principal/approvals/escalated", label: "Escalated" },
+  { href: "/vice-principal/academics/departments", label: "Departments" }
+]} />
+</div>
   );
 }

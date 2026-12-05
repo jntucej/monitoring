@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -23,6 +24,9 @@ export default function GateLivePage() {
       <GateActivityView />
       {/* Security domain map — locked to the security area (no 5-tab
           switcher). Live data via GET /api/org-map?area=security. */}
+      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
 
     </div>
   );

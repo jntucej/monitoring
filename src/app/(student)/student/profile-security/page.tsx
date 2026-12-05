@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense } from "react";
 import Link from "next/link";
@@ -126,6 +127,9 @@ function StudentProfileSecurityInner() {
       <div className="flex justify-end">
         <RoleLogoutButton />
       </div>
+      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
 
     </div>
   );

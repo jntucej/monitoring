@@ -24,7 +24,8 @@ export type RecordType =
   | "notification"
   | "feature_flag"
   | "shift"
-  | "department";
+  | "department"
+  | "class";
 
 /** Build a canonical deep-link to a record's standard page. */
 export function recordHref(type: RecordType, id: string): string {
@@ -119,6 +120,12 @@ export function actionsFor(
       { label: "Rename", endpoint: "/api/admin/departments/:id", method: "PATCH", can: ({ tier }) => tier >= 55 },
       { label: "Delete", endpoint: "/api/admin/departments/:id", method: "DELETE", can: ({ tier }) => tier >= 90, destructive: true, note: "admin+" },
     ],
+    // A teaching group — HOD/admin can reassign teacher / set room / capacity.
+    class: [
+      { label: "Update class", endpoint: "/api/classes/:id", method: "PATCH", can: ({ tier }) => tier >= 55, note: "HOD+" },
+      { label: "Deactivate", endpoint: "/api/classes/:id", method: "PATCH", body: { is_active: false }, can: ({ tier }) => tier >= 55, destructive: true },
+      { label: "Activate", endpoint: "/api/classes/:id", method: "PATCH", body: { is_active: true }, can: ({ tier }) => tier >= 55 },
+    ],
   };
 
   const list = high[recordType] ?? [];
@@ -144,6 +151,7 @@ export function viewTierFor(recordType: string): number {
     feature_flag: 90,
     shift: 40,
     department: 45,
+    class: 45,
   };
   return map[recordType] ?? 30;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /principal — Executive Command & Unified Sign-Offs.
@@ -13,6 +14,13 @@ export default function PrincipalCommandPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <PrincipalOsShell view="command" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/principal", label: "Approvals" },
+  { href: "/principal/home", label: "Today" },
+  { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/people", label: "People" },
+  { href: "/principal/operations", label: "Operations" }
+]} />
+</Suspense>
   );
 }

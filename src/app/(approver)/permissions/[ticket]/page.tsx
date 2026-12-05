@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { Suspense } from "react";
 
 
@@ -49,6 +50,10 @@ export default function PermissionTicketPage() {
       <Suspense fallback={<PageLoading />}>
         <PermissionTicketInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/permissions", label: "Approvals" },
+  { href: "/permissions/home", label: "Today" }
+]} />
+</AuthGuard>
   );
 }

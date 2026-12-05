@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -129,7 +130,10 @@ function LockInner() {
           <Lock className="w-4 h-4" />
           {busy ? "Locking..." : "Lock account now"}
         </button>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/lock", label: "Home" },
+] } />
+
     </div>
   );
 }

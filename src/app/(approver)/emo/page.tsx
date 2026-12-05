@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import Link from "next/link";
 import { Wrench, AlertTriangle, ArrowRight } from "lucide-react";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -143,6 +144,10 @@ export default function EmoLandingPage() {
         </div>
       </details>
 
-    </div>
+    <DrillDownNav links={[
+  { href: "/emo", label: "Approvals" },
+  { href: "/emo/complaints", label: "Complaints" }
+]} />
+</div>
   );
 }

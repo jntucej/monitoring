@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ComplaintDetail } from "@/components/complaints/ComplaintDetail";
@@ -34,6 +35,12 @@ export default function Page() {
       />
       <ComplaintDetail role="caretaker" />
       <EntityInspector inspection={inspection} onClose={closeInspection} />
-    </div>
+    <DrillDownNav links={[
+  { href: "/caretaker", label: "Approvals" },
+  { href: "/caretaker/home", label: "Today" },
+  { href: "/caretaker/maintenance", label: "Maintenance" },
+  { href: "/caretaker/workers", label: "Workers" }
+]} />
+</div>
   );
 }

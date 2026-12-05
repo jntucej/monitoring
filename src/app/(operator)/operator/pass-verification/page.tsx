@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useState } from "react";
@@ -296,7 +297,15 @@ function PassVerificationInner() {
         </div>
       </OperatorWidgetBoundary>
 
-      <EntityInspector inspection={inspection} onClose={closeInspection} />
+      <EntityInspector inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+  { href: "/gate", label: "Gate" },
+  { href: "/operator/stats", label: "Stats" },
+  { href: "/operator/pass-verification", label: "Pass Verification" },
+  { href: "/operator/lookup", label: "Lookup" },
+  { href: "/operator/transactions", label: "Transactions" },
+] } />
+
     </div>
   );
 }

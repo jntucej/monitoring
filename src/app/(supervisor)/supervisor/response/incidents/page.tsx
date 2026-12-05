@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -30,7 +31,10 @@ export default function IncidentsPage() {
         relatedLabel="Live Gates"
       />
       <IncidentsView onInspect={inspect} />
-      <EntityInspector inspection={inspection} onClose={closeInspection} />
+      <EntityInspector inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

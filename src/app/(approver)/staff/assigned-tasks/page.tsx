@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -166,6 +167,13 @@ export default function StaffAssignedTasksPage() {
       <Suspense fallback={<PageLoading />}>
         <StaffAssignedTasksInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/staff", label: "My Day" },
+  { href: "/staff/my-day", label: "My Day" },
+  { href: "/staff/assigned-tasks", label: "Tasks" },
+  { href: "/staff/duties", label: "Duties" },
+  { href: "/staff/leaves", label: "Leaves" }
+]} />
+</AuthGuard>
   );
 }

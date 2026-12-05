@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(student)/student/class-requests/page.tsx
 // Student portal: "Raise a request" picker + "My requests" + coordinator card.
 // All mutations go through the API routes (the kernel boundary).
@@ -261,7 +262,10 @@ function Lifecycle({ status: r }: { status: MyRequest }) {
         {slaLabel && !terminal && <span className={slaMs! < 0 ? "text-action-danger font-semibold" : ""}>{slaLabel}</span>}
         {r.status === "escalated" && <span className="text-action-danger font-medium">↑ escalated for a decision</span>}
         {r.status === "waiting_for_student" && <span className="text-action-primary font-medium">Action needed from you</span>}
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

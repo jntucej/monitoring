@@ -8,6 +8,7 @@
 // Universal layout — can be rendered for any student's session history.
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -247,7 +248,14 @@ export default function StudentSessionOverviewPage() {
         <Link href="/student/academics" className="text-xs text-action-primary underline">
           Academic command centre →
         </Link>
-      </div>
+      </div>      <DrillDownNav links={[
+  { href: "/student/academics", label: "Academics" },
+  { href: "/student/attendance", label: "Attendance" },
+  { href: "/student/session-overview", label: "Session Overview" },
+  { href: "/student/session-distribution", label: "Distribution" },
+  { href: "/student/attendance/dispute", label: "Dispute" },
+]} />
+
     </div>
   );
 }

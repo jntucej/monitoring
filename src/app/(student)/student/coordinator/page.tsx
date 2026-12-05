@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(student)/student/coordinator/page.tsx
 // Coordinator (class-CR) surface: duties card, relay inbox (release buttons),
 // collect-a-concern form, and read-only view of the class's open requests.
@@ -208,7 +209,10 @@ export default function CoordinatorPage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

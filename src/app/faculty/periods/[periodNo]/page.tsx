@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/periods/[periodNo]?classId=... — one of today's teaching periods.
@@ -258,7 +259,10 @@ function PeriodDetail() {
             </ul>
           )}
         </CardContent>
-      </Card>
+      </Card>      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

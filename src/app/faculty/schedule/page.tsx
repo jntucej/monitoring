@@ -9,6 +9,7 @@
 //     directory (campus topology from catalog facilities — no GPS).
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import React, { useMemo, useState, Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -310,7 +311,10 @@ function ScheduleInner() {
         isOpen={openKey != null}
         onClose={() => setOpenKey(null)}
         formKey={openKey ?? ""}
-      />
+      />      <DrillDownNav links={ [
+  { href: "/faculty", label: "Home" },
+] } />
+
     </div>
   );
 }

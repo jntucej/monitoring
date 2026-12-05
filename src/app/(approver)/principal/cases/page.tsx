@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -248,6 +249,13 @@ export default function PrincipalCasesPage() {
       )}
 
       <EntityInspector inspection={inspection} onClose={() => setActive(null)} />
-    </div>
+    <DrillDownNav links={[
+  { href: "/principal", label: "Approvals" },
+  { href: "/principal/home", label: "Today" },
+  { href: "/principal/approvals", label: "Pending" },
+  { href: "/principal/people", label: "People" },
+  { href: "/principal/operations", label: "Operations" }
+]} />
+</div>
   );
 }

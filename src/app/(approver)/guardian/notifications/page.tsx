@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense } from "react";
 import { NotificationCenter } from "@/components/shared/NotificationCenter";
@@ -49,6 +50,10 @@ export default function NotificationsPage() {
       <Suspense fallback={<PageLoading />}>
         <NotificationsInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/guardian", label: "Approvals" },
+  { href: "/guardian/home", label: "Today" }
+]} />
+</AuthGuard>
   );
 }

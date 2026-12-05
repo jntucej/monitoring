@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { Suspense } from "react";
 import { Briefcase } from "lucide-react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -68,6 +69,13 @@ export default function StaffPage() {
           <WidgetBoundary name="NotificationCenter" title="Notification Center"><NotificationCenter /></WidgetBoundary>
         </div>
       </AuthGuard>
+      <DrillDownNav links={[
+        { href: "/staff", label: "My Day" },
+        { href: "/staff/my-day", label: "My Day" },
+        { href: "/staff/assigned-tasks", label: "Tasks" },
+        { href: "/staff/duties", label: "Duties" },
+        { href: "/staff/leaves", label: "Leaves" }
+      ]} />
     </Suspense>
   );
 }

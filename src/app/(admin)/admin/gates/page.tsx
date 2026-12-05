@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 
 import React, { useState } from "react";
@@ -407,7 +408,14 @@ export default function AdminGatesPage() {
         )}
       </WidgetBoundary>
 
-      <EntityInspector inspection={gateInspectionModel} onClose={() => setActiveGate(null)} />
+      <EntityInspector inspection={gateInspectionModel} onClose={() => setActiveGate(null)} />      <DrillDownNav links={ [
+  { href: "/admin/overview", label: "Overview" },
+  { href: "/admin/attendance", label: "Attendance" },
+  { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/classes", label: "Classes" },
+  { href: "/admin/audit-logs", label: "Audit Logs" },
+] } />
+
     </div>
   );
 }

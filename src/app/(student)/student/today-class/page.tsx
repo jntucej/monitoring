@@ -19,6 +19,7 @@
 // If the live-sessions endpoint is down, the page shows a clear error and
 // the "retry" affordance, not a blank list.
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
@@ -451,7 +452,10 @@ function TodayClassBody() {
             );
           })}
         </div>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

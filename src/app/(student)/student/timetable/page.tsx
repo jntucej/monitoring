@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useEffect, useState } from "react";
 import { PageLoading } from "@/components/shared/LoadingStates";
@@ -127,7 +128,10 @@ function StudentTimetableInner() {
             </div>
           )}
         </div>
-      </WidgetBoundary>
+      </WidgetBoundary>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

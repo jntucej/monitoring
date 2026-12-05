@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/materials — publish notes, slides and links per class.
@@ -280,7 +281,14 @@ function MaterialsInner() {
         <Link href="/faculty/marks" className="text-xs text-action-primary underline">Marks →</Link>
         <Link href="/faculty/assignments" className="text-xs text-action-primary underline">Assignments →</Link>
         <Link href="/faculty/materials" className="text-xs text-action-primary underline">Materials →</Link>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/faculty/academics", label: "Academics" },
+  { href: "/faculty/attendance", label: "Attendance" },
+  { href: "/faculty/marks", label: "Marks" },
+  { href: "/faculty/assignments", label: "Assignments" },
+  { href: "/faculty/materials", label: "Materials" },
+] } />
+
     </div>
   );
 }

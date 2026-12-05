@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(approver)/caretaker/page.tsx — caretaker queue (complaints)
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ComplaintConsole } from "@/components/complaints/ComplaintConsole";
@@ -20,6 +21,12 @@ export default function Page() {
         ]}
       />
       <ComplaintConsole role="caretaker" basePath="/caretaker/complaints" title="Caretaker Complaint Queue" />
-    </div>
+    <DrillDownNav links={[
+  { href: "/caretaker", label: "Approvals" },
+  { href: "/caretaker/home", label: "Today" },
+  { href: "/caretaker/maintenance", label: "Maintenance" },
+  { href: "/caretaker/workers", label: "Workers" }
+]} />
+</div>
   );
 }

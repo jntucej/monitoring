@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import React, { Suspense, useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
@@ -180,6 +181,11 @@ export default function MarksPublishPage() {
       <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center text-sm text-text-muted">Loading...</div>}>
         <MarksPublishInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/oie", label: "Approvals" },
+  { href: "/oie/examination-day-access", label: "Exam Day Access" },
+  { href: "/oie/queue/pending", label: "Pending Queue" }
+]} />
+</AuthGuard>
   );
 }

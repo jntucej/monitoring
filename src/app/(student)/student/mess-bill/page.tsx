@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -293,7 +294,10 @@ export default function MessBillPage() {
           <Link href="/student/mess/special" className="text-action-primary hover:underline">Special meals →</Link>
           <Link href="/student/mess" className="text-action-primary hover:underline">Mess home →</Link>
         </div>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

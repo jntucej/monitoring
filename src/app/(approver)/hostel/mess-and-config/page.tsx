@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /hostel/mess-and-config — Mess Rebates, Billing & facilities.config Studio.
@@ -13,6 +14,11 @@ export default function HostelMessConfigPage() {
   return (
     <Suspense fallback={<PageLoading />}>
       <HostelShell view="mess" />
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/hostel", label: "Approvals" },
+  { href: "/hostel/mess-and-config", label: "Mess & Config" },
+  { href: "/hostel/bridge-and-telemetry", label: "Bridge & Telemetry" }
+]} />
+</Suspense>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, useCallback } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -148,6 +149,12 @@ export default function CaretakerWorkersPage() {
       <Suspense fallback={<PageLoading />}>
         <CaretakerWorkersInner />
       </Suspense>
-    </AuthGuard>
+    <DrillDownNav links={[
+  { href: "/caretaker", label: "Approvals" },
+  { href: "/caretaker/home", label: "Today" },
+  { href: "/caretaker/maintenance", label: "Maintenance" },
+  { href: "/caretaker/workers", label: "Workers" }
+]} />
+</AuthGuard>
   );
 }

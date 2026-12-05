@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -270,6 +271,9 @@ function OperatorModeInner() {
           </button>
         </div>
       </OperatorWidgetBoundary>
+      <DrillDownNav links={ [
+  { href: "/operator", label: "Home" },
+] } />
 
     </div>
   );

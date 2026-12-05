@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -18,7 +19,10 @@ export default function ShiftHandoverPage() {
         primaryAction={{ label: "Live Shift Desk", href: "/supervisor/shift/live" }}
         secondaryAction={{ label: "Shift History", href: "/supervisor/shift/history" }}
       />
-      <ShiftHandoverView />
+      <ShiftHandoverView />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

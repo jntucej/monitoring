@@ -5,6 +5,7 @@
 // what each role is responsible for.
 
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Shield, User, UtensilsCrossed, ChefHat, ClipboardCheck, ScanLine } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,7 +144,10 @@ export default function MessHierarchyPage() {
           <p>6. <span className="font-medium text-text-primary">Mess In-Charge</span> reconciles → <code className="text-[10px]">POST /api/mess/reconcile</code></p>
           <p>7. <span className="font-medium text-text-primary">Student</span> rates meal → <code className="text-[10px]">POST /api/mess/reviews</code></p>
         </CardContent>
-      </Card>
+      </Card>      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }

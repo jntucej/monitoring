@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { DepartmentsView } from "../../_shared/DepartmentsView";
@@ -16,6 +17,12 @@ export default function Page() {
         secondaryAction={{ label: "Performance Overview", href: "/vice-principal/department-performance" }}
       />
       <DepartmentsView />
-    </div>
+    <DrillDownNav links={[
+  { href: "/vice-principal", label: "Approvals" },
+  { href: "/vice-principal/home", label: "Today" },
+  { href: "/vice-principal/approvals/escalated", label: "Escalated" },
+  { href: "/vice-principal/academics/departments", label: "Departments" }
+]} />
+</div>
   );
 }

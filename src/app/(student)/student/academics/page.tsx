@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense, lazy } from "react";
 import React from "react";
@@ -218,6 +219,13 @@ export default function AcademicsStudentPage() {
         <Suspense fallback={null}>
           <AcademicCommandCentre />
         </Suspense>
+      <DrillDownNav links={[
+  { href: "/student/academics", label: "Academics" },
+  { href: "/student/attendance", label: "Attendance" },
+  { href: "/student/session-overview", label: "Session Overview" },
+  { href: "/student/session-distribution", label: "Distribution" },
+  { href: "/student/attendance/dispute", label: "Dispute" },
+]} />
       </div>
     </SakugaPageShell>
   );

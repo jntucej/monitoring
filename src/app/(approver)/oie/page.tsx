@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { Suspense, useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -126,6 +127,11 @@ return (
 
         </div>
       </AuthGuard>
-    </Suspense>
+    <DrillDownNav links={[
+  { href: "/oie", label: "Approvals" },
+  { href: "/oie/examination-day-access", label: "Exam Day Access" },
+  { href: "/oie/queue/pending", label: "Pending Queue" }
+]} />
+</Suspense>
   );
 }

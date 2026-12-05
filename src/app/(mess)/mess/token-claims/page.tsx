@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // /mess/token-claims — in-charge dashboard for special-event meal tokens.
 //
@@ -183,7 +184,10 @@ function ClaimsCard({
         <Link href="/mess/special-events" className="inline-flex items-center gap-1 text-action-primary hover:underline">
           <Ban className="h-3.5 w-3.5" /> Manage event
         </Link>
-      </div>
+      </div>      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+] } />
+
     </div>
   );
 }

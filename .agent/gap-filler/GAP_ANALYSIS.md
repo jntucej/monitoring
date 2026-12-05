@@ -47,3 +47,27 @@ navigation and poor discoverability.
 ### Remaining
 - Hostel & Fees & Bridge workspaces can follow the same consolidation pattern
   in a later batch (currently still flat nav lists).
+
+## Navigation Consolidation — Drill-Down (this pass)
+### Problem
+Each role had many flat nav pages with no cross-links between them. Students/faculty/operators/etc. had to backtrack to the rail to reach related records, creating dead-end navigation and shallow page depth.
+
+### Solution
+Added a standard "Drill-down navigation" row to key pages in each role. Each page now has:
+- **Up-link** to its parent hub/dashboard
+- **Down-links** to sibling/related records
+
+Pages are connected in a chain (not isolated), increasing navigation depth and making every page reachable from multiple entry points.
+
+### Roles covered
+- **Student**: session-overview, session-distribution, subject/[code], attendance/dispute + academics hub (already had workspace grid)
+- **Faculty**: attendance, marks, assignments, materials + academics hub (already had tab consolidation)
+- **Supervisor**: home, security, reports
+- **Operator**: home, stats, pass-verification, lookup
+- **Mess**: home, live, menu-management, inventory-stock, reviews
+
+### Not yet covered
+- Admin (77 pages) — already has `/admin/overview` hub
+- Approver roles (190 pages across 12 sub-roles) — HOD, principal, wardens, etc.
+- Sysadmin (101 pages) — already has `/sysadmin` MissionControl hub
+

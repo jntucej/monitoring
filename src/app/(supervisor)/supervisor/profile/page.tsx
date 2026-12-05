@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
@@ -18,7 +19,10 @@ export default function ProfilePage() {
         primaryAction={{ label: "Guard Shifts", href: "/supervisor/team/shifts" }}
         secondaryAction={{ label: "Supervisory Desk", href: "/supervisor" }}
       />
-      <ProfileView />
+      <ProfileView />      <DrillDownNav links={ [
+  { href: "/supervisor", label: "Home" },
+] } />
+
     </div>
   );
 }

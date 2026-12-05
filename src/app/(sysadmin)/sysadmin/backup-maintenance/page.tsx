@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // /sysadmin/backup-maintenance
 // Hardware-aware Backup & Maintenance Center.
 // Reads: /api/sysadmin/storage-devices, /api/sysadmin/backup-repo,
@@ -754,7 +755,15 @@ export default function BackupMaintenancePage() {
             ))}
           </div>
         )}
-      </section>
+      </section>      <DrillDownNav links={ [
+  { href: "/sysadmin", label: "Home" },
+  { href: "/sysadmin/center", label: "Center" },
+  { href: "/sysadmin/infrastructure", label: "Infrastructure" },
+  { href: "/sysadmin/security", label: "Security" },
+  { href: "/sysadmin/gates", label: "Gates" },
+  { href: "/sysadmin/settings", label: "Settings" },
+] } />
+
     </div>
   );
 }

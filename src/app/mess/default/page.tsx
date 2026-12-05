@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 
 import React, { Suspense, useEffect, useState } from "react";
@@ -231,6 +232,9 @@ function MessDefaultInner() {
           </div>
         )}
       </WidgetBoundary>
+      <DrillDownNav links={ [
+  { href: "/mess", label: "Home" },
+] } />
 
     </div>
   );

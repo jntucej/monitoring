@@ -1,4 +1,5 @@
 "use client";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useMemo, useState } from "react";
 import { getAuthHeaders } from "@/lib/utils";
@@ -163,7 +164,10 @@ export default function ClassDashboardPage() {
             </div>
           ))}
         </div>
-      )}
+      )}      <DrillDownNav links={ [
+  { href: "/student", label: "Home" },
+] } />
+
     </div>
   );
 }
