@@ -26,6 +26,8 @@ export default function NotificationSettingsPage() {
       worker_schedule_change: true,
       faculty_absent: true,
       faculty_late: true,
+      student_absent: true,
+      student_late: true,
       gate_offline: true,
       gate_online: true,
       emergency_broadcast: true,
