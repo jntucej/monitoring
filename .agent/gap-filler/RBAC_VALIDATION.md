@@ -30,6 +30,9 @@ is not authorization.
 | /api/faculty/bridge/reply | POST | faculty, hod, admin, sysadmin | Private-only category guard |
 | /api/faculty/profile | GET | faculty | Own profile only |
 | /api/faculty/my-classes | GET | faculty | Own assigned classes |
+| /api/student/mentor | GET | student | Own mentor row + own stats only; note content never serialised |
+| /api/admin/workforce/attendance | GET | admin, sysadmin, principal, vice_principal, supervisor | Workforce roles only (no students/visitors/parents) |
+| /api/admin/workforce/attendance | POST | admin, sysadmin, principal, vice_principal, supervisor | Target must be a workforce role; manual/correction flagged |
 
 ## Preserved security boundaries
 
@@ -48,3 +51,11 @@ is not authorization.
 - **Student materials page**: ✅ RESOLVED. UI page created at
   `/student/materials`. Reading study-materials already permitted student role.
   No RBAC change needed.
+- **Workforce attendance**: ✅ ADDED. New `/api/admin/workforce/attendance`
+  (GET/POST) is auth-gated to the workforce-management roles and rejects any
+  target that is not a workforce role. Manual/correction rows are flagged
+  (`is_manual` / `is_correction` / `original_log_id`) so the audit trail is
+  preserved. No existing permission grant or role definition was changed.
+- **Student mentor visibility**: ✅ ADDED. `/api/student/mentor` returns only
+  the authenticated student's own assignment and never serialises counseling
+  note content (count only).
