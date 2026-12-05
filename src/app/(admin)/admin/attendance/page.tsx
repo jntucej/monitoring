@@ -9,6 +9,7 @@ import { CalendarDays, CheckCircle2, XCircle, Clock } from "lucide-react";
 import type { Scan, Student } from "@/lib/types";
 import { useApi } from "@/hooks/useApi";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { WorkforceAttendancePanel } from "@/components/admin/WorkforceAttendancePanel";
 interface Row {
   roll: string;
   name: string;
@@ -36,6 +37,9 @@ const api = useApi();
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [active, setActive] = useState<Row | null>(null);
   const [pivot, setPivot] = useState<CommandPivotTarget | null>(null);
+  // "students" is the class-register view; "workforce" is the staff / faculty /
+  // security / worker gate-movement ledger (see WorkforceAttendancePanel).
+  const [view, setView] = useState<"students" | "workforce">("students");
 
   const handleRowClick = (r: Row) => {
     setActive(r);
@@ -57,6 +61,7 @@ const api = useApi();
   };
 
   useEffect(() => {
+    if (view !== "students") return;
     let cancelled = false;
     const load = async () => {
       setLoading(true);
@@ -136,7 +141,7 @@ const api = useApi();
     return () => {
       cancelled = true;
     };
-  }, [date]);
+  }, [date, view]);
 
   const stats = {
     present: rows.filter((r) => r.status === "present").length,
@@ -150,25 +155,70 @@ const api = useApi();
       <ContextSituationBar
         roleLabel="Campus Admin"
         purpose="Manage and monitor attendance for campus operations."
-        why="Changes here update students' attendance % and the 75% minimum threshold dashboard instantly."
+        why={
+          view === "students"
+            ? "Changes here update students' attendance % and the 75% minimum threshold dashboard instantly."
+            : "Manual entries and corrections update the gate register, campus occupancy and daily stats immediately."
+        }
         contextLabel="Attendance"
-        statusSummary="Review current attendance state and take action below."
+        statusSummary={
+          view === "students"
+            ? "Daily student attendance by class register."
+            : "Staff, faculty, security and worker movement records with manual-entry actions."
+        }
         primaryAction={{ label: "Admin Overview", href: "/admin" }}
         secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
       />
-      <div className="flex items-center justify-between flex-wrap gap-2">
+      <div className="flex flex-col gap-3">
         <div>
           <p className="text-2xl font-bold">Attendance</p>
-          <p className="text-text-muted">Daily student attendance records</p>
+          <p className="text-text-muted">
+            {view === "students"
+              ? "Daily student attendance records"
+              : "Staff, faculty, security and worker movement records — every IN and OUT"}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="surface-card px-3 py-1.5 min-h-11 bg-bg-surface text-sm"
-          />
+        <div className="inline-flex w-fit rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label="Attendance scope">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === "students"}
+            onClick={() => setView("students")}
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+              view === "students"
+                ? "bg-action-primary text-white"
+                : "text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            Students
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === "workforce"}
+            onClick={() => setView("workforce")}
+            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+              view === "workforce"
+                ? "bg-action-primary text-white"
+                : "text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            Staff, Faculty &amp; Workers
+          </button>
         </div>
+      </div>
+
+      {view === "workforce" ? (
+        <WorkforceAttendancePanel />
+      ) : (
+        <>
+      <div className="flex items-center justify-end gap-2">
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="surface-card px-3 py-1.5 min-h-11 bg-bg-surface text-sm"
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -282,6 +332,8 @@ const api = useApi();
       />
 
       <CommandPivotDrawer target={pivot} onClose={() => setPivot(null)} />
+        </>
+      )}
       </div>
     
     

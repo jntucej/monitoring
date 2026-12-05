@@ -74,6 +74,7 @@ export default function SessionDetailPage({ params }: { params: { id: string } }
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [notes, setNotes] = useState("");
@@ -137,11 +138,20 @@ export default function SessionDetailPage({ params }: { params: { id: string } }
 
   const close = async () => {
     if (!session) return;
-    setBusy("close"); setErr(null);
+    setBusy("close"); setErr(null); setNotice(null);
     try {
       const r = await api("close", params.id, { notes });
       if (!r.success) throw new Error(r.error ?? "Failed to close");
-      setSession(r.data as Session);
+      const data = r.data as Session & {
+        persisted?: number;
+        persistenceWarning?: string | null;
+      };
+      setSession(data);
+      setNotice(
+        data.persistenceWarning
+          ? `Session closed, but the attendance register could not be updated: ${data.persistenceWarning}`
+          : `Session closed. ${data.persisted ?? 0} attendance record(s) saved to the register.`,
+      );
     } catch (e) { setErr(String(e)); }
     finally { setBusy(null); }
   };
@@ -206,6 +216,12 @@ export default function SessionDetailPage({ params }: { params: { id: string } }
           </Button>
         </div>
       </div>
+
+      {notice && (
+        <div className="rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-secondary">
+          {notice}
+        </div>
+      )}
 
       {/* Session identity */}
       <Card>

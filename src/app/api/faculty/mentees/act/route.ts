@@ -35,10 +35,13 @@ async function implPost(req: NextRequest, ctx: ApiChainContext) {
     return fail("MISSING_FIELDS", "menteeId + action (APPROVE|RETURN|NOTE) required", 400);
   }
 
-  // Verify the mentee belongs to this faculty's ACTIVE assignments.
+  // Verify the mentee belongs to this faculty's ACTIVE assignments. The
+  // list route (/api/faculty/mentees) does not pin a year, so the action
+  // must not either — otherwise a valid assignment from another academic
+  // year would pass the list but fail every action.
   const ownership = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.mentee_assignments
-      WHERE mentor_id = $1 AND mentee_id = $2 AND status = 'ACTIVE' AND academic_year = 2027`,
+      WHERE mentor_id = $1 AND mentee_id = $2 AND status = 'ACTIVE'`,
     [auth.userId, menteeId],
   );
   if (Number(ownership.rows[0]?.n ?? 0) === 0) {
@@ -50,7 +53,9 @@ async function implPost(req: NextRequest, ctx: ApiChainContext) {
       if (action === "NOTE") {
         if (!note?.trim()) return;
         await client.query(
-          `INSERT INTO public.mentee_counseling_notes (faculty_id, mentee_id, note)
+          // Schema column is `student_id` (20270205000001_faculty_gatekeeper),
+          // not `mentee_id` — the earlier insert always failed at runtime.
+          `INSERT INTO public.mentee_counseling_notes (faculty_id, student_id, note)
            VALUES ($1, $2, $3)`,
           [auth.userId, menteeId, note.trim()] as unknown as string[],
         );

@@ -1,5 +1,9 @@
 import { NextRequest } from "next/server";
+import { withApiChain } from "@/lib/api-chain";
+import { query } from "@/lib/postgres";
+import { isUuid } from "@/lib/utils";
 import { ok, fail } from "@/server/http/response";
+import type { AuthContext } from "@/lib/authContext";
 import {
   acknowledgeResult,
   addOfflineStudent,
@@ -13,10 +17,74 @@ import {
   removeOfflineStudent,
   setPhoto,
   setPhysicalCount,
+  type AttendanceRosterEntry,
   type AttendanceStatus,
 } from "@/lib/attendance/session-store";
 
-export async function GET(req: NextRequest) {
+/**
+ * Persist a closed session's roster to `attendance_records`.
+ *
+ * The live session store is in-memory by design, but a finalised session is
+ * an attendance fact: once faculty close it, the roster must reach the same
+ * table the manual "take attendance" path writes. We keep the same
+ * one-row-per-person-per-day invariant (`dedupe_key = personId-YYYY-MM-DD`)
+ * so a live close and a manual take for the same day update in place.
+ *
+ * Demo roster ids (s1…s8) are not UUIDs; they are skipped rather than
+ * failing the whole close. The session/class/period are stored in `meta`
+ * for audit because `attendance_records` has no class_id column.
+ */
+async function persistClosedSession(session: {
+  id: string;
+  classId: string;
+  periodNo: number;
+  openedAt: string;
+  roster: AttendanceRosterEntry[];
+}): Promise<number> {
+  const dateKey = new Date(session.openedAt).toISOString().slice(0, 10);
+  const rows = session.roster.filter((r) => isUuid(r.studentId));
+  if (rows.length === 0) return 0;
+
+  const params: unknown[] = [];
+  const values = rows
+    .map((r, i) => {
+      const base = i * 5;
+      const status =
+        r.status === "present_online" ||
+        r.status === "present_offline" ||
+        r.status === "present_counted"
+          ? "present"
+          : "absent";
+      params.push(
+        r.studentId,
+        dateKey,
+        status,
+        `${r.studentId}-${dateKey}`,
+        JSON.stringify({
+          source: "live_session",
+          sessionId: session.id,
+          classId: session.classId,
+          periodNo: session.periodNo,
+          liveStatus: r.status,
+        }),
+      );
+      return `($${base + 1}::uuid, $${base + 2}::date, $${base + 3}, $${base + 4}, $${base + 5}::jsonb)`;
+    })
+    .join(", ");
+
+  const { rowCount } = await query(
+    `INSERT INTO public.attendance_records (person_id, date, status, dedupe_key, meta)
+     VALUES ${values}
+     ON CONFLICT (dedupe_key) DO UPDATE
+       SET status = EXCLUDED.status,
+           meta = EXCLUDED.meta,
+           updated_at = NOW()`,
+    params,
+  );
+  return rowCount ?? 0;
+}
+
+async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   const id = req.nextUrl.searchParams.get("id");
   if (id) {
     const s = getSession(id);
@@ -28,7 +96,7 @@ export async function GET(req: NextRequest) {
   return ok({ sessions: open, all });
 }
 
-export async function POST(req: NextRequest) {
+async function implPost(req: NextRequest, _ctx: { auth: AuthContext }) {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action ?? "");
 
@@ -120,7 +188,33 @@ export async function POST(req: NextRequest) {
   if (action === "close") {
     const closed = closeSession(id, body.notes ? String(body.notes) : undefined);
     if (!closed) return fail("SESSION_NOT_FOUND", "Session not found", 404);
-    return ok(closed);
+
+    // Persist the final roster. A failure here must not undo the close in the
+    // in-memory store — the session is already finalised for the caller — but
+    // the count tells the UI whether the DB write landed.
+    let persisted = 0;
+    let persistenceWarning: string | null = null;
+    try {
+      persisted = await persistClosedSession(closed);
+    } catch (e) {
+      persistenceWarning =
+        e instanceof Error ? e.message : "Could not persist attendance records";
+    }
+    return ok({ ...closed, persisted, persistenceWarning });
   }
   return fail("UNKNOWN_ACTION", "Unknown session action", 400);
 }
+
+export const GET = withApiChain(implGet, {
+  route: "/api/faculty/attendance/session",
+  auth: "user",
+  requiredRole: ["faculty", "hod", "admin", "sysadmin"],
+  rateLimit: { keyPrefix: "faculty-live-session-get", maxRequests: 120, windowMs: 60_000 },
+});
+
+export const POST = withApiChain(implPost, {
+  route: "/api/faculty/attendance/session",
+  auth: "user",
+  requiredRole: ["faculty", "hod", "admin", "sysadmin"],
+  rateLimit: { keyPrefix: "faculty-live-session-post", maxRequests: 120, windowMs: 60_000 },
+});

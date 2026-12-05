@@ -19,6 +19,15 @@ type Handler = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respons
 
 let installed = false;
 
+// Workforce attendance mock: manual IN/OUT recorded from the admin panel in
+// mock mode, so "Mark IN/OUT" visibly changes the record on the next refresh.
+const MOCK_WORKFORCE_MANUAL: Array<{
+  personId: string;
+  direction: "IN" | "OUT";
+  timestamp: string;
+  reason: string | null;
+}> = [];
+
 // ── Live attendance session store (mock) ────────────────────────────────
 // In-memory store so the faculty "live attendance" flow works end-to-end in
 // mock mode: open a session, students confirm (online pool), faculty counts
@@ -1222,6 +1231,253 @@ function mockMutation(
           weekPresent: 0,
           weekAbsent: 0,
           disputesThisWeek: [],
+        },
+      });
+    }
+  }
+
+  // ── Workforce attendance (mock): staff / faculty / security / workers ───
+  {
+    const wfPath = path.split("?")[0];
+    if (wfPath === "/api/admin/workforce/attendance") {
+      const qs = new URLSearchParams(path.split("?")[1] ?? "");
+      const date = qs.get("date") || new Date().toISOString().slice(0, 10);
+      const category = (qs.get("category") || "all").toLowerCase();
+
+      if (String(method) === "POST") {
+        try {
+          const rawBody = init?.body;
+          const parsed =
+            typeof rawBody === "string"
+              ? JSON.parse(rawBody)
+              : (rawBody as unknown as Record<string, unknown>);
+          const personId = String(parsed?.personId ?? "");
+          const direction = String(parsed?.direction ?? "").toUpperCase();
+          if (personId && (direction === "IN" || direction === "OUT")) {
+            MOCK_WORKFORCE_MANUAL.push({
+              personId,
+              direction: direction as "IN" | "OUT",
+              timestamp: new Date().toISOString(),
+              reason: parsed?.reason ? String(parsed.reason) : null,
+            });
+          }
+          return mockResponse({ success: true, data: { recorded: true } }, 201);
+        } catch {
+          return mockResponse({ success: false, error: "Bad request" }, 400);
+        }
+      }
+
+      const at = (h: number, m: number) =>
+        new Date(
+          `${date}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00+05:30`,
+        ).toISOString();
+
+      type MockWf = {
+        id: string;
+        name: string;
+        role: string;
+        category: "faculty" | "staff" | "security" | "worker";
+        employeeId: string;
+        designation: string;
+        department: string;
+        inAt: string | null;
+        outAt: string | null;
+      };
+
+      const base: MockWf[] = [
+        { id: "wf-fac-1", name: "Dr. A. Faculty", role: "faculty", category: "faculty", employeeId: "FAC001", designation: "Professor", department: "cse", inAt: at(8, 55), outAt: at(17, 10) },
+        { id: "wf-fac-2", name: "Dr. K. Rao", role: "faculty", category: "faculty", employeeId: "FAC002", designation: "Associate Professor", department: "cse", inAt: at(9, 40), outAt: null },
+        { id: "wf-staff-1", name: "Support Staff", role: "staff", category: "staff", employeeId: "STF001", designation: "Office Assistant", department: "admin", inAt: at(9, 2), outAt: at(18, 5) },
+        { id: "wf-sec-1", name: "Gate Operator", role: "operator", category: "security", employeeId: "SEC001", designation: "Gate Operator", department: "security", inAt: at(7, 45), outAt: null },
+        { id: "wf-sec-2", name: "Shift Supervisor", role: "supervisor", category: "security", employeeId: "SEC002", designation: "Security Supervisor", department: "security", inAt: at(7, 30), outAt: at(19, 15) },
+        { id: "wf-wrk-1", name: "Ramesh Kumar", role: "worker", category: "worker", employeeId: "WRK001", designation: "Housekeeping", department: "housekeeping", inAt: at(6, 5), outAt: at(14, 10) },
+        { id: "wf-wrk-2", name: "Suresh Patil", role: "worker", category: "worker", employeeId: "WRK002", designation: "Electrician", department: "maintenance", inAt: at(7, 58), outAt: null },
+        { id: "wf-wrk-3", name: "Lakshmi Devi", role: "worker", category: "worker", employeeId: "WRK003", designation: "Kitchen", department: "kitchen", inAt: null, outAt: null },
+      ];
+
+      const lateCutoff: Record<string, number> = {
+        faculty: 9 * 60 + 15,
+        staff: 9 * 60 + 15,
+        security: 8 * 60,
+        worker: 8 * 60,
+      };
+
+      const people = base
+        .filter((p) => category === "all" || p.category === category)
+        .map((p) => {
+          const movements: Array<{
+            id: string;
+            direction: "IN" | "OUT";
+            timestamp: string;
+            gateName: string | null;
+            reason: string | null;
+            isManual: boolean;
+            isCorrection: boolean;
+            source: "gate" | "worker";
+          }> = [];
+          const source = p.category === "worker" ? "worker" : "gate";
+          const gateName = p.category === "worker" ? p.department : "Main Gate";
+          if (p.inAt) {
+            movements.push({ id: `${p.id}-in`, direction: "IN", timestamp: p.inAt, gateName, reason: null, isManual: false, isCorrection: false, source });
+          }
+          if (p.outAt) {
+            movements.push({ id: `${p.id}-out`, direction: "OUT", timestamp: p.outAt, gateName, reason: null, isManual: false, isCorrection: false, source });
+          }
+          for (const m of MOCK_WORKFORCE_MANUAL.filter((x) => x.personId === p.id)) {
+            movements.push({
+              id: `${p.id}-manual-${movements.length}`,
+              direction: m.direction,
+              timestamp: m.timestamp,
+              gateName: "Manual entry (Admin)",
+              reason: m.reason,
+              isManual: true,
+              isCorrection: false,
+              source,
+            });
+          }
+          movements.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+          const firstIn = movements.find((m) => m.direction === "IN") ?? null;
+          const lastOut = [...movements].reverse().find((m) => m.direction === "OUT") ?? null;
+          const last = movements[movements.length - 1] ?? null;
+          const status: "on_campus" | "left" | "absent" =
+            !firstIn && !lastOut ? "absent" : last?.direction === "IN" ? "on_campus" : "left";
+          let late = false;
+          if (firstIn) {
+            const parts = new Intl.DateTimeFormat("en-GB", {
+              timeZone: "Asia/Kolkata",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            }).formatToParts(new Date(firstIn.timestamp));
+            const hh = Number(parts.find((x) => x.type === "hour")?.value ?? 0);
+            const mm = Number(parts.find((x) => x.type === "minute")?.value ?? 0);
+            late = hh * 60 + mm > (lateCutoff[p.category] ?? 9 * 60 + 15);
+          }
+
+          return {
+            id: p.id,
+            name: p.name,
+            role: p.role,
+            category: p.category,
+            employeeId: p.employeeId,
+            designation: p.designation,
+            department: p.department,
+            firstIn: firstIn?.timestamp ?? null,
+            lastOut: lastOut?.timestamp ?? null,
+            lastDirection: last?.direction ?? null,
+            status,
+            late,
+            movementCount: movements.length,
+            movements,
+          };
+        });
+
+      const rank: Record<string, number> = { on_campus: 0, left: 1, absent: 2 };
+      people.sort(
+        (a, b) =>
+          (rank[a.status] ?? 9) - (rank[b.status] ?? 9) ||
+          Number(b.late) - Number(a.late) ||
+          a.name.localeCompare(b.name),
+      );
+
+      return mockResponse({
+        success: true,
+        data: {
+          date,
+          category,
+          summary: {
+            total: people.length,
+            present: people.filter((p) => p.status !== "absent").length,
+            onCampus: people.filter((p) => p.status === "on_campus").length,
+            left: people.filter((p) => p.status === "left").length,
+            absent: people.filter((p) => p.status === "absent").length,
+            late: people.filter((p) => p.late).length,
+            movements: people.reduce((n, p) => n + p.movementCount, 0),
+            byCategory: {
+              faculty: people.filter((p) => p.category === "faculty").length,
+              staff: people.filter((p) => p.category === "staff").length,
+              security: people.filter((p) => p.category === "security").length,
+              worker: people.filter((p) => p.category === "worker").length,
+            },
+          },
+          people,
+        },
+      });
+    }
+  }
+
+  // ── Study materials feed (mock): students read what faculty publish ─────
+  {
+    const matPath = path.split("?")[0];
+    if (matPath === "/api/faculty/study-materials" && String(method) === "GET") {
+      const now = Date.now();
+      return mockResponse({
+        success: true,
+        data: {
+          materials: [
+            {
+              id: "mat-1",
+              class_id: "mock-class-1",
+              faculty_id: "u-faculty",
+              subject_code: "DS",
+              title: "Unit 3 — Trees & Graph Traversal",
+              description: "Slides and worked examples for BFS/DFS, spanning trees and shortest paths.",
+              url: "https://example.edu/materials/ds-unit3.pdf",
+              file_url: "https://example.edu/materials/ds-unit3.pdf",
+              kind: "PDF",
+              created_at: new Date(now - 2 * 86_400_000).toISOString(),
+              faculty_name: "Dr. A. Faculty",
+            },
+            {
+              id: "mat-2",
+              class_id: "mock-class-1",
+              faculty_id: "u-faculty",
+              subject_code: "DBMS",
+              title: "Normalisation walkthrough (video)",
+              description: "20-minute recording: 1NF → BCNF with a worked schema.",
+              url: "https://example.edu/materials/dbms-normalisation",
+              file_url: "https://example.edu/materials/dbms-normalisation",
+              kind: "VIDEO",
+              created_at: new Date(now - 5 * 86_400_000).toISOString(),
+              faculty_name: "Dr. B. Faculty",
+            },
+            {
+              id: "mat-3",
+              class_id: "mock-class-1",
+              faculty_id: "u-faculty",
+              subject_code: "DS",
+              title: "Reference: Python data-structures cheat sheet",
+              description: null,
+              url: "https://example.edu/materials/python-ds-cheatsheet",
+              file_url: "https://example.edu/materials/python-ds-cheatsheet",
+              kind: "LINK",
+              created_at: new Date(now - 9 * 86_400_000).toISOString(),
+              faculty_name: "Dr. A. Faculty",
+            },
+          ],
+        },
+      });
+    }
+  }
+
+  // ── Student mentor relationship (mock) ─────────────────────────────────
+  {
+    const mentorPath = path.split("?")[0];
+    if (mentorPath === "/api/student/mentor" && String(method) === "GET") {
+      return mockResponse({
+        success: true,
+        data: {
+          mentor: {
+            assignmentId: "ma-mock-1",
+            status: "ACTIVE",
+            academicYear: 2027,
+            id: "u-faculty",
+            name: "Dr. A. Faculty",
+            email: "faculty@campus.edu",
+            department: "cse",
+          },
+          stats: { attendancePct: 87, openComplaints: 0, advisingNotes: 2 },
         },
       });
     }

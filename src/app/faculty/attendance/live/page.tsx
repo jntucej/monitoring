@@ -167,6 +167,25 @@ function LiveAttendanceInner() {
     if (!classLabel.trim()) { setErr("Pick or type a class first."); return; }
     setBusy("start"); setErr(null);
     try {
+      // Load the real class roster so the live session tracks actual students
+      // instead of the built-in demo names. The endpoint enforces the same
+      // class-scope guard as the attendance writers.
+      let students: Array<{ studentId: string; name: string; roll: string }> = [];
+      if (classId) {
+        try {
+          const rr = await fetch(`/api/faculty/my-class/${encodeURIComponent(classId)}`, {
+            headers: getAuthHeaders(),
+          });
+          const rj = await rr.json().catch(() => null);
+          const list = rj?.success ? (rj.data?.students ?? []) : [];
+          students = (list as Array<{ id?: string; name?: string; roll?: string }>)
+            .filter((s) => Boolean(s?.id))
+            .map((s) => ({ studentId: String(s.id), name: s.name ?? "", roll: s.roll ?? "" }));
+        } catch {
+          // Fall back to the server's default roster if the class roster is
+          // unavailable (e.g. an ad-hoc custom class).
+        }
+      }
       const r = await api("start", {
         classId,
         classLabel: classLabel.trim(),
@@ -174,6 +193,7 @@ function LiveAttendanceInner() {
         hall: hall.trim(),
         periodNo,
         facultyId: authUser?.id ?? "u-faculty",
+        students,
       });
       if (!r.success) throw new Error(r.error ?? "Failed to start");
       setSession(r.data as Session);
