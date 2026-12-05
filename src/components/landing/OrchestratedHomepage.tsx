@@ -45,6 +45,7 @@ const ROLE_LABEL: Record<string, string> = {
   mess_incharge: "Mess In-Charge",
   caretaker: "Caretaker",
   principal: "Principal",
+  dean: "Dean",
   admin: "Admin",
 };
 
@@ -292,6 +293,7 @@ export function OrchestratedHomepage() {
                 { label: "HOD", role: "hod" },
                 { label: "Gate", role: "operator" },
                 { label: "Mess", role: "mess_incharge" },
+                { label: "Dean", role: "dean" },
                 { label: "Caretaker", role: "caretaker" },
                 { label: "Principal", role: "principal" },
                 { label: "Admin", role: "admin" },
