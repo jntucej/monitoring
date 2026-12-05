@@ -87,7 +87,7 @@ export default function SharedCircularPage() {
           </div>
         </div>
       )}      <DrillDownNav links={ [
-  { href: "/circulars", label: "Home" },
+  { href: "/circulars/share/[token]", label: "Home" },
 ] } />
 
     </div>

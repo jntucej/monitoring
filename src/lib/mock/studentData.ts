@@ -8,6 +8,27 @@
 // and NEVER reach production (mock mode hard-gates on NODE_ENV).
 
 export const STUDENT_MOCK = {
+  // GET /api/profile — the personal profile panel reads this. Without an
+  // explicit mock it falls to the catch-all (empty envelope) and the panel's
+  // profile.name was undefined → "Cannot read ... 'split'" crash. Now the
+  // mock returns a full profile so the panel renders real data.
+  "/api/profile": {
+    success: true,
+    data: {
+      id: "u-student",
+      name: "Student One",
+      email: "student@gate.local",
+      phone: "+91 90000 00000",
+      role: "student",
+      status: "ACTIVE",
+      uniqueId: "27112faa",
+      photoUrl: null,
+      departmentId: "cse",
+      studentDetails: { roll: "C20240001", year: 3, section: "A", hostel_block: "BH-12", room_number: "12" },
+      employeeDetails: null,
+    },
+  },
+
   // ── BFF aggregator: the dashboard's single source of truth ──────────────
   "/api/hub/student": {
     success: true,
