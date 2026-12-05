@@ -30,6 +30,12 @@ import { OIE_CONFIG } from "./oie";
 import { HOSTEL_MANAGER_CONFIG } from "./hostel_manager";
 import { STAFF_CONFIG } from "./staff";
 import { VICE_PRINCIPAL_CONFIG } from "./vice_principal";
+import { CONTROLLER_EXAMINATIONS_CONFIG } from "./controller_examinations";
+import { ADDL_CONTROLLER_ACADEMIC_CONFIG } from "./addl_controller_academic";
+import { ADDL_CONTROLLER_RESULTS_CONFIG } from "./addl_controller_results";
+import { ADDL_CONTROLLER_AUTOMATION_CONFIG } from "./addl_controller_automation";
+import { DEAN_CONFIG } from "./dean";
+import { HOSTEL_CONFIG } from "./hostel";
 
 export const ROLE_CONFIGS: RoleRegistry = {
   [STUDENT_CONFIG.id]: STUDENT_CONFIG,
@@ -53,6 +59,12 @@ export const ROLE_CONFIGS: RoleRegistry = {
   [HOSTEL_MANAGER_CONFIG.id]: HOSTEL_MANAGER_CONFIG,
   [STAFF_CONFIG.id]: STAFF_CONFIG,
   [VICE_PRINCIPAL_CONFIG.id]: VICE_PRINCIPAL_CONFIG,
+  [CONTROLLER_EXAMINATIONS_CONFIG.id]: CONTROLLER_EXAMINATIONS_CONFIG,
+  [ADDL_CONTROLLER_ACADEMIC_CONFIG.id]: ADDL_CONTROLLER_ACADEMIC_CONFIG,
+  [ADDL_CONTROLLER_RESULTS_CONFIG.id]: ADDL_CONTROLLER_RESULTS_CONFIG,
+  [ADDL_CONTROLLER_AUTOMATION_CONFIG.id]: ADDL_CONTROLLER_AUTOMATION_CONFIG,
+  [DEAN_CONFIG.id]: DEAN_CONFIG,
+  [HOSTEL_CONFIG.id]: HOSTEL_CONFIG,
 };
 
 export function getRoleConfig(role: Role | string | undefined | null): RoleConfig | undefined {

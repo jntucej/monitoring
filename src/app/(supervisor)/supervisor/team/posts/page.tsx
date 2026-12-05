@@ -6,12 +6,14 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { RefreshCw, ScanLine, MapPin, Trash2, Download } from "lucide-react";
 
-interface Post { id: string; code: string; name: string; location: string | null; hostel_id: string | null; gender_scope: string | null; is_temporary: boolean; assigned_guard_id: string | null; assigned_guard_name: string | null; }
+interface Post { id: string; code: string; name: string; location: string | null; hostel_id: string | null; gender_scope: string | null; gate_id: string | null; gate_name: string | null; is_temporary: boolean; assigned_guard_id: string | null; assigned_guard_name: string | null; }
+interface Gate { id: string; name: string; }
 interface Guard { id: string; name: string; }
 
 export default function GuardPostsPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [guards, setGuards] = useState<Guard[]>([]);
+  const [gates, setGates] = useState<Gate[]>([]);
   const [audit, setAudit] = useState<any[]>([]);
   const [showAudit, setShowAudit] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -29,17 +31,18 @@ export default function GuardPostsPage() {
     const aj = await auditR.json();
     setPosts(pj?.data?.posts ?? []);
     setGuards(pj?.data?.guards ?? []);
+    setGates(pj?.data?.gates ?? []);
     setAudit(aj?.data?.audit ?? []);
     setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  async function assign(postId: string, guardId: string | null) {
+  async function assign(postId: string, guardId: string | null, gateId?: string | null) {
     await fetch("/api/supervisor/guard-posts", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: postId, assigned_guard_id: guardId }),
+      body: JSON.stringify({ id: postId, assigned_guard_id: guardId, gate_id: gateId }),
     });
     load();
   }
@@ -49,16 +52,17 @@ export default function GuardPostsPage() {
   const [newName, setNewName] = useState("");
   const [newHostel, setNewHostel] = useState("");
   const [newGender, setNewGender] = useState("all");
+  const [newGate, setNewGate] = useState("");
 
   async function addPost() {
     if (!newCode || !newName) return;
     const r = await fetch("/api/supervisor/guard-posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: newCode, name: newName, location: null, hostel_id: newHostel || null, gender_scope: newGender, is_temporary: true }),
+      body: JSON.stringify({ code: newCode, name: newName, location: null, hostel_id: newHostel || null, gender_scope: newGender, gate_id: newGate || null, is_temporary: true }),
     });
     if (r.ok) {
-      setAdding(false); setNewCode(""); setNewName(""); setNewHostel(""); setNewGender("all");
+      setAdding(false); setNewCode(""); setNewName(""); setNewHostel(""); setNewGender("all"); setNewGate("");
       load();
     }
   }
@@ -156,6 +160,10 @@ export default function GuardPostsPage() {
           <input placeholder="Code" value={newCode} onChange={e => setNewCode(e.target.value)} className="rounded-md border px-2 py-1 text-sm" />
           <input placeholder="Name" value={newName} onChange={e => setNewName(e.target.value)} className="rounded-md border px-2 py-1 text-sm" />
           <input placeholder="Hostel (optional)" value={newHostel} onChange={e => setNewHostel(e.target.value)} className="rounded-md border px-2 py-1 text-sm" />
+          <select value={newGate} onChange={e => setNewGate(e.target.value)} className="rounded-md border px-2 py-1 text-sm">
+            <option value="">— no gate —</option>
+            {gates.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
           <select value={newGender} onChange={e => setNewGender(e.target.value)} className="rounded-md border px-2 py-1 text-sm">
             <option value="all">All</option>
             <option value="male">Male</option>
@@ -180,6 +188,7 @@ export default function GuardPostsPage() {
               <th className="px-3 py-2 text-left">Code</th>
               <th className="px-3 py-2 text-left">Location / Hostel</th>
               <th className="px-3 py-2 text-left">Scope</th>
+              <th className="px-3 py-2 text-left">Gate</th>
               <th className="px-3 py-2 text-left">Assigned Guard</th>
               <th className="px-3 py-2 text-left">Action</th>
             </tr>
@@ -195,8 +204,18 @@ export default function GuardPostsPage() {
                 <td className="px-3 py-2 text-xs uppercase text-text-muted">{p.gender_scope}</td>
                 <td className="px-3 py-2">
                   <select
+                    value={p.gate_id ?? ""}
+                    onChange={e => assign(p.id, p.assigned_guard_id, e.target.value || null)}
+                    className="rounded-md border px-2 py-1"
+                  >
+                    <option value="">— no gate —</option>
+                    {gates.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  </select>
+                </td>
+                <td className="px-3 py-2">
+                  <select
                     value={p.assigned_guard_id ?? ""}
-                    onChange={e => assign(p.id, e.target.value || null)}
+                    onChange={e => assign(p.id, e.target.value || null, p.gate_id)}
                     className="rounded-md border px-2 py-1"
                   >
                     <option value="">— unassigned —</option>
@@ -214,7 +233,7 @@ export default function GuardPostsPage() {
               </tr>
             ))}
             {posts.length === 0 && !loading && (
-              <tr><td colSpan={5} className="px-3 py-4 text-center text-text-muted">No posts. Add rows to guard_posts table.</td></tr>
+              <tr><td colSpan={6} className="px-3 py-4 text-center text-text-muted">No posts. Add rows to guard_posts table.</td></tr>
             )}
           </tbody>
         </table>
@@ -244,10 +263,12 @@ export default function GuardPostsPage() {
             </tbody>
           </table>
         </div>
-      )}      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      )}
+      <DrillDownNav links={ [
+  { href: "/supervisor/team/workers", label: "Workers" },
+  { href: "/supervisor/team/shifts", label: "Assignments" },
+  { href: "/supervisor/security", label: "Security ops" },
 ] } />
-
-    </div>
+</div>
   );
 }

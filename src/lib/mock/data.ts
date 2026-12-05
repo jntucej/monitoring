@@ -39,6 +39,13 @@ export const MOCK_USERS: MockUser[] = [
   { id: "u-operator", name: "Gate Operator", email: "operator@gate.local", role: "operator", status: "ACTIVE", gateId: "gate-01" },
   { id: "u-student", name: "Student One", email: "student@gate.local", role: "student", status: "ACTIVE", uniqueId: "27112faa" },
   { id: "u-mess-incharge", name: "Mess In-Charge", email: "mess@gate.local", role: "mess_incharge", status: "ACTIVE" },
+  { id: "u-caretaker", name: "Caretaker", email: "caretaker@gate.local", role: "caretaker", status: "ACTIVE" },
+  { id: "u-dean", name: "Dean (Academic)", email: "dean@gate.local", role: "dean", status: "ACTIVE" },
+  { id: "u-controller-exams", name: "Controller of Examinations", email: "controller@gate.local", role: "controller_examinations", status: "ACTIVE" },
+  { id: "u-addl-academic", name: "Addl. Controller (Academic)", email: "addl-academic@gate.local", role: "addl_controller_academic", status: "ACTIVE" },
+  { id: "u-addl-results", name: "Addl. Controller (Results)", email: "addl-results@gate.local", role: "addl_controller_results", status: "ACTIVE" },
+  { id: "u-addl-automation", name: "Addl. Controller (Automation)", email: "addl-automation@gate.local", role: "addl_controller_automation", status: "ACTIVE" },
+  { id: "u-hostel", name: "Hostel Warden", email: "hostel@gate.local", role: "hostel", status: "ACTIVE" },
 ];
 
 export function findMockUser(identifier: string): MockUser | undefined {

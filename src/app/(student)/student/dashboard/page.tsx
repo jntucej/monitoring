@@ -650,6 +650,17 @@ function DashboardBody() {
         <QuickAction href="/student/profile" label="Profile & settings">
           <FileText className="w-3.5 h-3.5" />
         </QuickAction>
+        <button
+          onClick={() => {
+            const auth = useAuthStore.getState();
+            const roll = auth?.user?.uniqueId;
+            if (roll) window.open(`/api/persons/${encodeURIComponent(roll)}/history/csv`, "_blank");
+          }}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-surface px-2 py-1.5 text-xs text-text-secondary hover:bg-surface-2 transition-colors"
+        >
+          <FileText className="w-3.5 h-3.5" />
+          Export gate history CSV
+        </button>
       </div>
     </div>
   );

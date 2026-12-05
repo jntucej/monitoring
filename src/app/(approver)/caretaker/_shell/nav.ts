@@ -1,7 +1,7 @@
 import type { NavEntry, NavGroup } from "@/components/shell/types";
 import type { IconRailGroup } from "@/components/shared/IconRail";
 import {
-  LayoutDashboard, AlertCircle, Home,
+  LayoutDashboard, AlertCircle, Home, ScrollText,
 } from "lucide-react";
 
 export const CARETAKER_NAV: NavEntry[] = [
@@ -14,7 +14,9 @@ export const CARETAKER_NAV: NavEntry[] = [
     icon: AlertCircle,
     children: [
       { href: "/caretaker", label: "Queue" },
+      { href: "/caretaker/roster", label: "Roster" },
       { href: "/caretaker/maintenance", label: "Maintenance" },
+      { href: "/caretaker/audit", label: "Audit Report" },
     ],
   },
   {

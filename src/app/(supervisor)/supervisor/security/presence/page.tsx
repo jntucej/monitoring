@@ -64,10 +64,12 @@ export default function SecurityPresenceHistoryPage() {
             {rows.length === 0 && !loading && <tr><td colSpan={5} className="px-3 py-4 text-center text-text-muted">No requests</td></tr>}
           </tbody>
         </table>
-      </div>      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      </div>
+      <DrillDownNav links={ [
+  { href: "/supervisor/security", label: "Security ops" },
+  { href: "/supervisor/team/posts", label: "Guard posts" },
+  { href: "/supervisor/gates/live", label: "Live gates" },
 ] } />
-
-    </div>
+</div>
   );
 }

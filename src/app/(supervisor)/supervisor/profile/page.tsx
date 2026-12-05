@@ -19,10 +19,11 @@ export default function ProfilePage() {
         primaryAction={{ label: "Guard Shifts", href: "/supervisor/team/shifts" }}
         secondaryAction={{ label: "Supervisory Desk", href: "/supervisor" }}
       />
-      <ProfileView />      <DrillDownNav links={ [
+      <ProfileView />
+      <DrillDownNav links={ [
   { href: "/supervisor", label: "Home" },
+  { href: "/supervisor/team/workers", label: "Workers" },
 ] } />
-
-    </div>
+</div>
   );
 }

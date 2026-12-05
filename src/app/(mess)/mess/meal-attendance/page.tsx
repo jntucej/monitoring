@@ -6,24 +6,39 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageLoading } from "@/components/shared/LoadingStates";
 
 import { useAuthStore } from "@/stores/authStore";
-import { getRoleTier } from "@/lib/alert-hierarchy";
 import type { Role } from "@/lib/types";
 import { useApiResource, clearCache } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { MessEligibilityCard } from "@/components/mess/MessEligibilityCard";
 import Link from "next/link";
-import {Users, AlertTriangle, Loader2, Inbox, Building2}  from "lucide-react";
+import {Users, AlertTriangle, Loader2, Inbox, Building2, ChevronRight, ChevronDown}  from "lucide-react";
 import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
 import { hostelBlockInspection, type HostelBlockOccupancy } from "@/components/approver/wardenConsoleModels";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { useState } from "react";
+
+export interface AttendanceStudentRow {
+  studentId: string;
+  rollNo: string;
+  name: string;
+  gender: "male" | "female" | null;
+  block: string;
+  blockLabel: string;
+  declared: boolean;
+  confirmed: boolean;
+  servedAt: string | null;
+}
 
 interface AttendanceBlockRow {
-  hostelBlock: string;
+  block: string;
+  blockLabel: string;
+  gender: "male" | "female" | null;
   declared: number;
   confirmed: number;
   veg: number;
   nonVeg: number;
   attendanceRate: number;
+  students: AttendanceStudentRow[];
 }
 
 interface AttendanceResponse {
@@ -40,6 +55,14 @@ interface AttendanceResponse {
       attendanceRate: number;
     };
   };
+}
+
+function genderBadge(g: "male" | "female" | null) {
+  if (g === "female")
+    return <span className="inline-flex items-center rounded-full bg-pink-500/20 px-2 py-0.5 text-[10px] font-semibold text-pink-400">Female</span>;
+  if (g === "male")
+    return <span className="inline-flex items-center rounded-full bg-blue-500/20 px-2 py-0.5 text-[10px] font-semibold text-blue-400">Male</span>;
+  return <span className="inline-flex items-center rounded-full bg-zinc-500/20 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">Unknown</span>;
 }
 
 function WidgetError({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -80,16 +103,76 @@ function fmtDate(d: string | null | undefined): string {
   }
 }
 
+function BlockCard({ block, onInspect }: { block: AttendanceBlockRow; onInspect: (b: AttendanceBlockRow) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const genderColor = block.gender === "female" ? "bg-pink-500/15 border-pink-500/30" : block.gender === "male" ? "bg-blue-500/15 border-blue-500/30" : "bg-zinc-500/15 border-zinc-500/30";
+
+  return (
+    <div className={`surface-card border p-4 rounded-lg ${genderColor}`}>
+      <button
+        type="button"
+        onClick={() => onInspect(block)}
+        className="w-full flex items-center justify-between text-left group focus-visible:ring-2 focus-visible:ring-action-info focus-visible:outline-none"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-semibold text-lg truncate">{block.blockLabel}</span>
+            {genderBadge(block.gender)}
+          </div>
+          <div className="mt-1 flex items-center gap-2 text-xs flex-wrap">
+            <span className="text-text-muted">{block.declared} declared</span>
+            <span className="text-text-muted">•</span>
+            <span className={`font-medium ${block.confirmed > 0 ? "text-text" : "text-text-muted"}`}>
+              {block.confirmed} served
+            </span>
+            <span className="text-text-muted">•</span>
+            <span className={`font-semibold ${rateColor(block.attendanceRate)}`}>{block.attendanceRate}%</span>
+            {block.students.length > 0 && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v); }}
+                className="ml-auto inline-flex items-center gap-1 text-action-info text-xs font-medium hover:underline"
+              >
+                {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                {block.students.length} student{block.students.length !== 1 ? "s" : ""}
+              </button>
+            )}
+          </div>
+        </div>
+        <Building2 className="w-5 h-5 text-text-muted shrink-0 group-hover:text-action-info transition-colors" />
+      </button>
+
+      {expanded && block.students.length > 0 && (
+        <div className="mt-3 border-t border-border/40 pt-3 space-y-1.5">
+          {block.students.map((s) => (
+            <div key={s.studentId} className="flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${s.confirmed ? "bg-emerald-400" : "bg-zinc-500"}`} />
+                <span className="truncate text-text-muted">{s.rollNo}</span>
+                <span className="truncate text-text">{s.name}</span>
+              </div>
+              {s.confirmed ? (
+                <span className="text-emerald-400 shrink-0">served {s.servedAt ? new Date(s.servedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+              ) : (
+                <span className="text-text-muted/50 shrink-0">not served</span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MessMealAttendanceInner() {
   const user = useAuthStore((s) => s.user);
   const role = (user?.role ?? "mess_incharge") as Role;
-  const tier = getRoleTier(role);
   const { inspection, inspect, closeInspection } = useEntityInspector();
 
   const inspectBlock = (b: AttendanceBlockRow) => {
     inspect(
       hostelBlockInspection({
-        block: b.hostelBlock,
+        block: b.blockLabel,
         total: b.declared,
         occupied: b.confirmed,
       } satisfies HostelBlockOccupancy),
@@ -198,36 +281,10 @@ function MessMealAttendanceInner() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto min-w-0">
-                <table className="w-full text-sm min-w140">
-                  <thead>
-                    <tr className="border-b border-border text-text-muted text-xs uppercase tracking-wide">
-                      <th className="text-left px-4 py-2.5">Hostel Block</th>
-                      <th className="text-left px-4 py-2.5">Declared</th>
-                      <th className="text-left px-4 py-2.5">Confirmed</th>
-                      <th className="text-left px-4 py-2.5">Veg / Non-Veg</th>
-                      <th className="text-left px-4 py-2.5">Rate</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800/60">
-                    {blocks.map((b) => (
-                      <tr key={b.hostelBlock} className="hover:bg-bg-elevated/30 transition-colors cursor-pointer" onClick={() => inspectBlock(b)}>
-                        <td className="px-4 py-3 text-text-secondary font-medium whitespace-nowrap flex items-center gap-2 min-w-0">
-                          <Building2 className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                          <span className="truncate">{b.hostelBlock}</span>
-                        </td>
-                        <td className="px-4 py-3 text-text-muted">{b.declared}</td>
-                        <td className="px-4 py-3 text-action-success font-medium">{b.confirmed}</td>
-                        <td className="px-4 py-3 text-text-muted whitespace-nowrap">
-                          {b.veg} / {b.nonVeg}
-                        </td>
-                        <td className={`px-4 py-3 font-semibold whitespace-nowrap ${rateColor(b.attendanceRate)}`}>
-                          {b.attendanceRate}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+                {blocks.map((b) => (
+                  <BlockCard key={b.block} block={b} onInspect={inspectBlock} />
+                ))}
               </div>
 
               <div className="surface-card px-4 py-3 text-xs text-text-muted min-w-0">

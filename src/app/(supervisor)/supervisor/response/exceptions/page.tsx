@@ -20,10 +20,11 @@ export default function ExceptionsPage() {
         primaryAction={{ label: "Escalations Queue", href: "/supervisor/response/escalations" }}
         secondaryAction={{ label: "Security Incidents", href: "/supervisor/response/incidents" }}
       />
-      <EscalationsView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <EscalationsView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/response/escalations", label: "Escalations" },
+  { href: "/supervisor/response/incidents", label: "Incidents" },
 ] } />
-
-    </div>
+</div>
   );
 }

@@ -72,10 +72,13 @@ export default function TeamShiftsPage() {
         onDateChange={setDate}
       />
       <PostTimetableBoard assignments={[]} incidents={[]} />
-      <WorkersView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <WorkersView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/team/workers", label: "Workers" },
+  { href: "/supervisor/team/posts", label: "Guard posts" },
+  { href: "/supervisor/team/curfew", label: "Curfew" },
+  { href: "/supervisor/shift/live", label: "Live shift" },
 ] } />
-
-    </div>
+</div>
   );
 }

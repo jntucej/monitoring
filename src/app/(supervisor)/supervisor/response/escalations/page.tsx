@@ -20,10 +20,13 @@ export default function EscalationsPage() {
         primaryAction={{ label: "Incident Log", href: "/supervisor/response/incidents" }}
         secondaryAction={{ label: "Active Gates", href: "/supervisor/gates/live" }}
       />
-      <EscalationsView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <EscalationsView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/response/incidents", label: "Incidents" },
+  { href: "/supervisor/response/exceptions", label: "Exceptions" },
+  { href: "/supervisor/gates/live", label: "Live Gates" },
+  { href: "/supervisor/security", label: "Security ops" },
 ] } />
-
-    </div>
+</div>
   );
 }

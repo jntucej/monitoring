@@ -45,12 +45,15 @@ import { EmptyState } from "@/components/shared/EmptyState";
 
 /** A per-hostel-block attendance row as returned by /api/mess/attendance. */
 interface AttendanceBlockRow {
-  hostelBlock: string;
+  block: string;
+  blockLabel: string;
+  gender: "male" | "female" | null;
   declared: number;
   confirmed: number;
   veg: number;
   nonVeg: number;
   attendanceRate: number;
+  students?: Array<{ studentId: string; rollNo: string; name: string; gender: "male" | "female" | null; block: string; blockLabel: string; declared: boolean; confirmed: boolean; servedAt: string | null }>;
 }
 
 /** Response shape for /api/mess/attendance. */
@@ -319,20 +322,29 @@ export function MealServePanel({ onRefresh }: MealServePanelProps) {
           <ul className="space-y-1.5 max-h50 overflow-y-auto custom-scrollbar pr-1 mb-3">
             {blocks.map((b) => (
               <li
-                key={b.hostelBlock}
+                key={b.block}
                 className="surface-card flex items-center justify-between gap-2 bg-bg-elevated px-2.5 py-1.5 min-w-0"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-xs font-semibold text-text-primary truncate">
-                      {b.hostelBlock}
+                      {b.blockLabel}
+                    </span>
+                    <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold shrink-0 ${
+                      b.gender === "female"
+                        ? "bg-pink-500/20 text-pink-400"
+                        : b.gender === "male"
+                        ? "bg-blue-500/20 text-blue-400"
+                        : "bg-zinc-500/20 text-zinc-400"
+                    }`}>
+                      {b.gender === "female" ? "Female" : b.gender === "male" ? "Male" : "Unassigned"}
                     </span>
                     <span className="surface-card inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-mono font-bold text-action-success bg-emerald-400/10 shrink-0">
                       {b.confirmed} served
                     </span>
                   </div>
                   <p className="text-xs font-mono text-text-muted truncate mt-0.5">
-                    declared {b.declared} · veg {b.veg} / non-veg {b.nonVeg} ·{" "}
+                    declared {b.declared} · {b.students?.length ?? 0} student{(b.students?.length ?? 0) !== 1 ? "s" : ""} ·{" "}
                     {b.attendanceRate}%
                   </p>
                 </div>

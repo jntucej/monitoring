@@ -23,6 +23,13 @@ export const ALL_ROLES: Role[] = [
   "exam_superintendent",
   "mess_incharge",
   "emo",
+  "dean",
+  "chief_warden",
+  "controller_examinations",
+  "addl_controller_academic",
+  "addl_controller_results",
+  "addl_controller_automation",
+  "hostel",
 ];
 
 export function getDefaultRouteForRole(role: Role | string, _gateId?: string): string {
@@ -60,9 +67,10 @@ export function getDefaultRouteForRole(role: Role | string, _gateId?: string): s
     exam_superintendent: "/exam/superintendent",
     mess_incharge: "/mess",
     emo: "/emo",
-    dean: "/sysadmin/academic-status",
+    dean: "/admin",
     chief_warden: "/principal/approvals",
     controller_examinations: "/oie",
+    hostel: "/hostel-manager",
   };
   return routes[role] || "/login";
 }

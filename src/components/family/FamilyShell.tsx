@@ -218,6 +218,9 @@ function VisitorView({ data, view, onRefresh }: { data: any; view: "pulse" | "pa
       <div className="space-y-4">
         <h1 className="text-xl font-bold">Visit Log & Gate Timestamps</h1>
         <Card><CardContent><Table columns={cols} data={(data.visitHistory as any[]) ?? []} rowKey={(r: any) => String(r.id)} emptyMessage="No past visits" /></CardContent></Card>
+        <Button size="sm" variant="secondary" onPress={() => window.open("/api/family/export/csv", "_blank")}>
+          Export CSV
+        </Button>
       </div>
     );
   }

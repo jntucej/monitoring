@@ -19,10 +19,11 @@ export default function ShiftHistoryPage() {
         primaryAction={{ label: "Active Shift", href: "/supervisor/shift/live" }}
         secondaryAction={{ label: "Shift Handover", href: "/supervisor/shift/handover" }}
       />
-      <ShiftHistoryView />      <DrillDownNav links={ [
-  { href: "/supervisor", label: "Home" },
+      <ShiftHistoryView />
+      <DrillDownNav links={ [
+  { href: "/supervisor/shift/live", label: "Live" },
+  { href: "/supervisor/shift/handover", label: "Handover" },
 ] } />
-
-    </div>
+</div>
   );
 }
