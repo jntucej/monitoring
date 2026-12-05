@@ -73,9 +73,9 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
     LEFT JOIN public.student_details sd ON sd.user_id = u.id
     LEFT JOIN LATERAL (
       SELECT
-        COUNT(*) FILTER (WHERE ar.outcome = 'present') AS present,
-        COUNT(*) FILTER (WHERE ar.outcome = 'absent') AS absent,
-        COUNT(*) FILTER (WHERE ar.outcome = 'late') AS late
+        COUNT(*) FILTER (WHERE LOWER(ar.status) = 'present') AS present,
+        COUNT(*) FILTER (WHERE LOWER(ar.status) = 'absent') AS absent,
+        COUNT(*) FILTER (WHERE LOWER(ar.status) IN ('late', 'delayed')) AS late
       FROM public.attendance_records ar
       WHERE ar.person_id = u.id
         AND ar.date >= CURRENT_DATE - interval '30 days'

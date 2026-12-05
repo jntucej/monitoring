@@ -65,6 +65,12 @@ export default function ClassesPage() {
                   Reps
                 </Link>
               </div>
+              <Link
+                href={`/hod/classes/${encodeURIComponent(c.id)}/attendance`}
+                className="block w-full rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 text-center"
+              >
+                Attendance overview →
+              </Link>
             </div>
           ))}
         </div>

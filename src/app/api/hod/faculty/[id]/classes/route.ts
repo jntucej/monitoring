@@ -75,7 +75,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       ).then((r) => r.rows[0]?.n ?? 0).catch(() => 0);
 
       const todayStats = await query<{ marked: number; total: number }>(
-        `SELECT COUNT(*) FILTER (WHERE ar.outcome = 'present')::int AS marked,
+        `SELECT COUNT(*) FILTER (WHERE LOWER(ar.status) = 'present')::int AS marked,
                 COUNT(*)::int AS total
            FROM public.attendance_records ar
            JOIN public.users u ON u.id = ar.person_id

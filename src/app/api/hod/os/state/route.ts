@@ -588,20 +588,22 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
 
   // ── Dept pulse: attendance trend, faculty workload, recent incidents ──
   const todayAtt = await query<{ n: number; total: number }>(
-    `SELECT COUNT(*) FILTER (WHERE ar.outcome = 'present')::int AS n,
+    `SELECT COUNT(*) FILTER (WHERE LOWER(ar.status) = 'present')::int AS n,
             COUNT(*)::int AS total
        FROM public.attendance_records ar
+       JOIN public.users au ON au.id = ar.person_id
       WHERE ar.date = CURRENT_DATE
-        AND ar.meta->>'dept' = $1`,
-    [dept?.code ?? ""],
+        AND au.department_id = $1`,
+    [dept?.id ?? ""],
   ).catch(() => ({ rows: [{ n: 0, total: 0 }] }));
   const weekAtt = await query<{ n: number; total: number }>(
-    `SELECT COUNT(*) FILTER (WHERE ar.outcome = 'present')::int AS n,
+    `SELECT COUNT(*) FILTER (WHERE LOWER(ar.status) = 'present')::int AS n,
             COUNT(*)::int AS total
        FROM public.attendance_records ar
+       JOIN public.users au ON au.id = ar.person_id
       WHERE ar.date >= CURRENT_DATE - 6
-        AND ar.meta->>'dept' = $1`,
-    [dept?.code ?? ""],
+        AND au.department_id = $1`,
+    [dept?.id ?? ""],
   ).catch(() => ({ rows: [{ n: 0, total: 0 }] }));
   const todayRate = todayAtt.rows[0]?.total ? (todayAtt.rows[0].n / todayAtt.rows[0].total) * 100 : null;
   const weekRate = weekAtt.rows[0]?.total ? (weekAtt.rows[0].n / weekAtt.rows[0].total) * 100 : null;

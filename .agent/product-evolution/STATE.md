@@ -1,5 +1,26 @@
 # Evolution State — HOD Role Frontend (Fresh Pass)
 
+## Admin Role Pass (latest)
+- **Phase**: Complete — full admin diagnostic clean.
+- **Target**: Admin role (66 routes in `packages/admin-console-kit/manifest/ia.json`).
+- **Typecheck**: 0 errors (filtered pre-existing unrelated: validator.ts, ClassTeacherAssigner, *HarnessDrawer, api/students conflict, ClassRepresentativesGrid).
+- **Diagnostic**: `node diag.js` → 0 TypeErrors, 0 "Something went wrong", 0 nav errors across all 66 routes.
+### Fixes this pass
+- `students/[id]/page.tsx` — defensive `history` array extraction (was `history.map is not a function`).
+- Removed duplicate "Class Roster" manifest entry (same href `/admin/classes` as "Classes" → duplicate React key).
+- Added MOCK_DATA for 4 monthly-review endpoints (were hitting harmful fallback `trend:"stable"` string):
+  - `/api/admin/faculty-tracking/monthly`, `/api/admin/staff-tracking/monthly`,
+    `/api/admin/worker-shifts/monthly`, `/api/complaints/monthly-review`.
+- `fetchShim.ts` — non-GET requests now honor explicit MOCK_DATA entries before generic mutation ack.
+- New endpoints: `/api/admin/departments/bulk/validate` + `/commit` (CSV dry-run + transactional insert).
+### New admin surfaces (this pass)
+- `/admin/classes/[id]` roster + bulk-assign; `/admin/classes/[id]/timetable`.
+- `/admin/students/[id]` assign-to-class form; `/student/timetable`.
+- `/admin/departments/import` dept bulk CSV import.
+### Verified
+- Browser: assign form, roster select-all, dept import validate, worker data render — all pass, 0 console errors.
+- Mobile (390px): no horizontal overflow on new pages.
+
 ## Status
 - **Phase**: Phase 5-6 verification + self-review pass complete.
 - **Target**: HOD role (`src/app/(approver)/hod/`, `src/components/hod/`)
@@ -56,3 +77,31 @@
 
 ## Approval Gates
 - None currently.
+
+## Session — Real attendance for /hod/students + class drill-down
+### Fixed
+- `ar.outcome` → `LOWER(ar.status)` in `hod/attendance/performance`, `hod/faculty/[id]/classes`,
+  and `hod/os/state` — `attendance_records.outcome` does not exist.
+- `hod/os/state` dept attendance now joins `users` on `department_id` (was `meta->>'dept'`).
+
+### New endpoints
+- `/api/hod/students/attendance` — every dept student with REAL today status + 30-day rate.
+- `/api/hod/classes/[id]/attendance` — class roster with REAL per-student attendance.
+- `/api/students/[id]/attendance` — role-agnostic per-student aggregate for the shared detail page.
+
+### New pages
+- `/hod/classes/[id]/attendance` — class attendance overview (summary, filters, roster, risk).
+- `/hod/students/[id]` — standalone student detail (fixes the 404 from directory links).
+
+### Changed
+- `StudentDirectoryView` no longer fabricates status via index modulo; it consumes real
+  attendance, real class filters, a class-overview drill-down link, and a "Not marked" bucket.
+- `AttendanceKanbanBoard` gains a 4th "Not marked" column and a per-card 30-day rate.
+- `StudentDetail` now shows the *target* student's attendance (was the viewer's own).
+- `/hod/classes` class cards link to the attendance overview.
+- Mock shim: 16-student CSE roster across 4 classes; HOD attendance + per-student mocks.
+
+### Verified
+- `npm run typecheck` — 0 errors.
+- `/hod/students`, `/hod/students/[id]`, `/hod/classes/[id]/attendance`, `/person/[id]` → HTTP 200.
+- New API routes compile and return structured 401 under mock mode (auth expected).
