@@ -20,7 +20,7 @@ const cards = [
   { title: "Menu & Token", href: "/student/mess/token", sub: "Today's menu and your meal token" },
   { title: "Reviews", href: "/student/mess/reviews", sub: "Rate today's meals" },
   { title: "Special events", href: "/student/mess/special", sub: "Special meals and notices" },
-  { title: "Bill", href: "/student/mess-bill", sub: "Your running mess balance" },
+  { title: "Dining QR & polls", href: "/student/mess/qr", sub: "Rotating token + vote on new dishes" },
 ];
 
 export default function StudentMessLanding() {
@@ -74,7 +74,7 @@ export default function StudentMessLanding() {
         statusSummary="Access your daily meal tokens, provide meal feedback, and review running mess charges."
         why="Scan tokens at the counter during dining hall hours, rate your meals to influence upcoming menus, or file complaints for hygiene issues."
         primaryAction={{ label: "Today's Meal Token", href: "/student/mess/token" }}
-        secondaryAction={{ label: "Mess Bill", href: "/student/mess-bill" }}
+        secondaryAction={{ label: "Today's menu", href: "/student/mess/token" }}
       />
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
