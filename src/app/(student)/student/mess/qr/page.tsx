@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { QRCode } from "react-qrcode-logo";
 
 interface QrPayload {
@@ -74,7 +75,13 @@ export default function StudentMessQrPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6 p-6">
-      <h1 className="text-xl font-bold text-foreground">My Rotating Mess Token</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-foreground">My Rotating Mess Token</h1>
+        <div className="flex gap-3 text-xs">
+          <Link href="/student/mess/token" className="text-primary hover:underline">Menu &amp; token →</Link>
+          <Link href="/student/mess/reviews" className="text-primary hover:underline">Rate meals →</Link>
+        </div>
+      </div>
 
       {error && (
         <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
@@ -117,6 +124,12 @@ export default function StudentMessQrPage() {
                 <div className="text-xs text-muted-foreground">{p.meal_type}</div>
               </div>
               <div className="flex gap-1.5">
+                <Link
+                  href="/student/mess/token"
+                  className="shrink-0 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground hover:bg-accent"
+                >
+                  Menu
+                </Link>
                 {(["yes", "maybe", "no"] as const).map((v) => (
                   <button
                     key={v}

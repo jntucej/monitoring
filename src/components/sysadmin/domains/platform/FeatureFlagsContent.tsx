@@ -12,12 +12,14 @@
 // Data comes in already fetched by the mission view (FeatureFlagsData).
 
 import { useMemo, useState } from "react";
-import { ToggleLeft, Sliders, Target, ShieldAlert } from "lucide-react";
+import { ToggleLeft, Sliders, Target, ShieldAlert, Plus } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { HorizontalPillBarList } from "@/components/sysadmin/kit/viz";
 import type { VizStatus } from "@/components/sysadmin/kit/viz";
 import { useApi } from "@/hooks/useApi";
+import { useUIStore } from "@/stores/uiStore";
+import { getAuthHeaders } from "@/lib/utils";
 import type { FeatureFlagsData, FeatureFlagsEntity } from "@/components/sysadmin/domains/platform/types";
 
 interface Props {
@@ -53,6 +55,7 @@ function statusFor(f: Flag): VizStatus {
 
 export function FeatureFlagsContent({ data, onRowClick, onRefresh }: Props) {
   const api = useApi();
+  const addToast = useUIStore((s) => s.addToast);
   const items = (data?.items ?? []) as unknown as Flag[];
 
   const [busy, setBusy] = useState<string | null>(null);
@@ -108,6 +111,35 @@ export function FeatureFlagsContent({ data, onRowClick, onRefresh }: Props) {
 
   return (
     <WidgetBoundary>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <p className="text-xs text-text-muted">Manage rollout flags — inline controls persist via PATCH.</p>
+        <button
+          type="button"
+          onClick={async () => {
+            const key = window.prompt("New flag key (e.g. new_feature_x)");
+            if (!key?.trim()) return;
+            const name = window.prompt("Display name") || key;
+            try {
+              const res = await fetch("/api/admin/platform/feature-flags", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+                body: JSON.stringify({ key: key.trim(), name: name.trim(), enabled: true }),
+              });
+              const json = await res.json().catch(() => ({}));
+              if (!res.ok || json?.success === false) throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
+              addToast({ message: `Flag "${key}" created`, variant: "success" });
+              onRefresh?.();
+            } catch (err) {
+              addToast({ message: err instanceof Error ? err.message : "Create failed", variant: "error" });
+            }
+          }}
+          className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg text-xs font-semibold text-white"
+          style={{ backgroundColor: "var(--accent)" }}
+        >
+          <Plus className="size-3.5" /> New flag
+        </button>
+      </div>
+
       {items.length === 0 ? (
         <EmptyState title="No feature flags" description="Create flags in system_settings or via the API; they will appear here." />
       ) : (

@@ -38,13 +38,13 @@ interface NewClass {
 async function fetchClasses(): Promise<ClassRow[]> {
   const res = await fetch("/api/classes", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as ClassRow[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as ClassRow[];
 }
 
 async function fetchDepartments(): Promise<Dept[]> {
   const res = await fetch("/api/departments", { headers: getAuthHeaders() });
   const body = await res.json();
-  return (body?.data ?? body ?? []) as Dept[];
+  return (Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as Dept[];
 }
 
 /**
@@ -102,7 +102,13 @@ function AdminClassesInner() {
             title: "Actions",
             content: (
               <div className="flex flex-wrap gap-2">
-                <InspectorButton href="/admin/classes" variant="primary">
+                <InspectorButton href={`/admin/classes/${encodeURIComponent(active.id)}`} variant="primary">
+                  <ChevronRight className="size-3.5" /> Roster
+                </InspectorButton>
+                <InspectorButton href={`/admin/classes/${encodeURIComponent(active.id)}/timetable`} variant="ghost">
+                  <ChevronRight className="size-3.5" /> Timetable
+                </InspectorButton>
+                <InspectorButton href="/admin/classes" variant="ghost">
                   <ChevronRight className="size-3.5" /> All classes
                 </InspectorButton>
               </div>

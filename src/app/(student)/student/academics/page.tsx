@@ -32,6 +32,7 @@ export default function AcademicsStudentPage() {
           why="Acting on the highest-priority items first protects your hall-ticket eligibility and keeps semester arrears from accumulating."
           primaryAction={{ label: "Attendance Detail", href: "/student/attendance" }}
           secondaryActions={[
+            { label: "Today's Classes", href: "/student/today-class" },
             { label: "Marks & Grades", href: "/student/marks" },
             { label: "Exam Schedule", href: "/student/exams" },
             { label: "Assignments", href: "/student/assignments" },

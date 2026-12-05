@@ -12,6 +12,7 @@ import { PageLoading } from "@/components/shared/LoadingStates";
 import { EntityInspector } from "@/components/shared/EntityInspector";
 import { gateInspection } from "@/components/shared/inspectionModels";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { AnalyticsChartCard } from "@/components/admin/shared/analytics/AnalyticsChartCard";
 
 interface AdminGate {
   id: string;
@@ -109,7 +110,8 @@ export default function AdminGatesPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setGates(data.data || []);
+        const rawGates = Array.isArray(data.data) ? data.data : (Array.isArray(data?.items) ? data.items : (Array.isArray(data?.data?.items) ? data.data.items : []));
+        setGates(rawGates);
       } else {
         const msg = typeof data.error === "string" ? data.error : data.error?.message || "Failed to load gates";
         setError(msg);
@@ -166,6 +168,17 @@ export default function AdminGatesPage() {
         statusSummary="Review current gates state and take action below."
         primaryAction={{ label: "Admin Overview", href: "/admin" }}
         secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
+      />
+      <AnalyticsChartCard
+        label="Gate Activity"
+        value={gates.length}
+        hint="Active gates and device status"
+        href="/admin/gates"
+        data={gates.map((g) => ({ name: g.name, value: 1 }))}
+        xKey="name"
+        series={[{ key: "value", label: "Gates", color: "#3b82f6" }]}
+        type="bar"
+        allowedTypes={["bar", "pie", "radial"]}
       />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

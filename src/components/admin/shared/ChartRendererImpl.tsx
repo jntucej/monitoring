@@ -76,11 +76,13 @@ export function ChartRenderer({
 
   if (type === "pie") {
     const key = series[0]?.key ?? "value";
+    const innerR = height < 220 ? "40%" : 60;
+    const outerR = height < 220 ? "72%" : 105;
     return (
       <ResponsiveContainer width="100%" height={height}>
         <PieChart>
           <Pie data={chartData} dataKey={key} nameKey={xKey} cx="50%" cy="50%"
-               innerRadius={60} outerRadius={105} paddingAngle={3} stroke="none"
+               innerRadius={innerR} outerRadius={outerR} paddingAngle={3} stroke="none"
                {...animationProps}>
             {chartData.map((_: any, i: number) => (
               <Cell key={i} fill={CHART_PALETTE[i % CHART_PALETTE.length]} />

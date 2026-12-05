@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, Suspense } from "react";
 import { getAuthHeaders } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -3218,7 +3218,9 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                   <h1 className="text-base sm:text-xl font-bold tracking-tight">Data &amp; Import</h1>
                   <p className="text-xs text-zinc-500 mt-0.5">Bulk-import students/users via CSV (validate + commit) or the import modal — /api/users/bulk/*.</p>
                 </div>
-                <AddOneUser />
+                <Suspense fallback={null}>
+                  <AddOneUser />
+                </Suspense>
                 <div className="mt-4">
                   <DataImportManager />
                 </div>

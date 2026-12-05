@@ -48,7 +48,11 @@ async function fetchGraph(): Promise<RolesGraphPayload> {
   const res = await fetch("/api/roles-graph", { headers: getAuthHeaders() });
   if (!res.ok) throw new Error(`roles-graph → ${res.status}`);
   const body = await res.json();
-  return (body?.data ?? body) as RolesGraphPayload;
+  const g = (body?.data ?? body) as RolesGraphPayload;
+  g.nodes = Array.isArray(g?.nodes) ? g.nodes : [];
+  g.edges = Array.isArray(g?.edges) ? g.edges : [];
+  g.totals = g?.totals || {};
+  return g;
 }
 
 function buildTree(p: RolesGraphPayload): TreeNode[] {

@@ -62,8 +62,8 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       );
     }
 
-    // Warden/supervisor hostel block scoping check
-    if (authRole === "principal" || authRole === "supervisor") {
+    // Warden/supervisor/caretaker hostel block scoping check
+    if (authRole === "principal" || authRole === "supervisor" || authRole === "caretaker") {
       const service = getSupabaseServiceClient();
       const { data: approverProfile } = await service
         .from("users")
@@ -125,4 +125,4 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
 }
 
-export const POST = withMutationGuard(handlePost, {requiredRole: ["admin", "sysadmin", "operator", "supervisor", "principal"], rateLimit: { keyPrefix: "passes_action", maxRequests: 50 }});
+export const POST = withMutationGuard(handlePost, {requiredRole: ["admin", "sysadmin", "operator", "supervisor", "principal", "caretaker"], rateLimit: { keyPrefix: "passes_action", maxRequests: 50 }});

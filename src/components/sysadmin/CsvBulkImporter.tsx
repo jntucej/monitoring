@@ -8,7 +8,7 @@ import { CsvValidationPreview } from "./CsvValidationPreview";
 
 const SAMPLE_CSV = `NAME OF THE STUDENT,EMAIL ID,role,H.T NO.,COURSE,DEPARTMENT ID,DEPARTMENT,FATHER NAME,DOB,PHONE NUMBER,LAND LINE 0R PARENT NUMBER,GENDER\nJohn Doe,john.doe@college.edu,student,22JJ1A0501,CSE,,CSE,Robert Doe,2005-01-01,+919****3211,040-123456,Male`;
 
-export function CsvBulkImporter() {
+export function CsvBulkImporter({ presetDepartment }: { presetDepartment?: { code?: string; numeric_code?: string; name?: string } }) {
 const api = useApi();
 
   const [csvText, setCsvText] = useState("");
@@ -32,7 +32,17 @@ const api = useApi();
   };
 
   const handleDownloadTemplate = () => {
-    const blob = new Blob([SAMPLE_CSV], { type: "text/csv;charset=utf-8;" });
+    // If a preset department is provided (from the branch inspector), use its
+    // exact import key in the template header + sample row so the ID matches.
+    const code = presetDepartment?.code?.toUpperCase() || "CSE";
+    const numeric = presetDepartment?.numeric_code || "";
+    const deptName = presetDepartment?.name || code;
+    const sampleRow =
+      presetDepartment
+        ? `John Doe,john.doe@college.edu,student,22JJ1A0501,CSE,${numeric ? numeric + "," : ""}${deptName},Robert Doe,2005-01-01,+919****3211,040-123456,Male`
+        : SAMPLE_CSV.split("\n").pop()!;
+    const csv = SAMPLE_CSV.split("\n")[0] + "\n" + sampleRow;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -86,6 +96,21 @@ const api = useApi();
 
   return (
     <div className="space-y-6">
+      {presetDepartment && (
+        <div className="surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 border-l-4 border-l-[var(--action-success)] bg-emerald-500/10">
+          <div>
+            <p className="text-xs font-semibold text-action-success">Preset import key — {presetDepartment.name || presetDepartment.code}</p>
+            <p className="text-[11px] text-text-muted mt-0.5">
+              Every row&apos;s <code className="font-mono">DEPARTMENT</code> must match this key.
+              {presetDepartment.numeric_code ? ` Numeric code: <code className="font-mono">{presetDepartment.numeric_code}</code>.` : ""}
+            </p>
+          </div>
+          <button type="button" onClick={handleDownloadTemplate} className="surface-card inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-bg-elevated">
+            <Download className="w-3.5 h-3.5" /> Download preset template
+          </button>
+        </div>
+      )}
+
       <div className="surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface-sunken)] p-4">
         <div>
           <h3 className="text-base font-semibold text-text-primary">CSV Bulk User Provisioning</h3>

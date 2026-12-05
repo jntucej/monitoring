@@ -207,6 +207,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
         classLabel: string;
         period: number;
         facultyName: string;
+        facultyId: string | null;
         startTime: string;
         endTime: string;
         status: string;
@@ -215,6 +216,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                 COALESCE(c.name, c.section) AS classLabel,
                 1 AS period,
                 COALESCE(u.name, 'Unassigned') AS facultyName,
+                u.id::text AS facultyId,
                 '09:00' AS startTime,
                 '10:00' AS endTime,
                 CASE
@@ -327,6 +329,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       classLabel: r.classLabel,
       period: r.period,
       facultyName: r.facultyName,
+      facultyId: r.facultyId ?? undefined,
       startTime: r.startTime,
       endTime: r.endTime,
       status: r.status,

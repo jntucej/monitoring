@@ -4,6 +4,7 @@
 // POSTs to /api/admin/users (admin/sysadmin). Complements the bulk CSV import.
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus, UserPlus } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
@@ -12,7 +13,9 @@ const ROLES = ["student", "faculty", "staff", "operator", "hod", "principal", "v
 
 export function AddOneUser({ onCreated }: { onCreated?: () => void }) {
   const addToast = useUIStore((s) => s.addToast);
-  const [open, setOpen] = useState(false);
+  const searchParams = useSearchParams();
+  // Auto-open the form when ?addUser=1 is present (e.g. "New user" from Staff view).
+  const [open, setOpen] = useState(() => searchParams?.get("addUser") === "1");
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", role: "student" });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {CheckCircle2, Copy, Lock, ShieldCheck}  from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -31,12 +31,44 @@ interface EventMeta {
   servingEndAt: string;
 }
 
-export function MyEventToken({ eventId }: { eventId: string }) {
+export interface EventTokenState {
+  loading: boolean;
+  error: string | null;
+  title: string | null;
+  /** True only when the token exists AND its expiry is in the future. */
+  active: boolean;
+  expiresAt: string | null;
+}
+
+export function MyEventToken({
+  eventId,
+  onStateChange,
+}: {
+  eventId: string;
+  /** Lift the live token state up so a parent context bar can mirror it. */
+  onStateChange?: (s: EventTokenState) => void;
+}) {
   const addToast = useUIStore((s) => s.addToast);
   const [data, setData] = useState<TokenData | null>(null);
   const [meta, setMeta] = useState<EventMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Publish the live state upward after every load so the parent bar
+  // reflects the *specific* event token (AC-004/005).
+  const stateRef = useRef<EventTokenState | null>(null);
+  useEffect(() => {
+    const active = Boolean(data?.token) && new Date(data?.token?.expiresAt ?? 0).getTime() > Date.now();
+    const next: EventTokenState = {
+      loading,
+      error,
+      title: meta?.title ?? null,
+      active,
+      expiresAt: data?.token?.expiresAt ?? null,
+    };
+    stateRef.current = next;
+    onStateChange?.(next);
+  }, [data, meta, loading, error, onStateChange]);
 
   const load = useCallback(async () => {
     setLoading(true);

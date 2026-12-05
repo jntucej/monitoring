@@ -70,8 +70,12 @@ export function OccupancyHeatmap() {
       });
       const json = await res.json();
       if (json.success && json.data) {
-        setData(json.data);
-        setLastUpdated(json.data.lastUpdated);
+        const d = json.data;
+        d.gates = Array.isArray(d.gates) ? d.gates : [];
+        d.roles = Array.isArray(d.roles) ? d.roles : [];
+        d.matrix = d.matrix || {};
+        setData(d);
+        setLastUpdated(d.lastUpdated);
         setError(null);
       } else {
         setError(json.error?.message || "Failed to load presence matrix");

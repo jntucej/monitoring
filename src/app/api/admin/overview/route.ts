@@ -30,7 +30,8 @@ import { query } from "@/lib/postgres";
  *  schema drift at runtime. */
 function num(rows: Array<Record<string, unknown>>): number {
   const v = rows[0]?.count;
-  return typeof v === "number" ? v : 0;
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : 0;
+  return Number.isFinite(n) ? n : 0;
 }
 
 export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContext }): Promise<Response> => {
@@ -74,6 +75,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         deptRows,
         classRows,
         auditRows,
+        recentAuditRows,
         roleReqRows,
         permRows,
         errorRateRows,
@@ -148,6 +150,26 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           ORDER BY d.day
         `).then((r) => r.rows),
 
+        // recent campus audit events for /admin/overview feed.
+        query<{
+          id: string;
+          action: string;
+          timestamp: string | null;
+          user_name: string | null;
+          user_role: string | null;
+        }>(`
+          SELECT
+            a.id::text AS id,
+            a.action,
+            a.timestamp::text AS timestamp,
+            u.name AS user_name,
+            u.role AS user_role
+          FROM audit_logs a
+          LEFT JOIN users u ON u.id = a.user_id
+          ORDER BY a.timestamp DESC
+          LIMIT 6
+        `).then((r) => r.rows).catch(() => []),
+
         // sidebar badge: pending role-change requests.
         query(
           `SELECT COUNT(*) AS count FROM role_change_requests WHERE status = 'PENDING'`
@@ -161,7 +183,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         // monitoring.errorRate24h — REAL per-hour 5xx rate from api_metrics
         // (24 hourly buckets, oldest -> newest). Replaces the Array(24).fill(0)
         // stub. generate_series guarantees 24 rows even when hours are empty.
-        query<{ hour_bucket: string; rate: string }>(`
+        query<{ hour_bucket: string; rate: string; total_cnt: string }>(`
           SELECT
             to_char(t.hour_bucket, 'HH24') AS hour_bucket,
             COALESCE(
@@ -171,7 +193,8 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
                 1
               )::text,
               '0'
-            ) AS rate
+            ) AS rate,
+            COUNT(m.id)::text AS total_cnt
           FROM generate_series(
                  NOW() - INTERVAL '24 hours', NOW(), INTERVAL '1 hour'
                ) AS t(hour_bucket)
@@ -180,7 +203,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
             AND m.timestamp <  date_trunc('hour', t.hour_bucket) + INTERVAL '1 hour'
           GROUP BY t.hour_bucket
           ORDER BY t.hour_bucket
-        `).then((r) => r.rows).catch(() => [] as { hour_bucket: string; rate: string }[]),
+        `).then((r) => r.rows).catch(() => [] as { hour_bucket: string; rate: string; total_cnt: string }[]),
 
         // automation.runs14d — REAL daily job-run counts from job_runs
         // (14 buckets, oldest -> newest). Replaces the Array(14).fill(1) stub.
@@ -215,6 +238,9 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         suspended: Number(identityRows[0]?.suspended ?? 0),
         deprovisioned: Number(identityRows[0]?.deprovisioned ?? 0),
       };
+
+      const totalUsers = identity.active + identity.suspended + identity.deprovisioned;
+      const activeCoverage = totalUsers > 0 ? Math.round((identity.active / totalUsers) * 100) : 0;
 
       const mfaRaw = mfaRows[0]?.mfa_coverage;
       const mfaCoverage =
@@ -254,11 +280,27 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       // governance.events7d: one count per day, oldest -> newest.
       const events7d: number[] = auditRows.map((row) => Number(row.cnt ?? 0));
 
-      // Sidebar badge counts.
+      const recentAuditEvents = recentAuditRows.map((row) => ({
+        id: String(row.id),
+        action: String(row.action ?? ""),
+        userName: row.user_name ?? undefined,
+        userRole: row.user_role ?? undefined,
+        timestamp: row.timestamp ?? undefined,
+      }));
+
+      const openAlertsCount = alerts.critical + alerts.high + alerts.medium + alerts.low;
+      const onlineGatesCount = gateStatus.filter((s) => s === "online").length;
+      const pendingAccessCount = num(permRows);
+
+      // Sidebar badge counts (sysadmin keys + admin manifest label keys).
       const counts = {
         people: identity.active,
         promotions: num(roleReqRows),
-        access: num(permRows),
+        access: pendingAccessCount,
+        "Alerts & Radar": openAlertsCount,
+        Gates: onlineGatesCount,
+        "Users & Roles": identity.active,
+        "Gate Passes": pendingAccessCount,
       };
 
       const payload = {
@@ -268,7 +310,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
 
         identity,
 
-        access: { mfaCoverage },
+        access: { mfaCoverage, activeCoverage },
 
         gates: { status: gateStatus },
 
@@ -276,6 +318,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         // api_metrics, oldest -> newest (24 values). Empty when no metrics.
         monitoring: {
           errorRate24h: errorRateRows.map((r) => Number(r.rate ?? 0)),
+          requests24h: errorRateRows.map((r) => Number(r.total_cnt ?? 0)),
         },
 
         alerts,
@@ -300,6 +343,16 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         },
 
         governance: { events7d },
+
+        operations: {
+          traffic24h: errorRateRows.map((r) => Number(r.total_cnt ?? 0)),
+        },
+
+        analytics: {
+          traffic7d: events7d,
+        },
+
+        recentAuditEvents,
 
         counts,
       };

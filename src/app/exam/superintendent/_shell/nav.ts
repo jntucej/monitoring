@@ -1,6 +1,6 @@
 import type { NavEntry, NavGroup } from "@/components/shell/types";
 import type { IconRailGroup } from "@/components/shared/IconRail";
-import {LayoutDashboard, CalendarClock, FileBarChart, DoorOpen}  from "lucide-react";
+import {LayoutDashboard, CalendarClock, FileBarChart, DoorOpen, Network}  from "lucide-react";
 
 export const EXAM_SUPER_NAV: NavEntry[] = [
   { kind: "link", href: "/exam/superintendent", label: "Access desk", icon: DoorOpen },
@@ -25,6 +25,7 @@ export const EXAM_SUPER_NAV: NavEntry[] = [
       { href: "/exam/superintendent/reports", label: "Reports" },
     ],
   },
+  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const EXAM_SUPER_GROUPS: IconRailGroup[] = EXAM_SUPER_NAV.filter(

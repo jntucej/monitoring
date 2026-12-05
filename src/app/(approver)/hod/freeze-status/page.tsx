@@ -33,7 +33,7 @@ export function HodFreezeStatus() {
         purpose="View current freeze and lockdown state across campus."
         why="Know when movement is restricted so you can plan classes and gate access."
         contextLabel="Freeze & Lockdown Status"
-        statusTone={campusFrozen ? "error" : "info"}
+        statusTone={campusFrozen ? "critical" : "info"}
         statusSummary={campusFrozen ? "Campus is in lockdown" : "No active lockdown"}
         primaryAction={{ label: "Dashboard", href: "/hod/dashboard" }}
         secondaryActions={[{ label: "Pulse", href: "/hod/pulse" }]}

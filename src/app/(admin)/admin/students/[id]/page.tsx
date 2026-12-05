@@ -44,6 +44,10 @@ function AdminStudentDetail() {
   const [record, setRecord] = useState<any | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editYear, setEditYear] = useState("");
+  const [editSection, setEditSection] = useState("");
 
   useEffect(() => {
     if (!id) return;
@@ -59,12 +63,47 @@ function AdminStudentDetail() {
         .catch(() => null),
     ]).then(([rec, hist]) => {
       if (!alive) return;
+      const histArr = Array.isArray(hist?.data?.history)
+        ? hist.data.history
+        : Array.isArray(hist?.data)
+          ? hist.data
+          : Array.isArray(hist?.data?.items)
+            ? hist.data.items
+            : [];
       setRecord(rec?.data ?? rec);
-      setHistory(hist?.data?.history ?? hist?.data ?? []);
+      setHistory(histArr);
       setLoading(false);
     });
     return () => { alive = false; };
   }, [id]);
+
+  const startEdit = () => {
+    setEditYear(person?.year != null ? String(person.year) : "");
+    setEditSection(person?.section ?? "");
+    setEditing(true);
+  };
+
+  const handleSaveAssign = async () => {
+    setSaving(true);
+    try {
+      const body: Record<string, unknown> = {};
+      if (editYear.trim()) body.year = Number(editYear);
+      if (editSection.trim()) body.section = editSection.trim();
+      const res = await fetch(`/api/students/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        setEditing(false);
+        // reload
+        const rec = await fetch(`/api/persons/${encodeURIComponent(id)}`, { headers: getAuthHeaders(), cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (rec) setRecord(rec?.data ?? rec);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const person: any = record?.person ?? record;
 
@@ -138,6 +177,61 @@ function AdminStudentDetail() {
                 <Fact label="Hostel" value={person?.hostelBlock ? `${person.hostelBlock} · ${person.roomNumber ?? "—"}` : undefined} icon={Home} />
                 <Fact label="Guardian" value={person?.guardianId ? "Linked" : "Not linked"} icon={User} />
               </div>
+            </SectionCard>
+
+            <SectionCard title="Assign to class">
+              {editing ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-text-muted mb-1">Year</label>
+                      <input
+                        type="number"
+                        className="w-full rounded border border-input bg-input px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        value={editYear}
+                        onChange={(e) => setEditYear(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-text-muted mb-1">Section</label>
+                      <input
+                        className="w-full rounded border border-input bg-input px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        value={editSection}
+                        onChange={(e) => setEditSection(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleSaveAssign}
+                      className="rounded bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {saving ? "Saving…" : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(false)}
+                      className="rounded border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-muted hover:bg-bg-elevated"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-text-primary">{person?.year != null ? `Y${person.year}` : "—"}</span>
+                  <span className="text-text-muted">{person?.section ? `· ${person.section}` : ""}</span>
+                  <button
+                    type="button"
+                    onClick={startEdit}
+                    className="rounded border border-border bg-bg-surface px-2 py-1 text-xs text-text-muted hover:bg-bg-elevated"
+                  >
+                    Edit
+                  </button>
+                </div>
+              )}
             </SectionCard>
 
             {/* Movement history */}

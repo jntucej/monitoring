@@ -31,7 +31,6 @@ import {
   Award,
   DollarSign,
   Download,
-  Terminal,
   KeyRound,
   Info,
   X,
@@ -1079,14 +1078,6 @@ export default function PrincipalMissionControl({ live = false, principalState: 
               <div className="font-mono text-[11px] truncate opacity-80">{catalog.catalog_version}</div>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setHarnessOpen(true)}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 text-xs font-semibold"
-          >
-            <Terminal className="w-3.5 h-3.5 shrink-0" />
-            {!sidebarCollapsed && <span>Principal Dev Harness</span>}
-          </button>
         </div>
       </aside>
 
@@ -1190,15 +1181,6 @@ export default function PrincipalMissionControl({ live = false, principalState: 
             >
               <Siren className="w-3.5 h-3.5" />
               <span>{campusLockdown.active ? "Lift Lock" : "Lockdown"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setHarnessOpen(true)}
-              className="md:hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-400 text-xs font-semibold shrink-0 min-h-[38px]"
-              title="Open Principal Dev Harness"
-            >
-              <Terminal className="w-3.5 h-3.5" />
             </button>
 
             <button
@@ -3566,17 +3548,6 @@ export default function PrincipalMissionControl({ live = false, principalState: 
               >
                 <div className="text-emerald-400">22 / 22 APIs</div>
                 <div className={`text-[10px] ${mutedText}`}>Contract Ledger</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileNavOpen(false);
-                  setHarnessOpen(true);
-                }}
-                className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-semibold text-left text-amber-300"
-              >
-                <div>Dev Harness</div>
-                <div className="text-[10px] opacity-80">Simulate Edge Cases</div>
               </button>
             </div>
           </div>

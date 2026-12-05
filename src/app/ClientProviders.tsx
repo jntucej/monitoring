@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import { useSessionHeartbeat } from "@/hooks/useSessionHeartbeat";
+import { installMockFetch, isMockMode } from "@/services";
 import { GlassProvider } from "@/context/GlassContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 import { ToastProvider } from "@/components/ui/toast";
@@ -16,7 +17,6 @@ import { LiveEventToaster } from "@/components/shared/LiveEventToaster";
 import { ShakeDetector } from "@/components/shared/ShakeDetector";
 import { RoleThemeProvider } from "@/components/RoleThemeProvider";
 import { InspectOverlay } from "@/components/shared/InspectOverlay";
-import { RoleCommandPalette } from "@/components/nav/RoleCommandPalette";
 import { GlobalLockdownBanner } from "@/components/shared/GlobalLockdownBanner";
 
 // The floating bot pulls in `three` + `@react-three/fiber` (the listening
@@ -38,6 +38,18 @@ const FloatingBot = dynamic(
 // ClientProviders mount (including post-login navigation). The CSS palette
 // override in globals.css [data-theme="sakuga"] handles the color swap;
 // the sakuga-vfx component scripts are progressive enhancement.
+// Frontend-independence (U2/U3): in dev mock mode, intercept /api/* on the
+// client so the whole UI runs with zero backend. Installed synchronously on
+// mount, before any auth/data fetch, so every consumer sees mock responses.
+// No-op in integrated mode and in production builds (guarded inside).
+function useMockFetch() {
+  useEffect(() => {
+    if (!isMockMode()) return;
+    installMockFetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
 function useSakugaTheme() {
   const authenticated = useAuthStore((s) => s.authenticated);
   useEffect(() => {
@@ -71,6 +83,9 @@ function useSakugaTheme() {
 export function ClientProviders({ children }: { children: React.ReactNode }) {
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
   const setHasHydrated = useAuthStore((s) => s.setHasHydrated);
+
+  // Mock-mode fetch interceptor must be up before any auth/data fetch.
+  useMockFetch();
 
   // Sakuga VFX theme: applied after auth, on every mount.
   useSakugaTheme();
@@ -148,7 +163,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
               secrets. */}
           <InspectOverlay />
         </ToastProvider>
-        <RoleCommandPalette />
       </NavigationProvider>
       </RoleThemeProvider>
     </GlassProvider>

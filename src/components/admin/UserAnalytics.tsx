@@ -31,7 +31,10 @@ export function UserAnalytics() {
         const dataMetrics = await resMetrics.json();
         const dataTrends = await resTrends.json();
 
-        if (dataMetrics.success) setMetrics(dataMetrics.data || []);
+        if (dataMetrics.success) {
+          const m = Array.isArray(dataMetrics?.data) ? dataMetrics.data : Array.isArray(dataMetrics?.data?.items) ? dataMetrics.data.items : [];
+          setMetrics(m);
+        }
         if (dataTrends.success) setTrends(dataTrends.data || { dau: 0, mau: 0, adoptionByRole: {} });
       } catch {
         addToast({ variant: "error", title: "Error", message: "Failed to load user analytics" });

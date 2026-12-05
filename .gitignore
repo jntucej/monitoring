@@ -49,12 +49,10 @@ next-env.d.ts
 
 # playwright output
 /playwright-report/
-/playwright-report-studio/
 /test-results/
 
 # local UI build artifacts (never commit)
 /.next-ui/
-/.gate-ui/
 
 # logs and workspace outputs
 *.log

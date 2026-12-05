@@ -75,7 +75,7 @@ function AdminDepartmentsInner() {
     try {
       const res = await fetch("/api/departments", { headers: getAuthHeaders() });
       const body = await res.json();
-      setRows((body?.data ?? []) as DeptRow[]);
+      setRows((Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.items) ? body.data.items : []) as DeptRow[]);
     } catch (e) {
       console.error("departments", e);
     } finally {
@@ -109,6 +109,11 @@ function AdminDepartmentsInner() {
         title="Departments"
         subtitle="Department structure and headcount across campus"
         onRefresh={load}
+        actions={
+          <a href="/admin/departments/import" className="inline-flex items-center gap-1.5 rounded border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-bg-elevated">
+            Import
+          </a>
+        }
       />
 
       <WidgetBoundary title="Departments">

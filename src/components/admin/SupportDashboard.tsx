@@ -78,7 +78,7 @@ export function SupportDashboard() {
         headers: getAuthHeaders(),
       });
       const result = await res.json();
-      setTickets((result.data ?? []) as Ticket[]);
+      setTickets((Array.isArray(result?.data) ? result.data : Array.isArray(result?.data?.items) ? result.data.items : []) as Ticket[]);
     } catch {
       addToast({ variant: "error", title: "Error", message: "Failed to load tickets." });
     } finally {

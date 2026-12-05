@@ -1,12 +1,4 @@
-import {
-  LayoutDashboard,
-  CheckSquare,
-  GraduationCap,
-  FileText,
-  History,
-  UserCog,
-  type LucideIcon,
-} from "lucide-react";
+import { CheckSquare, FileText, GraduationCap, History, LayoutDashboard, Network, UserCog, type LucideIcon } from "lucide-react";
 
 export interface VPLink {
   kind: "link";
@@ -81,7 +73,7 @@ export const VP_NAV: VPEntry[] = [
     href: "/vice-principal/profile",
     label: "Profile",
     icon: UserCog,
-  },
+  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 /** True when the current URL is the link OR a descendant of it. */

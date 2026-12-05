@@ -8,16 +8,11 @@
 import { Suspense } from "react";
 import { PrincipalOsShell } from "@/components/principal/PrincipalOsShell";
 import { PageLoading } from "@/components/shared/LoadingStates";
-import { PrincipalHarnessPill, PrincipalHarnessDrawer } from "@/components/principal/PrincipalHarnessDrawer";
-import { useState } from "react";
 
 export default function PrincipalCommandPage() {
-  const [harnessOpen, setHarnessOpen] = useState(false);
   return (
     <Suspense fallback={<PageLoading />}>
       <PrincipalOsShell view="command" />
-      <PrincipalHarnessPill onOpen={() => setHarnessOpen(true)} />
-      <PrincipalHarnessDrawer open={harnessOpen} onClose={() => setHarnessOpen(false)} />
     </Suspense>
   );
 }

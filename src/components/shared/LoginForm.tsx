@@ -26,10 +26,13 @@ function formatLoginError(code?: string, defaultMsg?: string): string {
   switch (code) {
     case "INVALID_CREDENTIALS":
       return "Invalid username or password. Please try again.";
+    case "LOCKED":
     case "ACCOUNT_LOCKED":
       return "Account locked after too many failed attempts. Try again in 15 minutes.";
     case "ACCOUNT_SUSPENDED":
       return "This account is suspended. Contact your administrator.";
+    case "ACCOUNT_INACTIVE":
+      return "This account is not active. Contact your administrator.";
     case "RATE_LIMITED":
       return "Too many login attempts. Please wait a minute and retry.";
     case "NETWORK_ERROR":

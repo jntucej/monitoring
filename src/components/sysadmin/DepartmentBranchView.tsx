@@ -16,6 +16,7 @@ import {
   MapPin,
   RefreshCw,
   Search,
+  Upload,
   UserCheck,
   Users,
   X,
@@ -292,6 +293,14 @@ export function DepartmentBranchView({ departmentId, fallback, onClose }: Props)
                 Accepted aliases: {data.importConfig.acceptedValues.join(" · ")}
               </p>
             ) : null}
+            <a
+              href={`/sysadmin?view=data&deptCode=${encodeURIComponent(dept.code)}`}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white shadow"
+              style={{ backgroundColor: "var(--accent)" }}
+              title="Open Data & Import with this branch's key pre-filled"
+            >
+              <Upload size={14} /> Import this branch
+            </a>
           </section>
 
           {/* KPI strip */}

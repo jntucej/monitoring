@@ -28,13 +28,11 @@ import { Tabs } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { AdminHarnessPill, AdminHarnessDrawer } from "@/components/admin/AdminHarnessDrawer";
 import { useAdminStewardState, type AdminStewardState } from "@/hooks/useAdminStewardState";
 
 export type AdminStewardView = "command" | "steward";
 
 export function AdminStewardShell({ view }: { view: AdminStewardView }) {
-  const [harnessOpen, setHarnessOpen] = useState(false);
   const { state, loading, error, refresh } = useAdminStewardState();
 
   if (loading) {
@@ -45,7 +43,6 @@ export function AdminStewardShell({ view }: { view: AdminStewardView }) {
             <h1 className="text-xl font-bold">ADMIN · Office Steward</h1>
             <p className="text-sm text-zinc-400">Loading catalog + live state…</p>
           </div>
-          <AdminHarnessPill onClick={() => setHarnessOpen(true)} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
@@ -99,7 +96,6 @@ export function AdminStewardShell({ view }: { view: AdminStewardView }) {
           <Badge variant="entry">
             {state.kpi.pendingDelegateActivations} pending · {state.kpi.draftsAwaitingPrincipal} drafts
           </Badge>
-          <AdminHarnessPill onClick={() => setHarnessOpen(true)} />
         </div>
       </div>
 
@@ -108,8 +104,6 @@ export function AdminStewardShell({ view }: { view: AdminStewardView }) {
       ) : (
         <StewardView state={state} onRefresh={refresh} />
       )}
-
-      <AdminHarnessDrawer open={harnessOpen} onClose={() => setHarnessOpen(false)} onMutated={refresh} />
     </div>
   );
 }

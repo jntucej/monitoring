@@ -31,8 +31,21 @@ export function SustainabilityDashboard() {
         const dataCurrent = await resCurrent.json();
         const dataHistory = await resHistory.json();
 
-        if (dataCurrent.success) setMetrics(dataCurrent.data);
-        if (dataHistory.success) setHistory(dataHistory.data || []);
+        if (dataCurrent.success) {
+          const cur = dataCurrent.data || {};
+          setMetrics({
+            digital_passes_count: Number(cur.digital_passes_count ?? 0),
+            paper_saved_sheets: Number(cur.paper_saved_sheets ?? 0),
+            carbon_saved_kg: Number(cur.carbon_saved_kg ?? 0),
+            energy_kwh: Number(cur.energy_kwh ?? 0),
+            trees_equivalent: Number(cur.trees_equivalent ?? 0),
+            ...cur,
+          });
+        }
+        if (dataHistory.success) {
+          const h = Array.isArray(dataHistory?.data) ? dataHistory.data : Array.isArray(dataHistory?.data?.items) ? dataHistory.data.items : [];
+          setHistory(h);
+        }
       } catch {
         addToast({ variant: "error", title: "Error", message: "Failed to load sustainability metrics" });
       } finally {

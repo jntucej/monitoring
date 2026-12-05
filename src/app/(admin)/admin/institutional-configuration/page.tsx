@@ -143,8 +143,11 @@ function InstitutionalConfigurationInner() {
         headers: getAuthHeaders(),
       });
       const json = await res.json();
-      if (json.success && json.data) {
-        setSnapshot(json.data);
+      if (json.success && json.data && typeof json.data === "object") {
+        const d = json.data;
+        d.securityPosture = d.securityPosture || {};
+        d.policies = Array.isArray(d.policies) ? d.policies : [];
+        setSnapshot(d);
       }
     } catch {
       // keep null on error

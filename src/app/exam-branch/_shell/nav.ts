@@ -1,9 +1,6 @@
 import type { NavEntry, NavGroup } from "@/components/shell/types";
 import type { IconRailGroup } from "@/components/shared/IconRail";
-import {
-  LayoutDashboard, ClipboardList, FileText,
-  BookOpen,
-} from "lucide-react";
+import { BookOpen, ClipboardList, FileText, LayoutDashboard, Network } from "lucide-react";
 
 export const EXAM_BRANCH_NAV: NavEntry[] = [
   { kind: "link", href: "/exam-branch", label: "Pass queue", icon: ClipboardList },
@@ -31,7 +28,7 @@ export const EXAM_BRANCH_NAV: NavEntry[] = [
       { href: "/exam-branch/docs", label: "Docs" },
       { href: "/exam-branch/reports", label: "Reports" },
     ],
-  },
+  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const EXAM_BRANCH_GROUPS: IconRailGroup[] = EXAM_BRANCH_NAV.filter(
