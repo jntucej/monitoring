@@ -30,7 +30,7 @@ type Step =
   | { kind: "idle" }
   | { kind: "scanning" }
   | { kind: "verifying" }
-  | { kind: "ready"; result: VerifyResult; token: string | null }
+  | { kind: "ready"; result: VerifyResult; token: string | null; mode: "QR" | "MANUAL" | "ROT" }
   | { kind: "error"; message: string; code: string };
 
 /**
@@ -45,6 +45,11 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
   const [mode, setMode] = useState<"QR" | "MANUAL" | "ROT">("QR");
   const [roll, setRoll] = useState("");
   const [code, setCode] = useState("");
+  // The verify mode the counter is currently holding, so the follow-up "serve"
+  // re-sends the SAME mode + code the student presented (a ROT verify must
+  // consume via ROT, not fall back to MANUAL with a code the student didn't
+  // actually show).
+  const usedModeRef = useRef<"QR" | "MANUAL" | "ROT" | null>(null);
 
   // Direct camera scan (opaque token — NOT the gate roll normalizer).
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -138,7 +143,8 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
           return;
         }
         const r = body.data.result as VerifyResult;
-        setStep({ kind: "ready", result: r, token: m === "QR" ? qrToken ?? null : null });
+        usedModeRef.current = m;
+        setStep({ kind: "ready", result: r, token: m === "QR" ? qrToken ?? null : null, mode: m });
       } catch (e) {
         setStep({ kind: "error", code: "NETWORK", message: e instanceof Error ? e.message : "Network error" });
       }
@@ -150,10 +156,14 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
     if (step.kind !== "ready") return;
     setStep({ kind: "verifying" });
     try {
-      const m = step.result.method;
+      // Re-send the EXACT mode + code the student presented, so a ROT verify
+      // consumes via the rotating-code path (re-checked against the current
+      // minute server-side before the atomic consume).
+      const m: "QR" | "MANUAL" | "ROT" = usedModeRef.current ?? "QR";
       const payload: Record<string, unknown> = { mode: m, serve: true };
       if (m === "QR") payload.qrToken = step.token;
-      else { payload.roll = step.result.uniqueId; payload.manualCode = code; payload.rotatingCode = code; }
+      else if (m === "ROT") { payload.roll = step.result.uniqueId; payload.rotatingCode = code; }
+      else { payload.roll = step.result.uniqueId; payload.manualCode = code; }
       const res = await fetch(`/api/mess/special-events/${eventId}/token/verify`, {
         method: "POST",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
@@ -162,7 +172,7 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.data == null) {
         addToast({ message: body?.message ?? "Serve failed", variant: "error" });
-        setStep({ kind: "ready", result: step.result, token: step.token });
+        setStep({ kind: "ready", result: step.result, token: step.token, mode: step.mode });
         return;
       }
       const r = body.data.result as VerifyResult;
@@ -171,11 +181,11 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
       setRoll(""); setCode("");
     } catch (e) {
       addToast({ message: e instanceof Error ? e.message : "Serve failed", variant: "error" });
-      if (step.kind === "ready") setStep({ kind: "ready", result: step.result, token: step.token });
+      if (step.kind === "ready") setStep({ kind: "ready", result: step.result, token: step.token, mode: step.mode });
     }
   };
 
-  const reset = () => { stopCamera(); setStep({ kind: "idle" }); setRoll(""); setCode(""); };
+  const reset = () => { stopCamera(); setStep({ kind: "idle" }); setRoll(""); setCode(""); usedModeRef.current = null; };
 
   return (
     <WidgetBoundary title="Token verifier">
@@ -278,7 +288,10 @@ export function TokenVerifier({ eventId }: { eventId: string }) {
         )}
 
         {step.kind === "ready" && (
-          <SectionCard title="Ready to serve" description={`Verified via ${step.result.method}`}>
+          <SectionCard
+            title="Ready to serve"
+            description={`Verified via ${step.mode === "ROT" ? "rotating code" : step.result.method.toLowerCase()}`}
+          >
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
                 <div className="text-lg font-semibold text-text-primary">{step.result.name}</div>

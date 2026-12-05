@@ -29,6 +29,7 @@ export const MESS_NAV: NavEntry[] = [
       { href: "/mess/mess-issues", label: "Issues" },
       { href: "/mess/operational-requests", label: "Requests" },
       { href: "/mess/verify-token", label: "Verify token" },
+      { href: "/mess/token-claims", label: "Token claims" },
       { href: "/mess/scan", label: "Scan" },
     ],
   },
