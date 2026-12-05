@@ -106,6 +106,33 @@ Fixed two real defects in the write path:
 
 **Status: Faculty-only by design.** No downstream consumer; CIE entry.
 
+### 9. Workforce attendance (staff / faculty / security / workers)
+
+| Step | Endpoint | Role | Writes to | Read by |
+|------|----------|------|-----------|---------|
+| Gate movement | POST /api/gate/scan | operator | movement_logs (+ trigger → campus_occupancy, daily_stats) | — |
+| Worker shift | POST /api/workers/attendance | worker / supervisor / admin | worker_attendance_logs | — |
+| Unified read | GET /api/admin/workforce/attendance | admin, sysadmin, principal, vice_principal, supervisor | — | **/admin/attendance → Staff, Faculty & Workers tab (NEW)** |
+| Manual / correction | POST /api/admin/workforce/attendance | same | movement_logs or worker_attendance_logs | same page |
+
+**Status: CONNECTED.** The admin Attendance page now has a second tab that
+shows every non-student person's day: first-in, last-out, current status
+(on campus / left / absent), late flag, and the **complete ordered IN/OUT
+record**. Rows open a detail drawer with the timeline and actions
+(Mark IN now, Mark OUT now, Correct last record).
+
+Notes:
+- Security is represented by the `supervisor` and `operator` roles (there is
+  no literal `security` role in the registry).
+- The GET merges `movement_logs` and `worker_attendance_logs`, so workers who
+  are tracked through the worker ledger and staff/faculty/security who scan at
+  gates both appear in one view.
+- Manual/correction writes go through the same tables the gate scanner uses,
+  so `campus_occupancy` and `daily_stats` stay consistent via the existing
+  trigger.
+- The route is auth-gated and rejects a target whose role is not a workforce
+  role (students/visitors/parents cannot be marked here).
+
 ## Remaining gaps (not fixed in this unit)
 
 | # | Gap | Why deferred |
@@ -129,3 +156,32 @@ institutional hierarchy: staff, faculty, students, security, workers.
   date picker, search, per-person table with status, last scan, direction, gate scans
 - Status: ✅ Implemented
 
+
+## All faculty-student gaps resolved (final audit)
+
+After verification against current code, all previously-identified gaps are resolved:
+
+| # | Gap | Resolution | Status |
+|---|-----|-----------|--------|
+| 1 | Marks locked but never published | `/oie/marks-publish` page calls `/api/exam/results/publish` | ✅ RESOLVED |
+| 2 | Live attendance not persisted | `persistClosedSession` already writes to `attendance_records` on close | ✅ RESOLVED |
+| 3 | Study materials no student UI | `/student/materials` page calls `/api/faculty/study-materials` | ✅ RESOLVED |
+| 4 | Bridge replies not surfaced | `/api/student/state` reads `confirmed_knowledge` → StudentAuthorityBridge | ✅ RESOLVED |
+| 5 | Mentee actions invisible to students | `/api/student/mentor` + StudentMentorCard in profile page | ✅ RESOLVED |
+
+No remaining open gaps in the faculty-student data flow.EOF
+echo "done"
+
+## All faculty-student gaps resolved (final audit)
+
+After verification against current code, all previously-identified gaps are resolved:
+
+| # | Gap | Resolution | Status |
+|---|-----|-----------|--------|
+| 1 | Marks locked but never published | `/oie/marks-publish` page calls `/api/exam/results/publish` | ✅ RESOLVED |
+| 2 | Live attendance not persisted | `persistClosedSession` already writes to `attendance_records` on close | ✅ RESOLVED |
+| 3 | Study materials no student UI | `/student/materials` page calls `/api/faculty/study-materials` | ✅ RESOLVED |
+| 4 | Bridge replies not surfaced | `/api/student/state` reads `confirmed_knowledge` → StudentAuthorityBridge | ✅ RESOLVED |
+| 5 | Mentee actions invisible to students | `/api/student/mentor` + StudentMentorCard in profile page | ✅ RESOLVED |
+
+No remaining open gaps in the faculty-student data flow.
