@@ -1,14 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { getAuthHeaders } from "@/lib/utils";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
+interface MessBillLineItem {
+  mealDate: string;
+  mealType: string;
+  item: string;
+  billedInr: number;
+  rebated: boolean;
+  rebateReason?: string;
+}
+interface MessBillRebate {
+  mealDate: string;
+  mealType: string;
+  amountInr: number;
+  reason: string;
+}
 interface MessBillData {
   totalServed?: number;
   totalAmount?: number;
   mealRate?: number;
   cutoffTime?: string;
+  runningBalanceInr?: number;
+  lineItems?: MessBillLineItem[];
+  rebates?: MessBillRebate[];
 }
 
 export default function MessBillPage() {
@@ -139,6 +157,64 @@ export default function MessBillPage() {
         </div>
       ) : null}
 
+      {/* Line-item breakdown: WHAT is billed, not just the total. Each billed
+          meal is a record row; rebates (from opt-outs) are shown struck through
+          so the running balance is traceable. */}
+      {data && (data.lineItems?.length ?? 0) > 0 && (
+        <div className="surface-card p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold text-text-primary">What&apos;s on this bill</h2>
+            {data.runningBalanceInr !== undefined && (
+              <span className="text-sm">
+                <span className="text-text-muted">Running balance </span>
+                <span className="font-bold text-action-success">₹{data.runningBalanceInr}</span>
+              </span>
+            )}
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-text-muted uppercase">
+                  <th className="py-2 pr-4">Date</th>
+                  <th className="py-2 pr-4">Meal</th>
+                  <th className="py-2 pr-4">Item</th>
+                  <th className="py-2 pr-4 text-right">Amount</th>
+                  <th className="py-2">Rebate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data.lineItems ?? []).map((li, i) => (
+                  <tr key={i} className="border-t border-border">
+                    <td className="py-2 pr-4 text-text-secondary">{li.mealDate}</td>
+                    <td className="py-2 pr-4 text-text-secondary">{li.mealType}</td>
+                    <td className="py-2 pr-4 text-text-primary">{li.item}</td>
+                    <td
+                      className={`py-2 pr-4 text-right ${li.rebated ? "text-text-muted line-through" : "text-text-primary"}`}
+                    >
+                      ₹{li.billedInr}
+                    </td>
+                    <td className="py-2">
+                      {li.rebated ? (
+                        <span className="text-xs text-action-success">
+                          {li.rebateReason ?? "Rebated"}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-text-muted">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(data.rebates?.length ?? 0) > 0 && (
+            <div className="text-xs text-text-muted">
+              {data.rebates!.length} rebate(s) applied this month. Trace each to the opt-out that caused it.
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="surface-card p-6 space-y-4">
         <h2 className="font-semibold text-text-primary">Opt out of a upcoming meal</h2>
         <form onSubmit={optOut} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 items-end">
@@ -204,6 +280,19 @@ export default function MessBillPage() {
             )}
           </div>
         )}
+      </div>
+
+      {/* Related mess records: connect the bill node to the rest of the mess
+          record graph so a student can move bill ↔ menu/token ↔ reviews ↔
+          special events ↔ landing without losing context. */}
+      <div className="surface-card p-4">
+        <p className="text-xs font-medium text-text-muted mb-2">Related mess records</p>
+        <div className="flex flex-wrap gap-2 text-sm">
+          <Link href="/student/mess/token" className="text-action-primary hover:underline">Menu &amp; token →</Link>
+          <Link href="/student/mess/reviews" className="text-action-primary hover:underline">My meal reviews →</Link>
+          <Link href="/student/mess/special" className="text-action-primary hover:underline">Special meals →</Link>
+          <Link href="/student/mess" className="text-action-primary hover:underline">Mess home →</Link>
+        </div>
       </div>
     </div>
   );

@@ -295,7 +295,51 @@ export const STUDENT_MOCK = {
   // ── Mess bill + meal opt-out ────────────────────────────────────────────
   "/api/student/mess-bill": {
     success: true,
-    data: { month: "2026-12", mealRateInr: 60, totalServed: 12, totalAmount: 720, cutoffTime: "8:00 AM local time on meal date" },
+    data: {
+      month: "2026-12",
+      mealRateInr: 60,
+      totalServed: 12,
+      totalAmount: 720,
+      cutoffTime: "8:00 AM local time on meal date",
+      // Line-item breakdown so the bill record shows WHAT is billed, not just
+      // an opaque total. Each item links the mess record to the day it was
+      // served (a record node the student can drill into).
+      lineItems: [
+        { mealDate: "2026-12-01", mealType: "LUNCH", item: "Rice & Sambar", billedInr: 60, rebated: false },
+        { mealDate: "2026-12-01", mealType: "DINNER", item: "Chapati", billedInr: 60, rebated: false },
+        { mealDate: "2026-12-02", mealType: "LUNCH", item: "Rice & Sambar", billedInr: 60, rebated: false },
+        { mealDate: "2026-12-02", mealType: "DINNER", item: "Kheer (special)", billedInr: 90, rebated: false },
+        { mealDate: "2026-12-03", mealType: "LUNCH", item: "Rice & Sambar", billedInr: 60, rebated: false },
+        { mealDate: "2026-12-03", mealType: "DINNER", item: "Chapati", billedInr: 60, rebated: true, rebateReason: "Opt-out (exam duty)" },
+        { mealDate: "2026-12-04", mealType: "LUNCH", item: "Upma", billedInr: 60, rebated: false },
+        { mealDate: "2026-12-04", mealType: "DINNER", item: "Chapati", billedInr: 60, rebated: false },
+      ],
+      rebates: [
+        { mealDate: "2026-12-03", mealType: "DINNER", amountInr: 60, reason: "Opt-out (exam duty)" },
+      ],
+      runningBalanceInr: 660,
+    },
+  },
+
+  // GET /api/student/meal-opt-out — list the student's opt-out records. The
+  // mess-bill page POSTs opt-outs; this lets the record graph link "bill →
+  // my opt-outs" so a rebate line item can be traced to the opt-out that caused
+  // it (and vice versa).
+  "/api/student/meal-opt-out": {
+    success: true,
+    data: {
+      optOuts: [
+        {
+          id: "opt-1",
+          mealDate: "2026-12-03",
+          mealType: "DINNER",
+          reason: "Opt-out (exam duty)",
+          status: "APPLIED",
+          rebateAmountInr: 60,
+          createdAt: "2026-12-02T15:30:00Z",
+        },
+      ],
+    },
   },
 
   // /api/student/subject-detail?code=… — per-subject drill-down. The live
