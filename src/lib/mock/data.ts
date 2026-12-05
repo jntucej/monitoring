@@ -46,6 +46,19 @@ export const MOCK_USERS: MockUser[] = [
   { id: "u-addl-results", name: "Addl. Controller (Results)", email: "addl-results@gate.local", role: "addl_controller_results", status: "ACTIVE" },
   { id: "u-addl-automation", name: "Addl. Controller (Automation)", email: "addl-automation@gate.local", role: "addl_controller_automation", status: "ACTIVE" },
   { id: "u-hostel", name: "Hostel Warden", email: "hostel@gate.local", role: "hostel", status: "ACTIVE" },
+  { id: "u-supervisor", name: "Supervisor", email: "supervisor@gate.local", role: "supervisor", status: "ACTIVE" },
+  { id: "u-guardian", name: "Guardian One", email: "guardian@gate.local", role: "guardian", status: "ACTIVE" },
+  { id: "u-parent", name: "Parent One", email: "parent@gate.local", role: "parent", status: "ACTIVE" },
+  { id: "u-worker", name: "Campus Worker", email: "worker@gate.local", role: "worker", status: "ACTIVE" },
+  { id: "u-visitor", name: "Visitor", email: "visitor@gate.local", role: "visitor", status: "ACTIVE" },
+  { id: "u-deputy-warden", name: "Deputy Warden", email: "deputy-warden@gate.local", role: "deputy_warden", status: "ACTIVE" },
+  { id: "u-hostel-manager", name: "Hostel Manager", email: "hostel-manager@gate.local", role: "hostel_manager", status: "ACTIVE" },
+  { id: "u-vice-principal", name: "Vice Principal", email: "vice-principal@gate.local", role: "vice_principal", status: "ACTIVE" },
+  { id: "u-oie", name: "OIE Officer", email: "oie@gate.local", role: "oie", status: "ACTIVE" },
+  { id: "u-exam-branch", name: "Exam Branch Officer", email: "exam-branch@gate.local", role: "exam_branch", status: "ACTIVE" },
+  { id: "u-exam-superintendent", name: "Exam Superintendent", email: "exam-superintendent@gate.local", role: "exam_superintendent", status: "ACTIVE" },
+  { id: "u-emo", name: "EMO Officer", email: "emo@gate.local", role: "emo", status: "ACTIVE" },
+  { id: "u-chief-warden", name: "Chief Warden", email: "chief-warden@gate.local", role: "chief_warden", status: "ACTIVE" },
 ];
 
 export function findMockUser(identifier: string): MockUser | undefined {
