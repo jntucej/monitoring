@@ -790,9 +790,14 @@ function AlertBanner({
             </Button>
           )}
         </div>
-      </div>      <DrillDownNav links={ [
+      </div>      <DrillDownNav links={[
   { href: "/student", label: "Home" },
-] } />
+  { href: "/student/history", label: "Gate History" },
+  { href: "/student/gate-pass", label: "Gate Pass" },
+  { href: "/student/passes", label: "Passes" },
+  { href: "/student/attendance", label: "Attendance" },
+  { href: "/student/attendance/dispute", label: "Dispute" },
+]} />
 
     </div>
   );

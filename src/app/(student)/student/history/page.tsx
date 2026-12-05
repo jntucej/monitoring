@@ -145,9 +145,13 @@ const api = useApi();
             })}
           </div>
         )}
-      </div>      <DrillDownNav links={ [
+      </div>      <DrillDownNav links={[
   { href: "/student", label: "Home" },
-] } />
+  { href: "/student/dashboard", label: "Dashboard" },
+  { href: "/student/gate-pass", label: "Gate Pass" },
+  { href: "/student/passes", label: "Passes" },
+  { href: "/student/attendance", label: "Attendance" },
+]} />
 
     </div>
   );

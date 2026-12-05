@@ -82,7 +82,7 @@ export function SafeAreaAppShell({ children }: SafeAreaAppShellProps) {
       (root) => pathname === root || pathname.startsWith(`${root}/`),
     );
 
-  const showNav = _hasHydrated && authenticated && !isStandaloneConsole;
+  const showNav = _hasHydrated && authenticated && !isStandaloneConsole && !isHome;
 
   return (
     <div className="relative min-h-[100dvh] flex flex-col bg-bg-base text-text-primary antialiased selection:bg-action-primary selection:text-white pt-safe pb-safe pl-safe pr-safe">
