@@ -8,6 +8,7 @@ import { NextRequest } from "next/server";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
+import { getDefaultRouteForRole } from "@/server/policy/routes";
 import type { AuthContext } from "@/lib/authContext";
 
 function rows(result: Awaited<ReturnType<typeof query>>): any[] {
@@ -62,6 +63,13 @@ async function handleGet(
     const status = u.current_status === "INSIDE" ? "Active" : u.current_status === "OUTSIDE" ? "Off Campus" : "Active";
     const statusTone = status === "Active" ? "emerald" : "amber";
 
+    let defaultRoute = "/login";
+    try {
+      defaultRoute = getDefaultRouteForRole(u.role);
+    } catch {
+      defaultRoute = "/profile/" + u.id;
+    }
+
     return {
       id: u.id,
       initials,
@@ -85,8 +93,8 @@ async function handleGet(
         { day: "Fri", state: "On", alert: false },
       ],
       links: [
-        { label: "View Profile", route: `/profile/${u.id}`, primary: true },
-        { label: "Directory", route: "/directory", primary: false },
+        { label: `${u.role.replace(/_/g, " ").toUpperCase()} Console`, route: defaultRoute, primary: true },
+        { label: "View Profile", route: `/profile/${u.id}`, primary: false },
       ],
     };
   });
