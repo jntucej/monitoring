@@ -106,7 +106,7 @@ audit trail); instead, the current state lives in the canonical docs above.
 ### Other
 - `architecture/auth-storage-decision.md` (decision record — stable)
 - `design/entity-inspection-system.md`
-- `hostel-hierarchy.md`, `hostel-structure-config.md` (hostel chain + structure config — 2027-02-10), `JNTUH_CEJ_ROLE_HIERARCHY.md`, `ROLE_OPERATIONS.md`
+- `hostel-hierarchy.md`, `hostel-structure-config.md` (hostel chain + structure config — 2027-02-10), `duty-schedule.md` (caretaker duty: recurring shifts, weekly publish, swaps, hours — 2027-02-10), `JNTUH_CEJ_ROLE_HIERARCHY.md`, `ROLE_OPERATIONS.md`
   (role hierarchy references — check against `docs/roles/_overview.md`)
 - `permission-workflow-architecture.md`, `permission-workflow.md`,
   `permission-workflow-sequences.md`
