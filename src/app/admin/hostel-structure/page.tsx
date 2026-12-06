@@ -63,7 +63,55 @@ interface RosterResponse {
   } | null;
 }
 
-/* ── building form ─────────────────────────────────────────────────────── */
+interface StructureResponse {
+  buildings: Building[];
+  total: number;
+  categorization?: {
+    by_type: Array<{ code: string; label: string; count: number }>;
+    by_year: Array<{ code: string; label: string; count: number }>;
+    by_gender: Array<{ code: string; label: string; count: number }>;
+    hostellers: number;
+    day_scholars: number;
+  } | null;
+}
+
+function StatTile({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="surface-card p-3 min-w-0">
+      <div className="text-[10px] uppercase tracking-wide text-text-muted">{label}</div>
+      <div className="text-xl font-semibold text-text-primary mt-0.5">{value}</div>
+    </div>
+  );
+}
+
+/** Horizontal distribution bars for a single category. */
+function CategoryBreakdown({ title, items }: { title: string; items: Array<{ label: string; count: number }> }) {
+  const total = items.reduce((s, i) => s + i.count, 0);
+  const max = Math.max(1, ...items.map((i) => i.count));
+  return (
+    <div className="surface-card p-3 min-w-0">
+      <div className="flex items-center justify-between mb-2">
+        <h4 className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{title}</h4>
+        <span className="text-[10px] text-text-muted">{total} total</span>
+      </div>
+      <div className="space-y-1.5">
+        {items.map((i) => (
+          <div key={i.label} className="flex items-center gap-2">
+            <span className="w-24 shrink-0 text-[11px] text-text-primary truncate">{i.label}</span>
+            <div className="flex-1 h-1.5 rounded-full bg-bg-elevated/60 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-accent-primary"
+                style={{ width: `${Math.round((i.count / max) * 100)}%` }}
+              />
+            </div>
+            <span className="w-7 shrink-0 text-right text-[11px] font-medium text-text-muted">{i.count}</span>
+          </div>
+        ))}
+        {items.length === 0 && <p className="text-[11px] text-text-muted/60">No students categorised yet</p>}
+      </div>
+    </div>
+  );
+}
 
 function BuildingForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [code, setCode] = useState("");
@@ -267,11 +315,12 @@ function RoomForm({
 /* ── main page ────────────────────────────────────────────────────────── */
 
 function HostelStructureInner() {
-  const { data, loading, error } = useApiResource<{ buildings: Building[]; total: number }>(
-    "/api/hostel-structure",
+  const { data, loading, error } = useApiResource<StructureResponse>(
+    "/api/hostel-structure?include=categorization",
     { enabled: true }
   );
   const buildings = data?.buildings ?? [];
+  const cat = data?.categorization;
 
   const [showBuildingForm, setShowBuildingForm] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -318,6 +367,25 @@ function HostelStructureInner() {
             }}
             onCancel={() => setRoomFormFor(null)}
           />
+        )}
+
+        {cat && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <StatTile label="Hostellers" value={cat.hostellers} />
+              <StatTile label="Day scholars" value={cat.day_scholars} />
+              <StatTile label="Students total" value={cat.hostellers + cat.day_scholars} />
+              <StatTile
+                label="Unassigned"
+                value={Math.max(0, (cat.hostellers + cat.day_scholars) - buildings.reduce((s, b) => s + (b.students_current ?? 0), 0))}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <CategoryBreakdown title="By type" items={cat.by_type} />
+              <CategoryBreakdown title="By year" items={cat.by_year} />
+              <CategoryBreakdown title="By gender" items={cat.by_gender} />
+            </div>
+          </div>
         )}
 
         <div className="flex items-center justify-between">

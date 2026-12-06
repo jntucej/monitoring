@@ -8,7 +8,6 @@
 
 import { NextRequest } from "next/server";
 import { withAuthorization, type AuthContext } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import { logAuditEvent } from "@/lib/audit";
@@ -58,7 +57,55 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     params,
   );
 
-  return ok({ buildings: rows, total: rows.length });
+  const includeCategorization = req.nextUrl.searchParams.get("include") === "categorization";
+  let categorization = null;
+  if (includeCategorization && (auth.role === "admin" || auth.role === "sysadmin")) {
+    const scopeWhere = isAdmin ? "TRUE" : `sd.hostel_block = $1`;
+    const scopeParams: unknown[] = isAdmin ? [] : [building ?? ""];
+    const { rows: catRows } = await query<{
+      student_type: string;
+      year: number | null;
+      gender: string | null;
+    }>(
+      `SELECT sd.student_type, sd.year, sd.gender
+         FROM student_details sd
+         JOIN users u ON u.id = sd.user_id
+        WHERE u.status = 'ACTIVE'
+          AND ${scopeWhere}`,
+      scopeParams,
+    );
+
+    const TYPE_LABELS: Record<string, string> = {
+      HM: "Hosteller (M)", HF: "Hosteller (F)", DM: "Day scholar (M)", DF: "Day scholar (F)",
+    };
+    const yearLabel = (y: number | null) =>
+      y == null ? "Unknown year" : `${y}${y === 1 ? "st" : y === 2 ? "nd" : y === 3 ? "rd" : "th"} year`;
+
+    const byType = new Map<string, number>();
+    const byYear = new Map<string, number>();
+    const byGender = new Map<string, number>();
+    let hostellers = 0;
+    let dayScholars = 0;
+    for (const r of catRows) {
+      byType.set(r.student_type, (byType.get(r.student_type) ?? 0) + 1);
+      const yk = yearLabel(r.year);
+      byYear.set(yk, (byYear.get(yk) ?? 0) + 1);
+      const gk = r.gender === "male" ? "Male" : r.gender === "female" ? "Female" : (r.gender ?? "Unknown");
+      byGender.set(gk, (byGender.get(gk) ?? 0) + 1);
+      if (r.student_type === "HM" || r.student_type === "HF") hostellers++;
+      else if (r.student_type === "DM" || r.student_type === "DF") dayScholars++;
+    }
+
+    categorization = {
+      by_type: [...byType.entries()].map(([code, count]) => ({ code, label: TYPE_LABELS[code] ?? code, count })),
+      by_year: [...byYear.entries()].map(([label, count]) => ({ code: label, label, count })),
+      by_gender: [...byGender.entries()].map(([code, count]) => ({ code, label: code, count })),
+      hostellers,
+      day_scholars: dayScholars,
+    };
+  }
+
+  return ok({ buildings: rows, total: rows.length, categorization });
 }
 
 async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {

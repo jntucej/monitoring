@@ -43,6 +43,7 @@ import { GET as getPositions } from "@/app/api/positions/route";
 import { GET as getPosition } from "@/app/api/positions/[id]/route";
 import { GET as getHierarchy } from "@/app/api/hierarchy/route";
 import { POST as postRelationship } from "@/app/api/hierarchy/relationships/route";
+import { POST as postOccupant } from "@/app/api/positions/[id]/occupants/route";
 
 describe("U9 — Universal profile / position / hierarchy APIs", () => {
   beforeEach(() => {
@@ -179,6 +180,29 @@ describe("U9 — Universal profile / position / hierarchy APIs", () => {
         headers: { "content-type": "application/json" },
       });
       const res = await postRelationship(req, mockAuthContext as never);
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe("POST /api/positions/:id/occupants", () => {
+    it("assigns an occupant for an admin role", async () => {
+      mockQuery.mockResolvedValue({ rows: [] });
+      const req = new NextRequest("http://localhost/api/positions/pos-1/occupants", {
+        method: "POST",
+        body: JSON.stringify({ userId: "u-7", isOccupant: true }),
+        headers: { "content-type": "application/json" },
+      });
+      const res = await postOccupant(req, mockAuthContext as never);
+      expect(res.status).toBe(201);
+    });
+
+    it("rejects a missing userId", async () => {
+      const req = new NextRequest("http://localhost/api/positions/pos-1/occupants", {
+        method: "POST",
+        body: JSON.stringify({ isOccupant: true }),
+        headers: { "content-type": "application/json" },
+      });
+      const res = await postOccupant(req, mockAuthContext as never);
       expect(res.status).toBe(400);
     });
   });

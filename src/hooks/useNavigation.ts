@@ -256,6 +256,7 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
             { href: "/admin/sms/queue", label: "SMS Delivery", icon: "ListChecks" },
             { href: "/admin/academic-automation", label: "Automation", icon: "Zap" },
             { href: "/admin/profile-config", label: "Profile Config", icon: "Settings" },
+            { href: "/admin/hierarchy", label: "Hierarchy", icon: "Network" },
           ],
         },
       ];
