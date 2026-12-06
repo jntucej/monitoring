@@ -22,8 +22,18 @@ interface TimetableResponse {
   };
 }
 
+interface HolidayInfo {
+  id: string;
+  target_type: string;
+  target_id: string;
+  exception_date: string;
+  reason: string;
+}
+
 export function ConfigureTimetable({ classId }: { classId: string }) {
   const [periods, setPeriods] = useState<TimetablePeriod[]>([]);
+  const [holidays, setHolidays] = useState<HolidayInfo[]>([]);
+  const [week, setWeek] = useState<{ from: string; to: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -54,6 +64,8 @@ export function ConfigureTimetable({ classId }: { classId: string }) {
           room: r.room ?? "",
         }));
         setPeriods(mapped);
+        setHolidays(Array.isArray(json.data?.holidays) ? json.data.holidays : []);
+        setWeek(json.data?.week ?? null);
       }
     } catch {
       // silent
@@ -125,6 +137,24 @@ export function ConfigureTimetable({ classId }: { classId: string }) {
       <p className="text-xs text-text-muted">
         Configure weekly periods for this class: assign subjects, faculty, and time slots.
       </p>
+
+      {holidays.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
+          <div className="font-semibold">
+            Holidays this week{week ? ` (${week.from} → ${week.to})` : ""} — no classes:
+          </div>
+          <ul className="list-disc list-inside">
+            {holidays.map((h) => (
+              <li key={h.id}>
+                <span className="font-medium">{h.exception_date}</span> — {h.reason}
+                {h.target_type !== "campus" && (
+                  <span className="text-amber-600"> ({h.target_type})</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {loading && <div className="text-sm text-text-muted p-4">Loading timetable…</div>}
 
