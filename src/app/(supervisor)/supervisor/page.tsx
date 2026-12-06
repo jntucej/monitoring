@@ -1,5 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 
 import Link from "next/link";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -41,6 +42,7 @@ export default function ApprovalsPage() {
         primaryAction={{ label: "Shift Handover", href: "/supervisor/shift/handover" }}
         secondaryAction={{ label: "Active Gates", href: "/supervisor/gates/live" }}
       />
+      <AcademicDayStatus />
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
         {tiles.map(t => {
           const Icon = t.icon;
