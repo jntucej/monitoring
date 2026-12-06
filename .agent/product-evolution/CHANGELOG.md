@@ -1,5 +1,21 @@
 # Changelog — Student Role Pass
 
+## Holidays System — 2026-12-06
+### Files changed
+- **NEW** `src/app/api/admin/holidays/route.ts` — GET/POST/DELETE on `schedule_exceptions` (override_mode='holiday').
+- **NEW** `src/app/api/admin/holidays/bulk/validate/route.ts` + `bulk/commit/route.ts` — CSV dry-run + insert.
+- **NEW** `src/app/(admin)/admin/holidays/page.tsx` — holiday calendar: infographics, create form (campus/gate/class scope), list+delete, CSV bulk import.
+- **MOD** `src/app/api/gates/schedule/current/route.ts` — also reads campus holidays from `schedule_exceptions`.
+- **MOD** `packages/admin-console-kit/manifest/ia.json` — "Holidays" under Academics.
+- **MOD** `src/lib/mock/data.ts` — mocks for the 3 new endpoints.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors (filtered pre-existing) |
+| `node diag.js` (68 routes) | 0 TypeErrors, 0 "Something went wrong", 0 nav errors |
+| Browser: create (campus) / scope switch / bulk commit | pass, 0 console errors |
+| Mobile 390px overflow | none |
+
 ## Admin Role Pass — 2026-12-05
 ### Files changed
 - **MOD** `src/app/(admin)/admin/students/[id]/page.tsx` — defensive history array extraction (ADM-01).

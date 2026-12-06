@@ -14,6 +14,10 @@ async function handleGet() {
     const dayOfWeek = now.getDay();
     const currentTimeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
+    // Holidays live in schedule_exceptions (override_mode='holiday'). A campus
+    // holiday (target_id 'all') restricts every gate; gate-scoped rows only
+    // matter once a gate id is known. Check both the legacy gate_holidays table
+    // and the canonical schedule_exceptions store.
     const { data: holidays } = await supabase.from("gate_holidays").select("*").eq("date", todayStr);
     if (holidays && holidays.length > 0) {
       return NextResponse.json({
@@ -22,6 +26,24 @@ async function handleGet() {
           isRestricted: true,
           reason: `Holiday Restriction (${holidays[0].name})`,
           currentRule: holidays[0],
+          timestamp: now.toISOString(),
+        },
+      });
+    }
+
+    const { data: campusHolidays } = await supabase
+      .from("schedule_exceptions")
+      .select("*")
+      .eq("exception_date", todayStr)
+      .eq("override_mode", "holiday")
+      .eq("target_type", "campus");
+    if (campusHolidays && campusHolidays.length > 0) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          isRestricted: true,
+          reason: `Holiday Restriction (${campusHolidays[0].reason})`,
+          currentRule: campusHolidays[0],
           timestamp: now.toISOString(),
         },
       });

@@ -305,6 +305,11 @@
               "label": "Faculty Assignments",
               "href": "/admin/faculty-assignments",
               "icon": "Link2"
+            },
+            {
+              "label": "Holidays",
+              "href": "/admin/holidays",
+              "icon": "CalendarDays"
             }
           ]
         },

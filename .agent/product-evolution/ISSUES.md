@@ -2,6 +2,7 @@
 
 | ID | Location | Description | Severity | Status |
 |----|----------|-------------|----------|--------|
+| HOL-01 | `src/components/admin/GateSchedule.tsx` | Admin holiday management was missing entirely — backend stored/enforced holidays but no UI to create/list/delete; POST also inserted non-existent columns (`gate_id`,`restricted`) and had no holiday DELETE branch | High | **Resolved** (this pass — full `/admin/holidays` system on canonical `schedule_exceptions` store; gate enforcement reads it; bulk CSV; fixed write path). |
 | ADM-01 | `src/app/(admin)/admin/students/[id]/page.tsx` | `setHistory(hist?.data ?? [])` handed a non-array object to `history.map` → "history.map is not a function" crash on student detail | High | **Resolved** (this pass — defensive array extraction across `data.history`/`data`/`data.items`). |
 | ADM-02 | `packages/admin-console-kit/manifest/ia.json` | Duplicate "Class Roster" nav entry shared href `/admin/classes` with "Classes" → duplicate React key warning on every admin page | Medium | **Resolved** (this pass — removed redundant entry). |
 | ADM-03 | `src/lib/mock/data.ts` (4 monthly-review routes) | `/api/admin/faculty-tracking/monthly`, `/api/admin/staff-tracking/monthly`, `/api/admin/worker-shifts/monthly`, `/api/complaints/monthly-review` missing → fallback `trend:"stable"` (string) broke `.map` and `summary.totalHours` reads | High | **Resolved** (this pass — realistic fixtures added for all four). |
