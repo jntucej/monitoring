@@ -29,6 +29,19 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   if (!body.expiresAt || new Date(body.expiresAt).getTime() <= Date.now()) {
     return fail("VALIDATION_ERROR", "expiresAt must be in the future", 400);
   }
+  // Privilege-escalation guard: an admin cannot delegate the sysadmin role.
+  // This mirrors the guard in /api/admin/users/{id}/roles (line 448 of
+  // api/users/route.ts) where `actorRole === 'admin' && role === 'sysadmin'`
+  // returns 403. Without this check an admin could grant a time-bound
+  // sysadmin to any user, bypassing the two-person approval required for
+  // permanent sysadmin grants.
+  if (auth.role === "admin" && body.role === "sysadmin") {
+    return fail(
+      "FORBIDDEN",
+      "Administrators cannot delegate the sysadmin role. Only a sysadmin may grant sysadmin.",
+      403,
+    );
+  }
   const startsAt = body.startsAt ? new Date(body.startsAt).toISOString() : new Date().toISOString();
 
   const { rows } = await query(
