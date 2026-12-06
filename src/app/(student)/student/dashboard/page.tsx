@@ -9,6 +9,7 @@
 // on disk (unused).
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 
 import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -307,6 +308,7 @@ function DashboardBody() {
           </p>
         </div>
         <div className="ml-auto flex gap-2">
+          <AcademicDayStatus />
           <Badge variant={attRisk === "risk" ? "error" : "success"}>
             {attRisk === "risk" ? "Hall ticket at risk" : "Academic status clear"}
           </Badge>

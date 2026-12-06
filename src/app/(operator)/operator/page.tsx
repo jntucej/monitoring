@@ -1,5 +1,7 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
+
 import Link from "next/link";
 import { Suspense, useEffect } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -148,6 +150,7 @@ export default function OperatorPage() {
               grid above the fold; retention widgets below. */}
           <div className="space-y-4">
             <OperatorDeskHero />
+            <AcademicDayStatus />
             <WidgetBoundary name="QuickActions" title="Quick Actions">
               <OperatorQuickGrid />
             </WidgetBoundary>
