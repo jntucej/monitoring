@@ -1,5 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 
 import { Suspense, useCallback, useMemo, lazy } from "react";
 import Link from "next/link";
@@ -251,6 +252,7 @@ function GuardianOverviewInner() {
         primaryAction={{ label: "Submit Pass / Leave", href: "/guardian/pass-leave-submission" }}
         secondaryAction={{ label: "Ward Requests", href: "/guardian/child-requests" }}
       />
+      <AcademicDayStatus />
       <LivePulseStrip items={[{ id: "wards", label: "Linked Wards", valueLabel: "Live", tone: "ok", benchmark: "Track campus presence & last gate scan" }, { id: "requests", label: "Pass / Leave", valueLabel: "Submit", tone: "info", benchmark: "Initiate requests for campus approval" }]} />
 
       {/* KPI row */}
