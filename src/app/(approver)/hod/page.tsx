@@ -1,5 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ApprovalsView } from "./_shared/ApprovalsView";
@@ -21,6 +22,7 @@ export default function PendingApprovalsPage() {
           { label: "Faculty Directory", href: "/hod/faculty/directory" },
         ]}
       />
+      <AcademicDayStatus />
       <ApprovalsView status="PENDING" title="Pending approvals" />
 
       <DrillDownNav links={[
