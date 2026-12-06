@@ -1,5 +1,22 @@
 # Evolution State — HOD Role Frontend (Fresh Pass)
 
+## Holidays System (latest)
+- **Phase**: Complete — full holiday management built.
+- **Target**: Admin → Academics → Holidays (`/admin/holidays`).
+- **Design**: Single canonical store = `schedule_exceptions` rows with `override_mode='holiday'` (already understood by timetable resolver's `holiday` status). No new table.
+### New endpoints
+- `GET/POST/DELETE /api/admin/holidays` — list (filter ?from=&to=&scope=), create, delete. Scope = campus (target_id 'all') | gate | class.
+- `POST /api/admin/holidays/bulk/validate` + `/commit` — CSV dry-run + transactional insert (columns: date,name,scope,target).
+### Enforcement wiring
+- `src/app/api/gates/schedule/current/route.ts` — now also checks `schedule_exceptions` campus holidays (in addition to legacy `gate_holidays`) → gate Restricted.
+- Timetable/attendance skip already flows from `override_mode='holiday'` via resolver.
+### UI
+- `/admin/holidays` page: 2 infographics (by scope, by month), create form (scope dropdown + gate/class target), list grouped by date with delete, CSV bulk import. Mobile-clean.
+- Manifest: "Holidays" added under Academics.
+- Mock data for all 3 new endpoints.
+### Verified
+- tsc 0 errors; `node diag.js` 68 routes clean; browser create/delete/bulk/scope flows pass, 0 console errors, no mobile overflow.
+
 ## Admin Role Pass (latest)
 - **Phase**: Complete — full admin diagnostic clean.
 - **Target**: Admin role (66 routes in `packages/admin-console-kit/manifest/ia.json`).

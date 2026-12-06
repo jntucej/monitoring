@@ -253,6 +253,34 @@ export const MOCK_DATA: Record<string, { success: boolean; data: unknown }> = {
       ],
     },
   },
+  "/api/admin/holidays": {
+    success: true,
+    data: {
+      count: 4,
+      holidays: [
+        { id: "hol-1", target_type: "campus", target_id: "all", exception_date: "2026-12-25", override_mode: "holiday", reason: "Christmas", created_at: "2026-11-01T09:00:00.000Z" },
+        { id: "hol-2", target_type: "campus", target_id: "all", exception_date: "2026-11-14", override_mode: "holiday", reason: "Founders Day", created_at: "2026-10-20T09:00:00.000Z" },
+        { id: "hol-3", target_type: "gate", target_id: "GATE-01", exception_date: "2026-11-20", override_mode: "holiday", reason: "North Gate Maintenance", created_at: "2026-11-10T09:00:00.000Z" },
+        { id: "hol-4", target_type: "class", target_id: "CSE-A", exception_date: "2026-11-06", override_mode: "holiday", reason: "CSE-A Field Trip", created_at: "2026-10-25T09:00:00.000Z" },
+      ],
+    },
+  },
+  "/api/admin/holidays/bulk/validate": {
+    success: true,
+    data: {
+      validRows: [
+        { date: "2026-12-25", name: "Christmas", scope: "campus", target: "all" },
+        { date: "2026-11-14", name: "Founders Day", scope: "campus", target: "all" },
+      ],
+      errors: [],
+      skippedRows: [],
+      summary: { valid: 2, invalid: 0, skipped: 0, total: 2 },
+    },
+  },
+  "/api/admin/holidays/bulk/commit": {
+    success: true,
+    data: { inserted: 2, skipped: 0, total: 2, errors: [] },
+  },
   "/api/admin/navigation": { success: true, data: { items: [] } },
   "/api/admin/alerts": { success: true, data: { items: INCIDENTS, count: INCIDENTS.length } },
   "/api/admin/gates": {
