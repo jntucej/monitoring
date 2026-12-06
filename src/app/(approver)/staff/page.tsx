@@ -1,5 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 import { Suspense } from "react";
 import { Briefcase } from "lucide-react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -35,6 +36,7 @@ export default function StaffPage() {
             primaryAction={{ label: "My Day", href: "/staff/my-day" }}
             secondaryAction={{ label: "Assigned Tasks", href: "/staff/assigned-tasks" }}
           />
+          <AcademicDayStatus />
       <LivePulseStrip items={[{ id: "duty", label: "Daily Duty", valueLabel: "Active", tone: "ok", benchmark: "View today schedule & exceptions" }, { id: "leave", label: "Leave Status", valueLabel: "Tracked", tone: "info", benchmark: "Track submitted leave approvals" }]} />
 
           <WidgetBoundary name="RoleDashboardPanel" title="Staff Dashboard">
