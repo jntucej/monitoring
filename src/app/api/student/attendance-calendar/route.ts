@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
+import { getHolidays } from "@/lib/holidays";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -86,20 +87,31 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     const { year, monthNum } = monthRange(monthKey);
     const daysInMonth = new Date(year, monthNum, 0).getDate();
 
-    const days: Array<{ date: string; status: string | null; time_in: string | null; time_out: string | null }> =
+    // Campus-wide holidays in this month → mark those days HOLIDAY so they are
+    // not counted as absent (a holiday is not a missed class).
+    const campusHolidays = await getHolidays(start, end, "campus");
+    const holidayMap = new Map<string, string>();
+    for (const h of campusHolidays) holidayMap.set(h.exception_date, h.reason);
+
+    const days: Array<{ date: string; status: string | null; time_in: string | null; time_out: string | null; isHoliday: boolean; holidayReason: string | null }> =
       Array.from({ length: daysInMonth }, (_, i) => {
         const dateKey = `${year}-${String(monthNum).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
         const rec = dayMap.get(dateKey);
+        const holidayReason = holidayMap.get(dateKey) ?? null;
         return {
           date: dateKey,
-          status: rec?.status ?? null,
+          status: holidayReason ? "HOLIDAY" : rec?.status ?? null,
           time_in: rec?.time_in ?? null,
           time_out: rec?.time_out ?? null,
+          isHoliday: holidayReason != null,
+          holidayReason,
         };
       });
 
     const present = days.filter((d) => d.status === "PRESENT" || d.status === "IN" || d.status === "present").length;
     const absent = days.filter((d) => d.status === "ABSENT" || d.status === "OUT" || d.status === "absent").length;
+    const holidays = days.filter((d) => d.isHoliday).length;
+    const unmarked = days.filter((d) => !d.isHoliday && d.status == null).length;
 
     return NextResponse.json({
       success: true,
@@ -109,7 +121,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         summary: {
           present,
           absent,
-          unmarked: days.length - present - absent,
+          holidays,
+          unmarked,
           total: days.length,
         },
       },

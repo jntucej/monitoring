@@ -80,7 +80,20 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     [classId]
   ).catch(() => ({ rows: [] as any[] }));
 
+  // Holidays affecting this class in the current week (campus + class scope).
+  const { from, to } = weekRange(new Date());
+  const allHolidays = await getHolidays(from, to);
+  const classHolidays = holidaysAffectingClass(allHolidays, classId);
+  // Map day-of-week (1..7) -> holiday reason, for the current week.
+  const dowHoliday = new Map<number, string>();
+  for (const h of classHolidays) {
+    const dow = new Date(`${h.exception_date}T00:00:00`).getDay();
+    dowHoliday.set(dow, h.reason);
+  }
+
   return ok({
+    week: { from, to },
+    holidays: classHolidays,
     schedule: rows.map((r) => ({
       id: r.id,
       subject: r.subject_label ?? r.subject_code ?? "—",
@@ -91,6 +104,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       startsAt: String(r.start_time).slice(0, 5),
       endsAt: String(r.end_time).slice(0, 5),
       facultyName: r.faculty_name ?? "",
+      isHoliday: dowHoliday.has(r.day_of_week),
+      holidayReason: dowHoliday.get(r.day_of_week) ?? null,
       marked: false,
     })),
   });
