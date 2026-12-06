@@ -138,6 +138,7 @@ export default function RecordPage() {
       )}
     >
       {type === "user" && <PersonRecordBody record={record} />}
+      {type === "class" && <ClassRecordBody record={record} id={id} />}
       {!hasActions && type !== "user" && (
         <p className="mt-4 text-xs text-text-muted">
           This record type shows its canonical fields above; manage actions become available here once your role is authorized for them.
@@ -224,6 +225,37 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
           </div>
         )}
       </RecordSection>
+
+      {/* Duties today — role-specific schedule (from shifts + class_schedule) */}
+      <RecordSection
+        label="Duties today"
+        empty="No schedule entries found for today."
+        children={(r.shifts?.length || r.nextShifts?.length) ? (
+          <div className="space-y-1.5">
+            {/* Shifts */}
+            {(r.shifts ?? []).map((s, i) => (
+              <div key={`sh-${i}`} className="flex items-center justify-between text-xs rounded-lg border border-border bg-bg-elevated/40 px-2 py-1.5">
+                <span className="font-medium text-text-primary">
+                  {weekdays[Number(s.weekday)]} · {String(s.start_time)}–{String(s.end_time)}
+                </span>
+                <span className="text-text-muted font-mono text-[10px]">
+                  {s.gate_code ? `${String(s.gate_code)} · ` : ""}
+                  {s.role_label ? roleLabel(String(s.role_label)) : ""}
+                </span>
+              </div>
+            ))}
+            {(r.nextShifts ?? []).map((s, i) => (
+              <div key={`ns-${i}`} className="flex items-center justify-between text-xs rounded-lg border border-border bg-bg-elevated/20 px-2 py-1.5 opacity-70">
+                <span className="font-medium text-text-primary">
+                  {weekdays[Number(s.weekday)]} · {String(s.start_time)}–{String(s.end_time)}
+                </span>
+                <span className="text-text-muted font-mono text-[10px]">up next</span>
+              </div>
+            ))}
+          </div>
+        ) : undefined}
+      />
+
       <RecordSection
         label="On campus"
         empty="No current in/out state recorded."
@@ -277,9 +309,34 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
 }
 
 // ── class-specific body: teacher link + today's attendance ───────────────────
-function ClassRecordBody({ record }: { record: Record<string, unknown> }) {
+function ClassRecordBody({ record, id }: { record: Record<string, unknown>; id: string }) {
   const c = record as Record<string, unknown>;
   const teacher = c.class_teacher_id ? String(c.class_teacher_id) : "";
+  const [attendance, setAttendance] = useState<{
+    rollup: Record<string, unknown>;
+    roster: Array<Record<string, unknown>>;
+  } | null>(null);
+
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (!token) return;
+    const controller = new AbortController();
+    fetch(`/api/principal/class-attendance?classId=${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setAttendance(d as { rollup: Record<string, unknown>; roster: Array<Record<string, unknown>> }))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [id]);
+
+  const rollup = attendance?.rollup ?? null;
+  const enrolled = Number(rollup?.enrolled ?? 0);
+  const present = Number(rollup?.present ?? 0);
+  const absent = Number(rollup?.absent ?? 0);
+  const pct = rollup?.pct != null ? Number(rollup.pct) : null;
+
   return (
     <div className="space-y-4">
       {teacher && (
@@ -290,9 +347,64 @@ function ClassRecordBody({ record }: { record: Record<string, unknown> }) {
         </RecordSection>
       )}
       <RecordSection label="Today's attendance" empty="No attendance recorded for this class yet.">
-        <p className="text-xs text-text-muted">
-          Roster and present counts sync via the faculty attendance flow.
-        </p>
+        {rollup ? (
+          <div className="space-y-2">
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div>
+                <div className="text-lg font-bold tabular-nums text-text-primary">{enrolled}</div>
+                <div className="text-[10px] uppercase text-text-muted">Enrolled</div>
+              </div>
+              <div>
+                <div className="text-lg font-bold tabular-nums text-action-success">{present}</div>
+                <div className="text-[10px] uppercase text-text-muted">Present</div>
+              </div>
+              <div>
+                <div className="text-lg font-bold tabular-nums text-action-danger">{absent}</div>
+                <div className="text-[10px] uppercase text-text-muted">Absent</div>
+              </div>
+              <div>
+                <div className={`text-lg font-bold tabular-nums ${pct != null && pct < 60 ? "text-action-danger" : "text-text-primary"}`}>
+                  {pct != null ? `${pct}%` : "—"}
+                </div>
+                <div className="text-[10px] uppercase text-text-muted">Attendance</div>
+              </div>
+            </div>
+            {attendance && attendance.roster.length > 0 && (
+              <div className="max-h-48 overflow-y-auto rounded-lg border border-border/50">
+                <table className="w-full text-[11px]">
+                  <thead>
+                    <tr className="text-left text-[9px] uppercase tracking-wide text-text-muted border-b border-border sticky top-0 bg-bg-surface">
+                      <th className="px-2 py-1">Student</th>
+                      <th className="px-2 py-1">Roll</th>
+                      <th className="px-2 py-1">Status</th>
+                      <th className="px-2 py-1 text-right">Time in</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {attendance.roster.slice(0, 30).map((s, i) => (
+                      <tr key={i} className="border-b border-border/30">
+                        <td className="px-2 py-1 text-text-primary">{String(s.student_name)}</td>
+                        <td className="px-2 py-1 font-mono text-text-muted">{String(s.roll ?? "—")}</td>
+                        <td className="px-2 py-1">
+                          <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-medium ${
+                            s.status === "PRESENT" ? "bg-emerald-500/15 text-emerald-400" :
+                            s.status === "ABSENT" ? "bg-rose-500/15 text-rose-400" :
+                            "bg-amber-500/15 text-amber-400"
+                          }`}>
+                            {String(s.status ?? "—")}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1 text-right font-mono text-text-muted">{s.time_in ? String(s.time_in).slice(11, 16) : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-text-muted">Loading attendance…</p>
+        )}
       </RecordSection>
     </div>
   );
