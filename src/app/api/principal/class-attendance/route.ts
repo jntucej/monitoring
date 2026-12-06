@@ -100,8 +100,9 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   });
 }
 
-export const GET = withApiChain(
-  handleGet,
-  { roles: ["principal", "admin", "sysadmin", "hod"] },
-  { audit: false },
-);
+export const GET = withApiChain(handleGet, {
+  route: "/api/principal/class-attendance",
+  auth: "user",
+  requiredRole: ["principal", "admin", "sysadmin", "hod"],
+  rateLimit: { windowMs: 60_000, maxRequests: 60 },
+});

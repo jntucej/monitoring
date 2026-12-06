@@ -327,14 +327,13 @@ export function PrincipalOperationsView() {
                               {label}
                             </a>
                             <span className="text-text-muted shrink-0">{String(cs.start_time)}–{String(cs.end_time)}</span>
-                            {cs.room && <span className="text-text-muted shrink-0">· {String(cs.room)}</span>}
+                            {cs.room != null && <span className="text-text-muted shrink-0">· {String(cs.room)}</span>}
                           </div>
                           {cs.teacher_name ? (
                             <a href={recordHref("user", String(cs.teacher_id))} className="text-text-muted hover:underline shrink-0">
                               {String(cs.teacher_name)}
                             </a>
-                          ) : null}
-                        </div>
+                          ) : null}                        </div>
                       );
                     })}
                   </div>
@@ -353,7 +352,7 @@ export function PrincipalOperationsView() {
                         <div key={i} className="flex items-center justify-between gap-2 text-xs text-text-muted">
                           <span className="font-mono">{String(cs.start_time)}–{String(cs.end_time)}</span>
                           <a href={recordHref("class", String(cs.class_id))} className="font-medium text-text-primary hover:underline">{label}</a>
-                          {cs.teacher_name && <span className="shrink-0">{String(cs.teacher_name)}</span>}
+                          {cs.teacher_name != null && <span className="shrink-0">{String(cs.teacher_name)}</span>}
                         </div>
                       );
                     })}
