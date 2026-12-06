@@ -34,7 +34,7 @@ Routes that call `requireTrustedHeaders` get a second HMAC guarantee. `GET /api/
 
 ---
 
-## U-02: Last Sysadmin Suspension — VERIFIED, NO GUARD
+## U-02: Last Sysadmin Suspension — FIXED
 
 ### Investigation
 
@@ -47,41 +47,34 @@ Routes that call `requireTrustedHeaders` get a second HMAC guarantee. `GET /api/
 
 **Impact:** An admin can suspend the last active sysadmin, locking out all sysadmin capabilities. Recovery requires DB-level intervention (`UPDATE users SET status='ACTIVE' WHERE id=...`).
 
-### Protection requirement (documented, not implemented)
+### Protection (FIXED — commit `4c8ca4c3`)
 
-Before suspending a user whose role is `sysadmin`, check:
+Before the status UPDATE, the handler now checks:
 ```sql
-SELECT COUNT(*) FROM users WHERE role = 'sysadmin' AND status = 'ACTIVE' AND id != $1;
--- if count = 0 → reject with LAST_SYSADMIN error
+SELECT COUNT(*) FROM public.users
+WHERE (role = 'sysadmin' OR roles @> ARRAY['sysadmin']::text[])
+  AND status = 'ACTIVE'
+  AND id != $targetId;
+-- if count = 0 → 403 LAST_SYSADMIN
 ```
-This guard does not exist in the codebase. **VERIFIED MISSING.**
+
+An admin cannot suspend the last active sysadmin (primary role OR multi-role array).
 
 ---
 
-## D-02: False-Healthy Status — VERIFIED
+## D-02: False-Healthy Status — FIXED
 
 ### Investigation
 
 `src/app/api/admin/overview/route.ts` lines 44–64:
 
-```ts
-let serviceHealth = ["ok", "ok", "ok", "ok", "ok"];
-try {
-  const { checkSystemHealth } = await import("@/lib/health");
-  const health = await checkSystemHealth();
-  // ... map components to 5 health states
-} catch {
-  // health engine unavailable — leave the nominal stub
-}
-```
+When `checkSystemHealth()` throws (DB down, Redis down, health module not yet initialized), the catch block **silently left the all-OK stub**. The KPI dashboard then reported "all services healthy" even though the health check itself failed.
 
-When `checkSystemHealth()` throws (DB down, Redis down, health module not yet initialized), the catch block **silently leaves the all-OK stub**. The KPI dashboard then reports "all services healthy" even though the health check itself failed.
+### Fix (commit `14ce194e`)
 
-`checkSystemHealth()` in `src/lib/health.ts` does proper individual component checks (Redis ping, DB query, etc.), but the **caller** swallows all errors.
+The default `serviceHealth` is now `["unknown", "unknown", "unknown", "unknown", "unknown"]`. The catch block keeps this sentinel. The sidebar `MiniDotCluster` renders `"unknown"` as a distinct grey dot (not green "ok"), so the dashboard surfaces "health check failed" instead of a false-healthy status.
 
-**Expected behavior:** When the health engine is unavailable, the response should distinguish "unknown" (health check failed) from "healthy" (all components confirmed OK). The current implementation conflates them.
-
-**VERIFIED BROKEN** — the dashboard can display false-healthy status.
+**Expected behavior now:** When the health engine is unavailable, the response returns `"unknown"` for all 5 services. The UI shows grey dots, not green.
 
 ---
 
@@ -102,4 +95,4 @@ Both routes exist and are referenced by the overview page. **D-07 closed — no 
 |----|----------|---------|----------|--------|
 | L-01 | High | `/admin/lockdown` campus-wide from admin → `PENDING_PRINCIPAL` (two-person rule). But the `LIFT_ROLES` includes `sysadmin` as "break-glass" — sysadmin can lift a campus lockdown without principal sign-off. The comment says "sysadmin is not the campus's accountable Principal" yet the lift path allows sysadmin. This is a deliberate break-glass escape hatch but should be documented. | `src/app/api/admin/lockdown/route.ts` line 33–34, 51 | VERIFIED |
 | L-02 | Medium | `PATCH /api/admin/users/{id}` has department scoping via `callerDept`. Admin has `department_id = NULL` so the filter is `IS NOT DISTINCT FROM NULL` → matches all users. This is correct for admin but means the same code path is used for department-scoped roles (hod, faculty) if they ever get access to this endpoint. Currently only admin+sysadmin can call it (`requiredRole: ["admin","sysadmin"]`) so the scoping is a no-op. | `src/app/api/admin/users/[id]/route.ts` lines 93–107 | VERIFIED |
-| L-03 | **High** | `POST /api/admin/roles/delegate` has `requiredRole: ["admin","sysadmin"]` but **no check that `body.role !== "sysadmin"` when `auth.role === "admin"`**. An admin can delegate the `sysadmin` role (time-bound) to another user, bypassing the "admin cannot grant sysadmin" guard in `/api/admin/users/{id}/roles`. The delegation is time-bound (requires `expiresAt`) but a 30-day sysadmin delegation is functionally a sysadmin privilege escalation. | `src/app/api/admin/roles/delegate/route.ts` lines 15–52: no role restriction in the INSERT; line 74: `requiredRole: ["admin","sysadmin"]` | **VERIFIED — PRIVILEGE ESCALATION** |
+| L-03 | **High** | `POST /api/admin/roles/delegate` has `requiredRole: ["admin","sysadmin"]` but **no check that `body.role !== "sysadmin"` when `auth.role === "admin"`**. An admin can delegate the `sysadmin` role (time-bound) to another user, bypassing the "admin cannot grant sysadmin" guard in `/api/admin/users/{id}/roles`. The delegation is time-bound (requires `expiresAt`) but a 30-day sysadmin delegation is functionally a sysadmin privilege escalation. | `src/app/api/admin/roles/delegate/route.ts` lines 15–52: no role restriction in the INSERT; line 74: `requiredRole: ["admin","sysadmin"]` | **FIXED** — commit `55edd81b`: added `if (auth.role === "admin" && body.role === "sysadmin") return 403` |
