@@ -76,6 +76,7 @@ export function AdminSidebarInfographic({ spec, overview }: AdminSidebarInfograp
           const v = String(s).toLowerCase();
           if (v === "offline" || v === "error" || v === "down") return "error" as const;
           if (v === "online" || v === "ok" || v === "healthy") return "ok" as const;
+          if (v === "unknown") return "unknown" as const;
           return "warn" as const;
         })
         ?? undefined;

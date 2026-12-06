@@ -8,6 +8,7 @@ export const VIZ_THEME: VizTheme = {
   error: "var(--action-danger)",
   info: "var(--action-info)",
   neutral: "var(--text-muted)",
+  unknown: "var(--text-muted)",
   text: "var(--text-primary)",
   muted: "var(--text-muted)",
   border: "var(--border)",

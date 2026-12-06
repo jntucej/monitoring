@@ -39,9 +39,14 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       void ctx;
 
       // ------------------------------------------------------------------
-      // Service health checks (best-effort).
+      // Service health checks.
+      //
+      // When the health engine is unavailable (DB down, module not yet
+      // initialised, import failure) we must NOT silently report all-OK.
+      // The "unknown" state is distinguishable from "ok" so the dashboard
+      // can surface "health check failed" instead of a false-healthy status.
       // ------------------------------------------------------------------
-      let serviceHealth = ["ok", "ok", "ok", "ok", "ok"];
+      let serviceHealth: string[] = ["unknown", "unknown", "unknown", "unknown", "unknown"];
       try {
         const { checkSystemHealth } = await import("@/lib/health");
         const health = await checkSystemHealth();
@@ -60,7 +65,8 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           (ok) => (ok ? "ok" : "error")
         );
       } catch {
-        // health engine unavailable — leave the nominal stub
+        // health engine unavailable — keep the "unknown" sentinel so the
+        // dashboard can distinguish "check failed" from "all services OK".
       }
 
       // ------------------------------------------------------------------
