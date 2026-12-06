@@ -129,6 +129,38 @@ async function handlePatch(req: NextRequest, ctx: { auth: { userId: string; role
         );
       }
       if (nextStatus !== target.status) {
+        // Last-privileged-account guard: prevent suspending the last
+        // active sysadmin. Without this, an admin can lock out all
+        // sysadmin capabilities, requiring DB-level intervention to recover.
+        if (nextStatus === "SUSPENDED") {
+          const targetRole: string = target.role ?? "";
+          const targetRoles: string[] = Array.isArray(target.roles) ? target.roles : [];
+          const isSysadmin = targetRole === "sysadmin" || targetRoles.includes("sysadmin");
+          if (isSysadmin) {
+            const remaining = await query<{ cnt: string }>(
+              `SELECT COUNT(*)::text AS cnt
+               FROM public.users
+               WHERE (role = 'sysadmin'
+                      OR roles @> ARRAY['sysadmin']::text[])
+                 AND status = 'ACTIVE'
+                 AND id != $1::uuid`,
+              [userId],
+            );
+            if (Number(remaining.rows[0]?.cnt ?? 0) === 0) {
+              return NextResponse.json(
+                {
+                  success: false,
+                  error: {
+                    code: "LAST_SYSADMIN",
+                    message:
+                      "Cannot suspend the last active sysadmin. Activate another sysadmin first, or use sysadmin-level access.",
+                  },
+                },
+                { status: 403 },
+              );
+            }
+          }
+        }
         // RLS write discipline: users is an RLS table; write through withTransaction.
         await withTransaction(async (client) => {
           await client.query(
