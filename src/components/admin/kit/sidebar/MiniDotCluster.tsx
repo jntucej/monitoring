@@ -5,7 +5,7 @@ import { statusColor } from "../viz/theme";
 import type { MiniProps } from "./types";
 
 export interface MiniDotClusterProps extends MiniProps {
-  statuses: ("ok" | "warn" | "error")[];
+  statuses: ("ok" | "warn" | "error" | "unknown")[];
 }
 
 export function MiniDotCluster({ statuses, label, onClick, className }: MiniDotClusterProps) {

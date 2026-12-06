@@ -1,7 +1,7 @@
 // Shared types for all infographic components.
 // Every viz accepts these primitives so the CLI/generator can scaffold them uniformly.
 
-export type VizStatus = "ok" | "warn" | "error" | "info" | "neutral";
+export type VizStatus = "ok" | "warn" | "error" | "info" | "neutral" | "unknown";
 export type VizTone = VizStatus;
 
 export interface VizTheme {
@@ -10,6 +10,7 @@ export interface VizTheme {
   error: string;
   info: string;
   neutral: string;
+  unknown: string;
   text: string;
   muted: string;
   border: string;
