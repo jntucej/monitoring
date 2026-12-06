@@ -8,9 +8,10 @@ import { withAuthorization } from "@/middleware/authorization";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
-function getParam(req: NextRequest, name: string): string {
-  const segments = req.nextUrl.pathname.split("/");
-  return segments[segments.indexOf(name) + 1] ?? "";
+function lastSegment(req: NextRequest): string {
+  // The dynamic param is the final path segment: /api/x/[id] → the id.
+  const parts = req.nextUrl.pathname.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? "";
 }
 
 async function handlePatch(
@@ -21,7 +22,7 @@ async function handlePatch(
     return fail("FORBIDDEN", "Requires admin or sysadmin.", 403);
   }
 
-  const id = getParam(req, "id");
+  const id = lastSegment(req);
   if (!id) return fail("VALIDATION_ERROR", "id is required.", 400);
 
   const body = await req.json().catch(() => ({}));
