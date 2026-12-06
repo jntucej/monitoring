@@ -141,7 +141,11 @@ export function BotPanel() {
     if (!open) {
       // Give the exit animation a beat before stealing focus back.
       const t = setTimeout(() => {
-        document.getElementById("bot-launcher-btn")?.focus();
+        // Return focus to the floating agent orb (the new bot entry point).
+        const orb = document.querySelector<HTMLElement>(
+          '[aria-label^="Hold to open the voice assistant"]',
+        );
+        (orb ?? document.body).focus();
       }, 260);
       return () => clearTimeout(t);
     }
