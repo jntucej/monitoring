@@ -17,7 +17,7 @@
 | Cross-role conflicts identified | 5 |
 | Findings fixed | 5 (L-03, D-02, U-02, G-02, G-03) |
 | Findings closed (no fix needed) | 3 (U-01, CROSS-05, ADM-B2-01) |
-| Findings open | 25 |
+| Findings open | 27 |
 
 **Honest coverage note:** The ~613 pages are inventoried and their auth models documented at the API level, but only ~15 individual pages received a full UI→API→DB trace. The remaining ~598 pages are covered at the API/auth layer (every role's API set is inventoried with `requiredRole` traced), not at the individual UI component level. This is the "discovery coverage" vs. "audit coverage" distinction — discovery is ~100%, deep audit is ~2.5%.
 
@@ -76,7 +76,8 @@ sysadmin (tier 100)
 |----------|-------|----------|
 | P2 | 1 | LKD-02 (sysadmin break-glass lockdown — by design, documented) |
 | P3 | 8 | A-05, LKD-04, G-01, STU-01, SES-01, AUD-02, ADM-B2-02, ADM-B2-04 |
-| Informational | 16 | Design observations, unverified areas |
+| Medium | 2 | STU-S1 (student attendance live impersonation), STU-S2 (capabilities demo placeholder) |
+| Informational | 15 | Design observations, unverified areas |
 
 ## 3. Architecture Observations
 
