@@ -15,6 +15,7 @@ export const CARETAKER_NAV: NavEntry[] = [
     children: [
       { href: "/caretaker", label: "Queue" },
       { href: "/caretaker/roster", label: "Roster" },
+      { href: "/caretaker/duty", label: "My Duty" },
       { href: "/caretaker/maintenance", label: "Maintenance" },
       { href: "/caretaker/audit", label: "Audit Report" },
     ],
