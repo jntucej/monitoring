@@ -27,6 +27,8 @@ interface OpsData {
   facultyToday: Array<Record<string, unknown>>;
   staffShifts: Array<Record<string, unknown>>;
   gateSchedules: Array<Record<string, unknown>>;
+  classSchedulesToday: Array<Record<string, unknown>>;
+  attendanceToday: Array<Record<string, unknown>>;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -114,9 +116,29 @@ export function PrincipalOperationsView() {
   const faculty = useMemo(() => data?.facultyToday ?? [], [data]);
   const shifts = useMemo(() => data?.staffShifts ?? [], [data]);
   const gates = useMemo(() => data?.gateSchedules ?? [], [data]);
+  const classSchedules = useMemo(() => data?.classSchedulesToday ?? [], [data]);
+  const attendanceToday = useMemo(() => data?.attendanceToday ?? [], [data]);
 
   const activeGates = useMemo(() => gatesOpenNow(now, gates), [now, gates]);
   const activeShifts = useMemo(() => shiftsOnNow(now, shifts), [now, shifts]);
+
+  // Split today's class schedule into RUNNING / SCHEDULED / IDLE by current time.
+  const { running, scheduled, idle } = useMemo(() => {
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    const running: Array<Record<string, unknown>> = [];
+    const scheduled: Array<Record<string, unknown>> = [];
+    for (const cs of classSchedules) {
+      const start = toMinutes(cs.start_time);
+      const end = toMinutes(cs.end_time);
+      if (start == null || end == null) { scheduled.push(cs); continue; }
+      if (curMin >= start && curMin < end) running.push(cs);
+      else scheduled.push(cs);
+    }
+    // Classes with no schedule entry today are "idle".
+    const scheduledIds = new Set(classSchedules.map((cs) => String(cs.class_id)));
+    const idle = classes.filter((c) => !scheduledIds.has(String(c.class_id)));
+    return { running, scheduled, idle };
+  }, [classSchedules, classes, now]);
 
   if (loading) {
     return <div className="p-6 text-sm text-text-muted">Loading campus operations…</div>;
@@ -269,6 +291,129 @@ export function PrincipalOperationsView() {
                             {present}{cap > 0 ? `/${cap}` : ""}{pct !== null ? ` (${pct}%)` : ""}
                           </span>
                         </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Section>
+
+        {/* Classes: running / scheduled / idle (from class_schedule) */}
+        <Section title="Classes today" hint={`${running.length} running · ${scheduled.length} scheduled · ${idle.length} idle`}>
+          {classSchedules.length === 0 && classes.length === 0 ? (
+            <p className="text-xs text-text-muted">No classes on the timetable yet. Add a class + schedule entry.</p>
+          ) : (
+            <div className="space-y-3">
+              {/* Running */}
+              {running.length > 0 && (
+                <div>
+                  <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-400">
+                    <span className="relative flex size-2">
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                      <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+                    </span>
+                    Running now
+                  </div>
+                  <div className="space-y-1.5">
+                    {running.map((cs, i) => {
+                      const label = `${String(cs.department_id ?? "")} Y${String(cs.year)} ${String(cs.section)}`.trim()
+                        || String(cs.class_name ?? "");
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-2 text-xs rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] px-2.5 py-1.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <a href={recordHref("class", String(cs.class_id))} className="font-mono font-medium text-text-primary hover:underline truncate">
+                              {label}
+                            </a>
+                            <span className="text-text-muted shrink-0">{String(cs.start_time)}–{String(cs.end_time)}</span>
+                            {cs.room && <span className="text-text-muted shrink-0">· {String(cs.room)}</span>}
+                          </div>
+                          {cs.teacher_name ? (
+                            <a href={recordHref("user", String(cs.teacher_id))} className="text-text-muted hover:underline shrink-0">
+                              {String(cs.teacher_name)}
+                            </a>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Scheduled (not yet running) */}
+              {scheduled.length > 0 && (
+                <div>
+                  <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted">Up next</div>
+                  <div className="space-y-1">
+                    {scheduled.slice(0, 6).map((cs, i) => {
+                      const label = `${String(cs.department_id ?? "")} Y${String(cs.year)} ${String(cs.section)}`.trim()
+                        || String(cs.class_name ?? "");
+                      return (
+                        <div key={i} className="flex items-center justify-between gap-2 text-xs text-text-muted">
+                          <span className="font-mono">{String(cs.start_time)}–{String(cs.end_time)}</span>
+                          <a href={recordHref("class", String(cs.class_id))} className="font-medium text-text-primary hover:underline">{label}</a>
+                          {cs.teacher_name && <span className="shrink-0">{String(cs.teacher_name)}</span>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Idle — active classes with no schedule today */}
+              {idle.length > 0 && (
+                <div>
+                  <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-text-muted">No class today</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {idle.slice(0, 6).map((c, i) => {
+                      const label = `${String(c.department_id ?? "")} Y${String(c.year)} ${String(c.section)}`.trim();
+                      return (
+                        <a key={i} href={recordHref("class", String(c.class_id))}
+                          className="rounded-full border border-border bg-bg-elevated px-2 py-0.5 text-[10px] text-text-muted hover:text-text-primary">
+                          {label}
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </Section>
+
+        {/* Attendance by class / batch */}
+        <Section title="Attendance by class" hint={`${attendanceToday.length} groups today`}>
+          {attendanceToday.length === 0 ? (
+            <p className="text-xs text-text-muted">No attendance data recorded today yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-[10px] uppercase tracking-wide text-text-muted border-b border-border">
+                    <th className="py-1.5 pr-2">Class</th>
+                    <th className="py-1.5 pr-2">Batch</th>
+                    <th className="py-1.5 text-right">Enrolled</th>
+                    <th className="py-1.5 text-right">Present</th>
+                    <th className="py-1.5 text-right">Absent</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {attendanceToday.slice(0, 12).map((a, i) => {
+                    const label = `${String(a.department_id ?? "")} Y${String(a.year)} ${String(a.section)}`.trim();
+                    const enrolled = Number(a.enrolled ?? 0);
+                    const present = Number(a.present ?? 0);
+                    const absent = Math.max(0, enrolled - present);
+                    const pct = enrolled > 0 ? Math.round((present / enrolled) * 100) : null;
+                    return (
+                      <tr key={i} className="border-b border-border/50 hover:bg-bg-elevated/40">
+                        <td className="py-1.5 pr-2">
+                          <a href={recordHref("class", String(a.class_id))} className="font-mono text-text-primary hover:underline">{label}</a>
+                        </td>
+                        <td className="py-1.5 pr-2 text-text-muted">{String(a.section)}</td>
+                        <td className="py-1.5 text-right font-mono text-text-muted">{enrolled}</td>
+                        <td className="py-1.5 text-right font-mono text-action-success">{present}</td>
+                        <td className="py-1.5 text-right font-mono text-action-danger">{absent}</td>
                       </tr>
                     );
                   })}

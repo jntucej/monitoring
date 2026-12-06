@@ -10,8 +10,9 @@ import { LiveMap } from "@/components/security/LiveMap";
 import { GateLogsPanel } from "@/components/security/GateLogsPanel";
 import { GuardStatsPanel } from "@/components/security/GuardStatsPanel";
 import { OpsCompliancePanel } from "@/components/security/OpsCompliancePanel";
+import { LiveGuardsPanel } from "@/components/supervisor/LiveGuardsPanel";
 
-type TabKey = "live" | "gates" | "shifts" | "places" | "stats" | "ops";
+type TabKey = "live" | "gates" | "shifts" | "places" | "stats" | "ops" | "guards";
 
 export default function SupervisorSecurityPage() {
   const [tab, setTab] = useState<TabKey>("live");
@@ -30,6 +31,7 @@ export default function SupervisorSecurityPage() {
               ["places", "Places (Geo)"],
               ["stats", "Guard Stats"],
               ["ops", "Ops & Protocols"],
+              ["guards", "Live Guards"],
             ] as const
           ).map(([k, label]) => (
             <button
@@ -54,6 +56,7 @@ export default function SupervisorSecurityPage() {
       {tab === "places" && <PlacesEditor />}
       {tab === "stats" && <GuardStatsPanel />}
       {tab === "ops" && <OpsCompliancePanel />}
+      {tab === "guards" && <LiveGuardsPanel />}
       {/* Drill-down navigation */}
       <div className="flex flex-wrap gap-2 pt-2">
         <Link href="/supervisor/home" className="text-xs text-action-primary underline">Home →</Link>
