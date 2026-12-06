@@ -1,6 +1,11 @@
 # Admin Role — Remaining Pages (Batch 2 Audit)
 
-## Admin-Specific APIs (all use `TIER.ADMIN = ["admin","sysadmin"]`)
+> CORRECTED: 5 pages previously listed here (backup, scheduling, ueba,
+> delegation-rules, security-lead) do NOT exist as admin pages. They were
+> invented. The authoritative admin page list is the 79 routes in
+> `src/app/(admin)`. This file now reflects only real pages.
+
+## Admin-Specific Pages (real, traced)
 
 | Page | API | Auth | Data Access |
 |------|-----|------|-------------|
@@ -11,53 +16,61 @@
 | `/admin/notification-settings` | `GET/POST /api/admin/notification-settings` | `TIER.ADMIN` | Notification config |
 | `/admin/institutional-configuration` | `GET/POST /api/admin/institutional-configuration` | `TIER.ADMIN` | Institution config |
 | `/admin/ops` | `GET /api/admin/jobs/overview` + `GET /api/admin/audit-logs` | `TIER.ADMIN` | Job runs + audit events |
-| `/admin/backup` | `GET /api/admin/backup` | `TIER.ADMIN` | Backup status + stats |
-| `/admin/scheduling` | `GET/POST /api/admin/scheduling` | `TIER.ADMIN` | Scheduling engine |
 | `/admin/holidays` | `POST /api/admin/holidays` | `withAdminMutation` (TIER.ADMIN) | Holiday CRUD |
 | `/admin/alumni` | `GET /api/admin/alumni` | `TIER.ADMIN` | Alumni records |
-| `/admin/ueba` | `GET /api/admin/ueba` | `TIER.ADMIN` | UEBA anomaly scores |
 | `/admin/sessions` | `GET /api/admin/sessions` | `TIER.ADMIN` | Active sessions |
-| `/admin/delegation-rules` | `GET /api/admin/delegation-rules` | `TIER.ADMIN` | Delegation rule config |
-| `/admin/security-lead` | `GET /api/admin/security/lead` | `TIER.ADMIN` | Security lead assignment |
 | `/admin/profile/appearance` | `GET/POST /api/admin/profile/appearance` | `TIER.ADMIN` | Personal appearance settings |
+| `/admin/roles` | `GET /api/admin/roles` | `TIER.ADMIN` | Role list + delegation config |
+| `/admin/occupancy` | (no API found in page) | — | UNVERIFIED data source |
+| `/admin/subjects` | `GET /api/admin/subjects` | `TIER.ADMIN` | Subject catalogue |
+| `/admin/support` | `GET /api/admin/support` | `TIER.ADMIN` | Support tickets |
+| `/admin/sustainability` | `GET /api/admin/sustainability` | `TIER.ADMIN` | Sustainability metrics |
+| `/admin/complaints/categories` | `GET /api/admin/complaint-categories` | `TIER.ADMIN` | Complaint category config |
+| `/admin/complaints/chains` | `GET /api/admin/complaint-categories` | `TIER.ADMIN` | Complaint routing chains (reads category payload) |
+| `/admin/cases` | `GET /api/admin/cases` | `TIER.ADMIN` | Case management |
+| `/admin/announcements` | `GET/POST /api/admin/announcements` | `TIER.ADMIN` | Campus broadcast |
+| `/admin/circulars` | `GET/POST /api/admin/circulars` | `TIER.ADMIN` | Circular management |
+| `/admin/events` | `GET /api/admin/events` | `TIER.ADMIN` | Event calendar |
+| `/admin/academic` | `GET /api/admin/academic` | `TIER.ADMIN` | Academic config |
+| `/admin/academic-automation` | `GET /api/admin/academic-automation` | `TIER.ADMIN` | Academic automation |
+| `/admin/anti-ragging-config` | `GET/POST /api/admin/anti-ragging-config` | `TIER.ADMIN` | Anti-ragging rules |
+| `/admin/assignment-tree` | `GET /api/admin/assignment-tree` | `TIER.ADMIN` | Assignment hierarchy |
+| `/admin/workflow-configuration` | `GET/POST /api/admin/workflow-configuration` | `TIER.ADMIN` | Workflow config |
+| `/admin/attendance` | `GET /api/admin/attendance` | `TIER.ADMIN` | Attendance overview |
+| `/admin/attendance/bulk-import` | `POST /api/admin/attendance/bulk-import` | `TIER.ADMIN` | Bulk attendance import |
+| `/admin/attendance/hierarchy` | `GET/POST /api/admin/attendance/hierarchy` | `TIER.ADMIN` | Attendance hierarchy |
 
 ## Shared APIs (used by multiple roles, admin gets institution-wide scope)
 
-| Page | API | Admin Auth | Other Roles | Admin Scope |
-|------|-----|-----------|-------------|-------------|
-| `/admin/departments` | `GET /api/departments` | `["hod","admin","sysadmin"]` | HOD (dept-scoped) | **Institution-wide** |
-| `/admin/classes` | `GET /api/classes` | `["hod","admin","sysadmin"]` | HOD (dept-scoped) | **Institution-wide** |
-| `/admin/faculty` | `GET /api/faculty/attendance` | `withAuthorization` (no role) | Any authenticated | **Institution-wide** |
-| `/admin/academic` | `GET /api/academic/catalogs` | 9-role list | student/faculty/hod/dean/oie/vp/principal/admin/sysadmin | **Institution-wide** |
-| `/admin/academic` | `GET /api/schedules/exceptions` | 7-role list | operator/supervisor/faculty/hod/principal/admin/sysadmin | **Institution-wide** |
-| `/admin/academic-automation` | `GET /api/academic-automation` | `withAuthorization` (any) | Any authenticated | **Institution-wide** |
-| `/admin/staff` | `GET /api/staff/stats` | `["admin","sysadmin","hod","faculty","staff"]` | HOD/Faculty/Staff | **Institution-wide** |
-| `/admin/passes` | `GET /api/passes` | 9-role list | admin/sysadmin/operator/parent/guardian/student/supervisor/principal/visitor | **Institution-wide** |
-| `/admin/cases` | `GET /api/cases` | `WRITE_ROLES` | Approver set | **Institution-wide** |
-| `/admin/events` | `GET /api/campus/events` | `withApiChain` | Any authenticated | **Institution-wide** |
-| `/admin/analytics` | `GET /api/analytics/daily` | `["admin","sysadmin","operator"]` | Operator | **Institution-wide** |
-| `/admin/students` | `GET /api/students` | 9-role list | See students-audit.md | **Institution-wide** |
-| `/admin/gates` | `GET /api/gate/logs` | `["admin","sysadmin","operator"]` | Operator | **All gates** |
+| Page | API | Admin Auth | Other Roles |
+|------|-----|-----------|-------------|
+| `/admin/departments` | `GET /api/departments` | `["hod","admin","sysadmin"]` | HOD (dept-scoped) |
+| `/admin/departments/import` | `POST /api/admin/departments/bulk/validate` + `/commit` | TIER.ADMIN | — |
+| `/admin/classes` | `GET /api/classes` | `["hod","admin","sysadmin"]` | HOD (dept-scoped) |
+| `/admin/faculty` | `GET /api/faculty/attendance` | `["admin","sysadmin","hod","faculty","staff","principal"]` | — |
+| `/admin/staff` | `GET /api/staff` + `GET /api/staff/stats` | `["admin","sysadmin","hod","faculty","staff"]` | — |
+| `/admin/parents` | `GET /api/parents` | `["admin","sysadmin"]` | — |
+| `/admin/passes` | `GET /api/passes` | 9-role list | institution-wide |
+| `/admin/workers` | `GET /api/workers` | `["admin","sysadmin","supervisor","operator"]` | — |
+| `/admin/visitors` | `GET /api/admin/visitors` | TIER.ADMIN | — |
+| `/admin/student-representatives` | `GET /api/admin/student-representatives` | TIER.ADMIN | — |
+| `/admin/sms/compose` | `POST /api/admin/sms/compose` | TIER.ADMIN | — |
+| `/admin/sms/queue` | `GET /api/admin/sms/queue` | TIER.ADMIN | — |
 
-## New Findings
+## Findings
 
 | ID | Sev | Finding | Evidence |
 |----|-----|---------|----------|
-| ADM-B2-01 | ~~Medium~~ **CLOSED** | `GET /api/faculty/attendance` has `requiredRole: ["admin","sysadmin","hod","faculty","staff","principal"]` (line 347–349). Students, visitors, workers, operators are NOT in the list. The initial grep missed the export because `PATCH` and `GET` are separate exports. | `src/app/api/faculty/attendance/route.ts` line 347–349 | VERIFIED (no fix needed) |
-| ADM-B2-02 | Low | `GET /api/academic-automation` has `withAuthorization(implGet, {})` — no role restriction. Any authenticated user can read the academic automation agent registry + run history. | `src/app/api/academic-automation/route.ts` line 148 |
-| ADM-B2-03 | Informational | `TIER` object in `src/server/policy/roles.ts` is the canonical role-tier mapping. `TIER.ADMIN = ["admin","sysadmin"]`. This is used by `requiredRole` in admin API routes. The tier system is separate from `getRoleTier` (numeric) in `alert-hierarchy.ts` — two parallel tier systems coexist. | `src/server/policy/roles.ts` lines 3–20 |
-| ADM-B2-04 | Low | `/api/campus/events` GET is wrapped in `withApiChain` with `auth: "user"` (any authenticated) but no `requiredRole`. The `/admin/events` page (admin UI) uses this — but any role (student, visitor, etc.) can call it. | `src/app/api/campus/events/route.ts` line 82 |
+| ADM-B2-01 | ~~Med~~ **CLOSED** | `GET /api/faculty/attendance` has `requiredRole: ["admin","sysadmin","hod","faculty","staff","principal"]` (line 347–349). Students/visitors/workers not in list. Initial grep missed it because GET and PATCH are separate exports. | VERIFIED |
+| ADM-B2-02 | Low | `GET /api/academic-automation` uses `withAuthorization(implGet, {})` — any authenticated user can read academic automation agent registry + run history. | VERIFIED |
+| ADM-B2-03 | Info | `TIER` object in `src/server/policy/roles.ts` is the canonical role-tier mapping. Two parallel tier systems coexist: `TIER` (role arrays) and `getRoleTier` (numeric) in `alert-hierarchy.ts`. | VERIFIED |
+| ADM-B2-04 | Low | `GET /api/campus/events` is `withApiChain` with `auth: "user"` (any authenticated), no role restriction. The `/admin/events` page uses it but any role can call it. | VERIFIED |
+| ADM-B2-05 | Info | `/admin/occupancy` page has no API call found in `page.tsx`. Data source UNVERIFIED — may be client-computed or from a different endpoint. | UNVERIFIED |
 
-## Admin Data Visibility Summary
-
-All admin pages see **institution-wide data** (no department, no class, no user scoping). This is correct for the admin role. The scoping that exists in shared APIs (`/api/students`, `/api/departments`, `/api/classes`) is for the **other roles** using those APIs — admin bypasses the scoping because the admin role is in the `requiredRole` list.
-
-## Pages Audited This Batch
-
-26 admin pages traced (APIs + auth + data scope). All use `TIER.ADMIN` or equivalent `requiredRole: ["admin","sysadmin"]` at the API layer.
-
-### Remaining unaudited admin pages (4)
-- `/admin/mess/*` (5 sub-pages) — mess-specific APIs, `TIER.MESS_INCHARGE` includes admin
-- `/admin/occupancy` — no API found in page.tsx (UNVERIFIED data source)
-- `/admin/attendance/*` (3 sub-pages) — uses `/api/gate/logs` + `/api/students`
-- `/admin/gates/[id]` + `/admin/gates/schedule` — gate detail + schedule
+## Pages NOT in this batch (for future)
+- `/admin/analytics/*` (6 sub-pages) — use `/api/admin/analytics/*`
+- `/admin/gates/*` (gates, [id], schedule, gate-device-configuration) — see `gates-audit.md`
+- `/admin/mess/*` (5 sub-pages) — mess-specific APIs, `TIER.MESS_INCHARGE`
+- `/admin/students/*` ([id], import) — see `students-audit.md`
+- `/admin/profile/*` (personal, security) — personal settings
+- `/admin/dashboard` — redirect to overview (see `dashboard-audit.md`)

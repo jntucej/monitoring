@@ -4,8 +4,8 @@
 
 | # | Role Key | Display | Route Group | Pages | Privileged? |
 |---|----------|---------|-------------|-------|-------------|
-| 1 | `admin` | Admin | `(admin)` | 65 | ✅ |
-| 2 | `sysadmin` | Sysadmin | `(sysadmin)` | 90 | ✅ |
+| 1 | `admin` | Admin | `(admin)` | 79 | ✅ |
+| 2 | `sysadmin` | Sysadmin | `(sysadmin)` | 101 | ✅ |
 | 3 | `principal` | Principal | `(approver)` | ~40 | ✅ |
 | 4 | `vice_principal` | Vice Principal | `(approver)` | ~30 | — |
 | 5 | `dean` | Dean | `/dean/*` | ~10 | — |
@@ -17,7 +17,7 @@
 | 11 | `supervisor` | Supervisor | `(supervisor)` | ~20 | — |
 | 12 | `guardian` | Guardian | `(approver)` + `(family)` | ~12 | — |
 | 13 | `parent` | Parent | `(family)` | ~10 | — |
-| 14 | `student` | Student | `(student)` | ~60 | — |
+| 14 | `student` | Student | `(student)` | 66 | — |
 | 15 | `visitor` | Visitor | `/visitor/*` | ~5 | — |
 | 16 | `caretaker` | Caretaker | `(approver)` | ~10 | — |
 | 17 | `deputy_warden` | Deputy Warden | `(approver)` | ~15 | — |
@@ -51,7 +51,7 @@ These two roles:
 
 Only sysadmin:
 - Can grant `sysadmin` role (via `/api/admin/users/{id}/roles` — requires second sysadmin approval)
-- Can access `/sysadmin/*` workspace (90 pages)
+- Can access `/sysadmin/*` workspace (101 pages)
 - Can lift campus lockdown (break-glass)
 - Can view "All" audit log scope (admin sees "Campus" scope)
 

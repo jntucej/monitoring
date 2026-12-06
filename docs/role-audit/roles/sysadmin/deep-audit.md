@@ -39,7 +39,7 @@ Most sysadmin monitoring/infrastructure APIs are shared with admin:
 | `/api/sysadmin/logs` | admin |
 | `/api/sysadmin/network` | admin |
 
-**Finding SYS-DEEP-01 (INFORMATIONAL):** Admin has access to most sysadmin monitoring APIs. The sysadmin-exclusive surface is narrower than the 90-page UI suggests — it's primarily `operations`, `center`, `rls/drift`, and `quorum/cosign`.
+**Finding SYS-DEEP-01 (INFORMATIONAL):** Admin has access to most sysadmin monitoring APIs. The sysadmin-exclusive surface is narrower than the 101-page UI suggests — it's primarily `operations`, `center`, `rls/drift`, and `quorum/cosign`.
 
 ## Quorum Co-Sign (VERIFIED)
 

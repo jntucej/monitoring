@@ -4,12 +4,12 @@
 
 - **Framework:** Next.js 16+ (Turbopack dev), App Router
 - **Routing:** App Router with route groups:
-  - `(admin)` → `/admin/*` (65 pages)
+  - `(admin)` → `/admin/*` (79 pages)
   - `(approver)` → role-specific approver workspaces (~200 pages)
   - `(student)` → `/student/*` (~60 pages)
   - `(operator)` → `/operator/*` + `/gate/*` + `/worker/*` (~25 pages)
   - `(supervisor)` → `/supervisor/*` (~20 pages)
-  - `(sysadmin)` → `/sysadmin/*` (~90 pages)
+  - `(sysadmin)` → `/sysadmin/*` (~101 pages)
   - `(ops)` → `/ops/*` (2 pages)
   - `(mess)` → `/mess/*` (~18 pages)
   - `(person)` → `/person/*` (2 pages)
@@ -53,8 +53,8 @@ hostel (legacy)
 
 | Route Group | Primary Role(s) | Page Count |
 |-------------|----------------|-----------|
-| `(admin)` | admin, sysadmin | 65 |
-| `(sysadmin)` | sysadmin | 90 |
+| `(admin)` | admin, sysadmin | 79 |
+| `(sysadmin)` | sysadmin | 101 |
 | `(approver)` | principal, hod, faculty, oie, exam_branch, exam_superintendent, caretaker, deputy_warden, hostel_manager, guardian, vice_principal, emo, staff | 200+ |
 | `(student)` | student | 60 |
 | `(operator)` | operator, worker | 25 |
