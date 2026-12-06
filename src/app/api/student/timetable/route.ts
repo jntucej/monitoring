@@ -13,6 +13,7 @@ import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
 import { ok } from "@/server/http/response";
+import { getHolidays, holidaysAffectingClass, holidayDateMap } from "@/lib/holidays";
 import type { AuthContext } from "@/lib/authContext";
 
 export async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
@@ -65,9 +66,33 @@ export async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
     [classIds]
   ).catch(() => ({ rows: [] as { class_id: string; class_name: string | null; year: number | null; section: string | null; period_no: number; day_of_week: number; start_time: string; end_time: string; hall: string | null; faculty_name: string | null; subject_code: string | null; slot_status: string | null }[] }));
 
+  // Holidays for the current week affecting any of the student's classes.
+  const now = new Date();
+  const day = now.getDay();
+  const mondayOffset = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now); monday.setDate(now.getDate() + mondayOffset);
+  const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+  const fmt = (x: Date) => x.toISOString().slice(0, 10);
+  const allHolidays = await getHolidays(fmt(monday), fmt(sunday));
+  // Union of class-scoped holiday maps across the student's classes + campus.
+  const holidayMap = new Map<string, string>();
+  for (const h of allHolidays.filter((x) => x.target_type === "campus")) {
+    holidayMap.set(h.exception_date, h.reason);
+  }
+  for (const cid of classIds) {
+    for (const [d, reason] of holidayDateMap(allHolidays, cid)) holidayMap.set(d, reason);
+  }
+  const holidayForDow = (dow: number): string | null => {
+    // dow here is 0=Sun..6=Sat; map to the week's date.
+    const date = new Date(monday); date.setDate(monday.getDate() + ((dow + 6) % 7));
+    return holidayMap.get(fmt(date)) ?? null;
+  };
+
   const days = [0, 1, 2, 3, 4, 5, 6].map((dow) => ({
     dayOfWeek: dow,
     label: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow],
+    isHoliday: holidayForDow(dow) != null,
+    holidayReason: holidayForDow(dow),
     periods: rows.rows
       .filter((r) => r.day_of_week === dow)
       .map((r) => ({
@@ -83,7 +108,11 @@ export async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
       })),
   }));
 
-  return ok({ week: week ?? new Date().toISOString().slice(0, 10), days });
+  return ok({
+    week: week ?? now.toISOString().slice(0, 10),
+    holidays: allHolidays,
+    days,
+  });
 }
 
 export const GET = withApiChain(implGet, { route: "/api/student/timetable" });

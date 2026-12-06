@@ -1,5 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 
 import { Suspense } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
@@ -94,6 +95,7 @@ function MessDashboardInner() {
           { label: "Operational Requests", href: "/mess/operational-requests" },
         ]}
       />
+      <AcademicDayStatus />
       <LivePulseStrip
         ariaLabel="Mess service pulse"
         items={[
