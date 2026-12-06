@@ -1,6 +1,6 @@
 # Admin Page Inventory
 
-## All `/admin/*` Routes (65 pages)
+## All `/admin/*` Routes (79 pages)
 
 Grouped by domain. Each entry: route, purpose, auth model, audit status.
 

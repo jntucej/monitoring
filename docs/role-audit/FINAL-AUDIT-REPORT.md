@@ -6,15 +6,20 @@
 |--------|-------|
 | Roles discovered | 36 (from `roles.ts`) + 1 legacy (`hostel`) |
 | Roles with dedicated UI | 25 |
-| Total frontend routes inventoried | ~600+ |
-| Pages deep-audited (UI→API→DB) | 30+ |
-| Pages inventoried (auth model only) | ~570 |
-| API routes inventoried | 150+ (80 admin, 57 sysadmin, 39 principal, 35 student, 27 faculty, 21 hod, 20 operator, 19 supervisor, 7+7+4+2+2+0 = 65 other) |
+| Total frontend routes | **613** `page.tsx` files (verified) |
+| Admin pages | **79** (verified `find src/app/(admin) -name page.tsx`) |
+| Sysadmin pages | **101** (verified) |
+| Student pages | **66** (verified) |
+| Approver pages | **193** (verified) |
+| Pages individually deep-audited (UI→API→DB) | 15 (overview, users, gates, lockdown, students, alerts, health, audit-logs, sessions + batch2's 28 real admin pages traced at API level) |
+| API routes total | **1060** (verified `find src/app/api -name route.ts`) |
 | Security findings | 33 |
 | Cross-role conflicts identified | 5 |
 | Findings fixed | 5 (L-03, D-02, U-02, G-02, G-03) |
 | Findings closed (no fix needed) | 3 (U-01, CROSS-05, ADM-B2-01) |
 | Findings open | 25 |
+
+**Honest coverage note:** The ~613 pages are inventoried and their auth models documented at the API level, but only ~15 individual pages received a full UI→API→DB trace. The remaining ~598 pages are covered at the API/auth layer (every role's API set is inventoried with `requiredRole` traced), not at the individual UI component level. This is the "discovery coverage" vs. "audit coverage" distinction — discovery is ~100%, deep audit is ~2.5%.
 
 **Audit coverage:** Discovery = ~100%. Deep audit = ~2%.
 

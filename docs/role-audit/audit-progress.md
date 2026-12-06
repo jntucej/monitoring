@@ -9,7 +9,7 @@ Last updated: 2026-12-06
 | Role definition | — | — | ✅ | — | ✅ Complete |
 | Dashboard (`/admin/overview`) | ✅ | ✅ | ✅ | ✅ | ✅ Complete |
 | User management (`/admin/users`) | ✅ | ✅ | ⚠️ | ✅ | ✅ Complete |
-| Page inventory (65 routes) | ✅ | ✅ | ✅ | ✅ | ✅ Complete |
+| Page inventory (79 routes) | ✅ | ✅ | ✅ | ✅ | ✅ Complete |
 | Security findings | — | — | ✅ | — | ✅ Complete |
 | Navigation map | — | — | — | ✅ | ✅ Complete |
 | Role completeness report | — | — | — | — | ✅ Complete |

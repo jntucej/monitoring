@@ -43,8 +43,8 @@ Legend: ✅ = VERIFIED | ❌ = DENIED | ⚠️ = CONDITIONAL | ⬜ = UNVERIFIED
 
 | Route | Roles with Frontend Access | Roles with API Access |
 |-------|---------------------------|----------------------|
-| `/admin/*` (65 pages) | admin, sysadmin | admin, sysadmin |
-| `/sysadmin/*` (90 pages) | sysadmin | sysadmin |
+| `/admin/*` (79 pages) | admin, sysadmin | admin, sysadmin |
+| `/sysadmin/*` (101 pages) | sysadmin | sysadmin |
 | `/principal/*` (37 pages) | principal, admin, sysadmin | principal (most APIs), admin/sysadmin (some) |
 | `/hod/*` (25 pages) | hod, principal, admin, sysadmin | hod (scoped), principal/admin/sysadmin |
 | `/faculty/*` | faculty, admin, sysadmin | faculty (scoped) |

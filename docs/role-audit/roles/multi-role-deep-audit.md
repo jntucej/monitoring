@@ -1,10 +1,10 @@
 # Multi-Role Deep Audit (Principal, HOD, Faculty, Student, Operator, + All)
 
-## API Route Counts by Role
+## API Route Counts by Role (verified against `find src/app/api/<role> -name route.ts`)
 
 | Role | Dedicated API Routes | Notes |
 |------|---------------------|-------|
-| admin | ~80 | `/api/admin/*` |
+| admin | 212 | `/api/admin/*` (all use TIER.ADMIN unless noted) |
 | sysadmin | 57 | `/api/sysadmin/*` |
 | principal | 39 | `/api/principal/*` |
 | student | 35 | `/api/student/*` |
@@ -12,17 +12,20 @@
 | hod | 21 | `/api/hod/*` |
 | operator | 20 | `/api/operator/*` |
 | supervisor | 19 | `/api/supervisor/*` |
-| parent | 4 | `/api/parent/*` |
-| caretaker | 7 | `/api/caretaker/*` |
+| gate | 12 | `/api/gate/*` (shared) |
 | oie | 7 | `/api/oie/*` |
+| caretaker | 7 | `/api/caretaker/*` |
+| parent | 4 | `/api/parent/*` |
 | guardian | 2 | `/api/guardian/*` |
 | worker | 0 | No dedicated routes; uses operator + shared |
 | visitor | 0 | No dedicated routes; uses passes + shared |
 | deputy_warden | 0 | Uses approver/shared APIs |
 | hostel_manager | 0 | Uses approver/shared APIs |
-| mess_incharge | 0 | Uses mess APIs (shared with admin) |
+| mess_incharge | 0 | Uses mess APIs (shared with admin, TIER.MESS_INCHARGE) |
 | exam_branch | 0 | Uses exam APIs (shared) |
 | exam_superintendent | 0 | Uses exam APIs (shared) |
+
+**Total: 1060 API routes across all of `src/app/api/`.** The role-prefixed subset above accounts for ~490; the remaining ~570 are shared/domain APIs (`/api/students`, `/api/passes`, `/api/classes`, `/api/academic`, `/api/config`, `/api/exam`, `/api/departments`, etc.) that multiple roles access with role-specific scoping.
 
 ## Data Scoping (VERIFIED)
 

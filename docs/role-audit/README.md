@@ -40,7 +40,7 @@ docs/role-audit/
 │       ├── role-definition.md         ← Admin role key, hierarchy, permissions
 │       ├── dashboard-audit.md         ← /admin/overview deep audit
 │       ├── user-management-audit.md   ← /admin/users deep audit
-│       ├── page-inventory.md          ← all 65 admin routes + auth model
+│       ├── page-inventory.md          ← all 79 admin routes + auth model
 │       ├── navigation.md              ← full navigation Mermaid graph
 │       ├── security-findings.md       ← U-01/U-02/D-02/L-03 investigation
 │       └── role-overview.md           ← final completeness report

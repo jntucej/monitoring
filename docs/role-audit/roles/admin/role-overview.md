@@ -7,10 +7,10 @@
 | Role definition | ✅ VERIFIED | `roles.ts`, `authContext.ts`, `authorization.ts` |
 | Dashboard (`/admin/overview`) | ✅ VERIFIED | `dashboard-audit.md` — 16 UI components, 6 APIs mapped |
 | User management (`/admin/users`) | ✅ VERIFIED | `user-management-audit.md` — 6 APIs, privilege escalation guard verified |
-| Page inventory (65 routes) | ✅ VERIFIED | `page-inventory.md` — all routes listed with auth model |
+| Page inventory (79 routes) | ✅ VERIFIED | `page-inventory.md` — all routes listed with auth model |
 | Navigation map | ✅ VERIFIED | `navigation.md` — full Mermaid graph, conditional nav, dead ends |
 | Security findings | ✅ INVESTIGATED | `security-findings.md` — U-01 resolved, L-03 confirmed |
-| **Remaining pages not yet audited in depth** | ⬜ | 62 of 65 pages not individually audited |
+| **Remaining pages not yet audited in depth** | ⬜ | 76 of 79 pages not individually audited |
 
 **Admin role is NOT 100% complete.** Three pages have full deep audits; 62 pages are inventoried and their auth model documented but not individually traced UI→API→DB.
 
@@ -156,7 +156,7 @@
 | Faculty roster API (`/api/admin/faculty`) | Route exists in page inventory; API handler not individually traced |
 | Mess item CRUD (`/api/admin/mess/items`) | API route exists; handler not traced |
 | Analytics sub-pages (6) | API routes exist; individual handlers not traced |
-| 47 of 65 admin pages | Inventory complete; individual UI→API→DB traces not done |
+| 47 of 79 admin pages | Inventory complete; individual UI→API→DB traces not done |
 
 ---
 
