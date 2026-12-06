@@ -1,5 +1,20 @@
 # Evolution State — HOD Role Frontend (Fresh Pass)
 
+## Attendance Command Center (Rewritten w/ Prototype) — 2026-12-06
+### New shared components
+- **NEW** `src/components/shared/AttendanceCharts.tsx` — `RadialGauge` + `MultiSegmentDonut` SVG chart primitives (zero-dep, catalog-driven thresholds).
+### Rewritten
+- **MOD** `src/app/faculty/attendance/command-center/page.tsx` — fully rewritten from the attached 3,394-line prototype:
+  - Role switcher (Teacher / Student / Admin Head) with page-context-aware badges.
+  - 4 connected pages: Roll Call & Pre-Class Confirm / Infographics & Subject Hub / Registration & Credits / Admin Studio & Clauses.
+  - Live headcount donut (present/absent/blank) + per-student BLANK→PRESENT→ABSENT tile cycle + Commit & Notify.
+  - Pre-class YES/NO banner wired to `/api/faculty/attendance/confirm` + student/HoD alert log.
+  - Radial gauge vs catalog `safeGatePct`/`condPct` (zero hardcoded thresholds).
+  - Notification log capped at 5 items, `max-h-40` bounded scroll.
+  - Catalog-driven all values via `useCatalog()`; roster/periods via `useApiResource`.
+### Verified
+- tsc: 0 errors; `node diag.js` 68 routes clean; browser: role switch, 4 pages, pre-class banner, roll call grid, headcount donut, YES/NO, commit — all render, 0 console errors, no mobile overflow.
+
 ## RBAC Capabilities Matrix — 2026-12-06
 ### New files
 - **NEW** `src/config/roles/capabilities-index.ts` — programmatic index: `findRolesWith(capId)`, `getCapabilitiesFor(role)`, `hasCapability(role, capId)`.

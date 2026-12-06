@@ -1,5 +1,17 @@
 # Changelog — Student Role Pass
 
+## Attendance Command Center (Rewritten w/ Prototype) — 2026-12-06
+### Files changed
+- **NEW** `src/components/shared/AttendanceCharts.tsx` — RadialGauge + MultiSegmentDonut shared SVG primitives.
+- **MOD** `src/app/faculty/attendance/command-center/page.tsx` — fully rewritten (role switcher, 4 pages, pre-class YES/NO, BLANK→PRESENT→ABSENT roll call, headcount donut, notification log) from the attached 3,394-line prototype, wired to `useCatalog()` + `useApiResource` + existing endpoints.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors (filtered pre-existing) |
+| `node diag.js` (68 routes) | 0 TypeErrors, 0 "Something went wrong" |
+| Browser: role switch, 4 pages, pre-class banner, roll call, donut, commit | pass, 0 console errors |
+| Mobile 390px overflow | none |
+
 ## RBAC Capabilities Matrix — 2026-12-06
 ### Files changed
 - **NEW** `src/config/roles/capabilities-index.ts` — programmatic RBAC capability index.
