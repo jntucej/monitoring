@@ -35,6 +35,8 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
     facultyToday,
     staffShifts,
     gateSchedules,
+    classSchedulesToday,
+    attendanceToday,
   ] = await Promise.all([
     // Current IN/OUT split.
     safeRows<{ state: string; n: number }>(
@@ -94,6 +96,32 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
         ORDER BY g.name, gs.day_of_week
         LIMIT 100`,
     ),
+    // Class timetable for today (weekday-aware).
+    safeRows<Record<string, unknown>>(
+      `SELECT cs.class_id, cs.weekday, cs.start_time, cs.end_time, cs.room,
+              cs.teacher_id, cs.status, cs.subject_code,
+              c.department_id, c.year, c.section, c.name AS class_name,
+              u.name AS teacher_name
+         FROM class_schedule cs
+         JOIN classes c ON c.id = cs.class_id
+         LEFT JOIN users u ON u.id = cs.teacher_id
+        WHERE cs.weekday = $1::int AND cs.status = 'active'
+        ORDER BY cs.start_time`,
+      [new Date().getDay()],
+    ),
+    // Per-class attendance rollup for today (live from attendance_records).
+    safeRows<Record<string, unknown>>(
+      `SELECT c.id AS class_id, c.department_id, c.year, c.section,
+              COUNT(DISTINCT u.id)::int AS enrolled,
+              COUNT(DISTINCT CASE WHEN ar.status = 'PRESENT' THEN ar.person_id END)::int AS present
+         FROM classes c
+         JOIN users u ON u.department_id = c.department_id AND u.role = 'student' AND u.is_active
+         LEFT JOIN attendance_records ar
+           ON ar.person_id = u.id AND ar.date = CURRENT_DATE
+        WHERE c.is_active
+        GROUP BY c.id, c.department_id, c.year, c.section
+        ORDER BY c.department_id, c.year, c.section`,
+    ),
   ]);
 
   const inside = occupancy.find((o) => o.state === "IN");
@@ -111,6 +139,8 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
     facultyToday,
     staffShifts,
     gateSchedules,
+    classSchedulesToday,
+    attendanceToday,
   });
 }
 

@@ -66,6 +66,7 @@ export const SUPERVISOR_NAV: SupervisorEntry[] = [
       { href: "/supervisor/response/incidents", label: "Incidents" },
       { href: "/supervisor/response/exceptions", label: "Exceptions" },
       { href: "/supervisor/security/presence", label: "Presence history" },
+      { href: "/supervisor/security", label: "Live Guards" },
     ],
   },
   {
