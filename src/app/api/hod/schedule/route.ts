@@ -2,9 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { getHolidays, holidaysAffectingClass } from "@/lib/holidays";
 import type { AuthContext } from "@/lib/authContext";
 
 const DAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** Monday..Sunday YYYY-MM-DD range for the week containing `d`. */
+function weekRange(d: Date): { from: string; to: string } {
+  const day = d.getDay(); // 0=Sun
+  const mondayOffset = day === 0 ? -6 : 1 - day;
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + mondayOffset);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const fmt = (x: Date) => x.toISOString().slice(0, 10);
+  return { from: fmt(monday), to: fmt(sunday) };
+}
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const classId = req.nextUrl.searchParams.get("classId");
