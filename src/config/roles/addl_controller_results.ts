@@ -62,4 +62,9 @@ export const ADDL_CONTROLLER_RESULTS_CONFIG: RoleConfig = {
   },
   greetingTemplate:
     "{resultCount} results in processing — {correctionCount} corrections, {publicationCount} publications pending",
+  profileSections: [
+    { key: "professional", title: "Results specialization", fields: ["designation", "official_email"] },
+    { key: "relationships", title: "Results reporting", fields: ["reports_to", "escalates_to"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone"] },
+  ],
 };

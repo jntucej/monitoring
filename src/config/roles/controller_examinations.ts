@@ -60,4 +60,10 @@ export const CONTROLLER_EXAMINATIONS_CONFIG: RoleConfig = {
   },
   greetingTemplate:
     "{pendingCount} pending decisions — {escalatedCount} escalated, last decision: {lastDecision}",
+  profileSections: [
+    { key: "professional", title: "Examination authority", fields: ["designation", "official_email"] },
+    { key: "positions", title: "Examination positions", fields: ["display_title", "effective_from", "effective_to"] },
+    { key: "relationships", title: "Examination relationships", fields: ["reports_to", "supervises", "escalates_to"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone", "office_location"] },
+  ],
 };

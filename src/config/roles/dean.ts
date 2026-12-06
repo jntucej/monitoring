@@ -68,4 +68,10 @@ export const DEAN_CONFIG: RoleConfig = {
   },
   greetingTemplate:
     "{deptCount} departments in portfolio — {pendingApprovals} approvals pending, {alertCount} academic alerts",
+  profileSections: [
+    { key: "professional", title: "Academic portfolio", fields: ["designation", "department_id", "official_email"] },
+    { key: "positions", title: "Positions held", fields: ["display_title", "effective_from", "effective_to"] },
+    { key: "relationships", title: "Academic oversight", fields: ["supervises", "reports_to", "delegates_to"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone", "office_location"] },
+  ],
 };

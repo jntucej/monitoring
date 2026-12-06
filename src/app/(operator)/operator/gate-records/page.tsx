@@ -127,6 +127,17 @@ function GateRecordsConsole() {
         title="Gate Records"
         subtitle="Record gate events with the role-scoped field blueprint; auto-derived fields are read-only"
       />
+      <div className="flex justify-end">
+        <button
+          onClick={() => {
+            const gateId = useAuthStore.getState().user?.gateId;
+            if (gateId) window.open(`/api/movements/csv?gateId=${gateId}`, "_blank");
+          }}
+          className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-border bg-bg-surface hover:bg-surface-2 transition-colors"
+        >
+          Export CSV
+        </button>
+      </div>
       <ContextSituationBar
         roleLabel="Gate Operator"
         purpose="Log movement, visitors, passes, exceptions, vehicles, devices, and shifts"

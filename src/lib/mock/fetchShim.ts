@@ -14,6 +14,7 @@
 
 import { isMockMode } from "./mode";
 import { MOCK_DATA, MOCK_USERS, findMockUser, MOCK_PASSWORD, type MockUser } from "./data";
+import { mockPositions, mockHierarchy, mockDirectory } from "./orgData";
 
 type Handler = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -356,6 +357,16 @@ function handleMock(input: RequestInfo | URL, init?: RequestInit): Response | nu
     return mockResponse({ success: true });
   }
 
+  // ── Universal profile / position / hierarchy endpoints (U3–U5) ─────────
+  // Served from the in-memory mock corpus so the profile preview, directory
+  // and hierarchy explorer render with data in mock mode (no backend).
+  // These are read endpoints; POST/PATCH/DELETE fall through to the generic
+  // mutation ack below.
+  if (method === "GET") {
+    const profResp = resolveMockProfileRoute(path, init);
+    if (profResp) return profResp;
+  }
+
   // ── Mock mutations: any non-GET/HEAD write to a known route returns a
   //    per-route success envelope so forms don't 405 in dev. The payload is a
   //    synthetic ack — never a real DB write (mock mode is dev-only + gated).
@@ -376,6 +387,162 @@ function handleMock(input: RequestInfo | URL, init?: RequestInit): Response | nu
   // ── Per-route mock mutation acks. Dev-only: returns a synthetic success
 //    envelope for writes so forms resolve instead of 405. Never touches a DB.
 //    Unknown routes fall through to the generic mutation ack below.
+
+// ── Mock resolvers for the universal profile / position / hierarchy routes.
+//    Read-only; returns a synthetic envelope built from the in-memory org
+//    corpus so the UI renders with data when there is no live backend. ──
+function resolveMockProfileRoute(
+  path: string,
+  init?: RequestInit,
+): Response | null {
+  const cleanPath = path.split("?")[0];
+  const sp = new URLSearchParams(path.split("?")[1] ?? "");
+
+  // GET /api/profiles/:userId
+  if (cleanPath.startsWith("/api/profiles/")) {
+    const userId = cleanPath.replace("/api/profiles/", "");
+    const person =
+      MOCK_USERS.find((u) => u.id === userId) ??
+      findMockUser(userId) ??
+      null;
+    if (!person) {
+      return mockResponse({ success: false, error: { code: "NOT_FOUND", message: "Profile not found." } }, 404);
+    }
+    const outgoing = mockHierarchy
+      .filter((r) => r.sourceType === "user" && r.sourceId === person.id && r.status === "active")
+      .map((r) => ({
+        relationship: r.relationship,
+        target_type: r.targetType,
+        target_id: r.targetId,
+        status: r.status,
+        target_name: r.targetName,
+        target_position: r.targetPosition,
+      }));
+    const incoming = mockHierarchy
+      .filter((r) => r.targetType === "user" && r.targetId === person.id && r.status === "active")
+      .map((r) => ({
+        relationship: r.relationship,
+        source_type: r.sourceType,
+        source_id: r.sourceId,
+        status: r.status,
+        source_name: r.sourceName,
+        source_position: r.sourcePosition,
+      }));
+    const positions = mockPositions
+      .filter((p) => p.occupants.some((o) => o.userId === person.id && o.isOccupant))
+      .map((p) => ({
+        id: p.id,
+        position_key: p.position_key,
+        display_title: p.display_title,
+        is_active: true,
+        effective_from: "2024-01-01",
+        effective_to: null,
+      }));
+    const dirEntry = mockDirectory.find((d) => d.userId === person.id) ?? null;
+    return mockResponse({
+      success: true,
+      data: {
+        person: {
+          id: person.id,
+          name: person.name,
+          email: person.email,
+          officialPhone: dirEntry?.officialPhone ?? person.phone ?? null,
+          role: person.role,
+          status: person.status,
+          departmentId: person.departmentId ?? null,
+          uniqueId: person.uniqueId ?? null,
+          lastLoginAt: null,
+        },
+        professional:
+          person.role === "student"
+            ? { type: "student", roll: "C20240001", year: 3, branch: "CSE", department: "CSE" }
+            : { type: "employee", designation: person.role, department_id: person.departmentId ?? null, staff_category: "faculty" },
+        positions,
+        relationships: { outgoing, incoming },
+      },
+    });
+  }
+
+  // GET /api/positions (list) or /api/positions/:id
+  if (cleanPath === "/api/positions" || cleanPath.startsWith("/api/positions/")) {
+    if (cleanPath === "/api/positions") {
+      const scopeType = sp.get("scope_type");
+      const list = mockPositions.filter((p) => !scopeType || p.scope_type === scopeType);
+      return mockResponse({
+        success: true,
+        data: {
+          positions: list.map((p) => ({
+            id: p.id,
+            position_key: p.position_key,
+            display_title: p.display_title,
+            description: p.description,
+            scope_type: p.scope_type,
+            associated_roles: p.associated_roles,
+            occupancy_policy: "single",
+            is_active: true,
+            occupant_name: p.occupants[0]?.name ?? null,
+            occupant_id: p.occupants[0]?.userId ?? null,
+          })),
+        },
+      });
+    }
+    const positionId = cleanPath.replace("/api/positions/", "");
+    const pos = mockPositions.find((p) => p.id === positionId);
+    if (!pos) {
+      return mockResponse({ success: false, error: { code: "NOT_FOUND", message: "Position not found." } }, 404);
+    }
+    const outgoing = mockHierarchy
+      .filter((r) => r.sourceType === "position" && r.sourceId === pos.id && r.status === "active")
+      .map((r) => ({ relationship: r.relationship, target_type: r.targetType, target_id: r.targetId, status: r.status, scope_type: r.scope_type }));
+    const incoming = mockHierarchy
+      .filter((r) => r.targetType === "position" && r.targetId === pos.id && r.status === "active")
+      .map((r) => ({ relationship: r.relationship, source_type: r.sourceType, source_id: r.sourceId, status: r.status, scope_type: r.scope_type }));
+    return mockResponse({
+      success: true,
+      data: {
+        position: {
+          id: pos.id,
+          position_key: pos.position_key,
+          display_title: pos.display_title,
+          description: pos.description,
+          scope_type: pos.scope_type,
+          associated_roles: pos.associated_roles,
+          occupancy_policy: "single",
+          is_active: true,
+        },
+        occupants: pos.occupants.map((o) => ({
+          id: o.userId, user_id: o.userId, name: o.name,
+          email: MOCK_USERS.find((u) => u.id === o.userId)?.email ?? null,
+          is_occupant: o.isOccupant,
+          effective_from: "2024-01-01",
+          effective_to: null,
+          notes: o.acting ? "Acting appointment" : null,
+        })),
+        relationships: { outgoing, incoming },
+      },
+    });
+  }
+
+  // GET /api/hierarchy
+  if (cleanPath === "/api/hierarchy" || cleanPath.startsWith("/api/hierarchy/")) {
+    const relationship = sp.get("relationship");
+    const scopeType = sp.get("scope_type");
+    const rels = mockHierarchy.filter(
+      (r) => r.status === "active" &&
+        (!relationship || r.relationship === relationship) &&
+        (!scopeType || r.scope_type === scopeType),
+    );
+    return mockResponse({ success: true, data: { relationships: rels } });
+  }
+
+  // GET /api/directory (contact directory)
+  if (cleanPath === "/api/directory" || cleanPath.startsWith("/api/directory/")) {
+    return mockResponse({ success: true, data: { directory: mockDirectory } });
+  }
+
+  return null;
+}
+
 function mockMutation(
   path: string,
   _method: string,

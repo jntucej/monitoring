@@ -41,4 +41,9 @@ export const HOSTEL_MANAGER_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "{blockCount} blocks — {occupancy}% occupancy, {allocationCount} pending allocations",
+  profileSections: [
+    { key: "professional", title: "Hostel operations", fields: ["designation", "office_location"] },
+    { key: "relationships", title: "Hostel relationships", fields: ["reports_to", "delegates_to"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone", "office_location"] },
+  ],
 };

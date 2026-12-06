@@ -51,4 +51,9 @@ export const HOD_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Good {greeting}, Prof. {lastName} — {approvalCount} approvals before 5 pm, {streak}-day streak",
+  profileSections: [
+    { key: "professional", title: "Professional identity", fields: ["designation", "department_id", "employee_id", "official_email"] },
+    { key: "relationships", title: "Reporting relationships", fields: ["supervises", "reports_to", "delegates_to"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone"] },
+  ],
 };

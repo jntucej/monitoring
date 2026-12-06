@@ -10,6 +10,7 @@ import { gateLiveInspection, useRoleInspectorHost } from "@/components/shared/ro
 import { DoorOpen, ChevronRight, KeyRound, ScanLine, Clock, BarChart3 } from "lucide-react";
 import { DigitalHandover } from "@/components/retention/DigitalHandover";
 import { SecurityPresencePanel } from "@/components/operator/SecurityPresencePanel";
+import { LocationQrPinger } from "@/components/operator/LocationQrPinger";
 
 import { useAuthStore } from "@/stores/authStore";
 import { useGateStore } from "@/stores/gateStore";
@@ -158,6 +159,10 @@ export default function OperatorPage() {
 
           <WidgetBoundary name="SecurityPresence" title="Security Presence">
             <SecurityPresencePanel />
+          </WidgetBoundary>
+
+          <WidgetBoundary name="LocationQrPinger" title="Location QR Pinger">
+            <LocationQrPinger />
           </WidgetBoundary>
 
         </div>

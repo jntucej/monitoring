@@ -61,4 +61,9 @@ export const ADDL_CONTROLLER_ACADEMIC_CONFIG: RoleConfig = {
   },
   greetingTemplate:
     "{sessionCount} sessions — {discrepancyCount} flagged, {oieCount} pending OIE handoff",
+  profileSections: [
+    { key: "professional", title: "Academic examination assignment", fields: ["designation", "official_email"] },
+    { key: "relationships", title: "Academic reporting", fields: ["reports_to", "coordinates_with"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone"] },
+  ],
 };

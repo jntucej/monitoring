@@ -22,6 +22,8 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
     groupLabel: "Account",
     items: [
       { href: "/profile", label: "My Profile", icon: "User" },
+      { href: "/directory", label: "Directory", icon: "Users" },
+      { href: "/hierarchy", label: "Hierarchy", icon: "Network" },
       { href: "/settings/notifications", label: "Notifications", icon: "Bell" },
       { href: "/settings", label: "Settings", icon: "Settings" },
       { href: "/help", label: "Help", icon: "BookOpen" },
@@ -253,6 +255,7 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
             { href: "/admin/sms/compose", label: "Send SMS", icon: "MessageSquare" },
             { href: "/admin/sms/queue", label: "SMS Delivery", icon: "ListChecks" },
             { href: "/admin/academic-automation", label: "Automation", icon: "Zap" },
+            { href: "/admin/profile-config", label: "Profile Config", icon: "Settings" },
           ],
         },
       ];
