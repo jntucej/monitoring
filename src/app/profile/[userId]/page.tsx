@@ -15,15 +15,16 @@ import { ProfilePreviewClient } from "@/components/profile/ProfilePreviewClient"
 
 export const metadata: Metadata = { ...NOINDEX_METADATA, title: "Profile" };
 
-export default function ProfilePage({
+export default async function ProfilePage({
   params,
 }: {
-  params: { userId: string };
+  params: Promise<{ userId: string }>;
 }) {
-  if (!params.userId) redirect("/profile");
+  const { userId } = await params;
+  if (!userId) redirect("/profile");
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
-      <ProfilePreviewClient userId={params.userId} />
+      <ProfilePreviewClient userId={userId} />
     </div>
   );
 }
