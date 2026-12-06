@@ -51,4 +51,10 @@ export const PRINCIPAL_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Good {greeting}, {title} {lastName} — {incidentCount} active, {approvalCount} delegated, {streak}-day streak",
+  profileSections: [
+    { key: "professional", title: "Professional identity", fields: ["designation", "department_id", "official_email", "official_phone", "office_location"] },
+    { key: "positions", title: "Institutional positions", fields: ["display_title", "effective_from", "effective_to"] },
+    { key: "relationships", title: "Organizational relationships", fields: ["reports_to", "supervises", "delegates_to", "escalates_to"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone", "office_location"] },
+  ],
 };

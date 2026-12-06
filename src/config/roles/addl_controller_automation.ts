@@ -62,4 +62,9 @@ export const ADDL_CONTROLLER_AUTOMATION_CONFIG: RoleConfig = {
   },
   greetingTemplate:
     "{jobCount} automation jobs active — {integrationCount} integrations healthy, {failureCount} failures to review",
+  profileSections: [
+    { key: "professional", title: "Automation specialization", fields: ["designation", "official_email"] },
+    { key: "relationships", title: "Automation reporting", fields: ["reports_to", "coordinates_with"] },
+    { key: "contact", title: "Official contact", fields: ["official_email", "official_phone"] },
+  ],
 };

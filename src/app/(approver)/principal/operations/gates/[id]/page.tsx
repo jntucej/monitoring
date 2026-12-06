@@ -237,6 +237,12 @@ export default function PrincipalGateDetailPage() {
                 { header: "Time", accessor: (r) => new Date(r.timestamp).toLocaleString("en-IN") },
               ]}
             />
+            <button
+              onClick={() => window.open(`/api/security/gates/${gateId}/logs.csv`, "_blank")}
+              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm rounded-md border border-border bg-bg-surface hover:bg-surface-2 transition-colors"
+            >
+              Export CSV
+            </button>
           </section>
         </>
       )}

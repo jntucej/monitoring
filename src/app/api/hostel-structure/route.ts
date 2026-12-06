@@ -96,6 +96,27 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     return ok({ created: "building", code });
   }
 
+  if (kind === "assign") {
+    // Assign (or unassign, with room_id=null) a student to a room.
+    const studentUserId = body.student_user_id as string | undefined;
+    const roomId = (body.room_id as string | null) ?? null;
+    if (!studentUserId) return fail("BAD_INPUT", "student_user_id required", 400);
+    await query(
+      `UPDATE student_details SET room_id = $2, hostel_block = $3, room_number = $4
+         WHERE user_id = $1`,
+      [studentUserId, roomId, (body.hostel_block as string) ?? null, (body.room_number as string) ?? null],
+      { currentUserId: auth.userId, currentRole: auth.role },
+    );
+    await logAuditEvent({
+      action: "STUDENT_ROOM_ASSIGNED",
+      userId: auth.userId,
+      userName: "",
+      userRole: auth.role,
+      details: { studentUserId, roomId },
+    });
+    return ok({ assigned: studentUserId, roomId });
+  }
+
   if (kind === "room") {
     const buildingId = body.building_id as string | undefined;
     const floorNumber = Number(body.floor_number ?? 1);

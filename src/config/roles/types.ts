@@ -124,6 +124,17 @@ export interface RoleConfig {
    * instead of a hardcoded chain.
    */
   stages?: ApprovalStageConfig[];
+
+  /**
+   * U6: role-specific profile sections — presentation config, not authz.
+   * When present, the universal profile preview renders only these sections
+   * + fields. When absent, falls back to the full default.
+   */
+  profileSections?: Array<{
+    key: string;
+    title: string;
+    fields: string[];
+  }>;
 }
 
 /** P1: a single stage in the approval chain. */
