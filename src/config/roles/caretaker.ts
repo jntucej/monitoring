@@ -56,6 +56,16 @@ export const CARETAKER_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "{ticketCount} open tickets — {urgentCount} within SLA window",
+  capabilities: [
+    { id: "caretaker.ticket.view", label: "View ticket queue", kind: "ux", when: () => true },
+    { id: "caretaker.ticket.create", label: "Create maintenance ticket", kind: "security", when: () => true },
+    { id: "caretaker.ticket.assign", label: "Assign ticket to crew", kind: "security", when: () => true },
+    { id: "caretaker.ticket.close", label: "Close ticket after verification", kind: "security", when: () => true },
+    { id: "caretaker.slal.view", label: "View SLA timers", kind: "ux", when: () => true },
+    { id: "caretaker.esc.view", label: "View escalation status", kind: "ux", when: () => true },
+    { id: "caretaker.evidence.view", label: "View evidence / CCTV refs", kind: "ux", when: () => true },
+    { id: "caretaker.emergency.view", label: "View emergency alerts", kind: "ux", when: () => true },
+  ],
 
   // P1: the hostel approval chain as config data. The pure workflow module
   // reads `caretaker.stages` instead of the hardcoded HOSTEL_CHAIN.

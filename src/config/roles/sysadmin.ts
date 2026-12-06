@@ -43,4 +43,18 @@ export const SYSADMIN_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Fleet — {healthyCount}/{totalCount} healthy, drift {driftScore}, {jobCount} jobs",
+  capabilities: [
+    { id: "fleet.view", label: "View fleet posture", kind: "ux", when: () => true },
+    { id: "cron.view", label: "View cron jobs", kind: "ux", when: () => true },
+    { id: "drift.view", label: "View config drift", kind: "ux", when: () => true },
+    { id: "drift.resolve", label: "Resolve drift", kind: "security", when: () => true },
+    { id: "users.manage", label: "Manage all user roles", kind: "security", when: () => true },
+    { id: "rbac.manage", label: "Manage RBAC capabilities", kind: "security", when: () => true },
+    { id: "audit.view", label: "View full audit logs", kind: "security", when: () => true },
+    { id: "policy.publish", label: "Publish policy versions", kind: "security", when: () => true },
+    { id: "outbox.view", label: "View outbox & DLQ", kind: "security", when: () => true },
+    { id: "llm.circuit", label: "Toggle LLM circuit breaker", kind: "security", when: () => true },
+    { id: "emergency.command", label: "Issue emergency commands", kind: "security", when: () => true },
+    { id: "retention.manage", label: "Manage retention & archival", kind: "security", when: () => true },
+  ],
 };

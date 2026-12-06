@@ -13,4 +13,6 @@ export const PARENT_CONFIG: RoleConfig = {
   ...GUARDIAN_CONFIG,
   id: "parent",
   label: "Parent",
+  // Parent inherits all Guardian capabilities + presentation overrides.
+  // Permission grants are enforced separately by withAuthorization().
 };

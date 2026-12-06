@@ -1,6 +1,72 @@
 # Evolution State — HOD Role Frontend (Fresh Pass)
 
-## Holiday Calendar UI (latest)
+## RBAC Capabilities Matrix — 2026-12-06
+### New files
+- **NEW** `src/config/roles/capabilities-index.ts` — programmatic index: `findRolesWith(capId)`, `getCapabilitiesFor(role)`, `hasCapability(role, capId)`.
+- **NEW** `RBAC.md` — full 19-role capability matrix reference (markdown).
+- **NEW** `docs/roles/_subrole-prompts.md` — un-abbreviated prompt text for all 19 roles.
+### Role capability additions
+Added `capabilities[]` arrays to: admin (12), sysadmin (12), staff (7), operator (7), deputy_warden (8), hostel_manager (8), mess_incharge (8), caretaker (8), supervisor (9), worker (6), guardian (9), visitor (5), parent (inherits guardian).
+### Verified
+- tsc: 0 errors across all role config files + capabilities-index.ts
+
+## Attendance-First UI & Workflow — 2026-12-06
+### NEW `src/app/faculty/attendance/pre-class/page.tsx`
+- Pre-Class Readiness banner (~1 hour before): subject, period slot, room/lab, enrolled headcount, at-risk count; YES (Class On) / NO (Cancel) confirmation per period.
+- NO opens cancel-reason selector (class adjustment, lab swap, duty leave, faculty unavailable, holiday, other).
+- Roll Call card: live headcount bar (Total Enrolled, Present, Absent, Late, Subject %), per-student P/A toggle with live standing badge (Safe ≥75% / Condonation 65–74% / Detained <65%), Commit Attendance.
+- Subject-Wise Attendance Ledger placeholder for period-by-period drill-down.
+- Admin / Head View widget: confirmed / pending / cancelled counts.
+- Mock shim: `/api/faculty/attendance`, `/api/faculty/attendance/roster`, `/api/faculty/attendance/confirm`, `/api/faculty/attendance/take`.
+### NEW `src/app/faculty/attendance/command-center/page.tsx`
+- AttendanceCommandCenter: role switcher (Teacher/Student/Admin Head), 4 connected pages (Roll Call & Pre-Class Confirm / Infographics & Subject Hub / Course Registration & Credits / Clauses Holidays Events & Head Pulse).
+- Catalog-driven thresholds (safePct, condPct, minEnrollment, maxSection, escalationChain, retention, playbooks, programBlueprints).
+- DrillDownNav to Overview, Attendance, Pre-Class, Classes, Subjects, Audit Logs.
+### NEW `src/app/(operator)/operator/cctv-emergency/page.tsx`
+- Live CCTV feed grid: per-gate camera status (LIVE/PLAYBACK/FAULT/OFFLINE), last heartbeat, fault ticket ID, Live/Playback/Raise Ticket actions.
+- Emergency Notification Delivery Log table: type, severity, message, target roles, created, delivered badge.
+- Emergency Commands state machine: NORMAL/ELEVATED/CRITICAL/EMERGENCY/LOCKDOWN state badges.
+- Notification Channels widget: SMS/Email/Phone/App Push active handoffs.
+- Mock shim: `/api/security/cctv/feeds`, `/api/emergency/alerts`, `/api/emergency/commands`.
+### MOD `src/lib/mock/fetchShim.ts` — mock entries for attendance confirm/roster/take + CCTV/emergency endpoints.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors (filtered pre-existing) |
+| `node diag.js` (68 routes) | 0 TypeErrors, 0 "Something went wrong" |
+| Browser: pre-class YES/NO, roll call headcount, command center 4 pages, CCTV feeds + alerts | pass, 0 console errors |
+| Mobile 390px overflow | none |
+
+## Class Configuration — 2026-12-06
+### Migration
+- **NEW** `database/migrations/20271221000001_classes_configuration.sql` — +14 columns on `public.classes`: program, regulation, academic_year, semester, instructional_days, min_students, max_students, min_attendance_pct, condonation_pct, ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct, credits, class_incharge_id. Idempotent + seeds defaults.
+### Contract (`src/contracts/classes.ts`)
+- `ClassRow` extended with all config fields + client-only `studentCount`.
+- `CreateClassInput` / `UpdateClassInput` extended with config fields.
+### Backend
+- `src/app/api/classes/route.ts` — GET/POST select & insert all new columns; capacity removed from auto-fill (computed from live roster).
+- `src/app/api/classes/[id]/route.ts` — GET/PATCH map all new columns; DELETE soft-deactivates (audit-logged).
+### Frontend (`/admin/classes/`)
+- Create form: department, year, section, name, program, regulation, semester, room.
+- Edit modal 4 tabs: Basic / Academic / Attendance / Evaluation — full config UI.
+- List: Students column auto-counts roster per class.
+- Inspector: program/regulation, credits, attendance/CIE rules, roster/timetable links.
+### Verified
+- tsc clean; `node diag.js` 68 routes clean; browser create/edit/create+flow pass, 0 console errors, no mobile overflow.
+
+## Class Lifecycle Workspace — 2026-12-06
+### NEW `src/app/(admin)/admin/classes/lifecycle/page.tsx`
+- 5-stage tabbed workspace matching the lifecycle spec:
+  1. Create Class & Cohort — identity, regulation, capacity, staffing, pre-publish linter.
+  2. Subjects & Syllabus — subject catalog, unit progress, low-enrollment flags.
+  3. Active Term Ops — registration, attendance, CIE/lab evaluation.
+  4. Semester Rollover — promotion/detained, result analysis, archive timetables.
+  5. Completion & Archive — degree audit, ALUMNI_READONLY, tiered retention (1yr hot / 8yr cold).
+- Stage-specific summary metrics (fetched live from `/api/classes`, `/api/subjects`).
+- Click tiles → opens drawers/modals for edits, approvals, audit lineage; notes pane per stage.
+- DrillDownNav to Overview, Classes, Subjects, Faculty Assignments, Audit Logs.
+- Verified: 5 stages render, metrics render, stage switching works, 0 console errors.
+
 - **Phase**: Complete — human-friendly visual month calendar.
 - **Page**: `/admin/holidays` rebuilt from form+table → interactive month grid.
 ### UX

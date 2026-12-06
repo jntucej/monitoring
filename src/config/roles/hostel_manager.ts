@@ -41,6 +41,16 @@ export const HOSTEL_MANAGER_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "{blockCount} blocks — {occupancy}% occupancy, {allocationCount} pending allocations",
+  capabilities: [
+    { id: "hm.occupancy.view", label: "View occupancy heatmap", kind: "ux", when: () => true },
+    { id: "hm.occupancy.manage", label: "Manage room allocations", kind: "security", when: () => true },
+    { id: "hm.leave.view", label: "View hostel leave queue", kind: "ux", when: () => true },
+    { id: "hm.leave.approve", label: "Approve hostel leave", kind: "security", when: () => true },
+    { id: "hm.incident.view", label: "View hostel incidents", kind: "ux", when: () => true },
+    { id: "hm.incident.resolve", label: "Resolve incidents", kind: "security", when: () => true },
+    { id: "hm.mess.rebate.view", label: "View mess rebate sync", kind: "ux", when: () => true },
+    { id: "hm.escalate", label: "Escalate to chief warden / deputy warden", kind: "security", when: () => true },
+  ],
   profileSections: [
     { key: "professional", title: "Hostel operations", fields: ["designation", "office_location"] },
     { key: "relationships", title: "Hostel relationships", fields: ["reports_to", "delegates_to"] },

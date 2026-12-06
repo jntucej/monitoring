@@ -42,4 +42,15 @@ export const GUARDIAN_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Good {greeting}, {firstName} — {childName} last seen at {gate} {timeAgo}",
+  capabilities: [
+    { id: "guardian.child.status.view", label: "View child's last-seen status", kind: "ux", when: () => true },
+    { id: "guardian.child.movement.view", label: "View child's gate movement", kind: "ux", when: () => true },
+    { id: "guardian.child.attendance.view", label: "View child's attendance", kind: "ux", when: () => true },
+    { id: "guardian.child.mess.view", label: "View child's mess balance", kind: "ux", when: () => true },
+    { id: "guardian.pass.request", label: "Request outing/home pass", kind: "security", when: () => true },
+    { id: "guardian.pass.status.view", label: "View pass clearance status", kind: "ux", when: () => true },
+    { id: "guardian.visit.schedule", label: "Schedule a visit", kind: "security", when: () => true },
+    { id: "guardian.alerts.view", label: "View curfew/emergency alerts", kind: "ux", when: () => true },
+    { id: "guardian.contact.otp", label: "Receive OTP/telephonic clearance", kind: "security", when: () => true },
+  ],
 };
