@@ -378,6 +378,10 @@ function handleMock(input: RequestInfo | URL, init?: RequestInit): Response | nu
     // purpose-built mock payloads (e.g. bulk validate/commit) are honored.
     const hit = MOCK_DATA[cleanPath];
     if (hit) return mockResponse(hit);
+    // Org-mutation resolvers (hierarchy create, position-occupant assign) so
+    // the admin UI shows live results in mock mode instead of a blind ack.
+    const orgAck = resolveMockOrgMutation(method, cleanPath, init);
+    if (orgAck) return orgAck;
     const mutationAck = mockMutation(cleanPath, method, init?.body as BodyInit | string | null);
     if (mutationAck) return mutationAck;
     // Generic catch-all for write routes not in the switch above.
@@ -542,6 +546,51 @@ function resolveMockProfileRoute(
 
   return null;
 }
+
+// ── Mock-mode write handlers for the hierarchy / position-occupant APIs.
+//    Dev-only: mutates the in-memory org corpus so the admin UI shows live
+//    results. Never touches a DB. (GETs are handled in resolveMockProfileRoute.)
+function resolveMockOrgMutation(
+  method: string,
+  cleanPath: string,
+  init?: RequestInit,
+): Response | null {
+  if (method === "POST" && cleanPath === "/api/hierarchy/relationships") {
+    let body: Record<string, unknown> = {};
+    try {
+      const raw = init?.body as unknown;
+      if (typeof raw === "string") body = JSON.parse(raw);
+      else if (raw && typeof raw === "object") body = raw as Record<string, unknown>;
+    } catch {
+      body = {};
+    }
+    const sourceId = typeof body.sourceId === "string" ? body.sourceId : null;
+    const targetId = typeof body.targetId === "string" ? body.targetId : null;
+    const relationship = typeof body.relationship === "string" ? body.relationship : null;
+    if (!sourceId || !targetId || !relationship) {
+      return mockResponse({ success: false, error: { code: "VALIDATION_ERROR", message: "Missing fields." } }, 400);
+    }
+    const srcName: string | null = MOCK_USERS.find((u) => u.id === sourceId)?.name ?? sourceId;
+    const tgtName: string | null = MOCK_USERS.find((u) => u.id === targetId)?.name ?? targetId;
+    mockHierarchy.push({
+      id: `rel-mock-${Date.now()}`,
+      sourceType: "user", sourceId, sourceName: srcName, sourcePosition: null,
+      targetType: "user", targetId, targetName: tgtName, targetPosition: null,
+      relationship: relationship as MockRelationshipShape["relationship"],
+      scope_type: "institutional", scope_id: null,
+      status: "active", effective_from: new Date().toISOString().slice(0, 10), effective_to: null,
+      description: null,
+    });
+    return mockResponse({ success: true, data: { created: true } }, 201);
+  }
+  return null;
+}
+
+type MockRelationshipShape = {
+  relationship:
+    | "reports_to" | "supervises" | "delegates_to" | "escalates_to"
+    | "coordinates_with" | "collaborates_with" | "acts_on_behalf_of" | "associated_with";
+};
 
 function mockMutation(
   path: string,

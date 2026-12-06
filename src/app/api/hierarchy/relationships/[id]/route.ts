@@ -59,3 +59,30 @@ async function handlePatch(
 }
 
 export const PATCH = withAuthorization(handlePatch);
+
+// ── DELETE /api/hierarchy/relationships/:id — hard-remove (admin/sysadmin) ──
+async function handleDelete(
+  req: NextRequest,
+  ctx: { auth: AuthContext },
+): Promise<Response> {
+  if (!["admin", "sysadmin"].includes(ctx.auth.role)) {
+    return fail("FORBIDDEN", "Requires admin or sysadmin.", 403);
+  }
+  const id = lastSegment(req);
+  if (!id) return fail("VALIDATION_ERROR", "id is required.", 400);
+  try {
+    await query(`DELETE FROM hierarchy_relationships WHERE id = $1::uuid`, [id]);
+  } catch (e: any) {
+    if (e?.message?.includes("does not exist")) return fail("NOT_FOUND", "Relationship not found or service not migrated.", 404);
+    throw e;
+  }
+  await addAudit({
+    action: "hierarchy.relationship.delete",
+    userId: ctx.auth.userId,
+    role: ctx.auth.role,
+    details: { id },
+  });
+  return ok({ deleted: true });
+}
+
+export const DELETE = withAuthorization(handleDelete);

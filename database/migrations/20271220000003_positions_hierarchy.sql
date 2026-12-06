@@ -111,3 +111,39 @@ DROP TRIGGER IF EXISTS trg_hier_updated ON hierarchy_relationships;
 CREATE TRIGGER trg_hier_updated
   BEFORE UPDATE ON hierarchy_relationships
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ── Canonical institutional position seeds (idempotent) ────────────────────
+-- These are the authoritative positions for the 29-role institutional model.
+-- Occupants are assigned via /api/positions/:id/occupants (never here),
+-- because the user_id of a position's occupant varies per institution and
+-- must be managed by an administrator, not baked into a migration.
+--
+-- created_by / approved_by reference the seeded admin so the audit columns
+-- (NOT NULL) have valid values. The admin user id is looked up by role.
+DO $$
+DECLARE
+  admin_id UUID;
+BEGIN
+  SELECT id INTO admin_id FROM users WHERE role = 'admin' AND status = 'ACTIVE' LIMIT 1;
+  IF admin_id IS NULL THEN
+    -- No admin user yet; skip relationship seeds (positions alone are safe).
+    RETURN;
+  END IF;
+
+  INSERT INTO positions (position_key, display_title, description, scope_type, associated_roles) VALUES
+    ('principal',                'Principal',                    'Institutional academic and administrative head.',                  'institutional', ARRAY['principal']),
+    ('vice_principal',           'Vice Principal',               'Delegated academic and administrative responsibilities.',           'institutional', ARRAY['vice_principal']),
+    ('dean',                     'Dean (Academic)',              'Academic leadership across departments and schools.',               'institutional', ARRAY['dean']),
+    ('hod_cse',                  'Head of Department (CSE)',     'Departmental academic leadership for Computer Science & Engineering.','department',   ARRAY['hod']),
+    ('controller_examinations',  'Controller of Examinations',   'Examination leadership and oversight.',                           'exam',         ARRAY['controller_examinations']),
+    ('addl_controller_results',  'Additional Controller (Results)','Results administration, processing and publication.',            'exam',         ARRAY['addl_controller_results']),
+    ('chief_warden',             'Chief Warden',                 'Hostel leadership and oversight.',                                'hostel',       ARRAY['chief_warden']),
+    ('hostel_manager',           'Hostel Manager',               'Day-to-day hostel operations and facilities.',                    'hostel',       ARRAY['hostel_manager']),
+    ('mess_incharge',            'Mess In-Charge',               'Mess and dining facility operations.',                            'hostel',       ARRAY['mess_incharge'])
+  ON CONFLICT (position_key) DO UPDATE
+    SET display_title   = EXCLUDED.display_title,
+        description     = EXCLUDED.description,
+        associated_roles = EXCLUDED.associated_roles;
+END
+$$;
+

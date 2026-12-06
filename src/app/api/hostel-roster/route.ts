@@ -76,13 +76,17 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     name: string;
     roll: string;
     student_type: string;
+    year: number | null;
+    gender: string | null;
   }>(
     `SELECT sd.hostel_block AS block,
             COALESCE(r.floor_number::text, NULL) AS floor,
             COALESCE(r.room_number, sd.room_number) AS room,
             COALESCE(sd.student_name, u.name) AS name,
             sd.roll,
-            sd.student_type
+            sd.student_type,
+            sd.year,
+            sd.gender
        FROM student_details sd
        JOIN users u ON u.id = sd.user_id
        LEFT JOIN hostel_rooms r ON r.id = sd.room_id
@@ -165,6 +169,10 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const occupied = roomRows.reduce((s, r) => s + Math.min(r.current_occupancy, r.bed_capacity), 0);
   const totalStudents = studentRows.length;
 
+  // Caretaker-facing roster returns only people assigned to the caller's
+  // hostel (hostel_block = assigned_hostel). Campus-wide categorization
+  // lives on the admin structure console (/api/hostel-structure).
+
   return ok({
     building,
     blocks: [...blockMap.values()],
@@ -180,5 +188,3 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     },
   });
 }
-
-export const GET = withAuthorization(implGet, { requiredRole: READ_ROLES });
