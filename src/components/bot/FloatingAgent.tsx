@@ -703,7 +703,9 @@ export function FloatingAgent() {
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           style={
-            orbPos ? { left: `${orbPos.x}px`, top: `${orbPos.y}px` } : { right: "28px", bottom: "32px" }
+            orbPos
+              ? { left: `${orbPos.x}px`, top: `${orbPos.y}px`, zIndex: 9999 }
+              : { right: "28px", bottom: "32px", zIndex: 9999 }
           }
           className="fixed z-[9999] touch-none cursor-grab active:cursor-grabbing select-none"
           role="button"
