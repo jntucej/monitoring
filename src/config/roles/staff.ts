@@ -41,4 +41,13 @@ export const STAFF_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Good {greeting}, {firstName} — {dutyCount} duties today, next shift at {shiftTime}",
+  capabilities: [
+    { id: "staff.duties.view", label: "View my duty roster", kind: "ux", when: () => true },
+    { id: "staff.duties.log", label: "Log duty completion", kind: "security", when: () => true },
+    { id: "staff.shift.view", label: "View shift schedule", kind: "ux", when: () => true },
+    { id: "staff.request.submit", label: "Submit leave/maintenance request", kind: "security", when: () => true },
+    { id: "staff.request.view", label: "View my request status", kind: "ux", when: () => true },
+    { id: "staff.mess.view", label: "View mess status", kind: "ux", when: () => true },
+    { id: "staff.incident.view", label: "View open incidents", kind: "ux", when: () => true },
+  ],
 };

@@ -21,7 +21,11 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
       // Load the class first; 404 before any scope check.
       const { rows } = await query<ClassRow>(
         `SELECT id, department_id, year, section, name, class_teacher_id,
-                room_number, capacity, is_active, created_at, updated_at
+                room_number, capacity, is_active, created_at, updated_at,
+                program, regulation, academic_year, semester, instructional_days,
+                min_students, max_students, min_attendance_pct, condonation_pct,
+                ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
+                credits, class_incharge_id
            FROM public.classes
           WHERE id::text = $1 LIMIT 1`,
         [classId]
@@ -89,6 +93,22 @@ function rowToClassRow(row: any): ClassRow {
     isActive: Boolean(row.is_active),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+
+    program: row.program ?? null,
+    regulation: row.regulation ?? null,
+    academicYear: row.academic_year ?? null,
+    semester: row.semester == null ? null : Number(row.semester),
+    instructionalDays: row.instructional_days == null ? null : Number(row.instructional_days),
+    minStudents: row.min_students == null ? null : Number(row.min_students),
+    maxStudents: row.max_students == null ? null : Number(row.max_students),
+    minAttendancePct: row.min_attendance_pct == null ? null : Number(row.min_attendance_pct),
+    condonationPct: row.condonation_pct == null ? null : Number(row.condonation_pct),
+    ciPct: row.ci_pct == null ? null : Number(row.ci_pct),
+    seePct: row.see_pct == null ? null : Number(row.see_pct),
+    passThresholdPct: row.pass_threshold_pct == null ? null : Number(row.pass_threshold_pct),
+    seePassThresholdPct: row.see_pass_threshold_pct == null ? null : Number(row.see_pass_threshold_pct),
+    credits: row.credits == null ? null : Number(row.credits),
+    classInchargeId: row.class_incharge_id ?? null,
   };
 }
 
@@ -150,18 +170,62 @@ export const PATCH = withMutationGuard(
         setClause.push(`is_active = $${params.length}`);
       }
 
+      // ── Rich academic configuration fields ──
+      const strFields: Array<[keyof UpdateClassInput, string]> = [
+        ["program", "program"],
+        ["regulation", "regulation"],
+        ["academicYear", "academic_year"],
+      ];
+      for (const [k, col] of strFields) {
+        if (input[k] !== undefined) {
+          params.push(input[k] === null ? null : String(input[k]));
+          setClause.push(`${col} = $${params.length}`);
+        }
+      }
+      const numFields: Array<[keyof UpdateClassInput, string]> = [
+        ["semester", "semester"],
+        ["instructionalDays", "instructional_days"],
+        ["minStudents", "min_students"],
+        ["maxStudents", "max_students"],
+        ["minAttendancePct", "min_attendance_pct"],
+        ["condonationPct", "condonation_pct"],
+        ["ciPct", "ci_pct"],
+        ["seePct", "see_pct"],
+        ["passThresholdPct", "pass_threshold_pct"],
+        ["seePassThresholdPct", "see_pass_threshold_pct"],
+        ["credits", "credits"],
+      ];
+      for (const [k, col] of numFields) {
+        if (input[k] !== undefined) {
+          params.push(input[k]);
+          setClause.push(`${col} = $${params.length}`);
+        }
+      }
+      if (input.classInchargeId !== undefined) {
+        params.push(input.classInchargeId);
+        setClause.push(`class_incharge_id = $${params.length}::uuid`);
+      }
+
       const { rows } = setClause.length > 0
         ? await query<ClassRow>(
             `UPDATE public.classes
                SET ${setClause.join(", ")}
              WHERE id::text = $1
              RETURNING id, department_id, year, section, name, class_teacher_id,
-                       room_number, capacity, is_active, created_at, updated_at`,
+                       room_number, capacity, is_active, created_at, updated_at,
+                       program, regulation, academic_year, semester, instructional_days,
+                       min_students, max_students, min_attendance_pct, condonation_pct,
+                       ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
+                       credits, class_incharge_id`,
             [classId]
           )
         : await query<ClassRow>(
             `SELECT id, department_id, year, section, name, class_teacher_id,
-                    room_number, capacity, is_active, created_at, updated_at
+                    room_number, capacity, is_active, created_at, updated_at,
+                    program, regulation, academic_year, semester, instructional_days,
+                    min_students, max_students, min_attendance_pct, condonation_pct,
+                    ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
+                    credits, class_incharge_id
                FROM public.classes WHERE id::text = $1`,
             [classId]
           );
@@ -179,6 +243,39 @@ export const PATCH = withMutationGuard(
       return ok(updated);
     } catch (err) {
       console.error("[PATCH /api/classes/[id]]", err);
+      return fail("INTERNAL_ERROR", "Internal server error", 500);
+    }
+  },
+  { requiredRole: ["hod", "admin"] }
+);
+
+export const DELETE = withMutationGuard(
+  async (req: NextRequest, { auth }) => {
+    try {
+      const classId = getClassId(req);
+      if (!classId) return fail("MISSING_PARAM", "Class id required", 400);
+
+      const found = await query(
+        `SELECT id, department_id, is_active FROM public.classes WHERE id::text = $1 LIMIT 1`,
+        [classId]
+      );
+      if (found.rows.length === 0) return fail("NOT_FOUND", "Class not found", 404);
+      const targetDepartmentId = found.rows[0].department_id;
+
+      if (auth.role === "hod" && auth.departmentId !== targetDepartmentId) {
+        return fail("FORBIDDEN", "HOD may only delete classes within their own department", 403);
+      }
+
+      // Soft delete: deactivate instead of hard delete to preserve roster/history.
+      await query(
+        `UPDATE public.classes SET is_active = false WHERE id::text = $1`,
+        [classId]
+      );
+
+      await logAuditEvent("CLASS_DELETED", auth.userId, { classId, targetDepartmentId });
+      return ok({ id: classId, deleted: true });
+    } catch (err) {
+      console.error("[DELETE /api/classes/[id]]", err);
       return fail("INTERNAL_ERROR", "Internal server error", 500);
     }
   },

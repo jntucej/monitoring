@@ -43,4 +43,18 @@ export const ADMIN_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Campus — {gateCount} gates, {serviceCount} services, {userCount} active users",
+  capabilities: [
+    { id: "campus.view", label: "View campus overview", kind: "ux", when: () => true },
+    { id: "gates.view", label: "View gate status", kind: "ux", when: () => true },
+    { id: "gates.manage", label: "Manage gates & devices", kind: "security", when: () => true },
+    { id: "users.manage", label: "Manage users & roles", kind: "security", when: () => true },
+    { id: "classes.manage", label: "Manage classes & cohorts", kind: "security", when: () => true },
+    { id: "attendance.view", label: "View campus attendance", kind: "ux", when: () => true },
+    { id: "attendance.amend", label: "Amend locked attendance", kind: "security", when: () => true },
+    { id: "complaints.view", label: "View complaint queue", kind: "ux", when: () => true },
+    { id: "complaints.route", label: "Route complaints to owners", kind: "security", when: () => true },
+    { id: "audit.view", label: "View audit logs", kind: "security", when: () => true },
+    { id: "policy.view", label: "View active policies", kind: "ux", when: () => true },
+    { id: "policy.draft", label: "Draft policy changes", kind: "security", when: () => true },
+  ],
 };

@@ -719,10 +719,16 @@ export default function Aquarium404({
       const rect = containerRef.current
         ? containerRef.current.getBoundingClientRect()
         : { width: window.innerWidth, height: window.innerHeight };
-      const w = Math.max(320, Math.floor(rect.width));
-      const h = Math.max(400, Math.floor(rect.height));
+      const fallbackH = Math.max(
+        640,
+        rect.height > 100 ? rect.height : window.innerHeight * 0.92
+      );
+      const w = Math.max(320, Math.floor(rect.width || window.innerWidth));
+      const h = Math.max(400, Math.floor(fallbackH));
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -776,6 +782,15 @@ export default function Aquarium404({
 
     handleResize();
     window.addEventListener('resize', handleResize);
+
+    // Re-measure if the container's rendered height changes (e.g. viewport
+    // orientation change, parent layout shift) so the canvas never stays at
+    // a stale / zero height.
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
+      resizeObserver = new ResizeObserver(() => handleResize());
+      resizeObserver.observe(containerRef.current);
+    }
 
     let animFrameId: number;
     let lastTimestamp = performance.now();
@@ -1436,6 +1451,7 @@ export default function Aquarium404({
     return () => {
       cancelAnimationFrame(animFrameId);
       window.removeEventListener('resize', handleResize);
+      if (resizeObserver) resizeObserver.disconnect();
     };
   }, [initSimulation, getWaterHeightAt, triggerSplash]);
 
@@ -1520,7 +1536,8 @@ export default function Aquarium404({
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[92vh] min-h-[640px] bg-[#070B14] text-slate-100 flex flex-col overflow-hidden select-none font-sans"
+      className="relative w-full bg-[#070B14] text-slate-100 flex flex-col overflow-hidden select-none font-sans"
+      style={{ height: "92vh", minHeight: "640px" }}
     >
       <header className="absolute top-0 left-0 right-0 z-30 px-5 py-4 flex items-center justify-between gap-4 pointer-events-auto bg-gradient-to-b from-[#070B14]/90 via-[#070B14]/50 to-transparent">
         <div className="flex items-center gap-3">

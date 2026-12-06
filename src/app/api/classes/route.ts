@@ -21,6 +21,23 @@ interface ClassesDbRow {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+
+  // ── Rich academic configuration ──
+  program: string | null;
+  regulation: string | null;
+  academic_year: string | null;
+  semester: number | null;
+  instructional_days: number | null;
+  min_students: number | null;
+  max_students: number | null;
+  min_attendance_pct: number | null;
+  condonation_pct: number | null;
+  ci_pct: number | null;
+  see_pct: number | null;
+  pass_threshold_pct: number | null;
+  see_pass_threshold_pct: number | null;
+  credits: number | null;
+  class_incharge_id: string | null;
 }
 
 /** Map a public.classes row (snake_case) → contract ClassRow (camelCase). */
@@ -37,6 +54,22 @@ function toClassRow(r: ClassesDbRow): ClassRow {
     isActive: r.is_active,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+
+    program: r.program,
+    regulation: r.regulation,
+    academicYear: r.academic_year,
+    semester: r.semester,
+    instructionalDays: r.instructional_days,
+    minStudents: r.min_students,
+    maxStudents: r.max_students,
+    minAttendancePct: r.min_attendance_pct,
+    condonationPct: r.condonation_pct,
+    ciPct: r.ci_pct,
+    seePct: r.see_pct,
+    passThresholdPct: r.pass_threshold_pct,
+    seePassThresholdPct: r.see_pass_threshold_pct,
+    credits: r.credits,
+    classInchargeId: r.class_incharge_id,
   };
 }
 
@@ -51,7 +84,11 @@ export const GET = withApiChain(async (_req: NextRequest, { auth }) => {
       if (isAdmin) {
         const res = await query<ClassesDbRow>(
           `SELECT id, department_id, year, section, name, class_teacher_id,
-                  room_number, capacity, is_active, created_at, updated_at
+                  room_number, capacity, is_active, created_at, updated_at,
+                  program, regulation, academic_year, semester, instructional_days,
+                  min_students, max_students, min_attendance_pct, condonation_pct,
+                  ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
+                  credits, class_incharge_id
              FROM public.classes
             WHERE is_active
             ORDER BY department_id, year, section`,
@@ -63,7 +100,11 @@ export const GET = withApiChain(async (_req: NextRequest, { auth }) => {
         }
         const res = await query<ClassesDbRow>(
           `SELECT id, department_id, year, section, name, class_teacher_id,
-                  room_number, capacity, is_active, created_at, updated_at
+                  room_number, capacity, is_active, created_at, updated_at,
+                  program, regulation, academic_year, semester, instructional_days,
+                  min_students, max_students, min_attendance_pct, condonation_pct,
+                  ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
+                  credits, class_incharge_id
              FROM public.classes
             WHERE department_id = $1 AND is_active
             ORDER BY year, section`,
@@ -140,13 +181,44 @@ export const POST = withMutationGuard(
         return fail("FORBIDDEN", "HOD may only create classes within their own department", 403);
       }
 
+      // Build the optional column insert (additive columns only).
+      const optionalCols: string[] = [];
+      const optionalParams: any[] = [];
+      const setOpt = (val: any, col: string) => {
+        if (val !== undefined && val !== null) {
+          optionalCols.push(col);
+          optionalParams.push(val);
+        }
+      };
+      setOpt(input.program, "program");
+      setOpt(input.regulation, "regulation");
+      setOpt(input.academicYear, "academic_year");
+      setOpt(input.semester, "semester");
+      setOpt(input.instructionalDays, "instructional_days");
+      setOpt(input.minStudents, "min_students");
+      setOpt(input.maxStudents, "max_students");
+      setOpt(input.minAttendancePct, "min_attendance_pct");
+      setOpt(input.condonationPct, "condonation_pct");
+      setOpt(input.ciPct, "ci_pct");
+      setOpt(input.seePct, "see_pct");
+      setOpt(input.passThresholdPct, "pass_threshold_pct");
+      setOpt(input.seePassThresholdPct, "see_pass_threshold_pct");
+      setOpt(input.credits, "credits");
+      setOpt(input.classInchargeId, "class_incharge_id");
+
+      const colList = ["id", "department_id", "year", "section", "name", "room_number", "capacity", ...optionalCols];
+      const valList = ["gen_random_uuid()", "$1", "$2", "$3", "$4", "$5", "$6", ...optionalParams.map((_, i) => `$${7 + i}`)];
+
       const { rows } = await query<ClassesDbRow>(
-        `INSERT INTO public.classes
-           (id, department_id, year, section, name, room_number, capacity)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)
+        `INSERT INTO public.classes (${colList.join(", ")})
+         VALUES (${valList.join(", ")})
          RETURNING id, department_id, year, section, name, class_teacher_id,
-                   room_number, capacity, is_active, created_at, updated_at`,
-        [departmentId, input.year, section, name, roomNumber, capacity]
+                   room_number, capacity, is_active, created_at, updated_at,
+                   program, regulation, academic_year, semester, instructional_days,
+                   min_students, max_students, min_attendance_pct, condonation_pct,
+                   ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
+                   credits, class_incharge_id`,
+        [departmentId, input.year, section, name, roomNumber, capacity, ...optionalParams]
       ).catch((err: any) => {
         // 23505 = unique_violation (department_id, year, section).
         if (err?.code === "23505") {

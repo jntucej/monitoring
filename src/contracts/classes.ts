@@ -25,6 +25,26 @@ export interface ClassRow {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+
+  // ── Rich academic configuration ──
+  program?: string | null;
+  regulation?: string | null;
+  academicYear?: string | null;
+  semester?: number | null;
+  instructionalDays?: number | null;
+  minStudents?: number | null;
+  maxStudents?: number | null;
+  minAttendancePct?: number | null;
+  condonationPct?: number | null;
+  ciPct?: number | null;
+  seePct?: number | null;
+  passThresholdPct?: number | null;
+  seePassThresholdPct?: number | null;
+  credits?: number | null;
+  classInchargeId?: string | null;
+
+  // ── Client-side only ──
+  studentCount?: number;
 }
 
 export interface FacultyAssignment {
@@ -88,6 +108,23 @@ export interface CreateClassInput {
   name?: string;
   roomNumber?: string;
   capacity?: number;
+
+  // ── Rich academic configuration ──
+  program?: string;
+  regulation?: string;
+  academicYear?: string;
+  semester?: number;
+  instructionalDays?: number;
+  minStudents?: number;
+  maxStudents?: number;
+  minAttendancePct?: number;
+  condonationPct?: number;
+  ciPct?: number;
+  seePct?: number;
+  passThresholdPct?: number;
+  seePassThresholdPct?: number;
+  credits?: number;
+  classInchargeId?: string;
 }
 
 export interface UpdateClassInput {
@@ -96,6 +133,23 @@ export interface UpdateClassInput {
   roomNumber?: string;
   capacity?: number;
   isActive?: boolean;
+
+  // ── Rich academic configuration ──
+  program?: string | null;
+  regulation?: string | null;
+  academicYear?: string | null;
+  semester?: number | null;
+  instructionalDays?: number | null;
+  minStudents?: number | null;
+  maxStudents?: number | null;
+  minAttendancePct?: number | null;
+  condonationPct?: number | null;
+  ciPct?: number | null;
+  seePct?: number | null;
+  passThresholdPct?: number | null;
+  seePassThresholdPct?: number | null;
+  credits?: number | null;
+  classInchargeId?: string | null;
 }
 
 export interface AssignInput {

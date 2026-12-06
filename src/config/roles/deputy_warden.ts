@@ -44,4 +44,14 @@ export const DEPUTY_WARDEN_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Hostel Curfew & Resident Overview",
+  capabilities: [
+    { id: "dw.curfew.view", label: "View curfew status", kind: "ux", when: () => true },
+    { id: "dw.curfew.manage", label: "Manage curfew rules", kind: "security", when: () => true },
+    { id: "dw.gate.view", label: "View overnight gate log", kind: "ux", when: () => true },
+    { id: "dw.incident.view", label: "View hostel incidents", kind: "ux", when: () => true },
+    { id: "dw.incident.ack", label: "Acknowledge incidents", kind: "security", when: () => true },
+    { id: "dw.pass.approve", label: "Approve gate passes (warden step)", kind: "security", when: () => true },
+    { id: "dw.occupancy.view", label: "View hostel occupancy", kind: "ux", when: () => true },
+    { id: "dw.escalate", label: "Escalate to chief warden", kind: "security", when: () => true },
+  ],
 };

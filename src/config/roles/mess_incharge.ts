@@ -30,6 +30,13 @@ export const MESS_INCHARGE_CONFIG: RoleConfig = {
   // expected/issued/served/excluded reconciliation on /mess/meal-attendance.
   capabilities: [
     { id: "mess.eligibility.view", label: "View mess eligibility reconciliation", kind: "ux", when: () => true },
+    { id: "mess.menu.view", label: "View today's menu", kind: "ux", when: () => true },
+    { id: "mess.menu.manage", label: "Set/update menu", kind: "security", when: () => true },
+    { id: "mess.token.view", label: "View token scan count", kind: "ux", when: () => true },
+    { id: "mess.special.view", label: "View special item orders", kind: "ux", when: () => true },
+    { id: "mess.special.approve", label: "Approve special items", kind: "security", when: () => true },
+    { id: "mess.attendance.view", label: "View meal attendance", kind: "ux", when: () => true },
+    { id: "mess.rebate.view", label: "View rebate sync", kind: "ux", when: () => true },
   ],
   emptyCopy: {
     no_tokens: "No tokens scanned yet — service hasn't started.",

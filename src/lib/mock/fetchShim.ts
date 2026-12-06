@@ -1294,6 +1294,65 @@ function mockMutation(
     return mockResponse({ success: false, error: "Unknown session action" }, 400);
   }
 
+  // ── Pre-class confirmation & period attendance (mock) ──────────────────
+  const pcPath = path.split("?")[0];
+  if (pcPath === "/api/faculty/attendance" && method === "GET") {
+    return mockResponse({
+      success: true,
+      data: [
+        { id: "p1", subject: "Data Structures", periodNumber: 1, startsAt: "09:00", endsAt: "10:00", room: "LH-1", classId: "cse-3a", section: "CSE-A", totalStudents: 50, atRiskCount: 3, confirmed: null },
+        { id: "p2", subject: "Operating Systems", periodNumber: 2, startsAt: "10:00", endsAt: "11:00", room: "LH-2", classId: "cse-3a", section: "CSE-A", totalStudents: 50, atRiskCount: 5, confirmed: true },
+        { id: "p3", subject: "Database Systems", periodNumber: 3, startsAt: "11:00", endsAt: "12:00", room: "LH-3", classId: "cse-3b", section: "CSE-B", totalStudents: 45, atRiskCount: 2, confirmed: false },
+      ],
+    });
+  }
+  if (pcPath === "/api/faculty/attendance/roster" && method === "GET") {
+    const students = [
+      { id: "s1", name: "Aarav Sharma", roll: "2711201", subjectPct: 82, attended: 18, total: 22, standing: "SAFE", present: true },
+      { id: "s2", name: "Priya Patel", roll: "2711202", subjectPct: 71, attended: 15, total: 22, standing: "CONDONATION", present: true },
+      { id: "s3", name: "Rohan Kumar", roll: "2711203", subjectPct: 58, attended: 12, total: 22, standing: "DETAINED", present: false },
+      { id: "s4", name: "Ananya Singh", roll: "2711204", subjectPct: 90, attended: 20, total: 22, standing: "SAFE", present: true },
+      { id: "s5", name: "Vikram Mehta", roll: "2711205", subjectPct: 67, attended: 14, total: 22, standing: "CONDONATION", present: true },
+    ];
+    return mockResponse({ success: true, data: students });
+  }
+  if (pcPath === "/api/faculty/attendance/confirm" && String(method) === "POST") {
+    return mockResponse({ success: true, data: { confirmed: true } });
+  }
+  if (pcPath === "/api/faculty/attendance/take" && String(method) === "POST") {
+    return mockResponse({ success: true, data: { committed: true } });
+  }
+
+  // ── CCTV & Emergency Notification Handoffs (mock) ─────────────────────
+  const cctvPath = path.split("?")[0];
+  if (cctvPath === "/api/security/cctv/feeds" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: [
+        { id: "c1", gateId: "g1", gateName: "Main Gate", cameraId: "CAM-01", status: "LIVE", lastHeartbeat: new Date().toISOString() },
+        { id: "c2", gateId: "g2", gateName: "Hostel Block A", cameraId: "CAM-02", status: "LIVE", lastHeartbeat: new Date().toISOString() },
+        { id: "c3", gateId: "g3", gateName: "Library", cameraId: "CAM-03", status: "FAULT", lastHeartbeat: new Date(Date.now() - 3600000).toISOString(), faultTicketId: "FT-001" },
+      ],
+    });
+  }
+  if (cctvPath === "/api/emergency/alerts" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: [
+        { id: "a1", type: "SMS", severity: "INFO", message: "Gate opened for morning entry", targetRoles: ["STUDENT", "PARENT"], createdAt: new Date().toISOString(), delivered: true },
+        { id: "a2", type: "APP", severity: "WARNING", message: "Curfew overdue alert", targetRoles: ["PARENT", "DEPUTY_WARDEN"], createdAt: new Date().toISOString(), delivered: false },
+      ],
+    });
+  }
+  if (cctvPath === "/api/emergency/commands" && String(method) === "GET") {
+    return mockResponse({
+      success: true,
+      data: [
+        { id: "cmd1", state: "NORMAL", reviewStatus: "OK", createdAt: new Date().toISOString() },
+      ],
+    });
+  }
+
   // ── Student live attendance API (mock) ────────────────────────────────
   if (sessPath === "/api/student/attendance/live") {
     const statusLabel = (status: string) =>

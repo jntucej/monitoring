@@ -9,5 +9,5 @@ import Aquarium404 from "@/components/shared/Aquarium404";
 export const metadata: Metadata = { ...NOINDEX_METADATA, title: "Page Not Found · Gate Monitor" };
 
 export default function GlobalNotFound() {
-  return <Aquarium404 homeHref="/" onNavigateHome={() => { window.location.href = "/"; }} />;
+  return <Aquarium404 homeHref="/" />;
 }

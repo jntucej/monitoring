@@ -42,4 +42,11 @@ export const VISITOR_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Hi {firstName} — your host is {hostName}, gate {gateName}, ends at {endTime}",
+  capabilities: [
+    { id: "visitor.pass.view", label: "View my pass / QR", kind: "ux", when: () => true },
+    { id: "visitor.visit.countdown", label: "View visit countdown", kind: "ux", when: () => true },
+    { id: "visitor.host.view", label: "View my host & gate info", kind: "ux", when: () => true },
+    { id: "visitor.campus.wayfinding.view", label: "View static campus wayfinding", kind: "ux", when: () => true },
+    { id: "visitor.check-in", label: "Check in at gate", kind: "security", when: () => true },
+  ],
 };

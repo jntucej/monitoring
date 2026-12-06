@@ -44,4 +44,15 @@ export const SUPERVISOR_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "Shift {shiftName} — {gateCount} gates online, {teamCount} on duty, handover in {mins} min",
+  capabilities: [
+    { id: "supervisor.shift.view", label: "View shift status", kind: "ux", when: () => true },
+    { id: "supervisor.shift.manage", label: "Manage shifts & rosters", kind: "security", when: () => true },
+    { id: "supervisor.gate.view", label: "View gate wall (live)", kind: "ux", when: () => true },
+    { id: "supervisor.team.view", label: "View team on duty", kind: "ux", when: () => true },
+    { id: "supervisor.handover.view", label: "View handover status", kind: "ux", when: () => true },
+    { id: "supervisor.handover.log", label: "Log shift handover", kind: "security", when: () => true },
+    { id: "supervisor.ticket.view", label: "View open tickets", kind: "ux", when: () => true },
+    { id: "supervisor.ticket.escalate", label: "Escalate critical tickets", kind: "security", when: () => true },
+    { id: "supervisor.cctv.view", label: "View CCTV control room", kind: "ux", when: () => true },
+  ],
 };

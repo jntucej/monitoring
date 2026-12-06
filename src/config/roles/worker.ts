@@ -42,4 +42,12 @@ export const WORKER_CONFIG: RoleConfig = {
     ],
   },
   greetingTemplate: "{taskCount} tasks today — next: {taskName} at {time}",
+  capabilities: [
+    { id: "worker.tasks.view", label: "View my assigned tasks", kind: "ux", when: () => true },
+    { id: "worker.tasks.complete", label: "Complete task", kind: "security", when: () => true },
+    { id: "worker.shift.view", label: "View my shift", kind: "ux", when: () => true },
+    { id: "worker.handover.view", label: "View handover status", kind: "ux", when: () => true },
+    { id: "worker.handover.log", label: "Log handover", kind: "security", when: () => true },
+    { id: "worker.ticket.view", label: "View my tickets", kind: "ux", when: () => true },
+  ],
 };

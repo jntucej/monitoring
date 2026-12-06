@@ -1,5 +1,57 @@
 # Changelog — Student Role Pass
 
+## RBAC Capabilities Matrix — 2026-12-06
+### Files changed
+- **NEW** `src/config/roles/capabilities-index.ts` — programmatic RBAC capability index.
+- **NEW** `RBAC.md` — full 19-role capability matrix reference.
+- **NEW** `docs/roles/_subrole-prompts.md` — un-abbreviated prompts for all 19 roles.
+- **MOD** `src/config/roles/{admin,sysadmin,staff,operator,deputy_warden,hostel_manager,mess_incharge,caretaker,supervisor,worker,guardian,visitor,parent}.ts` — added `capabilities[]` arrays.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors |
+| RBAC.md + subrole-prompts.md generated from live config | 19 roles, ~120 capability entries |
+
+## CCTV & Emergency Notification Handoffs — 2026-12-06
+### Files changed
+- **NEW** `src/app/(operator)/operator/cctv-emergency/page.tsx` — live CCTV feed grid, emergency alert delivery log, emergency commands state machine, notification channels widget.
+- **MOD** `src/lib/mock/fetchShim.ts` — mock entries for `/api/security/cctv/feeds`, `/api/emergency/alerts`, `/api/emergency/commands`.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors (filtered pre-existing) |
+| `node diag.js` (68 routes) | 0 TypeErrors, 0 "Something went wrong" |
+| Browser: CCTV feeds, emergency alerts, commands, channels | pass, 0 console errors |
+| Mobile 390px overflow | none |
+
+## Attendance-First UI & Workflow — 2026-12-06
+### Files changed
+- **NEW** `src/app/faculty/attendance/pre-class/page.tsx` — pre-class confirmation + period roll call + headcount + standing badges + admin view.
+- **MOD** `src/lib/mock/fetchShim.ts` — mock entries for `/api/faculty/attendance`, `/api/faculty/attendance/roster`, `/api/faculty/attendance/confirm`, `/api/faculty/attendance/take`.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors (filtered pre-existing) |
+| `node diag.js` (68 routes) | 0 TypeErrors, 0 "Something went wrong" |
+| Browser: YES/NO buttons, headcount bar, per-student toggle, commit, roll call, admin view | pass, 0 console errors |
+| Mobile 390px overflow | none |
+
+## Class Configuration & Lifecycle Workspace — 2026-12-06
+### Files changed
+- **NEW** `database/migrations/20271221000001_classes_configuration.sql` — +14 columns on `public.classes`.
+- **MOD** `src/contracts/classes.ts` — extended `ClassRow`, `CreateClassInput`, `UpdateClassInput`.
+- **MOD** `src/app/api/classes/route.ts` — GET/POST select & insert all new columns.
+- **MOD** `src/app/api/classes/[id]/route.ts` — GET/PATCH/DELETE handle new columns.
+- **MOD** `src/app/(admin)/admin/classes/page.tsx` — create form + edit modal (4 tabs) + auto-capacity + student count.
+- **NEW** `src/app/(admin)/admin/classes/lifecycle/page.tsx` — 5-stage lifecycle workspace.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors (filtered pre-existing) |
+| `node diag.js` (68 routes) | 0 TypeErrors, 0 "Something went wrong" |
+| Browser: lifecycle 5 stages, edit modal tabs, attendance/evaluation fields | pass, 0 console errors |
+| Mobile 390px overflow | none |
+
 ## Holidays Wiring — 2026-12-06
 ### Files changed
 - **NEW** `src/lib/holidays.ts` — shared holiday query/helpers.
