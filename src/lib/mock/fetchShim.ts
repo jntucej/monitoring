@@ -2006,7 +2006,9 @@ function mockMutation(
 
   // ── Complaint detail (mock) ─────────────────────────────────────────────
   const complaintDetailMatch = campusEventsPath.match(/^\/api\/complaints\/([^/]+)\/?$/);
-  if (complaintDetailMatch && String(method) === "GET") {
+  // Skip sub-routes that have an explicit MOCK_DATA entry (e.g. monthly-review),
+  // otherwise this catch-all would shadow them and return a single complaint.
+  if (complaintDetailMatch && !MOCK_DATA[campusEventsPath] && String(method) === "GET") {
     const complaintId = decodeURIComponent(complaintDetailMatch[1]);
     return mockResponse({
       success: true,

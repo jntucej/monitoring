@@ -1,5 +1,23 @@
 # Changelog — Student Role Pass
 
+## Holidays Wiring — 2026-12-06
+### Files changed
+- **NEW** `src/lib/holidays.ts` — shared holiday query/helpers.
+- **MOD** `src/app/api/hod/schedule/route.ts` — returns week + holidays + per-period isHoliday.
+- **MOD** `src/app/api/student/timetable/route.ts` — holidays[] + per-day isHoliday.
+- **MOD** `src/app/api/student/attendance-calendar/route.ts` — HOLIDAY status, excluded from absent.
+- **MOD** `src/components/hod/ConfigureTimetable.tsx` — holiday banner.
+- **MOD** `src/app/(student)/student/timetable/page.tsx` — banner + classId read fix.
+- **MOD** `src/lib/mock/fetchShim.ts` — holiday-aware hod/schedule; complaints catch-all skips MOCK_DATA paths.
+- **MOD** `src/lib/mock/studentData.ts` — holidays in timetable + attendance-calendar mocks.
+- **FIX** misplaced `"use client"` in anti-ragging-config, complaints/categories, student-representatives pages.
+### Verification
+| Check | Result |
+|-------|--------|
+| `npx tsc --noEmit` | 0 errors (filtered pre-existing) |
+| `node diag.js` (68 routes) | 0 TypeErrors, 0 "Something went wrong" |
+| Browser: admin/student timetable banners, attendance holiday | pass, 0 console errors |
+
 ## Holidays System — 2026-12-06
 ### Files changed
 - **NEW** `src/app/api/admin/holidays/route.ts` — GET/POST/DELETE on `schedule_exceptions` (override_mode='holiday').

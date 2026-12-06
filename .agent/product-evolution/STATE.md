@@ -1,5 +1,39 @@
 # Evolution State — HOD Role Frontend (Fresh Pass)
 
+## Holiday Calendar UI (latest)
+- **Phase**: Complete — human-friendly visual month calendar.
+- **Page**: `/admin/holidays` rebuilt from form+table → interactive month grid.
+### UX
+- Month grid (Sun–Sat), prev/next/Today nav, month + "N holidays" badge.
+- Color-coded chips per scope (campus=indigo, gate=amber, class=emerald) with legend.
+- Click any day → inline "Add holiday on <date>" editor (scope dropdown, gate picker/class id, name).
+- Upcoming Holidays list (date, name, scope target, delete).
+- Collapsible CSV bulk import; 2 infographics (by scope, by month).
+- Today ring highlight; out-of-month days dimmed; +N more overflow.
+### Pre-existing bugs fixed (exposed by recompile)
+- `src/stores/authStore.ts` — missing `useSyncExternalStore` import (login 500).
+- (earlier) misplaced `"use client"` in 3 pages; complaints catch-all shadowing monthly-review.
+### Verified
+- tsc: holiday files clean (remaining errors in untracked sysadmin WIP, not mine). `node diag.js` 68 routes clean.
+- Browser: month header, weekday headers, legend, chips, day-click editor, month nav, create flow, mobile (390px no overflow) — 0 console errors.
+- Note: mock mode doesn't persist writes (re-fetch serves static data); production DB insert persists.
+
+## Holidays Wiring (latest)
+- **Phase**: Complete — holidays now consumed everywhere.
+- **Shared helper**: `src/lib/holidays.ts` — `getHolidays`, `holidaysAffectingClass`, `isHoliday`, `holidayDateMap`. Single source = `schedule_exceptions` (override_mode='holiday').
+### Consumers wired
+- `/api/hod/schedule` GET — returns `week`, `holidays[]`, per-period `isHoliday`/`holidayReason` (student + admin timetables read this).
+- `/api/student/timetable` GET — `holidays[]` + per-day `isHoliday`.
+- `/api/student/attendance-calendar` — holiday days get `status:'HOLIDAY'`, excluded from absent; `summary.holidays`.
+- `ConfigureTimetable` (admin/HOD class timetable) — amber holiday banner for the week.
+- `/student/timetable` page — holiday banner + fixed `classJson.data.classId` read (was always null).
+- Gate `current` route — reads campus holidays (done earlier).
+### Pre-existing bugs fixed (exposed by full recompile)
+- 4 files had a duplicate/misplaced `"use client"` after imports (anti-ragging-config, complaints/categories, student-representatives) → moved to top.
+- `fetchShim` `/api/complaints/([^/]+)` catch-all shadowed `/api/complaints/monthly-review` → now skips paths with explicit MOCK_DATA.
+### Verified
+- tsc 0 errors; `node diag.js` 68 routes clean; browser: admin+student timetable banners, attendance holiday, 0 console errors.
+
 ## Holidays System (latest)
 - **Phase**: Complete — full holiday management built.
 - **Target**: Admin → Academics → Holidays (`/admin/holidays`).
