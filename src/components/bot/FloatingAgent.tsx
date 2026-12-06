@@ -775,7 +775,7 @@ export function FloatingAgent() {
         <div className="relative z-10 w-full max-w-xl mx-auto pt-6 sm:pt-9 px-4 flex flex-col items-center">
           <div className="w-full flex items-center justify-between mb-6">
             <span className="text-[11px] font-mono tracking-[0.22em] text-slate-400 uppercase">
-              JARVIS · {view === "voice" ? "VOICE" : "CHAT"}
+              UCEJ · {view === "voice" ? "VOICE" : "CHAT"}
             </span>
 
             <div className="flex items-center gap-2">
@@ -847,7 +847,19 @@ export function FloatingAgent() {
             </div>
           ) : (
             <>
-              <div className="relative w-full max-w-[400px] aspect-square flex items-center justify-center">
+              <div
+                className="relative w-full max-w-[400px] aspect-square flex items-center justify-center cursor-pointer"
+                onClick={() => setView("chat")}
+                role="button"
+                tabIndex={0}
+                aria-label="Open chat"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setView("chat");
+                  }
+                }}
+              >
                 <JarvisParticleCanvas mode={mode} audioLevel={audioLevel} />
               </div>
 
