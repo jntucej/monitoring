@@ -20,9 +20,8 @@ import { InspectOverlay } from "@/components/shared/InspectOverlay";
 import { GlobalLockdownBanner } from "@/components/shared/GlobalLockdownBanner";
 
 // The floating agent UI (glassmorphism + 3-mode particle visualizer). This is
-// the single bot entry point: the harbour-boat launcher (FloatingBot) has been
-// replaced. Split into its own lazy chunk so it only downloads when a
-// non-marketing page actually mounts it.
+// the single bot entry point. Split into its own lazy chunk so it only
+// downloads when a non-marketing page actually mounts it.
 const FloatingAgent = dynamic(
   () =>
     import("@/components/bot/FloatingAgent").then((m) => m.FloatingAgent),
