@@ -19,10 +19,18 @@ interface Period {
   room: string;
 }
 
+interface Holiday {
+  id: string;
+  target_type: string;
+  exception_date: string;
+  reason: string;
+}
+
 const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 function StudentTimetableInner() {
   const [periods, setPeriods] = useState<Period[]>([]);
+  const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [loading, setLoading] = useState(true);
   const [classId, setClassId] = useState<string | null>(null);
 
@@ -33,7 +41,7 @@ function StudentTimetableInner() {
       try {
         const classRes = await fetch("/api/students/me/class", { headers: getAuthHeaders() });
         const classJson = await classRes.json().catch(() => ({ success: false, classId: null }));
-        const cid = classJson?.classId ?? null;
+        const cid = classJson?.data?.classId ?? classJson?.classId ?? null;
         if (cancelled) return;
         setClassId(cid);
         if (!cid) { setLoading(false); return; }
@@ -51,6 +59,7 @@ function StudentTimetableInner() {
             endTime: r.endsAt ?? "—",
             room: r.room ?? "—",
           })));
+          setHolidays(Array.isArray(schedJson.data?.holidays) ? schedJson.data.holidays : []);
         }
       } catch { /* silent */ }
       finally { if (!cancelled) setLoading(false); }
@@ -68,6 +77,15 @@ function StudentTimetableInner() {
   const sortedDays = DAY_ORDER.filter((d) => byDay.has(d));
   const hasAny = periods.length > 0;
 
+  // Map holiday dates → weekday name for the current week, so a day-of-week
+  // template can show which weekdays are holidays.
+  const holidayByDay = new Map<string, string>();
+  for (const h of holidays) {
+    const d = new Date(`${h.exception_date}T00:00:00`);
+    const name = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d.getDay()];
+    if (!holidayByDay.has(name)) holidayByDay.set(name, h.reason);
+  }
+
   return (
     <div className="space-y-4 min-w-0">
       <ContextSituationBar
@@ -80,6 +98,16 @@ function StudentTimetableInner() {
         primaryAction={{ label: "Today's Classes", href: "/student/today-class" }}
         secondaryActions={[{ label: "Attendance", href: "/student/attendance" }]}
       />
+      {holidays.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 space-y-1">
+          <div className="font-semibold">Holidays this week — no classes:</div>
+          <ul className="list-disc list-inside">
+            {holidays.map((h) => (
+              <li key={h.id}><span className="font-medium">{h.exception_date}</span> — {h.reason}{h.target_type !== "campus" ? ` (${h.target_type})` : ""}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <WidgetBoundary name="StudentTimetable" title="Weekly Timetable">
         <div className="p-4 min-w-0">
           {loading ? (

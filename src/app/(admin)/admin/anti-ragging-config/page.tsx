@@ -1,9 +1,8 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(admin)/admin/anti-ragging-config/page.tsx
-"use client";
 
 import { useEffect, useState } from "react";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { getAuthHeaders } from "@/lib/utils";
 
 import { useUIStore } from "@/stores/uiStore";
