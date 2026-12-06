@@ -1,6 +1,7 @@
 import { query } from "@/lib/postgres";
 import { RAG } from "./config";
 import type { Role } from "@/lib/types";
+import { querySelfGraph, type GraphSubgraph } from "./selfgraph";
 
 export interface RetrievedChunk {
   id: string;
@@ -43,6 +44,21 @@ async function getEmbedding(text: string): Promise<number[]> {
 export { RagUnavailableError };
 
 export async function retrieve(text: string, userRole: Role): Promise<RetrievedChunk[]> {
+  // Query SelfGraph knowledge graph alongside vector retrieval
+  let graphContext: GraphSubgraph | null = null;
+  try {
+    graphContext = await querySelfGraph(text, userRole);
+  } catch {}
+
+  const graphChunk: RetrievedChunk | null = graphContext && graphContext.nodes.length > 0 ? {
+    id: "selfgraph-context",
+    documentId: "selfgraph-doc",
+    title: "SelfGraph Institutional Knowledge Graph",
+    source: "SelfGraph Engine",
+    content: `[Knowledge Graph Subgraph Context]\nSummary: ${graphContext.summary}\nNodes: ${graphContext.nodes.map((n) => `${n.label} (${n.type})`).join(", ")}`,
+    score: 1.0,
+  } : null;
+
   const vector = await getEmbedding(text);
   const vectorStr = `[${vector.join(",")}]`;
 
@@ -59,7 +75,8 @@ export async function retrieve(text: string, userRole: Role): Promise<RetrievedC
         LIMIT $4`,
       [vectorStr, userRole, RAG.minScore, RAG.topK],
     );
-    return rows.map((r) => ({ ...r, score: Number(r.score) }));
+    const vectorChunks = rows.map((r) => ({ ...r, score: Number(r.score) }));
+    return graphChunk ? [graphChunk, ...vectorChunks] : vectorChunks;
   } catch (err) {
     // Propagate the fail-closed signal (RAG_UNAVAILABLE) so the chat route
     // returns a 503 instead of an empty-context hallucination. Other
