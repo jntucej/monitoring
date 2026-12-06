@@ -48,7 +48,7 @@ and `/api/hostel-structure` (POST).
 | Method + path | Auth | What it does |
 |---|---|---|
 | `GET /api/hostel-structure` | L1–L3 + admin | List buildings (+ occupancy stats); scoped to caller's `assigned_hostel` for non-admin |
-| `POST /api/hostel-structure` | admin, sysadmin | `{ kind: "building" \| "room", … }` — create a building or a room |
+| `POST /api/hostel-structure` | admin, sysadmin | `{ kind: "building" \| "room" \| "assign", … }` — create a building, a room, or assign a student to a room |
 | `GET /api/hostel-roster` | L1–L3 + admin | Full nested roster: blocks → floors → rooms → students, with occupancy summary. Scoped to caller's building. |
 
 All three log audit events via `logAuditEvent` (actions:
@@ -67,8 +67,9 @@ alongside Queue / Maintenance / Audit.
 ## How a student gets assigned to a room
 
 1. Admin creates the room via `/admin/hostel-structure` → "Add room".
-2. Admin edits `student_details.room_id` (future: a UI panel on the
-   roster page — today: direct SQL or the existing student-detail editor).
+2. Admin assigns the student:
+   `POST /api/hostel-structure` with `{ kind: "assign", student_user_id, room_id, hostel_block?, room_number? }`
+   (pass `room_id: null` to unassign). Audit-logged as `STUDENT_ROOM_ASSIGNED`.
 3. The roster endpoint reads the link: `LEFT JOIN hostel_rooms r ON r.id = sd.room_id`.
 
 ## What "autonomous" means here
