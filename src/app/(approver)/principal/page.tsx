@@ -1,5 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 
 /* ── Principal Command Center ── */
 /* The one screen that answers "What needs me now?"
@@ -182,6 +183,8 @@ export default function PrincipalCommandCenter() {
         primaryAction={{ label: "Attention Queue", href: "/principal/attention" }}
         secondaryAction={{ label: "Decision Ledger", href: "/principal/decisions" }}
       />
+
+      <AcademicDayStatus />
 
       {/* ── Headline row: the "what needs me" numbers. PR-05: each tile is a
             real drill-down to the register that owns the count (no fabricated
