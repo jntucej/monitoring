@@ -66,7 +66,9 @@ Last updated: 2026-12-06
 | LKD-04 | Admin | Low | No in-app nav link to `/admin/lockdown` | OPEN |
 | STU-01 | Admin | Low | Admin sees full unscoped student PII (all fields) | OPEN (by design) |
 | A-05 | Admin | Low | No frontend route guard for `/admin/*` | OPEN |
-| CROSS-05 | Admin | ~~Medium~~ | `POST /api/admin/sessions/revoke-all` has no step-up | ✅ **CLOSED** (already has `requiresStepUp` + two-person approval) |
+| CROSS-05 | ~~Medium~~ **CLOSED** | `POST /api/admin/sessions/revoke-all` has no step-up | ✅ **CLOSED** (already has `requiresStepUp` + two-person approval) |
+| STU-S1 | Medium | `/api/student/attendance/live` has no auth wrapper; cross-student `studentId` impersonation | OPEN |
+| STU-S2 | Medium | `/api/student/capabilities` is a hardcoded demo, ignores `studentId`, no auth | OPEN |
 
 ## Fixed Commits
 
