@@ -383,7 +383,7 @@ function AdminOverviewInner() {
               description="Telemetry has been loaded but no modules are reporting yet."
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {statCards.map((card) => {
                 const Icon = card.icon;
                 const iconTone =
@@ -408,7 +408,7 @@ function AdminOverviewInner() {
                         </span>
                         <ArrowRight className="w-4 h-4 text-text-muted group-hover:text-action-primary group-hover:translate-x-0.5 transition-all" />
                       </div>
-                      <p className="mt-3 text-2xl font-black text-text-primary tabular-nums">{fmt(card.value)}</p>
+                      <p className="mt-3 text-xl sm:text-2xl font-black text-text-primary tabular-nums">{fmt(card.value)}</p>
                       <p className="text-xs font-semibold text-text-primary mt-0.5">{card.label}</p>
                       <p id={descId(card.label)} className="text-[11px] text-text-muted mt-0.5 truncate">
                         {card.hint}

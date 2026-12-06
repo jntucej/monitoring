@@ -19,13 +19,13 @@ import { RoleThemeProvider } from "@/components/RoleThemeProvider";
 import { InspectOverlay } from "@/components/shared/InspectOverlay";
 import { GlobalLockdownBanner } from "@/components/shared/GlobalLockdownBanner";
 
-// The floating bot pulls in `three` + `@react-three/fiber` (the listening
-// canvas) plus speech hooks. Loading it eagerly would bloat the shared chunk
-// that every role console ships. Split it into its own lazy chunk so it only
-// downloads when a non-marketing page actually mounts it.
-const FloatingBot = dynamic(
+// The floating agent UI (glassmorphism + 3-mode particle visualizer). This is
+// the single bot entry point: the harbour-boat launcher (FloatingBot) has been
+// replaced. Split into its own lazy chunk so it only downloads when a
+// non-marketing page actually mounts it.
+const FloatingAgent = dynamic(
   () =>
-    import("@/components/bot/FloatingBot").then((m) => m.FloatingBot),
+    import("@/components/bot/FloatingAgent").then((m) => m.FloatingAgent),
   { ssr: false, loading: () => null },
 );
 
@@ -155,7 +155,8 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
               inert on desktop / no sensor API. Mounted in every non-marketing
               page so mobile users get one-shake bug reporting anywhere. */}
           {!isMarketing && <ShakeDetector />}
-          {!isMarketing && !isGateKiosk && <FloatingBot />}
+          {!isMarketing && <ShakeDetector />}
+          {!isMarketing && !isGateKiosk && <FloatingAgent />}
           {/* InspectOverlay: dev-only click interceptor that reads .app-map.json
               and shows a passive inspect panel. No-ops in production builds and
               is inert unless the URL carries ?inspect — it can never appear in a
