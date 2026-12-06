@@ -550,12 +550,12 @@ export const STUDENT_MOCK = {
     data: {
       month: "2026-12",
       days: [
-        { date: "2026-12-01", status: "PRESENT", time_in: "08:55", time_out: "17:30" },
-        { date: "2026-12-02", status: "PRESENT", time_in: "09:02", time_out: "17:35" },
-        { date: "2026-12-03", status: "ABSENT", time_in: null, time_out: null },
-        { date: "2026-12-04", status: "PRESENT", time_in: "08:48", time_out: null },
+        { date: "2026-12-01", status: "PRESENT", time_in: "08:55", time_out: "17:30", isHoliday: false, holidayReason: null },
+        { date: "2026-12-02", status: "PRESENT", time_in: "09:02", time_out: "17:35", isHoliday: false, holidayReason: null },
+        { date: "2026-12-03", status: "HOLIDAY", time_in: null, time_out: null, isHoliday: true, holidayReason: "Founders Day" },
+        { date: "2026-12-04", status: "PRESENT", time_in: "08:48", time_out: null, isHoliday: false, holidayReason: null },
       ],
-      summary: { present: 3, absent: 1, unmarked: 26, total: 30 },
+      summary: { present: 3, absent: 0, holidays: 1, unmarked: 26, total: 30 },
     },
   },
 
@@ -997,21 +997,24 @@ export const STUDENT_MOCK = {
     success: true,
     data: {
       week: "2026-12-04",
+      holidays: [
+        { id: "hol-1", target_type: "campus", target_id: "all", exception_date: "2026-12-03", reason: "Founders Day" },
+      ],
       days: [
-        { dayOfWeek: 1, label: "Mon", periods: [
+        { dayOfWeek: 1, label: "Mon", isHoliday: false, holidayReason: null, periods: [
             { classId: "c1", className: "CSE-A", periodNo: 1, start: "09:00", end: "10:00", hall: "B-201", faculty: "Dr. Rao", subject: "DSA", status: "CONFIRMED" },
             { classId: "c1", className: "CSE-A", periodNo: 2, start: "10:00", end: "11:00", hall: "B-201", faculty: "Dr. Rao", subject: "DSA", status: "SCHEDULED" },
         ] },
-        { dayOfWeek: 2, label: "Tue", periods: [
+        { dayOfWeek: 2, label: "Tue", isHoliday: false, holidayReason: null, periods: [
             { classId: "c1", className: "CSE-A", periodNo: 3, start: "09:00", end: "10:00", hall: "B-202", faculty: "Dr. Sharma", subject: "DBMS", status: "CONFIRMED" },
         ] },
-        { dayOfWeek: 3, label: "Wed", periods: [] },
-        { dayOfWeek: 4, label: "Thu", periods: [
+        { dayOfWeek: 3, label: "Wed", isHoliday: false, holidayReason: null, periods: [] },
+        { dayOfWeek: 4, label: "Thu", isHoliday: true, holidayReason: "Founders Day", periods: [
             { classId: "c1", className: "CSE-A", periodNo: 4, start: "11:00", end: "12:00", hall: "B-203", faculty: "Dr. Kumar", subject: "OS", status: "SCHEDULED" },
         ] },
-        { dayOfWeek: 5, label: "Fri", periods: [] },
-        { dayOfWeek: 6, label: "Sat", periods: [] },
-        { dayOfWeek: 0, label: "Sun", periods: [] },
+        { dayOfWeek: 5, label: "Fri", isHoliday: false, holidayReason: null, periods: [] },
+        { dayOfWeek: 6, label: "Sat", isHoliday: false, holidayReason: null, periods: [] },
+        { dayOfWeek: 0, label: "Sun", isHoliday: false, holidayReason: null, periods: [] },
       ],
     },
   },

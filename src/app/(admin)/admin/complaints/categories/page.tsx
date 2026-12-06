@@ -1,7 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/api/admin/complaints/categories/page.tsx
-"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { getAuthHeaders } from "@/lib/utils";

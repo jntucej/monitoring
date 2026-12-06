@@ -1,7 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // src/app/(admin)/admin/student-representatives/page.tsx
-"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";

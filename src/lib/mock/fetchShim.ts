@@ -792,18 +792,27 @@ function mockMutation(
   // ── HOD schedule: minimal valid shape so /hod/schedule renders in mock mode ──
   const hodSchedPath = path.split("?")[0];
   if (hodSchedPath === "/api/hod/schedule" && method === "GET") {
+    const DOW = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const mk = (id: string, subject: string, section: string, room: string, dow: number, periodNumber: number, start: string, end: string, marked: boolean) => ({
+      id, subject, section, room, startsAt: start, endsAt: end, marked,
+      day: DOW[dow], dayOfWeek: dow, periodNumber,
+      facultyName: "Dr. A. Faculty",
+      isHoliday: dow === 4, holidayReason: dow === 4 ? "Founders Day" : null,
+    });
     return mockResponse({
       success: true,
       data: {
+        week: { from: "2026-11-30", to: "2026-12-06" },
+        holidays: [
+          { id: "hol-1", target_type: "campus", target_id: "all", exception_date: "2026-12-03", reason: "Founders Day" },
+        ],
         schedule: [
-          { id: "s1", subject: "Data Structures", section: "CSE-A", room: "101", startsAt: "09:00", endsAt: "10:00", marked: true, dayOfWeek: 1, periodNumber: 1, facultyName: "Dr. A. Faculty", attendanceCount: 42, totalStudents: 50, completionStatus: "completed", reviewRating: 4.5, reviewCompleted: true },
-          { id: "s2", subject: "Operating Systems", section: "CSE-A", room: "102", startsAt: "10:00", endsAt: "11:00", marked: false, dayOfWeek: 1, periodNumber: 2, facultyName: "Dr. A. Faculty", attendanceCount: 38, totalStudents: 50, completionStatus: "completed", reviewRating: 4.2, reviewCompleted: false },
-          { id: "s3", subject: "Database Systems", section: "CSE-B", room: "103", startsAt: "11:00", endsAt: "12:00", marked: true, dayOfWeek: 2, periodNumber: 3, facultyName: "Dr. B. Faculty", attendanceCount: 45, totalStudents: 55, completionStatus: "scheduled", reviewRating: null, reviewCompleted: false },
-          { id: "s4", subject: "Computer Networks", section: "CSE-B", room: "104", startsAt: "09:00", endsAt: "10:00", marked: false, dayOfWeek: 3, periodNumber: 1, facultyName: "Dr. B. Faculty", attendanceCount: 0, totalStudents: 55, completionStatus: "scheduled", reviewRating: null, reviewCompleted: false },
-          { id: "s5", subject: "Data Structures", section: "CSE-A", room: "101", startsAt: "09:00", endsAt: "10:00", marked: true, dayOfWeek: 3, periodNumber: 1, facultyName: "Dr. A. Faculty", attendanceCount: 42, totalStudents: 50, completionStatus: "completed", reviewRating: 4.6, reviewCompleted: true },
-          { id: "s6", subject: "Data Structures", section: "CSE-A", room: "101", startsAt: "10:00", endsAt: "11:00", marked: true, dayOfWeek: 3, periodNumber: 2, facultyName: "Dr. A. Faculty", attendanceCount: 44, totalStudents: 50, completionStatus: "completed", reviewRating: 4.4, reviewCompleted: true },
-          { id: "s7", subject: "Database Systems", section: "CSE-B", room: "103", startsAt: "11:00", endsAt: "12:00", marked: false, dayOfWeek: 3, periodNumber: 3, facultyName: "Dr. B. Faculty", attendanceCount: 48, totalStudents: 55, completionStatus: "completed", reviewRating: 4.1, reviewCompleted: true },
-          { id: "s8", subject: "Computer Networks", section: "CSE-B", room: "104", startsAt: "09:00", endsAt: "10:00", marked: false, dayOfWeek: 4, periodNumber: 1, facultyName: "Dr. B. Faculty", attendanceCount: 50, totalStudents: 55, completionStatus: "scheduled", reviewRating: null, reviewCompleted: false },
+          mk("s1", "Data Structures", "CSE-A", "101", 1, 1, "09:00", "10:00", true),
+          mk("s2", "Operating Systems", "CSE-A", "102", 1, 2, "10:00", "11:00", false),
+          mk("s3", "Database Systems", "CSE-B", "103", 2, 3, "11:00", "12:00", true),
+          mk("s4", "Computer Networks", "CSE-B", "104", 3, 1, "09:00", "10:00", false),
+          mk("s5", "Data Structures", "CSE-A", "101", 3, 1, "09:00", "10:00", true),
+          mk("s8", "Computer Networks", "CSE-B", "104", 4, 1, "09:00", "10:00", false),
         ],
       },
     });
