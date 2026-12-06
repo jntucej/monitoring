@@ -1,3 +1,4 @@
+"use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 // /record/[type]/[id] — the standard record page.
 //
@@ -17,6 +18,8 @@ import { getAuthHeaders } from "@/lib/utils";
 import { actionsFor, viewTierFor, type RecordType } from "@/lib/record-access";
 import { getRoleTier } from "@/lib/alert-hierarchy";
 import { useUIStore } from "@/stores/uiStore";
+
+
 import { RecordShell } from "@/components/records/RecordShell";
 import { roleLabel, roleDescription, roleDuties } from "@/lib/role-meta";
 import { useEffect, useState, type ReactNode } from "react";
