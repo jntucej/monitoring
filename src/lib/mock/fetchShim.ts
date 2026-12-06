@@ -536,7 +536,33 @@ function resolveMockProfileRoute(
         (!relationship || r.relationship === relationship) &&
         (!scopeType || r.scope_type === scopeType),
     );
-    return mockResponse({ success: true, data: { relationships: rels } });
+    // Normalize to the same snake_case shape the real /api/hierarchy returns
+    // (and the admin explorer + spatial tree expect).
+    const normalized = rels.map((r) => {
+      const srcPos = mockPositions.find((p) => p.id === r.sourceId);
+      const tgtPos = mockPositions.find((p) => p.id === r.targetId);
+      const srcUser = MOCK_USERS.find((u) => u.id === r.sourceId);
+      const tgtUser = MOCK_USERS.find((u) => u.id === r.targetId);
+      return {
+        id: r.id,
+        source_type: r.sourceType,
+        source_id: r.sourceId,
+        target_type: r.targetType,
+        target_id: r.targetId,
+        relationship: r.relationship,
+        scope_type: r.scope_type,
+        scope_id: r.scope_id,
+        status: r.status,
+        description: r.description,
+        effective_from: r.effective_from,
+        effective_to: r.effective_to,
+        source_name: r.sourceType === "position" ? srcPos?.display_title ?? r.sourceName : (srcUser?.name ?? r.sourceName),
+        source_position: r.sourceType === "position" ? srcPos?.position_key ?? null : null,
+        target_name: r.targetType === "position" ? tgtPos?.display_title ?? r.targetName : (tgtUser?.name ?? r.targetName),
+        target_position: r.targetType === "position" ? tgtPos?.position_key ?? null : null,
+      };
+    });
+    return mockResponse({ success: true, data: { relationships: normalized } });
   }
 
   // GET /api/directory (contact directory)
