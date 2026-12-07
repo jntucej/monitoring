@@ -409,33 +409,40 @@ evidence: [src/app/api/passes/* (self-scoped), src/app/visitor/*]
 
 ---
 
-## GROUP E — DESIGN-ONLY Committees & Statutory Bodies (T0)
+## GROUP E — Statutory Committees & Bodies (T0)
 
-> **These do NOT exist as `roles.ts` keys today.** They exist only as *actions/config
-> surfaces* (`/admin/anti-ragging-config`, `/api/exam/*`, governance policies).
-> Modeling them as first-class roles is a **proposal**, not a reflection of current code.
-> Do not merge into production RBAC without a migration extending the
-> `public.users.role` CHECK constraint + `public.config_roles_registry`.
+> **Status: REGISTERED as real role keys** (migration `20271207000001`, `roles.ts`,
+> `role-meta.ts`). They are in `public.users.role` + `config_roles_registry`
+> (`is_active = TRUE`), so a user *can be assigned* one. **But no API route,
+> escalation-ladder entry, or `governance_matrix` row references them yet** —
+> they are additive and grant no data access on their own. The per-role
+> `can_do` / `escalation` below are the **intended contract**, wired in a
+> follow-up. This is the safe half-step: identity exists, authority is still
+> off until the guardrails land.
 
 ```yaml
-# ── PROPOSED T0 statutory/academic bodies (DESIGN-ONLY) ────────────────────
-role_key: COUNCIL            # University governing body
-title: "University Council"
-category: governance
-status: DESIGN-ONLY
+# ── T0 statutory/advisory bodies (registered; behavior = follow-up) ────────
+role_key: COUNCIL            # + SENATE, BOARD_OF_STUDIES, CURRICULAR_ADVISORY,
+title: "University Council"  #   IQAC, ACADEMIC_AUDIT, ANTI_RAGGING_COMMITTEE,
+category: governance        #   GRIEVANCE_COMMITTEE, TIMETABLE_COMMITTEE, ESTATE_COMMITTEE
+status: REGISTERED          # role key + registry + role-meta exist; RBAC wiring pending
 scope: { departments: [all], map_access: static_wayfinding }
 accountability: { owners: [council], custodian: SYSADMIN }
-can_do: [ratify institutional policy]
+can_do: [ratify institutional policy]        # INTENDED, not yet enforced
 cannot_do: [day-to-day operations]
 escalation: { is_top_of_hierarchy: true }
 
-# PROPOSED: SENATE, BOS (Board of Studies), CAC (Curriculum), IQAC,
-# ACADEMIC_AUDIT, ANTI_RAGGING_COMMITTEE, GRIEVANCE, TIMETABLE, ESTATE_ESTABLISHMENT
-# Each follows the same 5-block shape; all T0, custodian=SYSADMIN, quorum-locked.
-
-# NOTE: anti-ragging currently has a config surface (/admin/anti-ragging-config)
-# and a lib (src/lib/anti-ragging.ts) but no ANTI_RAGGING committee role key.
+# NOTE: anti-ragging already has a config surface (/admin/anti-ragging-config)
+# and src/lib/anti-ragging.ts; the committee role now exists to own it.
 ```
+
+### What still needs wiring (follow-up, not done)
+| Step | File | Why |
+|------|------|-----|
+| Per-API RBAC | `src/app/api/...` `requiredRole` | grant each committee its actual surface |
+| Escalation entries | `src/lib/escalation-ladder.ts` `LADDER` | so blocked items can route to the committee |
+| Quorum rows | `public.governance_matrix` | two-person rule for high-risk committee actions |
+| Nav/shell | `src/config/roles` | a committee member's console |
 
 ---
 
@@ -450,4 +457,4 @@ escalation: { is_top_of_hierarchy: true }
 | Every mutation = atomic outbox+audit+timer | `withOutboxTransaction` | ✅ |
 | Escalation follows domain ladder | `nextActor()` in `escalation-ladder.ts` | ✅ |
 | Custodian integrity = sysadmin | RLS-drift, break-glass, quorum | ✅ |
-| Committee/statutory roles | — | ❌ DESIGN-ONLY |
+| Committee/statutory roles | — | ✅ REGISTERED (migration 20271207000001); per-API RBAC + ladder + quorum = follow-up |
