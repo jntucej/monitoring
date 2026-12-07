@@ -151,11 +151,13 @@ const user = useAuthStore((s) => s.user);
   const { inspection, inspect, closeInspection } = useEntityInspector();
 
   const d = data?.data;
+  const counts = d?.counts ?? { pending: 0, escalated: 0, overdue: 0, todayDecisions: 0 };
+  const emergency = d?.emergency ?? [];
   const pending =
-    (d?.counts.pending ?? 0) +
-    (d?.counts.escalated ?? 0) +
-    (d?.counts.overdue ?? 0);
-  const zeroOverdue = (d?.counts.overdue ?? 0) === 0;
+    (counts.pending ?? 0) +
+    (counts.escalated ?? 0) +
+    (counts.overdue ?? 0);
+  const zeroOverdue = (counts.overdue ?? 0) === 0;
 
   usePrincipalStreak(zeroOverdue, pending);
 
@@ -215,8 +217,8 @@ const user = useAuthStore((s) => s.user);
           purpose="Executive campus leadership console monitoring institutional pulse, decision streaks, and strategic KPIs"
           why="The executive overview consolidates live campus safety, urgent approval queues, and institutional health metrics in one command center."
           contextLabel="Principal Overview & Leadership Console"
-          statusSummary={(d?.emergency?.length ?? 0) > 0 || (d?.counts.overdue ?? 0) > 0 ? `${d?.emergency?.length ?? 0} emergencies and ${d?.counts.overdue ?? 0} overdue items requiring immediate executive command.` : `${pending} approvals in queue, ${sessionDecisions} decisions cleared this session.`}
-          severity={(d?.emergency?.length ?? 0) > 0 ? "critical" : (d?.counts.overdue ?? 0) > 0 ? "warn" : "ok"}
+          statusSummary={(emergency.length > 0 || (counts.overdue ?? 0) > 0) ? `${emergency.length} emergencies and ${counts.overdue ?? 0} overdue items requiring immediate executive command.` : `${pending} approvals in queue, ${sessionDecisions} decisions cleared this session.`}
+          severity={emergency.length > 0 ? "critical" : (counts.overdue ?? 0) > 0 ? "warn" : "ok"}
           primaryAction={{ label: "Command Center", href: "/principal" }}
           secondaryAction={{ label: "Attention Queue", href: "/principal/attention" }}
         />
@@ -231,7 +233,7 @@ const user = useAuthStore((s) => s.user);
               {
                 id: "pending-approvals",
                 label: "Pending Approvals",
-                value: d?.counts.pending ?? 0,
+                value: counts.pending ?? 0,
                 icon: "🎓",
                 iconBg: "bg-purple-100 text-purple-700",
                 onClick: () => {
@@ -241,9 +243,9 @@ const user = useAuthStore((s) => s.user);
               {
                 id: "overdue-sla",
                 label: "Overdue Items",
-                value: d?.counts.overdue ?? 0,
+                value: counts.overdue ?? 0,
                 icon: "⏱",
-                iconBg: (d?.counts.overdue ?? 0) > 0 ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-700",
+                iconBg: (counts.overdue ?? 0) > 0 ? "bg-rose-100 text-rose-700" : "bg-sky-100 text-sky-700",
                 onClick: () => {
                   window.location.href = "/principal/approvals/overdue";
                 },
@@ -251,7 +253,7 @@ const user = useAuthStore((s) => s.user);
               {
                 id: "today-decisions",
                 label: "Today's Decisions",
-                value: d?.counts.todayDecisions ?? 0,
+                value: counts.todayDecisions ?? 0,
                 icon: "⚖",
                 iconBg: "bg-orange-100 text-orange-700",
               },
@@ -278,17 +280,17 @@ const user = useAuthStore((s) => s.user);
               },
               {
                 label: "Approvals",
-                val1: Math.min(100, Math.max(20, (d?.counts.todayDecisions ?? 0) * 15 + 25)),
-                val2: Math.min(100, Math.max(10, (d?.counts.pending ?? 0) * 10 + 15)),
-                val1Label: `Decided today (${d?.counts.todayDecisions ?? 0})`,
-                val2Label: `Pending (${d?.counts.pending ?? 0})`,
+                val1: Math.min(100, Math.max(20, (counts.todayDecisions ?? 0) * 15 + 25)),
+                val2: Math.min(100, Math.max(10, (counts.pending ?? 0) * 10 + 15)),
+                val1Label: `Decided today (${counts.todayDecisions ?? 0})`,
+                val2Label: `Pending (${counts.pending ?? 0})`,
               },
               {
                 label: "SLA Adherence",
                 val1: 92,
-                val2: Math.max(10, (d?.counts.overdue ?? 0) * 15),
+                val2: Math.max(10, (counts.overdue ?? 0) * 15),
                 val1Label: "Met SLA",
-                val2Label: `Breached SLA (${d?.counts.overdue ?? 0})`,
+                val2Label: `Breached SLA (${counts.overdue ?? 0})`,
               },
               {
                 label: "Delegations",
@@ -402,7 +404,7 @@ const user = useAuthStore((s) => s.user);
                 </button>
               </div>
             </div>
-          ) : !loading && data && (d?.counts.pending ?? 0) + (d?.counts.escalated ?? 0) + (d?.counts.overdue ?? 0) + (d?.emergency?.length ?? 0) === 0 ? (
+          ) : !loading && data && (counts.pending ?? 0) + (counts.escalated ?? 0) + (counts.overdue ?? 0) +  (emergency?.length ?? 0) === 0 ? (
             <EmptyState
               title="All clear"
               description="No pending approvals, escalations, or active emergencies. Your queue is empty."
@@ -412,21 +414,21 @@ const user = useAuthStore((s) => s.user);
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <KpiTile
                   label="Pending approvals"
-                  value={d?.counts.pending ?? 0}
+                  value={counts.pending ?? 0}
                   hint="Approvals waiting on your decision — click to open the queue"
                   linkHref="/principal/approvals"
                 />
                 <KpiTile
                   label="Overdue"
-                  value={d?.counts.overdue ?? 0}
-                  tone={(d?.counts.overdue ?? 0) > 0 ? "bad" : "ok"}
+                  value={counts.overdue ?? 0}
+                  tone={(counts.overdue ?? 0) > 0 ? "bad" : "ok"}
                   hint="SLA-breached items needing immediate attention — click to open the breached list"
                   linkHref="/principal/approvals/overdue"
                 />
                 <KpiTile
                   label="Emergencies"
-                  value={d?.emergency?.length ?? 0}
-                  tone={(d?.emergency?.length ?? 0) > 0 ? "warn" : "ok"}
+                  value={emergency.length}
+                  tone={emergency.length > 0 ? "warn" : "ok"}
                   hint="Active emergency commands and lockdowns — click for the command plane"
                   linkHref="/principal/emergency"
                 />
@@ -451,9 +453,9 @@ const user = useAuthStore((s) => s.user);
           {/* Live Inside vs. Outside headcount split by branch + hostel block. */}
           <PresenceSplitPanel compact />
 
-          {d?.emergency && d.emergency.length > 0 && (
+          {emergency.length > 0 && (
             <WidgetBoundary name="EmergencyPulse" title="Emergency Pulse">
-            <EmergencyPulse items={d.emergency} />
+            <EmergencyPulse items={emergency} />
           </WidgetBoundary>
         )}
 
@@ -461,8 +463,8 @@ const user = useAuthStore((s) => s.user);
         <WidgetBoundary name="MorningBrief" title="Morning Brief">
           <MorningBrief
             pending={pending}
-            cleared={d?.counts.todayDecisions ?? 0}
-            target={Math.max(5, pending + (d?.counts.todayDecisions ?? 0))}
+            cleared={counts.todayDecisions ?? 0}
+            target={Math.max(5, pending + (counts.todayDecisions ?? 0))}
             streak={<StreakBadge />}
             pendingHref="/principal/approvals/pending"
           />
@@ -509,7 +511,7 @@ const user = useAuthStore((s) => s.user);
         {/* 6. Scorecard — personal bests */}
         <WidgetBoundary name="StrategicScorecard" title="Strategic Scorecard">
           <StrategicScorecard
-            thisWeek={d?.counts.todayDecisions ?? 0}
+            thisWeek={counts.todayDecisions ?? 0}
             lastWeek={0}
             avgResponseSec={0}
           />
@@ -520,7 +522,7 @@ const user = useAuthStore((s) => s.user);
           <div className="grid gap-4 md:grid-cols-2">
             <WinFeed />
             <InsightCard
-              thisWeek={d?.counts.todayDecisions ?? 0}
+              thisWeek={counts.todayDecisions ?? 0}
               lastWeek={0}
               avgResponseSec={0}
               chainTotal={d?.chainImpact.total ?? 0}
