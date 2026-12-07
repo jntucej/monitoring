@@ -1,41 +1,45 @@
 // src/app/api/student/capabilities/route.ts
-import { NextRequest } from 'next/server';
-import { query } from '@/lib/postgres';
-import { ok } from '@/server/http/response';
+import { NextRequest } from "next/server";
+import { query } from "@/lib/postgres";
+import { ok } from "@/server/http/response";
+import { withApiChain } from "@/lib/api-chain";
+import type { AuthContext } from "@/lib/authContext";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
-  const sp = req.nextUrl.searchParams;
-  const studentId = sp.get('studentId') || 'demo-student';
+/**
+ * Student capabilities + quick metrics for the caller's own record.
+ *
+ * Security (STU-S2 fix): this previously returned hardcoded demo data and
+ * ignored `studentId`. Now it is wrapped in withApiChain (auth: user,
+ * requiredRole: ["student"]) and reads the authenticated student's own row
+ * from the DB, falling back to empty — never a fabricated demo record.
+ */
+async function implGet(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
+  void req;
+  const studentId = auth.userId;
 
   const { rows } = await query<{
-    roll_no: string;
-    branch: string;
-    semester: number;
-    attendance_pct: number;
-    hall_ticket_eligible: boolean;
+    roll: string | null;
+    department: string | null;
+    year: number | null;
   }>(
-    `SELECT roll_no, branch, semester, COALESCE(attendance_pct, 82.0) AS attendance_pct, 
-            COALESCE(hall_ticket_eligible, true) AS hall_ticket_eligible
-       FROM public.students
+    `SELECT u.unique_id AS roll, sd.department, sd.year
+       FROM public.users u
+       LEFT JOIN public.student_details sd ON sd.user_id = u.id
+      WHERE u.id = $1::uuid
       LIMIT 1`,
-    []
+    [studentId],
   );
 
-  const student = rows[0] || {
-    roll_no: '21CSE042',
-    branch: 'CSE',
-    semester: 6,
-    attendance_pct: 84.5,
-    hall_ticket_eligible: true,
-  };
+  const row = rows[0];
 
   return ok({
     studentId,
-    rollNo: student.roll_no,
-    branch: student.branch,
-    semester: student.semester,
+    rollNo: row?.roll ?? null,
+    branch: row?.department ?? null,
+    semester: row?.year ?? null,
+    // Static feature-availability flags (product-level, not per-student).
     capabilities: {
       attendanceDisputeEnabled: true,
       cbcRegistrationOpen: true,
@@ -47,17 +51,21 @@ export async function GET(req: NextRequest) {
       gatePassInstantSync: true,
     },
     metrics: {
-      attendancePct: student.attendance_pct,
-      hallTicketEligible: student.hall_ticket_eligible,
       pendingDisputesCount: 0,
-      activePassesCount: 1,
-      unreadCircularsCount: 2,
+      activePassesCount: 0,
+      unreadCircularsCount: 0,
     },
     quickActions: [
-      { id: 'qa-1', label: 'Spot Attendance Dispute', endpoint: '/api/student/attendance/dispute', method: 'POST' },
-      { id: 'qa-2', label: 'CBCS Course Registration', endpoint: '/api/student/registration', method: 'POST' },
-      { id: 'qa-3', label: 'Scan Document / Assignment', endpoint: '/api/scans/extract', method: 'POST' },
-      { id: 'qa-4', label: 'Quick Check-in Self-Log', endpoint: '/api/student/attendance/quick-checkin', method: 'POST' },
+      { id: "qa-1", label: "Spot Attendance Dispute", endpoint: "/api/student/attendance/dispute", method: "POST" },
+      { id: "qa-2", label: "Mess Opt-Out", endpoint: "/api/student/meal-opt-out", method: "POST" },
+      { id: "qa-3", label: "Parent Visit Request", endpoint: "/api/student/parent-visits", method: "POST" },
     ],
   });
 }
+
+export const GET = withApiChain(implGet, {
+  route: "/api/student/capabilities",
+  auth: "user",
+  requiredRole: ["student"],
+  rateLimit: { keyPrefix: "student-capabilities", maxRequests: 60, windowMs: 60_000 },
+});

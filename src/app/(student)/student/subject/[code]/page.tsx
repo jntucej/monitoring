@@ -7,15 +7,20 @@
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, BookOpen, UserRound, CalendarDays, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { ChevronLeft, BookOpen, UserRound, Loader2 } from "lucide-react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { RingStat, InlineStat } from "@/components/shared/infographics";
 
 interface SubjectDetail {
   code: string;
   name: string;
+  programCode: string | null;
+  semesterNo: number | null;
+  credits: number | null;
+  category: string | null;
   faculty: string;
   facultyId: string | null;
   totalSessions: number;
@@ -30,10 +35,21 @@ interface SubjectDetail {
     hall: string | null;
     startTime: string | null;
     endTime: string | null;
+    checkIn: string | null;
+    checkOut: string | null;
     attendanceCount: number;
     studentPresent: boolean;
+    status?: string;
   }>;
 }
+
+const STATUS_TONE: Record<string, BadgeVariant> = {
+  PRESENT: "success",
+  IN: "success",
+  LATE: "dayout",
+  ABSENT: "error",
+  OUT: "error",
+};
 
 export default function StudentSubjectDetailPage() {
   const params = useParams();
@@ -79,42 +95,51 @@ export default function StudentSubjectDetailPage() {
   }
   if (!data) return null;
 
+  const lastSession = data.sessions[0]?.sessionDate ?? null;
+
   return (
     <div className="mx-auto max-w-4xl p-4 sm:p-6 space-y-5">
       <div className="flex items-center gap-2">
-        <Link href="/student/attendance" className="text-text-muted hover:text-text-primary">
+        <Link href="/student/attendance" className="text-text-muted hover:text-text-primary" aria-label="Back to attendance">
           <ChevronLeft className="w-4 h-4" />
         </Link>
-        <div>
-          <h1 className="text-lg font-bold text-text-primary">{data.name}</h1>
-          <p className="text-xs text-text-muted">{data.code} · {data.faculty}</p>
+        <div className="min-w-0">
+          <h1 className="truncate text-lg font-bold text-text-primary">{data.name}</h1>
+          <p className="text-xs text-text-muted">
+            {data.code}
+            {data.programCode ? ` · ${data.programCode}` : ""}
+            {data.semesterNo ? ` · Semester ${data.semesterNo}` : ""}
+            {` · ${data.faculty}`}
+          </p>
         </div>
       </div>
 
-      {/* Subject summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {/* Subject summary — one gauge + compact counters share real data. */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <RingStat
+          value={data.attendancePct}
+          label="Attendance"
+          tone={data.attendancePct >= 75 ? "ok" : data.attendancePct >= 60 ? "warn" : "danger"}
+          gatePct={75}
+          condPct={60}
+          sub={`${data.present} present of ${data.totalSessions} recorded sessions`}
+          href="/student/attendance"
+        />
         <Card className="min-w-0">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-text-primary">{data.totalSessions}</p>
-            <p className="text-[10px] text-text-muted mt-0.5">Sessions</p>
-          </CardContent>
-        </Card>
-        <Card className="min-w-0">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-action-success">{data.present}</p>
-            <p className="text-[10px] text-text-muted mt-0.5">Present</p>
-          </CardContent>
-        </Card>
-        <Card className="min-w-0">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-action-danger">{data.absent}</p>
-            <p className="text-[10px] text-text-muted mt-0.5">Absent</p>
-          </CardContent>
-        </Card>
-        <Card className="min-w-0">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-text-primary">{data.attendancePct}%</p>
-            <p className="text-[10px] text-text-muted mt-0.5">Attendance</p>
+          <CardContent className="grid h-full grid-cols-2 gap-4 p-4">
+            <InlineStat label="Sessions" value={data.totalSessions} />
+            <InlineStat label="Present" value={data.present} tone="ok" />
+            <InlineStat label="Absent" value={data.absent} tone={data.absent > 0 ? "danger" : "neutral"} />
+            <InlineStat
+              label="Credits"
+              value={data.credits ?? "—"}
+              tone="neutral"
+            />
+            <InlineStat label="Category" value={data.category ?? "—"} />
+            <InlineStat
+              label="Last class"
+              value={lastSession ? new Date(lastSession).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—"}
+            />
           </CardContent>
         </Card>
       </div>
@@ -144,54 +169,53 @@ export default function StudentSubjectDetailPage() {
         </CardHeader>
         <CardContent className="p-0">
           {data.sessions.length === 0 ? (
-            <div className="p-6 text-center text-sm text-text-muted">No sessions recorded.</div>
+            <div className="p-6 text-center text-sm text-text-muted">No sessions recorded for this subject.</div>
           ) : (
             <ul className="divide-y divide-border">
-              {data.sessions.map((s, i) => (
-                <li key={`${s.sessionDate}-${s.periodNo}-${i}`} className="px-4 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-semibold text-text-primary">
-                          {new Date(s.sessionDate).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" })}
-                        </span>
-                        <span className="text-[10px] text-text-muted">
-                          P{s.periodNo} · {s.startTime?.slice(0, 5)}–{s.endTime?.slice(0, 5)}
-                        </span>
+              {data.sessions.map((s, i) => {
+                const badgeTone = STATUS_TONE[s.status ?? ""] ?? (s.studentPresent ? "success" : "error");
+                const slot = s.periodNo > 0 && s.startTime && s.endTime
+                  ? `P${s.periodNo} · ${s.startTime}–${s.endTime}`
+                  : null;
+                const gate = s.checkIn
+                  ? `Gate in ${s.checkIn}${s.checkOut ? ` · out ${s.checkOut}` : ""}`
+                  : null;
+                return (
+                  <li key={`${s.sessionDate}-${s.periodNo}-${i}`} className="px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold text-text-primary">
+                            {new Date(s.sessionDate).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" })}
+                          </span>
+                          {slot && <span className="text-[10px] text-text-muted">{slot}</span>}
+                        </div>
+                        <p className="text-xs text-text-secondary mt-1">{s.topic ?? "Topic not recorded"}</p>
+                        <p className="text-[10px] text-text-muted mt-0.5">
+                          {[s.hall ? `Hall: ${s.hall}` : null, gate, `${s.attendanceCount} present in class`]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
                       </div>
-                      <p className="text-xs text-text-secondary mt-1">{s.topic ?? "Topic not recorded"}</p>
-                      <p className="text-[10px] text-text-muted mt-0.5">
-                        {s.hall ? `Hall: ${s.hall}` : "No hall"} · {s.facultyName ?? "TBA"} · {s.attendanceCount} attended
-                      </p>
+                      <Badge variant={badgeTone} dot={false} className="text-[10px] px-2 py-1 shrink-0">
+                        {s.status ? s.status[0] + s.status.slice(1).toLowerCase() : s.studentPresent ? "Present" : "Absent"}
+                      </Badge>
                     </div>
-                    <Badge
-                      variant={s.studentPresent ? "success" : "error"}
-                      dot={false}
-                      className="text-[10px] px-2 py-1 shrink-0"
-                    >
-                      {s.studentPresent ? "Present" : "Absent"}
-                    </Badge>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>
       </Card>
-      {/* Drill-down navigation */}
-      <div className="flex flex-wrap gap-2 pt-2">
-        <Link href="/student/session-overview" className="text-xs text-action-primary underline">Session overview →</Link>
-        <Link href="/student/session-distribution" className="text-xs text-action-primary underline">Session distribution →</Link>
-        <Link href="/student/attendance" className="text-xs text-action-primary underline">Attendance summary →</Link>
-        <Link href="/student/academics" className="text-xs text-action-primary underline">Academic command centre →</Link>
-      </div>      <DrillDownNav links={[
-  { href: "/student/academics", label: "Academics" },
-  { href: "/student/attendance", label: "Attendance" },
-  { href: "/student/session-overview", label: "Session Overview" },
-  { href: "/student/session-distribution", label: "Distribution" },
-  { href: "/student/attendance/dispute", label: "Dispute" },
-]} />
 
+      <DrillDownNav links={[
+        { href: "/student/academics", label: "Academics" },
+        { href: "/student/attendance", label: "Attendance" },
+        { href: "/student/session-overview", label: "Session Overview" },
+        { href: "/student/session-distribution", label: "Distribution" },
+        { href: "/student/attendance/dispute", label: "Dispute" },
+      ]} />
     </div>
   );
 }

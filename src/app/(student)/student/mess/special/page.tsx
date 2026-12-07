@@ -37,6 +37,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageLoading } from "@/components/shared/LoadingStates";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useApiResource } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
 import {
@@ -921,6 +922,14 @@ export default function StudentMessSpecialPage() {
           <MealPreferenceCard />
           <MealRatingCard />
         </div>
+        <DrillDownNav
+          links={[
+            { href: "/student/mess", label: "Mess overview", desc: "Menu and tokens" },
+            { href: "/student/mess/token", label: "Meal token", desc: "Today's QR" },
+            { href: "/student/mess/reviews", label: "Reviews", desc: "Rate meals" },
+            { href: "/student/mess-bill", label: "Mess bill", desc: "Monthly charges" },
+          ]}
+        />
       </div>
     </SuspenseFallback>
   );

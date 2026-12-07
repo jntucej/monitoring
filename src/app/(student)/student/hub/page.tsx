@@ -22,6 +22,7 @@ import {
 } from "@/components/inspector/GlobalEntityInspector";
 import { useApiResource } from "@/hooks/useApiResource";
 import { PageLoading } from "@/components/shared/LoadingStates";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 interface HubPass {
   ticket: string;
@@ -525,6 +526,17 @@ function StudentHubPageInner() {
           </div>
         )}
       </StateGuard>
+
+      <DrillDownNav
+        links={[
+          { href: "/student/dashboard", label: "Full dashboard", desc: "KPIs and campus pulse" },
+          { href: "/student/academics", label: "Academics", desc: "Marks and attendance" },
+          { href: "/student/passes", label: "Passes", desc: "Gate pass wallet" },
+          { href: "/student/mess", label: "Mess", desc: "Meals and tokens" },
+          { href: "/student/fees", label: "Fees", desc: "Dues and receipts" },
+          { href: "/student/history", label: "History", desc: "Gate scans" },
+        ]}
+      />
 
       <GlobalEntityInspector
         isOpen={inspectorOpen}

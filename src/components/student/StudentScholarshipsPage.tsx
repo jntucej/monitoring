@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { Loader2, Award, Inbox } from "lucide-react";
+import { DonutStat, BarList } from "@/components/shared/infographics";
 
 interface Scholarship {
   id: string;
@@ -30,6 +31,29 @@ export function StudentScholarshipsPage() {
     })();
   }, []);
 
+  const awards = data ?? [];
+  const awarded = awards.filter(
+    (s) => s.status === "AWARDED" || s.status === "APPROVED",
+  );
+  const totalAwarded = awarded.reduce((sum, s) => sum + (s.amount ?? 0), 0);
+  const statusCounts = new Map<string, number>();
+  for (const s of awards) {
+    statusCounts.set(s.status, (statusCounts.get(s.status) ?? 0) + 1);
+  }
+  const statusHex: Record<string, string> = {
+    AWARDED: "var(--action-success, #10b981)",
+    APPROVED: "var(--action-success, #10b981)",
+    PENDING: "var(--action-warning, #f59e0b)",
+    REJECTED: "var(--action-danger, #ef4444)",
+  };
+  const statusSegments = Array.from(statusCounts.entries()).map(
+    ([label, value]) => ({
+      label,
+      value,
+      hex: statusHex[label] ?? "var(--action-primary, #6366f1)",
+    }),
+  );
+
   return (
     <div className="space-y-4">
       <div>
@@ -49,6 +73,32 @@ export function StudentScholarshipsPage() {
           <Inbox className="w-6 h-6 text-text-muted mx-auto mb-2" />
           <p className="text-sm text-text-muted">No scholarships on record.</p>
         </div>
+      )}
+
+      {data && data.length > 0 && (
+        <WidgetBoundary name="scholarship-infographics" title="Aid at a glance">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <DonutStat
+              label="Applications by status"
+              centerTop={awards.length}
+              centerBottom="records"
+              segments={statusSegments}
+              sub={`${awarded.length} approved/awarded · ₹${totalAwarded.toLocaleString("en-IN")} on record`}
+              href="/student/scholarships"
+            />
+            <BarList
+              label="Awarded amount by scheme"
+              items={awarded.map((s) => ({
+                label: s.scheme,
+                value: s.amount ?? 0,
+                display: `₹${(s.amount ?? 0).toLocaleString("en-IN")}`,
+                tone: "ok" as const,
+              }))}
+              emptyLabel="No awarded scholarships yet."
+              href="/student/scholarships"
+            />
+          </div>
+        </WidgetBoundary>
       )}
 
       {data && data.length > 0 && (

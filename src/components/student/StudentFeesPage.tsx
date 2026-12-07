@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Wallet, CheckCircle2, AlertCircle, Inbox, Shield, CreditCard } from "lucide-react";
+import { RingStat, BarList } from "@/components/shared/infographics";
 
 interface FeeItem {
   id: string;
@@ -51,6 +52,26 @@ export function StudentFeesPage() {
 
   const outstanding = (data?.items ?? []).filter((i) => i.status !== "PAID" && i.status !== "WAIVED");
   const fmt = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+  // ── Infographic inputs (derived, read-only) ──────────────────────────
+  const feeItems = data?.items ?? [];
+  const totalAmount = feeItems.reduce((sum, i) => sum + i.amount, 0);
+  const totalPaid = feeItems.reduce((sum, i) => sum + i.paid, 0);
+  const paidPct = totalAmount > 0 ? (totalPaid / totalAmount) * 100 : 0;
+  const balanceByType = new Map<string, number>();
+  for (const i of feeItems) {
+    const bal = Math.max(0, i.amount - i.paid);
+    balanceByType.set(i.feeType, (balanceByType.get(i.feeType) ?? 0) + bal);
+  }
+  const balanceBars = Array.from(balanceByType.entries())
+    .filter(([, bal]) => bal > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, bal]) => ({
+      label,
+      value: bal,
+      display: fmt(bal),
+      tone: "danger" as const,
+    }));
 
   const pay = async () => {
     if (!payMethod || !utrRef.trim()) return;
@@ -115,6 +136,24 @@ export function StudentFeesPage() {
                   {(data.items ?? []).length - outstanding.length}
                 </p>
               </div>
+            </div>
+          </WidgetBoundary>
+
+          <WidgetBoundary name="fee-infographics" title="Payment progress">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <RingStat
+                value={paidPct}
+                label="Fees paid"
+                sub={`${fmt(totalPaid)} of ${fmt(totalAmount)} cleared`}
+                tone={paidPct >= 100 ? "ok" : paidPct > 0 ? "warn" : "danger"}
+                href="/student/fees"
+              />
+              <BarList
+                label="Outstanding by fee type"
+                items={balanceBars}
+                emptyLabel="No outstanding balance — every posted fee is settled."
+                href="/student/fees"
+              />
             </div>
           </WidgetBoundary>
 

@@ -71,3 +71,18 @@ Pages are connected in a chain (not isolated), increasing navigation depth and m
 - Approver roles (190 pages across 12 sub-roles) — HOD, principal, wardens, etc.
 - Sysadmin (101 pages) — already has `/sysadmin` MissionControl hub
 
+
+## Batch 10 — remaining student gaps closed
+
+| Gap | Status | Resolution |
+|-----|--------|------------|
+| Dashboards show numbers but no visual summary | Closed | Shared `infographics.tsx`; Campus pulse on `/student/dashboard` |
+| Fees/library/scholarships are bare tables | Closed | Ring/donut/bar summaries derived from the same read-only API payloads |
+| Gate history has no summary | Closed | IN/OUT donut + per-gate bars |
+| Dead-end charts (no navigation) | Closed | Every infographic tile accepts `href` and drills into its register |
+| Inconsistent page-to-page navigation | Closed | `DrillDownNav` on all non-redirect student pages |
+| Misplaced nav markup | Closed | Dashboard `DrillDownNav` moved out of `AlertBanner` |
+
+**Deliberately unchanged:** server-side authorization, route set, database
+schema. This batch is presentation + navigation only; all data remains the
+real read-only API payloads.

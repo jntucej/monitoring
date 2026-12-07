@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { Loader2, BookOpen, Wallet, Inbox } from "lucide-react";
+import { RingStat, DonutStat } from "@/components/shared/infographics";
 
 interface LibraryIssue {
   bookId: string;
@@ -33,6 +34,13 @@ export function StudentLibraryPage() {
   }, []);
 
   const active = (data?.issues ?? []).filter((i) => i.status === "ISSUED" || !i.returnedAt);
+  const issues = data?.issues ?? [];
+  const returned = issues.filter((i) => Boolean(i.returnedAt)).length;
+  const overdue = issues.filter(
+    (i) => !i.returnedAt && i.status.toUpperCase() === "OVERDUE",
+  ).length;
+  const onLoan = issues.length - returned;
+  const returnPct = issues.length > 0 ? (returned / issues.length) * 100 : 0;
 
   return (
     <div className="space-y-4">
@@ -68,6 +76,34 @@ export function StudentLibraryPage() {
                   ₹{data.totalOutstandingFines.toLocaleString("en-IN")}
                 </p>
               </div>
+            </div>
+          </WidgetBoundary>
+
+          <WidgetBoundary name="library-infographics" title="Borrowing activity">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <RingStat
+                value={returnPct}
+                label="Returned on record"
+                sub={`${returned} of ${issues.length} borrowed volumes returned`}
+                tone={overdue > 0 ? "danger" : "ok"}
+                href="/student/library"
+              />
+              <DonutStat
+                label="Loan status"
+                centerTop={issues.length}
+                centerBottom="volumes"
+                segments={[
+                  { label: "On loan", value: onLoan, hex: "var(--action-info, #6366f1)" },
+                  { label: "Overdue", value: overdue, hex: "var(--action-danger, #ef4444)" },
+                  { label: "Returned", value: returned, hex: "var(--action-success, #10b981)" },
+                ]}
+                sub={
+                  overdue > 0
+                    ? `${overdue} overdue — renew at the library counter to avoid fines.`
+                    : "No overdue books right now."
+                }
+                href="/student/library"
+              />
             </div>
           </WidgetBoundary>
 

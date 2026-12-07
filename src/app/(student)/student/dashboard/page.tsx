@@ -29,6 +29,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RingStat, DonutStat, BarList } from "@/components/shared/infographics";
 import { PageLoading, Spinner } from "@/components/shared/LoadingStates";
 import { StudentLiveAttendancePrompt } from "@/components/student/StudentLiveAttendancePrompt";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -234,6 +235,24 @@ function DashboardBody() {
     .filter((a) => a.status !== "DONE" && a.status !== "SUBMITTED")
     .slice(0, 5);
   const hasPartialErrors = (hub?.partialErrors?.length ?? 0) > 0;
+
+  // ── Infographic inputs (read-only, derived from the same BFF payload) ──
+  const allAssignments = hub?.assignments ?? [];
+  const doneAssignments = allAssignments.filter((a) =>
+    ["SUBMITTED", "GRADED", "DONE"].includes(a.status.toUpperCase()),
+  ).length;
+  const pendingAssignments = allAssignments.length - doneAssignments;
+  const passes = hub?.recentPasses ?? [];
+  const approvedPasses = passes.filter((p) =>
+    p.status.toUpperCase().startsWith("APPROVED"),
+  ).length;
+  const movementBars = dash?.monthly
+    ? [
+        { label: "Home visits", value: dash.monthly.home, tone: "info" as const },
+        { label: "Day passes", value: dash.monthly.daypass, tone: "warn" as const },
+        { label: "Night outs", value: dash.monthly.night, tone: "danger" as const },
+      ]
+    : [];
 
   // ── KPI strip ──────────────────────────────────────────────────────────
   const kpis: {
@@ -664,6 +683,76 @@ function DashboardBody() {
           Export gate history CSV
         </button>
       </div>
+
+      {/* Campus pulse — read-only infographics; every tile drills into the
+          register that owns the number, so no chart is a dead end. */}
+      <section className="space-y-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+          Campus pulse
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <RingStat
+            value={attPct ?? 0}
+            label="Attendance"
+            gatePct={minPct ?? undefined}
+            tone={attRisk === "risk" ? "danger" : "ok"}
+            href="/student/attendance"
+            sub={
+              attPct !== null
+                ? `${attPresent}/${attTotal} sessions${minPct !== null ? ` · gate ${minPct}%` : ""}`
+                : "No sessions recorded yet"
+            }
+          />
+          <DonutStat
+            label="Assignments"
+            centerTop={allAssignments.length}
+            centerBottom="tasks"
+            href="/student/assignments"
+            segments={[
+              { label: "Done", value: doneAssignments, hex: "var(--action-success, #10b981)" },
+              { label: "Pending", value: pendingAssignments, hex: "var(--action-warning, #f59e0b)" },
+            ]}
+            sub={
+              allAssignments.length
+                ? `${pendingAssignments} still to submit`
+                : "No assignments posted"
+            }
+          />
+          <DonutStat
+            label="Gate passes"
+            centerTop={passes.length}
+            centerBottom="recent"
+            href="/student/passes"
+            segments={[
+              { label: "Approved", value: approvedPasses, hex: "var(--action-success, #10b981)" },
+              { label: "Other", value: passes.length - approvedPasses, hex: "var(--action-info, #6366f1)" },
+            ]}
+            sub={
+              passes.length
+                ? `${approvedPasses} active right now`
+                : "No passes in your wallet"
+            }
+          />
+          <BarList
+            label="Campus movement · this month"
+            href="/student/history"
+            items={movementBars}
+            emptyLabel="No gate movement recorded this month."
+          />
+        </div>
+      </section>
+
+      <DrillDownNav
+        title="Keep going"
+        links={[
+          { href: "/student/academics", label: "Academics", desc: "Marks, attendance and exam readiness" },
+          { href: "/student/today-class", label: "Today's classes", desc: "Periods, faculty and status" },
+          { href: "/student/history", label: "Gate history", desc: "Every scan in and out" },
+          { href: "/student/passes", label: "Gate passes", desc: "Active passes and QR" },
+          { href: "/student/fees", label: "Fees & dues", desc: "Balances and receipts" },
+          { href: "/student/notifications", label: "Notices", desc: "Campus announcements" },
+        ]}
+      />
     </div>
   );
 }
@@ -803,15 +892,7 @@ function AlertBanner({
             </Button>
           )}
         </div>
-      </div>      <DrillDownNav links={[
-  { href: "/student", label: "Home" },
-  { href: "/student/history", label: "Gate History" },
-  { href: "/student/gate-pass", label: "Gate Pass" },
-  { href: "/student/passes", label: "Passes" },
-  { href: "/student/attendance", label: "Attendance" },
-  { href: "/student/attendance/dispute", label: "Dispute" },
-]} />
-
+      </div>
     </div>
   );
 }

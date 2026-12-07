@@ -12,12 +12,23 @@
  */
 import { Suspense } from "react";
 import { PageLoading } from "@/components/shared/LoadingStates";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { StudentHostelMess } from "@/components/student/StudentHostelMess";
 
 export default function StudentHostelMessPage() {
   return (
     <Suspense fallback={<PageLoading />}>
-      <StudentHostelMess />
+      <div className="space-y-4">
+        <StudentHostelMess />
+        <DrillDownNav
+          links={[
+            { href: "/student/passes", label: "Gate passes", desc: "Active pass and QR" },
+            { href: "/student/mess", label: "Mess overview", desc: "Menu, tokens and reviews" },
+            { href: "/student/mess-bill", label: "Mess bill", desc: "Monthly charges" },
+            { href: "/student/permissions/new", label: "New request", desc: "Outing or leave" },
+          ]}
+        />
+      </div>
     </Suspense>
   );
 }

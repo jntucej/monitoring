@@ -79,3 +79,11 @@ adding a page:
 
 Data comes from the new `GET /api/hod/workforce` (department-scoped). No HOD
 route was added, removed, or redirected.
+## Student navigation completeness (Batch 10)
+
+No student routes were added or removed. Every non-redirect student page now
+ends with a `DrillDownNav` "related pages" grid so no page is a dead end.
+Redirect stubs (unchanged): `/student` → dashboard, `/student/gate-pass` →
+passes, `/student/leave-requests` → permissions/new, `/student/pass-application`
+→ permissions/new, `/student/qr` → id?tab=mess, `/student/request-tracking` →
+permissions.

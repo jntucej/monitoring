@@ -3,6 +3,7 @@
 import { Suspense, lazy } from "react";
 import { SakugaPageShell } from "@/components/student/SakugaPageShell";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 const StudentLibraryPage = lazy(() => import("@/components/student/StudentLibraryPage"));
 
@@ -25,6 +26,14 @@ export default function LibraryPage() {
         <Suspense fallback={null}>
           <StudentLibraryPage />
         </Suspense>
+        <DrillDownNav
+          links={[
+            { href: "/student/assignments", label: "Assignments", desc: "Coursework deadlines" },
+            { href: "/student/materials", label: "Study materials", desc: "Notes and references" },
+            { href: "/student/exams", label: "Exam schedule", desc: "Upcoming exams" },
+            { href: "/student/complaints/new", label: "Report issue", desc: "Library dispute" },
+          ]}
+        />
       </div>
     </SakugaPageShell>
   );

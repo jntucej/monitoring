@@ -7,6 +7,7 @@ import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 import { AntiRaggingProgress } from "@/components/student/AntiRaggingProgress";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 export default function AntiRaggingPage() {
   const [form, setForm] = useState({
@@ -143,6 +144,15 @@ export default function AntiRaggingPage() {
 
       {/* Existing cases + their progress (who it's with, which stage). */}
       <AntiRaggingProgress />
+
+      <DrillDownNav
+        links={[
+          { href: "/student/bridge", label: "Authority bridge", desc: "Class feed and agent" },
+          { href: "/student/complaints", label: "Complaints", desc: "Other support tickets" },
+          { href: "/student/sos", label: "Emergency SOS", desc: "Immediate help" },
+          { href: "/student/dashboard", label: "Home", desc: "Back to dashboard" },
+        ]}
+      />
     </form>
   );
 }
