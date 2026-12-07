@@ -150,7 +150,7 @@ export function ApprovalsView({
   }>("/api/principal/dashboard", { ttlMs: 30_000 });
   const dashCounts = dashData?.data?.counts;
 
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : Array.isArray(data) ? (data as unknown as PermissionItem[]) : [];
 
   useEffect(() => { openTicket(rows); }, [data]); // eslint-disable-line
 

@@ -44,7 +44,8 @@ export function ActionFirstApprovalsWorkspace({
   const [rejectNote, setRejectNote] = useState("");
 
   const normalizedRole = role.toLowerCase();
-  const myTurnItems = items.filter((item) => {
+  const safeItems = Array.isArray(items) ? items : [];
+  const myTurnItems = safeItems.filter((item) => {
     const st = (item.status ?? "").toUpperCase();
     if (treatAllPendingAsActionable) {
       return st === "PENDING" || st === "ESCALATED";
@@ -56,7 +57,7 @@ export function ActionFirstApprovalsWorkspace({
   });
 
   const myTurnIds = new Set(myTurnItems.map((i) => i.id));
-  const backgroundLedger = items.filter((i) => !myTurnIds.has(i.id));
+  const backgroundLedger = safeItems.filter((i) => !myTurnIds.has(i.id));
   const urgentItems = myTurnItems.filter(isSlaUrgent);
   const otherStageCount = backgroundLedger.filter(
     (i) => (i.status ?? "").toUpperCase() === "PENDING",
