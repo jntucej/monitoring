@@ -17,6 +17,7 @@
 | **Stage 1** advisor approval | `POST /api/faculty/registrations/advise` — PENDING_ADVISOR→PENDING_HOD; mentee-scoped + faculty-delegation fallback | ✅ |
 | **Stage 2** HoD approval | `POST /api/hod/registrations/approve` — PENDING_HOD→APPROVED/RETURNED; dept-scoped | ✅ |
 | **Stage 3** academic archive | `POST /api/admin/registrations/verify` — completeness check + `academic_verified_by` + `REGISTRATION_ACADEMIC_VERIFIED` outbox | ✅ |
+| Prerequisite + standing check | `verifyStudentRegistration` now loads `course_prerequisites` and blocks on unmet prereqs (satisfied by PUBLISHED/LOCKED mark or prior-semester APPROVED registration) | ✅ |
 | SLA monitoring | `worker/jobs/deadline_sweep.js` consumes the `registration_advisor_review` watch written at upload | ✅ (existing consumer) |
 | Two-person quorum | `governance_matrix` + `StepUpModal` — high-risk roster overrides require `quorumCleared` | ✅ (enforced in `applyRosterMutation`) |
 
@@ -26,7 +27,7 @@
 |------|-----------------|---------|
 | PDF/OCR ingestion (`/api/registrations/upload`) | The spec's scanned-form path. No OCR/attachment-storage layer exists yet; current surface is the structured `POST /api/student/registration`. | Build the attach+OCR service first, then feed its parsed rows into the same allocator. |
 | H.T. No mismatch quarantine + registration-window check | Upload guardrail. `submitted_at` FCFS is wired; the window/H.T. match gate is not. | Add to the upload surface (needs the ingest layer). |
-| Prerequisite + standing + duplicate-course rule checks | `verifyStudentRegistration` enforces credit bounds only. Prereqs exist in `course_prerequisites` (table is there) but aren't evaluated in the flow. | Extend `verifyStudentRegistration` to join `course_prerequisites` + student standing. |
+| Prerequisite + standing + duplicate-course rule checks | ✅ Done: prereqs evaluated against `course_prerequisites` + PUBLISHED/LOCKED marks + prior APPROVED registrations. Duplicate-course and detained/debarred standing checks remain to add. | Standing flag source (detained/debarred) not yet modeled. |
 | Downstream provisioning consumer | `REGISTRATION_ACADEMIC_VERIFIED` / `STUDENT_ROSTER_MUTATED` outbox events are emitted; the roll-call/lab-batch/attendance provisioning consumer is not built. | A worker/relay that fans out to those views. |
 | 4-way retention copy (HoD/advisor/student/office) | The archive stamps `academic_verified_by`; retaining 4 named copies is not modeled. | Design decision on where copies live. |
 
