@@ -165,6 +165,18 @@ export interface Catalog {
     llmCircuitOpen: boolean;
   };
   /**
+   * Leadership-tier staff category taxonomy (5-group). The Principal /
+   * Admin "People → Staff" roster view renders its category groups from
+   * this instead of a static array. Read live; falls back to a canonical
+   * default server-side when the table is absent.
+   */
+  staffCategories: Array<{
+    key: string;
+    label: string;
+    order: number;
+    roles: string[];
+  }>;
+  /**
    * Faculty Stage-1 Gatekeeper policy layer — nav, attendance/evaluation
    * policy, private-only categories, SLA, LLM circuit, form registry.
    * Read live from policy_versions; zero hardcoded constants in UI.

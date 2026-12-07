@@ -1428,6 +1428,160 @@ export interface SlaCellRecord {
   byWorkflow?: Array<{ workflow_type: string; total: number; withinSla: number; breached: number }>;
 }
 
+/* ------------------------------------------------------------------ */
+/*  staff roster row (leadership-tier drill-down, "earth" level)       */
+/* ------------------------------------------------------------------ */
+
+export interface StaffRosterRowRecord {
+  user_id: string;
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  role: string;
+  status: string;
+  designation?: string | null;
+  department_code?: string | null;
+  department_name?: string | null;
+  staff_category?: string | null;
+  leadership_category?: string;
+  first_in?: string | null;
+  last_out?: string | null;
+  current_status?: "IN" | "OUT" | "UNKNOWN";
+  open_approvals?: number;
+  open_watches?: number;
+  last_activity_at?: string | null;
+}
+
+function fmtIst(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+}
+
+/**
+ * buildStaffRosterRowInspection — the "earth" drill-down for a single
+ * staff/candidate row in the leadership roster. One model satisfies the
+ * pinned shape: overview (identity + today's gate state) → context
+ * (assignment: role, designation, department, category, SLA load) →
+ * actions (role-gated nav to the full person record). No invented
+ * capabilities: every CTA is a real route.
+ */
+export function buildStaffRosterRowInspection(
+  row: StaffRosterRowRecord
+): EntityInspection {
+  const presence = row.current_status ?? "UNKNOWN";
+  const presenceTone =
+    presence === "IN" ? "ok" : presence === "OUT" ? "neutral" : "warn";
+  const approvals = row.open_approvals ?? 0;
+
+  return {
+    kind: "staff_row",
+    title: row.name,
+    subtitle: row.role || "staff",
+    status: badge(
+      approvals > 0 ? `${approvals} OPEN` : presence.toUpperCase(),
+      approvals > 0 ? "warn" : presenceTone,
+    ),
+    sections: [
+      {
+        title: "Overview",
+        content: (
+          <dl className="grid grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <dt className="text-text-muted">Role</dt>
+              <dd className="mt-0.5 text-text-primary">{row.role || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Status</dt>
+              <dd className="mt-0.5 text-text-primary">{row.status || "ACTIVE"}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Campus presence</dt>
+              <dd className="mt-0.5 text-text-primary">
+                {presence === "UNKNOWN" ? "No gate activity today" : `On campus ${presence === "IN" ? "since check-in" : "checked out"}`}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Open approvals</dt>
+              <dd className="mt-0.5 text-text-primary">{approvals}</dd>
+            </div>
+          </dl>
+        ),
+      },
+      {
+        title: "Assignment",
+        content: (
+          <dl className="grid grid-cols-1 gap-2.5 text-xs">
+            <div>
+              <dt className="text-text-muted">Designation</dt>
+              <dd className="mt-0.5 text-text-primary">{row.designation || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Department</dt>
+              <dd className="mt-0.5 text-text-primary">
+                {row.department_name
+                  ? `${row.department_name}${row.department_code ? ` (${row.department_code})` : ""}`
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Category</dt>
+              <dd className="mt-0.5 text-text-primary">{row.leadership_category ?? "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Reach</dt>
+              <dd className="mt-0.5 text-text-primary">
+                {[row.email, row.phone].filter(Boolean).join(" · ") || "—"}
+              </dd>
+            </div>
+          </dl>
+        ),
+      },
+      {
+        title: "Today's Gate Activity",
+        collapsible: true,
+        content: (
+          <dl className="grid grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <dt className="text-text-muted">First in</dt>
+              <dd className="mt-0.5 font-mono text-text-primary">{fmtIst(row.first_in)}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Last out</dt>
+              <dd className="mt-0.5 font-mono text-text-primary">{fmtIst(row.last_out)}</dd>
+            </div>
+            <div className="col-span-2">
+              <dt className="text-text-muted">Last activity</dt>
+              <dd className="mt-0.5 font-mono text-text-primary">{fmtIst(row.last_activity_at)}</dd>
+            </div>
+          </dl>
+        ),
+      },
+      {
+        title: "Actions",
+        content: (
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/principal/people?person=${encodeURIComponent(row.user_id)}`}
+              className="action-btn inline-flex min-h-8 items-center bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-surface"
+            >
+              Full person record
+            </Link>
+          </div>
+        ),
+      },
+    ],
+    detailHref: `/principal/people?person=${encodeURIComponent(row.user_id)}`,
+    detailLabel: "View full person record",
+  };
+}
+
 export function buildSlaCellInspection(
   cell: SlaCellRecord,
   gate: RoleGate

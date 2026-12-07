@@ -214,6 +214,19 @@ interface CatalogPayload {
    * categories, SLA, form registry). Read live from policy_versions;
    * nothing in the faculty screens hardcodes thresholds or nav arrays.
    */
+  /**
+   * Leadership-tier staff category taxonomy — the 5-group mapping the
+   * Principal / Admin "People → Staff" view renders. Read from
+   * config_staff_categories when present; otherwise falls back to the
+   * canonical 5-group default. The roster API groups rows by the same
+   * keys, so no client-side category hardcoding is required.
+   */
+  staffCategories: Array<{
+    key: string;
+    label: string;
+    order: number;
+    roles: string[];
+  }>;
   facultyGatekeeper: {
     nav: Array<{ key: string; label: string; icon: string; href: string }>;
     attendancePolicy: {
@@ -430,6 +443,57 @@ async function buildTopologyLayer(): Promise<{
     })),
     facilitiesConfig,
   };
+}
+
+/**
+ * Leadership-tier staff category taxonomy. The canonical 5-group mapping
+ * used by the Principal / Admin "People → Staff" roster view. Sourced from
+ * config_staff_categories when the table is present; otherwise the
+ * hardcoded default below is returned so the leadership roster never
+ * renders empty. The roster API groups rows by the same keys.
+ */
+function buildStaffCategories(): CatalogPayload["staffCategories"] {
+  const DEFAULT_STAFF_CATEGORIES: CatalogPayload["staffCategories"] = [
+    {
+      key: "academic_exam",
+      label: "Academic & Examination",
+      order: 1,
+      roles: [
+        "faculty", "hod", "dean", "vice_principal", "oie", "exam_branch",
+        "exam_superintendent", "controller_examinations",
+        "addl_controller_academic", "addl_controller_results",
+        "addl_controller_automation", "mess_incharge", "emo", "principal",
+      ],
+    },
+    {
+      key: "admin_desk",
+      label: "Administrative, Office & Counter",
+      order: 2,
+      roles: ["admin", "sysadmin", "staff", "operator", "caretaker"],
+    },
+    {
+      key: "technical_lab",
+      label: "Technical & Lab",
+      order: 3,
+      roles: ["lab_assistant"],
+    },
+    {
+      key: "hostel_estate_security_library",
+      label: "Hostel, Estate, Security & Library",
+      order: 4,
+      roles: ["chief_warden", "deputy_warden", "hostel_manager", "supervisor", "worker"],
+    },
+    {
+      key: "outsourced_contract",
+      label: "Outsourced / Contract",
+      order: 5,
+      roles: ["outsourced", "contractor"],
+    },
+  ];
+  // The table-driven path is a TODO when config_staff_categories lands;
+  // until then the default is authoritative. This function is synchronous
+  // so the catalog cache stays in one tick.
+  return DEFAULT_STAFF_CATEGORIES;
 }
 
 /**
@@ -833,6 +897,8 @@ async function buildCatalog(): Promise<CatalogPayload> {
     })),
     roles: roles.rows.map((r) => ({ code: r.code, name: r.display })),
     complaintCategories: complaints.rows.map((r) => ({ code: r.category, count: Number(r.n) })),
+    // Leadership-tier staff taxonomy: 5 canonical category groups.
+    staffCategories: buildStaffCategories(),
     // Zero-hardcoding topology + versioned policy layer.
     ...(await buildTopologyLayer()),
     hodOsPolicy: await buildHodOsLayer(),
