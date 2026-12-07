@@ -37,6 +37,7 @@ import { SectionHeader } from "@/components/principal/shared/SectionHeader";
 import { SinceLastVisitCard } from "@/components/principal/shared/SinceLastVisitCard";
 import { PrincipalWidgetBoundary } from "@/components/principal/shared/PrincipalWidgetBoundary";
 import { PrincipalEmptyState } from "@/components/principal/shared/PrincipalEmptyState";
+import { PrincipalOperationsView } from "@/components/principal/PrincipalOperationsView";
 
 import {
   MiniGauge,
@@ -321,6 +322,14 @@ export default function PrincipalCommandCenter() {
         </PrincipalWidgetBoundary>
       </section>
 
+      {/* ── Campus Operations — live "happening now" drill-down ──
+           Presence strip + gates open now + classes running/scheduled/idle
+           + attendance by batch + duty roster + recent movement. Every row
+           deep-links to /record/... so the principal can click into detail. */}
+      <PrincipalWidgetBoundary>
+        <PrincipalOperationsView />
+      </PrincipalWidgetBoundary>
+
       {/* ── Capabilities at a glance (combines the role's core surfaces) ── */}
       <PrincipalWidgetBoundary>
         <CapabilitiesOverview
@@ -470,6 +479,8 @@ export default function PrincipalCommandCenter() {
   { href: "/principal/operations/incidents", label: "Incidents" },
   { href: "/principal/people", label: "People" },
   { href: "/principal/people/attendance", label: "Attendance" },
+  { href: "/principal/operations/hostel", label: "Hostel" },
+  { href: "/principal/operations", label: "Operations" },
 ]} />
 </PrincipalShell>
   );

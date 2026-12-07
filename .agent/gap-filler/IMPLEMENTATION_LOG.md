@@ -240,3 +240,49 @@ this deployment does not populate (`classes`, `class_periods` empty;
 - Sweep of 61 static `/student/*` routes → all 200 (5 dynamic segments such as
   `[id]` are excluded from the literal-URL sweep and verified separately).
 - ESLint 0 errors; `tsc --noEmit` clean for the changed files.
+
+## Org-Map Spatial Hierarchy: list everyone + fix /hierarchy (batch)
+- **Goal (user):** the Spatial Governance Canvas (Polar Clusters) must list
+  EVERYONE in the graph — staff, faculty, and students down to the individual —
+  grouped by role into a semantic hue system. Not the 8 pre-baked mock
+  "operational clusters". Also fix `/hierarchy`, which was breaking all the
+  role shells that link to it.
+
+### Backend — /api/org-map
+- New `buildRealAdapter(areaId)` queries active `users`, renders one node per
+  person, grouped into 6 semantic clusters:
+  navy Executive&Admin / indigo Academic&Faculty / violet Ops&Staff /
+  emerald Security&Hostel / amber Exams&Mess / rose Students&Families.
+- Real KPIs (people in view, online) replace the fake "312 staff" numbers.
+- Students included on the institutional (campus-wide) view; scoped views
+  filter to their area's role families.
+- `source: 'live' | 'mock'` — falls back to the static mock only when the users
+  table is empty or the query fails. Never fabricates.
+- Added exam/academic controller roles to the hue map + institutional area.
+
+### Frontend — SpatialPeopleMap
+- Semantic hue legend now shows only clusters in use and includes the rose
+  (students) hue.
+- Coverage bar shows a LIVE / SAMPLE badge from the response `source`.
+
+### /hierarchy wiring fix (was breaking 9 role shells)
+- Root `/hierarchy` was a bare, chrome-less page that broke the layout of
+  every role linking to it. It now detects the signed-in role and redirects to
+  that role's scoped `/[role]/hierarchy` (wrapped in AuthGuard +
+  ContextSituationBar, uses the working SpatialPeopleMapWorkspace).
+- All 9 role `_shell/nav.ts` files updated to link to their scoped route.
+- Created the missing `/exam/superintendent/hierarchy` page.
+- HUES labels updated to the new semantic system.
+- `SpatialTreeModule` (legacy, now orphaned): dropped forced min-h-screen
+  background; removed hardcoded fake KPIs.
+
+### Record page
+- `/record/class/:id` got a real class fetcher (was placeholder).
+
+### Verification
+- `tsc --noEmit` clean (changed files; only pre-existing caretaker/
+  duty-schedule/StudentDetail/Bastion/Sentinel errors remain, untouched).
+- DB query verified against live Postgres (gate_postgres, ~30 active users,
+  28 role families) — the org-map SELECT runs clean.
+- /api/org-map → 401 (auth-gated, reachable). Full click-through blocked:
+  valid login credentials not available to the agent (will not guess).
