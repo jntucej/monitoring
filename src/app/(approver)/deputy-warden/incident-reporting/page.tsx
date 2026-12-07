@@ -64,7 +64,7 @@ function DeputyWardenIncidentsInner() {
     refresh,
   } = useApiResource<AlertsResponse>("/api/alerts", { ttlMs: 30_000 });
 
-  const alerts = data?.data ?? [];
+  const alerts = Array.isArray(data?.data) ? data.data : [];
   const openCount = alerts.filter((a) => a.status !== "RESOLVED" && a.status !== "DISMISSED").length;
 
   const refreshAll = useCallback(async () => {

@@ -29,7 +29,7 @@ function Inner() {
   });
   const [activeKind, setActiveKind] = useState<string>("all");
 
-  const all = (data?.data ?? []);
+  const all = (Array.isArray(data?.data) ? data.data : []);
 
   // The endpoint merges legacy (message) and campus_feed (body) — normalise once
   const items = useMemo(

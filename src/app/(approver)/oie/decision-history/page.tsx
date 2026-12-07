@@ -206,7 +206,7 @@ function DecisionHistoryInner() {
 
   usePolling(refresh, { intervalMs: 60_000, enabled: !!user });
 
-  const allRows = data?.data ?? [];
+  const allRows = Array.isArray(data?.data) ? data.data : [];
   const filteredRows =
     filter === "ALL" ? allRows : allRows.filter((r) => r.status === filter);
 

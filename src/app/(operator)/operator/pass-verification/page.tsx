@@ -75,7 +75,7 @@ function PassVerificationInner() {
 
   usePolling(refreshAll, { intervalMs: 30_000, enabled: !!user });
 
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
   const busy = loading && !data;
 
   const act = useCallback(

@@ -21,7 +21,7 @@ function Inner() {
   const { data } = useApiResource<NotificationsPayload>("/api/notifications", {
     ttlMs: 30_000,
   });
-  const list = (data?.data ?? [])
+  const list = (Array.isArray(data?.data) ? data.data : [])
     .map((a) => ({
       kind: "alert" as const,
       id: a.id,

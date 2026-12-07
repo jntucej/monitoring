@@ -146,7 +146,7 @@ function DeputyWardenDelegatedApprovalsInner() {
 
   const busy = (loading && !data) || (delegationLoading && !delegation);
   const delegationActive = Boolean(delegation?.data?.active);
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
   const total = data?.total ?? rows.length;
 
   const slaBreached = useMemo(

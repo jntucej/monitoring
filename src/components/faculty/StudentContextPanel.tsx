@@ -80,7 +80,7 @@ export function StudentContextPanel({
   );
 
   const rows = useMemo(() => {
-    const all = data?.data ?? [];
+    const all = Array.isArray(data?.data) ? data.data : [];
     const filtered = roll ? all.filter((r) => (r.roll ?? r.student_id ?? "") === roll || r.student_id === studentId) : all;
     return filtered.slice(0, 25);
   }, [data, roll, studentId]);
@@ -90,7 +90,7 @@ export function StudentContextPanel({
 
   // Weekly attendance trend (last 7 calendar weeks, present-day counts)
   const weeklyTrend = useMemo(() => {
-    const all = data?.data ?? [];
+    const all = Array.isArray(data?.data) ? data.data : [];
     const buckets: number[] = Array.from({ length: 7 }, () => 0);
     const now = new Date();
     for (const r of all) {
@@ -106,7 +106,7 @@ export function StudentContextPanel({
 
   // Time spent in class: sum of (out_time - in_time) where both present
   const hoursInClass = useMemo(() => {
-    const all = data?.data ?? [];
+    const all = Array.isArray(data?.data) ? data.data : [];
     let totalMs = 0;
     for (const r of all) {
       if (r.in_time && r.out_time) {

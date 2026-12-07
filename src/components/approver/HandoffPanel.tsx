@@ -50,7 +50,7 @@ export function HandoffPanel({ onForwarded }: HandoffPanelProps) {
     ttlMs: 15_000,
   });
 
-  const handoffs: PermissionItem[] = data?.data ?? [];
+  const handoffs: PermissionItem[] = Array.isArray(data?.data) ? data.data : [];
   const busy = loading && !data;
 
   const [sending, setSending] = useState<Set<string>>(new Set());

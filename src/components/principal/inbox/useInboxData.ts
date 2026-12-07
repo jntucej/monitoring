@@ -42,7 +42,7 @@ export function useInboxData(filters: InboxFilters, enabled = true): UseInboxDat
     { deps: [refreshKey, url()], ttlMs: 15_000 },
   );
 
-  const tickets = data?.data ?? [];
+  const tickets = Array.isArray(data?.data) ? data.data : [];
   const total = data?.total ?? tickets.length;
 
   const refresh = useCallback(() => {

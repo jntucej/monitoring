@@ -147,7 +147,7 @@ export function ApprovalInbox({ compact = false, pollMs = 30_000, limit = 20 }: 
     { enabled: hasHydrated, ttlMs: 10_000 }
   );
 
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
 
   usePolling(() => refresh(), { intervalMs: pollMs, enabled: hasHydrated });
 

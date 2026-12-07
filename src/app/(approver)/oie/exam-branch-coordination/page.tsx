@@ -197,7 +197,7 @@ function ExamBranchCoordinationInner() {
 
   usePolling(refresh, { intervalMs: 30_000, enabled: !!user });
 
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
   const total = data?.total ?? rows.length;
 
   return (

@@ -237,7 +237,7 @@ function CandidateAttendanceInner() {
 
   usePolling(refresh, { intervalMs: 30_000, enabled: !!user });
 
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
 
   return (
     <div className="mx-auto max-w-7xl w-full min-w-0 overflow-x-hidden space-y-6 px-4 py-6 md:px-6">

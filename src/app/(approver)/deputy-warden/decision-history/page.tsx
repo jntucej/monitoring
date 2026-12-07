@@ -108,7 +108,7 @@ function DeputyWardenDecisionHistoryInner() {
   usePolling(refreshAll, { intervalMs: 30_000, enabled: !!user });
 
   const busy = loading && !data;
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
   const total = data?.total ?? rows.length;
 
   const decisions = useMemo(

@@ -71,7 +71,7 @@ function GateMonitoringInner() {
     { ttlMs: 10_000 },
   );
 
-  const gates = gatesRes.data?.data ?? [];
+  const gates = Array.isArray(gatesRes.data?.data) ? gatesRes.data.data : [];
   const logs = logsRes.data?.data?.logs ?? [];
   const total = logsRes.data?.data?.total ?? 0;
   const pages = logsRes.data?.data?.pages ?? 0;

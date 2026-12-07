@@ -49,7 +49,7 @@ export function FocusMode({
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  const items = data?.data ?? [];
+  const items = Array.isArray(data?.data) ? data.data : [];
   const [localItems, setLocalItems] = useState<PermissionItem[] | null>(null);
   const prevItemsRef = useRef<PermissionItem[] | null>(null);
   const effectiveItems: PermissionItem[] = localItems ?? items;
