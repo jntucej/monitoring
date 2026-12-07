@@ -8,6 +8,7 @@ import {
   HUES,
   type AreaAdapter,
   type AreaId,
+  type HueKey,
   type NodeStatus,
   type SpatialDeepLink,
   type SpatialNode,
@@ -215,6 +216,7 @@ interface OrgMapApiResponse {
   isSuperAdmin: boolean;
   vpPrivacyEnforced: boolean;
   adapter: AreaAdapter;
+  source?: "live" | "mock";
 }
 
 export function SpatialPeopleMapWorkspace({
@@ -446,15 +448,15 @@ export function SpatialPeopleMapWorkspace({
                 Semantic Hue System
               </div>
               <div className="grid grid-cols-2 gap-1.5 text-[10px] text-slate-600">
-                {Object.entries(HUES)
-                  .filter(([k]) => k !== 'rose')
-                  .map(([key, val]) => (
+                {(Object.keys(HUES) as HueKey[])
+                  .filter((key) => adapter.clusters.some((c) => c.hue === key))
+                  .map((key) => (
                     <div key={key} className="flex items-center gap-1.5 truncate">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: val.hex }}
+                        style={{ backgroundColor: HUES[key].hex }}
                       />
-                      <span className="truncate">{val.label}</span>
+                      <span className="truncate">{HUES[key].label}</span>
                     </div>
                   ))}
               </div>
@@ -467,7 +469,14 @@ export function SpatialPeopleMapWorkspace({
           {/* Operational Coverage Progress */}
           <div className="bg-white p-2.5 rounded-2xl border border-neutral-200/80">
             <div className="flex items-center justify-between text-[11px] mb-1">
-              <span className="font-semibold text-slate-700">{adapter.coverageLabel}</span>
+              <span className="font-semibold text-slate-700">
+                {adapter.coverageLabel}
+                {liveRes.data?.data?.source === "live" ? (
+                  <span className="ml-1.5 text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1 py-0.5 rounded">LIVE</span>
+                ) : (
+                  <span className="ml-1.5 text-[9px] font-bold text-amber-600 bg-amber-50 px-1 py-0.5 rounded">SAMPLE</span>
+                )}
+              </span>
               <span className="font-mono font-bold text-emerald-600">{adapter.coveragePct}%</span>
             </div>
             <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">

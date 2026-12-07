@@ -27,7 +27,7 @@ export const OPERATOR_NAV: NavEntry[] = [
       { href: "/operator/claim", label: "Claim gate" },
       { href: "/operator/kiosk-pin", label: "Kiosk PIN" },
     ],
-  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  },  { kind: "link", href: "/operator/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const OPERATOR_GROUPS: IconRailGroup[] = OPERATOR_NAV.filter(

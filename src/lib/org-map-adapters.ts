@@ -75,12 +75,12 @@ export interface AreaAdapter {
 }
 
 export const HUES: Record<HueKey, { hex: string; bg: string; border: string; text: string; label: string }> = {
-  indigo: { hex: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE', text: '#3730A3', label: 'IT / CSE' },
-  violet: { hex: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', text: '#5B21B6', label: 'ECE / EEE / ME' },
-  emerald: { hex: '#059669', bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46', label: 'Hostel & Mess' },
-  amber: { hex: '#D97706', bg: '#FFFBEB', border: '#FDE68A', text: '#92400E', label: 'Exam Branch' },
-  navy: { hex: '#0F172A', bg: '#F1F5F9', border: '#CBD5E1', text: '#0F172A', label: 'Security & Exec' },
-  rose: { hex: '#E11D48', bg: '#FFF1F2', border: '#FECDD3', text: '#9F1239', label: 'Alert / Exception' }
+  indigo: { hex: '#4F46E5', bg: '#EEF2FF', border: '#C7D2FE', text: '#3730A3', label: 'Academic & Faculty' },
+  violet: { hex: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE', text: '#5B21B6', label: 'Operations & Staff' },
+  emerald: { hex: '#059669', bg: '#ECFDF5', border: '#A7F3D0', text: '#065F46', label: 'Security & Hostel' },
+  amber: { hex: '#D97706', bg: '#FFFBEB', border: '#FDE68A', text: '#92400E', label: 'Exams & Mess' },
+  navy: { hex: '#0F172A', bg: '#F1F5F9', border: '#CBD5E1', text: '#0F172A', label: 'Executive & Admin' },
+  rose: { hex: '#E11D48', bg: '#FFF1F2', border: '#FECDD3', text: '#9F1239', label: 'Students & Families' }
 };
 
 export const AREA_ADAPTERS: Record<AreaId, AreaAdapter> = {

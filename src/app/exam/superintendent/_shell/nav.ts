@@ -25,7 +25,7 @@ export const EXAM_SUPER_NAV: NavEntry[] = [
       { href: "/exam/superintendent/reports", label: "Reports" },
     ],
   },
-  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  { kind: "link", href: "/exam/superintendent/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const EXAM_SUPER_GROUPS: IconRailGroup[] = EXAM_SUPER_NAV.filter(

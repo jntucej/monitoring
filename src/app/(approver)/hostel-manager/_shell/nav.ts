@@ -27,7 +27,7 @@ export const HOSTEL_MANAGER_NAV: NavEntry[] = [
       { href: "/hostel-manager/rooms", label: "Rooms" },
       { href: "/hostel-manager/allocation", label: "Allocation" },
     ],
-  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  },  { kind: "link", href: "/hostel-manager/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const HOSTEL_MANAGER_GROUPS: IconRailGroup[] = HOSTEL_MANAGER_NAV.filter(

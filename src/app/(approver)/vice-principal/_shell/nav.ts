@@ -73,7 +73,7 @@ export const VP_NAV: VPEntry[] = [
     href: "/vice-principal/profile",
     label: "Profile",
     icon: UserCog,
-  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  },  { kind: "link", href: "/vice-principal/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 /** True when the current URL is the link OR a descendant of it. */

@@ -37,7 +37,7 @@ export const OIE_NAV: NavEntry[] = [
       { href: "/oie/examination-reports", label: "Reports" },
       { href: "/oie/marks-publish", label: "Publish marks" },
     ],
-  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  },  { kind: "link", href: "/oie/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const OIE_GROUPS: IconRailGroup[] = OIE_NAV.filter(

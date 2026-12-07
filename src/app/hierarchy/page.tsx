@@ -1,20 +1,50 @@
+"use client";
+
 // src/app/hierarchy/page.tsx
-// /hierarchy — interactive hierarchy explorer (List view + Spatial tree view)
+// /hierarchy — role-aware hub.
 //
-// The Spatial tree view renders the live position + relationship engine in
-// the spatial people map's tier-driven org-chart structure, with every node
-// deep-linking to its /profile/:id or /positions/:id preview.
+// The root page has no role shell of its own, and every role links here from
+// its nav. Instead of showing a bare, chrome-less view (which broke the
+// layout of every role that opened it), this page detects the signed-in
+// role and redirects to that role's scoped hierarchy page — the one that is
+// wrapped in AuthGuard + ContextSituationBar and uses the real
+// SpatialPeopleMapWorkspace data path.
+//
+// Unknown/legacy roles fall back to the campus-wide (admin) hierarchy view.
 
-import { NOINDEX_METADATA } from "@/lib/seo";
-import type { Metadata } from "next";
-import { HierarchyPageClient } from "@/components/profile/HierarchyPageClient";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/stores/authStore";
 
-export const metadata: Metadata = { ...NOINDEX_METADATA, title: "Hierarchy" };
+const ROLE_HIERARCHY: Record<string, string> = {
+  principal: "/principal/hierarchy",
+  vice_principal: "/vice-principal/hierarchy",
+  hod: "/hod/hierarchy",
+  deputy_warden: "/deputy-warden/hierarchy",
+  hostel_manager: "/hostel-manager/hierarchy",
+  oie: "/oie/hierarchy",
+  operator: "/operator/hierarchy",
+  caretaker: "/hostel-manager/hierarchy",
+  supervisor: "/supervisor/hierarchy",
+  student: "/student/mess/hierarchy",
+  exam_branch: "/exam-branch/hierarchy",
+  exam_superintendent: "/exam/superintendent/hierarchy",
+  admin: "/admin/hierarchy",
+  sysadmin: "/admin/hierarchy",
+};
 
-export default function HierarchyPage() {
+export default function HierarchyHub() {
+  const router = useRouter();
+  const role = useAuthStore((s) => s.role);
+
+  useEffect(() => {
+    const target = (role && ROLE_HIERARCHY[role]) || "/admin/hierarchy";
+    router.replace(target);
+  }, [role, router]);
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-      <HierarchyPageClient />
+    <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+      <p className="text-sm text-text-muted">Loading your hierarchy…</p>
     </div>
   );
 }
