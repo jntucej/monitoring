@@ -139,7 +139,7 @@ function DesktopSidebar({
                 const Icon = getNavIcon(item.icon);
 
                 return isSidebarCollapsed ? (
-                  <div key={item.href} className="relative group flex items-center justify-center">
+                  <div key={item.href + "-" + item.label} className="relative group flex items-center justify-center">
                     <Link
                       href={item.href}
                       className={` min-h-11 min-w-11 flex items-center justify-center rounded-xl text-xs font-medium transition-all "bg-action-primary/15 text-action-primary font-semibold" "text-text-secondary hover:text-text-primary hover:bg-bg-elevated" `}
@@ -153,7 +153,7 @@ function DesktopSidebar({
                   </div>
                 ) : (
                   <Link
-                    key={item.href}
+                    key={item.href + "-" + item.label}
                     href={item.href}
                     className={` min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all "text-action-primary font-semibold" "text-text-secondary hover:text-text-primary hover:bg-bg-elevated" `}
                   >
@@ -281,7 +281,7 @@ function MobileDrawer({
 
                       return (
                         <Link
-                          key={item.href}
+                          key={item.href + "-" + item.label}
                           href={item.href}
                           onClick={() => setMobileSidebarOpen(false)}
                           className={` flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-colors "text-action-primary font-semibold" "text-text-secondary hover:text-text-primary hover:bg-bg-elevated" `}
@@ -369,7 +369,7 @@ function MobileBottomBar({ toggleMobileSidebar, bottomTabs, pathname, searchPara
 
           return (
             <Link
-              key={item.href}
+              key={item.href + "-" + item.label}
               href={item.href}
               title={item.label}
               className={`relative flex flex-col items-center justify-center h-full w-full py-1 active-tap transition-all min-h-11 ${
