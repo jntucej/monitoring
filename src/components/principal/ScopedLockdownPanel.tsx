@@ -75,7 +75,7 @@ export function ScopedLockdownPanel() {
   );
   const { request } = useApi();
 
-  const rules = data?.data ?? [];
+  const rules = Array.isArray(data?.data) ? data.data : [];
   const active = rules.filter((r) => r.status === "ACTIVE");
   const pending = rules.filter((r) => r.status === "PENDING_PRINCIPAL");
   const expired = rules.filter((r) => r.status === "EXPIRED");

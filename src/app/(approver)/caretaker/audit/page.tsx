@@ -334,7 +334,7 @@ function CaretakerAuditInner() {
   );
 
   const rows = useMemo(() => {
-    const all = data?.data ?? [];
+    const all = Array.isArray(data?.data) ? data.data : [];
     if (statusFilter === "ALL") return all;
     return all.filter((r) => r.status === statusFilter);
   }, [data, statusFilter]);

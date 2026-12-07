@@ -64,7 +64,7 @@ export default function OiePage() {
   interface OieQueueItem { id?: string; status?: string; current_stage?: string; }
   type OieQueueData = OieQueueItem[] | { data?: OieQueueItem[] };
   const { data } = useApiResource<OieQueueData>("/api/oie/queue", { ttlMs: 15_000 });
-  const queue = Array.isArray(data) ? data : data?.data ?? [];
+  const queue = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
   const pendingCount = queue.filter((i) => i.status?.toUpperCase() === "PENDING").length;
   const escalatedCount = queue.filter((i) => i.status?.toUpperCase() === "ESCALATED").length;
 

@@ -85,7 +85,7 @@ export function ActiveSessions() {
   const [revokingAll, setRevokingAll] = useState(false);
   const [showFootprints, setShowFootprints] = useState(false);
 
-  const sessions = useMemo(() => data?.data ?? [], [data]);
+  const sessions = useMemo(() => Array.isArray(data?.data) ? data.data : [], [data]);
   const meta: SessionMeta | undefined = data?.meta;
   // Loaded lazily: the IP footprint scan is only worth running when the
   // operator actually wants the geographic breakdown.

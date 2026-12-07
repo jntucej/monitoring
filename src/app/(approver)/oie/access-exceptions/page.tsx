@@ -271,7 +271,7 @@ function AccessExceptionsInner() {
 
   usePolling(refresh, { intervalMs: 30_000, enabled: !!user });
 
-  const rows = data?.data ?? [];
+  const rows = Array.isArray(data?.data) ? data.data : [];
   const breachedCount = rows.filter((r) => {
     if (!r.sla_deadline) return false;
     const ts = new Date(r.sla_deadline).getTime();

@@ -133,7 +133,7 @@ export function StageQueuePanel({
 
   const visibleRows = useMemo(
     () => {
-      const rows = (data?.data ?? []).filter((r) => chain.includes(r.current_stage));
+      const rows = (Array.isArray(data?.data) ? data.data : []).filter((r) => chain.includes(r.current_stage));
       // Pinned (forwarded to me) -> SLA-overdue -> rest.
       return sortHostelTickets(rows, viewerRole);
     },

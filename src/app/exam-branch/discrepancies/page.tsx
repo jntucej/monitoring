@@ -83,7 +83,7 @@ function ExamBranchDiscrepanciesInner() {
   usePolling(refreshAll, { intervalMs: 30_000, enabled: !!user });
 
   const busy = loading && !data;
-  const alerts = useMemo<AlertItem[]>(() => data?.data ?? [], [data]);
+  const alerts = useMemo<AlertItem[]>(() => Array.isArray(data?.data) ? data.data : [], [data]);
 
   const criticalCount = alerts.filter((a) => a.severity === "critical").length;
   const highCount = alerts.filter((a) => a.severity === "high").length;
