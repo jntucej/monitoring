@@ -153,6 +153,9 @@ const user = useAuthStore((s) => s.user);
   const d = data?.data;
   const counts = d?.counts ?? { pending: 0, escalated: 0, overdue: 0, todayDecisions: 0 };
   const emergency = d?.emergency ?? [];
+  const chainImpact = d?.chainImpact ?? { students: 0, faculty: 0, total: 0 };
+  const delegations = d?.delegations ?? { active: 0, expiringSoon: 0 };
+  const exams = d?.exams ?? { pendingClearances: 0, todayCandidates: 0 };
   const pending =
     (counts.pending ?? 0) +
     (counts.escalated ?? 0) +
@@ -266,17 +269,17 @@ const user = useAuthStore((s) => s.user);
               },
             ];
 
-            const totalChain = (d?.chainImpact.students ?? 0) + (d?.chainImpact.faculty ?? 0);
-            const studentPct = totalChain > 0 ? Math.round(((d?.chainImpact.students ?? 0) / totalChain) * 100) : 75;
+            const totalChain = (chainImpact.students ?? 0) + (chainImpact.faculty ?? 0);
+            const studentPct = totalChain > 0 ? Math.round(((chainImpact.students ?? 0) / totalChain) * 100) : 75;
             const facultyPct = 100 - studentPct;
 
             const examBars: ExamPerformanceBarItem[] = [
               {
                 label: "Exams",
-                val1: Math.min(100, Math.max(15, (d?.exams.todayCandidates ?? 0) > 0 ? 85 : 45)),
-                val2: Math.min(100, Math.max(10, (d?.exams.pendingClearances ?? 0) * 10 + 20)),
-                val1Label: `Candidates (${d?.exams.todayCandidates ?? 0})`,
-                val2Label: `Pending Clearances (${d?.exams.pendingClearances ?? 0})`,
+                val1: Math.min(100, Math.max(15, (exams.todayCandidates ?? 0) > 0 ? 85 : 45)),
+                val2: Math.min(100, Math.max(10, (exams.pendingClearances ?? 0) * 10 + 20)),
+                val1Label: `Candidates (${exams.todayCandidates ?? 0})`,
+                val2Label: `Pending Clearances (${exams.pendingClearances ?? 0})`,
               },
               {
                 label: "Approvals",
@@ -294,10 +297,10 @@ const user = useAuthStore((s) => s.user);
               },
               {
                 label: "Delegations",
-                val1: Math.min(100, Math.max(25, (d?.delegations.active ?? 0) * 20)),
-                val2: Math.min(100, Math.max(5, (d?.delegations.expiringSoon ?? 0) * 25)),
-                val1Label: `Active (${d?.delegations.active ?? 0})`,
-                val2Label: `Expiring Soon (${d?.delegations.expiringSoon ?? 0})`,
+                val1: Math.min(100, Math.max(25, (delegations.active ?? 0) * 20)),
+                val2: Math.min(100, Math.max(5, (delegations.expiringSoon ?? 0) * 25)),
+                val1Label: `Active (${delegations.active ?? 0})`,
+                val2Label: `Expiring Soon (${delegations.expiringSoon ?? 0})`,
               },
             ];
 
@@ -355,7 +358,7 @@ const user = useAuthStore((s) => s.user);
                   title: "Chain Impact Distribution",
                   badge: "Live Impact",
                   totalLabel: "Waiting",
-                  totalValue: d?.chainImpact.total ?? 0,
+                  totalValue: chainImpact.total ?? 0,
                   segments: [
                     {
                       label: "Students",
@@ -434,7 +437,7 @@ const user = useAuthStore((s) => s.user);
                 />
                 <KpiTile
                   label="Delegations active"
-                  value={d?.delegations.active ?? 0}
+                  value={delegations.active ?? 0}
                   hint="Authority you have delegated — click to review expiring grants"
                   linkHref="/principal/governance/delegations"
                 />
@@ -487,13 +490,13 @@ const user = useAuthStore((s) => s.user);
         <WidgetBoundary name="ChainAndDelegation" title="Chain Impact & Delegation">
           <div className="grid gap-4 md:grid-cols-2">
             <ChainImpact
-              students={d?.chainImpact.students ?? 0}
-              faculty={d?.chainImpact.faculty ?? 0}
-              total={d?.chainImpact.total ?? 0}
+              students={chainImpact.students ?? 0}
+              faculty={chainImpact.faculty ?? 0}
+              total={chainImpact.total ?? 0}
             />
             <DelegationHealth
-              active={d?.delegations.active ?? 0}
-              expiringSoon={d?.delegations.expiringSoon ?? 0}
+              active={delegations.active ?? 0}
+              expiringSoon={delegations.expiringSoon ?? 0}
             />
           </div>
         </WidgetBoundary>
@@ -525,7 +528,7 @@ const user = useAuthStore((s) => s.user);
               thisWeek={counts.todayDecisions ?? 0}
               lastWeek={0}
               avgResponseSec={0}
-              chainTotal={d?.chainImpact.total ?? 0}
+              chainTotal={chainImpact.total ?? 0}
             />
           </div>
         </WidgetBoundary>

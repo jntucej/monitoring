@@ -145,6 +145,10 @@ const user = useAuthStore((s) => s.user);
 
   const d = data?.data;
   const counts = d?.counts ?? { pending: 0, escalated: 0, overdue: 0, todayDecisions: 0 };
+  const faculty = d?.faculty ?? { total: 0, presentToday: 0, lateToday: 0, absentToday: 0, needsAttention: 0 };
+  const insights = d?.insights ?? { thisWeek: 0, lastWeek: 0, avgResponseSec: 0 };
+  const pulse = d?.pulse ?? { myRate: 0, collegeAvg: 0, myRank: 0, totalDepts: 0 };
+  const students = d?.students ?? { total: 0, onCampus: 0, offCampus: 0 };
 
   // Single page-level inspector controller: KPI tiles + focus item open the
   // same EntityInspector (one drawer, never stacked). Mirrors the VP
@@ -195,7 +199,7 @@ const user = useAuthStore((s) => s.user);
 
   const allClassesMarked =
     (d?.schedule ?? []).length > 0 && (d?.schedule ?? []).every((s: ScheduleSlot) => s.marked);
-  const zeroFacultyEscalations = (d?.faculty.needsAttention ?? 0) === 0;
+  const zeroFacultyEscalations = (faculty.needsAttention ?? 0) === 0;
   const zeroPendingApprovals = pending === 0;
 
   useHodStreak({
@@ -260,8 +264,8 @@ const user = useAuthStore((s) => s.user);
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiTile label="Pending approvals" value={counts.pending ?? 0} onInspect={() => inspectQueue("pending")} />
             <KpiTile label="Escalated" value={counts.escalated ?? 0} tone={(counts.escalated ?? 0) > 0 ? "warn" : "ok"} onInspect={() => inspectQueue("escalated")} />
-            <KpiTile label="Faculty present" value={d?.faculty.total ? `${d.faculty.presentToday}/${d.faculty.total}` : "—"} linkHref="/hod/faculty/directory" />
-            <KpiTile label="Dept rank" value={d?.pulse.myRank ? `#${d.pulse.myRank}/${d.pulse.totalDepts}` : "—"} linkHref="/hod/reports" />
+            <KpiTile label="Faculty present" value={faculty.total ? `${faculty.presentToday}/${faculty.total}` : "—"} linkHref="/hod/faculty/directory" />
+            <KpiTile label="Dept rank" value={pulse.myRank ? `#${pulse.myRank}/${pulse.totalDepts}` : "—"} linkHref="/hod/reports" />
           </div>
         </WidgetBoundary>
                 {/* 1. Morning brief — greeting + dual streaks + progress */}
@@ -294,16 +298,16 @@ const user = useAuthStore((s) => s.user);
         <WidgetBoundary name="PulseAndCare" title="Department Pulse & Faculty Care">
           <div className="grid gap-4 md:grid-cols-2">
             <DepartmentPulse
-              myRate={d?.pulse.myRate ?? 0}
-              collegeAvg={d?.pulse.collegeAvg ?? 0}
-              myRank={d?.pulse.myRank ?? 0}
-              totalDepts={d?.pulse.totalDepts ?? 0}
+              myRate={pulse.myRate ?? 0}
+              collegeAvg={pulse.collegeAvg ?? 0}
+              myRank={pulse.myRank ?? 0}
+              totalDepts={pulse.totalDepts ?? 0}
             />
             <FacultyCare
-              total={d?.faculty.total ?? 0}
-              presentToday={d?.faculty.presentToday ?? 0}
-              lateToday={d?.faculty.lateToday ?? 0}
-              absentToday={d?.faculty.absentToday ?? 0}
+              total={faculty.total ?? 0}
+              presentToday={faculty.presentToday ?? 0}
+              lateToday={faculty.lateToday ?? 0}
+              absentToday={faculty.absentToday ?? 0}
             />
           </div>
         </WidgetBoundary>
@@ -317,8 +321,8 @@ const user = useAuthStore((s) => s.user);
         {/* 5. Student impact */}
         <WidgetBoundary name="ImpactCard" title="Student Impact">
           <ImpactCard
-            studentsTotal={d?.students.total ?? 0}
-            onCampus={d?.students.onCampus ?? 0}
+            studentsTotal={students.total ?? 0}
+            onCampus={students.onCampus ?? 0}
             decisionsToday={counts.todayDecisions ?? 0}
           />
         </WidgetBoundary>
@@ -329,9 +333,9 @@ const user = useAuthStore((s) => s.user);
         {/* 6. Scorecard */}
         <WidgetBoundary name="Scorecard" title="Scorecard">
           <Scorecard
-            thisWeek={d?.insights.thisWeek ?? 0}
-            lastWeek={d?.insights.lastWeek ?? 0}
-            avgResponseSec={d?.insights.avgResponseSec ?? 0}
+            thisWeek={insights.thisWeek ?? 0}
+            lastWeek={insights.lastWeek ?? 0}
+            avgResponseSec={insights.avgResponseSec ?? 0}
           />
         </WidgetBoundary>
 
@@ -340,10 +344,10 @@ const user = useAuthStore((s) => s.user);
           <div className="grid gap-4 md:grid-cols-2">
             <WinFeed />
             <InsightCard
-              facultyNeedsAttention={d?.faculty.needsAttention ?? 0}
+              facultyNeedsAttention={faculty.needsAttention ?? 0}
               pendingApprovals={pending}
-              departmentRank={d?.pulse.myRank ?? 0}
-              totalDepts={d?.pulse.totalDepts ?? 0}
+              departmentRank={pulse.myRank ?? 0}
+              totalDepts={pulse.totalDepts ?? 0}
             />
           </div>
         </WidgetBoundary>
