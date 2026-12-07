@@ -50,6 +50,7 @@ export const PRINCIPAL_NAV: PrincipalEntry[] = [
     icon: Users,
     children: [
       { href: "/principal/people", label: "People" },
+      { href: "/principal/staff", label: "Staff Roster" },
       { href: "/principal/people/departments", label: "Departments" },
       { href: "/principal/people/attendance", label: "Attendance" },
     ],
