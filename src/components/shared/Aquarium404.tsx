@@ -1536,8 +1536,8 @@ export default function Aquarium404({
   return (
     <div
       ref={containerRef}
-      className="relative w-full bg-[#070B14] text-slate-100 flex flex-col overflow-hidden select-none font-sans"
-      style={{ height: "92vh", minHeight: "640px" }}
+      className="relative w-full h-full min-h-[640px] bg-[#070B14] text-slate-100 flex flex-col overflow-hidden select-none font-sans"
+      style={{ height: "100%" }}
     >
       <header className="absolute top-0 left-0 right-0 z-30 px-5 py-4 flex items-center justify-between gap-4 pointer-events-auto bg-gradient-to-b from-[#070B14]/90 via-[#070B14]/50 to-transparent">
         <div className="flex items-center gap-3">
