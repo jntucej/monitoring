@@ -65,6 +65,19 @@ const NAV_CATEGORIES = [
     ],
   },
   {
+    title: "CAMPUS",
+    icon: <Users className="h-4 w-4" />,
+    defaultOpen: true,
+    items: [
+      { href: "/principal/people", label: "Everyone", icon: Users },
+      { href: "/principal/people/presence", label: "Presence", icon: Eye },
+      { href: "/principal/people/attendance", label: "Attendance", icon: Thermometer },
+      { href: "/principal/role-overview", label: "Role Context", icon: PieChart },
+      { href: "/principal/operations/gates", label: "Gates", icon: LayoutDashboard },
+      { href: "/principal/operations/incidents", label: "Incidents", icon: AlertTriangle },
+    ],
+  },
+  {
     title: "DELEGATE",
     icon: <Share2 className="h-4 w-4" />,
     defaultOpen: false,

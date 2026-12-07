@@ -38,6 +38,7 @@ import { SinceLastVisitCard } from "@/components/principal/shared/SinceLastVisit
 import { PrincipalWidgetBoundary } from "@/components/principal/shared/PrincipalWidgetBoundary";
 import { PrincipalEmptyState } from "@/components/principal/shared/PrincipalEmptyState";
 import { PrincipalOperationsView } from "@/components/principal/PrincipalOperationsView";
+import { CampusRoleContext } from "@/components/principal/CampusRoleContext";
 
 import {
   MiniGauge,
@@ -321,6 +322,13 @@ export default function PrincipalCommandCenter() {
           <PlaybookTile active={emergencies.length} delegations={deleg} onNavigate={(href) => router.push(href)} />
         </PrincipalWidgetBoundary>
       </section>
+
+      {/* ── Campus Role Context — cross-role health infographics ──
+           Reactive overview: attendance, presence, security, per-role
+           pressure. Every tile is a navigation control. */}
+      <PrincipalWidgetBoundary>
+        <CampusRoleContext />
+      </PrincipalWidgetBoundary>
 
       {/* ── Campus Operations — live "happening now" drill-down ──
            Presence strip + gates open now + classes running/scheduled/idle
