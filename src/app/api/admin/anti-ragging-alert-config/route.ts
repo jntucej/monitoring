@@ -11,8 +11,16 @@ import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/types";
 
+// Anti-ragging is a T0 statutory function. The committee (registered role key
+// `anti_ragging_committee`) owns this config; principal/admin/sysadmin retain
+// the existing authority. These checks honour multi-role (auth.roles via the
+// user_roles table + active delegations), so a user assigned the committee key
+// gains access even if it is not their primary role.
+const ANTI_RAGGING_READERS = ["admin", "sysadmin", "principal", "anti_ragging_committee"];
+
 async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
-  if (!["admin", "sysadmin", "principal"].includes(auth.role)) {
+  const roles = auth.roles && auth.roles.length ? auth.roles : [auth.role];
+  if (!roles.some((r) => ANTI_RAGGING_READERS.includes(r))) {
     return fail("FORBIDDEN", "Not allowed", 403);
   }
   const { rows } = await query(
@@ -22,6 +30,10 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
 }
 
 async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const roles = auth.roles && auth.roles.length ? auth.roles : [auth.role];
+  if (!roles.some((r) => ANTI_RAGGING_READERS.includes(r))) {
+    return fail("FORBIDDEN", "Not allowed", 403);
+  }
   const patch = await req.json().catch(() => ({}));
   const { rows } = await query(
     `UPDATE public.system_settings
