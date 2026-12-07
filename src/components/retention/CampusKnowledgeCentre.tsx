@@ -41,9 +41,9 @@ export function CampusKnowledgeCentre() {
       setLoading(true);
       try {
         const result = await getKnowledgeCentre(cat, searchStr);
-        if (result.success) {
-          setDocs(result.data.docs);
-          setCategories(result.data.categories);
+        if (result.success && result.data) {
+          setDocs(Array.isArray(result.data.docs) ? result.data.docs : []);
+          setCategories(Array.isArray(result.data.categories) ? result.data.categories : []);
         }
       } catch {
         // Silently fail
