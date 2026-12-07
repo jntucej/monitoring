@@ -111,7 +111,7 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
           groupLabel: "Principal",
           items: [
             { href: "/principal", label: "Today", icon: "LayoutDashboard" },
-            { href: "/principal", label: "Approvals", icon: "CheckSquare" },
+            { href: "/principal/approvals", label: "Approvals", icon: "CheckSquare" },
             { href: "/principal/people/departments", label: "People", icon: "Users" },
             { href: "/principal/operations/gates", label: "Operations", icon: "DoorOpen" },
             { href: "/principal/examinations", label: "Exams", icon: "FileText" },
