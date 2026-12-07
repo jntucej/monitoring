@@ -94,6 +94,49 @@ export async function verifyStudentRegistration(
     totalCredits += o.credits;
   }
 
+  // ── Prerequisite + standing verification ─────────────────────────────────
+  // A prerequisite is satisfied when the student has a PUBLISHED or LOCKED mark
+  // for the prerequisite subject code, OR already has an approved/locked
+  // registration for it in a prior semester. Missing prerequisites surface as
+  // blockers so the advisor/HoD stage catches them before enrollment.
+  const { rows: prereqs } = await query<{ course_code: string; prerequisite_course_code: string }>(
+    `SELECT course_code, prerequisite_course_code
+       FROM public.course_prerequisites
+      WHERE course_code = ANY($1)`,
+    [offerings.map((o) => o.course_code)]
+  );
+
+  const { rows: completedMarks } = await query<{ subject_code: string }>(
+    `SELECT DISTINCT subject_code FROM public.marks
+      WHERE student_id = $1::uuid
+        AND status IN ('PUBLISHED', 'LOCKED')
+        AND subject_code IS NOT NULL`,
+    [studentId]
+  );
+  const completedSubjects = new Set(completedMarks.map((r) => r.subject_code));
+
+  const { rows: priorRegs } = await query<{ course_code: string }>(
+    `SELECT o.course_code
+       FROM public.student_course_registrations scr
+       JOIN public.course_offerings o ON o.id = scr.course_offering_id
+      WHERE scr.student_id = $1::uuid
+        AND scr.status = 'APPROVED'
+        AND scr.semester_no < $2`,
+    [studentId, semesterNo]
+  );
+  const priorApprovedCodes = new Set(priorRegs.map((r) => r.course_code));
+
+  for (const p of prereqs) {
+    const satisfied =
+      completedSubjects.has(p.prerequisite_course_code) ||
+      priorApprovedCodes.has(p.prerequisite_course_code);
+    if (!satisfied) {
+      blockers.push(
+        `Course ${p.course_code} requires prerequisite ${p.prerequisite_course_code}, which is not completed.`,
+      );
+    }
+  }
+
   if (totalCredits < rules.minCredits) {
     blockers.push(`Total credits (${totalCredits}) is below minimum required (${rules.minCredits}).`);
   }
