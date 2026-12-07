@@ -7,8 +7,44 @@ import {
   buildExamInspection,
   buildAuditInspection,
 } from "@/lib/principal/registerInspections";
+import {
+  buildStaffRosterRowInspection,
+  type StaffRosterRowRecord,
+} from "@/app/(approver)/principal/_shared/entityInspectionModels";
 
 describe("register inspection builders (PR-05A)", () => {
+  it("staff roster row → earth-level overview + assignment + gate activity + full-record CTA", () => {
+    const row: StaffRosterRowRecord = {
+      user_id: "u-1",
+      name: "A. Clerk",
+      role: "staff",
+      status: "ACTIVE",
+      designation: "Accounts Clerk",
+      department_name: "Central Office",
+      department_code: "CO",
+      leadership_category: "admin_desk",
+      first_in: "2026-12-07T06:00:00Z",
+      last_out: "2026-12-07T14:30:00Z",
+      current_status: "OUT",
+      open_approvals: 2,
+      open_watches: 0,
+      last_activity_at: "2026-12-07T14:30:00Z",
+    };
+    const i = buildStaffRosterRowInspection(row);
+    expect(i.kind).toBe("staff_row");
+    expect(i.title).toBe("A. Clerk");
+    expect(i.sections[0].title).toBe("Overview");
+    // The long "gate activity" section must be collapsible (pinned hierarchy rule).
+    expect(
+      i.sections.find((s) => /gate/i.test(s.title))?.collapsible,
+    ).toBe(true);
+    // Deepest layer: full person record CTA with the row's id.
+    expect(i.detailHref).toContain("person=u-1");
+    // SLA load surfaced in the status badge when open approvals > 0.
+    // `badge()` returns a React element; the text lives in its props.
+    expect(JSON.stringify(i.status)).toContain("2 OPEN");
+  });
+
   it("gate row → overview + gate-detail action", () => {
     const i = buildGateInspection({ id: "g1", name: "Main Gate", code: "G1", status: "ACTIVE" });
     expect(i.kind).toBe("gate");
