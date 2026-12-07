@@ -24,6 +24,7 @@ export type Domain =
   | "finance"
   | "infrastructure"
   | "governance"
+  | "anti_ragging"
   | "all";
 
 export const DOMAINS: Domain[] = [
@@ -37,6 +38,7 @@ export const DOMAINS: Domain[] = [
   "finance",
   "infrastructure",
   "governance",
+  "anti_ragging",
   "all",
 ];
 

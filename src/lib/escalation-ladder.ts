@@ -31,6 +31,10 @@ export const LADDER: Record<Domain, string[]> = {
   finance: ["finance_officer", "deputy_warden", "principal"],
   infrastructure: ["caretaker", "admin", "sysadmin"],
   governance: ["admin", "principal", "sysadmin"],
+  // Anti-ragging is a T0 statutory function: the committee drafts/actions,
+  // the principal owns the decision, sysadmin custodies. (UCC 2009 + UGC regs
+  // make this a principal-accountable, statutorily-reportable domain.)
+  anti_ragging: ["anti_ragging_committee", "principal", "sysadmin"],
   all: ["admin", "principal", "sysadmin"],
 };
 
