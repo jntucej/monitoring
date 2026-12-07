@@ -308,3 +308,22 @@ this deployment does not populate (`classes`, `class_periods` empty;
   /api/principal/class-attendance, /api/admin/people → 401 (auth-gated);
   /record/user/:id → 200.
 - tsc clean.
+
+## Principal own command center + cross-role infographics + sub-pages
+- **/api/principal/role-context** (NEW BFF) — cross-role campus-health:
+  active people, on-campus, open incidents/critical/alerts, institution-wide
+  student + faculty attendance, and per-role open pressure (HOD/faculty/
+  supervisor/hostel/OIE/principal) each with a drill-to href.
+- **CampusRoleContext** (NEW component) — reactive infographics
+  (RingStat/DonutStat/BarList from the shared infographics set) embedded in
+  the /principal command center. Every chart links out.
+- **/principal/people/presence** (NEW sub-page) — full presence control:
+  every person's in/out state, filterable by role + state, rows →
+  /record/user/:id. Uses /api/persons roster + /api/principal/operations
+  presence.
+- **/principal/role-overview** (NEW sub-page) — dedicated cross-role context
+  page with the same aggregation + drill-downs.
+- **PrincipalSidebar** — new CAMPUS category (Everyone / Presence /
+  Attendance / Role Context / Gates / Incidents).
+- Verified queries against live DB (29 users, 2 open alerts, 0 on-campus).
+  /api/principal/role-context → 401 (auth-gated). tsc clean.
