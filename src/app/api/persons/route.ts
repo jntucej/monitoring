@@ -102,7 +102,7 @@ async function handleGet(req: NextRequest) {
       return NextResponse.json({ success: true, data });
     }
 
-    if (!["admin", "sysadmin"].includes(authRole || "")) {
+    if (!["admin", "sysadmin", "principal", "vice_principal"].includes(authRole || "")) {
       return NextResponse.json(
         { success: false, error: { code: "FORBIDDEN", message: "You do not have permission to list persons." } },
         { status: 403 }
@@ -335,7 +335,7 @@ async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }) {
 export const GET = withApiChain(handleGet, {
   route: "/api/persons",
   auth: "user",
-  requiredRole: ["operator", "admin", "sysadmin", "parent", "guardian", "faculty", "staff"],
+  requiredRole: ["operator", "admin", "sysadmin", "parent", "guardian", "faculty", "staff", "principal", "vice_principal"],
   rateLimit: { keyPrefix: "persons_get", maxRequests: 100 },
 });
 
