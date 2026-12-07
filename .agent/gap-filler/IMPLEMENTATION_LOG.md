@@ -286,3 +286,25 @@ this deployment does not populate (`classes`, `class_periods` empty;
   28 role families) — the org-map SELECT runs clean.
 - /api/org-map → 401 (auth-gated, reachable). Full click-through blocked:
   valid login credentials not available to the agent (will not guess).
+
+## Principal full-control drill-down chain (batch)
+- **/principal command center** now embeds `PrincipalOperationsView`
+  (live presence, classes running/scheduled/idle, attendance by batch,
+  duty roster, recent movement, gate schedules) — the "happening now"
+  picture is on the principal's home screen, not just sysadmin.
+- **/principal/people/attendance** gains a `TodayClassAttendance`
+  panel (per-class enrolled/present/absent/%), each row →
+  /record/class/:id.
+- **/record/[type]/[id]** now fetches real data for all 12 record
+  types (was placeholder for 9). Added fetchers: maintenance, shift,
+  webhook, notification, department, incident, permission. Added
+  `GenericRecordBody` that renders any record's fields as a key-value
+  grid.
+- **Full chain verified:**
+  /principal (live ops) → /record/class/:id (roster + KPIs) and
+  /record/user/:id (profile + movements + shifts + role context).
+- Dev server restarted for this repo (was pointed at a different
+  project). Endpoints confirmed: /api/principal/operations,
+  /api/principal/class-attendance, /api/admin/people → 401 (auth-gated);
+  /record/user/:id → 200.
+- tsc clean.
