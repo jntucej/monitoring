@@ -37,6 +37,21 @@ export const ROLES = {
   ADDL_CTRL_ACADEMIC:  "addl_controller_academic",
   ADDL_CTRL_RESULTS:   "addl_controller_results",
   ADDL_CTRL_AUTOMATION:"addl_controller_automation",
+  // T0 statutory / advisory committees (migration 20271207000001).
+  // Registered so they can be assigned + referenced in governance_matrix and
+  // escalation ladders. No API route lists them yet, so this is additive —
+  // no existing surface becomes more permissive. Per-API RBAC + ladder +
+  // quorum wiring lands in a follow-up before they act on data.
+  COUNCIL:             "council",
+  SENATE:              "senate",
+  BOARD_OF_STUDIES:    "board_of_studies",
+  CURRICULAR_ADVISORY: "curricular_advisory",
+  IQAC:                "iqac",
+  ACADEMIC_AUDIT:      "academic_audit",
+  ANTI_RAGGING:        "anti_ragging_committee",
+  GRIEVANCE:           "grievance_committee",
+  TIMETABLE:           "timetable_committee",
+  ESTATE:              "estate_committee",
   // Legacy roles — folded but still recognized for approver surface compatibility
   HOSTEL:          "hostel",
 } as const;

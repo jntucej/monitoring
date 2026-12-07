@@ -164,6 +164,58 @@ export const ROLE_META: Record<Role, RoleMeta> = {
     description: "Supports automated academic processes.",
     duties: ["Automation jobs", "Schedules", "Exports"],
   },
+  // T0 statutory / advisory committees — ratify & oversee; they do not
+  // operate day-to-day. Custodian stays SYSADMIN (is_super = false).
+  council: {
+    label: "University Council",
+    description: "Statutory governing body — ratifies institutional policy.",
+    duties: ["Institutional policy", "Budgets", "Statutory appointments"],
+  },
+  senate: {
+    label: "University Senate",
+    description: "Academic policy & standards body.",
+    duties: ["Academic standards", "Regulations", "Curriculum policy"],
+  },
+  board_of_studies: {
+    label: "Board of Studies (BoS)",
+    description: "Reviews syllabi & academic schemes.",
+    duties: ["Syllabi review", "Scheme of studies", "Course approval"],
+  },
+  curricular_advisory: {
+    label: "Curricular Advisory Committee",
+    description: "Advises on curriculum & program structure.",
+    duties: ["Program structure", "Curriculum advisory", "Accreditation input"],
+  },
+  iqac: {
+    label: "IQAC",
+    description: "Internal quality assurance & accreditation.",
+    duties: ["Quality audits", "NAAC/CIQAC", "Performance indicators"],
+  },
+  academic_audit: {
+    label: "Academic Audit Committee",
+    description: "Audits academic records & outcomes.",
+    duties: ["Academic audits", "Outcome review", "Compliance"],
+  },
+  anti_ragging_committee: {
+    label: "Anti-Ragging Committee",
+    description: "Owns anti-ragging policy, reporting & action.",
+    duties: ["Anti-ragging reports", "Case action", "Awareness drives"],
+  },
+  grievance_committee: {
+    label: "Grievance / Redressal Committee",
+    description: "Handles stakeholder grievances & redressal.",
+    duties: ["Grievance intake", "Redressal", "Tracking to closure"],
+  },
+  timetable_committee: {
+    label: "Timetable Committee",
+    description: "Owns class & exam timetable construction.",
+    duties: ["Class timetables", "Exam slots", "Conflicts & adjustments"],
+  },
+  estate_committee: {
+    label: "Estate & Establishment Committee",
+    description: "Oversees campus buildings, utilities & procurement.",
+    duties: ["Establishment", "Procurement", "Maintenance oversight"],
+  },
   hostel: {
     label: "Hostel",
     description: "Hostel operations (legacy role, folded into hostel_manager).",
