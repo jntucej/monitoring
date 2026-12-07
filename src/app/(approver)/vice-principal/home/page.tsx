@@ -185,6 +185,8 @@ const user = useAuthStore((s) => s.user);
 
   const d = data?.data;
   const counts = d?.counts ?? { pendingApprovals: 0, escalated: 0, todayDecisions: 0, examDayState: "open" };
+  const insights = d?.insights ?? { thisWeek: 0, lastWeek: 0, avgResponseSec: 0 };
+  const principalBridge = d?.principalBridge ?? { myPending: 0, principalPending: 0 };
   const pending = (counts.pendingApprovals ?? 0) + (counts.escalated ?? 0);
 
   // Streak hook — needs zero-overdue + pending count
@@ -236,6 +238,7 @@ const user = useAuthStore((s) => s.user);
           {(() => {
             const acad = academicsRes.data?.data;
             const hostel = hostelRes.data?.data;
+            const acadSummary = acad?.summary ?? { totalDepts: 0, totalStudents: 0, totalFaculty: 0, avgAttendance: 0 };
 
             const kpis: ErpKpiItem[] = [
               {
@@ -257,14 +260,14 @@ const user = useAuthStore((s) => s.user);
               {
                 id: "vp-students",
                 label: "Total Enrolled",
-                value: acad?.summary.totalStudents ?? "—",
+                value: acadSummary.totalStudents ?? "—",
                 icon: "👥",
                 iconBg: "bg-pink-100 text-pink-700",
               },
               {
                 id: "vp-attendance",
                 label: "Avg Attendance",
-                value: acad?.summary.avgAttendance ? `${acad.summary.avgAttendance}%` : "—",
+                value: acadSummary.avgAttendance ? `${acadSummary.avgAttendance}%` : "—",
                 icon: "📊",
                 iconBg: "bg-emerald-100 text-emerald-700",
               },
@@ -286,9 +289,9 @@ const user = useAuthStore((s) => s.user);
                   { label: "CIVIL", val1: 80, val2: 65, val1Label: "Attendance: 80%", val2Label: "Ratio: 1:25" },
                 ];
 
-            const totalCampusPeople = (acad?.summary.totalStudents ?? 0) + (acad?.summary.totalFaculty ?? 0);
+            const totalCampusPeople = (acadSummary.totalStudents ?? 0) + (acadSummary.totalFaculty ?? 0);
             const studentRatio = totalCampusPeople > 0
-              ? Math.round(((acad?.summary.totalStudents ?? 0) / totalCampusPeople) * 100)
+              ? Math.round(((acadSummary.totalStudents ?? 0) / totalCampusPeople) * 100)
               : 85;
             const facultyRatio = 100 - studentRatio;
 
@@ -367,7 +370,7 @@ const user = useAuthStore((s) => s.user);
                   title: "Enrolled Campus Breakdown",
                   badge: "Academic",
                   totalLabel: "Campus",
-                  totalValue: totalCampusPeople > 0 ? totalCampusPeople : (acad?.summary.totalStudents ?? "—"),
+                  totalValue: totalCampusPeople > 0 ? totalCampusPeople : (acadSummary.totalStudents ?? "—"),
                   segments: [
                     {
                       label: "Students",
@@ -456,9 +459,9 @@ const user = useAuthStore((s) => s.user);
         {/* 3. Scorecard — your week, your bests */}
         <WidgetBoundary name="Scorecard" title="Scorecard">
           <Scorecard
-            thisWeek={d?.insights.thisWeek ?? 0}
-            lastWeek={d?.insights.lastWeek ?? 0}
-            avgResponseSec={d?.insights.avgResponseSec ?? 0}
+            thisWeek={insights.thisWeek ?? 0}
+            lastWeek={insights.lastWeek ?? 0}
+            avgResponseSec={insights.avgResponseSec ?? 0}
           />
         </WidgetBoundary>
 
@@ -470,9 +473,9 @@ const user = useAuthStore((s) => s.user);
           <div className="grid gap-4 md:grid-cols-2">
             <WinFeed />
             <InsightCard
-              thisWeek={d?.insights.thisWeek ?? 0}
-              lastWeek={d?.insights.lastWeek ?? 0}
-              avgResponseSec={d?.insights.avgResponseSec ?? 0}
+              thisWeek={insights.thisWeek ?? 0}
+              lastWeek={insights.lastWeek ?? 0}
+              avgResponseSec={insights.avgResponseSec ?? 0}
             />
           </div>
         </WidgetBoundary>
@@ -488,8 +491,8 @@ const user = useAuthStore((s) => s.user);
         {/* 6. Principal Bridge — social proof + the actionable flag */}
         <WidgetBoundary name="PrincipalBridge" title="Principal Bridge">
           <PrincipalBridge
-            myPending={d?.principalBridge.myPending ?? 0}
-            principalPending={d?.principalBridge.principalPending ?? 0}
+            myPending={principalBridge.myPending ?? 0}
+            principalPending={principalBridge.principalPending ?? 0}
           />
         </WidgetBoundary>
         <VpBridgeFlagCard />
