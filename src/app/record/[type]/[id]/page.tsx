@@ -179,6 +179,25 @@ async function fetchRecord(type: RecordType, id: string, _userId: string): Promi
         ],
       };
     }
+    case "class": {
+      const data = await get(`/api/classes/${id}`);
+      if (!data) return { ok: false, title: "Class" };
+      const c = data as Record<string, unknown>;
+      const dept = String(c.departmentId ?? c.department_id ?? "");
+      const label = [dept, `Y${String(c.year ?? "")}`, String(c.section ?? "")].filter(Boolean).join(" ") || "Class";
+      return {
+        ok: true,
+        record: { ...c, class_teacher_id: c.classTeacherId ?? c.class_teacher_id },
+        title: label,
+        subtitle: c.program ? String(c.program) : "Teaching group",
+        meta: [
+          { label: "Teacher", value: c.classTeacherId ? String(c.classTeacherId) : "—" },
+          { label: "Room", value: String(c.roomNumber ?? c.room_number ?? "—") },
+          { label: "Capacity", value: String(c.capacity ?? "—") },
+          { label: "Active", value: String(c.isActive ?? c.is_active ?? "—") },
+        ],
+      };
+    }
     default:
       // No dedicated BFF yet for this type — surface a placeholder so the page
       // still renders and the action buttons (if authorized) remain usable.

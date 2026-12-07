@@ -42,7 +42,7 @@ const smoothstep = (a: number, b: number, x: number) => {
 
 export function SpatialTreeModule() {
   const [nodes, setNodes] = useState<RosterNode[]>([]);
-  const [kpis, setKpis] = useState({ totalActive: 312, uncovered: 3 });
+  const [kpis, setKpis] = useState({ totalActive: 0, uncovered: 0 });
   const [loading, setLoading] = useState(true);
 
   const [viewMode, setViewMode] = useState<"constellation" | "tree">("constellation");
@@ -199,7 +199,7 @@ export function SpatialTreeModule() {
   }
 
   return (
-    <div className="min-h-screen bg-bg-base text-text-primary p-3 sm:p-5 lg:p-6 font-sans">
+    <div className="bg-bg-base text-text-primary p-3 sm:p-5 lg:p-6 font-sans">
       <div className="max-w-[1440px] mx-auto space-y-4">
         {/* KPI Header */}
         <header className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

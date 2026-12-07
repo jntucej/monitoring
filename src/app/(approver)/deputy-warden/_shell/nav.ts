@@ -38,7 +38,7 @@ export const DEPUTY_WARDEN_NAV: NavEntry[] = [
       { href: "/deputy-warden/decision-history", label: "Decision history" },
       { href: "/deputy-warden/complaints", label: "Complaints" },
     ],
-  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  },  { kind: "link", href: "/deputy-warden/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const DEPUTY_WARDEN_GROUPS: IconRailGroup[] = DEPUTY_WARDEN_NAV.filter(

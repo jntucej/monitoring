@@ -28,7 +28,7 @@ export const EXAM_BRANCH_NAV: NavEntry[] = [
       { href: "/exam-branch/docs", label: "Docs" },
       { href: "/exam-branch/reports", label: "Reports" },
     ],
-  },  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  },  { kind: "link", href: "/exam-branch/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export const EXAM_BRANCH_GROUPS: IconRailGroup[] = EXAM_BRANCH_NAV.filter(

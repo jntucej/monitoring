@@ -63,7 +63,7 @@ export const HOD_NAV: HodEntry[] = [
   { kind: "link", href: "/hod/records", label: "Records Hub", icon: List },
   { kind: "link", href: "/hod/reports", label: "Reports", icon: FileBarChart },
   { kind: "link", href: "/hod/profile", label: "Profile", icon: UserCog },
-  { kind: "link", href: "/hierarchy", label: "Hierarchy", icon: Network },
+  { kind: "link", href: "/hod/hierarchy", label: "Hierarchy", icon: Network },
 ];
 
 export function isPathActive(pathname: string | null, href: string): boolean {
