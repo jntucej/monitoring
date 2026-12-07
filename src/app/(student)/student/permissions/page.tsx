@@ -7,6 +7,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import Link from "next/link";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { PermissionTicketCard } from "@/components/student/PermissionTicketCard";
 import { PermissionDetailPanel } from "@/components/approver/PermissionDetailPanel";
 import type { PermissionItem } from "@/components/approver/PermissionRow";
@@ -341,6 +342,15 @@ export default function StudentPermissionsPage() {
         />
 
         <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />
+
+        <DrillDownNav
+          links={[
+            { href: "/student/permissions/new", label: "New request", desc: "Outing or leave" },
+            { href: "/student/passes", label: "Gate passes", desc: "Approved pass QR" },
+            { href: "/student/hostel-mess", label: "Hostel & mess", desc: "Curfew and passes" },
+            { href: "/student/history", label: "Gate history", desc: "Scan log" },
+          ]}
+        />
       </div>
     </AuthGuard>
   );

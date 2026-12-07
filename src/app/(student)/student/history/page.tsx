@@ -8,6 +8,7 @@ import { useApi } from "@/hooks/useApi";
 import { useAuthStore } from "@/stores/authStore";
 import { ActiveFilterBar } from "@/components/shared/ActiveFilterBar";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { DonutStat, BarList } from "@/components/shared/infographics";
 
 export default function StudentHistoryPage() {
 const api = useApi();
@@ -46,6 +47,18 @@ const api = useApi();
   }, []);
 
   const filtered = filter === "ALL" ? scans : scans.filter((s) => s.direction === filter);
+
+  const inCount = scans.filter((s) => s.direction === "IN").length;
+  const outCount = scans.length - inCount;
+  const gateCounts = new Map<string, number>();
+  for (const s of scans) {
+    const gate = s.gateName || "Unknown gate";
+    gateCounts.set(gate, (gateCounts.get(gate) ?? 0) + 1);
+  }
+  const gateBars = Array.from(gateCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([label, value]) => ({ label, value, tone: "info" as const }));
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
@@ -99,6 +112,28 @@ const api = useApi();
         primaryAction={{ label: "Active Gate Passes", href: "/student/passes" }}
         secondaryAction={{ label: "Attendance Calendar", href: "/student/attendance-calendar" }}
       />
+
+      {scans.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <DonutStat
+            label="Scans by direction"
+            centerTop={scans.length}
+            centerBottom="scans"
+            href="/student/history"
+            segments={[
+              { label: "Entry (IN)", value: inCount, hex: "var(--action-success, #10b981)" },
+              { label: "Exit (OUT)", value: outCount, hex: "var(--action-danger, #ef4444)" },
+            ]}
+            sub={`${inCount} entries · ${outCount} exits recorded`}
+          />
+          <BarList
+            label="Activity by gate"
+            href="/student/history"
+            items={gateBars}
+            emptyLabel="No gate scans recorded yet."
+          />
+        </div>
+      )}
 
       <div className="bg-bg-surface rounded-xl border border-border overflow-hidden">
         <ActiveFilterBar

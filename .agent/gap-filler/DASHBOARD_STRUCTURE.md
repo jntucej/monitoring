@@ -69,3 +69,25 @@ Attendance → Take attendance (class+period)
 Attendance → Live session → Student confirm → Finalize
 Period detail → Roster → Take attendance / Marks / Live
 ```
+## Student — infographic layer (Batch 10)
+
+```
+/student/dashboard
+├─ KPI strip (attendance · due today · next class · campus notice)
+├─ Campus pulse (read-only infographics, all drill down)
+│   ├─ Attendance RingStat .......... → /student/attendance
+│   ├─ Assignments DonutStat ........ → /student/assignments
+│   ├─ Gate passes DonutStat ........ → /student/passes
+│   └─ Campus movement BarList ...... → /student/history
+├─ Academics cards (assignments · next exam · next classes · notices)
+├─ Quick actions
+└─ DrillDownNav "Keep going" → academics · today-class · history · passes · fees · notices
+
+/student/fees         → RingStat (paid %) + BarList (outstanding by type)
+/student/library      → RingStat (returned %) + DonutStat (loan status)
+/student/scholarships → DonutStat (status) + BarList (awarded by scheme)
+/student/history      → DonutStat (IN/OUT) + BarList (activity by gate)
+```
+
+All infographic tiles are presentation-only and consume the same read-only
+API payloads already used by the page; no new endpoints, no fabricated data.

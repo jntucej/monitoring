@@ -155,3 +155,88 @@
 - Verified real contracts: PATCH /api/classes/[id], /api/admin/shifts,
   /api/principal/operations live (401).
 - tsc --noEmit clean.
+
+## Batch 10 (student infographics + navigation completeness)
+
+**Goal:** increase read-only visual summaries and make every student page
+navigable, without adding new pages or duplicate structures.
+
+### New shared primitive
+- `src/components/shared/infographics.tsx` (NEW) — `RingStat`, `DonutStat`,
+  `BarList`, `InlineStat`. Built on the existing `RadialGauge` /
+  `MultiSegmentDonut`, so there is one chart vocabulary. Every tile accepts an
+  optional `href` and becomes a navigation control (no dead-end charts).
+
+### Infographics wired into existing pages
+- **/student/dashboard** — new "Campus pulse" section: attendance `RingStat`
+  (policy gate band), assignments `DonutStat` (done/pending), gate-pass
+  `DonutStat` (approved/other), and monthly movement `BarList`
+  (home/day-pass/night-out). Each drills into its register.
+- **/student/fees** — `RingStat` "Fees paid" + `BarList` "Outstanding by fee
+  type" (derived from the existing `/api/student/fees` items).
+- **/student/library** — `RingStat` "Returned on record" + `DonutStat`
+  "Loan status" (on loan / overdue / returned).
+- **/student/scholarships** — `DonutStat` "Applications by status" +
+  `BarList` "Awarded amount by scheme".
+- **/student/history** — `DonutStat` "Scans by direction" + `BarList`
+  "Activity by gate".
+
+### Navigation completeness
+- Fixed a misplaced `DrillDownNav` that rendered **inside** the dashboard
+  `AlertBanner`; it now renders as the page-level "Keep going" grid.
+- Added `DrillDownNav` to every remaining non-redirect student page:
+  fees, library, scholarships, anti-ragging, bridge, campus, hostel-mess,
+  hub, mess/special, permissions, permissions/new, services.
+- Redirect stubs (gate-pass, leave-requests, pass-application, qr,
+  request-tracking, /student) intentionally have none.
+
+### Verification
+- `npx tsc --noEmit` — no student-related errors.
+- ESLint — 0 errors on all changed files (pre-existing warnings only).
+- All 52 static `/student/*` routes → 200 (see route sweep).
+
+## Batch 11 (subject detail: repair broken endpoint + connect marks)
+
+**Problem:** `/api/student/subject-detail?code=CS5xx` returned 500
+(`column sd.department_id does not exist`, then `column cp.subject_code does
+not exist`), so `/student/subject/[code]` could not load even though every
+other attendance surface worked.
+
+**Root cause:** the route was written against a class/timetable schema that
+this deployment does not populate (`classes`, `class_periods` empty;
+`student_details` has `department` text, not `department_id`; subjects live in
+`course_offerings`, and the subject-mapping layer is
+`attendance_records.meta->>'subject_code'`).
+
+### Fix
+- Rewrote `src/app/api/student/subject-detail/route.ts` to use the same
+  sources of truth as `/api/student/attendance`:
+  - subject name/credits/category/semester ← `course_offerings`
+  - sessions ← the student's own `attendance_records` for that subject code
+  - class-size signal ← same dept/year/section students present that day
+  - faculty/slot ← `faculty_assignments` (+ optional `class_periods`),
+    degrading to `TBA` / null when unpopulated — no invented data
+- Response now also carries `programCode`, `semesterNo`, `credits`,
+  `category`, `checkIn`, `checkOut`, and per-session `status`.
+
+### Page upgrade
+- `/student/subject/[code]` now renders a `RingStat` attendance gauge (policy
+  gate 75 / condonation 60) + compact `InlineStat` counters (sessions,
+  present, absent, credits, category, last class).
+- Session rows show the real status badge (Present/Late/Absent), gate
+  in/out times, and class attendance count; timetable slot row is hidden
+  when no slot exists (previously would print `Pundefined`).
+- Removed the duplicated manual drill-down link block in favour of the shared
+  `DrillDownNav`.
+
+### Marks → subject deep link
+- The marks inspector (`StudentMarksPage`) now offers **Open subject**,
+  linking a grade-card row straight to `/student/subject/{code}`.
+
+### Verification
+- `GET /api/student/subject-detail?code=CS501..CS504` → 200 with real names
+  (Computer Networks, DBMS, Operating Systems, DAA).
+- `/student/subject/CS501..CS504` → 200.
+- Sweep of 61 static `/student/*` routes → all 200 (5 dynamic segments such as
+  `[id]` are excluded from the literal-URL sweep and verified separately).
+- ESLint 0 errors; `tsc --noEmit` clean for the changed files.

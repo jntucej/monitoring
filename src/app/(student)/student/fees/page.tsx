@@ -3,6 +3,7 @@
 import { Suspense, lazy } from "react";
 import { SakugaPageShell } from "@/components/student/SakugaPageShell";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 const StudentFeesPage = lazy(() => import("@/components/student/StudentFeesPage"));
 
@@ -25,6 +26,14 @@ export default function FeesPage() {
         <Suspense fallback={null}>
           <StudentFeesPage />
         </Suspense>
+        <DrillDownNav
+          links={[
+            { href: "/student/scholarships", label: "Scholarships", desc: "Awards and aid" },
+            { href: "/student/mess-bill", label: "Mess bill", desc: "Monthly mess charges" },
+            { href: "/student/complaints/new", label: "Report fee issue", desc: "Raise a dispute" },
+            { href: "/student/dashboard", label: "Home", desc: "Back to dashboard" },
+          ]}
+        />
       </div>
     </SakugaPageShell>
   );

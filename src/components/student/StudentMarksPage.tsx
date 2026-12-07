@@ -66,6 +66,11 @@ function buildGradeInspection(r: GradeCard, groupLabel: string): EntityInspectio
       title: "Actions",
       content: (
         <ActionRow>
+          {r.subject && (
+            <InspectorButton href={`/student/subject/${encodeURIComponent(r.subject)}`} variant="ghost">
+              Open subject
+            </InspectorButton>
+          )}
           <InspectorButton href="/student/marks" variant="ghost">
             All marks
           </InspectorButton>

@@ -12,6 +12,7 @@ import { AuthGuard } from "@/components/shared/AuthGuard";
 import { PassCreateFormV2 } from "@/components/shared/pass/PassCreateFormV2";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { RoleStarterGuide } from "@/components/shared/RoleStarterGuide";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 export default function NewPermissionPage() {
   const hour = new Date().getHours();
@@ -58,6 +59,15 @@ export default function NewPermissionPage() {
         />
 
         <PassCreateFormV2 mode="student" />
+
+        <DrillDownNav
+          links={[
+            { href: "/student/permissions", label: "My requests", desc: "Track approvals" },
+            { href: "/student/passes", label: "Gate passes", desc: "Active pass QR" },
+            { href: "/student/hostel-mess", label: "Hostel & mess", desc: "Curfew and rules" },
+            { href: "/student/history", label: "Gate history", desc: "Scan log" },
+          ]}
+        />
       </div>
     </AuthGuard>
   );
