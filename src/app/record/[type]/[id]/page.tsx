@@ -142,6 +142,7 @@ export default function RecordPage() {
     >
       {type === "user" && <PersonRecordBody record={record} />}
       {type === "class" && <ClassRecordBody record={record} id={id} />}
+      {!["user", "class"].includes(type) && <GenericRecordBody record={record} recordType={type} />}
       {!hasActions && type !== "user" && (
         <p className="mt-4 text-xs text-text-muted">
           This record type shows its canonical fields above; manage actions become available here once your role is authorized for them.
@@ -195,6 +196,119 @@ async function fetchRecord(type: RecordType, id: string, _userId: string): Promi
           { label: "Room", value: String(c.roomNumber ?? c.room_number ?? "—") },
           { label: "Capacity", value: String(c.capacity ?? "—") },
           { label: "Active", value: String(c.isActive ?? c.is_active ?? "—") },
+        ],
+      };
+    }
+    // ── list-only BFFs: fetch the collection and filter to the requested id ──
+    case "maintenance": {
+      const list = await get(`/api/admin/maintenance`);
+      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
+      const m = arr.find((x) => String(x.id) === id);
+      if (!m) return { ok: false, title: "Maintenance" };
+      return {
+        ok: true,
+        record: m,
+        title: String(m.name ?? "Maintenance window"),
+        subtitle: m.enabled ? "Enabled" : "Disabled",
+        meta: [
+          { label: "Starts", value: String(m.starts_at ?? "—") },
+          { label: "Ends", value: String(m.ends_at ?? "—") },
+        ],
+      };
+    }
+    case "shift": {
+      const list = await get(`/api/admin/shifts`);
+      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
+      const s = arr.find((x) => String(x.id) === id);
+      if (!s) return { ok: false, title: "Shift" };
+      return {
+        ok: true,
+        record: s,
+        title: String(s.name ?? s.role_label ?? "Shift"),
+        subtitle: `Weekday ${String(s.weekday ?? "?")}`,
+        meta: [
+          { label: "Time", value: `${String(s.start_time ?? "")}–${String(s.end_time ?? "")}` },
+          { label: "Gate", value: String(s.gate_code ?? "—") },
+        ],
+      };
+    }
+    case "webhook": {
+      const list = await get(`/api/admin/webhooks`);
+      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
+      const w = arr.find((x) => String(x.id) === id);
+      if (!w) return { ok: false, title: "Webhook" };
+      return {
+        ok: true,
+        record: w,
+        title: String(w.name ?? "Webhook"),
+        subtitle: String(w.event ?? ""),
+        meta: [
+          { label: "URL", value: String(w.url ?? "—") },
+          { label: "Active", value: String(w.is_active ?? w.active ?? "—") },
+        ],
+      };
+    }
+    case "notification": {
+      const list = await get(`/api/admin/notifications`);
+      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
+      const n = arr.find((x) => String(x.id) === id);
+      if (!n) return { ok: false, title: "Notification" };
+      return {
+        ok: true,
+        record: n,
+        title: String(n.title ?? "Notification"),
+        meta: [
+          { label: "Channel", value: String(n.channel ?? "—") },
+          { label: "Created", value: String(n.created_at ?? "—") },
+        ],
+      };
+    }
+    case "department": {
+      const list = await get(`/api/admin/departments`);
+      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
+      const d = arr.find((x) => String(x.id) === id || String(x.code) === id || String(x.department_id) === id);
+      if (!d) return { ok: false, title: "Department" };
+      return {
+        ok: true,
+        record: d,
+        title: String(d.name ?? d.code ?? "Department"),
+        subtitle: String(d.code ?? ""),
+        meta: [
+          { label: "Code", value: String(d.code ?? "—") },
+          { label: "Head", value: String(d.head_name ?? d.head ?? "—") },
+        ],
+      };
+    }
+    case "incident": {
+      const list = await get(`/api/hostel-manager/incidents`);
+      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
+      const inc = arr.find((x) => String(x.id) === id);
+      if (!inc) return { ok: false, title: "Incident" };
+      return {
+        ok: true,
+        record: inc,
+        title: String(inc.title ?? inc.type ?? "Incident"),
+        subtitle: String(inc.status ?? ""),
+        meta: [
+          { label: "Status", value: String(inc.status ?? "—") },
+          { label: "Reported", value: String(inc.created_at ?? "—") },
+        ],
+      };
+    }
+    case "permission": {
+      const list = await get(`/api/permissions`);
+      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
+      const p = arr.find((x) => String(x.id) === id || String(x.ticket_number) === id);
+      if (!p) return { ok: false, title: "Permission" };
+      return {
+        ok: true,
+        record: p,
+        title: String(p.ticket_number ?? p.workflow_type ?? "Permission request"),
+        subtitle: String(p.status ?? ""),
+        meta: [
+          { label: "Ticket", value: String(p.ticket_number ?? "—") },
+          { label: "Status", value: String(p.status ?? "—") },
+          { label: "Stage", value: String(p.current_stage ?? "—") },
         ],
       };
     }
@@ -432,3 +546,33 @@ function ClassRecordBody({ record, id }: { record: Record<string, unknown>; id: 
   );
 }
 
+
+// ── generic body for record types without a dedicated body ───────────────────
+// Renders the record's fields as a key-value grid so any fetched record
+// (maintenance, shift, webhook, notification, department, incident,
+// permission, …) shows its real data instead of a placeholder.
+function GenericRecordBody({ record, recordType }: { record: Record<string, unknown>; recordType: string }) {
+  // Pick the most meaningful fields to show (skip internal/noise keys).
+  const skip = new Set(["id", "created_at", "updated_at", "uuid", "__typename"]);
+  const entries = Object.entries(record).filter(
+    ([k, v]) => !skip.has(k) && v != null && typeof v !== "object",
+  );
+  const display = entries.slice(0, 12);
+  return (
+    <section className="rounded-xl border border-border bg-bg-surface p-4 text-sm">
+      <div className="mb-2 text-xs uppercase tracking-wide text-text-muted">{recordType} details</div>
+      {display.length === 0 ? (
+        <p className="text-xs text-text-muted">No fields to display.</p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+          {display.map(([k, v]) => (
+            <div key={k} className="flex items-center justify-between gap-2 border-b border-border/40 pb-1.5">
+              <span className="text-[11px] uppercase tracking-wide text-text-muted">{k.replace(/_/g, " ")}</span>
+              <span className="font-mono text-xs text-text-primary text-right break-all max-w-[60%]">{String(v)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
