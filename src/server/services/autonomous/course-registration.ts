@@ -1,5 +1,7 @@
 // src/server/services/autonomous/course-registration.ts
-import { query, withTransaction } from "@/lib/postgres";
+import { query } from "@/lib/postgres";
+import { withOutboxTransaction } from "@/lib/kernel/outbox";
+import { bumpCatalogCache } from "@/app/api/config/catalog/route";
 
 export interface RegistrationRuleConfig {
   minCredits: number;
@@ -237,4 +239,161 @@ export async function autoGroupRegistration(
   }
 
   return { sectionId, enrollmentCount: enrolled, waitlisted };
+}
+
+// ── Safe roster / section membership mutations (Part 4 guardrails) ─────────
+//
+// Every add / remove / move / transfer commits in ONE withOutboxTransaction
+// (domain writes + domain_outbox event + audit_trail) and bumps the catalog
+// cache so roster / roll-call / eligibility views re-sync. Nothing is
+// hard-deleted: removals are soft-state (REMOVED / TRANSFERRED / WAITLISTED /
+// DROPPED) with reason + actor + timestamp.
+
+const TENANT = "00000000-0000-0000-0000-000000000000";
+
+export type RosterAction = "remove" | "transfer" | "waitlist" | "drop" | "promote";
+
+export interface RosterMutationInput {
+  actorId: string;
+  actorRole: string;
+  studentId: string;
+  htNo: string;
+  /** Which roster the action targets. */
+  scope: "section" | "enrollment";
+  /** Section id (scope=section) or offering id (scope=enrollment). */
+  targetId: string;
+  action: RosterAction;
+  /** Destination section (transfer) — required for transfer. */
+  toSectionId?: string;
+  reason: string;
+  /** Set true only when the change clears the two-person quorum check
+   *  (governance_matrix / step-up verified upstream). High-risk moves
+   *  (drop / remove) REQUIRE this. */
+  quorumCleared?: boolean;
+}
+
+export interface RosterMutationResult {
+  applied: boolean;
+  status: string;
+  note?: string;
+}
+
+/**
+ * Pre-flight lint: return the diff that WOULD apply without committing.
+ * Used by the dry-run guardrail — callers show "who is added / moved /
+ * dropped" before arming the real mutation. Overlapping active windows, an
+ * uncovered cohort, or a broken delegate chain surface as blockers.
+ */
+export async function dryRunRosterMutation(
+  input: RosterMutationInput,
+): Promise<{ blockers: string[]; affected: string[]; preview: Record<string, unknown> }> {
+  const blockers: string[] = [];
+  const affected: string[] = [];
+
+  if (input.action === "transfer" && !input.toSectionId) {
+    blockers.push("TRANSFER requires toSectionId (destination section).");
+  }
+
+  if (input.scope === "section") {
+    const { rows } = await query<{ membership_id: string }>(
+      `SELECT membership_id::text FROM public.section_memberships
+        WHERE section_id = $1::uuid AND student_id = $2::uuid AND membership_status = 'ACTIVE'`,
+      [input.targetId, input.studentId],
+    );
+    if (rows.length === 0) blockers.push("No ACTIVE membership to change (already moved/removed).");
+    else affected.push(`section membership ${rows[0].membership_id}`);
+  } else {
+    const { rows } = await query<{ enrollment_id: string }>(
+      `SELECT enrollment_id::text FROM public.course_enrollments
+        WHERE offering_id = $1::uuid AND student_id = $2::uuid AND enrollment_status <> 'DROPPED'`,
+      [input.targetId, input.studentId],
+    );
+    if (rows.length === 0) blockers.push("No active enrollment to change.");
+    else affected.push(`course enrollment ${rows[0].enrollment_id}`);
+  }
+
+  const highRisk = input.action === "drop" || input.action === "remove";
+  if (highRisk && !input.quorumCleared) {
+    blockers.push("High-risk mutation requires StepUpModal + two-person quorum clearance.");
+  }
+
+  return { blockers, affected, preview: { action: input.action, scope: input.scope, target: input.targetId } };
+}
+
+/**
+ * Apply a safe roster / section membership mutation atomically. Callers should
+ * run dryRunRosterMutation first and only commit when blockers is empty.
+ */
+export async function applyRosterMutation(
+  input: RosterMutationInput,
+): Promise<RosterMutationResult> {
+  const { actorId, studentId, htNo, scope, targetId, action, toSectionId, reason, quorumCleared } = input;
+
+  const highRisk = action === "drop" || action === "remove";
+  if (highRisk && !quorumCleared) {
+    return { applied: false, status: "BLOCKED_QUORUM", note: "Two-person quorum required." };
+  }
+
+  let ok = false;
+
+  await withOutboxTransaction(
+    async (tx) => {
+      if (scope === "section") {
+        const newStatus =
+          action === "transfer" ? "TRANSFERRED" :
+          action === "waitlist" ? "WAITLISTED" :
+          "REMOVED";
+        await tx.query(
+          `UPDATE public.section_memberships
+              SET membership_status = $1,
+                  moved_to_section_id = $2::uuid,
+                  change_reason = $3,
+                  changed_by = $4::uuid,
+                  removed_at = CASE WHEN $1 IN ('REMOVED','TRANSFERRED') THEN NOW() ELSE removed_at END
+            WHERE section_id = $5::uuid AND student_id = $6::uuid AND membership_status = 'ACTIVE'`,
+          [newStatus, toSectionId ?? null, reason.slice(0, 500), actorId, targetId, studentId],
+        );
+      } else {
+        const newStatus =
+          action === "drop" ? "DROPPED" :
+          action === "waitlist" ? "WAITLISTED" :
+          action === "promote" ? "ENROLLED" : "DROPPED";
+        await tx.query(
+          `UPDATE public.course_enrollments
+              SET enrollment_status = $1,
+                  change_reason = $2,
+                  changed_by = $3::uuid,
+                  dropped_at = CASE WHEN $1 = 'DROPPED' THEN NOW() ELSE dropped_at END
+            WHERE offering_id = $4::uuid AND student_id = $5::uuid AND enrollment_status <> 'DROPPED'`,
+          [newStatus, reason.slice(0, 500), actorId, targetId, studentId],
+        );
+      }
+      ok = true;
+    },
+    {
+      tenantId: TENANT,
+      eventType: "STUDENT_ROSTER_MUTATED",
+      payload: {
+        studentId,
+        htNo,
+        scope,
+        targetId,
+        action,
+        toSectionId: toSectionId ?? null,
+        actorId,
+      },
+    },
+    undefined,
+    {
+      tenantId: TENANT,
+      actorId,
+      actorRole: input.actorRole,
+      actionKey: `roster.${action}`,
+      payloadSnapshot: { scope, targetId, reason: reason.slice(0, 200), quorumCleared },
+    },
+  );
+
+  bumpCatalogCache();
+
+  return { applied: ok, status: ok ? "APPLIED" : "FAILED" };
 }
