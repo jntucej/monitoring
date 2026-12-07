@@ -437,12 +437,29 @@ escalation: { is_top_of_hierarchy: true }
 ```
 
 ### What still needs wiring (follow-up, not done)
+
+**`anti_ragging_committee` — DONE (commit `9c0433a3`):**
+| Step | File | Status |
+|------|------|--------|
+| Per-API RBAC | `api/admin/anti-ragging-alert-config` (GET+PATCH, multi-role) | ✅ wired |
+| Escalation entry | `escalation-ladder.ts` → `LADDER.anti_ragging` | ✅ wired |
+| Domain | `permission-model.ts` → `anti_ragging` in `Domain`/`DOMAINS` | ✅ wired |
+| Quorum row | `governance_matrix` | ⬜ (config is a settings write, not a governance_matrix action) |
+| Console nav | `src/config/roles` | ⬜ |
+
+**Remaining 9 committees (council, senate, board_of_studies, curricular_advisory, iqac, academic_audit, grievance_committee, timetable_committee, estate_committee):**
 | Step | File | Why |
 |------|------|-----|
-| Per-API RBAC | `src/app/api/...` `requiredRole` | grant each committee its actual surface |
-| Escalation entries | `src/lib/escalation-ladder.ts` `LADDER` | so blocked items can route to the committee |
-| Quorum rows | `public.governance_matrix` | two-person rule for high-risk committee actions |
-| Nav/shell | `src/config/roles` | a committee member's console |
+| Per-API RBAC | `src/app/api/...` `requiredRole` | grant each its actual surface |
+| Escalation entry | `src/lib/escalation-ladder.ts` `LADDER` | so blocked items route to it |
+| Domain (if new) | `src/lib/permission-model.ts` | only if a new domain is needed |
+| Quorum row | `public.governance_matrix` | two-person rule for high-risk actions |
+| Console nav | `src/config/roles` | a member's own workspace |
+
+> Each committee should get its own follow-up commit in the anti-ragging shape:
+> RBAC on its real surface first, then ladder, then (only where it governs a
+> `governance_matrix`-tracked action) the quorum row. No committee is granted
+> access to a surface it does not actually act on.
 
 ---
 
