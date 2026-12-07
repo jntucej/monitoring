@@ -144,14 +144,15 @@ const user = useAuthStore((s) => s.user);
   const sessionDecisions = useHodRetention((s) => s.sessionDecisions);
 
   const d = data?.data;
+  const counts = d?.counts ?? { pending: 0, escalated: 0, overdue: 0, todayDecisions: 0 };
 
   // Single page-level inspector controller: KPI tiles + focus item open the
   // same EntityInspector (one drawer, never stacked). Mirrors the VP
   // inspectQueue pattern.
   const { inspection, inspect, closeInspection } = useEntityInspector();
   const inspectQueue = (kind: "pending" | "escalated") => {
-    const pendingCount = d?.counts.pending ?? 0;
-    const escalatedCount = d?.counts.escalated ?? 0;
+    const pendingCount = counts.pending ?? 0;
+    const escalatedCount = counts.escalated ?? 0;
     inspect({
       kind: "escalation",
       title: kind === "pending" ? "Pending approvals" : "Escalated requests",
@@ -164,7 +165,7 @@ const user = useAuthStore((s) => s.user);
               items={[
                 { label: "Pending approvals", value: String(pendingCount) },
                 { label: "Escalated", value: String(escalatedCount) },
-                { label: "Overdue", value: String(d?.counts.overdue ?? 0) },
+                { label: "Overdue", value: String(counts.overdue ?? 0) },
               ]}
             />
           ),
@@ -188,9 +189,9 @@ const user = useAuthStore((s) => s.user);
     });
   };
   const pending =
-    (d?.counts.pending ?? 0) +
-    (d?.counts.escalated ?? 0) +
-    (d?.counts.overdue ?? 0);
+    (counts.pending ?? 0) +
+    (counts.escalated ?? 0) +
+    (counts.overdue ?? 0);
 
   const allClassesMarked =
     (d?.schedule ?? []).length > 0 && (d?.schedule ?? []).every((s: ScheduleSlot) => s.marked);
@@ -257,8 +258,8 @@ const user = useAuthStore((s) => s.user);
       <LivePulseStrip items={[{ id: "queue", label: "HOD Queue", valueLabel: "Live", tone: "warn", benchmark: "Review pending department requests" }, { id: "sla", label: "SLA Target", valueLabel: "< 2h", tone: "info", benchmark: "Forward approved passes to VP" }]} />
         <WidgetBoundary name="HodKpis" title="HOD KPIs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <KpiTile label="Pending approvals" value={d?.counts.pending ?? 0} onInspect={() => inspectQueue("pending")} />
-            <KpiTile label="Escalated" value={d?.counts.escalated ?? 0} tone={(d?.counts.escalated ?? 0) > 0 ? "warn" : "ok"} onInspect={() => inspectQueue("escalated")} />
+            <KpiTile label="Pending approvals" value={counts.pending ?? 0} onInspect={() => inspectQueue("pending")} />
+            <KpiTile label="Escalated" value={counts.escalated ?? 0} tone={(counts.escalated ?? 0) > 0 ? "warn" : "ok"} onInspect={() => inspectQueue("escalated")} />
             <KpiTile label="Faculty present" value={d?.faculty.total ? `${d.faculty.presentToday}/${d.faculty.total}` : "—"} linkHref="/hod/faculty/directory" />
             <KpiTile label="Dept rank" value={d?.pulse.myRank ? `#${d.pulse.myRank}/${d.pulse.totalDepts}` : "—"} linkHref="/hod/reports" />
           </div>
@@ -267,8 +268,8 @@ const user = useAuthStore((s) => s.user);
         <WidgetBoundary name="MorningBrief" title="Morning Brief">
           <MorningBrief
             pending={pending}
-            cleared={d?.counts.todayDecisions ?? 0}
-            target={Math.max(5, pending + (d?.counts.todayDecisions ?? 0))}
+            cleared={counts.todayDecisions ?? 0}
+            target={Math.max(5, pending + (counts.todayDecisions ?? 0))}
             streak={<StreakBadge />}
           />
         </WidgetBoundary>
@@ -318,7 +319,7 @@ const user = useAuthStore((s) => s.user);
           <ImpactCard
             studentsTotal={d?.students.total ?? 0}
             onCampus={d?.students.onCampus ?? 0}
-            decisionsToday={d?.counts.todayDecisions ?? 0}
+            decisionsToday={counts.todayDecisions ?? 0}
           />
         </WidgetBoundary>
 

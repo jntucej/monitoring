@@ -69,8 +69,8 @@ const user = useAuthStore((s) => s.user);
   const { inspection, inspect, closeInspection } = useEntityInspector();
 
   const inspectQueue = (kind: "pending" | "escalated" | "hot") => {
-    const pending = d?.counts.pendingApprovals ?? 0;
-    const escalated = d?.counts.escalated ?? 0;
+    const pending = counts.pendingApprovals ?? 0;
+    const escalated = counts.escalated ?? 0;
     const hot = (d?.hotSpots ?? []).length;
     inspect({
       kind: kind === "pending" ? "escalation" : kind === "escalated" ? "escalation" : "academic_record",
@@ -184,7 +184,8 @@ const user = useAuthStore((s) => s.user);
   const sessionDecisions = useVPRetention((s) => s.sessionDecisions);
 
   const d = data?.data;
-  const pending = (d?.counts.pendingApprovals ?? 0) + (d?.counts.escalated ?? 0);
+  const counts = d?.counts ?? { pendingApprovals: 0, escalated: 0, todayDecisions: 0, examDayState: "open" };
+  const pending = (counts.pendingApprovals ?? 0) + (counts.escalated ?? 0);
 
   // Streak hook — needs zero-overdue + pending count
   const zeroOverdue = pending === 0;
@@ -203,7 +204,7 @@ const user = useAuthStore((s) => s.user);
     };
   }, [d?.priorityItems]);
 
-  const todayCleared = d?.counts.todayDecisions ?? 0;
+  const todayCleared = counts.todayDecisions ?? 0;
   const dailyTarget = Math.max(5, pending + todayCleared);
 
   const queueEmpty = pending === 0;
@@ -223,8 +224,8 @@ const user = useAuthStore((s) => s.user);
           purpose="Executive cockpit for campus operations, academic departments, examinations, and urgent approvals"
           why="The VP command center centralizes urgent academic escalations, gate pass reviews, and departmental pulse indicators."
           contextLabel="Vice Principal Command Center"
-          statusSummary={(d?.counts.escalated ?? 0) > 0 ? `${d?.counts.escalated} escalated approvals and ${pending} total requests awaiting action.` : `${pending} approval requests in queue. Exam day state: ${d?.counts.examDayState ?? "normal"}.`}
-          severity={(d?.counts.escalated ?? 0) > 0 ? "warn" : "ok"}
+          statusSummary={(counts.escalated ?? 0) > 0 ? `${counts.escalated} escalated approvals and ${pending} total requests awaiting action.` : `${pending} approval requests in queue. Exam day state: ${counts.examDayState ?? "normal"}.`}
+          severity={(counts.escalated ?? 0) > 0 ? "warn" : "ok"}
           primaryAction={{ label: "Pending Approvals", href: "/vice-principal/pending-approvals" }}
           secondaryAction={{ label: "Exam Coordination", href: "/vice-principal/examination-coordination" }}
         />
@@ -240,7 +241,7 @@ const user = useAuthStore((s) => s.user);
               {
                 id: "vp-pending",
                 label: "Pending Approvals",
-                value: d?.counts.pendingApprovals ?? 0,
+                value: counts.pendingApprovals ?? 0,
                 icon: "🎓",
                 iconBg: "bg-purple-100 text-purple-700",
                 onClick: () => inspectQueue("pending"),
@@ -248,9 +249,9 @@ const user = useAuthStore((s) => s.user);
               {
                 id: "vp-escalated",
                 label: "Escalated Requests",
-                value: d?.counts.escalated ?? 0,
+                value: counts.escalated ?? 0,
                 icon: "⚡",
-                iconBg: (d?.counts.escalated ?? 0) > 0 ? "bg-amber-100 text-amber-700" : "bg-sky-100 text-sky-700",
+                iconBg: (counts.escalated ?? 0) > 0 ? "bg-amber-100 text-amber-700" : "bg-sky-100 text-sky-700",
                 onClick: () => inspectQueue("escalated"),
               },
               {
@@ -412,19 +413,19 @@ const user = useAuthStore((s) => s.user);
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiCard
               label="Pending approvals"
-              value={d?.counts.pendingApprovals ?? 0}
+              value={counts.pendingApprovals ?? 0}
               onClick={() => inspectQueue("pending")}
               hint="Open the pending queue"
             />
             <KpiCard
               label="Exam day"
-              value={d?.counts.examDayState ?? "—"}
-              tone={d?.counts.examDayState === "closed" ? "warn" : "ok"}
+              value={counts.examDayState ?? "—"}
+              tone={counts.examDayState === "closed" ? "warn" : "ok"}
             />
             <KpiCard
               label="Escalated"
-              value={d?.counts.escalated ?? 0}
-              tone={(d?.counts.escalated ?? 0) > 0 ? "warn" : "ok"}
+              value={counts.escalated ?? 0}
+              tone={(counts.escalated ?? 0) > 0 ? "warn" : "ok"}
               onClick={() => inspectQueue("escalated")}
               hint="Open the escalation queue"
             />
