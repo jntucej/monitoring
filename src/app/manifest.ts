@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: COLLEGE.portalPurpose,
     start_url: "/",
     display: "standalone",
-    background_color: "var(--bg-base)",
-    theme_color: "var(--action-success)",
+    background_color: "#ffffff",
+    theme_color: "#FBBF24",
     orientation: "portrait-primary",
     lang: "en-IN",
     icons: [
