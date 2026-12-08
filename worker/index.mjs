@@ -111,6 +111,7 @@ import { runFeedExpire } from './jobs/feed_expire.js';
 import { runCampusLifecycleSweep } from './jobs/campus_lifecycle.js';
 import { runRetentionColdArchive } from "./jobs/retention_cold_archive.js";
 import { runOutboxRelay } from "./jobs/outbox_relay.js";
+import { runRegistrationProvisioning } from "./jobs/registration_provisioning.js";
 import { runDeadlineSweep } from "./jobs/deadline_sweep.js";
 import { runAgentLoop } from "./jobs/agent_loop.js";
 import { autopilotOutboxRelayRun } from "./jobs/autopilot_outbox_relay.js";
@@ -262,6 +263,10 @@ const jobs = [
   // Transactional outbox relay: claims PENDING rows, pushes to SSE/Redis,
   // marks SENT. Exponential backoff + DEAD_LETTER after 5 retries.
   { name: 'outbox-relay', ms: 30 * 1000, run: () => runJob('outbox-relay', runOutboxRelay) },
+  // Registration & roster provisioning: syncs verified/grouped/mutated
+  // registration outbox events into student_details.year/section so the
+  // faculty roll-call / lab-batch / attendance views stay consistent.
+  { name: 'registration-provisioning', ms: 60 * 1000, run: () => runJob('registration-provisioning', runRegistrationProvisioning) },
   // Deadline watch sweep: curfew breaches + SLA escalations + calendar rollovers.
   { name: 'deadline-sweep', ms: 60 * 1000, run: () => runJob('deadline-sweep', runDeadlineSweep) },
   // Agent feedback loop: abstention clustering + LLM circuit-breaker.
