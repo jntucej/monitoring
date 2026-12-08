@@ -315,6 +315,7 @@ function AdminExceptionsInner() {
   { href: "/admin/faculty", label: "Faculty" },
   { href: "/admin/classes", label: "Classes" },
   { href: "/admin/audit-logs", label: "Audit Logs" },
+  { href: "/admin/roles", label: "Roles" },
 ] } />
 
     </div>
