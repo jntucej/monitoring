@@ -36,6 +36,17 @@ export const LADDER: Record<Domain, string[]> = {
   // make this a principal-accountable, statutorily-reportable domain.)
   anti_ragging: ["anti_ragging_committee", "principal", "sysadmin"],
   grievance: ["grievance_committee", "principal", "sysadmin"],
+  // Remaining T0 statutory / advisory committees: admin-only until each gets
+  // a real API surface (no committee-key RBAC in any route yet). Admin is the
+  // operator of record; principal owns the statutory decision; sysadmin custodies.
+  council:            ["admin", "principal", "sysadmin"],
+  senate:             ["admin", "principal", "sysadmin"],
+  board_of_studies:   ["admin", "principal", "sysadmin"],
+  curricular_advisory: ["admin", "principal", "sysadmin"],
+  iqac:               ["admin", "principal", "sysadmin"],
+  academic_audit:     ["admin", "principal", "sysadmin"],
+  timetable:          ["admin", "principal", "sysadmin"],
+  estate:             ["admin", "principal", "sysadmin"],
   all: ["admin", "principal", "sysadmin"],
 };
 
