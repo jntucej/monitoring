@@ -447,28 +447,32 @@ escalation: { is_top_of_hierarchy: true }
 | Quorum row | `governance_matrix` | ⬜ (config is a settings write, not a governance_matrix action) |
 | Console nav | `src/config/roles` | ⬜ |
 
- **grievance_committee — DONE (commit `33ac7575`):**
+  **grievance_committee — DONE (commits `33ac7575` + `9ff0f42b` + `1e5ba54c`):**
+  | Step | File | Status |
+  |------|------|--------|
+  | Per-API RBAC | `api/complaints/route.ts` AUTHORITIES + `api/complaints/[id]/route.ts` isAuthority | ✅ wired |
+  | Domain | `src/lib/permission-model.ts` → `grievance` in `Domain`/`DOMAINS` + `ROLE_DOMAINS` | ✅ wired |
+  | Escalation entry | `src/lib/escalation-ladder.ts` → `LADDER.grievance` | ✅ `["grievance_committee","principal","sysadmin"]` |
+  | Quorum row | `public.governance_matrix` `grievance_redressal_decision` (migration `20271222000002`) | ✅ step_up_quorum, 2-person `["grievance_committee","admin"]` |
+
+
+ **8 remaining statutory committees — DONE admin-only (commit `1e5ba54c`):**
+ Council, Senate, Board of Studies, Curricular Advisory, IQAC, Academic Audit,
+ Timetable, and Estate & Establishment committees are wired:
+
  | Step | File | Status |
  |------|------|--------|
- | Per-API RBAC | `api/complaints/route.ts` AUTHORITIES + `api/complaints/[id]/route.ts` isAuthority | ✅ wired |
- | Domain | `src/lib/permission-model.ts` → `grievance` in `Domain`/`DOMAINS` + `ROLE_DOMAINS` | ✅ wired |
- | Escalation entry | `src/lib/escalation-ladder.ts` → `LADDER.grievance` | ⬜ |
- | Quorum row | `public.governance_matrix` | ⬜ |
- | Console nav | `src/config/roles` | ⬜ |
+ | Per-API RBAC | — (no API surface yet) | ⬜ committee-key RBAC intentionally absent; admin-only |
+ | Quorum row | `public.governance_matrix` (migration `20271222000002`) | ✅ web_1click, `eligible_roles=["admin"]` |
+ | Escalation entry | `src/lib/escalation-ladder.ts` → 8 new `LADDER` domains | ✅ `["admin","principal","sysadmin"]` |
+ | Domain | `src/lib/permission-model.ts` → `Domain` union + `DOMAINS` | ✅ |
 
-**Remaining 8 committees (council, senate, board_of_studies, curricular_advisory, iqac, academic_audit, timetable_committee, estate_committee):**
-| Step | File | Why |
-|------|------|-----|
-| Per-API RBAC | `src/app/api/...` `requiredRole` | grant each its actual surface |
-| Escalation entry | `src/lib/escalation-ladder.ts` `LADDER` | so blocked items route to it |
-| Domain (if new) | `src/lib/permission-model.ts` | only if a new domain is needed |
-| Quorum row | `public.governance_matrix` | two-person rule for high-risk actions |
-| Console nav | `src/config/roles` | a member's own workspace |
-
-> Each committee should get its own follow-up commit in the anti-ragging shape:
-> RBAC on its real surface first, then ladder, then (only where it governs a
-> `governance_matrix`-tracked action) the quorum row. No committee is granted
-> access to a surface it does not actually act on.
+ > Each committee's `governance_matrix` row is admin-operated (single-approver,
+ > `web_1click`). The committee key is advisory — it does not appear in
+ > `eligible_roles`. No API route grants committee-key RBAC because no
+ > committee has a dedicated API surface yet; admin is the operator of record.
+ > When a committee gets its own surface, its `governance_matrix` row should be
+ > updated to add the committee key to `eligible_roles` (two-person quorum).
 
 ---
 
@@ -483,4 +487,4 @@ escalation: { is_top_of_hierarchy: true }
 | Every mutation = atomic outbox+audit+timer | `withOutboxTransaction` | ✅ |
 | Escalation follows domain ladder | `nextActor()` in `escalation-ladder.ts` | ✅ |
 | Custodian integrity = sysadmin | RLS-drift, break-glass, quorum | ✅ |
-| Committee/statutory roles | — | ✅ REGISTERED (migration 20271207000001); anti_ragging + grievance RBAC+domain wired (`9c0433a3`, `33ac7575`); remaining 8 = follow-up |
+| Committee/statutory roles | — | ✅ REGISTERED (migration 20271207000001); anti_ragging + grievance RBAC+domain+ladder+quorum wired; 8 remaining admin-only quorum+domain+ladder wired (`1e5ba54c`) |
