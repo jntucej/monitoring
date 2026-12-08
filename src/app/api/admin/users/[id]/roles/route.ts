@@ -11,6 +11,11 @@ const ALL_ROLES: Role[] = [
   "operator","admin","sysadmin","supervisor","guardian","parent","hod","student",
   "faculty","staff","worker","visitor","caretaker","deputy_warden",
   "hostel_manager","principal","vice_principal","oie","exam_branch",
+  // Wired into admin role-management (admin/sysadmin can grant/revoke these):
+  "dean","hostel",
+  "controller_examinations","addl_controller_academic","addl_controller_results","addl_controller_automation",
+  "council","senate","board_of_studies","curricular_advisory","iqac","academic_audit",
+  "anti_ragging_committee","grievance_committee","timetable_committee","estate_committee",
 ];
 
 function userIdFromPath(req: NextRequest): string {
