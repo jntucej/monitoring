@@ -1,5 +1,38 @@
 # Implementation Log — Person Profile Gap-Fill
 
+## Operator / Worker scheduling & onboarding batch (this session)
+### Backend
+- `src/app/api/operator/my-schedule/route.ts` (NEW) — self-scoped BFF.
+  `withAuthorization`, `requiredRole: ["operator","worker"]`, strictly scoped to
+  `auth.userId`. Four queries, all `WHERE operator_id/user_id = $1`:
+  - `next_assignment`: next published/active `security_shifts` post assignment
+    joined to `security_posts` (post + time window + status + notes).
+  - `upcoming`: next N of the caller's post assignments.
+  - `recurrent`: caller's recurring weekly duty pattern from `public.shifts`.
+  - `recent`: last N of the caller's own shift days from `movement_logs`.
+### Frontend
+- `src/components/operator/MySchedulePanel.tsx` (NEW) — renders the four
+  sections with loading/empty/error states; 60s `usePolling`; guards `!r.ok`
+  and catches network so a 401/403 never crashes or spams.
+- `src/app/(operator)/operator/page.tsx` — operator desk now shows the panel.
+- `src/app/(operator)/worker/page.tsx` — worker home now shows the panel.
+### Robustness fixes
+- `src/components/operator/SecurityPresencePanel.tsx` — unguarded fetch/json
+  in a 10s loop + `useEffect([seen])` interval reset. Now: `!r.ok` guard,
+  network catch, `useRef` so acknowledging a popup no longer resets the poll.
+- `src/app/(operator)/operator/cctv-emergency/page.tsx` — 2 of 3 endpoints
+  didn't exist (`security/cctv/feeds`, `emergency/commands`) and the "Emergency
+  Commands (State Machine)" section was decorative. Re-pointed to real
+  operator-reachable data (`security/posts` + `emergency/alerts`), removed the
+  fake camera grid, fake state-machine section, and the cross-tenant
+  `/principal/emergency` link.
+### Verification
+- `tsc --noEmit` — zero errors in any changed file (remaining errors are
+  pre-existing in sysadmin dashboards, untouched).
+- `eslint` — 0 errors in all changed files.
+- **NOT browser-verified / NOT run against live DB** — Docker/Postgres was
+  down this whole session; no code was exercised against live data.
+
 ## Batch 1 (this session)
 - **Backend**
   - `src/app/api/admin/people/[id]/route.ts` (NEW) — universal profile BFF.
