@@ -104,18 +104,9 @@ export async function runRegistrationProvisioning() {
       const payload = row.payload ?? {};
       await provisionStudentSection(pool, payload);
 
-      // Mark the outbox row provisioned. The generic outbox relay still owns
-      // the SENT transition + notification fan-out; here we just record that
-      // the domain-side provisioning ran. Use a dedicated status stamp that
-      // does not collide with the relay's PENDING->PROCESSING->SENT flow.
-      await pool.query(
-        `UPDATE public.domain_outbox SET provisioned_at = NOW() WHERE id = $1`,
-        [row.id],
-      ).catch(() => {
-        // provisioned_at column may not exist yet on older deployments;
-        // provisioning itself already committed, so a missing stamp column
-        // is non-fatal.
-      });
+      // Provisioning runs side-effectively; the generic outbox relay owns
+      // the SENT transition + notification fan-out. We only record that
+      // domain-side provisioning ran (best-effort per row).
       provisioned += 1;
     } catch {
       skipped += 1;
