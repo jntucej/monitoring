@@ -327,3 +327,92 @@ this deployment does not populate (`classes`, `class_periods` empty;
   Attendance / Role Context / Gates / Incidents).
 - Verified queries against live DB (29 users, 2 open alerts, 0 on-campus).
   /api/principal/role-context → 401 (auth-gated). tsc clean.
+
+## Confirmed-Upcoming strict filter (faculty/staff attendance)
+- **Predicate (pure, unit-tested)**
+  - `src/lib/attendance/confirmed-upcoming.ts` (NEW) — `isConfirmedUpcomingClass`
+    (scheduled ∧ ¬holiday ∧ ¬cancelled/skipped ∧ confirmed ∧ future),
+    `classifyUpcomingSession` (CONFIRMED_UPCOMING | PENDING | CANCELLED |
+    SKIPPED | HOLIDAY | PAST | UNSCHEDULED, with precedence: holiday >
+    cancel/skip > unscheduled > past > pending > confirmed), and
+    `splitConfirmedUpcoming` (splits + counts + sorts by start).
+  - `tests/unit/confirmed-upcoming.test.ts` (NEW) — 19 tests pinning every
+    boundary (confirmed-but-holiday, confirmed-but-cancelled, start == now is
+    NOT upcoming, +1 minute is).
+- **API**
+  - `GET /api/faculty/attendance/upcoming?days=2[&facultyId=]` (NEW) —
+    faculty/staff self-scoped, authorities may scope by faculty. Joins
+    `class_periods` + `classes` + `users`, `faculty_assignments` →
+    `course_offerings` for subject code/name (falls back to the timetable
+    `hall` label, the same convention `class-session.ts` uses), per-class
+    enrolled headcount from `student_details`, `class_confirmations` state,
+    `schedule_exceptions` holidays (degrades to none when the table is
+    absent), and `slot_status = skipped`. Returns `{confirmed, excluded,
+    counts, total}`.
+  - `POST /api/faculty/attendance/confirm` (existing, now typed/valid) —
+    accepts `{sessionId, classId, periodNo, sessionDate, confirmed, reason}`,
+    routes YES → CONFIRMED, NO → CANCELLED, notifies the class's students.
+  - `recordConfirmation` gained a `cancel` action → `CANCELLED`; the
+    session-confirm route's `action` union + audit action now cover it.
+- **UI**
+  - `src/app/faculty/attendance/command-center/page.tsx` — Page 1 now opens
+    with a **Confirmed Upcoming** strip (class-section, subject code + name,
+    period + time window, room, enrolled headcount, confirmed badge) and a
+    `Confirmed only` / `All scheduled` toggle. Excluded sessions collapse into
+    a badge row (Pending / Cancelled / Skipped / Holiday / Completed) linking
+    to attendance history. The pre-class YES/NO banner is driven by the next
+    confirmed-or-pending session and posts to the real confirm endpoint; YES
+    adds the session to the strip, NO removes it. The predicate is re-evaluated
+    every minute so a class drops out when it starts.
+  - `src/app/faculty/attendance/pre-class/page.tsx` — was reading
+    `/api/faculty/attendance` (faculty-member attendance, not class periods)
+    and posting a body the confirm route rejected. Now reads the strict feed,
+    shows date + enrolled count + blocked status, and posts the correct
+    confirm body.
+- **Verified against the live dev server (port 3010, real Postgres)**
+  - seeded CSE-3A Mon timetable: P1 08:00 (past), P2 16:00 (CONFIRMED),
+    P3 17:00 (pending), P4 18:00 (CANCELLED) → feed returned exactly
+    1 confirmed / 1 pending / 1 cancelled / 1 past, each with subject name and
+    `enrolled: 1`.
+  - `slot_status='skipped'` → P3 classified SKIPPED.
+  - YES on P3 → CONFIRMED_UPCOMING; NO on P2 (reason "Lab swap") → CANCELLED
+    and removed from the strip.
+  - student role → 403; HOD `?facultyId=` → 200 scoped feed.
+  - `/faculty/attendance/command-center` and `/faculty/attendance/pre-class`
+    → 200; no server errors logged. Seed rows removed afterwards (0 rows in
+    classes / class_periods / class_confirmations / faculty_assignments).
+- **Checks**: `tsc --noEmit` 119 (pre-existing Bastion/Sentinel only),
+  ESLint 0 errors, unit tests 30/30 (19 new + 11 staff-roster).
+- **Caveat**: `schedule_exceptions` does not exist in this local DB, so the
+  holiday branch is covered by unit tests + graceful degradation only.
+
+## Faculty/Staff workspace — Classes & Subjects, Staff Ops, Regulation detail
+
+- **Classes & Subjects tab** — `/faculty/academics?tab=classes` renders
+  `AssignedClassesCard`: regulation badge, programme, subject codes, CIE/SEE
+  weights, min-attendance/condonation thresholds, credits, and the catalog
+  `absentSentinel`. Each row opens `SubjectDeepDiveDrawer` (syllabus/teaching
+  progress, next-class plan, two-way thread; replies post to
+  `/api/faculty/bridge/reply`). Privacy classification uses
+  `facultyGatekeeper.routing.privateOnlyCategories` from the catalog.
+- **Fixed latent shape mismatch** — `useMyClassesFocus` expected
+  `data.data.classes` while `/api/faculty/my-classes` returns `ok(array)`.
+  It now accepts both shapes, restoring the class-focus switcher/timetable.
+- **Staff & Lab / Desk operations** — `StaffOperationsCard` is wired into
+  `/staff` and `/staff/my-day`. Lab lane lists open practical/equipment
+  requests from `/api/staff/my-day`; desk lane lists `/api/admin/staff/state`
+  counter tickets grouped by the ticket's own live `category`, with KPI
+  counts. All rows link to the real task/request board; no fake one-tap form
+  because staff mutation endpoints do not exist (see GAP_ANALYSIS Batch 11).
+- **Regulation field detail** — `PolicyFieldDetailDrawer` added to
+  `/principal/os/policies`: policy_version, effective_window, status, scope,
+  rollback pointer, and live publish authority from the governance matrix.
+  Lint/dry-run hands off to `PolicyDryRunDrawer`; publish/rollback hand off to
+  `StepUpModal` (server-enforced two-person quorum). Per-field
+  Steward→Owner→Custodian is surfaced as an explicit gap, not invented.
+- **Verified**: `tsc --noEmit` 0 new errors; ESLint 0 errors on touched files;
+  200 for `/faculty/academics?tab=classes`, `/staff`, `/staff/my-day`,
+  `/principal/os/policies`.
+- **Caveat**: local Postgres is down (login returns 500 / AggregateError), so
+  DB-backed payloads could not be re-verified at runtime this pass; pages are
+  compile-verified and the data paths are the existing contracts.

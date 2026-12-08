@@ -86,3 +86,16 @@ Pages are connected in a chain (not isolated), increasing navigation depth and m
 **Deliberately unchanged:** server-side authorization, route set, database
 schema. This batch is presentation + navigation only; all data remains the
 real read-only API payloads.
+
+
+## Batch 11 — Faculty/Staff workspace (Classes & Subjects · Staff Ops · Regulation detail)
+
+| Gap | Status | Resolution / boundary |
+|-----|--------|------------------------|
+| Assigned classes had no config surface (regulation, L‑T‑P‑C, CIE/SEE, thresholds) | Closed | New `Classes & Subjects` tab on `/faculty/academics` reads `/api/faculty/my-classes` config columns + catalog `absentSentinel`. Deep link `?tab=classes`. |
+| `useMyClassesFocus` read `data.data.classes` but the route returns `ok(array)` | Closed | Hook now accepts both `MyClass[]` and `{ classes: MyClass[] }`; the class-focus switcher/timetable finally populate. |
+| Subject-level "what & how" drill-down (syllabus progress, next-class plan, two-way thread) | Closed (read + reply) | `SubjectDeepDiveDrawer` reads study materials, the next session from `/api/faculty/attendance/upcoming`, public knowledge gaps + the private vault from `/api/faculty/state/gatekeeper`; replies POST `/api/faculty/bridge/reply`. Private items are rendered from the server's `privateVault` and never broadcast; the reply route enforces privacy server-side. |
+| Staff/lab operations surface | Closed (read/routing only) | `StaffOperationsCard` on `/staff` and `/staff/my-day`: lab lane from `/api/staff/my-day`, desk lane from `/api/admin/staff/state`, grouped by the ticket's live `category`. Loading/empty/error explicit. |
+| Per-field Steward → Owner → Custodian assignment for policies | **Open (documented)** | The live policy registry (`academic_regulations`, `policy_versions`, `governance_matrix`) carries status/version/effective window but **no per-field custody columns**. `PolicyFieldDetailDrawer` shows real version/window/scope/rollback + governance-matrix publish authority and states the custody gap explicitly. Needs a DB/registry change (approval required). |
+| Staff 1-tap lab-swap / maintenance / counter verification mutations | **Open (documented)** | No staff-scoped mutation endpoints exist (`/api/admin/staff/state` is read-only; `/api/faculty/forms/submit` is faculty/admin-only). The staff card therefore routes rows into the real request/task workflow instead of faking a local form. Needs new staff mutation routes (approval required). |
+| `SubjectDeepDiveDrawer` syllabus % per unit | **Partial** | Progress is derived from study-material presence (units with a posted material). True unit→topic coverage needs a syllabus/coverage table; not fabricated. |

@@ -2,18 +2,22 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Bell, CheckCircle2, XCircle, Clock, Users, UserX, AlertTriangle,
-  ChevronRight, Loader2, Percent, ShieldCheck, ShieldAlert, Shield,
+  Bell, CheckCircle2, XCircle, Users, UserX, AlertTriangle,
+  ChevronRight, Loader2, Percent,
 } from "lucide-react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAuthHeaders } from "@/lib/utils";
+import { useCatalog } from "@/hooks/useCatalog";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 interface Period {
   id: string;
+  /** Session hash from /api/faculty/attendance/upcoming (needed to confirm). */
+  sessionId: string;
+  sessionDate: string;
   subject: string;
   periodNo: number;
   startTime: string;
@@ -25,7 +29,36 @@ interface Period {
   atRiskCount: number;
   confirmed: boolean | null; // true=YES, false=NO (cancelled), null=pending
   cancelledReason?: string;
+  /** Strict classifier status from src/lib/attendance/confirmed-upcoming.ts */
+  gateStatus?: string;
 }
+
+/** A session row as returned by /api/faculty/attendance/upcoming. */
+interface UpcomingRow {
+  sessionId: string;
+  classId: string;
+  className: string;
+  section: string | null;
+  subjectCode: string | null;
+  subjectName: string | null;
+  periodNo: number;
+  startTime: string;
+  endTime: string;
+  room: string | null;
+  sessionDate: string;
+  status?: string;
+  reason?: string;
+  enrolled?: number;
+  atRisk?: number;
+}
+
+const GATE_TO_CONFIRMED: Record<string, boolean | null> = {
+  CONFIRMED_UPCOMING: true,
+  PENDING: null,
+  CANCELLED: false,
+  SKIPPED: false,
+  HOLIDAY: false,
+};
 
 interface Student {
   id: string;
@@ -55,27 +88,49 @@ export default function PreClassAttendancePage() {
   const [showCancelReason, setShowCancelReason] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
 
+  // Catalog-driven thresholds for the 1-tap Blank → Green → Red roll call.
+  const { catalog } = useCatalog();
+  const minCiePct = catalog?.facultyGatekeeper?.attendancePolicy?.minCiePct ?? null;
+  const condonationPct = catalog?.facultyGatekeeper?.attendancePolicy?.condonationPct ?? null;
+
+  // Roster marks keyed by student id — "blank" (unmarked) defaults to null.
+  const [marks, setMarks] = useState<Record<string, "present" | "absent" | null>>({});
+
   const loadPeriods = useCallback(async () => {
     setLoading(true);
     try {
-      // Mock-friendly: fetch today's scheduled periods for the faculty.
-      const res = await fetch("/api/faculty/attendance", { headers: getAuthHeaders() });
-      const json = await res.json().catch(() => ({ success: false, data: [] }));
-      const items = Array.isArray(json?.data) ? json.data : Array.isArray(json?.data?.items) ? json.data.items : [];
-      // Normalize into Period shape (mock data may vary).
-      const normalized: Period[] = items.map((p: any, i: number) => ({
-        id: p.id ?? `period-${i}`,
-        subject: p.subject ?? p.subjectCode ?? "Subject",
-        periodNo: p.periodNumber ?? p.periodNo ?? (i + 1),
-        startTime: p.startsAt ?? p.startTime ?? "09:00",
-        endTime: p.endsAt ?? p.endTime ?? "10:00",
-        room: p.room ?? p.roomNumber ?? "—",
-        classId: p.classId ?? "c1",
-        className: p.section ?? p.className ?? "CSE-A",
-        enrolledCount: p.totalStudents ?? p.enrolledCount ?? 0,
-        atRiskCount: p.atRiskCount ?? 0,
-        confirmed: p.confirmed ?? null,
-      }));
+      // The strict "confirmed upcoming" feed classifies every scheduled
+      // session (scheduled / holiday / cancelled / skipped / past / pending /
+      // confirmed). Past slots are dropped here — they belong to history.
+      const res = await fetch("/api/faculty/attendance/upcoming?days=2", { headers: getAuthHeaders() });
+      const json = await res.json().catch(() => ({ success: false, data: null }));
+      const data = json?.data ?? {};
+      const rows: UpcomingRow[] = [
+        ...(Array.isArray(data.confirmed) ? data.confirmed : []),
+        ...(Array.isArray(data.excluded) ? data.excluded : []),
+      ].filter((r) => r.status !== "PAST");
+
+      const normalized: Period[] = rows
+        .sort((a, b) => (a.sessionDate === b.sessionDate
+          ? a.startTime.localeCompare(b.startTime)
+          : a.sessionDate.localeCompare(b.sessionDate)))
+        .map((r) => ({
+          id: r.sessionId,
+          sessionId: r.sessionId,
+          sessionDate: r.sessionDate,
+          subject: r.subjectCode ?? r.subjectName ?? "Subject",
+          periodNo: r.periodNo,
+          startTime: r.startTime,
+          endTime: r.endTime,
+          room: r.room ?? "—",
+          classId: r.classId,
+          className: `${r.className}${r.section ? `-${r.section}` : ""}`,
+          enrolledCount: r.enrolled ?? 0,
+          atRiskCount: r.atRisk ?? 0,
+          confirmed: r.status ? GATE_TO_CONFIRMED[r.status] ?? null : null,
+          cancelledReason: r.status && r.status !== "CONFIRMED_UPCOMING" ? r.reason : undefined,
+          gateStatus: r.status,
+        }));
       setPeriods(normalized);
     } catch (e) {
       console.error("periods", e);
@@ -99,10 +154,18 @@ export default function PreClassAttendancePage() {
         subjectPct: s.subjectPct ?? s.attendancePct ?? 0,
         attended: s.attended ?? 0,
         total: s.total ?? 0,
-        standing: s.standing ?? (s.subjectPct >= 75 ? "SAFE" : s.subjectPct >= 65 ? "CONDONATION" : "DETAINED"),
-        present: s.present ?? true,
+        standing: s.standing ?? (
+          minCiePct != null && s.subjectPct >= minCiePct ? "SAFE"
+          : condonationPct != null && s.subjectPct >= condonationPct ? "CONDONATION"
+          : s.subjectPct >= 65 ? "CONDONATION" : "DETAINED"),
+        present: s.present ?? false,
       }));
       setStudents(normalized);
+      // Seed each student's roll-call cell as Blank (unmarked) unless the
+      // roster already carries today's mark for this class.
+      const seed: Record<string, "present" | "absent" | null> = {};
+      for (const st of normalized) seed[st.id] = st.present ? "present" : null;
+      setMarks(seed);
     } catch (e) {
       console.error("roster", e);
     } finally {
@@ -116,20 +179,38 @@ export default function PreClassAttendancePage() {
   };
 
   const confirmPeriod = async (periodId: string, yes: boolean, reason?: string) => {
+    const period = periods.find((p) => p.id === periodId) ?? selectedPeriod;
+    if (!period) return;
     setConfirming(periodId);
     try {
       const res = await fetch("/api/faculty/attendance/confirm", {
         method: "POST",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({ periodId, confirmed: yes, reason }),
+        body: JSON.stringify({
+          sessionId: period.sessionId,
+          classId: period.classId,
+          periodNo: period.periodNo,
+          sessionDate: period.sessionDate,
+          confirmed: yes,
+          reason,
+        }),
       });
       const json = await res.json().catch(() => ({ success: false }));
       if (json?.success) {
         setPeriods((prev) => prev.map((p) =>
-          p.id === periodId ? { ...p, confirmed: yes, cancelledReason: reason } : p
+          p.id === periodId
+            ? {
+                ...p,
+                confirmed: yes,
+                gateStatus: yes ? "CONFIRMED_UPCOMING" : "CANCELLED",
+                cancelledReason: yes ? undefined : reason,
+              }
+            : p
         ));
         if (selectedPeriod?.id === periodId) {
-          setSelectedPeriod((prev) => prev ? { ...prev, confirmed: yes, cancelledReason: reason } : prev);
+          setSelectedPeriod((prev) => prev
+            ? { ...prev, confirmed: yes, cancelledReason: yes ? undefined : reason }
+            : prev);
         }
       }
     } catch (e) {
@@ -141,9 +222,22 @@ export default function PreClassAttendancePage() {
     }
   };
 
-  const toggleStudent = (id: string) => {
-    setStudents((prev) => prev.map((s) => s.id === id ? { ...s, present: !s.present } : s));
+  // 1-tap cycle: Blank → Present (Green) → Absent (Red) → Blank.
+  // "present" state is derived from the marks map (not the roster row) so a
+  // student's cell starts Blank and only commits once the faculty taps.
+  const cycleMark = (id: string) => {
+    setMarks((prev) => {
+      const copy = { ...prev };
+      if (!copy[id]) copy[id] = "present";
+      else if (copy[id] === "present") copy[id] = "absent";
+      else delete copy[id]; // back to Blank
+      return copy;
+    });
   };
+
+  const markOf = (id: string) => marks[id] ?? null;
+  const isPresent = (id: string) => markOf(id) === "present";
+  const isAbsent = (id: string) => markOf(id) === "absent";
 
   const commitAttendance = async () => {
     if (!selectedPeriod) return;
@@ -154,7 +248,7 @@ export default function PreClassAttendancePage() {
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({
           periodId: selectedPeriod.id,
-          entries: students.map((s) => ({ studentId: s.id, present: s.present })),
+          entries: students.map((s) => ({ studentId: s.id, present: isPresent(s.id), marked: markOf(s.id) !== null })),
         }),
       });
       const json = await res.json().catch(() => ({ success: false }));
@@ -171,12 +265,13 @@ export default function PreClassAttendancePage() {
 
   const headcount = useMemo(() => {
     const total = students.length;
-    const present = students.filter((s) => s.present).length;
-    const absent = total - present;
-    const late = 0; // placeholder for late-permitted
+    const present = students.filter((s) => isPresent(s.id)).length;
+    const absent = students.filter((s) => isAbsent(s.id)).length;
+    const unmarked = total - present - absent;
+    const late = 0; // late-permitted is not a roll-call state here
     const pct = total > 0 ? Math.round((present / total) * 100) : 0;
-    return { total, present, absent, late, pct };
-  }, [students]);
+    return { total, present, absent, unmarked, late, pct };
+  }, [students, marks]);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 py-4 md:py-6">
@@ -187,7 +282,7 @@ export default function PreClassAttendancePage() {
         purpose="Confirm upcoming periods, take roll call, monitor headcounts and attendance standing."
         why="Pre-class confirmation prevents false zero-attendance gaps and keeps students informed."
         contextLabel="Pre-Class & Attendance"
-        statusSummary={`${periods.length} period${periods.length === 1 ? "" : "s"} today. ${periods.filter((p) => p.confirmed === null).length} pending confirmation.`}
+        statusSummary={`${periods.length} upcoming period${periods.length === 1 ? "" : "s"}. ${periods.filter((p) => p.confirmed === null).length} pending confirmation.`}
         primaryAction={{ label: "Attendance", href: "/faculty/attendance" }}
         secondaryAction={{ label: "My Classes", href: "/faculty/my-classes" }}
       />
@@ -197,7 +292,7 @@ export default function PreClassAttendancePage() {
         {loading ? (
           <div className="space-y-2">{[1, 2].map((i) => <Skeleton key={i} className="h-20 rounded-xl" />)}</div>
         ) : periods.length === 0 ? (
-          <p className="text-sm text-text-muted py-4 text-center">No periods scheduled today.</p>
+          <p className="text-sm text-text-muted py-4 text-center">No upcoming periods in the next 2 days.</p>
         ) : (
           <div className="max-h-80 overflow-y-auto space-y-3 pr-1">
             {periods.map((p) => (
@@ -216,10 +311,16 @@ export default function PreClassAttendancePage() {
                       <span className="text-xs text-text-muted">Period {p.periodNo} · {p.startTime}–{p.endTime}</span>
                       <span className="text-xs text-text-muted">· {p.room}</span>
                       <span className="text-xs text-text-muted">· {p.className}</span>
+                      <span className="text-xs text-text-muted">· {p.sessionDate}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-3 text-xs text-text-muted">
-                      <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Enrolled: {p.enrolledCount}</span>
-                      <span className="inline-flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> At-Risk: {p.atRiskCount}</span>
+                      <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Enrolled: {p.enrolledCount || "—"}</span>
+                      {p.atRiskCount > 0 && (
+                        <span className="inline-flex items-center gap-1"><AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> At-Risk: {p.atRiskCount}</span>
+                      )}
+                      {p.gateStatus && p.gateStatus !== "CONFIRMED_UPCOMING" && p.gateStatus !== "PENDING" && (
+                        <span className="inline-flex items-center gap-1 text-rose-400">Blocked: {p.gateStatus}</span>
+                      )}
                     </div>
                     {p.confirmed === false && p.cancelledReason && (
                       <div className="mt-1 text-xs text-rose-400">Cancelled: {p.cancelledReason}</div>
@@ -317,8 +418,8 @@ export default function PreClassAttendancePage() {
               <div className="text-xl font-bold text-action-danger">{headcount.absent}</div>
             </div>
             <div className="surface-card p-3 text-center">
-              <div className="text-xs text-text-muted">Late (No Att.)</div>
-              <div className="text-xl font-bold text-action-warning">{headcount.late}</div>
+              <div className="text-xs text-text-muted">Unmarked</div>
+              <div className="text-xl font-bold text-text-muted">{headcount.unmarked}</div>
             </div>
             <div className="surface-card p-3 text-center">
               <div className="text-xs text-text-muted">Subject %</div>
@@ -367,15 +468,22 @@ export default function PreClassAttendancePage() {
                           </td>
                           <td className="p-3">
                             <button
-                              onClick={() => toggleStudent(s.id)}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold ${
-                                s.present
+                              onClick={() => cycleMark(s.id)}
+                              aria-label="Cycle mark (Blank → Present → Absent → Blank)"
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
+                                isPresent(s.id)
                                   ? "bg-emerald-500/15 text-action-success"
-                                  : "bg-rose-500/15 text-action-danger"
+                                  : isAbsent(s.id)
+                                    ? "bg-rose-500/15 text-action-danger"
+                                    : "bg-bg-elevated text-text-muted hover:bg-surface-2"
                               }`}
                             >
-                              {s.present ? <CheckCircle2 className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
-                              {s.present ? "Present" : "Absent"}
+                              {isPresent(s.id)
+                                ? <CheckCircle2 className="w-3.5 h-3.5" />
+                                : isAbsent(s.id)
+                                  ? <UserX className="w-3.5 h-3.5" />
+                                  : <span className="text-xs">·</span>}
+                              {isPresent(s.id) ? "Present" : isAbsent(s.id) ? "Absent" : "Blank"}
                             </button>
                           </td>
                         </tr>

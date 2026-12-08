@@ -13,7 +13,7 @@
 
 import { query } from "@/lib/postgres";
 
-export type ConfirmationStatus = "PENDING" | "CONFIRMED" | "NO_SHOW" | "SUBSTITUTED";
+export type ConfirmationStatus = "PENDING" | "CONFIRMED" | "NO_SHOW" | "SUBSTITUTED" | "CANCELLED";
 
 export interface ConfirmationRecord {
   sessionId: string;
@@ -36,7 +36,7 @@ export interface ConfirmationRecord {
 export async function recordConfirmation(input: {
   sessionId: string;
   facultyId: string;
-  action: "confirm" | "request-substitute";
+  action: "confirm" | "request-substitute" | "cancel";
   actorId: string;
   substituteFacultyId?: string;
   // Denormalized session context (the session id is a hash — unparseable).
@@ -77,6 +77,25 @@ export async function recordConfirmation(input: {
        input.periodNo ?? null, input.sessionDate ?? null, now, input.actorId],
     );
     return { status: "CONFIRMED", changed: true };
+  }
+
+  // cancel → CANCELLED (faculty said NO — cancel/reschedule). This removes the
+  // session from the confirmed-upcoming list and is notified to students.
+  if (input.action === "cancel") {
+    if (cur?.status === "CANCELLED") {
+      return { status: "CANCELLED", changed: false };
+    }
+    await query(
+      `INSERT INTO public.class_confirmations
+         (session_id, faculty_id, class_id, period_no, session_date, status)
+       VALUES ($1, $2, $3, $4, $5, 'CANCELLED')
+       ON CONFLICT (session_id, faculty_id) DO UPDATE
+         SET status = 'CANCELLED',
+             updated_at = NOW()`,
+      [input.sessionId, input.facultyId, input.classId ?? null,
+       input.periodNo ?? null, input.sessionDate ?? null],
+    );
+    return { status: "CANCELLED", changed: true };
   }
 
   // request-substitute → SUBSTITUTED (ties into the substitution flow).

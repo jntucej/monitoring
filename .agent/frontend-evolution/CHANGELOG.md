@@ -143,3 +143,13 @@
 ### Note
 - `fetchShim.ts` has pre-existing `MOCK_CAMPUS_EVENTS` errors from another
   agent's concurrent edit; out of scope here.
+
+### Batch 11 — Faculty/Staff workspace + regulation detail
+- `/faculty/academics?tab=classes` — `AssignedClassesCard` (config-driven
+  section list) + `SubjectDeepDiveDrawer` (syllabus, next class, thread).
+- `/staff`, `/staff/my-day` — `StaffOperationsCard` lab/desk lanes from
+  `/api/staff/my-day` + `/api/admin/staff/state`.
+- `/principal/os/policies` — `PolicyFieldDetailDrawer` (version, effective
+  window, scope, rollback, publish authority) feeding the existing
+  dry-run → StepUp publish flow.
+- Fixed `useMyClassesFocus` response-shape mismatch.

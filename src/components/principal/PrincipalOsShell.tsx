@@ -48,6 +48,10 @@ import { usePrincipalState } from "@/hooks/usePrincipalState";
 import { useCatalog } from "@/hooks/useCatalog";
 import { StepUpModal } from "@/components/principal/StepUpModal";
 import { PolicyDryRunDrawer } from "@/components/principal/PolicyDryRunDrawer";
+import {
+  PolicyFieldDetailDrawer,
+  type PolicyRowView,
+} from "@/components/principal/PolicyFieldDetailDrawer";
 
 type View = "command" | "policies" | "oversight";
 
@@ -66,6 +70,7 @@ export function PrincipalOsShell({ view }: { view: View }) {
     action?: "publish" | "rollback" | "sign";
   } | null>(null);
   const [dryRun, setDryRun] = useState<{ domain: string; key: string } | null>(null);
+  const [detailPolicy, setDetailPolicy] = useState<PolicyRowView | null>(null);
 
   const principalPolicy = catalog?.principalOsPolicy ?? null;
   const quorumByKey = new Map(
@@ -234,7 +239,7 @@ export function PrincipalOsShell({ view }: { view: View }) {
         )
       )}
       {view === "policies" && (
-        <PoliciesView state={state} onDryRun={openDryRun} onQuorum={openQuorum} quorumByKey={quorumByKey} activeRegulation={principalPolicy?.activeRegulation ?? null} locked={isVP} />
+        <PoliciesView state={state} onDryRun={openDryRun} onQuorum={openQuorum} onDetail={setDetailPolicy} quorumByKey={quorumByKey} activeRegulation={principalPolicy?.activeRegulation ?? null} locked={isVP} />
       )}
       {view === "oversight" && <OversightView state={state} />}
 
@@ -261,6 +266,41 @@ export function PrincipalOsShell({ view }: { view: View }) {
           policyKey={dryRun.key}
           onVerified={() => {
             /* publish button now armed via StepUpModal */
+          }}
+        />
+      )}
+
+      {detailPolicy && (
+        <PolicyFieldDetailDrawer
+          policy={detailPolicy}
+          onClose={() => setDetailPolicy(null)}
+          quorum={quorumByKey.get(detailPolicy.key) ?? null}
+          onDryRun={(domain, key) => {
+            setDetailPolicy(null);
+            openDryRun(domain, key);
+          }}
+          onPublish={(p) => {
+            setDetailPolicy(null);
+            openQuorum({
+              actionKey: "publish_regulation",
+              label: `Publish · ${p.domain}:${p.key} v${p.version}`,
+              requiredRoles: ["principal", "sysadmin"],
+              isImmutableMetaRule: p.domain === "academic_regulation",
+              domain: p.domain,
+              key: p.key,
+              action: "publish",
+            });
+          }}
+          onRollback={(p) => {
+            setDetailPolicy(null);
+            openQuorum({
+              actionKey: "policy_rollback",
+              label: `Rollback ${p.key}`,
+              requiredRoles: ["principal"],
+              domain: p.domain,
+              key: p.key,
+              action: "rollback",
+            });
           }}
         />
       )}
@@ -687,12 +727,14 @@ function PoliciesView({
   state,
   onDryRun,
   onQuorum,
+  onDetail,
   quorumByKey,
   activeRegulation,
   locked = false,
 }: {
   state: NonNullable<ReturnType<typeof usePrincipalState>["state"]>;
   onDryRun: (domain: string, key: string) => void;
+  onDetail: (p: PolicyRowView) => void;
   onQuorum: (a: {
     actionKey: string;
     label?: string;
@@ -746,6 +788,9 @@ function PoliciesView({
       header: "",
       render: (r) => (
         <div className="flex gap-1">
+          <Button size="sm" variant="ghost" onPress={() => onDetail(r)}>
+            <FileText className="size-3" /> Detail
+          </Button>
           <Button size="sm" variant="ghost" onPress={() => onDryRun("routing_policies", r.key)}>
             <Shield className="size-3" /> Inspect
           </Button>

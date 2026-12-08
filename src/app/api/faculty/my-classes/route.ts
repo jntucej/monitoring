@@ -32,6 +32,13 @@ interface ClassDbRow {
   created_at: string;
   updated_at: string;
   subject_code?: string | null;
+  program: string | null;
+  regulation: string | null;
+  ci_pct: number | null;
+  see_pct: number | null;
+  min_attendance_pct: number | null;
+  condonation_pct: number | null;
+  credits: number | null;
 }
 
 // Map a DB row to the contract's ClassRow (camelCase) plus optional subjectCodes.
@@ -51,6 +58,13 @@ function rowToClass(row: ClassDbRow): MyClass {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     ...(subjectCodes ? { subjectCodes } : {}),
+    program: row.program ?? null,
+    regulation: row.regulation ?? null,
+    ciPct: row.ci_pct,
+    seePct: row.see_pct,
+    minAttendancePct: row.min_attendance_pct,
+    condonationPct: row.condonation_pct,
+    credits: row.credits ?? 0,
   };
 }
 
