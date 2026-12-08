@@ -92,9 +92,9 @@ function OperatorDeskHero() {
 function OperatorQuickGrid() {
   const actions = [
     { label: "Manual Entry", icon: KeyRound, href: "/operator/manual-entry" },
-    { label: "Verify Pass", icon: ScanLine, href: "/operator/lookup" },
-    { label: "Transactions", icon: Clock, href: "/operator/transactions" },
-    { label: "Shift Stats", icon: BarChart3, href: "/operator/stats" },
+    { label: "Verify Pass", icon: ScanLine, href: "/operator/pass-verification" },
+    { label: "Lookup", icon: Clock, href: "/operator/lookup" },
+    { label: "Transactions", icon: BarChart3, href: "/operator/transactions" },
   ];
   return (
     <div className="grid grid-cols-2 gap-2 sm:gap-3">
@@ -107,15 +107,16 @@ function OperatorQuickGrid() {
           <a.icon className="w-5 h-5 text-slate-600" />
           <span className="text-xs font-semibold text-slate-900">{a.label}</span>
         </Link>
-      ))}      <DrillDownNav links={ [
-  { href: "/operator", label: "Home" },
-  { href: "/gate", label: "Gate" },
-  { href: "/operator/stats", label: "Stats" },
-  { href: "/operator/pass-verification", label: "Pass Verification" },
-  { href: "/operator/lookup", label: "Lookup" },
-  { href: "/operator/transactions", label: "Transactions" },
-] } />
-
+      ))}
+      <DrillDownNav
+        links={[
+          { href: "/operator", label: "Home" },    
+          { href: "/gate", label: "Gate" },
+          { href: "/operator/pass-verification", label: "Pass Verification" },
+          { href: "/operator/lookup", label: "Lookup" },
+          { href: "/operator/transactions", label: "Transactions" },
+        ]}
+      />
     </div>
   );
 }

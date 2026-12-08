@@ -236,7 +236,7 @@ export default function CctvEmergencyPage() {
             { href: "/operator/gate-records", label: "Gate Records" },
             { href: "/operator/gate", label: "Gate Console" },
             { href: "/principal/emergency", label: "Emergency Command" },
-            { href: "/admin/audit-logs", label: "Audit Logs" },
+            
           ]} />
         </>
       )}

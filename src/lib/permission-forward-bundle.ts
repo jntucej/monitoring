@@ -252,3 +252,30 @@ export function forwardOutboxEvent(
     processed_at: null,
   };
 }
+
+/**
+ * Map a permission workflow_type to the leadership staff-category key.
+ * This is the ONE place in the codebase that translates a workflow to a
+ * staff category; it intentionally matches the catalog `staffCategories` keys
+ * so the roster view and this bundle share one taxonomy.
+ */
+export function workflowToCategory(workflowType: string): string {
+  const w = (workflowType || "").toLowerCase();
+  if (/(exam|oie|regulation|result|condonation|hall.?ticket)/.test(w))
+    return "academic_exam";
+  if (
+    /(leave|staff.?leave|outpass|hostel|curfew|mess|rebate|warden|emission)/
+      .test(w)
+  )
+    return "hostel_estate_security_library";
+  if (
+    /(admission|accounts|challan|utr|bonafide|tc|library|desks|registry|memo)/
+      .test(w)
+  )
+    return "admin_desk";
+  if (/(lab|equipment|practical|stock|consumable|lab_access)/.test(w))
+    return "technical_lab";
+  if (/(outsourced|contract|vendor|service_provider)/.test(w))
+    return "outsourced_contract";
+  return "admin_desk";
+}

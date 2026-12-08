@@ -17,7 +17,7 @@ function OperatorNotificationsInner() {
         contextLabel="Operator Notifications"
         statusSummary="Monitor real-time security alerts, curfew breach warnings, and hardware telemetry pings."
         why="Pings notify you when students trigger invalid pass warnings, when guard coverage shifts, or when supervisors issue alerts."
-        primaryAction={{ label: "Announcements", href: "/operator/announcements" }}
+        primaryAction={{ label: "Gate Desk", href: "/operator" }}
         secondaryAction={{ label: "Exceptions Register", href: "/operator/exceptions" }}
       />
       <div className="min-w-0">
