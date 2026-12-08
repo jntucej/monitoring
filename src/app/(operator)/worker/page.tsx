@@ -9,6 +9,7 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
 import { RoleDashboardPanel } from "@/components/approver/RoleDashboardPanel";
 import { WorkerAttendanceCard } from "@/components/worker/WorkerAttendanceCard";
+import { MySchedulePanel } from "@/components/operator/MySchedulePanel";
 
 export default function WorkerPage() {
   return (
@@ -46,6 +47,9 @@ export default function WorkerPage() {
             />
           </OperatorWidgetBoundary>
           <WorkerAttendanceCard />
+          <OperatorWidgetBoundary name="MySchedule" title="My Schedule & Post Allocation">
+            <MySchedulePanel />
+          </OperatorWidgetBoundary>
         </div>
       </AuthGuard>
     </Suspense>

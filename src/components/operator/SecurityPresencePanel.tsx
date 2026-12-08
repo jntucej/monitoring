@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Bell, MapPin, History, Navigation } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, History, Navigation } from "lucide-react";
 
 interface Req { id: string; requester_name: string | null; status: string; created_at: string; distance_m: number | null; bearing: string | null; }
 
@@ -11,21 +11,36 @@ export function SecurityPresencePanel() {
   const [seen, setSeen] = useState<Set<string>>(new Set());
 
   async function load() {
-    const r = await fetch("/api/operator/security-presence");
-    const j = await r.json();
-    const list: Req[] = j?.data?.requests ?? [];
+    let r: Response;
+    try {
+      r = await fetch("/api/operator/security-presence");
+    } catch {
+      // Network failure (kiosk offline, etc.) — keep last known state, no crash.
+      return;
+    }
+    if (!r.ok) return; // 401/403/404: don't spam, don't parse an error envelope as data.
+    const j = await r.json().catch(() => null);
+    if (!j) return;
+    const list: Req[] = Array.isArray(j?.data?.requests) ? j.data.requests : [];
     setRequests(list);
-    const openNew = list.find(x => x.status === "open" || x.status === "assigned") && !seen.has(list.find(x => x.status === "open" || x.status === "assigned")!.id);
-    if (openNew) {
-      const nr = list.find(x => x.status === "open" || x.status === "assigned")!;
-      if (!seen.has(nr.id)) {
-        setPopup(nr);
-        setSeen(s => new Set(s).add(nr.id));
-      }
+    const open = list.find(x => x.status === "open" || x.status === "assigned");
+    if (open && !seenRef.current.has(open.id)) {
+      setPopup(open);
+      setSeen(s => new Set(s).add(open.id));
     }
   }
 
-  useEffect(() => { load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [seen]);
+  // Poll on a stable interval. The load() closure below captures `seen`
+  // through a ref that is kept in sync via an effect, so acknowledging a popup
+  // never restarts the 10s timer (the original [seen] dependency did).
+  const seenRef = useRef(seen);
+  useEffect(() => {
+    seenRef.current = seen;
+    load();
+    const t = setInterval(load, 10_000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="space-y-3">

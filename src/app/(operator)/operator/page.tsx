@@ -13,6 +13,7 @@ import { DoorOpen, ChevronRight, KeyRound, ScanLine, Clock, BarChart3 } from "lu
 import { DigitalHandover } from "@/components/retention/DigitalHandover";
 import { SecurityPresencePanel } from "@/components/operator/SecurityPresencePanel";
 import { LocationQrPinger } from "@/components/operator/LocationQrPinger";
+import { MySchedulePanel } from "@/components/operator/MySchedulePanel";
 
 import { useAuthStore } from "@/stores/authStore";
 import { useGateStore } from "@/stores/gateStore";
@@ -163,6 +164,10 @@ export default function OperatorPage() {
 
           <WidgetBoundary name="SecurityPresence" title="Security Presence">
             <SecurityPresencePanel />
+          </WidgetBoundary>
+
+          <WidgetBoundary name="MySchedule" title="My Schedule & Post Allocation">
+            <MySchedulePanel />
           </WidgetBoundary>
 
           <WidgetBoundary name="LocationQrPinger" title="Location QR Pinger">
