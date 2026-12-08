@@ -13,7 +13,45 @@ export interface RegistrationRuleConfig {
   maxSectionStrength: number;
 }
 
-export async function getRegistrationRules(regulationId: string, _programCode: string, _semesterNo: number): Promise<RegistrationRuleConfig> {
+// The active registration window. Both bounds optional so a missing window
+// (or one not yet seeded) is "always open" — registration never breaks.
+export interface RegistrationWindow {
+  opensAt: string | null; // ISO-8601
+  closesAt: string | null; // ISO-8601
+}
+
+export interface RegistrationRules {
+  rules: RegistrationRuleConfig;
+  window: RegistrationWindow;
+}
+
+/**
+ * Is the registration window currently open? A null/absent window means
+ * "always open" (permissive default — the window gate only restricts when
+ * a real window is configured on the ACTIVE course_registration policy).
+ */
+export function isRegistrationOpen(window: RegistrationWindow, now: Date = new Date()): boolean {
+  if (!window.opensAt && !window.closesAt) return true;
+  const t = now.getTime();
+  if (window.opensAt && t < new Date(window.opensAt).getTime()) return false;
+  if (window.closesAt && t > new Date(window.closesAt).getTime()) return false;
+  return true;
+}
+
+export async function getRegistrationRules(
+  regulationId: string,
+  _programCode: string,
+  _semesterNo: number
+): Promise<RegistrationRuleConfig> {
+  const full = await getRegistrationRulesFull(regulationId, _programCode, _semesterNo);
+  return full.rules;
+}
+
+export async function getRegistrationRulesFull(
+  regulationId: string,
+  _programCode: string,
+  _semesterNo: number
+): Promise<RegistrationRules> {
   // Defaults preserved (pre-policy behaviour) so a missing policy row never
   // breaks registration. The live policy_versions table (20270204000061) uses
   // policy_domain + config_payload + status — that is what the rest of the app
@@ -29,7 +67,7 @@ export async function getRegistrationRules(regulationId: string, _programCode: s
   };
 
   try {
-    const { rows } = await query<{ config_payload: Partial<RegistrationRuleConfig> }>(
+    const { rows } = await query<{ config_payload: Record<string, unknown> }>(
       `SELECT config_payload FROM public.policy_versions
         WHERE policy_domain = 'course_registration'
           AND status = 'ACTIVE'
@@ -41,7 +79,8 @@ export async function getRegistrationRules(regulationId: string, _programCode: s
     // row keeps the rest at defaults (configurable without a full row).
     const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
     const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
-    return {
+    const strOrNull = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
+    const rules: RegistrationRuleConfig = {
       minCredits: num(p.minCredits, fallback.minCredits),
       standardCredits: num(p.standardCredits, fallback.standardCredits),
       maxCredits: num(p.maxCredits, fallback.maxCredits),
@@ -50,8 +89,16 @@ export async function getRegistrationRules(regulationId: string, _programCode: s
       minStudentsToOffer: num(p.minStudentsToOffer, fallback.minStudentsToOffer),
       maxSectionStrength: num(p.maxSectionStrength, fallback.maxSectionStrength),
     };
+    // The active registration window, when the policy defines one. Absent →
+    // always open (permissive default).
+    const rw = (p.registration_window ?? p.registrationWindow) as Record<string, unknown> | undefined;
+    const window: RegistrationWindow = {
+      opensAt: strOrNull(rw?.opens_at ?? rw?.opensAt),
+      closesAt: strOrNull(rw?.closes_at ?? rw?.closesAt),
+    };
+    return { rules, window };
   } catch {
-    return fallback; // table absent or query error → safe defaults
+    return { rules: fallback, window: { opensAt: null, closesAt: null } }; // table absent or query error → safe defaults + always-open
   }
 }
 

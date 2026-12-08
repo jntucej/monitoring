@@ -26,6 +26,7 @@ import { createAiRuntime } from "@model-runtime";
 import { isS3Configured, s3PutObject } from "@/lib/s3-storage";
 import { sniffExtension, SNIFFED_CONTENT_TYPES } from "@/lib/file-signature";
 import { createHash } from "crypto";
+import { getRegistrationRulesFull, isRegistrationOpen } from "@/server/services/autonomous/course-registration";
 
 // The named fields we ask the M3 document-intel step to pull off the form.
 const FORM_FIELDS = [
@@ -42,6 +43,19 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   };
   const b64 = body?.base64?.trim();
   if (!b64) return fail("INVALID_INPUT", "base64 (PDF/image) is required", 400);
+
+  // Registration-window gate: the ACTIVE course_registration policy may define
+  // a registration_window (opens_at / closes_at). When defined and currently
+  // closed, uploads are rejected BEFORE any file processing. Absent window
+  // → always open (permissive default, mirrors getRegistrationRulesFull).
+  const { window: regWindow } = await getRegistrationRulesFull("JJR23", "CSE", 0);
+  if (!isRegistrationOpen(regWindow)) {
+    return fail(
+      "REGISTRATION_CLOSED",
+      "Course registration is currently closed (outside the active registration window)",
+      409,
+    );
+  }
 
   const buffer = Buffer.from(b64, "base64");
   if (buffer.length === 0) return fail("EMPTY_FILE", "Empty file", 400);
