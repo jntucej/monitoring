@@ -26,6 +26,14 @@ export type Domain =
   | "governance"
   | "anti_ragging"
   | "grievance"
+  | "council"
+  | "senate"
+  | "board_of_studies"
+  | "curricular_advisory"
+  | "iqac"
+  | "academic_audit"
+  | "timetable"
+  | "estate"
   | "all";
 
 export const DOMAINS: Domain[] = [
@@ -41,6 +49,14 @@ export const DOMAINS: Domain[] = [
   "governance",
   "anti_ragging",
   "grievance",
+  "council",
+  "senate",
+  "board_of_studies",
+  "curricular_advisory",
+  "iqac",
+  "academic_audit",
+  "timetable",
+  "estate",
   "all",
 ];
 
