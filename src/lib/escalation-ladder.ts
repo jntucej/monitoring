@@ -35,6 +35,7 @@ export const LADDER: Record<Domain, string[]> = {
   // the principal owns the decision, sysadmin custodies. (UCC 2009 + UGC regs
   // make this a principal-accountable, statutorily-reportable domain.)
   anti_ragging: ["anti_ragging_committee", "principal", "sysadmin"],
+  grievance: ["grievance_committee", "principal", "sysadmin"],
   all: ["admin", "principal", "sysadmin"],
 };
 
