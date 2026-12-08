@@ -153,3 +153,30 @@
   window, scope, rollback, publish authority) feeding the existing
   dry-run → StepUp publish flow.
 - Fixed `useMyClassesFocus` response-shape mismatch.
+
+### Batch 12 — Standard record page: every type wired
+- `src/lib/record-access.ts`
+  - `viewTierFor()` floors now mirror each BFF's read authorization
+    (admin-only types = 95, incident = 65, class = 45, pass = self-scoped).
+  - Action endpoints corrected: collection DELETEs use `?id=:id`; class
+    activate/deactivate send camelCase `isActive`; feature-flag enable/disable
+    gated on the record's current state; integration "Test" points at
+    `/api/integrations/test` (id in body).
+  - Dropped blind actions that could never succeed (permission Withdraw,
+    department Rename, class Update, shift Add, incident Resolve).
+- `src/app/record/[type]/[id]/page.tsx`
+  - Fetchers added/normalised for all 12 types: pass (passes → permissions
+    fallback), incident (`{incidents}`), integration, feature flag
+    (`{items}`), notification (admin feed → own feed fallback), shift (new
+    list GET), plus response-shape fixes for webhook/department.
+  - `run()` merges the target `id` into the JSON body for collection
+    PATCH/DELETE actions.
+  - Honest unavailable state (no fabricated placeholder / "connected source
+    pending").
+- `src/app/api/admin/shifts/route.ts` — added `GET` (admin/sysadmin) listing
+  shifts joined to user + gate so the shift record has a real source.
+- Docs: `.agent/gap-filler/WORKFLOW_COMPLETION.md` source table + corrected
+  action wiring + gaps (incident escalation handler still unexported).
+- Verified: `tsc --noEmit` 0 new errors, ESLint 0 on touched files, 200 for
+  `/record/{user,class,shift,feature_flag,pass,incident}/…`; unauthenticated
+  `GET /api/admin/shifts` → 401 (auth chain intact).

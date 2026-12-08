@@ -32,6 +32,30 @@ async function safeInsert(sql: string, params: unknown[]): Promise<{ id?: string
   }
 }
 
+export const GET = withApiChain(async (_req: NextRequest, ctx: { auth: AuthContext }): Promise<Response> => {
+  const denied = requireShiftsAuth(ctx.auth);
+  if (denied) return denied;
+  try {
+    const { rows } = await query(
+      `SELECT s.id, s.user_id, u.name AS user_name, u.unique_id AS user_unique_id,
+              s.gate_id, g.gate_code, g.name AS gate_name,
+              s.role_label, s.weekday, s.start_time, s.end_time, s.notes,
+              s.enabled, s.created_at, s.updated_at
+         FROM shifts s
+         LEFT JOIN users u ON u.id = s.user_id
+         LEFT JOIN gates g ON g.id = s.gate_id
+        ORDER BY s.weekday, s.start_time, u.name
+        LIMIT 500`,
+    );
+    return ok(rows);
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code === "42P01") return fail("UNAVAILABLE", "shifts table not available (run the migration)", 503);
+    console.error("shifts GET:", err);
+    return fail("INTERNAL_ERROR", "Failed to list shifts.", 500);
+  }
+}, { route: "/api/admin/shifts", auth: "user", requiredRole: ["admin", "sysadmin"], rateLimit: { windowMs: 60_000, maxRequests: 60 } });
+
 export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthContext }): Promise<Response> => {
   const denied = requireShiftsAuth(ctx.auth);
   if (denied) return denied;

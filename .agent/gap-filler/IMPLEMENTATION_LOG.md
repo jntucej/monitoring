@@ -416,3 +416,26 @@ this deployment does not populate (`classes`, `class_periods` empty;
 - **Caveat**: local Postgres is down (login returns 500 / AggregateError), so
   DB-backed payloads could not be re-verified at runtime this pass; pages are
   compile-verified and the data paths are the existing contracts.
+
+## Standard record page — all 12 types connected (Batch 12)
+
+- **Read sources**: `fetchRecord()` now resolves `user`, `class`, `permission`,
+  `pass`, `incident`, `maintenance`, `shift`, `webhook`, `notification`,
+  `feature_flag`, `integration`, `department`. Collection responses are
+  normalised (`array`, `{items}`, `{incidents}`) and filtered by id — no
+  fabricated record for an unknown type (explicit "unavailable" state).
+- **New read endpoint**: `GET /api/admin/shifts` (admin/sysadmin) joins
+  `shifts` → `users`/`gates`; writes already existed.
+- **Action correctness**: collection PATCH bodies receive `id` at call time;
+  collection DELETEs use `?id=:id`; feature flag enable/disable is state-aware;
+  class uses `isActive`; integration test posts `{id}` to
+  `/api/integrations/test`.
+- **Removed unperformable buttons**: permission Withdraw (no server action),
+  department Rename + class Update (need input forms), shift Add (needs a
+  person/weekday/time form), incident Resolve (wrong resource: alert id).
+- **Gap kept explicit**: `implEscalate()` in the hostel incidents route is not
+  exported, so the chief-warden escalation flow is unreachable from HTTP. It
+  needs an approval + a proper DEBAR/SUSPEND decision UI.
+- **Checks**: `tsc --noEmit` 0 new errors; ESLint 0 errors on touched files;
+  `/record/{user,class,shift,feature_flag,pass,incident}/:id` → 200;
+  unauthenticated `/api/admin/shifts` → 401.

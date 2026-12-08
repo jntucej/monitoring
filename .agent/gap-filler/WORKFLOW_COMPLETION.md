@@ -20,11 +20,66 @@ the roles/owners who are actually allowed to perform them.
 
 ## What renders where
 - **Body**: type-specific. `user` → presence + in/out + shift roster (from
-  `/api/admin/people/:id`). Other types → canonical source when available,
-  placeholder record otherwise (never fabricated).
+  `/api/admin/people/:id`). `class` → teacher, room, and today's attendance
+  rollup. Every other type is fetched from its canonical collection/record
+  endpoint and filtered to the requested id — never fabricated (see below).
 - **Actions**: buttons in the header, destructive ones confirm(). Each action
   calls its endpoint; the SERVER re-enforces authorization (the UI only decides
   what to offer).
+
+## Canonical source per record type
+| type | read source | notes |
+|---|---|---|
+| user | `GET /api/admin/people/:id` | person + presence + movement + shifts |
+| class | `GET /api/classes/:id` | + `/api/principal/class-attendance` |
+| permission / pass | `GET /api/permissions` (pass also tries `/api/passes`) | passes live in the permission ledger |
+| incident | `GET /api/hostel-manager/incidents` | rows wrapped as `{ incidents }` |
+| maintenance | `GET /api/admin/maintenance` | admin/sysadmin |
+| shift | `GET /api/admin/shifts` | read list (GET) added; writes pre-existed |
+| webhook | `GET /api/admin/webhooks` | admin/sysadmin |
+| notification | `GET /api/admin/notifications`, else own `GET /api/notifications` | admins see all; everyone else their own feed |
+| feature flag | `GET /api/admin/platform/feature-flags/overview` | rows wrapped as `{ items }`, keyed by flag id |
+| integration | `GET /api/integrations` | admin/sysadmin |
+| department | `GET /api/admin/departments` | id or code |
+
+## Floors match the BFF auth
+`viewTierFor()` now mirrors each read endpoint (maintenance/shift/webhook/
+department/feature_flag/integration = admin+, incident = deputy warden+,
+class = faculty+, pass = self-scoped). Previously the page let lower tiers in
+and then showed a misleading "not connected" state when the BFF answered 403.
+
+## Action wiring corrections
+- Collection PATCH endpoints take the target id in the body; the page now
+  merges `id` into the JSON body when the action URL has no `:id` placeholder
+  (`maintenance`, `webhooks`, `notifications`, `shifts`, `departments`,
+  `integrations/test`).
+- DELETE endpoints that are collection-style use `?id=:id`
+  (maintenance, webhooks, notifications, shifts, departments).
+- Removed blind actions that could never succeed: permission "Withdraw"
+  (no WITHDRAW action exists on `/api/permissions/[ticket]`), department
+  "Rename" and class "Update class" (both need an input form), shift "Add"
+  (needs person/weekday/time), incident "Resolve" (was posting the incident id
+  to `/api/alerts/[id]`, a different resource).
+- Feature flag now offers Enable/Disable based on the record's current
+  `enabled`; class activate/deactivate sends the API's camelCase `isActive`.
+
+## Known gaps (not blocking, flagged)
+- **Incident escalation is dead code**: `implEscalate()` exists in
+  `src/app/api/hostel-manager/incidents/route.ts` (chief warden/principal,
+  DEBAR/SUSPEND) but no HTTP method exports it, so it is unreachable. Wiring it
+  needs an explicit decision form (two outcomes, not one button) and an
+  approval for the extra verb — left as a documented gap rather than invented.
+- **No self-service cancel** for a requester's own permission ticket (the
+  server supports APPROVE/REJECT/FORWARD/ESCALATE only).
+- Department delete takes the raw id/code from the URL; if the record was
+  reached by department code the cast to uuid depends on the DB column type.
+- ~~No live BFF yet for record types~~ **Resolved for all 12 types** — each has
+  a canonical source above; unknown types show an explicit "unavailable" state.
+- Shift **creation** still needs a person/weekday/time form; the record page
+  only offers disable/delete. `POST /api/admin/shifts` itself pre-existed.
+- Per-field Steward→Owner→Custodian policy assignment and staff lab-swap /
+  maintenance counter mutations remain DB/new-route work (see GAP_ANALYSIS
+  Batch 11).
 
 ## Wired-in entry points (so a record is reachable everywhere)
 - Staff roster (`?view=staff`): name → `/record/user/:id` (quick drawer still
@@ -36,9 +91,3 @@ the roles/owners who are actually allowed to perform them.
 Read access on `/api/admin/people/:id` includes `principal` (Data Owner).
 Action buttons are additionally filtered client-side by tier/ownership, but the
 authoritative check remains on each action endpoint server-side.
-
-## Known gaps (not blocking, flagged)
-- No live BFF yet for record types: permission, pass, incident, maintenance,
-  integration, webhook, notification, feature_flag, shift, department. They
-  render a placeholder body until a fetcher is added to `fetchRecord()`.
-- `POST /api/admin/shifts` write endpoint not yet added (read-only roster now).
