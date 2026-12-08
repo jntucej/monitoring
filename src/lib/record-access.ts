@@ -63,68 +63,74 @@ export function actionsFor(
   caller: { role: string; userId: string },
 ): RecordActionDef[] {
   const tier = getRoleTier(caller.role);
-  const isOwner =
-    record.created_by === caller.userId ||
-    record.createdBy === caller.userId ||
-    record.requester_user_id === caller.userId ||
-    record.requesterId === caller.userId;
+  // `caller.userId` is reserved for ownership-gated actions; every action
+  // currently exposed is role-gated and the server re-checks stage authority.
+  void caller.userId;
 
   const high: Record<string, RecordActionDef[]> = {
     // A permission/approval ticket — real route is /api/permissions/[ticket]
-    // (PATCH with { action }) + dedicated /revoke. Requester can withdraw own.
+    // (PATCH with { action }) + dedicated /revoke. Stage authorization is
+    // enforced server-side; the tier here is only the outer floor.
     permission: [
       { label: "Approve", endpoint: "/api/permissions/:id", method: "PATCH", body: { action: "APPROVE" }, can: ({ tier }) => tier >= 50, note: "stage authority" },
       { label: "Reject", endpoint: "/api/permissions/:id", method: "PATCH", body: { action: "REJECT" }, can: ({ tier }) => tier >= 50, destructive: true },
       { label: "Revoke", endpoint: "/api/permissions/:id/revoke", method: "POST", can: ({ tier }) => tier >= 55, destructive: true, note: "warden+" },
-      { label: "Withdraw", endpoint: "/api/permissions/:id", method: "PATCH", body: { action: "WITHDRAW" }, can: () => isOwner, note: "owner only", destructive: true },
     ],
-    // A pass — GET /api/passes lists; revoke via the ticket's revoke path.
+    // A pass — GET /api/passes (own/parent-scoped) lists; revoke via the
+    // permission ticket's revoke path.
     pass: [
       { label: "Revoke pass", endpoint: "/api/permissions/:id/revoke", method: "POST", can: ({ tier }) => tier >= 55, destructive: true, note: "caretaker+" },
     ],
-    // An incident/alert — /api/alerts/:id PATCH { resolved } (admin/sysadmin/principal).
-    incident: [
-      { label: "Resolve", endpoint: "/api/alerts/:id", method: "PATCH", body: { resolved: true }, can: ({ tier }) => tier >= 40 },
-    ],
-    // Maintenance window — /api/admin/maintenance GET/POST/PATCH/DELETE.
+    // A hostel incident — view-only here. Resolving an incident goes through
+    // the chief-warden escalation flow (POST with an explicit DEBAR/SUSPEND
+    // decision), which needs a decision form, not a single button.
+    incident: [],
+    // Maintenance window — /api/admin/maintenance GET/POST/PATCH/DELETE
+    // (admin/sysadmin). PATCH carries the id in the body; DELETE takes ?id=.
     maintenance: [
-      { label: "Disable window", endpoint: "/api/admin/maintenance", method: "PATCH", body: { enabled: false }, can: ({ tier }) => tier >= 55, destructive: true },
-      { label: "Delete window", endpoint: "/api/admin/maintenance/:id", method: "DELETE", can: ({ tier }) => tier >= 90, destructive: true, note: "admin+" },
+      { label: "Disable window", endpoint: "/api/admin/maintenance", method: "PATCH", body: { enabled: false }, can: ({ tier }) => tier >= 95, destructive: true },
+      { label: "Delete window", endpoint: "/api/admin/maintenance?id=:id", method: "DELETE", can: ({ tier }) => tier >= 95, destructive: true, note: "admin+" },
     ],
     integration: [
-      { label: "Test connection", endpoint: "/api/integrations/:id/test", method: "POST", can: ({ tier }) => tier >= 90 },
-      { label: "Sync now", endpoint: "/api/integrations/:id/sync", method: "POST", can: ({ tier }) => tier >= 90 },
-      { label: "Delete", endpoint: "/api/integrations/:id", method: "DELETE", can: ({ tier }) => tier >= 95, destructive: true, note: "sysadmin+" },
+      { label: "Test connection", endpoint: "/api/integrations/test", method: "POST", can: ({ tier }) => tier >= 95, note: "admin+" },
+      { label: "Sync now", endpoint: "/api/integrations/:id/sync", method: "POST", can: ({ tier }) => tier >= 95 },
+      { label: "Delete", endpoint: "/api/integrations/:id", method: "DELETE", can: ({ tier }) => tier >= 95, destructive: true, note: "admin+" },
     ],
     webhook: [
-      { label: "Disable", endpoint: "/api/admin/webhooks", method: "PATCH", body: { enabled: false }, can: ({ tier }) => tier >= 55 },
-      { label: "Delete", endpoint: "/api/admin/webhooks/:id", method: "DELETE", can: ({ tier }) => tier >= 90, destructive: true },
+      { label: "Disable", endpoint: "/api/admin/webhooks", method: "PATCH", body: { enabled: false }, can: ({ tier }) => tier >= 95 },
+      { label: "Delete", endpoint: "/api/admin/webhooks?id=:id", method: "DELETE", can: ({ tier }) => tier >= 95, destructive: true },
     ],
     notification: [
-      { label: "Mark read", endpoint: "/api/admin/notifications", method: "PATCH", body: { read_at: true }, can: ({ tier }) => tier >= 20 },
-      { label: "Delete", endpoint: "/api/admin/notifications/:id", method: "DELETE", can: ({ tier }) => tier >= 55, destructive: true },
+      { label: "Mark read", endpoint: "/api/admin/notifications", method: "PATCH", body: { read_at: true }, can: ({ tier }) => tier >= 95 },
+      { label: "Delete", endpoint: "/api/admin/notifications?id=:id", method: "DELETE", can: ({ tier }) => tier >= 95, destructive: true },
     ],
+    // Flag mutations are keyed by the flag key (the record id).
     feature_flag: [
-      { label: "Toggle", endpoint: "/api/admin/platform/feature-flags/:id", method: "PATCH", can: ({ tier }) => tier >= 90 },
+      { label: "Enable flag", endpoint: "/api/admin/platform/feature-flags/:id", method: "PATCH", body: { enabled: true }, can: ({ tier, record }) => tier >= 95 && record.enabled !== true },
+      { label: "Disable flag", endpoint: "/api/admin/platform/feature-flags/:id", method: "PATCH", body: { enabled: false }, can: ({ tier, record }) => tier >= 95 && record.enabled === true, destructive: true },
     ],
+    // Account status — /api/admin/users/[id] PATCH (withAdminMutation).
     user: [
-      { label: "Suspend", endpoint: "/api/admin/users/:id", method: "PATCH", body: { status: "SUSPENDED" }, can: ({ tier }) => tier >= 55, destructive: true, note: "warden+" },
-      { label: "Reactivate", endpoint: "/api/admin/users/:id", method: "PATCH", body: { status: "ACTIVE" }, can: ({ tier }) => tier >= 55 },
-      { label: "Deprovision", endpoint: "/api/admin/users/:id", method: "PATCH", body: { status: "DEPROVISIONED" }, can: ({ tier }) => tier >= 90, destructive: true, note: "admin+" },
+      { label: "Suspend", endpoint: "/api/admin/users/:id", method: "PATCH", body: { status: "SUSPENDED" }, can: ({ tier }) => tier >= 95, destructive: true, note: "admin+" },
+      { label: "Reactivate", endpoint: "/api/admin/users/:id", method: "PATCH", body: { status: "ACTIVE" }, can: ({ tier }) => tier >= 95 },
+      { label: "Deprovision", endpoint: "/api/admin/users/:id", method: "PATCH", body: { status: "DEPROVISIONED" }, can: ({ tier }) => tier >= 95, destructive: true, note: "admin+" },
     ],
+    // Duty patterns — /api/admin/shifts (admin/sysadmin). PATCH body id,
+    // DELETE ?id=. Creating a shift needs a person/weekday/time form, so it
+    // is not offered as a blind one-click action.
     shift: [
-      { label: "Add shift", endpoint: "/api/admin/shifts", method: "POST", can: ({ tier }) => tier >= 55, note: "warden+" },
-      { label: "Disable shift", endpoint: "/api/admin/shifts/:id", method: "PATCH", body: { enabled: false }, can: ({ tier }) => tier >= 55 },
+      { label: "Disable shift", endpoint: "/api/admin/shifts", method: "PATCH", body: { enabled: false }, can: ({ tier }) => tier >= 95 },
+      { label: "Delete shift", endpoint: "/api/admin/shifts?id=:id", method: "DELETE", can: ({ tier }) => tier >= 95, destructive: true },
     ],
+    // Departments — collection PATCH (body id) / DELETE (?id=).
     department: [
-      { label: "Rename", endpoint: "/api/admin/departments/:id", method: "PATCH", can: ({ tier }) => tier >= 55 },
-      { label: "Delete", endpoint: "/api/admin/departments/:id", method: "DELETE", can: ({ tier }) => tier >= 90, destructive: true, note: "admin+" },
+      { label: "Delete department", endpoint: "/api/admin/departments?id=:id", method: "DELETE", can: ({ tier }) => tier >= 95, destructive: true, note: "admin+" },
     ],
-    // A teaching group — HOD/admin can reassign teacher / set room / capacity.
+    // A teaching group — HOD (own department) / admin can activate/deactivate.
+    // Body uses the API's camelCase UpdateClassInput.
     class: [
-      { label: "Update class", endpoint: "/api/classes/:id", method: "PATCH", can: ({ tier }) => tier >= 55, note: "HOD+" },
-      { label: "Deactivate", endpoint: "/api/classes/:id", method: "PATCH", body: { is_active: false }, can: ({ tier }) => tier >= 55, destructive: true },
-      { label: "Activate", endpoint: "/api/classes/:id", method: "PATCH", body: { is_active: true }, can: ({ tier }) => tier >= 55 },
+      { label: "Deactivate", endpoint: "/api/classes/:id", method: "PATCH", body: { isActive: false }, can: ({ role }) => ["hod", "admin", "sysadmin"].includes(role), destructive: true },
+      { label: "Activate", endpoint: "/api/classes/:id", method: "PATCH", body: { isActive: true }, can: ({ role }) => ["hod", "admin", "sysadmin"].includes(role) },
     ],
   };
 
@@ -139,19 +145,22 @@ export function actionsFor(
  * gate the whole body, not just the buttons).
  */
 export function viewTierFor(recordType: string): number {
+  // Floors mirror the read authorization of each record type's canonical
+  // endpoint. If a BFF only allows admin/sysadmin to read, the page must not
+  // offer the view to lower tiers (it would render a misleading "no source").
   const map: Record<string, number> = {
     user: 25, // any authenticated campus role can view a person's record
     permission: 30,
-    pass: 30,
-    incident: 40,
-    maintenance: 40,
-    integration: 90,
-    webhook: 55,
-    notification: 25,
-    feature_flag: 90,
-    shift: 40,
-    department: 45,
-    class: 45,
+    pass: 10, // pass readers include visitors/operators; data is self-scoped
+    incident: 65, // deputy_warden+ (hostel-manager incidents GET)
+    maintenance: 95, // admin/sysadmin BFF
+    integration: 95, // admin/sysadmin BFF
+    webhook: 95, // admin/sysadmin BFF
+    notification: 25, // own feed for everyone; admin feed for admin+
+    feature_flag: 95, // admin/sysadmin BFF
+    shift: 95, // admin/sysadmin BFF
+    department: 95, // admin/sysadmin BFF
+    class: 45, // faculty/hod/admin/sysadmin (classes GET)
   };
   return map[recordType] ?? 30;
 }

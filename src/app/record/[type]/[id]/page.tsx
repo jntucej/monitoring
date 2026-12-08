@@ -83,10 +83,18 @@ export default function RecordPage() {
     setBusy(label);
     try {
       const url = endpoint.replace(":id", encodeURIComponent(id));
+      // Collection endpoints (PATCH/DELETE) carry the target id in the body;
+      // per-record endpoints carry it in the path/query already.
+      const payload =
+        method === "GET"
+          ? undefined
+          : endpoint.includes(":id")
+            ? body
+            : { id, ...body };
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-        body: method === "GET" ? undefined : JSON.stringify(body),
+        body: payload === undefined ? undefined : JSON.stringify(payload),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json?.success === false) {
@@ -119,8 +127,11 @@ export default function RecordPage() {
 
   if (!resolved.ok) {
     return (
-      <RecordShell title={resolved.title} subtitle={`No live data source for this ${type} yet.`} backHref="/">
-        <p className="text-sm text-text-muted">This record type has not been connected to a backend source.</p>
+      <RecordShell title={resolved.title} subtitle="Record unavailable" backHref="/">
+        <p className="text-sm text-text-muted">
+          This {type} record could not be loaded. It may not exist, or your role may
+          not have access to it.
+        </p>
       </RecordShell>
     );
   }
@@ -145,7 +156,7 @@ export default function RecordPage() {
       {!["user", "class"].includes(type) && <GenericRecordBody record={record} recordType={type} />}
       {!hasActions && type !== "user" && (
         <p className="mt-4 text-xs text-text-muted">
-          This record type shows its canonical fields above; manage actions become available here once your role is authorized for them.
+          View only — this record has no single-click manage action available. Actions that need a decision or extra input run from their own workflow screen.
         </p>
       )}
     </RecordShell>
@@ -153,13 +164,28 @@ export default function RecordPage() {
 }
 
 // ── fetchers ──────────────────────────────────────────────────────────────────
-async function fetchRecord(type: RecordType, id: string, _userId: string): Promise<Resolved> {
+async function fetchRecord(type: RecordType, id: string, userId: string): Promise<Resolved> {
   const get = async (url: string): Promise<Record<string, unknown> | null> => {
     const res = await fetch(url, { headers: getAuthHeaders(), cache: "no-store" });
     if (!res.ok) return null;
     const json = await res.json().catch(() => ({}));
-    return json?.data ?? json ?? null;
+    const data = json?.data ?? json ?? null;
+    return data as Record<string, unknown> | null;
   };
+
+  // Canonical endpoints are not all shaped the same: some return a bare array,
+  // some wrap it ({ items }, { incidents }), some are object maps. These two
+  // helpers normalise those shapes without inventing values.
+  const rowsOf = (v: unknown, key?: string): Record<string, unknown>[] => {
+    if (Array.isArray(v)) return v as Record<string, unknown>[];
+    if (key && v && typeof v === "object") {
+      const nested = (v as Record<string, unknown>)[key];
+      if (Array.isArray(nested)) return nested as Record<string, unknown>[];
+    }
+    return [];
+  };
+  const findRow = (rows: Record<string, unknown>[], ...keys: string[]) =>
+    rows.find((x) => keys.some((k) => x[k] != null && String(x[k]) === id));
 
   switch (type) {
     case "user": {
@@ -199,11 +225,9 @@ async function fetchRecord(type: RecordType, id: string, _userId: string): Promi
         ],
       };
     }
-    // ── list-only BFFs: fetch the collection and filter to the requested id ──
+    // ── collection BFFs: fetch the list and filter to the requested id ──
     case "maintenance": {
-      const list = await get(`/api/admin/maintenance`);
-      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
-      const m = arr.find((x) => String(x.id) === id);
+      const m = findRow(rowsOf(await get(`/api/admin/maintenance`)), "id");
       if (!m) return { ok: false, title: "Maintenance" };
       return {
         ok: true,
@@ -217,25 +241,22 @@ async function fetchRecord(type: RecordType, id: string, _userId: string): Promi
       };
     }
     case "shift": {
-      const list = await get(`/api/admin/shifts`);
-      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
-      const s = arr.find((x) => String(x.id) === id);
+      const s = findRow(rowsOf(await get(`/api/admin/shifts`)), "id");
       if (!s) return { ok: false, title: "Shift" };
       return {
         ok: true,
         record: s,
-        title: String(s.name ?? s.role_label ?? "Shift"),
-        subtitle: `Weekday ${String(s.weekday ?? "?")}`,
+        title: String(s.user_name ?? s.role_label ?? "Duty shift"),
+        subtitle: `${s.user_unique_id ? `${String(s.user_unique_id)} · ` : ""}Weekday ${String(s.weekday ?? "?")}`,
         meta: [
           { label: "Time", value: `${String(s.start_time ?? "")}–${String(s.end_time ?? "")}` },
           { label: "Gate", value: String(s.gate_code ?? "—") },
+          { label: "Enabled", value: String(s.enabled ?? "—") },
         ],
       };
     }
     case "webhook": {
-      const list = await get(`/api/admin/webhooks`);
-      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
-      const w = arr.find((x) => String(x.id) === id);
+      const w = findRow(rowsOf(await get(`/api/admin/webhooks`)), "id");
       if (!w) return { ok: false, title: "Webhook" };
       return {
         ok: true,
@@ -244,29 +265,32 @@ async function fetchRecord(type: RecordType, id: string, _userId: string): Promi
         subtitle: String(w.event ?? ""),
         meta: [
           { label: "URL", value: String(w.url ?? "—") },
-          { label: "Active", value: String(w.is_active ?? w.active ?? "—") },
+          { label: "Active", value: String(w.enabled ?? "—") },
+          { label: "Last status", value: String(w.last_status ?? "—") },
         ],
       };
     }
     case "notification": {
-      const list = await get(`/api/admin/notifications`);
-      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
-      const n = arr.find((x) => String(x.id) === id);
+      // Admin feed first; fall back to the caller's own feed when the admin
+      // endpoint is not authorized for this role.
+      let n = findRow(rowsOf(await get(`/api/admin/notifications`)), "id");
+      if (!n && userId) {
+        n = findRow(rowsOf(await get(`/api/notifications?type=user&id=${encodeURIComponent(userId)}`)), "id");
+      }
       if (!n) return { ok: false, title: "Notification" };
       return {
         ok: true,
         record: n,
         title: String(n.title ?? "Notification"),
         meta: [
-          { label: "Channel", value: String(n.channel ?? "—") },
+          { label: "Type", value: String(n.type ?? n.channel ?? "—") },
+          { label: "Read", value: String(n.read_at ? "yes" : "no") },
           { label: "Created", value: String(n.created_at ?? "—") },
         ],
       };
     }
     case "department": {
-      const list = await get(`/api/admin/departments`);
-      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
-      const d = arr.find((x) => String(x.id) === id || String(x.code) === id || String(x.department_id) === id);
+      const d = findRow(rowsOf(await get(`/api/admin/departments`)), "id", "code");
       if (!d) return { ok: false, title: "Department" };
       return {
         ok: true,
@@ -275,30 +299,29 @@ async function fetchRecord(type: RecordType, id: string, _userId: string): Promi
         subtitle: String(d.code ?? ""),
         meta: [
           { label: "Code", value: String(d.code ?? "—") },
-          { label: "Head", value: String(d.head_name ?? d.head ?? "—") },
+          { label: "Head", value: String(d.hod_name ?? "—") },
+          { label: "People", value: String(d.user_count ?? "—") },
         ],
       };
     }
     case "incident": {
-      const list = await get(`/api/hostel-manager/incidents`);
-      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
-      const inc = arr.find((x) => String(x.id) === id);
+      // The incidents BFF wraps its rows as { incidents: [...] }.
+      const inc = findRow(rowsOf(await get(`/api/hostel-manager/incidents`), "incidents"), "id");
       if (!inc) return { ok: false, title: "Incident" };
       return {
         ok: true,
         record: inc,
-        title: String(inc.title ?? inc.type ?? "Incident"),
+        title: String(inc.category ?? "Hostel incident"),
         subtitle: String(inc.status ?? ""),
         meta: [
           { label: "Status", value: String(inc.status ?? "—") },
-          { label: "Reported", value: String(inc.created_at ?? "—") },
+          { label: "Block", value: String(inc.hostel_block ?? "—") },
+          { label: "Logged", value: String(inc.logged_at ?? "—") },
         ],
       };
     }
     case "permission": {
-      const list = await get(`/api/permissions`);
-      const arr = Array.isArray(list) ? (list as unknown as Record<string, unknown>[]) : [];
-      const p = arr.find((x) => String(x.id) === id || String(x.ticket_number) === id);
+      const p = findRow(rowsOf(await get(`/api/permissions`)), "id", "ticket_number");
       if (!p) return { ok: false, title: "Permission" };
       return {
         ok: true,
@@ -312,10 +335,58 @@ async function fetchRecord(type: RecordType, id: string, _userId: string): Promi
         ],
       };
     }
+    case "pass": {
+      // Passes live in the permission ledger. Try the pass feed first (student/
+      // parent/guardian scoped) and fall back to the permission list.
+      const fromPasses = findRow(rowsOf(await get(`/api/passes`)), "id", "ticket_number");
+      const p = fromPasses ?? findRow(rowsOf(await get(`/api/permissions`)), "id", "ticket_number");
+      if (!p) return { ok: false, title: "Pass" };
+      return {
+        ok: true,
+        record: p,
+        title: String(p.ticket_number ?? p.pass_type ?? "Campus pass"),
+        subtitle: String(p.status ?? ""),
+        meta: [
+          { label: "Type", value: String(p.pass_type ?? p.workflow_type ?? "—") },
+          { label: "Status", value: String(p.status ?? "—") },
+          { label: "Valid until", value: String(p.valid_until ?? p.to_time ?? "—") },
+        ],
+      };
+    }
+    case "integration": {
+      const i = findRow(rowsOf(await get(`/api/integrations`)), "id", "key");
+      if (!i) return { ok: false, title: "Integration" };
+      return {
+        ok: true,
+        record: i,
+        title: String(i.name ?? i.type ?? "Integration"),
+        subtitle: String(i.type ?? i.provider ?? ""),
+        meta: [
+          { label: "Enabled", value: String(i.enabled ?? "—") },
+          { label: "Type", value: String(i.type ?? "—") },
+          { label: "Last sync", value: String(i.last_sync_at ?? "—") },
+        ],
+      };
+    }
+    case "feature_flag": {
+      const f = findRow(rowsOf(await get(`/api/admin/platform/feature-flags/overview`), "items"), "id", "key");
+      if (!f) return { ok: false, title: "Feature flag" };
+      return {
+        ok: true,
+        record: f,
+        title: String(f.label ?? f.id ?? "Feature flag"),
+        subtitle: String(f.id ?? ""),
+        meta: [
+          { label: "Enabled", value: String(f.enabled ?? "—") },
+          { label: "Rollout", value: `${String(f.percent ?? 0)}%` },
+          { label: "Audience", value: String(f.audience ?? "all") },
+        ],
+      };
+    }
     default:
-      // No dedicated BFF yet for this type — surface a placeholder so the page
-      // still renders and the action buttons (if authorized) remain usable.
-      return { ok: true, record: { id }, title: `${type} ${id}`, subtitle: "Connected source pending." , meta: [{ label: "ID", value: id }] };
+      // Unknown type — never fake a record. The page renders an explicit
+      // "unavailable" state instead.
+      return { ok: false, title: `${type} record` };
   }
 }
 
@@ -366,7 +437,8 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
       <RecordSection
         label="Duties today"
         empty="No schedule entries found for today."
-        children={(r.shifts?.length || r.nextShifts?.length) ? (
+      >
+        {(r.shifts?.length || r.nextShifts?.length) ? (
           <div className="space-y-1.5">
             {/* Shifts */}
             {(r.shifts ?? []).map((s, i) => (
@@ -389,25 +461,27 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
               </div>
             ))}
           </div>
-        ) : undefined}
-      />
+        ) : null}
+      </RecordSection>
 
       <RecordSection
         label="On campus"
         empty="No current in/out state recorded."
-        children={r.presence ? (
+      >
+        {r.presence ? (
           <div className="font-semibold">
             <span className={r.presence.state === "IN" ? "text-action-success" : "text-text-muted"}>
               {r.presence.state === "IN" ? "Inside" : "Outside"}
             </span>
             {r.presence.lastGate ? <span className="font-normal text-text-muted"> · last at {r.presence.lastGate}</span> : null}
           </div>
-        ) : undefined}
-      />
+        ) : null}
+      </RecordSection>
       <RecordSection
         label={`Recent in / out (${r.movement?.length ?? 0})`}
         empty="No movement recorded."
-        children={r.movement && r.movement.length > 0 ? (
+      >
+        {r.movement && r.movement.length > 0 ? (
           <ul className="space-y-1">
             {r.movement.slice(0, 8).map((m, i) => (
               <li key={i} className="flex items-center justify-between text-xs">
@@ -418,12 +492,13 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
               </li>
             ))}
           </ul>
-        ) : undefined}
-      />
+        ) : null}
+      </RecordSection>
       <RecordSection
         label="Shift / duty roster"
         empty="No duty pattern on file."
-        children={(r.shifts?.length || r.nextShifts?.length) ? (
+      >
+        {(r.shifts?.length || r.nextShifts?.length) ? (
           <ul className="space-y-1 text-xs">
             {(r.shifts ?? []).map((s, i) => (
               <li key={i}>
@@ -437,8 +512,8 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
               </li>
             ))}
           </ul>
-        ) : undefined}
-      />
+        ) : null}
+      </RecordSection>
       <DrillDownNav links={[{ href: "/", label: "Home" }]} />
     </div>
   );
