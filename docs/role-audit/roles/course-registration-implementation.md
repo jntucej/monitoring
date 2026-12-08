@@ -27,10 +27,10 @@
 |------|-----------------|---------|
 | PDF/OCR ingestion (`/api/registrations/upload`) | ✅ `POST /api/student/registration/upload` runs the real M2→M3 pipeline (`createAiRuntime().runDocumentPipeline`, reusing `model_runtime/ocr.py`), stores the original (S3/R2 + SHA-256), idempotent, flags low-confidence OCR rows + H.T. No mismatch. Structured output feeds the existing registration surface. |
 | H.T. No mismatch quarantine + registration-window check | ✅ Both now built. H.T. No mismatch flagged by upload route. Registration window enforced via `getRegistrationRulesFull()` + `isRegistrationOpen()` in the upload route — reads `registration_window` (opens_at/closes_at) from the ACTIVE `course_registration` policy_versions row; 409 when closed, permissive (always open) when no window is set. |
-| Prerequisite + standing + duplicate-course rule checks | ✅ Done: prereqs evaluated against `course_prerequisites` + PUBLISHED/LOCKED marks + prior APPROVED registrations. Duplicate-course and detained/debarred standing checks remain to add. | Standing flag source (detained/debarred) not yet modeled. |
+| Prerequisite + standing + duplicate-course rule checks | ✅ Done: prereqs evaluated against `course_prerequisites` + PUBLISHED/LOCKED marks + prior APPROVED registrations. Standing gate added: `student_details.academic_status` DEBARRED/SUSPENDED → hard block; `resolveAttendanceVerdict()` hallTicketLocked → warning. |
 | Downstream provisioning consumer | ✅ `worker/jobs/registration_provisioning.js` (60s cron, registered in `worker/index.mjs`) claims `REGISTRATION_ACADEMIC_VERIFIED` / `STUDENT_AUTO_GROUPED` / `STUDENT_ROSTER_MUTATED` via FOR UPDATE SKIP LOCKED, provisions `student_details.year/section` so faculty roll-call / lab-batch / attendance views stay consistent. | — |
-| 4-way retention copy (HoD/advisor/student/office) | The archive stamps `academic_verified_by`; retaining 4 named copies is not modeled. | Design decision on where copies live. |
-| Registration-window check | The upload route flags H.T. No mismatch but does not yet enforce the active registration window. | Needs the active-window source (calendar / policy). |
+| 4-way retention copy (HoD/advisor/student/office) | ✅ `registration_retention_copies` table (migration `20271222000001`) + `insertRetentionCopies()` in `registration-retention.ts`. The verify route writes HoD (from `users.department_id → hod`), advisor (from `mentee_assignments`), student, and academic-office copies atomically inside `withOutboxTransaction`. Retain-until read from `retention_policy_rules` or 8-yr JNTUH default. |
+| Registration-window check | ✅ Built via `getRegistrationRulesFull()` + `isRegistrationOpen()` in the upload route — 409 when closed. |
 
 ## Verification
 

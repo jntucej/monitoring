@@ -447,7 +447,16 @@ escalation: { is_top_of_hierarchy: true }
 | Quorum row | `governance_matrix` | ⬜ (config is a settings write, not a governance_matrix action) |
 | Console nav | `src/config/roles` | ⬜ |
 
-**Remaining 9 committees (council, senate, board_of_studies, curricular_advisory, iqac, academic_audit, grievance_committee, timetable_committee, estate_committee):**
+ **grievance_committee — DONE (commit `33ac7575`):**
+ | Step | File | Status |
+ |------|------|--------|
+ | Per-API RBAC | `api/complaints/route.ts` AUTHORITIES + `api/complaints/[id]/route.ts` isAuthority | ✅ wired |
+ | Domain | `src/lib/permission-model.ts` → `grievance` in `Domain`/`DOMAINS` + `ROLE_DOMAINS` | ✅ wired |
+ | Escalation entry | `src/lib/escalation-ladder.ts` → `LADDER.grievance` | ⬜ |
+ | Quorum row | `public.governance_matrix` | ⬜ |
+ | Console nav | `src/config/roles` | ⬜ |
+
+**Remaining 8 committees (council, senate, board_of_studies, curricular_advisory, iqac, academic_audit, timetable_committee, estate_committee):**
 | Step | File | Why |
 |------|------|-----|
 | Per-API RBAC | `src/app/api/...` `requiredRole` | grant each its actual surface |
@@ -474,4 +483,4 @@ escalation: { is_top_of_hierarchy: true }
 | Every mutation = atomic outbox+audit+timer | `withOutboxTransaction` | ✅ |
 | Escalation follows domain ladder | `nextActor()` in `escalation-ladder.ts` | ✅ |
 | Custodian integrity = sysadmin | RLS-drift, break-glass, quorum | ✅ |
-| Committee/statutory roles | — | ✅ REGISTERED (migration 20271207000001); per-API RBAC + ladder + quorum = follow-up |
+| Committee/statutory roles | — | ✅ REGISTERED (migration 20271207000001); anti_ragging + grievance RBAC+domain wired (`9c0433a3`, `33ac7575`); remaining 8 = follow-up |
