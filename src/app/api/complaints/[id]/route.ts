@@ -40,7 +40,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   const isRaiser = complaint.raised_by === auth.userId;
   const isAuthority =
-    complaint.visible_to_roles.includes(auth.role) || complaint.current_owner_role === auth.role;
+    complaint.visible_to_roles.includes(auth.role) || complaint.current_owner_role === auth.role || auth.role === "grievance_committee";
   if (!isRaiser && !isAuthority) return fail("FORBIDDEN", "Not allowed", 403);
 
   // Record viewer & first read state
@@ -132,7 +132,7 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
   const c = complaints[0];
   if (!c) return fail("NOT_FOUND", "Complaint not found", 404);
 
-  const isAuthority = c.visible_to_roles.includes(auth.role) || c.current_owner_role === auth.role;
+  const isAuthority = c.visible_to_roles.includes(auth.role) || c.current_owner_role === auth.role || auth.role === "grievance_committee";
   const isRaiser = c.raised_by === auth.userId;
   if (!isAuthority && !isRaiser) return fail("FORBIDDEN", "Not allowed", 403);
 

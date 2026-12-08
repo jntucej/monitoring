@@ -165,6 +165,7 @@ const AUTHORITIES = new Set([
   "supervisor",
   "emo",
   "mess_incharge",
+  "grievance_committee",
 ]);
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
