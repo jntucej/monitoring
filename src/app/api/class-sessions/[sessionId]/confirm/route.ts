@@ -46,7 +46,12 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     periodNo?: number;
     sessionDate?: string;
   };
-  const action = body.action === "request-substitute" ? "request-substitute" : "confirm";
+  const action =
+    body.action === "request-substitute"
+      ? "request-substitute"
+      : body.action === "cancel"
+        ? "cancel"
+        : "confirm";
   const isAuthority = AUTHORITY.includes(auth.role);
   const classId = body.classId;
   const periodNo = body.periodNo;
@@ -97,9 +102,10 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     sessionDate,
   });
 
-  // On a new CONFIRMED, notify the class's students (the student_details
-  // section/year/branch join — the same query class-reminders uses).
-  if (result.status === "CONFIRMED" && result.changed) {
+  // On a new CONFIRMED / CANCELLED, notify the class's students (the
+  // student_details section/year/branch join — the same query class-reminders
+  // uses). A cancellation tells students the slot is off/rescheduled.
+  if ((result.status === "CONFIRMED" || result.status === "CANCELLED") && result.changed) {
     const { rows: cls } = await query<{ section: string; year: number; department_id: string }>(
       `SELECT c.section::text AS section, c.year::int AS year, c.department_id::text AS department_id
          FROM public.classes c WHERE c.id = $1::uuid LIMIT 1`,
@@ -116,20 +122,28 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
          LIMIT 500`,
         [meta.section, meta.year, meta.department_id],
       );
+      const confirmed = result.status === "CONFIRMED";
       for (const s of students.rows) {
         await addNotification(
           "user",
           s.user_id,
-          "class.confirmation.confirmed",
-          `Class confirmed — Period ${periodNo}`,
-          `Your scheduled class is confirmed for ${sessionDate}.`,
+          confirmed ? "class.confirmation.confirmed" : "class.confirmation.cancelled",
+          confirmed ? `Class confirmed — Period ${periodNo}` : `Class cancelled — Period ${periodNo}`,
+          confirmed
+            ? `Your scheduled class is confirmed for ${sessionDate}.`
+            : `Your scheduled class on ${sessionDate} was cancelled or rescheduled. Check the timetable for the new slot.`,
         );
       }
     }
   }
 
   await addAudit({
-    action: action === "confirm" ? "CLASS_CONFIRMED" : "CLASS_SUBSTITUTE_REQUESTED",
+    action:
+      action === "confirm"
+        ? "CLASS_CONFIRMED"
+        : action === "cancel"
+          ? "CLASS_CANCELLED"
+          : "CLASS_SUBSTITUTE_REQUESTED",
     userId: auth.userId,
     role: auth.role,
     details: { sessionId, facultyId, action, classId, periodNo, sessionDate, onBehalf: isAuthority && auth.role !== "faculty" },

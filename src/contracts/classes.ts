@@ -70,6 +70,14 @@ export interface Subject {
 export interface MyClass extends ClassRow {
   /** Set only for role=subject_faculty: the subjects this faculty teaches in the class. */
   subjectCodes?: string[];
+  // ── Rich academic configuration (classes_configuration migration) ──
+  program?: string | null;
+  regulation?: string | null;
+  ciPct?: number | null;
+  seePct?: number | null;
+  minAttendancePct?: number | null;
+  condonationPct?: number | null;
+  credits?: number;
 }
 
 export interface ClassOverview {

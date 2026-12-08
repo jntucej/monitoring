@@ -21,9 +21,10 @@ import { useUrlState } from "@/hooks/useUrlState";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
 import { CalendarClock, ListChecks, Loader2, ShieldCheck, Users } from "lucide-react";
 
-type TabKey = "mentees" | "bridge" | "evaluations" | "internal";
+type TabKey = "classes" | "mentees" | "bridge" | "evaluations" | "internal";
 
 const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
+  { key: "classes", label: "Classes & Subjects", icon: <ListChecks className="h-3.5 w-3.5" /> },
   { key: "mentees", label: "Mentees", icon: <Users className="h-3.5 w-3.5" /> },
   { key: "bridge", label: "Bridge", icon: <ShieldCheck className="h-3.5 w-3.5" /> },
   { key: "evaluations", label: "Evaluations", icon: <ListChecks className="h-3.5 w-3.5" /> },
@@ -31,6 +32,7 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
 ];
 
 // Lazy so each domain's data fetch only fires when its tab is visited.
+const ClassesTab = React.lazy(() => import("@/components/faculty/AssignedClassesCard"));
 const MenteesTab = React.lazy(() => import("@/components/faculty/MenteesPanel"));
 const BridgeTab = React.lazy(() => import("@/components/faculty/BridgePanel"));
 const EvaluationsTab = React.lazy(() => import("@/components/faculty/EvaluationsPanel"));
@@ -51,7 +53,7 @@ export default function FacultyAcademicsPage() {
 }
 
 function AcademicsInner() {
-  const [tab, setTab] = useUrlState("tab", "mentees");
+  const [tab, setTab] = useUrlState("tab", "classes");
   const { loading, error } = useFacultyGatekeeper(true);
   const active = TABS.find((t) => t.key === (tab as TabKey)) ?? TABS[0];
 
@@ -102,6 +104,7 @@ function AcademicsInner() {
                 </p>
               }
             >
+              {active.key === "classes" && <ClassesTab />}
               {active.key === "mentees" && <MenteesTab />}
               {active.key === "bridge" && <BridgeTab />}
               {active.key === "evaluations" && <EvaluationsTab />}

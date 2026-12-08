@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
 import { isUuid } from "@/lib/utils";
+import { addNotification } from "@/lib/db";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
 import {
@@ -189,9 +190,58 @@ async function implPost(req: NextRequest, _ctx: { auth: AuthContext }) {
     const closed = closeSession(id, body.notes ? String(body.notes) : undefined);
     if (!closed) return fail("SESSION_NOT_FOUND", "Session not found", 404);
 
-    // Persist the final roster. A failure here must not undo the close in the
-    // in-memory store — the session is already finalised for the caller — but
-    // the count tells the UI whether the DB write landed.
+    // When this close is a cancellation (faculty answered NO, or closed with a
+    // cancel flag), record CANCELLED in class_confirmations so the pre-class
+    // gate (confirmed-upcoming.ts) stops treating this slot as an upcoming
+    // class — no false zero-attendance gap is created — and notify students.
+    const isCancel = body.cancel === true;
+    if (isCancel) {
+      try {
+        const { sessionIdFor } = await import("@/lib/class-session");
+        const toIST = new Date(closed.openedAt).toISOString().slice(0, 10);
+        const sessionId = sessionIdFor(closed.classId, closed.subjectCode, toIST, closed.periodNo);
+        const { recordConfirmation } = await import("@/lib/class-confirmation");
+        await recordConfirmation({
+          sessionId,
+          facultyId: closed.facultyId,
+          action: "cancel",
+          actorId: closed.facultyId,
+          classId: closed.classId,
+          periodNo: closed.periodNo,
+          sessionDate: toIST,
+        });
+        // Notify the class's students (same join as /api/class-sessions/[id]/confirm).
+        const { rows: cls } = await query<{ section: string; year: number; department_id: string }>(
+          `SELECT c.section::text AS section, c.year::int AS year, c.department_id::text AS department_id
+             FROM public.classes c WHERE c.id = $1::uuid LIMIT 1`,
+          [closed.classId],
+        );
+        const meta = cls[0];
+        if (meta) {
+          const { rows: students } = await query<{ user_id: string }>(
+            `SELECT sd.user_id::text FROM public.student_details sd
+              WHERE sd.section::text = $1 AND sd.year = $2 AND sd.branch = $3
+                AND EXISTS (SELECT 1 FROM public.users u
+                            WHERE u.id::text = sd.user_id::text
+                              AND u.role = 'student' AND u.status = 'ACTIVE')
+              LIMIT 500`,
+            [meta.section, meta.year, meta.department_id],
+          );
+          for (const st of students) {
+            addNotification(
+              "user",
+              st.user_id,
+              "class.confirmation.cancelled",
+              `Class cancelled — ${closed.classLabel} · Period ${closed.periodNo}`,
+              `Your scheduled class on ${toIST} was cancelled. Check the timetable for a rescheduled slot.`,
+            ).catch(() => {});
+          }
+        }
+      } catch (e) {
+        console.warn("[attendance/session/close] confirmation cancel fire failed:", e);
+      }
+    }
+
     let persisted = 0;
     let persistenceWarning: string | null = null;
     try {

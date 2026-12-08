@@ -34,7 +34,14 @@ import {
   CheckCircle2,
   Percent,
 } from "lucide-react";
-import type { FacultyGKRegisterLock } from "@/lib/faculty-gatekeeper-types";
+import type { FacultyGKRegisterLock, FacultyGKPrivateVault } from "@/lib/faculty-gatekeeper-types";
+
+function slaCountdown(vault: FacultyGKPrivateVault): string | null {
+  if (!vault.slaHours) return null;
+  const h = vault.slaHours;
+  if (h < 1) return "SLA <1h";
+  return `SLA ${Math.floor(h / 24)}d ${h % 24}h`;
+}
 
 function hallTicketVerdict(pct: number | null, minCiePct: number | null, condonationPct: number | null) {
   if (pct == null) return { label: "NO DATA", tone: "neutral" as const };
@@ -416,6 +423,47 @@ export default function FacultyAttendancePage() {
         onSubmitted={() => invalidateApiCache("/api/faculty/state/gatekeeper")}
         initial={amendStudent ? { lockId: activeLock?.classId ?? "", studentId: amendStudent.id, periodsCredited: String(bonusPeriods || 2), basis: `Post-lock amendment for ${amendStudent.roll}` } : {}}
       />
+
+      {/* Self-healing spot disputes — private vault items that are
+          amendment-ready (marks_dispute / condonation). Approving one flips
+          the mark to Present and re-emits ATTENDANCE_LOCKED (AMENDMENT) so
+          eligible Hall Tickets auto-unlock. Never leaked to the public feed. */}
+      {(state?.privateVault ?? []).some((v) => v.amendmentReady) && (
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+            <Pencil className="h-3.5 w-3.5" /> Self-healing spot disputes
+          </div>
+          <ul className="space-y-2">
+            {(state?.privateVault ?? []).filter((v) => v.amendmentReady).map((v) => {
+              const cd = slaCountdown(v);
+              return (
+                <li key={v.disputeId} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/60 p-2 dark:bg-slate-900/40">
+                  <div className="min-w-0 text-xs">
+                    <span className="font-medium text-text-primary">{v.roll} · {v.name}</span>
+                    <span className="ml-2 text-slate-500 dark:text-slate-400">{v.category}</span>
+                    {cd && (
+                      <span className="ml-2 inline-block rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
+                        {cd}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAmendStudent({ id: v.disputeId, roll: v.roll });
+                      setShowAmendDrawer(true);
+                    }}
+                    className="rounded-md border border-amber-300 px-2 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900/40"
+                  >
+                    Approve → Present
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       {/* Drill-down navigation */}
       <div className="flex flex-wrap gap-2 pt-2">
         <Link href="/faculty/academics" className="text-xs text-action-primary underline">Academics →</Link>

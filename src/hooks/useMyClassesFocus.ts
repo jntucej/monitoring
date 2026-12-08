@@ -26,9 +26,11 @@ interface MyClass {
 }
 interface MyClassResp {
   success: boolean;
-  data: {
-    classes: MyClass[];
-  };
+  /**
+   * The route returns `ok(array)` → `{ success, data: MyClass[] }`.
+   * Older consumers expected `{ data: { classes } }`, so accept both shapes.
+   */
+  data: MyClass[] | { classes: MyClass[] };
 }
 
 export interface FocusOption {
@@ -41,7 +43,14 @@ export interface FocusOption {
 export function useMyClassesFocus() {
   const { data, loading } = useApiResource<MyClassResp>("/api/faculty/my-classes", { ttlMs: 60_000 });
 
-  const focusOptions = (data?.data?.classes ?? []).map((c) => ({
+  const raw = data?.data;
+  const classes: MyClass[] = Array.isArray(raw)
+    ? raw
+    : Array.isArray(raw?.classes)
+      ? raw.classes
+      : [];
+
+  const focusOptions = classes.map((c) => ({
     classId: c.id,
     className: c.name ?? `Class ${c.year}-${c.section}`,
     subjects: c.subjectCodes ?? [],

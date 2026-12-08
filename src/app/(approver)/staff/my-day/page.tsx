@@ -15,6 +15,7 @@ import { Loader2, ShieldCheck, AlertTriangle, ArrowRight } from "lucide-react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import type { StaffMyDayResponse } from "../types";
+import { StaffOperationsCard } from "@/components/staff/StaffOperationsCard";
 
 function StaffMydayInner() {
   const user = useAuthStore((s) => s.user);
@@ -158,6 +159,10 @@ function StaffMydayInner() {
             </div>
           )}
         </div>
+      </WidgetBoundary>
+
+      <WidgetBoundary name="StaffOperationsCard" title="Staff & Lab / Desk Operations">
+        <StaffOperationsCard />
       </WidgetBoundary>
 
     </div>

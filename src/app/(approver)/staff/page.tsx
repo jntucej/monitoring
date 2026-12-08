@@ -19,6 +19,7 @@ import { RoleAnalytics } from "@/components/retention/RoleAnalytics";
 import { CampusKnowledgeCentre } from "@/components/retention/CampusKnowledgeCentre";
 import { CampusFeedbackDesk } from "@/components/retention/CampusFeedbackDesk";
 import { RoleDashboardPanel } from "@/components/approver/RoleDashboardPanel";
+import { StaffOperationsCard } from "@/components/staff/StaffOperationsCard";
 
 export default function StaffPage() {
   return (
@@ -59,6 +60,9 @@ export default function StaffPage() {
                 ];
               }}
             />
+          </WidgetBoundary>
+          <WidgetBoundary name="StaffOperationsCard" title="Staff & Lab / Desk Operations">
+            <StaffOperationsCard />
           </WidgetBoundary>
           <WidgetBoundary name="AttentionQueue" title="Attention Queue"><AttentionQueue /></WidgetBoundary>
           <WidgetBoundary name="TaskContinuity" title="Task Continuity"><TaskContinuity /></WidgetBoundary>
