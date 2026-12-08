@@ -1,5 +1,61 @@
 # Gap Analysis — Person / Record Interactivity
 
+## Operator / Worker Scheduling & Onboarding (this batch)
+
+### Gap
+Gate-staff (operator + worker) had **today-only** self-visibility: the worker
+"My Shift" page showed just the current check-in/check-out (movement logs). An
+operator/worker could NOT see:
+- their **next post allocation** (which post they're assigned to next),
+- their **upcoming published/active security shifts**,
+- their **recurring weekly working hours** (default shift pattern),
+- their **recent shift history** in one place.
+
+The data already existed in the DB but was only exposed to supervisors:
+- `public.security_shifts` + `public.shift_post_assignments` (operator→post) were
+  read only via `GET /api/security/shifts` + `…/assignments` (supervisor-only).
+- `public.shifts` / `public.shift_instances` (recurring duty pattern) fed only the
+  admin person-profile BFF (`/api/admin/people/:id`), not the operator's own view.
+
+### Root cause
+No self-scoped read endpoint for the gate-staff role. Supervisors schedule and
+publish shifts; operators were never shown *their* slice.
+
+### Resolved
+- **New self-scoped endpoint** `GET /api/operator/my-schedule`
+  (`src/app/api/operator/my-schedule/route.ts`, `withAuthorization`, roles
+  `["operator","worker"]`, strictly scoped to `auth.userId`). Returns:
+  - `next_assignment` — next published/active security-shift post assignment
+    (post + time window + status + notes).
+  - `upcoming` — next N of the caller's security-shift post assignments.
+  - `recurrent` — the caller's recurring weekly duty pattern (`public.shifts`).
+  - `recent` — last N of the caller's own shift days (IN/OUT + scans + gates).
+- **New component** `src/components/operator/MySchedulePanel.tsx` renders all
+  four sections with loading / empty / error states, 60s poll, self-scoped fetch
+  (401/403 → keeps last state, no crash, no network spam).
+- Wired into **both** homes: operator desk (`(operator)/operator/page.tsx`) and
+  worker home (`(operator)/worker/page.tsx`).
+
+### Also fixed in this batch
+- `SecurityPresencePanel` — unguarded `fetch`/`r.json()` in a 10s poll loop would
+  throw on 401/404 and the `useEffect([seen])` restarted the interval. Now
+  guards `!r.ok`, catches network, and uses a ref so acknowledging a popup no
+  longer resets the poll cadence.
+- `cctv-emergency` page — two of three endpoints **did not exist**
+  (`/api/security/cctv/feeds`, `/api/emergency/commands`); the "Emergency
+  Commands (State Machine)" section was decorative. Re-pointed the page to real,
+  operator-reachable data: `security/posts` (posts on duty) + `emergency/alerts`
+  (open alerts, authority-gated with a graceful empty state). Removed the fake
+  camera grid, the fake state-machine section, and the cross-tenant
+  `/principal/emergency` link.
+
+### Remaining (not blocking)
+- Supervisor-facing **publish/assign** workflows (`security/shifts/publish`,
+  `…/assignments`, `…/pending-slots`) already exist; onboarding of a *new*
+  operator (granting the role + default gate) is still manual via
+  `POST /api/operator/claim-gate` + admin user management. A self-service
+  "request a shift swap / no-show relief" flow for operators is not yet present.
+
 ## Identified gap
 Every roster, branch, hierarchy, and dashboard view rendered **bare names and records**
 with no way to open the underlying person's full record. Clicking a row or a

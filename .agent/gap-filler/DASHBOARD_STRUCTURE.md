@@ -1,5 +1,24 @@
 # Dashboard Structure — Faculty
 
+## Gate-staff (operator + worker) — self-schedule
+The operator desk and worker home both carry a **My Schedule & Post
+Allocation** panel (`MySchedulePanel`), fed by the single self-scoped BFF
+`GET /api/operator/my-schedule`. Hierarchy:
+
+```
+Operator/Worker Home
+└── My Schedule & Post Allocation
+    ├── Next post        (next published/active security-shift post assignment)
+    ├── Upcoming shifts  (next N of own post assignments)
+    ├── Working hours    (recurring weekly duty pattern, public.shifts)
+    └── Recent history   (last N own shift days, movement_logs IN/OUT)
+```
+
+Scheduling/assignment authoring stays supervisor-side
+(`security/shifts` + `/publish` + `/assignments` + `/pending-slots`). Operators
+only read their own slice. No new route was created — the panel lives on the
+existing home pages (per the "consolidate, don't add a page per role" rule).
+
 ## Hierarchy
 
 ```

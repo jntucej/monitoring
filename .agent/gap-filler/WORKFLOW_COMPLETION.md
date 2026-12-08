@@ -91,3 +91,23 @@ and then showed a misleading "not connected" state when the BFF answered 403.
 Read access on `/api/admin/people/:id` includes `principal` (Data Owner).
 Action buttons are additionally filtered client-side by tier/ownership, but the
 authoritative check remains on each action endpoint server-side.
+
+## Operator / worker self-schedule journey (this batch)
+The gate-staff role now has a complete read-only self-schedule loop with no
+cross-role data leak:
+
+```
+Operator/Worker home
+  └─ My Schedule & Post Allocation  (MySchedulePanel)
+       ├─ Next post        ← GET /api/operator/my-schedule  (own security-shift post assignment)
+       ├─ Upcoming shifts  ← same endpoint, upcoming[]       (published/active, own only)
+       ├─ Working hours    ← same endpoint, recurrent[]      (public.shifts weekly pattern)
+       └─ Recent history   ← same endpoint, recent[]         (own movement_log IN/OUT days)
+```
+
+- The single self-scoped BFF (`/api/operator/my-schedule`) is the only data
+  source; the panel degrades gracefully (keeps last state, no crash) when the
+  caller has 401/403 or no shifts are published yet.
+- Supervisor scheduling (`security/shifts` GET + `/publish` + `/assignments`)
+  remains authoritative and unchanged — operators only *read their own slice*.
+  No RBAC grant was widened; the new endpoint adds a new, self-scoped read.
