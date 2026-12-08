@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { X, Home, FileText, Wrench, User, LogOut } from "lucide-react";
+import { X, Home, FileText, Wrench, User, LogOut, Bell } from "lucide-react";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn, displayId } from "@/lib/utils";
@@ -52,18 +52,8 @@ const CATEGORIES: DrawerCategoryDef[] = [
     icon: Wrench,
     items: [
       { href: "/operator/mode", label: "Mode", icon: Wrench },
-      { href: "/operator/announcements", label: "Announcements", icon: Wrench },
       { href: "/operator/lookup", label: "Lookup", icon: Wrench },
-    ],
-  },
-  {
-    id: "profile",
-    label: "PROFILE",
-    icon: User,
-    items: [
-      { href: "/profile", label: "Profile", icon: User },
-      { href: "/settings/password", label: "Password", icon: User },
-      { href: "/settings/notifications", label: "Notifications", icon: User },
+      { href: "/operator/notifications", label: "Notifications", icon: Bell },
     ],
   },
 ];

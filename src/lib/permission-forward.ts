@@ -7,8 +7,9 @@ import { errMsg, errCode } from "@/lib/err-msg";
 import { query, withTransaction } from "@/lib/postgres";
 import { verifyPassword, hashPassword } from "@/lib/auth-token";
 import { forwardTicket, type ForwardTicketResult } from "@/lib/permission-workflow-pure";
-import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { addAudit, addNotification } from "@/lib/db";
+import { withOutboxTransaction } from "@/lib/kernel/outbox";
+import { forwardOutboxEvent, workflowToCategory, type ForwardContextBundle } from "@/lib/permission-forward-bundle";
 import type { Role } from "@/lib/types";
 import { NextResponse } from "next/server";
 
@@ -149,23 +150,81 @@ export async function applyHostelForward(args: {
     return { ok: false, response: NextResponse.json({ success: false, error: { code, message: errMsg(err) } }, { status }) };
   }
 
-  const supabase = getSupabaseServiceClient();
-  const { error } = await supabase
-    .from("permissions")
-    .update(result.updates)
-    .eq("id", args.ticket.id);
+  const ticket = args.ticket;
+  const staffCategory = workflowToCategory(ticket.workflow_type);
 
-  if (error) {
-    return { ok: false, response: NextResponse.json({ success: false, error: { code: "DB_ERROR", message: error.message } }, { status: 500 }) };
+  const bundle: ForwardContextBundle = {
+    entity_id: ticket.id,
+    entity_type: "permission",
+    staff_category: staffCategory,
+    role_key: ticket.current_stage,
+    policy_version: 1,
+    policy_key: `permission.${ticket.workflow_type}`,
+    effective_from: new Date().toISOString(),
+    effective_to: null,
+    scope_filter: { ticket_id: ticket.id, workflow_type: ticket.workflow_type },
+    linter_result: { valid: true, errors: [], warnings: [] },
+    dry_run_delta: {},
+    outbox_ref: null,
+    audit_history: [],
+    escalation_chain: [],
+    next_authority: args.targetRole,
+    resolved_delegate: null,
+  };
+
+  try {
+    await withOutboxTransaction(
+      async (tx) => {
+        const u = result.updates;
+        await tx.query(
+          `UPDATE public.permissions
+             SET current_stage = $1,
+                 stage_history = $2,
+                 routed_to_role = $3,
+                 forwarded_from_role = $4,
+                 forward_comment = $5,
+                 stepup_verified_at = $6,
+                 updated_at = now()
+           WHERE id = $7`,
+          [
+            u.current_stage,
+            u.stage_history,
+            u.routed_to_role,
+            u.forwarded_from_role,
+            u.forward_comment,
+            u.stepup_verified_at ?? null,
+            ticket.id,
+          ],
+        );
+      },
+      {
+        tenantId: "00000000-0000-0000-0000-000000000000",
+        eventType: "PERMISSION_CONTEXT_FORWARD",
+        scopeFilter: { ticket_id: ticket.id, workflow_type: ticket.workflow_type },
+        payload: forwardOutboxEvent(bundle).payload,
+      },
+      undefined,
+      {
+        tenantId: "00000000-0000-0000-0000-000000000000",
+        actorId: args.authUserId,
+        actorRole: args.authUserRole,
+        actionKey: result.effects.auditAction,
+        isNotedAudit: true,
+        reason: args.comment,
+        payloadSnapshot: {
+          ticket_id: ticket.id,
+          ticket_number: ticket.ticket_number,
+          target_role: args.targetRole,
+          comment: args.comment,
+          bundle,
+        },
+      },
+    );
+  } catch (err) {
+    const code = errCode(err) ?? "DB_ERROR";
+    const status = code === "STEPUP_REQUIRED" ? 400 : 500;
+    return { ok: false, response: NextResponse.json({ success: false, error: { code, message: errMsg(err) } }, { status }) };
   }
-
-  await addAudit({
-    action: result.effects.auditAction,
-    userId: args.authUserId,
-    userName: args.authUserEmail ?? args.authUserId,
-    role: args.authUserRole as Role,
-    details: JSON.stringify({ ticket: args.ticket.ticket_number, targetRole: args.targetRole, comment: args.comment }),
-  });
 
   if (result.effects.notifyUserId) {
     await addNotification(

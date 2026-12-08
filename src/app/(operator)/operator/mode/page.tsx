@@ -140,7 +140,7 @@ function OperatorModeInner() {
         }
         why="Changing operating mode alters validator constraints such as enforcing hostel curfew passes or locking barriers during maintenance."
         primaryAction={{ label: "Gate Desk", href: "/operator" }}
-        secondaryAction={{ label: "Operator Announcements", href: "/operator/announcements" }}
+        secondaryAction={{ label: "Notifications", href: "/operator/notifications" }}
       />
       <div className="min-w-0">
         <h2 className="text-lg font-bold text-text-primary">Gate Mode</h2>
