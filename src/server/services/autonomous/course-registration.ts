@@ -141,6 +141,36 @@ export async function verifyStudentRegistration(
     totalCredits += o.credits;
   }
 
+  // ── Standing gate: a detained / debarred / suspended student cannot register ──
+  // Real source: student_details.academic_status (DEBARRED / SUSPENDED) is a
+  // hard block. Hall-ticket lock (DETAINED / CONDONATION_REQUIRED) comes from
+  // the attendance verdict engine and is a warning, not a block — a detained
+  // student may still register but cannot sit exams; the flag surfaces here so
+  // the advisor/HoD stage sees it.
+  const { rows: standingRows } = await query<{
+    academic_status: string | null;
+  }>(
+    `SELECT academic_status FROM public.student_details WHERE user_id = $1::uuid LIMIT 1`,
+    [studentId]
+  );
+  const academicStatus = standingRows[0]?.academic_status?.toUpperCase() ?? null;
+  if (academicStatus === "DEBARRED" || academicStatus === "SUSPENDED") {
+    blockers.push(`Student is ${academicStatus} and cannot register for courses this semester.`);
+  }
+
+  try {
+    const { resolveAttendanceVerdict } = await import("@/server/policy/attendance-verdict");
+    const verdict = await resolveAttendanceVerdict({ userId: studentId });
+    if (verdict.hallTicketLocked) {
+      warnings.push(
+        `Student's hall ticket is ${verdict.status} — exam eligibility may be at risk this semester.`
+      );
+    }
+  } catch {
+    // Attendance verdict source absent → skip the standing warning; the
+    // academic_status block above still applies.
+  }
+
   // ── Prerequisite + standing verification ─────────────────────────────────
   // A prerequisite is satisfied when the student has a PUBLISHED or LOCKED mark
   // for the prerequisite subject code, OR already has an approved/locked

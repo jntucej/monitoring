@@ -21,6 +21,11 @@ import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
+import {
+  insertRetentionCopies,
+  resolveRetentionParties,
+} from "@/server/services/autonomous/registration-retention";
+import type { Role } from "@/lib/types";
 
 const TENANT = "00000000-0000-0000-0000-000000000000";
 
@@ -29,6 +34,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     studentId?: string;
     semesterNo?: number;
     regulationId?: string;
+    academicYear?: string;
   };
   if (!body.studentId || !body.semesterNo || !body.regulationId) {
     return fail("VALIDATION", "studentId, semesterNo and regulationId are required", 400);
@@ -68,6 +74,22 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
           WHERE id = ANY($2::uuid[])`,
         [auth.userId, approved.map((r) => r.id)],
       );
+
+      // 4-way retention copies (HoD, advisor, student, academic office) commit
+      // atomically with the outbox event so the archive is traceable to the
+      // named custodians.
+      const parties = await resolveRetentionParties(body.studentId!);
+      await insertRetentionCopies(tx, {
+        studentId: body.studentId!,
+        academicYear: body.academicYear ?? "",
+        semesterNo: body.semesterNo!,
+        regulationId: body.regulationId,
+        academicVerifiedBy: auth.userId,
+        actingUserId: auth.userId,
+        actingRole: auth.role as Role,
+        hodUserId: parties.hodUserId,
+        advisorUserId: parties.advisorUserId,
+      });
     },
     {
       tenantId: TENANT,

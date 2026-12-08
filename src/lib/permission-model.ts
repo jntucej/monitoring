@@ -25,6 +25,7 @@ export type Domain =
   | "infrastructure"
   | "governance"
   | "anti_ragging"
+  | "grievance"
   | "all";
 
 export const DOMAINS: Domain[] = [
@@ -39,6 +40,7 @@ export const DOMAINS: Domain[] = [
   "infrastructure",
   "governance",
   "anti_ragging",
+  "grievance",
   "all",
 ];
 
@@ -198,6 +200,8 @@ const ROLE_DOMAINS: Record<string, Domain[]> = {
   exam_branch: ["exam", "governance"],
   exam_superintendent: ["exam"],
   oie: ["all"],
+  grievance_committee: ["grievance"],
+  anti_ragging_committee: ["anti_ragging"],
   hostel_manager: ["hostel", "gate", "mess"],
   deputy_warden: ["hostel", "gate", "mess"],
   warden: ["hostel", "gate", "mess"],
