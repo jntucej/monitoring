@@ -25,11 +25,12 @@
 
 | Item | Why it's pending | Blocker |
 |------|-----------------|---------|
-| PDF/OCR ingestion (`/api/registrations/upload`) | The spec's scanned-form path. No OCR/attachment-storage layer exists yet; current surface is the structured `POST /api/student/registration`. | Build the attach+OCR service first, then feed its parsed rows into the same allocator. |
-| H.T. No mismatch quarantine + registration-window check | Upload guardrail. `submitted_at` FCFS is wired; the window/H.T. match gate is not. | Add to the upload surface (needs the ingest layer). |
+| PDF/OCR ingestion (`/api/registrations/upload`) | ✅ `POST /api/student/registration/upload` runs the real M2→M3 pipeline (`createAiRuntime().runDocumentPipeline`, reusing `model_runtime/ocr.py`), stores the original (S3/R2 + SHA-256), idempotent, flags low-confidence OCR rows + H.T. No mismatch. Structured output feeds the existing registration surface. |
+| H.T. No mismatch quarantine + registration-window check | H.T. No mismatch is flagged by the upload route (guardrail, not trusted). The **registration-window** check is still pending (needs the active-window source). |
 | Prerequisite + standing + duplicate-course rule checks | ✅ Done: prereqs evaluated against `course_prerequisites` + PUBLISHED/LOCKED marks + prior APPROVED registrations. Duplicate-course and detained/debarred standing checks remain to add. | Standing flag source (detained/debarred) not yet modeled. |
 | Downstream provisioning consumer | `REGISTRATION_ACADEMIC_VERIFIED` / `STUDENT_ROSTER_MUTATED` outbox events are emitted; the roll-call/lab-batch/attendance provisioning consumer is not built. | A worker/relay that fans out to those views. |
 | 4-way retention copy (HoD/advisor/student/office) | The archive stamps `academic_verified_by`; retaining 4 named copies is not modeled. | Design decision on where copies live. |
+| Registration-window check | The upload route flags H.T. No mismatch but does not yet enforce the active registration window. | Needs the active-window source (calendar / policy). |
 
 ## Verification
 
