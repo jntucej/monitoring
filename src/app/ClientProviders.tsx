@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import { useSessionHeartbeat } from "@/hooks/useSessionHeartbeat";
-import { installMockFetch, isMockMode, installRustGatewayFetch, isIntegrationMode } from "@/services";
+import { installRustGatewayFetch, isIntegrationMode } from "@/services";
 import { GlassProvider } from "@/context/GlassContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 import { ToastProvider } from "@/components/ui/toast";
@@ -37,24 +37,13 @@ const FloatingAgent = dynamic(
 // ClientProviders mount (including post-login navigation). The CSS palette
 // override in globals.css [data-theme="sakuga"] handles the color swap;
 // the sakuga-vfx component scripts are progressive enhancement.
-// Frontend-independence (U2/U3): in dev mock mode, intercept /api/* on the
-// client so the whole UI runs with zero backend. Installed synchronously on
-// mount, before any auth/data fetch, so every consumer sees mock responses.
-// No-op in integrated mode and in production builds (guarded inside).
-function useMockFetch() {
-  useEffect(() => {
-    if (!isMockMode()) return;
-    installMockFetch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-}
-
 // U5 integration target: reroute the Rust-core read allow-list to the Rust
-// service when NEXT_PUBLIC_RUST_API_BASE is set in a dev build. Never active in
-// mock mode or production. Installed after the mock shim so mock always wins.
+// service when NEXT_PUBLIC_RUST_API_BASE is set. The mock fetch shim has been
+// removed; every /api/* call now hits the real backend (Rust for the allow-list
+// reads, Next BFF for everything else).
 function useIntegrationGateway() {
   useEffect(() => {
-    if (isMockMode() || !isIntegrationMode()) return;
+    if (!isIntegrationMode()) return;
     installRustGatewayFetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -94,10 +83,8 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
   const setHasHydrated = useAuthStore((s) => s.setHasHydrated);
 
-  // Mock-mode fetch interceptor must be up before any auth/data fetch.
-  useMockFetch();
-
-  // Rust-core integration gateway (dev only, explicit base). No-op otherwise.
+  // Rust-core integration gateway: reroute the read allow-list to the Rust
+  // service when NEXT_PUBLIC_RUST_API_BASE is configured. No-op otherwise.
   useIntegrationGateway();
 
   // Sakuga VFX theme: applied after auth, on every mount.

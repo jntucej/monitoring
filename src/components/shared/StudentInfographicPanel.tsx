@@ -26,6 +26,7 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { RadialGauge, MultiSegmentDonut } from "@/components/shared/AttendanceCharts";
 import {
   GraduationCap, Home, LogIn, LogOut, AlertTriangle, Building2, Clock,
+  ChevronDown, ChevronUp,
 } from "lucide-react";
 
 type Overview = {
@@ -179,11 +180,99 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
   const today = data.movement.today;
   const isHostel = (data.identity?.studentType ?? "").startsWith("H");
   const openComplaints = data.complaints.open;
+  const [showDetail, setShowDetail] = useState(false);
+
+  // ── Verdict colour mapping ──
+  const verdictColor = verdict
+    ? verdict.status === "ELIGIBLE" ? "text-emerald-600"
+    : verdict.status === "CONDITIONAL" ? "text-amber-600"
+    : "text-rose-600"
+    : "text-muted-foreground";
+
+  const verdictLabel = verdict
+    ? verdict.status === "ELIGIBLE" ? "On Track"
+    : verdict.status === "CONDITIONAL" ? "Condonation Needed"
+    : "Below Floor"
+    : "No verdict";
+
+  const todayPresence = today
+    ? today.check_in
+      ? today.check_out
+        ? "In & Out today"
+        : "Checked in (still on campus)"
+      : "Not yet checked in"
+    : "No gate data";
 
   return (
     <div className="rounded-lg border border-border bg-bg-surface p-4 space-y-4">
-      {/* ── Row 1: attendance gauge + attendance donut + today's presence ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* ── Hero KPI Strip (at-a-glance, color-coded, interactive) ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {/* Attendance KPI */}
+        <button
+          type="button"
+          onClick={() => setShowDetail((v) => !v)}
+          className={`group rounded-xl border p-3 text-left transition
+            ${showDetail ? "border-primary ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}
+        >
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Attendance</span>
+            {showDetail ? <ChevronUp className="w-3.5 h-3.5 text-primary" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+          </div>
+          <div className={`text-2xl font-bold ${verdictColor}`}>
+            {att.total === 0 ? "—" : `${att.pct}%`}
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">{verdictLabel}</div>
+        </button>
+
+        {/* Presence KPI */}
+        <div className="rounded-xl border border-border p-3">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Today</div>
+          <div className={`text-xs font-semibold flex items-center gap-1.5 ${
+            today?.check_in ? "text-emerald-600" : "text-muted-foreground"
+          }`}>
+            {today?.check_in ? <LogIn className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+            {todayPresence}
+          </div>
+          {today?.check_in && today.check_out && (
+            <div className="text-[10px] text-muted-foreground mt-0.5">
+              {today.check_in} → {today.check_out}
+            </div>
+          )}
+        </div>
+
+        {/* Complaints KPI */}
+        <div className={`rounded-xl border p-3 ${
+          openComplaints > 0 ? "border-rose-200 bg-rose-50/50" : "border-border"
+        }`}>
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Complaints</div>
+          <div className={`text-2xl font-bold ${openComplaints > 0 ? "text-rose-600" : "text-muted-foreground"}`}>
+            {openComplaints}
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
+            {openComplaints > 0 ? "open — needs attention" : "none open"}
+          </div>
+        </div>
+
+        {/* Residential KPI */}
+        <div className="rounded-xl border border-border p-3">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Residence</div>
+          <div className={`text-xs font-semibold flex items-center gap-1.5 ${
+            isHostel ? "text-emerald-600" : "text-muted-foreground"
+          }`}>
+            {isHostel ? <Home className="w-3.5 h-3.5" /> : <GraduationCap className="w-3.5 h-3.5" />}
+            {isHostel ? "Hostel" : "Day"}
+          </div>
+          {isHostel && data.identity?.hostelBlock && (
+            <div className="text-[10px] text-muted-foreground mt-0.5">
+              Block {data.identity.hostelBlock}{data.identity.roomNumber ? ` · Rm ${data.identity.roomNumber}` : ""}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Expandable Detail (full infographic) ── */}
+      <div className={`overflow-hidden transition-all ${showDetail ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"}`}>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Attendance gauge (verdict-driven thresholds) */}
         <div className="flex items-center justify-center">
           <RadialGauge
@@ -297,6 +386,8 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
           </div>
         </div>
       </div>
+      </div>
+      {/* /expandable */}
     </div>
   );
 }
