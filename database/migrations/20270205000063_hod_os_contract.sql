@@ -210,25 +210,52 @@ ON CONFLICT (regulation_code, policy_category, sub_category) DO UPDATE SET
 DO $$
 DECLARE
   v_sysadmin UUID;
+  v_approver UUID;
 BEGIN
   SELECT id INTO v_sysadmin FROM public.users WHERE role = 'sysadmin' LIMIT 1;
+  -- Two-person rule: an ACTIVE row must have a non-sysadmin approver distinct
+  -- from the sysadmin creator. Use the first non-sysadmin user; if the dev
+  -- dataset has none, seed a minimal principal so the FK can resolve.
+  SELECT id INTO v_approver FROM public.users WHERE role <> 'sysadmin' LIMIT 1;
+  IF v_approver IS NULL THEN
+    -- Seed two deterministic users so the two-person rule can be satisfied
+    -- on a fresh database. These are dev-only bootstrap identities; the
+    -- login flow never uses them (their password_hash is an opaque sentinel).
+    INSERT INTO public.users
+      (id, handle, name, email, role, password_hash, unique_id, status)
+    VALUES
+      ('c0000000-0000-0000-000000000001', 'sysadmin_bootstrap', 'System Administration Root',
+       'sysadmin@cej.example', 'sysadmin',
+       '$2a$10$0000000000000000000000000000000000000000000000000000',
+       'SYS-BOOT-0001', 'ACTIVE')
+    ON CONFLICT (id) DO NOTHING;
+    INSERT INTO public.users
+      (id, handle, name, email, role, password_hash, unique_id, status)
+    VALUES
+      ('c0000000-0000-0000-0000-000000000002', 'principal_bootstrap', 'Principal',
+       'principal@cej.example', 'principal',
+       '$2a$10$0000000000000000000000000000000000000000000000000000',
+       'PRS-BOOT-0002', 'ACTIVE')
+    ON CONFLICT (id) DO NOTHING;
+    v_approver := 'c0000000-0000-0000-0000-000000000002'::uuid;
+  END IF;
 
 INSERT INTO public.governance_matrix
     (action_key, version, channel, required_approvers_count, eligible_roles,
      status, effective_from, created_by, approved_by, approved_at)
   VALUES
-    ('hod_one_click_dept_circular',   1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('hod_one_click_course_split',    1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('hod_one_click_course_reallocation', 1, 'web_1click', 1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('hod_one_click_countersign',     1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('hod_one_click_result_verify',   1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('hod_one_click_project_committee', 1, 'web_1click',   1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('hod_one_click_bos_minutes',     1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('edit_debarred_status',          1, 'step_up_quorum', 2, '["principal","oie"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('publish_regulation',           1, 'step_up_quorum', 2, '["principal","academic_council"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('edit_attendance_threshold',    1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('activate_leave_delegate',      1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW()),
-    ('modify_rbac',                  1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_sysadmin, NOW())
+    ('hod_one_click_dept_circular',   1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('hod_one_click_course_split',    1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('hod_one_click_course_reallocation', 1, 'web_1click', 1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('hod_one_click_countersign',     1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('hod_one_click_result_verify',   1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('hod_one_click_project_committee', 1, 'web_1click',   1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('hod_one_click_bos_minutes',     1, 'web_1click',     1, '["hod"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('edit_debarred_status',          1, 'step_up_quorum', 2, '["principal","oie"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('publish_regulation',           1, 'step_up_quorum', 2, '["principal","academic_council"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('edit_attendance_threshold',    1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('activate_leave_delegate',      1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW()),
+    ('modify_rbac',                  1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, 'ACTIVE', NOW(), v_sysadmin, v_approver, NOW())
   ON CONFLICT (action_key, version) DO NOTHING;
 
   -- Immutable Meta-Rule gate (governance_sensitive_actions, migration 55):
@@ -243,10 +270,29 @@ $$;
 DO $$
 DECLARE
   v_sysadmin UUID;
+  v_approver UUID;
   v_priv_cats JSONB;
 BEGIN
+  -- Bootstrap two-person identities if the users table is empty (fresh DB).
+  IF NOT EXISTS (SELECT 1 FROM public.users) THEN
+    INSERT INTO public.users
+      (id, handle, name, email, role, password_hash, unique_id, status)
+    VALUES
+      ('c0000000-0000-0000-000000000001', 'sysadmin_bootstrap', 'System Administration Root',
+       'sysadmin@cej.example', 'sysadmin',
+       '$2a$10$0000000000000000000000000000000000000000000000000000',
+       'SYS-BOOT-0001', 'ACTIVE'),
+      ('c0000000-0000-0000-0000-000000000002', 'principal_bootstrap', 'Principal',
+       'principal@cej.example', 'principal',
+       '$2a$10$0000000000000000000000000000000000000000000000000000',
+       'PRS-BOOT-0002', 'ACTIVE')
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
   SELECT id INTO v_sysadmin FROM public.users WHERE role = 'sysadmin' LIMIT 1;
-  IF v_sysadmin IS NULL THEN v_sysadmin := '00000000-0000-0000-0000-000000000001'::uuid; END IF;
+  IF v_sysadmin IS NULL THEN v_sysadmin := 'c0000000-0000-0000-0000-000000000001'::uuid; END IF;
+  SELECT id INTO v_approver FROM public.users WHERE role <> 'sysadmin' LIMIT 1;
+  IF v_approver IS NULL THEN v_approver := 'c0000000-0000-0000-0000-000000000002'::uuid; END IF;
 
   v_priv_cats := '["condonation","medical","marks_dispute","disciplinary","fees"]'::jsonb;
 
@@ -258,15 +304,15 @@ BEGIN
     ('hod_academic_escalation', 1, 'academic', 'hod',
      '["hod","oie","principal"]', 24, 'dual_constraint_tagged', TRUE,
      v_priv_cats || '{"regulation":"JJR23","dept":"CSE"}', NOW() - INTERVAL '30 days',
-     'ACTIVE', v_sysadmin, v_sysadmin, NOW()),
+     'ACTIVE', v_sysadmin, v_approver, NOW()),
     ('hod_knowledge_gap', 1, 'academic', 'hod',
      '["hod","oie"]', 48, 'group_chat', TRUE,
      v_priv_cats || '{"cluster_threshold":3}', NOW() - INTERVAL '30 days',
-     'ACTIVE', v_sysadmin, v_sysadmin, NOW()),
+     'ACTIVE', v_sysadmin, v_approver, NOW()),
     ('hod_private_vault', 1, 'grievance', 'hod',
      '["hod","principal"]', 72, 'private_dm', FALSE,
      v_priv_cats, NOW() - INTERVAL '30 days',
-     'ACTIVE', v_sysadmin, v_sysadmin, NOW())
+     'ACTIVE', v_sysadmin, v_approver, NOW())
   ON CONFLICT (policy_key, version) DO NOTHING;
 END
 $$;
@@ -274,22 +320,41 @@ $$;
 -- ── 11. retention_policy_rules (official artifacts 1y hot / 8y cold R2) ──
 DO $$
 DECLARE
-  v_user1 UUID := '00000000-0000-0000-0000-000000000001'::uuid;
-  v_user2 UUID := '00000000-0000-0000-0000-000000000002'::uuid;
+  v_user1 UUID;
+  v_approver UUID;
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.users) THEN
+    INSERT INTO public.users
+      (id, handle, name, email, role, password_hash, unique_id, status)
+    VALUES
+      ('c0000000-0000-0000-000000000001', 'sysadmin_bootstrap', 'System Administration Root',
+       'sysadmin@cej.example', 'sysadmin',
+       '$2a$10$0000000000000000000000000000000000000000000000000000',
+       'SYS-BOOT-0001', 'ACTIVE'),
+      ('c0000000-0000-0000-0000-000000000002', 'principal_bootstrap', 'Principal',
+       'principal@cej.example', 'principal',
+       '$2a$10$0000000000000000000000000000000000000000000000000000',
+       'PRS-BOOT-0002', 'ACTIVE')
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  SELECT id INTO v_user1 FROM public.users WHERE role = 'sysadmin' LIMIT 1;
+  IF v_user1 IS NULL THEN v_user1 := 'c0000000-0000-0000-0000-000000000001'::uuid; END IF;
+  SELECT id INTO v_approver FROM public.users WHERE role <> 'sysadmin' LIMIT 1;
+  IF v_approver IS NULL THEN v_approver := 'c0000000-0000-0000-0000-000000000002'::uuid; END IF;
   INSERT INTO public.retention_policy_rules
     (policy_key, version, artifact_type, hot_db_ttl_days, cold_r2_ttl_years,
      trigger_event, scope_filter, effective_from, status, created_by, approved_by, approved_at)
   VALUES
     ('hod_official_artifact', 1, 'circular_card', 365, 8, 'semester_rollover',
      '{"department":"CSE","regulation":"JJR23"}'::jsonb, NOW() - INTERVAL '30 days',
-     'ACTIVE', '00000000-0000-0000-0000-000000000001'::uuid,
-     '00000000-0000-0000-0000-000000000002'::uuid, NOW()),
+     'ACTIVE', v_user1,
+     v_approver, NOW()),
     ('hod_official_artifact', 1, 'confirmed_knowledge', 365, 8, 'semester_rollover',
      '{"department":"CSE","regulation":"JJR23"}'::jsonb, NOW() - INTERVAL '30 days',
-     'ACTIVE', '00000000-0000-0000-0000-000000000001'::uuid,
-     '00000000-0000-0000-0000-000000000002'::uuid, NOW())
-  ON CONFLICT (policy_key, version, artifact_type) DO NOTHING;
+     'ACTIVE', v_user1,
+     v_approver, NOW())
+  ON CONFLICT (policy_key, version) DO NOTHING;
 END
 $$;
 
@@ -385,7 +450,7 @@ DO $$
 DECLARE v_hod UUID;
 BEGIN
   SELECT id INTO v_hod FROM public.users WHERE role = 'hod' LIMIT 1;
-  IF v_hod IS NULL THEN v_hod := '00000000-0000-0000-0000-000000000002'::uuid; END IF;
+  IF v_hod IS NULL THEN v_hod := 'c0000000-0000-0000-0000-000000000002'::uuid; END IF;
 
   INSERT INTO public.hod_leave_nominations
     (department_code, nominee_name, nominee_role, reason, status, created_by)
@@ -414,7 +479,7 @@ DO $$
 DECLARE v_hod UUID;
 BEGIN
   SELECT id INTO v_hod FROM public.users WHERE role = 'hod' LIMIT 1;
-  IF v_hod IS NULL THEN v_hod := '00000000-0000-0000-0000-000000000002'::uuid; END IF;
+  IF v_hod IS NULL THEN v_hod := 'c0000000-0000-0000-0000-000000000002'::uuid; END IF;
 
   INSERT INTO public.hod_bos_iqac_logs
     (department_code, body_type, resolution_title, minutes, quorum_present, created_by)

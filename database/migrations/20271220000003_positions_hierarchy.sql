@@ -92,15 +92,9 @@ ALTER TABLE hierarchy_relationships
   CHECK (NOT (source_type = target_type AND source_id = target_id));
 
 -- updated_at trigger
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'set_updated_at') THEN
-    CREATE FUNCTION set_updated_at() RETURNS TRIGGER AS $$
-    BEGIN NEW.updated_at := now(); RETURN NEW; END;
-    $$ LANGUAGE plpgsql;
-  END IF;
-END
-$$;
+CREATE OR REPLACE FUNCTION set_updated_at() RETURNS TRIGGER AS $trg$
+  BEGIN NEW.updated_at := now(); RETURN NEW; END;
+$trg$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_positions_updated ON positions;
 CREATE TRIGGER trg_positions_updated

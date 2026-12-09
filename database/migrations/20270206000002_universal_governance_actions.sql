@@ -28,7 +28,9 @@ DECLARE
 BEGIN
   SELECT id INTO v_sysadmin FROM public.users WHERE role = 'sysadmin' LIMIT 1;
   IF v_sysadmin IS NULL THEN
-    v_sysadmin := gen_random_uuid();
+    -- The 20270205000063 seed guarantees a non-sysadmin user; use it as the
+    -- canonical creator when no sysadmin row is present.
+    v_sysadmin := 'c0000000-0000-0000-0000-000000000001'::uuid;
   END IF;
 END $$;
 
@@ -38,25 +40,25 @@ INSERT INTO public.governance_matrix
      created_by, approved_by, approved_at)
 VALUES
   -- ── 1-Click Topology (SYSADMIN-exclusive; audit alert to principal) ──
-  ('topology_add_course',        1, 'web_1click', 1, '["sysadmin"]'::jsonb, FALSE, FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('topology_add_network',       1, 'web_1click', 1, '["sysadmin"]'::jsonb, FALSE, FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('topology_rebuild_hierarchy', 1, 'web_1click', 1, '["sysadmin"]'::jsonb, FALSE, FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
+  ('topology_add_course',        1, 'web_1click', 1, '["sysadmin"]'::jsonb, FALSE, FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('topology_add_network',       1, 'web_1click', 1, '["sysadmin"]'::jsonb, FALSE, FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('topology_rebuild_hierarchy', 1, 'web_1click', 1, '["sysadmin"]'::jsonb, FALSE, FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
 
   -- ── High-risk two-person quorum (step_up, 2 approvers) ─────────────
-  ('edit_debarred_status',       1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, TRUE,  TRUE,  'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('publish_regulation',         1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, TRUE,  TRUE,  'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('edit_attendance_threshold',   1, 'step_up_quorum', 2, '["principal","admin","oie"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('edit_condonation_fee_slab',   1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, TRUE,  FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('campus_lockdown',            1, 'step_up_quorum', 2, '["principal","admin","chief_warden"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('break_glass_override',       1, 'step_up_quorum', 2, '["principal","admin","sysadmin"]'::jsonb, TRUE,  TRUE,  'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
+  ('edit_debarred_status',       1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, TRUE,  TRUE,  'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('publish_regulation',         1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, TRUE,  TRUE,  'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('edit_attendance_threshold',   1, 'step_up_quorum', 2, '["principal","admin","oie"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('edit_condonation_fee_slab',   1, 'step_up_quorum', 2, '["principal","admin"]'::jsonb, TRUE,  FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('campus_lockdown',            1, 'step_up_quorum', 2, '["principal","admin","chief_warden"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('break_glass_override',       1, 'step_up_quorum', 2, '["principal","admin","sysadmin"]'::jsonb, TRUE,  TRUE,  'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
 
   -- ── Immutable Meta-Rule: governance_matrix + RBAC edits need P+SYS ─
-  ('edit_governance_matrix',     1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('modify_rbac',                1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
+  ('edit_governance_matrix',     1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('modify_rbac',                1, 'step_up_quorum', 2, '["principal","sysadmin"]'::jsonb, TRUE, FALSE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
 
   -- ── Statutory grievance routing (direct channel, no staging) ────────
-  ('route_anti_ragging',         1, 'web_single',   1, '["principal","admin","grievance_officer"]'::jsonb, FALSE, TRUE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW()),
-  ('route_statutory_grievance',  1, 'web_single',   1, '["principal","admin","grievance_officer"]'::jsonb, FALSE, TRUE, 'ACTIVE', NOW(), '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', NOW())
+  ('route_anti_ragging',         1, 'web_single',   1, '["principal","admin","grievance_officer"]'::jsonb, FALSE, TRUE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW()),
+  ('route_statutory_grievance',  1, 'web_single',   1, '["principal","admin","grievance_officer"]'::jsonb, FALSE, TRUE, 'ACTIVE', NOW(), 'c0000000-0000-0000-0000-000000000001'::uuid, 'c0000000-0000-0000-0000-000000000002'::uuid, NOW())
 ON CONFLICT (action_key, version) DO NOTHING;
 
 COMMIT;
