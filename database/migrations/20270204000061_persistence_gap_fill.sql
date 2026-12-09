@@ -59,6 +59,30 @@ ON CONFLICT (code) DO NOTHING;
 --   * the outbox relay's policy_version_id stamping,
 --   * StepUpModal two-person quorum (approved_by_primary + approved_by_quorum),
 --   * non-overlapping active-window validation per domain+scope.
+-- Legacy shape guard: schema.sql created policy_versions with a bigint `id`,
+-- but the spec (and every query below) keys on UUID, so the rollback FK and
+-- the newer columns cannot coexist with the old PK. The legacy table is an
+-- unused seed artifact; when it is empty, replace it. If it ever holds rows we
+-- refuse loudly instead of silently dropping data.
+DO $$
+DECLARE
+  id_type text;
+  row_count bigint;
+BEGIN
+  SELECT data_type INTO id_type
+    FROM information_schema.columns
+   WHERE table_schema = 'public' AND table_name = 'policy_versions' AND column_name = 'id';
+  IF id_type IS NOT NULL AND id_type <> 'uuid' THEN
+    EXECUTE 'SELECT count(*) FROM public.policy_versions' INTO row_count;
+    IF row_count > 0 THEN
+      RAISE EXCEPTION 'policy_versions.id is % with % rows; migrate data before this migration can reshape the PK', id_type, row_count;
+    END IF;
+    DROP TABLE public.policy_versions;
+    -- The legacy serial sequence is not owned by the dropped table's PK anymore.
+    DROP SEQUENCE IF EXISTS public.policy_versions_id_seq;
+  END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS public.policy_versions (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   policy_domain         TEXT NOT NULL,               -- e.g. 'attendance','fees','hostel','exam','governance'

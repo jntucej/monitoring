@@ -19,6 +19,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 futures.workspace = true
 thiserror.workspace = true
+chrono.workspace = true
 
 [[bin]]
 name = "gate-core"

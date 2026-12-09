@@ -63,6 +63,13 @@ describe('GET /api/admin/presence', () => {
       { auth: { userId: 'x', role: 'principal' } },
     );
     const j = (await res.json()) as { success: boolean; data: Record<string, unknown> };
+
+    // Regression guard: `student_details.department_id` is a phantom column.
+    // The route must use users.department_id (+ student_details.department).
+    const calls = (query as unknown as jest.Mock).mock.calls.map((c) => String(c[0]));
+    expect(calls.some((sql) => sql.includes('u.department_id'))).toBe(true);
+    expect(calls.some((sql) => sql.includes('sd.department_id'))).toBe(false);
+
     expect(j.success).toBe(true);
     expect(j.data).toHaveProperty('people');
     expect(j.data).toHaveProperty('atRisk');

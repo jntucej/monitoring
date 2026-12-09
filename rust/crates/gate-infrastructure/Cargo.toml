@@ -14,6 +14,7 @@ sha2.workspace = true
 tracing.workspace = true
 sqlx.workspace = true
 async-trait.workspace = true
+chrono.workspace = true
 
 # Redis + tokio land when the real-time event path (gate-events) is wired.
 # SQLx uses the runtime API (no `query!` macros) so the crate compiles without a

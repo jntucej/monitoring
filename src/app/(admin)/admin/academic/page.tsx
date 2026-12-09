@@ -2,6 +2,7 @@
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useState } from "react";
+import AdminCurriculumStudio from "@/components/admin/CurriculumStudio";
 
 interface BranchRow {
   code: string;
@@ -143,6 +144,8 @@ export default function AdminAcademicPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <h1 className="text-xl font-bold text-foreground">Academic Catalogs & Schedule Exceptions</h1>
+
+      <AdminCurriculumStudio />
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-foreground">Academic Years ({years.length})</h2>

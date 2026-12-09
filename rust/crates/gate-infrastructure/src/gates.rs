@@ -72,10 +72,14 @@ impl PgGateSource {
 impl GateSource for PgGateSource {
     async fn list(&self) -> Result<GateList, String> {
         let rows = sqlx::query(
-            "SELECT id, gate_code, name, location, type, is_active \
-             FROM public.gates \
-             WHERE is_active = TRUE \
-             ORDER BY gate_code ASC",
+            "SELECT g.id, g.gate_code, g.name, g.location, g.type, g.is_active, \
+                    (g.is_active AND EXISTS ( \
+                        SELECT 1 FROM public.movement_logs ml \
+                         WHERE ml.gate_id = g.id \
+                           AND ml.timestamp >= NOW() - INTERVAL '5 minutes' \
+                    )) AS is_online \
+               FROM public.gates g \
+              ORDER BY g.gate_code ASC",
         )
         .fetch_all(&self.pool)
         .await
@@ -92,6 +96,7 @@ impl GateSource for PgGateSource {
                     location: r.try_get("location").ok()?,
                     gate_type: r.try_get("type").ok()?,
                     is_active: r.try_get("is_active").ok()?,
+                    is_online: r.try_get("is_online").ok()?,
                 })
             })
             .collect();
@@ -113,6 +118,7 @@ mod tests {
             location: "East".into(),
             gate_type: "main".into(),
             is_active: true,
+            is_online: true,
         }]);
         let list = src.list().await.unwrap();
         assert_eq!(list.gates.len(), 1);
