@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { SectionCard } from "@/components/admin/shared/SectionCard";
+import { StudentInfographicPanel } from "@/components/shared/StudentInfographicPanel";
 import { getAuthHeaders } from "@/lib/utils";
 import Link from "next/link";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -272,6 +273,21 @@ function AdminStudentDetail() {
           </div>
         </div>
       )}
+
+      {/* Infographic: attendance verdict + presence + complaints + residence */}
+      {person && (
+        <WidgetBoundary title="Infographic">
+          <StudentInfographicPanel studentId={person.id ?? id} />
+        </WidgetBoundary>
+      )}
+
+      <DrillDownNav links={[
+        { href: "/admin/overview", label: "Overview" },
+        { href: "/admin/attendance", label: "Attendance" },
+        { href: "/admin/faculty", label: "Faculty" },
+        { href: "/admin/classes", label: "Classes" },
+        { href: "/admin/audit-logs", label: "Audit Logs" },
+      ]} />
     </div>
   );
 }
@@ -284,14 +300,7 @@ function Fact({
       <p className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
         <Icon className="w-3.5 h-3.5" /> {label}
       </p>
-      <p className="text-sm text-text-primary mt-0.5">{value || "—"}</p>      <DrillDownNav links={ [
-  { href: "/admin/overview", label: "Overview" },
-  { href: "/admin/attendance", label: "Attendance" },
-  { href: "/admin/faculty", label: "Faculty" },
-  { href: "/admin/classes", label: "Classes" },
-  { href: "/admin/audit-logs", label: "Audit Logs" },
-] } />
-
+      <p className="text-sm text-text-primary mt-0.5">{value || "—"}</p>
     </div>
   );
 }

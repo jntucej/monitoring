@@ -166,7 +166,12 @@ export default function CaretakerStudentsPage() {
                       Reject
                     </Button>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => {}}>View</Button>
+                  <a
+                    href={`/caretaker/students/${s.id}`}
+                    className="inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    View
+                  </a>
                 </div>
               </li>
             ))}

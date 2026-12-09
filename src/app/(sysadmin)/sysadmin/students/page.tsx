@@ -609,8 +609,8 @@ const api = useApi();
           ),
         },
       ],
-      detailHref: "/sysadmin/students",
-      detailLabel: "Student roster",
+      detailHref: `/sysadmin/students/${s.id}`,
+      detailLabel: "Full record",
     };
   }, [courseOf, branchOf]);
 

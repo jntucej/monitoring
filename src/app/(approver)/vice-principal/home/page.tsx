@@ -7,6 +7,7 @@ import { useVPRetention } from "@/stores/vpRetentionStore";
 import { useVPStreak } from "@/hooks/useVPStreak";
 import { MorningBrief } from "@/components/shared/MorningBrief";
 import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
+import { StudentSpotlightStrip } from "@/components/shared/StudentSpotlightStrip";
 import { StreakBadge } from "../_retention/StreakBadge";
 import { FocusZone, type FocusItem } from "../_retention/FocusZone";
 import { FocusMode } from "../_retention/FocusMode";
@@ -449,6 +450,11 @@ const user = useAuthStore((s) => s.user);
             target={dailyTarget}
             streak={<StreakBadge />}
           />
+        </WidgetBoundary>
+
+        {/* On-watch students — auto-rotating at-risk spotlight, deep-link to record. */}
+        <WidgetBoundary name="StudentSpotlight" title="On Watch">
+          <StudentSpotlightStrip detailHrefPrefix="/vice-principal/students/" />
         </WidgetBoundary>
 
         {/* Campus people presence — at-risk flags first, then clickable,

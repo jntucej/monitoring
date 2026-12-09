@@ -7,6 +7,7 @@ import { useHodRetention } from "@/stores/hodRetentionStore";
 import { useHodStreak } from "@/hooks/useHodStreak";
 import { MorningBrief } from "@/components/shared/MorningBrief";
 import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
+import { StudentSpotlightStrip } from "@/components/shared/StudentSpotlightStrip";
 import { StreakBadge } from "../_retention/StreakBadge";
 import { BetweenClasses, type ScheduleSlot } from "../_retention/BetweenClasses";
 import { FocusZone, type FocusItem } from "../_retention/FocusZone";
@@ -268,6 +269,11 @@ const user = useAuthStore((s) => s.user);
             <KpiTile label="Faculty present" value={faculty.total ? `${faculty.presentToday}/${faculty.total}` : "—"} linkHref="/hod/faculty/directory" />
             <KpiTile label="Dept rank" value={pulse.myRank ? `#${pulse.myRank}/${pulse.totalDepts}` : "—"} linkHref="/hod/reports" />
           </div>
+        </WidgetBoundary>
+
+        {/* On-watch students — auto-rotating at-risk spotlight, deep-link to record. */}
+        <WidgetBoundary name="StudentSpotlight" title="On Watch">
+          <StudentSpotlightStrip detailHrefPrefix="/hod/students/" />
         </WidgetBoundary>
 
         {/* Campus people presence — at-risk flags + clickable branch/hostel
