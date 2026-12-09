@@ -118,6 +118,13 @@ ALTER TABLE public.gate_passes
   ADD COLUMN IF NOT EXISTS payload               jsonb NOT NULL DEFAULT '{}'::jsonb;
 
 -- visitor_watchlist: non-user subjects + severity + expiry
+CREATE TABLE IF NOT EXISTS public.visitor_watchlist (
+  user_id     uuid PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+  reason      text NOT NULL DEFAULT '',
+  active      boolean NOT NULL DEFAULT true,
+  added_by    uuid,
+  added_at    timestamptz NOT NULL DEFAULT now()
+);
 ALTER TABLE public.visitor_watchlist
   ADD COLUMN IF NOT EXISTS subject_type text,
   ADD COLUMN IF NOT EXISTS subject_ref  text,

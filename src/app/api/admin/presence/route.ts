@@ -97,12 +97,80 @@ async function handleGet(_req: NextRequest) {
     { inside: 0, outside: 0, unknown: 0, total: 0 },
   );
 
+  // Named roster — the per-person rows that make the dashboard tiles CLICKABLE
+  // (click "Out · CSE" → the list of who is out in CSE). Each person carries
+  // their campus state, branch, hostel block, and whether they have a PRESENT
+  // academic attendance record today (the academic-presence signal).
+  const { rows: peopleRows } = await query<{
+    id: string;
+    name: string;
+    unique_id: string | null;
+    role: string;
+    branch_key: string;
+    branch_label: string;
+    hostel_block: string | null;
+    campus_state: "IN" | "OUT" | "UNKNOWN";
+    in_class_today: boolean;
+    is_hostel_student: boolean;
+  }>(
+    `SELECT u.id, u.name, u.unique_id, u.role,
+            COALESCE(dep.code, 'UNASSIGNED') AS branch_key,
+            COALESCE(dep.code, 'Unassigned') AS branch_label,
+            sd.hostel_block,
+            CASE co.current_status WHEN 'IN' THEN 'IN' WHEN 'OUT' THEN 'OUT' ELSE 'UNKNOWN' END AS campus_state,
+            EXISTS (SELECT 1 FROM public.attendance_records ar
+                     WHERE ar.person_id = u.id AND ar.date = CURRENT_DATE
+                       AND LOWER(ar.status) = 'present') AS in_class_today,
+            (sd.hostel_block IS NOT NULL AND u.role = 'student') AS is_hostel_student
+       FROM public.users u
+       LEFT JOIN public.student_details sd ON sd.user_id = u.id
+       LEFT JOIN public.campus_occupancy co ON co.user_id = u.id
+       LEFT JOIN public.departments dep ON dep.code = sd.department_id
+      WHERE u.role IN ('student', 'staff', 'hod', 'faculty')
+        AND u.status = 'ACTIVE'
+      ORDER BY dep.code ASC, u.name ASC`,
+  ).catch(() => ({ rows: [] as never[] }));
+
+  const people = (peopleRows as unknown as Array<{
+    id: string; name: string; unique_id: string | null; role: string;
+    branch_key: string; branch_label: string; hostel_block: string | null;
+    campus_state: "IN" | "OUT" | "UNKNOWN"; in_class_today: boolean; is_hostel_student: boolean;
+  }>).map((p) => ({ ...p }));
+
+  // At-risk cohorts — the flags that must sit at the TOP of the dashboard:
+  //  · in_hostel_not_in_class: a hostel student who is on campus (IN) but has
+  //    NO present academic attendance today → "in hostel but not going to class".
+  //  · out_no_checkin: a hostel student who is OUT with no present class record.
+  const inHostelNotInClass = people.filter(
+    (p) => p.role === "student" && p.is_hostel_student && p.campus_state === "IN" && !p.in_class_today,
+  );
+  const outNoCheckin = people.filter(
+    (p) => p.role === "student" && p.is_hostel_student && p.campus_state === "OUT" && !p.in_class_today,
+  );
+
   return NextResponse.json({
     success: true,
     data: {
       byBranch,
       byHostelBlock,
       totals,
+      // Clickable, branch-filterable person roster.
+      people,
+      // At-risk flags (surface these first).
+      atRisk: {
+        in_hostel_not_in_class: inHostelNotInClass.map((p) => ({
+          id: p.id, name: p.name, unique_id: p.unique_id,
+          branch: p.branch_label, hostel_block: p.hostel_block,
+        })),
+        out_no_checkin: outNoCheckin.map((p) => ({
+          id: p.id, name: p.name, unique_id: p.unique_id,
+          branch: p.branch_label, hostel_block: p.hostel_block,
+        })),
+        counts: {
+          in_hostel_not_in_class: inHostelNotInClass.length,
+          out_no_checkin: outNoCheckin.length,
+        },
+      },
       generated_at: new Date().toISOString(),
     },
   });
@@ -111,6 +179,6 @@ async function handleGet(_req: NextRequest) {
 export const GET = withApiChain(handleGet, {
   route: "/api/admin/presence",
   auth: "user",
-  requiredRole: ["sysadmin", "admin", "principal", "supervisor", "hostel_manager"],
+  requiredRole: ["sysadmin", "admin", "principal", "vice_principal", "hod", "supervisor", "hostel_manager"],
   rateLimit: { keyPrefix: "presence", maxRequests: 30 },
 });

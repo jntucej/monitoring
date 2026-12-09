@@ -6,6 +6,7 @@ import { usePolling } from "@/hooks/usePolling";
 import { useHodRetention } from "@/stores/hodRetentionStore";
 import { useHodStreak } from "@/hooks/useHodStreak";
 import { MorningBrief } from "@/components/shared/MorningBrief";
+import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
 import { StreakBadge } from "../_retention/StreakBadge";
 import { BetweenClasses, type ScheduleSlot } from "../_retention/BetweenClasses";
 import { FocusZone, type FocusItem } from "../_retention/FocusZone";
@@ -267,6 +268,12 @@ const user = useAuthStore((s) => s.user);
             <KpiTile label="Faculty present" value={faculty.total ? `${faculty.presentToday}/${faculty.total}` : "—"} linkHref="/hod/faculty/directory" />
             <KpiTile label="Dept rank" value={pulse.myRank ? `#${pulse.myRank}/${pulse.totalDepts}` : "—"} linkHref="/hod/reports" />
           </div>
+        </WidgetBoundary>
+
+        {/* Campus people presence — at-risk flags + clickable branch/hostel
+            filtered who-is-in/who-is-out infographics (shared design). */}
+        <WidgetBoundary name="PeoplePresence" title="Campus People & Attendance">
+          <PeoplePresencePanel />
         </WidgetBoundary>
                 {/* 1. Morning brief — greeting + dual streaks + progress */}
         <WidgetBoundary name="MorningBrief" title="Morning Brief">

@@ -10,6 +10,7 @@ import {
   Clock, CheckCircle2, XCircle, LogIn, LogOut, ArrowLeftRight,
   Lock, Unlock,
 } from "lucide-react";
+import { StudentInfographicPanel } from "@/components/shared/StudentInfographicPanel";
 
 interface StudentDetail {
   id: string;
@@ -170,6 +171,10 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
           </div>
         </div>
       </div>
+
+      {/* Infographic overview: attendance gauge, P/A/L donut, 14-day trend,
+          academic + residential snapshot — the full record as visuals. */}
+      <StudentInfographicPanel studentId={studentId} />
 
       {/* Detail cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

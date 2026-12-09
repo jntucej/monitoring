@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import { useSessionHeartbeat } from "@/hooks/useSessionHeartbeat";
-import { installMockFetch, isMockMode } from "@/services";
+import { installMockFetch, isMockMode, installRustGatewayFetch, isIntegrationMode } from "@/services";
 import { GlassProvider } from "@/context/GlassContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 import { ToastProvider } from "@/components/ui/toast";
@@ -49,6 +49,17 @@ function useMockFetch() {
   }, []);
 }
 
+// U5 integration target: reroute the Rust-core read allow-list to the Rust
+// service when NEXT_PUBLIC_RUST_API_BASE is set in a dev build. Never active in
+// mock mode or production. Installed after the mock shim so mock always wins.
+function useIntegrationGateway() {
+  useEffect(() => {
+    if (isMockMode() || !isIntegrationMode()) return;
+    installRustGatewayFetch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
 function useSakugaTheme() {
   const authenticated = useAuthStore((s) => s.authenticated);
   useEffect(() => {
@@ -85,6 +96,9 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
 
   // Mock-mode fetch interceptor must be up before any auth/data fetch.
   useMockFetch();
+
+  // Rust-core integration gateway (dev only, explicit base). No-op otherwise.
+  useIntegrationGateway();
 
   // Sakuga VFX theme: applied after auth, on every mount.
   useSakugaTheme();

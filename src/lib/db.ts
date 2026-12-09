@@ -1104,7 +1104,20 @@ export async function searchPersons(q: string, type?: PersonType): Promise<Perso
     query = query.eq('role', type);
   }
 
-  query = query.or(`name.ilike.${searchTerm},unique_id.ilike.${searchTerm},email.ilike.${searchTerm}`);
+  // Direct id (UUID) lookup: route params on approver student pages are user
+  // UUIDs, and the name/roll/email search alone would never match them. Include
+  // an exact id equality term when the query is a UUID so `?search=<uuid>`
+  // resolves the same person the overview/attendance endpoints key on.
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const orTerms = [
+    `name.ilike.${searchTerm}`,
+    `unique_id.ilike.${searchTerm}`,
+    `email.ilike.${searchTerm}`,
+  ];
+  if (uuidPattern.test(q.trim())) {
+    orTerms.push(`id.eq.${q.trim()}`);
+  }
+  query = query.or(orTerms.join(','));
 
   const { data, error } = await query;
   if (error || !data) {

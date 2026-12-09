@@ -92,6 +92,26 @@ Read access on `/api/admin/people/:id` includes `principal` (Data Owner).
 Action buttons are additionally filtered client-side by tier/ownership, but the
 authoritative check remains on each action endpoint server-side.
 
+## Admin-level student record journey (HOD / Principal / Vice-Principal)
+```
+<Principal|VP>HOD Home/People/Students
+  └─ Student directory (shared StudentList, rows clickable)
+       └─ click a student → /<role>/students/:id  (shared StudentDetail)
+            └─ StudentInfographicPanel  ←  GET /api/students/:id/overview
+                 ├─ Attendance gauge (verdict thresholds)
+                 ├─ P/A/L donut (30-day)
+                 ├─ 14-day attendance + in/out trend (recharts)
+                 ├─ Academic vs Residential (hostel) snapshot
+                 └─ Today's in/out + curfew + hall-ticket verdict
+```
+- Single self-scoped BFF (`/api/students/:id/overview`) is the only data source;
+  it degrades to "no data" states (never a 500, never fabricated).
+- `StudentList` gained a `detailHrefPrefix` prop so the SAME component powers
+  admin (→/admin/students/), principal (→/principal/students/), and VP
+  (→/vice-principal/students/) directories without per-role copies.
+- The principal People register no longer funnels students to the admin-only
+  `/admin/students/:id`; it now opens `/principal/students/:id`.
+
 ## Operator / worker self-schedule journey (this batch)
 The gate-staff role now has a complete read-only self-schedule loop with no
 cross-role data leak:
@@ -108,6 +128,17 @@ Operator/Worker home
 - The single self-scoped BFF (`/api/operator/my-schedule`) is the only data
   source; the panel degrades gracefully (keeps last state, no crash) when the
   caller has 401/403 or no shifts are published yet.
+
+**Auto-allocation (security operators):** operators are security staff. Their
+post is normally *posted* by a supervisor, but when they are **nowhere posted**
+they are auto-allocated to their **home-gate default post**
+(`users.gate_id` → `campus_locations` → active `security_posts`, picked by post
+kind priority gate > patrol > control_room > visitor_desk > sos_only, then code).
+The endpoint exposes this as `default_post`, and `next_assignment` falls back to
+it (tagged `source: "auto_default"`) when there is no explicit
+`shift_post_assignment`. The panel renders the auto-allocated state with a
+distinct "Auto-allocated · default post" badge so the operator knows they are
+standing a default post, not a supervisor-posted one.
 - Supervisor scheduling (`security/shifts` GET + `/publish` + `/assignments`)
   remains authoritative and unchanged — operators only *read their own slice*.
   No RBAC grant was widened; the new endpoint adds a new, self-scoped read.

@@ -52,7 +52,7 @@ export function PeopleRegisterView({ personParam }: { personParam: string | null
       subtitle: `${p.uniqueId} · ${p.role ?? p.personType}`,
       fullRoute: p.role === "faculty" || p.personType === "faculty"
         ? `/admin/faculty/${p.id}`
-        : `/admin/students/${p.id}`,
+        : `/principal/students/${p.id}`,
       relatedLinks: [
         { label: "People", href: "/principal/people" },
         { label: "Gates", href: "/principal/operations/gates" },

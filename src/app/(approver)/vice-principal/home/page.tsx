@@ -6,6 +6,7 @@ import { usePolling } from "@/hooks/usePolling";
 import { useVPRetention } from "@/stores/vpRetentionStore";
 import { useVPStreak } from "@/hooks/useVPStreak";
 import { MorningBrief } from "@/components/shared/MorningBrief";
+import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
 import { StreakBadge } from "../_retention/StreakBadge";
 import { FocusZone, type FocusItem } from "../_retention/FocusZone";
 import { FocusMode } from "../_retention/FocusMode";
@@ -448,6 +449,12 @@ const user = useAuthStore((s) => s.user);
             target={dailyTarget}
             streak={<StreakBadge />}
           />
+        </WidgetBoundary>
+
+        {/* Campus people presence — at-risk flags first, then clickable,
+            branch/hostel-filterable who-is-in/who-is-out infographics. */}
+        <WidgetBoundary name="PeoplePresence" title="Campus People & Attendance">
+          <PeoplePresencePanel />
         </WidgetBoundary>
 
         {/* 2. Focus Zone — the one thing right now */}

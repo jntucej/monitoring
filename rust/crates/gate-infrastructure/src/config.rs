@@ -16,6 +16,11 @@ pub struct Config {
     pub redis_url: Option<String>,
     /// HS256 signing secret for access tokens. Sourced from `.env`, never logged.
     pub jwt_secret: Option<String>,
+    /// Raw key ring (`kid:secret,...`) used to VERIFY access tokens. Mirrors the
+    /// TS `AUTH_JWT_SECRETS`; falls back to `AUTH_JWT_SECRET`. `None` ⇒ the core
+    /// runs offline/ungated (tests/dev).
+    #[serde(default)]
+    pub auth_jwt_secrets: Option<String>,
     /// Port for the Axum server.
     pub http_port: u16,
 }
@@ -26,6 +31,7 @@ impl Default for Config {
             database_url: None,
             redis_url: None,
             jwt_secret: None,
+            auth_jwt_secrets: None,
             http_port: 3011, // 3011 chosen to not collide with web:3000 / worker:3001
         }
     }
@@ -39,6 +45,9 @@ impl Config {
             database_url: std::env::var("DATABASE_URL").ok(),
             redis_url: std::env::var("REDIS_URL").ok(),
             jwt_secret: std::env::var("JWT_SECRET").ok(),
+            auth_jwt_secrets: std::env::var("AUTH_JWT_SECRETS")
+                .ok()
+                .or_else(|| std::env::var("AUTH_JWT_SECRET").ok()),
             http_port: std::env::var("HTTP_PORT")
                 .ok()
                 .and_then(|v| v.parse().ok())

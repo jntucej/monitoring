@@ -39,6 +39,16 @@ CREATE TABLE IF NOT EXISTS public.tenants (
   updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Drift guard: an earlier migration created tenants without active_regulation_id;
+-- on a drifted DB the CREATE above is a no-op and the INSERT fails on the missing
+-- column. Add it when absent so both paths work.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema='public' AND table_name='tenants' AND column_name='active_regulation_id') THEN
+    ALTER TABLE public.tenants ADD COLUMN active_regulation_id TEXT;
+  END IF;
+END $$;
 INSERT INTO public.tenants (code, name, active_regulation_id)
 VALUES ('JNTUH_Cej', 'JNTUH College of Engineering (Autonomous), Hyderabad', NULL)
 ON CONFLICT (code) DO NOTHING;
@@ -63,6 +73,40 @@ CREATE TABLE IF NOT EXISTS public.policy_versions (
   approved_by_quorum    UUID,
   created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Drift guard: schema.sql seeds an OLDER policy_versions (policy_name, version,
+-- rules, active). On a schema.sql base the CREATE above is a no-op, so add the
+-- newer-shape columns the indexes/queries below need.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='policy_domain') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN policy_domain TEXT NOT NULL DEFAULT 'governance';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='version_label') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN version_label TEXT NOT NULL DEFAULT 'v1';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='status') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN status TEXT NOT NULL DEFAULT 'DRAFT'
+      CHECK (status IN ('DRAFT','DRY_RUN_VERIFIED','ACTIVE','ARCHIVED'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='effective_window') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN effective_window TSTZRANGE;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='scope_filter') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN scope_filter JSONB NOT NULL DEFAULT '{}'::jsonb;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='config_payload') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN config_payload JSONB NOT NULL DEFAULT '{}'::jsonb;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='rollback_to_id') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN rollback_to_id UUID;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='approved_by_primary') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN approved_by_primary UUID;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='policy_versions' AND column_name='approved_by_quorum') THEN
+    ALTER TABLE public.policy_versions ADD COLUMN approved_by_quorum UUID;
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS policy_versions_domain_scope_idx
   ON public.policy_versions (policy_domain, coalesce(status, ''));
@@ -70,6 +114,15 @@ CREATE INDEX IF NOT EXISTS policy_versions_status_idx
   ON public.policy_versions (status);
 CREATE INDEX IF NOT EXISTS policy_versions_window_idx
   ON public.policy_versions USING gist (effective_window) WHERE effective_window IS NOT NULL;
+
+-- btree_gist is required for the partial GIST index on effective_window above;
+-- create it before the FK/index work that depends on it.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'btree_gist') THEN
+    CREATE EXTENSION btree_gist;
+  END IF;
+END $$;
 
 -- Self-referencing rollback FK (idempotent guard).
 DO $$

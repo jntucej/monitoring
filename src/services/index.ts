@@ -8,8 +8,23 @@
 // Usage:
 //   import { isMockMode, getAppMode } from "@/services";
 
-export { isMockMode, getAppMode, type AppMode } from "@/lib/mock/mode";
+export {
+  isMockMode,
+  getAppMode,
+  getRustApiBase,
+  getBackendTarget,
+  isIntegrationMode,
+  type AppMode,
+  type BackendTarget,
+} from "@/lib/mock/mode";
 export { installMockFetch, uninstallMockFetch } from "@/lib/mock/fetchShim";
+export {
+  installRustGatewayFetch,
+  uninstallRustGatewayFetch,
+  isRustGatewayEligible,
+  resolveRustGatewayUrl,
+  RUST_GATEWAY_PATHS,
+} from "@/lib/integration/rust-gateway";
 export {
   MOCK_USERS,
   MOCK_PASSWORD,

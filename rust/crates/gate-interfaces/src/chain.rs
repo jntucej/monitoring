@@ -66,6 +66,18 @@ impl ChainConfig {
             Err(_) => Err(StatusCode::UNAUTHORIZED),
         }
     }
+
+    /// Verify with the device id presented on THIS request (overrides the
+    /// config default). Used by the per-request auth check in route handlers.
+    pub fn verify_with_device(
+        &self,
+        token: &str,
+        present_device: Option<&str>,
+    ) -> Result<RequestAuth, StatusCode> {
+        let mut cfg = self.clone();
+        cfg.present_device = present_device.map(|s| s.to_string());
+        cfg.verify(token)
+    }
 }
 
 #[cfg(test)]
