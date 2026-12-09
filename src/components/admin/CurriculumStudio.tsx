@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 
 // Admin Curriculum Studio — pre-made curriculum builder with template
 // presets, PDF upload → draft extraction, and allocation-window management.
@@ -82,12 +82,80 @@ interface DraftState {
 }
 
 export default function AdminCurriculumStudio() {
+  const [tab, setTab] = useState<"branches" | "curriculum" | "windows">("branches");
   const [template, setTemplate] = useState<keyof typeof TEMPLATE_PRESETS>("BTECH_SEM3");
   const [draft, setDraft] = useState<DraftState>(TEMPLATE_PRESETS.BTECH_SEM3);
   const [pdfNote, setPdfNote] = useState<string | null>(null);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [windows, setWindows] = useState<Window[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // ── Live catalog (zero-hardcoding) ─────────────────────────────────────
+  interface CatalogBranch {
+    code: string;
+    shortName: string;
+    fullName: string;
+    programCode: string;
+    defaultSections: string[];
+    assignmentMode: "AUTO" | "MANUAL";
+    autoShowOnPages: boolean;
+    linkedRegulationCodes: string[];
+    isActive: boolean;
+  }
+  interface CatalogRegulation {
+    code: string;
+    version: number;
+    status: string;
+    name: string | null;
+    minCredits: number;
+    maxCredits: number;
+    attendanceGatePct: number;
+    targetBatchesLabel: string | null;
+    isActive: boolean;
+  }
+  interface CatalogBinding {
+    branchCode: string;
+    regulationCode: string;
+    scopeMode: string;
+    assignmentMode: string;
+    allocationWindowStatus: "DRAFT" | "OPEN" | "CLOSED";
+    assignedSections: string[];
+    isActive: boolean;
+  }
+  const [catalogBranches, setCatalogBranches] = useState<CatalogBranch[]>([]);
+  const [catalogRegs, setCatalogRegs] = useState<CatalogRegulation[]>([]);
+  const [catalogBindings, setCatalogBindings] = useState<CatalogBinding[]>([]);
+
+  useEffect(() => {
+    fetch("/api/config/catalog")
+      .then((r) => r.json())
+      .then((j) => {
+        setCatalogBranches(j?.data?.branches ?? []);
+        setCatalogRegs(j?.data?.regulations ?? []);
+        setCatalogBindings(j?.data?.branchRegulationBindings ?? []);
+      })
+      .catch(() => {});
+  }, []);
+
+  // ── New Branch / Regulation forms ──────────────────────────────────────
+  const [newBranch, setNewBranch] = useState({
+    code: "",
+    name: "",
+    program: "B.Tech.",
+    sectionsText: "A, B",
+    assignmentMode: "AUTO" as "AUTO" | "MANUAL",
+    autoShowOnPages: true,
+    linkedRegs: "JJR23, JJR27",
+  });
+  const [newReg, setNewReg] = useState({
+    code: "",
+    name: "",
+    cloneFrom: "JJR23",
+    minCredits: 20,
+    maxCredits: 28,
+    attendanceGate: 75,
+    batches: "2027+ Batches",
+  });
 
   function useTemplate(key: keyof typeof TEMPLATE_PRESETS) {
     setTemplate(key);
@@ -177,14 +245,221 @@ export default function AdminCurriculumStudio() {
     }
   }
 
+  void toggleWindow; // legacy: windows tab now uses catalog bindings
+
+  async function toggleBindingWindow(branchCode: string, regCode: string) {
+    try {
+      await fetch(
+        `/api/admin/branch-regulation-bindings/${branchCode}/${regCode}/window`,
+        { method: "PATCH" }
+      );
+      const r = await fetch("/api/config/catalog");
+      const j = await r.json();
+      setCatalogBindings(j?.data?.branchRegulationBindings ?? []);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function addBranch() {
+    if (!newBranch.code.trim() || !newBranch.name.trim()) return;
+    try {
+      await fetch("/api/admin/branches", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: newBranch.code.trim().toUpperCase(),
+          shortName: newBranch.name.trim(),
+          fullName: newBranch.name.trim(),
+          programCode: newBranch.program,
+          defaultSections: newBranch.sectionsText.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean),
+          assignmentMode: newBranch.assignmentMode,
+          autoShowOnPages: newBranch.autoShowOnPages,
+          linkedRegulationCodes: newBranch.linkedRegs.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean),
+        }),
+      });
+      const r = await fetch("/api/config/catalog");
+      const j = await r.json();
+      setCatalogBranches(j?.data?.branches ?? []);
+      setNewBranch({ code: "", name: "", program: "B.Tech.", sectionsText: "A, B", assignmentMode: "AUTO", autoShowOnPages: true, linkedRegs: "JJR23, JJR27" });
+    } catch {
+      /* ignore */
+    }
+  }
+
+  async function addRegulation() {
+    if (!newReg.code.trim()) return;
+    try {
+      await fetch("/api/admin/regulations/clone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sourceRegulationCode: newReg.cloneFrom,
+          newRegulationCode: newReg.code.trim().toUpperCase(),
+          newEffectiveYear: Number(newReg.batches.match(/\d{4}/)?.[0]) || 2027,
+        }),
+      });
+      const r = await fetch("/api/config/catalog");
+      const j = await r.json();
+      setCatalogRegs(j?.data?.regulations ?? []);
+      setNewReg({ code: "", name: "", cloneFrom: "JJR23", minCredits: 20, maxCredits: 28, attendanceGate: 75, batches: "2027+ Batches" });
+    } catch {
+      /* ignore */
+    }
+  }
+
   const openWindows = useMemo(() => windows.filter((w) => w.status === "OPEN"), [windows]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <h1 className="text-xl font-bold text-foreground">
-        Admin Curriculum Studio & Allocation Windows
+        Admin Branch, Regulation & Curriculum Studio
       </h1>
 
+      {/* ── Tab Bar ── */}
+      <nav className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-background p-1">
+        {([
+          { id: "branches", label: "1. Branches & Regulations" },
+          { id: "curriculum", label: "2. Pre-Made Curriculum & PDF" },
+          { id: "windows", label: `3. Allocation Windows (${catalogBindings.filter((b) => b.allocationWindowStatus === "OPEN").length} open)` },
+        ] as const).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              tab === t.id
+                ? "bg-primary text-primary-foreground"
+                : "text-foreground hover:bg-accent"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* ── TAB 1: BRANCHES & REGULATIONS ── */}
+      {tab === "branches" && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <section className="space-y-3 rounded-2xl border border-border p-4">
+            <h2 className="text-sm font-bold text-foreground">Branches ({catalogBranches.length})</h2>
+            <form
+              onSubmit={(e) => { e.preventDefault(); addBranch(); }}
+              className="grid grid-cols-2 gap-2 text-xs"
+            >
+              <input
+                placeholder="Branch Code (e.g. CSM, IT)"
+                className="border-b border-border text-foreground"
+                value={newBranch.code}
+                onChange={(e) => setNewBranch({ ...newBranch, code: e.target.value })}
+              />
+              <input
+                placeholder="Branch Name"
+                className="border-b border-border text-foreground"
+                value={newBranch.name}
+                onChange={(e) => setNewBranch({ ...newBranch, name: e.target.value })}
+              />
+              <select
+                className="border-b border-border text-foreground"
+                value={newBranch.assignmentMode}
+                onChange={(e) => setNewBranch({ ...newBranch, assignmentMode: e.target.value as "AUTO" | "MANUAL" })}
+              >
+                <option value="AUTO">Auto-Assign</option>
+                <option value="MANUAL">Manual-Assign</option>
+              </select>
+              <input
+                placeholder="Linked Regs (comma sep)"
+                className="border-b border-border text-foreground"
+                value={newBranch.linkedRegs}
+                onChange={(e) => setNewBranch({ ...newBranch, linkedRegs: e.target.value })}
+              />
+              <button
+                type="submit"
+                className="col-span-2 rounded-xl bg-primary py-1.5 text-xs font-bold text-primary-foreground"
+              >
+                Add Branch to Live Catalog
+              </button>
+            </form>
+            <div className="space-y-2 border-t border-border pt-2">
+              {catalogBranches.map((b) => (
+                <div key={b.code} className="flex items-center justify-between gap-2 rounded-xl border border-border p-2.5 text-xs">
+                  <div>
+                    <div className="font-bold text-foreground">{b.code} — {b.fullName}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {b.programCode} · Secs {b.defaultSections.join("/")} · Regs {b.linkedRegulationCodes.join(", ")}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                      b.assignmentMode === "AUTO"
+                        ? "bg-emerald-500/10 text-emerald-600"
+                        : "bg-amber-500/10 text-amber-600"
+                    }`}
+                  >
+                    {b.assignmentMode === "AUTO" ? "AUTO" : "MANUAL"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="space-y-3 rounded-2xl border border-border p-4">
+            <h2 className="text-sm font-bold text-foreground">Concurrent Regulations ({catalogRegs.length})</h2>
+            <form
+              onSubmit={(e) => { e.preventDefault(); addRegulation(); }}
+              className="grid grid-cols-2 gap-2 text-xs"
+            >
+              <input
+                placeholder="New Reg Code (e.g. JJR28)"
+                className="border-b border-border text-foreground"
+                value={newReg.code}
+                onChange={(e) => setNewReg({ ...newReg, code: e.target.value })}
+              />
+              <select
+                className="border-b border-border text-foreground"
+                value={newReg.cloneFrom}
+                onChange={(e) => setNewReg({ ...newReg, cloneFrom: e.target.value })}
+              >
+                {catalogRegs.map((r) => (
+                  <option key={r.code} value={r.code}>Clone from {r.code}</option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="col-span-2 rounded-xl bg-foreground py-1.5 text-xs font-bold text-background"
+              >
+                Clone & Activate Regulation
+              </button>
+            </form>
+            <div className="space-y-2 border-t border-border pt-2">
+              {catalogRegs.map((r) => (
+                <div key={r.code} className="flex items-center justify-between gap-2 rounded-xl border border-border p-2.5 text-xs">
+                  <div>
+                    <div className="font-bold text-foreground">{r.code} — {r.name ?? ""}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {r.targetBatchesLabel ?? ""} · Credits {r.minCredits}–{r.maxCredits} · Att {r.attendanceGatePct}%
+                    </div>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      r.status === "ACTIVE"
+                        ? "bg-primary/10 text-primary"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {r.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* ── TAB 2: CURRICULUM (banner + form) ── */}
+      {tab === "curriculum" && (
+      <div>
       {/* ── Admin Creation Banner ── */}
       <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
         <div className="mb-3">
@@ -341,50 +616,61 @@ export default function AdminCurriculumStudio() {
         {saveMsg && <p className="text-xs text-muted-foreground">{saveMsg}</p>}
       </section>
 
-      {/* ── Allocation Windows ── */}
+      </div>
+      )}
+
+      {/* ── TAB 3: ALLOCATION WINDOWS (catalog bindings) ── */}
+      {tab === "windows" && (
+      <div className="space-y-3">
       <section className="space-y-3 rounded-2xl border border-border p-4">
         <h2 className="text-sm font-bold text-foreground">
-          Allocation Windows ({windows.length})
+          Allocation Windows ({catalogBindings.length})
         </h2>
-        {windows.length === 0 && (
+        {catalogBindings.length === 0 && (
           <p className="text-xs text-muted-foreground">
-            No windows yet. Save a curriculum above to create one.
+            No bindings yet. Add a branch and a regulation to create one.
           </p>
         )}
         <div className="space-y-2">
-          {windows.map((w) => (
+          {catalogBindings.map((b) => (
             <div
-              key={w.window_id}
+              key={`${b.branchCode}-${b.regulationCode}-${b.scopeMode}`}
               className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
             >
               <div className="space-y-0.5 text-xs">
-                <div className="font-bold text-foreground">{w.cohort_label}</div>
+                <div className="font-bold text-foreground">
+                  {b.branchCode} · {b.regulationCode}
+                </div>
                 <div className="text-muted-foreground">
-                  {w.opens_at.slice(0, 10)} → {w.closes_at.slice(0, 10)} · {w.seat_rule}
+                  {b.scopeMode} · {b.assignmentMode} · Secs {b.assignedSections.join(", ") || "auto"}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    w.status === "OPEN"
+                    b.allocationWindowStatus === "OPEN"
                       ? "bg-emerald-500/10 text-emerald-600"
-                      : "bg-rose-500/10 text-rose-600"
+                      : b.allocationWindowStatus === "DRAFT"
+                        ? "bg-amber-500/10 text-amber-600"
+                        : "bg-rose-500/10 text-rose-600"
                   }`}
                 >
-                  {w.status}
+                  {b.allocationWindowStatus}
                 </span>
                 <button
                   type="button"
-                  onClick={() => toggleWindow(w.window_id)}
+                  onClick={() => toggleBindingWindow(b.branchCode, b.regulationCode)}
                   className="rounded-lg bg-foreground px-3 py-1 text-xs font-semibold text-background"
                 >
-                  {w.status === "OPEN" ? "Close" : "Open"}
+                  {b.allocationWindowStatus === "OPEN" ? "Close" : "Open"}
                 </button>
               </div>
             </div>
           ))}
         </div>
       </section>
+      </div>
+      )}
     </div>
   );
 }

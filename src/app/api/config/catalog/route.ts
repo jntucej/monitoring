@@ -59,6 +59,47 @@ interface CatalogPayload {
   orgUnits: Array<{ code: string; name: string; type: string }>;
   facilities: Array<{ code: string; name: string; category: string; config?: Record<string, unknown> }>;
   activeRegulations: Array<{ code: string; version: number; status: string }>;
+  /**
+   * Multi-branch / multi-regulation catalog layer (zero-hardcoding).
+   * The admin Branch & Regulation Studio + every page dropdown reads these;
+   * a new branch or regulation is a DB row, not a frontend deploy.
+   */
+  branches: Array<{
+    code: string;
+    shortName: string;
+    fullName: string;
+    programCode: string;
+    defaultSections: string[];
+    assignmentMode: "AUTO" | "MANUAL";
+    autoShowOnPages: boolean;
+    linkedRegulationCodes: string[];
+    isActive: boolean;
+  }>;
+  regulations: Array<{
+    code: string;
+    version: number;
+    status: string;
+    name: string | null;
+    minCredits: number;
+    maxCredits: number;
+    attendanceGatePct: number;
+    condonationFloorPct: number;
+    targetBatchesLabel: string | null;
+    clonedFromCode: string | null;
+    isActive: boolean;
+  }>;
+  branchRegulationBindings: Array<{
+    branchCode: string;
+    regulationCode: string;
+    scopeMode: "SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL";
+    assignmentMode: "AUTO" | "MANUAL";
+    targetAdmissionYears: number[];
+    assignedSections: string[];
+    allocationWindowStatus: "DRAFT" | "OPEN" | "CLOSED";
+    windowOpensAt: string | null;
+    windowClosesAt: string | null;
+    isActive: boolean;
+  }>;
   workflowSchemas: Array<{ key: string; name: string; states: Record<string, unknown>; formSchema: Record<string, unknown> }>;
   // JSON Schema + UI Schema form registry (form_schemas, migration 59).
   // The student OS renders these with zero hardcoded fields; a new field in
@@ -257,6 +298,9 @@ async function buildTopologyLayer(): Promise<{
   orgUnits: CatalogPayload["orgUnits"];
   facilities: CatalogPayload["facilities"];
   activeRegulations: CatalogPayload["activeRegulations"];
+  branches: CatalogPayload["branches"];
+  regulations: CatalogPayload["regulations"];
+  branchRegulationBindings: CatalogPayload["branchRegulationBindings"];
   workflowSchemas: CatalogPayload["workflowSchemas"];
   formSchemas: CatalogPayload["formSchemas"];
   examEligibility: CatalogPayload["examEligibility"];
@@ -270,7 +314,7 @@ async function buildTopologyLayer(): Promise<{
   integrationAdapters: CatalogPayload["integrationAdapters"];
   facilitiesConfig: CatalogPayload["facilitiesConfig"];
 }> {
-  const [orgUnits, facilities, regs, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters, systemSettings] =
+  const [orgUnits, facilities, regs, branches, fullRegs, bindings, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters, systemSettings] =
     await Promise.all([
     query<{ code: string; name: string; unit_type: string }>(
       `SELECT code, name, unit_type FROM public.org_units WHERE is_active ORDER BY code`,
@@ -281,6 +325,53 @@ async function buildTopologyLayer(): Promise<{
     query<{ code: string; version: number; status: string }>(
       `SELECT code, version, status FROM public.academic_regulations WHERE is_active ORDER BY code`,
     ).catch(() => ({ rows: [] as { code: string; version: number; status: string }[] })),
+    // Multi-branch / multi-regulation catalog layer (zero-hardcoding).
+    // A new branch or regulation is a DB row, not a frontend deploy.
+    query<{
+      code: string; short_name: string; full_name: string;
+      program_code: string; default_sections: string[];
+      assignment_mode: string; auto_show_on_pages: boolean;
+      linked_regulation_codes: string[]; is_active: boolean;
+    }>(
+      `SELECT code, short_name, full_name, program_code,
+               COALESCE(default_sections, ARRAY['A']) AS default_sections,
+               assignment_mode, auto_show_on_pages,
+               COALESCE(linked_regulation_codes, '{}') AS linked_regulation_codes,
+               is_active
+         FROM public.academic_branches
+        ORDER BY code`,
+    ).catch(() => ({ rows: [] as { code: string; short_name: string; full_name: string; program_code: string; default_sections: string[]; assignment_mode: string; auto_show_on_pages: boolean; linked_regulation_codes: string[]; is_active: boolean }[] })),
+    query<{
+      code: string; version: number; status: string; name: string | null;
+      min_credits: number; max_credits: number;
+      attendance_gate_pct: number; condonation_floor_pct: number;
+      target_batches_label: string | null; cloned_from_code: string | null;
+      is_active: boolean;
+    }>(
+      `SELECT code, version, status, name,
+               min_credits, max_credits,
+               attendance_gate_pct, condonation_floor_pct,
+               target_batches_label, cloned_from_code,
+               is_active
+         FROM public.academic_regulations
+        ORDER BY code`,
+    ).catch(() => ({ rows: [] as { code: string; version: number; status: string; name: string | null; min_credits: number; max_credits: number; attendance_gate_pct: number; condonation_floor_pct: number; target_batches_label: string | null; cloned_from_code: string | null; is_active: boolean }[] })),
+    query<{
+      branch_code: string; regulation_code: string;
+      scope_mode: string; assignment_mode: string;
+      target_admission_years: number[]; assigned_sections: string[];
+      allocation_window_status: string;
+      window_opens_at: string | null; window_closes_at: string | null;
+      is_active: boolean;
+    }>(
+      `SELECT branch_code, regulation_code, scope_mode, assignment_mode,
+               COALESCE(target_admission_years, '{}') AS target_admission_years,
+               COALESCE(assigned_sections, '{}') AS assigned_sections,
+               allocation_window_status, window_opens_at, window_closes_at,
+               is_active
+         FROM public.branch_regulation_bindings
+        ORDER BY branch_code, regulation_code`,
+    ).catch(() => ({ rows: [] as { branch_code: string; regulation_code: string; scope_mode: string; assignment_mode: string; target_admission_years: number[]; assigned_sections: string[]; allocation_window_status: string; window_opens_at: string | null; window_closes_at: string | null; is_active: boolean }[] })),
     query<{ code: string; name: string; states: Record<string, unknown>; form_schema: Record<string, unknown> }>(
       `SELECT code, name, states, form_schema FROM public.workflow_definitions WHERE is_active ORDER BY code`,
     ).catch(() => ({ rows: [] as { code: string; name: string; states: Record<string, unknown>; form_schema: Record<string, unknown> }[] })),
@@ -383,6 +474,42 @@ async function buildTopologyLayer(): Promise<{
     orgUnits: orgUnits.rows.map((r) => ({ code: r.code, name: r.name, type: r.unit_type })),
     facilities: facilities.rows.map((r) => ({ code: r.facility_code, name: r.name, category: r.category, config: r.config ?? undefined })),
     activeRegulations: regs.rows.map((r) => ({ code: r.code, version: r.version, status: r.status })),
+    branches: branches.rows.map((r) => ({
+      code: r.code,
+      shortName: r.short_name,
+      fullName: r.full_name,
+      programCode: r.program_code,
+      defaultSections: r.default_sections ?? ["A"],
+      assignmentMode: (r.assignment_mode === "MANUAL" ? "MANUAL" : "AUTO") as "AUTO" | "MANUAL",
+      autoShowOnPages: r.auto_show_on_pages,
+      linkedRegulationCodes: r.linked_regulation_codes ?? [],
+      isActive: r.is_active,
+    })),
+    regulations: fullRegs.rows.map((r) => ({
+      code: r.code,
+      version: r.version,
+      status: r.status,
+      name: r.name,
+      minCredits: Number(r.min_credits),
+      maxCredits: Number(r.max_credits),
+      attendanceGatePct: Number(r.attendance_gate_pct),
+      condonationFloorPct: Number(r.condonation_floor_pct),
+      targetBatchesLabel: r.target_batches_label,
+      clonedFromCode: r.cloned_from_code,
+      isActive: r.is_active,
+    })),
+    branchRegulationBindings: bindings.rows.map((r) => ({
+      branchCode: r.branch_code,
+      regulationCode: r.regulation_code,
+      scopeMode: (r.scope_mode || "SINGLE_BRANCH") as "SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL",
+      assignmentMode: (r.assignment_mode === "MANUAL" ? "MANUAL" : "AUTO") as "AUTO" | "MANUAL",
+      targetAdmissionYears: r.target_admission_years ?? [],
+      assignedSections: r.assigned_sections ?? [],
+      allocationWindowStatus: (r.allocation_window_status || "CLOSED") as "DRAFT" | "OPEN" | "CLOSED",
+      windowOpensAt: r.window_opens_at,
+      windowClosesAt: r.window_closes_at,
+      isActive: r.is_active,
+    })),
     workflowSchemas: workflows.rows.map((r) => ({
       key: r.code,
       name: r.name,
