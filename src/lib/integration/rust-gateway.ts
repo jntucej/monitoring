@@ -16,7 +16,10 @@ import { getRustApiBase, isIntegrationMode } from "@/lib/mock/mode";
 type Handler = typeof fetch;
 
 /** Paths the Rust core currently implements (read-only). Keep this tight. */
-export const RUST_GATEWAY_PATHS: readonly string[] = ["/api/gates"];
+export const RUST_GATEWAY_PATHS: readonly string[] = [
+  "/api/gates",
+  "/api/admin/presence",
+];
 
 let installed = false;
 

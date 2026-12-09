@@ -20,6 +20,11 @@ import { getDbClient } from "@/lib/db";
 import { recordSseEvent, replaySince, highestSseId, sseWire } from "@/lib/sse-ring-buffer";
 import { registerSse, unregisterSse, SseCapacityError } from "@/lib/sse-registry";
 import type { AuthContext } from "@/lib/authContext";
+import {
+  accessTokenFromRequest,
+  rustProxyEnabled,
+  rustUrl,
+} from "@/lib/integration/server";
 
 export const dynamic = "force-dynamic";
 // Self-hosted standalone runtime (node server.js) — not Vercel serverless,
@@ -33,7 +38,55 @@ export const maxDuration = 3600;
 
 const RING_KEY = "gate-stream";
 
+/**
+ * Proxy the SSE stream to the Rust core when `RUST_API_BASE` is configured in
+ * a non-production build. The Next request is already authenticated by
+ * `withAuthorization`; we forward its access token + device cookie so the
+ * Rust core re-verifies independently (rule 12: server-authoritative).
+ *
+ * Returns null to fall back to the in-process implementation when the Rust
+ * core is unreachable or rejects the stream, so a misconfigured integration
+ * target degrades to the existing behavior instead of a blank dashboard.
+ */
+async function proxyRustGateStream(req: NextRequest): Promise<Response | null> {
+  if (!rustProxyEnabled()) return null;
+  const target = rustUrl("/api/gate/stream");
+  if (!target) return null;
+
+  const headers: Record<string, string> = { Accept: "text/event-stream" };
+  const token = accessTokenFromRequest(req);
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const device = req.cookies.get("device_id")?.value;
+  if (device) headers["X-Device-Id"] = device;
+  const lastEventId = req.headers.get("last-event-id");
+  if (lastEventId) headers["Last-Event-ID"] = lastEventId;
+
+  try {
+    const upstream = await fetch(target, {
+      headers,
+      signal: req.signal,
+      cache: "no-store",
+    });
+    if (!upstream.ok || !upstream.body) return null;
+    return new Response(upstream.body, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  } catch {
+    // Rust core down / network error — fall back to the local stream.
+    return null;
+  }
+}
+
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
+  const proxied = await proxyRustGateStream(req);
+  if (proxied) return proxied;
+
   const encoder = new TextEncoder();
 
   // §3 gate scoping. This SSE stream previously showed every gate's

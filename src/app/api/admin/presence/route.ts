@@ -7,9 +7,10 @@ import { query } from "@/lib/postgres";
  * supervisory / executive dashboards, by branch and hostel block.
  *
  * Source of truth: `campus_occupancy` (current_status IN/OUT) joined to
- * `users` → `student_details` (department_id, hostel_block). All counts are
- * real; a missing presence row means "unknown" and is reported explicitly,
- * never fabricated.
+ * `users` (department_id) → `student_details` (hostel_block, department
+ * fallback). All counts are real; a missing presence row means "unknown" and is
+ * reported explicitly, never fabricated. A query failure propagates as a 500
+ * (with the standard error envelope) instead of returning a plausible zero.
  */
 interface SplitRow {
   key: string;
@@ -30,7 +31,7 @@ async function handleGet(_req: NextRequest) {
     total: number;
   }>(
     `SELECT
-        COALESCE(sd.department_id, 'unassigned') AS key,
+        COALESCE(u.department_id, sd.department, 'unassigned') AS key,
         COUNT(*) FILTER (WHERE co.current_status = 'IN')  AS inside,
         COUNT(*) FILTER (WHERE co.current_status = 'OUT') AS outside,
         COUNT(*) FILTER (WHERE co.current_status IS NULL) AS unknown,
@@ -42,7 +43,7 @@ async function handleGet(_req: NextRequest) {
         AND u.status = 'ACTIVE'
       GROUP BY 1
       ORDER BY total DESC`,
-  ).catch(() => ({ rows: [] }));
+  );
 
   // By hostel block.
   const { rows: blockRows } = await query<{
@@ -65,7 +66,7 @@ async function handleGet(_req: NextRequest) {
         AND u.status = 'ACTIVE'
       GROUP BY 1
       ORDER BY total DESC`,
-  ).catch(() => ({ rows: [] }));
+  );
 
   const byBranch: SplitRow[] = deptRows.map((r) => ({
     key: r.key,
@@ -125,11 +126,12 @@ async function handleGet(_req: NextRequest) {
        FROM public.users u
        LEFT JOIN public.student_details sd ON sd.user_id = u.id
        LEFT JOIN public.campus_occupancy co ON co.user_id = u.id
-       LEFT JOIN public.departments dep ON dep.code = sd.department_id
+       LEFT JOIN public.departments dep
+              ON dep.code = COALESCE(u.department_id, sd.department)
       WHERE u.role IN ('student', 'staff', 'hod', 'faculty')
         AND u.status = 'ACTIVE'
       ORDER BY dep.code ASC, u.name ASC`,
-  ).catch(() => ({ rows: [] as never[] }));
+  );
 
   const people = (peopleRows as unknown as Array<{
     id: string; name: string; unique_id: string | null; role: string;

@@ -65,6 +65,7 @@ describe("backend target resolution", () => {
 describe("gateway eligibility + URL", () => {
   it("only reroutes GET on the allow-list", () => {
     expect(isRustGatewayEligible("GET", "/api/gates")).toBe(true);
+    expect(isRustGatewayEligible("GET", "/api/admin/presence")).toBe(true);
     expect(isRustGatewayEligible("POST", "/api/gates")).toBe(false);
     expect(isRustGatewayEligible("GET", "/api/students")).toBe(false);
   });
