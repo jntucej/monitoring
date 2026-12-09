@@ -92,7 +92,7 @@ CREATE POLICY duty_instances_caretaker_read ON public.duty_instances
 -- config_navigation has no unique key, so guard by (role_code, href) to stay
 -- idempotent on re-run.
 INSERT INTO public.config_navigation (role_code, group_label, href, label, icon_name, order_num, is_active)
-VALUES ('admin', 'Hostel Ops', '/admin/duty-schedule', 'Duty Schedule', 'CalendarClock', 30, true)
+SELECT 'admin', 'Hostel Ops', '/admin/duty-schedule', 'Duty Schedule', 'CalendarClock', 30, true
 WHERE NOT EXISTS (
   SELECT 1 FROM public.config_navigation
   WHERE role_code = 'admin' AND href = '/admin/duty-schedule'

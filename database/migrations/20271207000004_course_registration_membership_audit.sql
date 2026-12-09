@@ -11,12 +11,13 @@ BEGIN;
 
 -- section_memberships: soft-state + who/when/why.
 ALTER TABLE public.section_memberships
-  ADD COLUMN IF NOT EXISTS membership_status  VARCHAR(24) NOT NULL DEFAULT 'ACTIVE',
-      -- ACTIVE | REMOVED | TRANSFERRED | WAITLISTED
-      removed_at          TIMESTAMPTZ,
-      moved_to_section_id UUID REFERENCES public.class_sections(section_id) ON DELETE SET NULL,
-      change_reason       TEXT,
-      changed_by          UUID REFERENCES public.users(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS membership_status  VARCHAR(24) NOT NULL DEFAULT 'ACTIVE';
+-- ACTIVE | REMOVED | TRANSFERRED | WAITLISTED
+ALTER TABLE public.section_memberships
+  ADD COLUMN IF NOT EXISTS removed_at          TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS moved_to_section_id UUID REFERENCES public.class_sections(section_id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS change_reason       TEXT,
+  ADD COLUMN IF NOT EXISTS changed_by          UUID REFERENCES public.users(id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS idx_section_memberships_status
   ON public.section_memberships (section_id, membership_status);
@@ -24,8 +25,8 @@ CREATE INDEX IF NOT EXISTS idx_section_memberships_status
 -- course_enrollments: extend the status enum + capture the actor/reason.
 ALTER TABLE public.course_enrollments
   ADD COLUMN IF NOT EXISTS dropped_at  TIMESTAMPTZ,
-      change_reason TEXT,
-      changed_by    UUID REFERENCES public.users(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS change_reason TEXT,
+  ADD COLUMN IF NOT EXISTS changed_by    UUID REFERENCES public.users(id) ON DELETE SET NULL;
 
 -- student_course_registrations: the approval-actor columns the 3-stage
 -- advisor → HoD → academic pipeline needs for accountability (Part 2/3).

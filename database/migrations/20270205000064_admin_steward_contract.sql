@@ -61,8 +61,8 @@ ON CONFLICT (regulation_code, policy_category, sub_category) DO NOTHING;
 -- ── 4. retention_policy_rules (casual_chat 30d hot / 1y cold R2) ─────────
 DO $$
 DECLARE
-  v_user1 UUID := '00000000-0000-0000-0000-000000000001'::uuid;
-  v_user2 UUID := '00000000-0000-0000-0000-000000000002'::uuid;
+  v_user1 UUID := 'c0000000-0000-0000-0000-000000000001'::uuid;
+  v_user2 UUID := 'c0000000-0000-0000-0000-0000-000000000002'::uuid;
 BEGIN
   INSERT INTO public.retention_policy_rules
     (policy_key, version, artifact_type, hot_db_ttl_days, cold_r2_ttl_years,

@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.rbac_roles (
 -- 2. audit_trail — immutable governance audit (separate from audit_logs)
 CREATE TABLE IF NOT EXISTS public.audit_trail (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id             UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  tenant_id             UUID NOT NULL DEFAULT '4c0ee074-f36f-48c2-b4ae-1ad752f85a5c',
   actor_id              UUID,
   actor_role            TEXT,
   action_key            TEXT NOT NULL,
@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_trail_actor ON public.audit_trail (actor_id
 -- 3. academic_calendar
 CREATE TABLE IF NOT EXISTS public.academic_calendar (
   id            TEXT PRIMARY KEY,
-  tenant_id     UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  tenant_id     UUID NOT NULL DEFAULT '4c0ee074-f36f-48c2-b4ae-1ad752f85a5c',
   event_type    TEXT NOT NULL CHECK (event_type IN (
                   'SEMESTER_START','SEMESTER_END','PRE_EXAM_WINDOW','RESULT_PUBLISHED',
                   'HOLIDAY','EXAM_DAY','CLASS_RESCHECULE')),
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS public.academic_calendar (
 -- 4. agent_abstentions
 CREATE TABLE IF NOT EXISTS public.agent_abstentions (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  tenant_id       UUID NOT NULL DEFAULT '4c0ee074-f36f-48c2-b4ae-1ad752f85a5c',
   user_id         UUID,
   question        TEXT NOT NULL,
   abstention_type TEXT NOT NULL DEFAULT 'NO_ANSWER',
@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_abstentions_cluster ON public.agent_abstentions (
 -- 5. unanswered_doubt_clusters
 CREATE TABLE IF NOT EXISTS public.unanswered_doubt_clusters (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  tenant_id       UUID NOT NULL DEFAULT '4c0ee074-f36f-48c2-b4ae-1ad752f85a5c',
   theme           TEXT NOT NULL,
   sample_count    INT NOT NULL DEFAULT 0,
   cosine_avg      REAL,
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS public.unanswered_doubt_clusters (
 -- 6. knowledge_chunks
 CREATE TABLE IF NOT EXISTS public.knowledge_chunks (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id           UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  tenant_id           UUID NOT NULL DEFAULT '4c0ee074-f36f-48c2-b4ae-1ad752f85a5c',
   chunk_type          TEXT NOT NULL DEFAULT 'FACT',
   content             TEXT NOT NULL,
   source_ref          TEXT,
@@ -85,7 +85,7 @@ CREATE INDEX IF NOT EXISTS idx_knowledge_active ON public.knowledge_chunks (tomb
 -- 7. retention_archival_runs
 CREATE TABLE IF NOT EXISTS public.retention_archival_runs (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       UUID NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  tenant_id       UUID NOT NULL DEFAULT '4c0ee074-f36f-48c2-b4ae-1ad752f85a5c',
   category        TEXT NOT NULL,
   rows_archived   INT NOT NULL DEFAULT 0,
   archived_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS public.retention_archival_runs (
 -- 8. campus_topology
 CREATE TABLE IF NOT EXISTS public.campus_topology (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id       UUID NOT NULL DEFAULT '00000000-0000-0000-0000-0000-000000000001',
+  tenant_id       UUID NOT NULL DEFAULT '4c0ee074-f36f-48c2-b4ae-1ad752f85a5c',
   node_type       TEXT NOT NULL CHECK (node_type IN ('GATE','COURSE','BUILDING','HUB','NETWORK','SENSOR')),
   node_key        TEXT NOT NULL,
   parent_id       UUID REFERENCES public.campus_topology(id) ON DELETE SET NULL,
