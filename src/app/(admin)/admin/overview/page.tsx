@@ -32,6 +32,7 @@ import { usePolling } from "@/hooks/usePolling";
 import { useApiResource } from "@/hooks/useApiResource";
 import { TaskContinuity } from "@/components/retention/TaskContinuity";
 import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
+import { StudentSpotlightStrip } from "@/components/shared/StudentSpotlightStrip";
 import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalendar";
 
 import { GenderDonutChart } from "@/components/dashboard/GenderDonutChart";
@@ -426,6 +427,11 @@ function AdminOverviewInner() {
       {/* Campus people presence — at-risk flags first, then clickable,
           branch/hostel-filterable who-is-in/who-is-out infographics (same
           design language as the principal/VP dashboards). */}
+      {/* On-watch students — auto-rotating at-risk spotlight, deep-link to record. */}
+      <WidgetBoundary name="StudentSpotlight" title="On Watch">
+        <StudentSpotlightStrip detailHrefPrefix="/admin/students/" />
+      </WidgetBoundary>
+
       <WidgetBoundary name="PeoplePresence" title="Campus People & Attendance">
         <PeoplePresencePanel />
       </WidgetBoundary>

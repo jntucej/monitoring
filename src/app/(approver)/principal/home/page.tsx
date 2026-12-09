@@ -21,6 +21,7 @@ import { InsightCard } from "../_retention/InsightCard";
 import { LiveClassCard } from "@/components/shared/LiveClassCard";
 import { EmergencyPulse } from "../_retention/EmergencyPulse";
 import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
+import { StudentSpotlightStrip } from "@/components/shared/StudentSpotlightStrip";
 import { LockdownStatusPulse } from "@/components/principal/LockdownStatusPulse";
 import { PresenceSplitPanel } from "@/components/shared/PresenceSplitPanel";
 import { UpcomingPreview, type UpcomingItem } from "../_retention/UpcomingPreview";
@@ -228,6 +229,11 @@ const user = useAuthStore((s) => s.user);
         />
       <LivePulseStrip items={[{ id: "exec", label: "Executive Queue", valueLabel: "Live", tone: "warn", benchmark: "Final sign-off & emergency overrides" }, { id: "campus", label: "Campus Ops", valueLabel: "Active", tone: "ok", benchmark: "Gates, hostels & exam governance" }]} />
       <StoppedStudentsWidget />
+
+      {/* On-watch students — auto-rotating at-risk spotlight, deep-link to record. */}
+      <WidgetBoundary name="StudentSpotlight" title="On Watch">
+        <StudentSpotlightStrip detailHrefPrefix="/principal/students/" />
+      </WidgetBoundary>
 
       {/* Campus people presence — at-risk flags first, then clickable, branch/
           hostel-filterable who-is-in/who-is-out infographics (admin-style P/L/A). */}
