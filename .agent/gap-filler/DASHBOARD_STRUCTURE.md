@@ -1,5 +1,56 @@
 # Dashboard Structure — Faculty
 
+## People Presence (shared infographic across exec dashboards)
+One shared, role-agnostic surface — `PeoplePresencePanel`
+(`src/components/shared/PeoplePresencePanel.tsx`) — is mounted on the **main
+dashboards** of every executive role so each sees "how many people, in / out,
+by branch + hostel block, and who":
+
+```
+Principal / Vice-Principal / HOD home dashboards
+  └─ "Campus People & Attendance" (PeoplePresencePanel)
+       ├─ AT-RISK flags pinned FIRST:
+       │    · In hostel, not in class today  (in hostel but not going to academics)
+       │    · No check-in today
+       ├─ IN / OUT / Unknown total tiles  (clickable → state filter)
+       ├─ By-branch stacked bars          (clickable → branch filter)
+       ├─ Hostel-block hierarchy          (clickable)
+       └─ Filtered, CLICKABLE roster ("who")  (branch + role + state filters)
+            └─ click a person → their per-student record (/record/user/:id)
+```
+
+- **Data**: `GET /api/admin/presence` (extended this batch) now returns the
+  named `people` roster + `atRisk` cohorts in addition to the existing
+  `byBranch` / `byHostelBlock` / `totals` aggregates. Roles: sysadmin, admin,
+  principal, **vice_principal**, **hod**, supervisor, hostel_manager.
+- **Design language**: admin-style P/L/A colours — green IN, rose OUT,
+  amber unknown/flag.
+- **Mock**: `GET /api/admin/presence` is mocked in `src/lib/mock/fetchShim.ts`
+  (derives branch/block/people/at-risk from `HOD_STUDENTS`).
+- **Tests**: `tests/gate/routes/admin-presence-route.test.ts` (roster + at-risk
+  derivation + roster-for-filter).
+
+## Per-student record (shared surface, all professional roles)
+One shared surface (`StudentDetail` + `StudentInfographicPanel`) serves HOD,
+Principal, Vice-Principal, Supervisor, Admin, Sysadmin. Each role reaches it
+through its own directory; the record data comes from ONE self-scoped BFF:
+
+```
+/<role>/students            (directory — shared StudentList, rows deep-link)
+  └─ /<role>/students/[id]   (per-student record)
+       └─ StudentInfographicPanel
+            └─ GET /api/students/:id/overview
+                 identity · attendance aggregate · verdict
+                 14-day P/A/L timeline · 14-day in/out movement · today state
+                 · residential (hostel) · complaints
+```
+- HOD: `/hod/students` → `/hod/students/[id]`
+- Principal: `/principal/students` → `/principal/students/[id]`
+- Vice-Principal: `/vice-principal/students` → `/vice-principal/students/[id]`
+
+No per-role copies of the record UI — roles differ only in the directory's
+`detailHrefPrefix` and which roles the BFF authorises.
+
 ## Gate-staff (operator + worker) — self-schedule
 The operator desk and worker home both carry a **My Schedule & Post
 Allocation** panel (`MySchedulePanel`), fed by the single self-scoped BFF

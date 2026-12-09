@@ -30,7 +30,10 @@ is not authorization.
 | /api/faculty/bridge/reply | POST | faculty, hod, admin, sysadmin | Private-only category guard |
 | /api/faculty/profile | GET | faculty | Own profile only |
 | /api/faculty/my-classes | GET | faculty | Own assigned classes |
-| /api/operator/my-schedule | GET | operator, worker | Strictly own userId: next/upcoming security-shift post assignments, recurrent weekly duty pattern, recent shift days |
+| /api/operator/my-schedule | GET | operator, worker | Strictly own userId: default home-gate post (auto-allocated when nowhere posted), next/upcoming security-shift post assignments, recurrent weekly duty pattern, recent shift days |
+| /api/students/:id/overview | GET | admin, sysadmin, principal, vice_principal, hod, dean, supervisor | Strictly the target student only: identity (academic + hostel), 30-day attendance aggregate, config verdict, 14-day P/A/L timeline, 14-day IN/OUT movement + today presence + curfew violations, open complaints |
+| /api/students | GET | admin, sysadmin, principal, vice_principal, supervisor, hod, faculty, guardian, parent | Directory for the per-student record navigation |
+| /api/admin/presence | GET | admin, sysadmin, principal, vice_principal, hod, supervisor, hostel_manager | Live In/Out headcount by branch + hostel block, named roster (clickable who), + at-risk cohorts (in-hostel-not-in-class). Read-only |
 | /api/student/mentor | GET | student | Own mentor row + own stats only; note content never serialised |
 | /api/admin/workforce/attendance | GET | admin, sysadmin, principal, vice_principal, supervisor | Workforce roles only (no students/visitors/parents) |
 | /api/admin/workforce/attendance | POST | admin, sysadmin, principal, vice_principal, supervisor | Target must be a workforce role; manual/correction flagged |

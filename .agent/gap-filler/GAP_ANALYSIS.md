@@ -1,5 +1,62 @@
 # Gap Analysis — Person / Record Interactivity
 
+## Admin-level student record: attendance + movements + infographics (this batch)
+
+### Gap
+Admin-level roles (Principal, Vice-Principal, HOD) had **no per-student record
+that showed the full picture as infographics**. The data layer was already wired
+(`/api/students`, `/api/students/:id/{attendance,movements}` all allow
+principal/vice_principal/hod), but:
+- The shared `StudentDetail` surface rendered **flat lists only** — no
+  attendance gauge, no P/A/L donut, no 14-day trend, no academic-vs-residential
+  movement breakdown.
+- **HOD** could reach it via `/hod/students/[id]`, but **Principal and VP had
+  no per-student record page at all** — the principal's People register funnelled
+  a student into `/admin/students/:id`, an admin-only route they had no right to
+  open ("why those details in between?").
+- The admin student list rows weren't clickable to a record.
+
+### Root cause
+The per-student *infographic* view and the *navigation* into it (for principal/VP)
+didn't exist; the underlying attendance/movement data was there but not
+surfaced.
+
+### Resolved
+- **New self-scoped BFF** `GET /api/students/:id/overview`
+  (`src/app/api/students/[id]/overview/route.ts`, professional roles
+  `admin/sysadmin/principal/vice_principal/hod/dean/supervisor`). Returns, in
+  one call, everything for the infographic panel: identity (academic +
+  residential hostel block/room/warden/curfew), 30-day attendance aggregate,
+  the config-driven attendance **verdict** (eligible/condonation floor +
+  hall-ticket gate), 14-day P/A/L timeline, 14-day IN/OUT movement + today's
+  presence + curfew violations, and open complaints. Null-tolerant (never 500).
+- **New `StudentInfographicPanel`** (`src/components/shared/StudentInfographicPanel.tsx`)
+  renders the full record as visuals: attendance `RadialGauge` (driven by the
+  verdict thresholds), P/A/L `MultiSegmentDonut`, a lazy-loaded recharts
+  14-day trend (attendance bars + movement lines), an Academic vs Residential
+  (hostel) snapshot, today's in/out state, and the hall-ticket verdict.
+  Zero-dep SVG primitives reused from `shared/AttendanceCharts`; recharts lazy.
+  Wired into the shared `StudentDetail` (so HOD **and** Principal **and** VP
+  all see it).
+- **Navigation consolidated** (no new role-specific page sprawl):
+  - `/principal/students` + `/principal/students/[id]` and
+    `/vice-principal/students` + `/vice-principal/students/[id]` (the
+    directory reuses the shared `StudentList` via a new `detailHrefPrefix`
+    prop so every row deep-links to the per-student record).
+  - Principal + VP nav now include a "Students" item.
+  - Principal's People register student `fullRoute` fixed
+    (`/admin/students/:id` → `/principal/students/:id`).
+- **Mock data** added to `src/lib/mock/fetchShim.ts`
+  (`GET /api/students/:id/overview`) so the panel renders in mock/dev mode.
+- **Test** `tests/gate/routes/students-overview-route.test.ts` — 4 cases
+  covering full record, missing student, verdict degradation, and the
+  no-params-vs-placeholder guard.
+
+### Remaining (not blocking)
+- Faculty's per-student record still uses the older HOD-scoped directory; a
+  shared "person record" workspace across all professional roles is the next
+  consolidation target.
+
 ## Operator / Worker Scheduling & Onboarding (this batch)
 
 ### Gap
@@ -25,8 +82,13 @@ publish shifts; operators were never shown *their* slice.
 - **New self-scoped endpoint** `GET /api/operator/my-schedule`
   (`src/app/api/operator/my-schedule/route.ts`, `withAuthorization`, roles
   `["operator","worker"]`, strictly scoped to `auth.userId`). Returns:
+  - `default_post` — the operator's home-gate post (`users.gate_id` →
+    `campus_locations` → active `security_posts`), the auto-allocated duty
+    location when they are nowhere explicitly posted.
   - `next_assignment` — next published/active security-shift post assignment
-    (post + time window + status + notes).
+    (post + time window + status + notes). **Auto-configures** to
+    `default_post` (tagged `source: "auto_default"`) when the operator has no
+    explicit assignment — a security operator is always allocated a post.
   - `upcoming` — next N of the caller's security-shift post assignments.
   - `recurrent` — the caller's recurring weekly duty pattern (`public.shifts`).
   - `recent` — last N of the caller's own shift days (IN/OUT + scans + gates).
@@ -50,11 +112,13 @@ publish shifts; operators were never shown *their* slice.
   `/principal/emergency` link.
 
 ### Remaining (not blocking)
-- Supervisor-facing **publish/assign** workflows (`security/shifts/publish`,
-  `…/assignments`, `…/pending-slots`) already exist; onboarding of a *new*
-  operator (granting the role + default gate) is still manual via
-  `POST /api/operator/claim-gate` + admin user management. A self-service
-  "request a shift swap / no-show relief" flow for operators is not yet present.
+- **Onboarding of a new operator** is still manual: grant the role, set
+  `users.gate_id` (their home gate → drives auto post allocation), then
+  `POST /api/operator/claim-gate` + admin user management. The auto-allocation
+  means once a `gate_id` is set, the operator immediately has a default post
+  with **zero supervisor action** — that's the "auto-configure by role + post"
+  behavior requested. A supervisor "assign to post" action and a self-service
+  "request a shift swap / no-show relief" flow are not yet present.
 
 ## Identified gap
 Every roster, branch, hierarchy, and dashboard view rendered **bare names and records**

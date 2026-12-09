@@ -5,31 +5,90 @@
 //! RBAC engine so it stays server-authoritative (rule 12), then returns the
 //! canonical `{ success, data }` shape the frontend already parses.
 
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::Json;
 use axum::routing::get;
 use axum::Router;
 use serde_json::json;
 
+use crate::chain::ChainConfig;
 use gate_domain::gate::Gate;
-use gate_infrastructure::gates::{GateList, GateSource};
+use gate_infrastructure::gates::{GateList, GateSource, MemoryGateSource};
 use gate_rbac::decision::Decision;
 
-/// Route-level state: the gate source (Postgres-backed in U4.1; in-memory now).
+/// Route-level state: the gate source (Postgres-backed when configured;
+/// in-memory otherwise so the core boots offline) + the optional auth chain.
 #[derive(Clone)]
 pub struct RouteState {
     pub gate_source: std::sync::Arc<dyn GateSource>,
+    /// Present in production (JWT key ring configured). When `None` the core is
+    /// running offline and the route is ungated (tests/dev only).
+    pub auth: Option<ChainConfig>,
+}
+
+impl RouteState {
+    /// Empty in-memory source (offline/tests), no auth.
+    pub fn memory() -> Self {
+        Self {
+            gate_source: std::sync::Arc::new(MemoryGateSource::new(vec![])),
+            auth: None,
+        }
+    }
+
+    /// Use any injectable gate source (no auth).
+    pub fn with_source(source: std::sync::Arc<dyn GateSource>) -> Self {
+        Self {
+            gate_source: source,
+            auth: None,
+        }
+    }
+
+    /// Attach the auth chain (server-authoritative role gate).
+    pub fn with_auth(mut self, auth: Option<ChainConfig>) -> Self {
+        self.auth = auth;
+        self
+    }
+}
+
+/// Extract a `Bearer <token>` value from the Authorization header.
+fn bearer_token(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .map(|t| t.trim())
+        .filter(|t| !t.is_empty())
 }
 
 /// `GET /api/gates` — list active gates.
 ///
-/// The handler returns the canonical `{ success, data }` shape. Role gating is
-/// enforced by `can_list_gates` (server-authoritative, rule 12); in production
-/// the effective role is supplied by the verified principal at the auth layer
-/// (U4.1). This keeps the data path testable offline.
+/// When the auth chain is configured, the request must carry a valid access
+/// token and the verified role must be allowed to list gates (server-side
+/// authority, rule 12). Offline (no chain) the route is ungated for tests.
 pub async fn list_gates(
     state: axum::extract::State<RouteState>,
+    headers: HeaderMap,
 ) -> Result<Json<serde_json::Value>, crate::error::ApiError> {
-    let list: GateList = state.gate_source.list().map_err(|_| {
+    if let Some(cfg) = &state.auth {
+        let token = bearer_token(&headers).ok_or_else(|| {
+            crate::error::ApiError::unauthorized("missing bearer token")
+        })?;
+        let device = headers
+            .get("x-device-id")
+            .and_then(|v| v.to_str().ok());
+        let auth = cfg.verify_with_device(token, device).map_err(|s| {
+            if s == StatusCode::UNAUTHORIZED {
+                crate::error::ApiError::unauthorized("invalid token")
+            } else {
+                crate::error::ApiError::forbidden("device binding failed")
+            }
+        })?;
+        if can_list_gates(&auth.role) != Decision::Allow {
+            return Err(crate::error::ApiError::forbidden("role may not list gates"));
+        }
+    }
+
+    let list: GateList = state.gate_source.list().await.map_err(|_| {
         crate::error::ApiError::new(
             axum::http::StatusCode::INTERNAL_SERVER_ERROR,
             "internal",

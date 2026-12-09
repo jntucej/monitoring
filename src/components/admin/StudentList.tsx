@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { User, Search, AlertTriangle } from "lucide-react";
+import { User, Search, AlertTriangle, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { parseRollNumber } from "@/lib/rollNumber";
 import type { Student } from "@/lib/types";
 import { motion } from "framer-motion";
@@ -15,7 +16,7 @@ const DEPT_COLORS: Record<string, string> = {
   ME: "bg-rose-500/20 text-action-danger",
 };
 
-export function StudentList() {
+export function StudentList({ detailHrefPrefix = "/admin/students/" }: { detailHrefPrefix?: string }) {
 const api = useApi();
 
   const [students, setStudents] = useState<Student[]>([]);
@@ -92,6 +93,9 @@ const api = useApi();
             const sAny = student as any;
             const isOnCampus = sAny.campusStatus === "IN" || sAny.movementStatus === "IN" || student.status === "INSIDE" || student.status === "ON_CAMPUS" || student.status === "IN" || (Boolean(sAny.checkedInAt) && !Boolean(sAny.checkedOutAt));
             const isWarning = student.flagStatus || student.status === "SUSPENDED";
+            const detailHref = detailHrefPrefix
+              ? `${detailHrefPrefix}${encodeURIComponent(student.id)}`
+              : undefined;
 
             return (
               <motion.div
@@ -103,10 +107,20 @@ const api = useApi();
                   <div className={`size-6 rounded-full flex items-center justify-center ${colorClass}`}>
                     <User className="w-6 h-6" />
                   </div>
-                  <div>
-                    <p className="font-medium">{name}</p>
-                    <p className="text-xs text-text-muted font-mono">{roll}</p>
-                  </div>
+                  {detailHref ? (
+                    <Link href={detailHref} className="group flex items-center gap-1">
+                      <div>
+                        <p className="font-medium group-hover:text-action-primary">{name}</p>
+                        <p className="text-xs text-text-muted font-mono">{roll}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-text-muted opacity-0 group-hover:opacity-100" />
+                    </Link>
+                  ) : (
+                    <div>
+                      <p className="font-medium">{name}</p>
+                      <p className="text-xs text-text-muted font-mono">{roll}</p>
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-text-secondary hidden sm:inline">{branch}</span>

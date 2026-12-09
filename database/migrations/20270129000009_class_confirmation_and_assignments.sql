@@ -81,6 +81,31 @@ CREATE TABLE IF NOT EXISTS public.assignment_submissions (
 );
 CREATE INDEX IF NOT EXISTS idx_assignment_submissions_assignment ON public.assignment_submissions (assignment_id);
 CREATE INDEX IF NOT EXISTS idx_assignment_submissions_student ON public.assignment_submissions (student_id);
+-- Idempotent drift guard: 20270116000001 created assignment_submissions
+-- WITHOUT these columns; a drifted DB reaches here with the table already
+-- present so CREATE TABLE IF NOT EXISTS is a no-op and the index below would
+-- fail on the missing column. Add any missing column so both paths work.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='assignment_submissions' AND column_name='status') THEN
+    ALTER TABLE public.assignment_submissions ADD COLUMN status TEXT NOT NULL DEFAULT 'PENDING';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='assignment_submissions' AND column_name='attachment') THEN
+    ALTER TABLE public.assignment_submissions ADD COLUMN attachment JSONB;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='assignment_submissions' AND column_name='marks') THEN
+    ALTER TABLE public.assignment_submissions ADD COLUMN marks INTEGER;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='assignment_submissions' AND column_name='feedback') THEN
+    ALTER TABLE public.assignment_submissions ADD COLUMN feedback TEXT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='assignment_submissions' AND column_name='graded_by') THEN
+    ALTER TABLE public.assignment_submissions ADD COLUMN graded_by UUID;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='assignment_submissions' AND column_name='graded_at') THEN
+    ALTER TABLE public.assignment_submissions ADD COLUMN graded_at TIMESTAMPTZ;
+  END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS idx_assignment_submissions_status ON public.assignment_submissions (status);
 
 -- ── Flow B: assignment reminder dedupe markers ─────────────────────────────

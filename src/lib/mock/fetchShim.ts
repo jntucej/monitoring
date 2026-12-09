@@ -20,6 +20,7 @@ type Handler = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respons
 
 let installed = false;
 
+
 // Workforce attendance mock: manual IN/OUT recorded from the admin panel in
 // mock mode, so "Mark IN/OUT" visibly changes the record on the next refresh.
 const MOCK_WORKFORCE_MANUAL: Array<{
@@ -925,6 +926,64 @@ function mockMutation(
       );
     }
     return mockResponse({ success: true, data: rows });
+  }
+
+  // ── Per-student professional overview (infographic data source) ──
+  // GET /api/students/:id/overview — HOD / Principal / VP / Supervisor / Admin.
+  const overviewMatch = path.split("?")[0].match(/^\/api\/students\/([^/]+)\/overview$/);
+  if (overviewMatch && String(method) === "GET") {
+    const sid = overviewMatch[1];
+    const src = HOD_STUDENTS.find((s) => s.id === sid || s.roll === sid);
+    const name = src?.name ?? "Unknown Student";
+    const roll = src?.roll ?? sid;
+    // Deterministic pseudo-random 14-day series so the trend chart has data.
+    const days = 14;
+    const timeline: Array<{ day: string; present: number; absent: number; late: number }> = [];
+    const byDay: Array<{ day: string; ins: number; outs: number }> = [];
+    const now = new Date();
+    let present = 0, absent = 0, late = 0, total = 0;
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      const dayStr = d.toISOString().slice(0, 10);
+      const p = i % 3 === 0 ? 0 : 1; // a couple of no-record days
+      const a = i % 5 === 0 ? 1 : 0;
+      const l = i % 4 === 0 ? 1 : 0;
+      timeline.push({ day: dayStr, present: p, absent: a, late: l });
+      byDay.push({ day: dayStr, ins: p, outs: p });
+      present += p; absent += a; late += l; total += p + a + l;
+    }
+    const pct = total > 0 ? Math.round((present / total) * 100) : 0;
+    const eligibleMinPct = 75;
+    return mockResponse({
+      success: true,
+      data: {
+        studentId: sid,
+        identity: {
+          name, roll, year: src?.year ?? 3, section: src?.section ?? "CSE",
+          studentType: src?.hostelBlock ? "HM" : "DM",
+          hostelBlock: src?.hostelBlock ?? null,
+          roomNumber: src?.roomNumber ?? null,
+          hostelCurfewTime: "21:00",
+          wardenName: src?.hostelBlock ? "Ms. Warden" : null,
+          departmentId: "dept-cse", status: "ACTIVE",
+        },
+        attendance: { present, absent, late, total, pct },
+        verdict: {
+          status: pct >= eligibleMinPct ? "ELIGIBLE" : "CONDONATION_REQUIRED",
+          aggregatePct: pct, targetPct: eligibleMinPct, condonationFloorPct: 50,
+          conductedPeriods: total, hallTicketLocked: pct < 50,
+          safeBunksOrNeeded: { type: pct >= eligibleMinPct ? "SAFE_BUNKS" : "CLASSES_NEEDED", count: Math.abs(total - eligibleMinPct) },
+          condonationRemedyAvailable: pct < eligibleMinPct,
+        },
+        timeline,
+        movement: {
+          byDay,
+          today: { day: now.toISOString().slice(0, 10), check_in: "08:10", check_out: null, curfew_violations: 0 },
+        },
+        complaints: { open: sid === "std-2" ? 1 : 0, total: sid === "std-2" ? 3 : 0 },
+      },
+    });
   }
 
   // ── Student movement stop/allow ──
@@ -2107,6 +2166,50 @@ function mockMutation(
   //    which is what caused `for (const ev of events)` to throw on
   //    `undefined` in UnifiedCampusCalendar. ──
   const cleanPath = path.split("?")[0];
+  // Campus-people presence (exec dashboard infographic source). Kept INLINE in
+  // the catch-all body (not a separate const / not the shared MOCK_DATA corpus)
+  // so EVERY compiled copy of this catch-all produces it — Turbopack can split
+  // a module-level mock map into a chunk the live page doesn't load, leaving
+  // the catch-all's view of the corpus empty.
+  if (cleanPath === "/api/admin/presence") {
+    return mockResponse({
+      success: true,
+      data: {
+        byBranch: [
+          { key: "CSE", label: "CSE", inside: 24, outside: 6, unknown: 1, total: 31 },
+          { key: "IT", label: "IT", inside: 19, outside: 8, unknown: 2, total: 29 },
+          { key: "ECE", label: "ECE", inside: 22, outside: 5, unknown: 0, total: 27 },
+          { key: "EEE", label: "EEE", inside: 16, outside: 9, unknown: 3, total: 28 },
+        ],
+        byHostelBlock: [
+          { key: "BOYS-2", label: "BOYS-2", inside: 28, outside: 7, unknown: 0, total: 35 },
+          { key: "GIRLS-1", label: "GIRLS-1", inside: 24, outside: 5, unknown: 1, total: 30 },
+          { key: "day_scholar", label: "Day scholar", inside: 29, outside: 16, unknown: 5, total: 50 },
+        ],
+        totals: { inside: 81, outside: 28, unknown: 6, total: 115 },
+        people: [
+          { id: "std-1", name: "Aarav Mehta", unique_id: "2711201", role: "student", branch_key: "CSE", branch_label: "CSE", hostel_block: "BOYS-2", campus_state: "IN", in_class_today: true, is_hostel_student: true },
+          { id: "std-2", name: "Priya Sharma", unique_id: "2711203", role: "student", branch_key: "CSE", branch_label: "CSE", hostel_block: "GIRLS-1", campus_state: "IN", in_class_today: false, is_hostel_student: true },
+          { id: "std-3", name: "Rohan Iyer", unique_id: "2711202", role: "student", branch_key: "IT", branch_label: "IT", hostel_block: "BOYS-2", campus_state: "IN", in_class_today: true, is_hostel_student: true },
+          { id: "std-4", name: "Meera Pillai", unique_id: "2711204", role: "student", branch_key: "ECE", branch_label: "ECE", hostel_block: null, campus_state: "OUT", in_class_today: false, is_hostel_student: false },
+          { id: "std-5", name: "Kabir Singh", unique_id: "2711211", role: "student", branch_key: "EEE", branch_label: "EEE", hostel_block: "BOYS-2", campus_state: "OUT", in_class_today: false, is_hostel_student: true },
+          { id: "std-6", name: "Ananya Rao", unique_id: "2711212", role: "student", branch_key: "CSE", branch_label: "CSE", hostel_block: "GIRLS-1", campus_state: "IN", in_class_today: true, is_hostel_student: true },
+          { id: "f-1", name: "Dr. N. Reddy", unique_id: "FAC-104", role: "faculty", branch_key: "CSE", branch_label: "CSE", hostel_block: null, campus_state: "IN", in_class_today: true, is_hostel_student: false },
+          { id: "s-1", name: "Ravi Kumar", unique_id: "STF-220", role: "staff", branch_key: "IT", branch_label: "IT", hostel_block: null, campus_state: "OUT", in_class_today: false, is_hostel_student: false },
+        ],
+        atRisk: {
+          in_hostel_not_in_class: [
+            { id: "std-2", name: "Priya Sharma", unique_id: "2711203", branch: "CSE", hostel_block: "GIRLS-1" },
+          ],
+          out_no_checkin: [
+            { id: "std-5", name: "Kabir Singh", unique_id: "2711211", branch: "EEE", hostel_block: "BOYS-2" },
+          ],
+          counts: { in_hostel_not_in_class: 1, out_no_checkin: 1 },
+        },
+        generated_at: "2026-12-09T09:00:00.000Z",
+      },
+    });
+  }
   const hit = MOCK_DATA[cleanPath];
   if (hit) return mockResponse(hit);
   return mockResponse({

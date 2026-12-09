@@ -120,9 +120,18 @@ const nextConfig = {
         ],
       },
       {
+        // Turbopack reuses module-graph chunk URLs across rebuilds in dev, so
+        // an immutable cache lets the browser keep serving stale code after a
+        // restart/edit (the classic "my change didn't apply"). Cache forever in
+        // production where chunk names are content-hashed; never in dev.
         source: "/_next/static/:path*",
         headers: [
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          {
+            key: "Cache-Control",
+            value: isDev
+              ? "no-store, must-revalidate"
+              : "public, max-age=31536000, immutable",
+          },
         ],
       },
       {

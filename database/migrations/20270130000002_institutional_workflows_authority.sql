@@ -51,6 +51,19 @@ CREATE TABLE IF NOT EXISTS public.workflow_definitions (
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Idempotent drift guard: 20270129000005 created workflow_definitions WITHOUT
+-- transition_roles; on a drifted DB the CREATE above is a no-op and the INSERT
+-- below would fail on the missing column. Add it when absent.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema='public' AND table_name='workflow_definitions'
+                   AND column_name='transition_roles') THEN
+    ALTER TABLE public.workflow_definitions
+      ADD COLUMN transition_roles JSONB NOT NULL DEFAULT '{}'::jsonb;
+  END IF;
+END $$;
+
 CREATE INDEX IF NOT EXISTS idx_workflow_defs_active ON public.workflow_definitions (code, is_active);
 
 GRANT SELECT ON public.workflow_definitions TO gate_app, admin, authenticated;

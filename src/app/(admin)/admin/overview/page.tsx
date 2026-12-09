@@ -31,6 +31,7 @@ import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
 import { useApiResource } from "@/hooks/useApiResource";
 import { TaskContinuity } from "@/components/retention/TaskContinuity";
+import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
 import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalendar";
 
 import { GenderDonutChart } from "@/components/dashboard/GenderDonutChart";
@@ -420,6 +421,13 @@ function AdminOverviewInner() {
             </div>
           )}
         </section>
+      </WidgetBoundary>
+
+      {/* Campus people presence — at-risk flags first, then clickable,
+          branch/hostel-filterable who-is-in/who-is-out infographics (same
+          design language as the principal/VP dashboards). */}
+      <WidgetBoundary name="PeoplePresence" title="Campus People & Attendance">
+        <PeoplePresencePanel />
       </WidgetBoundary>
 
       {/* Live Telemetry & Infographics */}

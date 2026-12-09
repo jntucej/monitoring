@@ -113,6 +113,7 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
             { href: "/principal", label: "Today", icon: "LayoutDashboard" },
             { href: "/principal/approvals", label: "Approvals", icon: "CheckSquare" },
             { href: "/principal/people/departments", label: "People", icon: "Users" },
+            { href: "/principal/students", label: "Students", icon: "GraduationCap" },
             { href: "/principal/operations/gates", label: "Operations", icon: "DoorOpen" },
             { href: "/principal/examinations", label: "Exams", icon: "FileText" },
             { href: "/principal/circulars", label: "Circulars", icon: "FileText" },
@@ -129,6 +130,7 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
           items: [
             { href: "/vice-principal", label: "Today", icon: "LayoutDashboard" },
             { href: "/vice-principal", label: "Approvals", icon: "CheckSquare" },
+            { href: "/vice-principal/students", label: "Students", icon: "GraduationCap" },
             { href: "/vice-principal/academics/departments", label: "Academics", icon: "GraduationCap" },
             { href: "/vice-principal/examinations", label: "Examinations", icon: "FileText" },
             { href: "/principal/circulars", label: "Circulars", icon: "FileText" },

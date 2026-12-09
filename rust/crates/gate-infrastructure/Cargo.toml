@@ -12,7 +12,12 @@ jsonwebtoken.workspace = true
 hmac.workspace = true
 sha2.workspace = true
 tracing.workspace = true
+sqlx.workspace = true
+async-trait.workspace = true
 
-# Postgres (SQLx) and Redis are wired in U4/U2 when real queries land.
-# Kept out of the default dependency tree until they are used to avoid a
-# dead-code baseline. Re-enable then: sqlx, redis, tokio, tower.
+# Redis + tokio land when the real-time event path (gate-events) is wired.
+# SQLx uses the runtime API (no `query!` macros) so the crate compiles without a
+# live DATABASE_URL; the pool is created lazily from config at app() build time.
+
+[dev-dependencies]
+tokio = { workspace = true }
