@@ -33,6 +33,43 @@ export interface Catalog {
   orgUnits: Array<{ code: string; name: string; type: string }>;
   facilities: Array<{ code: string; name: string; category: string; config?: Record<string, unknown> }>;
   activeRegulations: Array<{ code: string; version: number; status: string }>;
+  /** Multi-branch / multi-regulation catalog layer (zero-hardcoding). */
+  branches: Array<{
+    code: string;
+    shortName: string;
+    fullName: string;
+    programCode: string;
+    defaultSections: string[];
+    assignmentMode: "AUTO" | "MANUAL";
+    autoShowOnPages: boolean;
+    linkedRegulationCodes: string[];
+    isActive: boolean;
+  }>;
+  regulations: Array<{
+    code: string;
+    version: number;
+    status: string;
+    name: string | null;
+    minCredits: number;
+    maxCredits: number;
+    attendanceGatePct: number;
+    condonationFloorPct: number;
+    targetBatchesLabel: string | null;
+    clonedFromCode: string | null;
+    isActive: boolean;
+  }>;
+  branchRegulationBindings: Array<{
+    branchCode: string;
+    regulationCode: string;
+    scopeMode: "SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL";
+    assignmentMode: "AUTO" | "MANUAL";
+    targetAdmissionYears: number[];
+    assignedSections: string[];
+    allocationWindowStatus: "DRAFT" | "OPEN" | "CLOSED";
+    windowOpensAt: string | null;
+    windowClosesAt: string | null;
+    isActive: boolean;
+  }>;
   workflowSchemas: Array<{ key: string; name: string; states: Record<string, unknown>; formSchema: Record<string, unknown> }>;
   /** JSON Schema + UI Schema form registry (form_schemas, migration 59). */
   formSchemas: Array<{
