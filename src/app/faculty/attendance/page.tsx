@@ -62,6 +62,34 @@ export default function FacultyAttendancePage() {
   const [midTermBonus, setMidTermBonus] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  // Self-scoped CSV export: the faculty's own classes + their recent attendance
+  // markings. Hits /api/faculty/attendance/export (server-gates to the
+  // caller's classes only; a faculty with no classes gets an empty export).
+  const exportMyAttendance = async () => {
+    setExporting(true);
+    try {
+      const activeClass = activeLockId ?? focusOptions[0]?.classId ?? null;
+      const params = new URLSearchParams({ days: "30" });
+      if (activeClass) params.set("class_id", activeClass);
+      const res = await fetch(`/api/faculty/attendance/export?${params.toString()}`, {
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `faculty-attendance-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setResultMsg("Export failed — try again.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const minCiePct = catalog?.attendancePolicy?.minCiePct ?? null;
   const condonationPct = catalog?.attendancePolicy?.condonationPct ?? null;
@@ -167,6 +195,14 @@ export default function FacultyAttendancePage() {
           >
             Open live session →
           </Link>
+          <button
+            type="button"
+            onClick={() => void exportMyAttendance()}
+            disabled={exporting}
+            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-semibold text-text-primary hover:bg-surface-2 disabled:opacity-50"
+          >
+            {exporting ? "Exporting…" : "Export classes + attendance (CSV)"}
+          </button>
         </div>
       </div>
 

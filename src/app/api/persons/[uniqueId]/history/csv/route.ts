@@ -9,8 +9,11 @@ import { csvRow } from "@/lib/csv";
 import type { AuthContext } from "@/lib/authContext";
 
 function getUniqueId(req: NextRequest): string {
-  const segments = new URL(req.url).pathname.split("/").filter(Boolean);
-  return decodeURIComponent(segments[segments.length - 2] ?? "");
+  // Route path: /api/persons/[uniqueId]/history/csv
+  //   filter(Boolean) on the pathname yields ["api","persons","<roll>","history","csv"]
+  //   → the roll (the [uniqueId] segment) is index 2.
+  const segments = req.nextUrl.pathname.split("/").filter(Boolean);
+  return decodeURIComponent(segments[2] ?? "");
 }
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
@@ -19,15 +22,14 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const isPrivileged = ["admin", "sysadmin", "operator"].includes(authRole);
 
   if (!isPrivileged) {
-    const { getSupabaseServiceClient } = await import("@/lib/dbClient");
-    const service = getSupabaseServiceClient();
-    const { data: profile } = await service
-      .from("users")
-      .select("unique_id")
-      .eq("id", auth.userId)
-      .maybeSingle();
+    // Self-scope check via Postgres (not the Supabase service client) so the
+    // export works in pure-Postgres dev where the Supabase proxy is absent.
+    const { rows: selfRows } = await query<{ unique_id: string | null }>(
+      `SELECT unique_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
+      [auth.userId],
+    ).catch(() => ({ rows: [] as { unique_id: string | null }[] }));
+    const isOwn = selfRows[0]?.unique_id != null && selfRows[0].unique_id === uniqueId;
 
-    const isOwn = profile?.unique_id && profile.unique_id === uniqueId;
     let isGuardianOfStudent = false;
 
     if (!isOwn && (authRole === "parent" || authRole === "guardian")) {
