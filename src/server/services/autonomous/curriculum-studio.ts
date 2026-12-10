@@ -674,3 +674,208 @@ export async function applyAutoAssignBinding(
     status: (result.sectionsCreated?.length ?? 0) === 0 ? "SKIPPED_NO_SECTIONS" : "APPLIED",
   };
 }
+
+// ── Manual-Assign Blueprint (staged → activate) ─────────────────────────────
+// The counterpart to AUTO: admin stages a DRAFT binding with explicit target
+// sections, reviews it (dry-run preview), then flips it to ACTIVE which runs
+// the same section/offering/window creation against the picked sections.
+
+export interface ManualBindingInput {
+  branchCode: string;
+  regulationCode: string;
+  scopeMode: "SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL";
+  assignedSections: string[];
+  targetAdmissionYears?: number[];
+  actorId: string;
+  actorRole: string;
+}
+
+export interface ManualBindingResult {
+  bindingId: string;
+  status: "STAGED" | "ACTIVATED" | "PREVIEW";
+  assignedSections: string[];
+  sectionsCreated: number;
+  offeringsCreated: number;
+  windowsCreated: number;
+  note?: string;
+}
+
+/**
+ * Stage a MANUAL binding: create a DRAFT blueprint with explicit target
+ * sections. No sections/offerings/windows are created yet — the admin
+ * reviews, then calls activateManualBinding to commit.
+ */
+export async function stageManualBinding(
+  input: ManualBindingInput
+): Promise<ManualBindingResult> {
+  const { branchCode, regulationCode, scopeMode, assignedSections, actorId, actorRole } = input;
+
+  const result = await withOutboxTransaction(
+    async (tx) => {
+      const row = await tx.query<{ id: string }>(
+        `INSERT INTO public.branch_regulation_bindings
+             (branch_code, regulation_code, scope_mode, assignment_mode,
+              target_admission_years, assigned_sections,
+              allocation_window_status, is_active)
+         VALUES ($1, $2, $3, 'MANUAL', $4, $5, 'DRAFT', FALSE)
+         ON CONFLICT (branch_code, regulation_code, scope_mode)
+           DO UPDATE SET assignment_mode = 'MANUAL',
+                         target_admission_years = EXCLUDED.target_admission_years,
+                         assigned_sections = EXCLUDED.assigned_sections,
+                         allocation_window_status = 'DRAFT',
+                         is_active = FALSE
+         RETURNING id::text`,
+        [
+          branchCode.toUpperCase(),
+          regulationCode.toUpperCase(),
+          scopeMode,
+          input.targetAdmissionYears ?? [],
+          assignedSections,
+        ]
+      );
+      return { bindingId: row.rows[0]?.id ?? "" };
+    },
+    {
+      tenantId: "00000000-0000-0000-0000-000000000000",
+      eventType: "MANUAL_BINDING_STAGED",
+      payload: { branch: branchCode, regulation: regulationCode, sections: assignedSections },
+    },
+    undefined,
+    {
+      tenantId: "00000000-0000-0000-0000-000000000000",
+      actorId,
+      actorRole,
+      actionKey: "admin.manual_binding.stage",
+      payloadSnapshot: { branch: branchCode, regulation: regulationCode, sections: assignedSections },
+    }
+  );
+
+  await bumpCatalogCache();
+  return {
+    bindingId: result.bindingId,
+    status: "STAGED",
+    assignedSections,
+    sectionsCreated: 0,
+    offeringsCreated: 0,
+    windowsCreated: 0,
+    note: "Staged as DRAFT. Activate to create sections, offerings, and windows.",
+  };
+}
+
+/**
+ * Activate a staged MANUAL binding: create sections + offerings + windows
+ * for the explicit assigned_sections, flip the binding to ACTIVE/OPEN.
+ * dryRun=true previews the diff without committing.
+ */
+export async function activateManualBinding(
+  input: ManualBindingInput & { dryRun?: boolean },
+  subjects: CurriculumSubjectRow[]
+): Promise<ManualBindingResult> {
+  const { branchCode, regulationCode, scopeMode, assignedSections, dryRun, actorId, actorRole } = input;
+
+  if (dryRun) {
+    // Preview: count what WOULD be created (no writes).
+    const sectionsCount = assignedSections.length;
+    const offeringsCount = sectionsCount * subjects.length;
+    return {
+      bindingId: "",
+      status: "PREVIEW",
+      assignedSections,
+      sectionsCreated: sectionsCount,
+      offeringsCreated: offeringsCount,
+      windowsCreated: sectionsCount,
+      note: "Dry-run: no writes committed. Activate to commit.",
+    };
+  }
+
+  const result = await withOutboxTransaction(
+    async (tx) => {
+      let sectionsCreated = 0;
+      let offeringsCreated = 0;
+      let windowsCreated = 0;
+
+      for (const sectionName of assignedSections) {
+        const sec = await tx.query<{ section_id: string }>(
+          `INSERT INTO public.class_sections
+               (tenant_id, institution_id, academic_year, regulation_code,
+                program_code, branch_code, year_of_study, semester_no,
+                section_name, is_active)
+           VALUES (
+               '00000000-0000-0000-0000-000000000000'::uuid,
+               '00000000-0000-0000-0000-000000000000'::uuid,
+               '2026-27', $1, 'B_TECH', $2, 2, 3, $3, TRUE
+             )
+           ON CONFLICT (tenant_id, institution_id, academic_year,
+                        branch_code, year_of_study, semester_no, section_name)
+             DO UPDATE SET is_active = TRUE
+           RETURNING section_id`,
+          [regulationCode.toUpperCase(), branchCode.toUpperCase(), sectionName]
+        );
+        const sectionId = sec.rows[0]?.section_id;
+        if (!sectionId) continue;
+        sectionsCreated += 1;
+
+        for (const s of subjects) {
+          const category = s.type === "LAB" ? "PE" : s.type === "MOOC_ELECTIVE" ? "OE" : "CORE";
+          const cap = s.type === "LAB" ? 30 : 60;
+          await tx.query(
+            `INSERT INTO public.course_offerings
+                 (regulation_id, program_code, semester_no, course_code,
+                  course_name, credits, category, max_capacity, section_id, status)
+             VALUES ($1, 'B_TECH', 3, $2, $3, $4, $5, $6, $7, 'OFFERED')
+             ON CONFLICT (regulation_id, program_code, semester_no, course_code)
+               DO UPDATE SET section_id = EXCLUDED.section_id, status = 'OFFERED'`,
+            [regulationCode.toUpperCase(), s.code, s.name, Math.round(s.credits), category, cap, sectionId]
+          );
+          offeringsCreated += 1;
+        }
+
+        await tx.query(
+          `INSERT INTO public.allocation_windows
+               (curriculum_section_id, cohort_label, status, opens_at,
+                closes_at, seat_rule, source_type)
+           VALUES ($1, $2, 'OPEN', NOW(), NOW() + INTERVAL '30 days', 'FCFS+CGPA', 'MANUAL_MAPPING')
+           ON CONFLICT DO NOTHING`,
+          [sectionId, `${regulationCode} ${branchCode} · Manual · ${sectionName}`]
+        );
+        windowsCreated += 1;
+      }
+
+      // Flip the binding to ACTIVE + OPEN.
+      await tx.query(
+        `UPDATE public.branch_regulation_bindings
+            SET assignment_mode = 'MANUAL',
+                allocation_window_status = 'OPEN',
+                assigned_sections = $3,
+                is_active = TRUE
+          WHERE branch_code = $1 AND regulation_code = $2 AND scope_mode = $4`,
+        [branchCode.toUpperCase(), regulationCode.toUpperCase(), assignedSections, scopeMode]
+      );
+
+      return { sectionsCreated, offeringsCreated, windowsCreated };
+    },
+    {
+      tenantId: "00000000-0000-0000-0000-000000000000",
+      eventType: "MANUAL_BINDING_ACTIVATED",
+      payload: { branch: branchCode, regulation: regulationCode, sections: assignedSections },
+    },
+    undefined,
+    {
+      tenantId: "00000000-0000-0000-0000-000000000000",
+      actorId,
+      actorRole,
+      actionKey: "admin.manual_binding.activate",
+      payloadSnapshot: { branch: branchCode, regulation: regulationCode, sections: assignedSections },
+    }
+  );
+
+  await bumpCatalogCache();
+  return {
+    bindingId: "",
+    status: "ACTIVATED",
+    assignedSections,
+    sectionsCreated: result.sectionsCreated,
+    offeringsCreated: result.offeringsCreated,
+    windowsCreated: result.windowsCreated,
+  };
+}
