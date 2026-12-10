@@ -158,6 +158,26 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           ? `/supervisor/response/escalations?ticket=${encodeURIComponent(r.ticket)}`
           : `/supervisor/response/incidents?id=${r.id}`,
     })),
+    gatesLive: gatesRes.rows.map((g) => ({
+      id: g.id,
+      gateCode: g.gateCode,
+      name: g.name,
+      location: g.location,
+      isActive: g.isActive,
+      onPost: Number(g.onPost),
+      lastActivity: g.lastActivity,
+      recentEntries: Number(g.recentEntries),
+      recentExits: Number(g.recentExits),
+    })),
+    alerts: incidentsRes.rows.slice(0, 10).map((i) => ({
+      id: i.id,
+      title: i.title,
+      severity: i.severity,
+      gateId: i.gate_id ?? null,
+      gateName: i.gate_name ?? null,
+      createdAt: i.created_at,
+      age: relativeAge(i.created_at, now),
+    })),
     deptFilter: dept,
     filtersApplied: dept ? [dept] : [],
     gates: gatesRes.rows.map((g) => ({

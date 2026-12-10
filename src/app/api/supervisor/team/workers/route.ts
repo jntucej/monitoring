@@ -1,0 +1,48 @@
+import { NextRequest } from "next/server";
+import { withAuthorization } from "@/middleware/authorization";
+import { ok } from "@/server/http/response";
+import { query } from "@/lib/postgres";
+
+/**
+ * GET /api/supervisor/team/workers
+ *
+ * Returns every worker/security/staff member the supervisor oversees.
+ */
+async function handleGet(_req: NextRequest) {
+  const { rows } = await query<{
+    id: string;
+    name: string;
+    role: string;
+    unique_id: string | null;
+    gate_id: string | null;
+    gate_name: string | null;
+    current_status: "IN" | "OUT" | null;
+  }>(
+    `SELECT
+       u.id, u.name, u.role, u.unique_id, u.gate_id,
+       g.name AS gate_name,
+       co.current_status
+     FROM users u
+     LEFT JOIN gates g ON g.id = u.gate_id
+     LEFT JOIN campus_occupancy co ON co.user_id = u.id
+    WHERE u.role IN ('worker','staff','operator')
+    ORDER BY u.name`,
+    []
+  ).catch(() => ({ rows: [] as any[] }));
+
+  return ok({
+    workers: rows.map((u) => ({
+      userId: u.id,
+      name: u.name,
+      role: u.role,
+      uniqueId: u.unique_id ?? null,
+      gateId: u.gate_id ?? null,
+      gateName: u.gate_name ?? null,
+      status: u.current_status ?? null,
+    })),
+  });
+}
+
+export const GET = withAuthorization(handleGet, {
+  requiredRole: ["supervisor", "principal", "admin", "sysadmin"],
+});
