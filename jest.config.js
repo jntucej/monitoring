@@ -20,7 +20,7 @@ const config = {
     ),
   },
   transformIgnorePatterns: [
-    "/node_modules/(?!(@framer|framer-motion|lucide-react)/)",
+    "/node_modules/(?!(@framer|framer-motion|lucide-react|jose)/)",
   ],
   silent: false,
 };
