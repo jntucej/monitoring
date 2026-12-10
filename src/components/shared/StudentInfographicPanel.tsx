@@ -220,13 +220,20 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
             ${showDetail ? "border-primary ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Attendance</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Attendance (30d)</span>
             {showDetail ? <ChevronUp className="w-3.5 h-3.5 text-primary" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
           </div>
           <div className={`text-2xl font-bold ${verdictColor}`}>
             {att.total === 0 ? "—" : `${att.pct}%`}
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">{verdictLabel}</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1 flex-wrap">
+            <span>{verdictLabel}</span>
+            {verdict && (
+              <span className="inline-flex items-center gap-0.5 text-[10px] text-text-muted">
+                · all-time {verdict.aggregatePct}%
+              </span>
+            )}
+          </div>
         </button>
 
         {/* Presence KPI */}

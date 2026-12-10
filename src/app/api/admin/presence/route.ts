@@ -102,6 +102,13 @@ async function handleGet(_req: NextRequest) {
   // (click "Out · CSE" → the list of who is out in CSE). Each person carries
   // their campus state, branch, hostel block, and whether they have a PRESENT
   // academic attendance record today (the academic-presence signal).
+  // IST-aware "today" — the DB session TZ may be UTC; a UTC-midnight class
+  // still falls in the prior IST day. Compute the IST calendar day in JS and
+  // bind it, so in_class_today tracks the IST day the campus runs on.
+  const istToday = new Date()
+    .toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
+    .slice(0, 10);
+
   const { rows: peopleRows } = await query<{
     id: string;
     name: string;
@@ -113,6 +120,8 @@ async function handleGet(_req: NextRequest) {
     campus_state: "IN" | "OUT" | "UNKNOWN";
     in_class_today: boolean;
     is_hostel_student: boolean;
+    last_seen: string | null;
+    stale: boolean;
   }>(
     `SELECT u.id, u.name, u.unique_id, u.role,
             COALESCE(dep.code, 'UNASSIGNED') AS branch_key,
@@ -120,9 +129,12 @@ async function handleGet(_req: NextRequest) {
             sd.hostel_block,
             CASE co.current_status WHEN 'IN' THEN 'IN' WHEN 'OUT' THEN 'OUT' ELSE 'UNKNOWN' END AS campus_state,
             EXISTS (SELECT 1 FROM public.attendance_records ar
-                     WHERE ar.person_id = u.id AND ar.date = CURRENT_DATE
+                     WHERE ar.person_id = u.id AND ar.date = $1::date
                        AND LOWER(ar.status) = 'present') AS in_class_today,
-            (sd.hostel_block IS NOT NULL AND u.role = 'student') AS is_hostel_student
+            (sd.hostel_block IS NOT NULL AND u.role = 'student') AS is_hostel_student,
+            co.last_updated AS last_seen,
+            (co.last_updated IS NOT NULL
+             AND co.last_updated < NOW() - INTERVAL '4 hours') AS stale
        FROM public.users u
        LEFT JOIN public.student_details sd ON sd.user_id = u.id
        LEFT JOIN public.campus_occupancy co ON co.user_id = u.id
@@ -131,18 +143,25 @@ async function handleGet(_req: NextRequest) {
       WHERE u.role IN ('student', 'staff', 'hod', 'faculty')
         AND u.status = 'ACTIVE'
       ORDER BY dep.code ASC, u.name ASC`,
+    [istToday],
   );
 
   const people = (peopleRows as unknown as Array<{
     id: string; name: string; unique_id: string | null; role: string;
     branch_key: string; branch_label: string; hostel_block: string | null;
     campus_state: "IN" | "OUT" | "UNKNOWN"; in_class_today: boolean; is_hostel_student: boolean;
+    last_seen: string | null; stale: boolean;
   }>).map((p) => ({ ...p }));
 
   // At-risk cohorts — the flags that must sit at the TOP of the dashboard:
   //  · in_hostel_not_in_class: a hostel student who is on campus (IN) but has
   //    NO present academic attendance today → "in hostel but not going to class".
   //  · out_no_checkin: a hostel student who is OUT with no present class record.
+  //
+  // "Today" is IST (Asia/Kolkata), not the DB session TZ: a hostel student
+  // present early on a UTC-midnight class is still "in class today" until the
+  // IST day actually rolls over. Presence-state staleness (last gate scan
+  // older than 4h) is flagged so dashboards don't present an old IN/OUT as live.
   const inHostelNotInClass = people.filter(
     (p) => p.role === "student" && p.is_hostel_student && p.campus_state === "IN" && !p.in_class_today,
   );
@@ -172,6 +191,13 @@ async function handleGet(_req: NextRequest) {
           in_hostel_not_in_class: inHostelNotInClass.length,
           out_no_checkin: outNoCheckin.length,
         },
+      },
+      // Presence-state staleness: how many people's last gate scan is older
+      // than 4h, so dashboards can tag an old IN/OUT as "not live".
+      staleness: {
+        threshold_hours: 4,
+        stale_count: people.filter((p) => p.stale).length,
+        people_with_presence: people.filter((p) => p.last_seen != null).length,
       },
       generated_at: new Date().toISOString(),
     },
