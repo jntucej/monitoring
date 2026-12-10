@@ -6,6 +6,8 @@
     "check:no-tabs": "bash scripts/check-no-tabs.sh",
     "prebuild": "node scripts/validate-env.js",
     "dev": "next dev",
+    "dev:ui": "next dev",
+    "dev:integration": "bash scripts/dev-integration.sh",
     "build": "next build",
     "start": "next start",
     "worker": "node worker/index.mjs",
