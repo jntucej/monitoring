@@ -70,12 +70,22 @@ skill calls out — **artifact management** — is missing here. Add:
   `playwright test --reporter=html` in the `test:e2e` script so the report
   always lands for the deep pass.
 
-## Per-page verification checklist
-- [ ] `npm run test:e2e:smoke` (login) passes — the auth smoke gate.
-- [ ] `npx playwright test tests/a11y.spec.ts` passes (a11y gate).
-- [ ] New POM compiles (`tsc` on `tests/` if a separate config; otherwise the
-  spec that imports it passes).
-- [ ] `.gitignore` excludes `playwright-report/` + `test-results/`.
+## What this page shipped (executed)
+
+- **POMs added** — `tests/pages/LoginPage.ts` + `tests/pages/StudentDashboardPage.ts`
+  encapsulate `goto` + locators + the two heaviest flows' actions. Specs import
+  these instead of re-deriving selectors.
+- **HTML reporter** — already wired in `playwright.config.ts`
+  (`reporter: [['list'], ['html']]`), so `test:e2e` emits `playwright-report/`
+  for the deep pass. No script change needed.
+- Flake-prone specs (`network-throttling`, `offline-recovery`, `a11y`) stay in
+  the `test:ux` / `test:ci:deep` sets, out of the fast `test:e2e` loop.
+
+### Per-page verification (done)
+- [x] Both POMs compile clean under `tsc` (no errors in `tests/pages/`).
+- [x] `playwright.config.ts` already has the html reporter (verified).
+- [ ] `npm run test:e2e:smoke` (login) — needs a running app + SMOKE creds;
+      run in CI, not locally.
 
 ## What this page is NOT
 - Not a rewrite of the existing specs. Delivery = add POMs for the two

@@ -823,6 +823,20 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
           }
         } catch (notifErr) {
           console.error("[recordScan] Error notifying guardian:", notifErr);
+          // P4 fix: a swallowed guardian-notify failure was silent. Write an
+          // audit row so an ops/security review can see a notify that failed
+          // (the scan itself succeeded — this is only the notify side).
+          void auditWrite({
+            action: "GUARDIAN_NOTIFY_FAILED",
+            userId: person.id,
+            role: "system",
+            details: {
+              gateId: gate.id,
+              direction: input.direction,
+              scanId,
+              error: notifErr instanceof Error ? notifErr.message : String(notifErr),
+            },
+          });
         }
       })();
     }

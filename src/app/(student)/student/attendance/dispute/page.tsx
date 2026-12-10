@@ -18,6 +18,8 @@ export default function StudentAttendanceDisputePage() {
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
   const [evidence, setEvidence] = useState("");
+  // Edit pillar (2): the exact corrected mark the student wants on file.
+  const [correctedMark, setCorrectedMark] = useState<"" | "present" | "absent">("");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -31,7 +33,7 @@ export default function StudentAttendanceDisputePage() {
       const res = await fetch("/api/student/attendance/dispute", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, reason: reason.trim(), evidence: evidence.trim() || undefined }),
+        body: JSON.stringify({ date, reason: reason.trim(), evidence: evidence.trim() || undefined, corrected_mark: correctedMark || undefined }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json?.success) {
@@ -39,6 +41,7 @@ export default function StudentAttendanceDisputePage() {
         setDate("");
         setReason("");
         setEvidence("");
+        setCorrectedMark("");
       } else {
         setResult({ ok: false, message: json?.error?.message ?? json?.error ?? "Failed to file dispute." });
       }
@@ -97,6 +100,25 @@ export default function StudentAttendanceDisputePage() {
                 className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary resize-none h-24"
                 required
               />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+                Corrected mark (optional)
+              </label>
+              <select
+                value={correctedMark}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
+                  setCorrectedMark(e.target.value as "" | "present" | "absent")
+                }
+                className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-action-primary"
+              >
+                <option value="">Not specified</option>
+                <option value="present">I was present</option>
+                <option value="absent">I was absent</option>
+              </select>
+              <p className="text-[10px] text-text-muted mt-1">
+                Optional. If set, the reviewer sees exactly which mark to apply.
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-text-secondary mb-1.5">

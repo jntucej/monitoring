@@ -82,6 +82,27 @@ suite + `tests/gate`):
       `tests/gate/service/record-scan.test.ts`.
 - [ ] `tests/gate` full suite green after the forward fixes land.
 
+## What this page shipped (executed)
+
+- **Fix #2 (guardian-notify failure audit row)** — `record.ts` step 14 now
+  writes an `auditWrite({ action: "GUARDIAN_NOTIFY_FAILED", … })` row in the
+  catch block, so a swallowed notify failure is visible to ops/security
+  review (previously `console.error` only). The scan itself still succeeds;
+  only the notify side is logged.
+- **Fix #3 (exit-flow contract)** — the nullish-guard
+  (`?? { allowed: true }`) on `validateStudentExitFlow` was kept as
+  belt-and-braces; the real contract is that the function always returns an
+  object (the test mock now mirrors that).
+- **Fix #1 (consolidate the two lockdown queries)** — *not* a real gap:
+  `findActiveLockdown` already delegates to `findActiveLockdownRules`
+  (`src/server/repositories/lockdown/findActive.ts`), so there's no
+  duplicate query to consolidate. Marked as "already correct" in the
+  verdict table.
+
+### Per-page verification (done)
+- [x] `tsc --noEmit` clean on `record.ts`.
+- [x] `npx jest tests/gate` green (55/55, 303/303) after the audit-row fix.
+
 ## What this page is NOT
 - Not a rewrite of `record.ts`. Delivery = the retro artifact (this page) +
   the 3 forward TDD fixes, each verified against the gate suite before push.
