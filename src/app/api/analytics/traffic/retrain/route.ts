@@ -1,15 +1,15 @@
 import { errMsg } from "@/lib/err-msg";
 import { NextResponse } from "next/server";
 import { withMutationGuard } from "@/server/http/mutation-guard";
-import { sampleTrafficDataset } from "@/lib/traffic-analytics";
+import { getTrafficDataset } from "@/server/services/analytics/traffic";
 
 async function handlePost() {
   try {
-    const { predictions, anomalies } = sampleTrafficDataset();
+    const data = await getTrafficDataset(14);
     return NextResponse.json({
       success: true,
-      message: "Traffic predictive models successfully retrained.",
-      data: { predictions, anomalies },
+      message: "Traffic analytics refreshed from gate_exceptions.",
+      data,
     });
   } catch (error) {
     return NextResponse.json({ success: false, error: errMsg(error) }, { status: 500 });

@@ -1,15 +1,15 @@
 import { errMsg } from "@/lib/err-msg";
 import { NextResponse } from "next/server";
 import { withMutationGuard } from "@/server/http/mutation-guard";
-import { sampleSustainabilityDataset } from "@/lib/sustainability-analytics";
+import { getSustainabilityDataset } from "@/server/services/analytics/sustainability";
 
 async function handlePost() {
   try {
-    const { predictions, anomalies } = sampleSustainabilityDataset();
+    const data = await getSustainabilityDataset(14);
     return NextResponse.json({
       success: true,
-      message: "Sustainability predictive models successfully retrained.",
-      data: { predictions, anomalies },
+      message: "Sustainability analytics refreshed from sustainability_metrics.",
+      data,
     });
   } catch (error) {
     return NextResponse.json({ success: false, error: errMsg(error) }, { status: 500 });

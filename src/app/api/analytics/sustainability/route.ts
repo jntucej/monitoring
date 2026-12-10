@@ -2,28 +2,29 @@ import { errMsg } from "@/lib/err-msg";
 import { withApiChain } from "@/lib/api-chain";
 import { NextResponse } from "next/server";
 import { withRateLimit } from "@/lib/rate-limit";
-import { sampleSustainabilityDataset } from "@/lib/sustainability-analytics";
+import { getSustainabilityDataset } from "@/server/services/analytics/sustainability";
 
 async function handleGet() {
   try {
-    // No real sustainability data source exists yet (no energy/sustainability
-    // table). Production must NOT serve fabricated numbers: it 501s unless an
-    // operator explicitly opts into the synthetic sample for a demo.
-    const isProd = process.env.NODE_ENV === "production";
-    if (isProd && process.env.ALLOW_DEMO_ANALYTICS !== "true") {
-      return NextResponse.json(
-        { success: false, error: { code: "NOT_IMPLEMENTED", message: "Sustainability analytics has no real data source yet; enable ALLOW_DEMO_ANALYTICS=true for a demo sample" } },
-        { status: 501 }
-      );
+    // Real production source: sustainability_metrics (non-synthetic rows only).
+    // When there is no real data in the window, return an honest empty state —
+    // never fabricated bars.
+    const real = await getSustainabilityDataset(14);
+    const hasRealData =
+      real.predictions.some((p) => p.predicted_value > 0) || real.anomalies.length > 0;
+
+    if (hasRealData) {
+      return NextResponse.json({ success: true, data: real, source: "sustainability_metrics" });
     }
-    if (isProd) {
-      // Operator explicitly opted into the demo sample in production.
-      const { predictions, anomalies } = sampleSustainabilityDataset();
-      return NextResponse.json({ success: true, data: { predictions, anomalies }, source: "synthetic_sample" });
-    }
-    // Dev: synthetic sample (clearly labelled), honest empty when not requested.
-    const { predictions, anomalies } = sampleSustainabilityDataset();
-    return NextResponse.json({ success: true, data: { predictions, anomalies }, source: "synthetic_sample" });
+
+    // No real records in the window → honest empty state, not fabricated bars.
+    return NextResponse.json({
+      success: true,
+      data: { predictions: [], anomalies: [] },
+      source: "empty",
+      empty: true,
+      message: "No sustainability metrics recorded in the trailing 14 days.",
+    });
   } catch (error) {
     return NextResponse.json({ success: false, error: errMsg(error) }, { status: 500 });
   }
