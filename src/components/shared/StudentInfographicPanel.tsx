@@ -184,15 +184,20 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
 
   // ── Verdict colour mapping ──
   const verdictColor = verdict
-    ? verdict.status === "ELIGIBLE" ? "text-emerald-600"
-    : verdict.status === "CONDITIONAL" ? "text-amber-600"
-    : "text-rose-600"
+    ? verdict.status === "ELIGIBLE" || verdict.status === "CONDONATION_APPROVED"
+      ? "text-emerald-600"
+      : verdict.hallTicketLocked
+        ? "text-rose-600"
+        : "text-amber-600"
     : "text-muted-foreground";
 
   const verdictLabel = verdict
     ? verdict.status === "ELIGIBLE" ? "On Track"
-    : verdict.status === "CONDITIONAL" ? "Condonation Needed"
-    : "Below Floor"
+    : verdict.status === "CONDONATION_APPROVED" ? "Condonation Cleared"
+    : verdict.status === "CONDONATION_REQUIRED" ? "Condonation Needed"
+    : verdict.status === "DETAINED" ? "Detained"
+    : verdict.status === "DEBARRED" ? "Debarred"
+    : "No verdict"
     : "No verdict";
 
   const todayPresence = today

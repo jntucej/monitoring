@@ -277,7 +277,7 @@ function AdminStudentDetail() {
       {/* Infographic: attendance verdict + presence + complaints + residence */}
       {person && (
         <WidgetBoundary title="Infographic">
-          <StudentInfographicPanel studentId={person.id ?? id} />
+          <StudentInfographicPanel studentId={person.id} />
         </WidgetBoundary>
       )}
 
