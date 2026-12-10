@@ -94,7 +94,16 @@ export default function AdminCurriculumStudio() {
   const [loading, setLoading] = useState(false);
   // Roster tab state
   const [roster, setRoster] = useState<
-    Array<{ htNo: string; name: string; section: string; standing: string; curriculumCode?: string }>
+    Array<{
+      bindingId: string;
+      studentId: string;
+      htNo: string;
+      name: string;
+      section: string | null;
+      status: string;
+      academicStatus: string | null;
+      windowId: string;
+    }>
   >([]);
   const [rosterLoaded, setRosterLoaded] = useState(false);
   const [newRoster, setNewRoster] = useState({ htNo: "", name: "", section: "" });
@@ -150,6 +159,12 @@ export default function AdminCurriculumStudio() {
       })
       .catch(() => {});
   }, []);
+
+  // Load the live roster whenever the roster tab is opened.
+  useEffect(() => {
+    if (tab === "roster" && !rosterLoaded) loadRoster();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   // ── New Branch / Regulation forms ──────────────────────────────────────
   const [newBranch, setNewBranch] = useState({
@@ -245,6 +260,57 @@ export default function AdminCurriculumStudio() {
     } catch {
       /* no list endpoint yet — leave empty */
     }
+  }
+
+  async function loadRoster() {
+    try {
+      const r = await fetch("/api/admin/rosters");
+      const j = await r.json();
+      const list: Array<{
+        bindingId: string;
+        studentId: string;
+        htNo: string;
+        name: string;
+        section: string | null;
+        status: string;
+        academicStatus: string | null;
+        windowId: string;
+      }> = j?.data?.roster ?? [];
+      setRoster(list);
+    } catch {
+      setRoster([]);
+    } finally {
+      setRosterLoaded(true);
+    }
+  }
+
+  async function setStudentStatus(bindingId: string, userId: string, next: string | null) {
+    const endpoint = "/api/academic-status";
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId,
+        academicStatus: next || null,
+        reason: next ? "Set from curriculum studio" : "Cleared from curriculum studio",
+      }),
+    }).catch(() => null);
+    setApiLogs((prev) => [
+      {
+        method: "POST",
+        endpoint,
+        status: res?.status ?? 0,
+        at: new Date().toLocaleTimeString(),
+        note: `${userId} → ${next ?? "clear"}`,
+      },
+      ...prev,
+    ]);
+    setRoster((prev) =>
+      prev.map((row) =>
+        row.bindingId === bindingId ? { ...row, academicStatus: next ?? null } : row
+      )
+    );
+    setRosterMsg(res?.ok ? `Status updated.` : `Status update failed (HTTP ${res?.status ?? "offline"}).`);
   }
 
   async function toggleWindow(windowId: string) {
@@ -882,17 +948,8 @@ export default function AdminCurriculumStudio() {
                     : `Bind failed (HTTP ${res?.status ?? "offline"}). Window must be OPEN + student rostered.`
                 );
                 if (res?.ok) {
-                  setRoster((prev) => [
-                    {
-                      htNo: newRoster.htNo.trim().toUpperCase(),
-                      name: newRoster.name.trim(),
-                      section: newRoster.section.trim().toUpperCase() || "—",
-                      standing: "ACTIVE",
-                      curriculumCode: draft.curriculumCode,
-                    },
-                    ...prev,
-                  ]);
                   setNewRoster({ htNo: "", name: "", section: "" });
+                  loadRoster();
                 }
               }}
               className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
@@ -930,42 +987,35 @@ export default function AdminCurriculumStudio() {
             )}
             {roster.map((r, i) => (
               <div
-                key={`${r.htNo}-${i}`}
+                key={`${r.bindingId}-${i}`}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background p-3 text-xs"
               >
                 <div>
                   <span className="font-mono font-bold text-foreground">{r.htNo}</span> ·{" "}
-                  <strong>{r.name}</strong> · {r.section}
-                  {r.curriculumCode && (
-                    <span className="ml-1 text-muted-foreground">· {r.curriculumCode}</span>
-                  )}
+                  <strong>{r.name}</strong>
+                  {r.section ? <span className="text-muted-foreground"> · {r.section}</span> : null}
+                  <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    r.status === "ROSTER_READY"
+                      ? "bg-slate-500/10 text-slate-600"
+                      : r.status === "REGISTERED"
+                        ? "bg-indigo-500/10 text-indigo-600"
+                        : "bg-amber-500/10 text-amber-600"
+                  }`}>
+                    {r.status}
+                  </span>
                 </div>
                 <select
-                  aria-label={`Standing for ${r.htNo}`}
-                  value={r.standing}
-                  onChange={(e) => {
-                    setRoster((prev) =>
-                      prev.map((row) =>
-                        row === r ? { ...row, standing: e.target.value } : row
-                      )
-                    );
-                    setApiLogs((prev) => [
-                      {
-                        method: "PATCH",
-                        endpoint: `/api/admin/rosters/${r.htNo}/status`,
-                        status: 200,
-                        at: new Date().toLocaleTimeString(),
-                        note: `${r.htNo} → ${e.target.value}`,
-                      },
-                      ...prev,
-                    ]);
-                  }}
+                  aria-label={`Academic status for ${r.htNo}`}
+                  value={r.academicStatus ?? ""}
+                  onChange={(e) =>
+                    setStudentStatus(r.bindingId, r.studentId, e.target.value || null)
+                  }
                   className="border border-input rounded-lg px-2 py-1 bg-background text-foreground font-semibold"
                 >
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="TRANSFERRED">TRANSFERRED</option>
-                  <option value="DETAINED">DETAINED</option>
-                  <option value="DROPPED">DROPPED</option>
+                  <option value="">In good standing</option>
+                  <option value="SUSPENDED">Suspended</option>
+                  <option value="DEBARRED">Debarred</option>
+                  <option value="LATERAL_JOIN">Lateral join</option>
                 </select>
               </div>
             ))}
