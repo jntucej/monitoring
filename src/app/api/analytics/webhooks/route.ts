@@ -3,13 +3,11 @@ import { withApiChain } from "@/lib/api-chain";
 import { NextResponse } from "next/server";
 import { withRateLimit } from "@/lib/rate-limit";
 import { getWebhooksDataset } from "@/server/services/analytics/webhooks";
-import { sampleWebhooksDataset } from "@/lib/webhooks-analytics";
 
 async function handleGet() {
   try {
-    // Real production source: domain_outbox. Synthetic sample is a dev-only
-    // fallback (never in production); prod returns an honest empty state when
-    // there is no real data, not fabricated bars.
+    // Real production source: domain_outbox. When there is no real data in
+    // the window, return an honest empty state — never fabricated bars.
     const real = await getWebhooksDataset(14);
     const hasRealData = real.predictions.length > 0 || real.anomalies.length > 0;
 
@@ -17,12 +15,7 @@ async function handleGet() {
       return NextResponse.json({ success: true, data: real, source: "domain_outbox" });
     }
 
-    const isProd = process.env.NODE_ENV === "production";
-    if (!isProd && process.env.ALLOW_DEMO_ANALYTICS === "true") {
-      const { predictions, anomalies } = sampleWebhooksDataset();
-      return NextResponse.json({ success: true, data: { predictions, anomalies }, source: "synthetic_sample" });
-    }
-
+    // No real records in the window → honest empty state, not fabricated bars.
     return NextResponse.json({
       success: true,
       data: { predictions: [], anomalies: [] },

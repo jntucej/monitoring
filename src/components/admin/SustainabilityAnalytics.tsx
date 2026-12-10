@@ -16,7 +16,7 @@ import {
   Brain, AlertTriangle, RefreshCw, Activity, TrendingUp, CheckCircle,
   Target, Clock, Download, Sparkles, Zap,
 } from "lucide-react";
-import {sampleSustainabilityDataset, buildForecastSeries, SUSTAINABILITY_CHARTS, type SustainabilityDataset}  from "@/lib/sustainability-analytics";
+import {buildForecastSeries, SUSTAINABILITY_CHARTS, type SustainabilityDataset}  from "@/lib/sustainability-analytics";
 
 /* ─── Severity colours ───────────────────────────────────────────────────── */
 const SEVERITY_COLORS: Record<string, string> = {
@@ -70,7 +70,7 @@ export function SustainabilityAnalytics() {
   const token = useAuthStore((s) => s.token);
   const addToast = useUIStore((s) => s.addToast);
 
-  const [dataset, setDataset] = useState<SustainabilityDataset>(() => sampleSustainabilityDataset());
+  const [dataset, setDataset] = useState<SustainabilityDataset>({ predictions: [], anomalies: [] });
   const [loading, setLoading] = useState(true);
   const [retraining, setRetraining] = useState(false);
   // Set when the API reports it is not implemented in this environment

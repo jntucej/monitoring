@@ -16,7 +16,7 @@ import {
   Brain, AlertTriangle, RefreshCw, Activity, TrendingUp, CheckCircle,
   Target, Clock, Download, Sparkles, Zap,
 } from "lucide-react";
-import {sampleTrafficDataset, buildForecastSeries, TRAFFIC_CHARTS, type TrafficDataset}  from "@/lib/traffic-analytics";
+import {buildForecastSeries, TRAFFIC_CHARTS, type TrafficDataset}  from "@/lib/traffic-analytics";
 
 /* ─── Severity colours ───────────────────────────────────────────────────── */
 const SEVERITY_COLORS: Record<string, string> = {
@@ -70,7 +70,7 @@ export function TrafficAnalytics() {
   const token = useAuthStore((s) => s.token);
   const addToast = useUIStore((s) => s.addToast);
 
-  const [dataset, setDataset] = useState<TrafficDataset>(() => sampleTrafficDataset());
+  const [dataset, setDataset] = useState<TrafficDataset>({ predictions: [], anomalies: [] });
   const [loading, setLoading] = useState(true);
   const [retraining, setRetraining] = useState(false);
   // Set when the API reports it is not implemented in this environment

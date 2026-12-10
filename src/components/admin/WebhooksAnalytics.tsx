@@ -16,7 +16,7 @@ import {
   Brain, AlertTriangle, RefreshCw, Activity, TrendingUp, CheckCircle,
   Target, Clock, Download, Sparkles, Zap,
 } from "lucide-react";
-import {sampleWebhooksDataset, buildForecastSeries, WEBHOOKS_CHARTS, type WebhooksDataset}  from "@/lib/webhooks-analytics";
+import {buildForecastSeries, WEBHOOKS_CHARTS, type WebhooksDataset}  from "@/lib/webhooks-analytics";
 
 /* ─── Severity colours ───────────────────────────────────────────────────── */
 const SEVERITY_COLORS: Record<string, string> = {
@@ -70,7 +70,7 @@ export function WebhooksAnalytics() {
   const token = useAuthStore((s) => s.token);
   const addToast = useUIStore((s) => s.addToast);
 
-  const [dataset, setDataset] = useState<WebhooksDataset>(() => sampleWebhooksDataset());
+  const [dataset, setDataset] = useState<WebhooksDataset>({ predictions: [], anomalies: [] });
   const [loading, setLoading] = useState(true);
   const [retraining, setRetraining] = useState(false);
   // Set when the API reports it is not implemented in this environment
