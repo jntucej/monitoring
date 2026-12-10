@@ -4,7 +4,7 @@
 // and reference `ReadableStream` at module load, before our fetch shim runs).
 // Runs before web-globals.ts in jest.setup.* order. All from zero-dep Node builtins.
 import { TextEncoder, TextDecoder } from 'node:util';
-import { webcrypto } from 'node:crypto';
+import { webcrypto, randomUUID as nodeRandomUUID } from 'node:crypto';
 import { ReadableStream, WritableStream, TransformStream } from 'node:stream/web';
 import { Blob, File } from 'node:buffer';
 
@@ -31,24 +31,20 @@ if (typeof g.WritableStream === 'undefined') g.WritableStream = WritableStream;
 if (typeof g.TransformStream === 'undefined') g.TransformStream = TransformStream;
 if (typeof g.Blob === 'undefined') g.Blob = Blob;
 if (typeof g.File === 'undefined') g.File = File;
-// structuredClone (jsdom lacks it; jose's SignJWT calls the bare global).
-// The SWC transformer keeps the outer Node `global` reachable, which HAS
-// structuredClone on Node 17+. Install it on every scope jsdom dropped it from.
+// structuredClone — jsdom strips it and Node's real global is unreachable in
+// the jsdom sandbox (globalThis/global/window all undefined). jose's SignJWT
+// calls it on plain-object JWT claims, so a JSON deep-clone polyfill suffices.
 try {
-  const real: ((v: unknown) => unknown) | undefined =
-    (global as unknown as { structuredClone?: (v: unknown) => unknown }).structuredClone;
-  if (typeof real === 'function') {
-    if (typeof g.structuredClone !== 'function') g.structuredClone = real;
-    if (typeof (globalThis as Record<string, unknown>).structuredClone !== 'function') {
-      (globalThis as Record<string, unknown>).structuredClone = real;
-    }
+  if (typeof g.structuredClone !== 'function') {
+    g.structuredClone = (value: unknown) =>
+      value === undefined ? undefined : JSON.parse(JSON.stringify(value));
   }
 } catch {
-  /* leave absent — tests that need it will surface it explicitly */
+  /* leave absent */
 }
 
-// WebCrypto (jsdom lacks crypto.subtle).
-const cryptoAny = g.crypto as { subtle?: unknown } | undefined;
+// WebCrypto (jsdom lacks crypto.subtle + crypto.randomUUID).
+const cryptoAny = g.crypto as { subtle?: unknown; randomUUID?: unknown } | undefined;
 if (typeof g.crypto === 'undefined') {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
 } else if (typeof cryptoAny?.subtle === 'undefined') {
@@ -57,6 +53,20 @@ if (typeof g.crypto === 'undefined') {
   } catch {
     /* frozen crypto — only subtle missing; rare */
   }
+}
+// jsdom's crypto object has no randomUUID; the gate-scan route calls
+// crypto.randomUUID() unguarded, so install Node's on the jsdom crypto.
+try {
+  const cObj = g.crypto as Record<string, unknown> | undefined;
+  if (cObj && typeof cObj.randomUUID !== 'function') {
+    Object.defineProperty(cObj, 'randomUUID', {
+      value: () => nodeRandomUUID(),
+      configurable: true,
+      writable: true,
+    });
+  }
+} catch {
+  /* frozen crypto object — leave as-is */
 }
 
 export {};
