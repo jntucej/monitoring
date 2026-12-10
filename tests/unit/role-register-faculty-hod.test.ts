@@ -84,7 +84,7 @@ describe("role-register-faculty-hod inspection builders", () => {
     expect(inspection.kind).toBe("class_schedule");
     expect(inspection.title).toBe("Operating Systems");
     expect(inspection.subtitle).toContain("LH-201");
-    expect(inspection.detailHref).toBe("/class-sessions/sch-1");
+    expect(inspection.detailHref).toBe("/hod/faculty/attendance");
     expect(inspection.sections.some((s: InspectionSection) => s.title === "Overview")).toBe(true);
   });
 

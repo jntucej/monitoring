@@ -92,7 +92,7 @@ describe("Layer 2 — nav visibility per persona (from fixtures)", () => {
   it("hosteller's sidebar shows the hostel Permissions group", () => {
     const fixture = PERSONA_FIXTURES.find((x) => x.name === "hosteller-in")!;
     const visible = visibleNavKeys(STUDENT_NAV, toNavCtx(fixture));
-    expect(visible.has("/student/permissions"), "hosteller sees the Permissions group").toBe(true);
+    expect(visible.has("permissions"), "hosteller sees the Permissions group").toBe(true);
     expect(visible.has("/student/passes"), "hosteller sees Passes").toBe(true);
   });
 });

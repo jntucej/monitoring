@@ -98,7 +98,7 @@ describe("U7 Phase 2 — 45-site migration verification", () => {
       "notifications/preferences/route.ts",
       "permissions/[ticket]/document/route.ts",
       "permissions/my-counts/route.ts",
-      "students/[id]/route.ts",
+      "students/[roll]/route.ts",
       "users/route.ts",
       "anti-ragging/report/route.ts",
       "campus/events/[id]/register/route.ts",
