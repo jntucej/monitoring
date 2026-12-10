@@ -39,3 +39,20 @@ class ResizeObserverStub {
   observe(){} unobserve(){} disconnect(){}
 }
 (global as any).ResizeObserver = ResizeObserverStub;
+
+// structuredClone — jsdom strips it and Node's real global is unreachable in
+// the jsdom sandbox (globalThis/global/window all undefined). jose's SignJWT
+// calls it on plain-object JWT claims, so a deep-clone polyfill suffices:
+// structured-clone semantics for JSON-able objects/arrays/primitives (what
+// claims are). Falls back to JSON round-trip, the exact behavior jose needs.
+try {
+  const gObj = globalThis as Record<string, unknown>;
+  if (typeof gObj.structuredClone !== 'function') {
+    gObj.structuredClone = (value: unknown, _opts?: unknown) =>
+      value === undefined ? undefined : (JSON.parse(JSON.stringify(value)));
+    const w = window as unknown as Record<string, unknown>;
+    if (typeof w.structuredClone !== 'function') w.structuredClone = gObj.structuredClone;
+  }
+} catch {
+  /* leave absent */
+}
