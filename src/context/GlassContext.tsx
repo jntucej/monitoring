@@ -5,7 +5,7 @@ import { useReducedMotion } from "framer-motion";
 import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { GateMonitorWS } from "@/lib/websocket";
-import { AlertPayload, GateStatusChangePayload } from "@/lib/mockData";
+import { AlertPayload, GateStatusChangePayload } from "@/lib/gate-realtime-types";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { usePathname } from "next/navigation";
 

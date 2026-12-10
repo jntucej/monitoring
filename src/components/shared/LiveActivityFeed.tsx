@@ -12,7 +12,7 @@ import {
 import { useGlass } from "@/context/GlassContext";
 import { useAuthStore, useHasHydrated } from "@/stores/authStore";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import type { AlertPayload } from "@/lib/mockData";
+import type { AlertPayload } from "@/lib/gate-realtime-types";
 import { formatTime, displayId } from "@/lib/utils";
 
 /**

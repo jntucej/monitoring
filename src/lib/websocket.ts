@@ -1,5 +1,5 @@
 
-import { MockDataGenerator, GateStatusChangePayload, AlertPayload } from "./mockData";
+import { GateStatusChangePayload, AlertPayload } from "./gate-realtime-types";
 
 type TrafficCallback = (traffic: number) => void;
 type StatusCallback = (data: GateStatusChangePayload) => void;
@@ -26,7 +26,6 @@ function incomingSeverity(s: string | undefined): "warning" | "info" | "critical
 export class GateMonitorWS {
   private url: string;
   private socket: WebSocket | null = null;
-  private mockGenerator: MockDataGenerator | null = null;
   public isConnected: boolean = false;
   /** True once all reconnect attempts are spent AND the SSE fallback is down. */
   public transportExhausted: boolean = false;
@@ -90,10 +89,6 @@ export class GateMonitorWS {
       this._sseSource.close();
       this._sseSource = null;
     }
-    if (this.mockGenerator) {
-      this.mockGenerator.stop();
-      this.mockGenerator = null;
-    }
     this.isConnected = false;
     this.notifyConnectionChange(false);
   }
@@ -107,10 +102,6 @@ export class GateMonitorWS {
       }
       this.startMockMode();
     } else {
-      if (this.mockGenerator) {
-        this.mockGenerator.stop();
-        this.mockGenerator = null;
-      }
       this.connect();
     }
   }
@@ -186,25 +177,14 @@ export class GateMonitorWS {
   }
 
   private startMockMode(): void {
-    if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_ALLOW_MOCK_WS !== "true") {
-      console.error("[ws] Mock WebSocket mode blocked in production environment.");
-      return;
-    }
-    if (this.mockGenerator) {
-      this.mockGenerator.stop();
-    }
-    this.isConnected = true;
-    this.notifyConnectionChange(true);
-    this.mockGenerator = new MockDataGenerator(
-      (traffic) => this.trafficListeners.forEach((fn) => fn(traffic)),
-      (statusData) => this.statusListeners.forEach((fn) => fn(statusData)),
-      (alertData) => {
-        // Tag mock alert and skip critical escalation in production
-        const taggedAlert = { ...alertData, isMock: true };
-        this.alertListeners.forEach((fn) => fn(taggedAlert));
-      }
-    );
-    this.mockGenerator.start();
+    // Fabricated live data has been removed (mock-to-real migration): mock
+    // mode no longer emits random traffic/status/alerts. The live feed is
+    // sourced from /api/gate/stream (SSE). In mock mode (NEXT_PUBLIC_WS_MOCK,
+    // demo only) we stay disconnected so the UI shows its honest empty /
+    // disconnected state rather than fake telemetry.
+    console.warn("[ws] Mock WebSocket mode requested — no fabricated data is emitted (mock-to-real).");
+    this.isConnected = false;
+    this.notifyConnectionChange(false, true);
   }
 
   private scheduleReconnect(): void {
