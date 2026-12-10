@@ -47,18 +47,17 @@ describe("GET /api/analytics/traffic (real gate_exceptions)", () => {
 
   it("returns an honest empty state (no fabricated data) when gate_exceptions is empty", async () => {
     // No real rows: countEventsByDay fills 14 zero-days, findAnomalies returns [].
-    // mean=0 so hasRealData is still true (14 predictions exist) -> gate_exceptions.
-    // The truly-empty case (0 days AND 0 anomalies) cannot occur because
-    // countEventsByDay always fills 14 days. So the route returns gate_exceptions
-    // with all-zero predictions — still REAL (not synthetic), not fabricated.
+    // All predicted_values are 0, so hasRealData is false -> source=empty (honest).
     (query as jest.Mock)
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
     const res = await GETTraffic(makeReq() as never, { auth } as never);
     const body = await res.json();
-    expect(body.source).toBe("gate_exceptions"); // real source, zero values — NOT synthetic_sample
-    expect(body.data.predictions.every((p: { predicted_value: number }) => p.predicted_value === 0)).toBe(true);
-    expect(body.source).not.toBe("synthetic_sample");
+    expect(res.status).toBe(200);
+    expect(body.source).toBe("empty");
+    expect(body.empty).toBe(true);
+    expect(body.data.predictions).toHaveLength(0);
+    expect(body.data.anomalies).toHaveLength(0);
   });
 });
 
