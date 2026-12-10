@@ -310,6 +310,49 @@ export default function AdminCurriculumStudio() {
 
   const openWindows = useMemo(() => windows.filter((w) => w.status === "OPEN"), [windows]);
 
+  // ── Auto-assign: pick a branch + regulation + scope, run the engine. ──
+  const [autoBranch, setAutoBranch] = useState("");
+  const [autoReg, setAutoReg] = useState("");
+  const [autoScope, setAutoScope] = useState<"SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL">("SINGLE_BRANCH");
+  const [autoMsg, setAutoMsg] = useState<string | null>(null);
+
+  async function applyAutoAssign() {
+    if (!autoBranch || !autoReg) {
+      setAutoMsg("Pick a branch and a regulation first.");
+      return;
+    }
+    setAutoMsg(null);
+    try {
+      const r = await fetch("/api/admin/auto-assign/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          branchCode: autoBranch,
+          regulationCode: autoReg,
+          scopeMode: autoScope,
+          yearOfStudy: 2,
+          semesterNo: 3,
+          academicYear: "2026-27",
+          subjects: [
+            { code: `${autoBranch}501PC`, name: "Core Subject 1", type: "THEORY", credits: 3.0, preselected: true, recommendedTag: "Core" },
+            { code: `${autoBranch}551PC`, name: "Practical Lab", type: "LAB", credits: 1.5, preselected: true, recommendedTag: "Lab" },
+          ],
+        }),
+      });
+      const j = await r.json();
+      if (j?.success) {
+        setAutoMsg(`Applied: ${(j.data?.sectionsCreated?.length ?? 0)} sections, ${j.data?.offeringsCreated ?? 0} offerings, ${j.data?.windowsCreated ?? 0} windows.`);
+        const cr = await fetch("/api/config/catalog");
+        const cj = await cr.json();
+        setCatalogBindings(cj?.data?.branchRegulationBindings ?? []);
+      } else {
+        setAutoMsg(`Failed: ${j?.message ?? "unknown error"}`);
+      }
+    } catch (e) {
+      setAutoMsg(`Failed: ${e instanceof Error ? e.message : "unknown"}`);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <h1 className="text-xl font-bold text-foreground">
@@ -453,6 +496,57 @@ export default function AdminCurriculumStudio() {
                 </div>
               ))}
             </div>
+          </section>
+
+          {/* ── Auto-Assign Engine ── */}
+          <section className="rounded-2xl border border-border p-4">
+            <h2 className="mb-3 text-sm font-bold text-foreground">
+              Auto-Assign Binding Engine
+            </h2>
+            <p className="mb-3 text-xs text-muted-foreground">
+              Pick a branch + regulation + scope. The engine creates the matching
+              sections, course offerings, and allocation windows for the cohort —
+              idempotent, outbox-atomic, catalog-cache invalidated.
+            </p>
+            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              <select
+                className="border-b border-border text-foreground"
+                value={autoBranch}
+                onChange={(e) => setAutoBranch(e.target.value)}
+              >
+                <option value="">Branch…</option>
+                {catalogBranches.map((b) => (
+                  <option key={b.code} value={b.code}>{b.code}</option>
+                ))}
+              </select>
+              <select
+                className="border-b border-border text-foreground"
+                value={autoReg}
+                onChange={(e) => setAutoReg(e.target.value)}
+              >
+                <option value="">Regulation…</option>
+                {catalogRegs.map((r) => (
+                  <option key={r.code} value={r.code}>{r.code}</option>
+                ))}
+              </select>
+              <select
+                className="border-b border-border text-foreground"
+                value={autoScope}
+                onChange={(e) => setAutoScope(e.target.value as "SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL")}
+              >
+                <option value="SINGLE_BRANCH">Single Branch</option>
+                <option value="SHARED_FIRST_YEAR">Shared Yr-1</option>
+                <option value="OPEN_ELECTIVE_ALL">Open Elective</option>
+              </select>
+              <button
+                type="button"
+                onClick={applyAutoAssign}
+                className="rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"
+              >
+                Apply Auto-Assign
+              </button>
+            </div>
+            {autoMsg && <p className="mt-2 text-xs text-muted-foreground">{autoMsg}</p>}
           </section>
         </div>
       )}

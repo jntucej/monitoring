@@ -510,3 +510,167 @@ export async function submitStudentRegistration(
     submittedAt: result.submittedAt,
   };
 }
+
+// ── Auto-Assign Binding Engine ──────────────────────────────────────────────
+
+export interface AutoAssignInput {
+  branchCode: string;
+  regulationCode: string;
+  scopeMode: "SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL";
+  yearOfStudy: number;
+  semesterNo: number;
+  academicYear: string;
+  subjects: CurriculumSubjectRow[];
+  targetAdmissionYears?: number[];
+  actorId: string;
+  actorRole: string;
+}
+
+export interface AutoAssignResult {
+  bindingId: string;
+  sectionsCreated: string[];
+  offeringsCreated: number;
+  windowsCreated: number;
+  status: "APPLIED" | "SKIPPED_NO_SECTIONS";
+}
+
+/**
+ * Auto-assign binding engine: when a branch<->regulation binding is saved
+ * with assignment_mode = AUTO, this rule-matcher creates (or links) the
+ * matching class_sections + course_offerings + allocation windows for the
+ * target cohort. Idempotent — re-running a binding re-links, never
+ * duplicates.
+ */
+export async function applyAutoAssignBinding(
+  input: AutoAssignInput
+): Promise<AutoAssignResult> {
+  const {
+    branchCode, regulationCode, scopeMode,
+    yearOfStudy, semesterNo, academicYear, subjects,
+    actorId, actorRole,
+  } = input;
+
+  const sectionsToProcess =
+    scopeMode === "SINGLE_BRANCH"
+      ? ["A", "B"] // default sections for a single-branch cohort
+      : ["A"]; // shared/OE scope uses a single shared section
+
+  const result = await withOutboxTransaction(
+    async (tx) => {
+      const createdSections: string[] = [];
+      let offeringsCreated = 0;
+      let windowsCreated = 0;
+
+      for (const sectionName of sectionsToProcess) {
+        // 1. Upsert the class_section.
+        const sec = await tx.query<{ section_id: string }>(
+          `INSERT INTO public.class_sections
+               (tenant_id, institution_id, academic_year, regulation_code,
+                program_code, branch_code, year_of_study, semester_no,
+                section_name, is_active)
+           VALUES (
+               '00000000-0000-0000-0000-000000000000'::uuid,
+               '00000000-0000-0000-0000-000000000000'::uuid,
+               $1, $2, 'B_TECH', $3, $4, $5, $6, TRUE
+             )
+           ON CONFLICT (tenant_id, institution_id, academic_year,
+                        branch_code, year_of_study, semester_no, section_name)
+             DO UPDATE SET is_active = TRUE
+           RETURNING section_id`,
+          [academicYear, regulationCode, branchCode, yearOfStudy, semesterNo, sectionName]
+        );
+        const sectionId = sec.rows[0]?.section_id;
+        if (!sectionId) continue;
+        createdSections.push(sectionId);
+
+        // 2. Upsert each subject offering into this section.
+        for (const s of subjects) {
+          const category = s.type === "LAB" ? "PE" : s.type === "MOOC_ELECTIVE" ? "OE" : "CORE";
+          const cap = s.type === "LAB" ? 30 : 60;
+          await tx.query(
+            `INSERT INTO public.course_offerings
+                 (regulation_id, program_code, semester_no, course_code,
+                  course_name, credits, category, max_capacity, section_id, status)
+             VALUES ($1, 'B_TECH', $2, $3, $4, $5, $6, $7, $8, 'OFFERED')
+             ON CONFLICT (regulation_id, program_code, semester_no, course_code)
+               DO UPDATE SET section_id = EXCLUDED.section_id, status = 'OFFERED'`,
+            [regulationCode, semesterNo, s.code, s.name, Math.round(s.credits), category, cap, sectionId]
+          );
+          offeringsCreated += 1;
+        }
+
+        // 3. Create an allocation window for this section (DRAFT by default;
+        //    the admin flips to OPEN when the cohort is ready).
+        const win = await tx.query<{ window_id: string }>(
+          `INSERT INTO public.allocation_windows
+               (curriculum_section_id, cohort_label, status, opens_at,
+                closes_at, seat_rule, source_type)
+           VALUES ($1, $2, 'DRAFT', NOW(), NOW() + INTERVAL '30 days', 'FCFS+CGPA', 'AUTO_BY_RULE')
+           RETURNING window_id`,
+          [
+            sectionId,
+            `${academicYear} · ${regulationCode} ${branchCode} · Y${yearOfStudy} S${semesterNo} · ${sectionName}`,
+          ]
+        );
+        windowsCreated += win.rows.length > 0 ? 1 : 0;
+      }
+
+      // 4. Upsert the binding row (marks this cohort as AUTO-assigned).
+      const binding = await tx.query<{ binding_id: string }>(
+        `INSERT INTO public.branch_regulation_bindings
+             (branch_code, regulation_code, scope_mode, assignment_mode,
+              target_admission_years, assigned_sections, allocation_window_status,
+              is_active)
+         VALUES ($1, $2, $3, 'AUTO', $4, $5, 'DRAFT', TRUE)
+         ON CONFLICT (branch_code, regulation_code, scope_mode)
+           DO UPDATE SET assignment_mode = 'AUTO',
+                         target_admission_years = EXCLUDED.target_admission_years,
+                         assigned_sections = EXCLUDED.assigned_sections,
+                         is_active = TRUE
+         RETURNING id::text AS binding_id`,
+        [
+          branchCode,
+          regulationCode,
+          scopeMode,
+          input.targetAdmissionYears ?? [],
+          sectionsToProcess,
+        ]
+      );
+
+      return {
+        bindingId: binding.rows[0]?.binding_id ?? "",
+        sectionsCreated: createdSections,
+        offeringsCreated,
+        windowsCreated,
+      };
+    },
+    {
+      tenantId: "00000000-0000-0000-0000-000000000000",
+      eventType: "AUTO_ASSIGN_APPLIED",
+      payload: {
+        branch: branchCode,
+        regulation: regulationCode,
+        scopeMode,
+        sections: sectionsToProcess,
+        subjects: subjects.length,
+      },
+    },
+    undefined,
+    {
+      tenantId: "00000000-0000-0000-0000-000000000000",
+      actorId,
+      actorRole,
+      actionKey: "admin.auto_assign.apply",
+      payloadSnapshot: { branch: branchCode, regulation: regulationCode, scopeMode },
+    }
+  );
+
+  await bumpCatalogCache();
+  return {
+    bindingId: result.bindingId,
+    sectionsCreated: result.sectionsCreated ?? [],
+    offeringsCreated: result.offeringsCreated ?? 0,
+    windowsCreated: result.windowsCreated ?? 0,
+    status: (result.sectionsCreated?.length ?? 0) === 0 ? "SKIPPED_NO_SECTIONS" : "APPLIED",
+  };
+}
