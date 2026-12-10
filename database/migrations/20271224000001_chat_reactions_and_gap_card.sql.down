@@ -1,0 +1,10 @@
+-- 20271224000001_chat_reactions_and_gap_card.sql.down
+BEGIN;
+DROP TABLE IF EXISTS public.chat_message_reactions;
+ALTER TABLE public.chat_messages
+  DROP CONSTRAINT IF EXISTS chat_messages_message_type_check,
+  ADD CONSTRAINT chat_messages_message_type_check
+  CHECK (message_type = ANY
+    (ARRAY['text'::text, 'circular_card'::text, 'approval_card'::text,
+           'status_card'::text, 'sticker'::text]));
+COMMIT;

@@ -2,8 +2,11 @@
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Check, Filter, MessageSquare, Send, ShieldAlert, Users } from "lucide-react";
+import { Bot, Check, Filter, MessageSquare, Send, ShieldAlert, Smile, Users } from "lucide-react";
 import { useApi } from "@/hooks/useApi";
+import { useAuthStore } from "@/stores/authStore";
+import { STICKERS, stickerFromMessage, type Sticker } from "@/components/chat/stickers";
+import { StudentGroupChatHub } from "@/components/chat/StudentGroupChatHub";
 
 interface ChatGroup {
   slug: string;
@@ -19,7 +22,7 @@ interface ChatGroup {
 interface ChatMessage {
   id?: string;
   sender_kind: "user" | "agent" | "system";
-  message_type: "text" | "circular_card" | "approval_card" | "status_card";
+  message_type: "text" | "circular_card" | "approval_card" | "status_card" | "sticker";
   body: string;
   ref_kind: string | null;
   ref_id: string | null;
@@ -41,8 +44,14 @@ interface ClassDoubt {
   created_at: string;
 }
 
-export default function GroupChatPage() {
+// Render the page, and for students render the consolidated 3-stream hub.
+// Hooks stay in the generic body below so the student branch (which has no
+// hooks) never violates the rules of hooks — only the *return* value differs.
+function GroupChatPage() {
   const api = useApi();
+  const role = useAuthStore((s) => s.user?.role) ?? null;
+
+  // Generic state (used by non-student roles only).
   const [groups, setGroups] = useState<ChatGroup[]>([]);
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -61,6 +70,7 @@ export default function GroupChatPage() {
   const [loadingGroups, setLoadingGroups] = useState(true);
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [stickerOpen, setStickerOpen] = useState(false);
 
   const loadGroups = useCallback(async () => {
     setLoadingGroups(true);
@@ -128,6 +138,37 @@ export default function GroupChatPage() {
     try {
       await api.post(`/api/chat/groups/${encodeURIComponent(activeSlug)}/messages`, {
         body: text.trim(),
+        message_type: "text",
+      });
+      setComposer("");
+      await loadMessages(activeSlug);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function sendSticker(sticker: Sticker) {
+    if (!activeSlug || sending) return;
+    setSending(true);
+    try {
+      await api.post(`/api/chat/groups/${encodeURIComponent(activeSlug)}/messages`, {
+        body: sticker.label,
+        message_type: "sticker",
+        metadata: { sticker: { code: sticker.code, emoji: sticker.emoji } },
+      });
+      setStickerOpen(false);
+      await loadMessages(activeSlug);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function askBot() {
+    if (!activeSlug || sending) return;
+    setSending(true);
+    try {
+      await api.post(`/api/chat/groups/${encodeURIComponent(activeSlug)}/messages`, {
+        body: "@bot " + (composer.trim() || "hello"),
         message_type: "text",
       });
       setComposer("");
@@ -355,11 +396,24 @@ export default function GroupChatPage() {
             >
               <div className="flex items-center justify-between text-xs text-text-secondary mb-1">
                 <span className="font-medium text-text-primary">
-                  {m.sender_kind === "agent" ? "Role Agent" : m.sender_name ?? m.sender_role ?? "Member"}
+                  {m.sender_kind === "agent"
+                    ? (m.metadata?.bot ? "Campus Bot" : m.metadata?.agent ? "Role Agent" : "Agent")
+                    : m.sender_name ?? m.sender_role ?? "Member"}
                 </span>
                 <span>{new Date(m.created_at).toLocaleString()}</span>
               </div>
-              <p className="whitespace-pre-wrap text-text-primary">{m.body}</p>
+              {(() => {
+                const st = stickerFromMessage(m.metadata, m.message_type);
+                return st ? (
+                  <div className="flex flex-col items-center gap-1 py-2">
+                    <span className="text-5xl leading-none" role="img" aria-label={st.label}>
+                      {st.emoji}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap text-text-primary">{m.body}</p>
+                );
+              })()}
 
               {(m.message_type === "circular_card" || m.message_type === "approval_card") && (
                 <div className="mt-2 flex items-center gap-2">
@@ -389,22 +443,61 @@ export default function GroupChatPage() {
             e.preventDefault();
             sendMessage(composer);
           }}
-          className="border-t border-border-subtle bg-bg-surface p-3 flex gap-2"
+          className="border-t border-border-subtle bg-bg-surface p-3"
         >
-          <input
-            type="text"
-            value={composer}
-            onChange={(e) => setComposer(e.target.value)}
-            placeholder="Message group or mention @agent..."
-            className="flex-1 rounded-md border border-border-subtle bg-bg-base px-3 py-2 text-xs focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={sending || !composer.trim() || !activeSlug}
-            className="rounded-md bg-accent-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-          >
-            <Send className="size-4" />
-          </button>
+          {stickerOpen && (
+            <div className="mb-2 grid grid-cols-8 gap-1.5 rounded-lg border border-border-subtle bg-bg-base p-2">
+              {STICKERS.map((s) => (
+                <button
+                  key={s.code}
+                  type="button"
+                  title={s.label}
+                  onClick={() => sendSticker(s)}
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-xl hover:bg-bg-elevated"
+                >
+                  {s.emoji}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setStickerOpen((o) => !o)}
+              title="Send a sticker"
+              className={`rounded-md border px-2.5 py-2 disabled:opacity-50 ${
+                stickerOpen
+                  ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
+                  : "border-border-subtle text-text-secondary hover:bg-bg-elevated"
+              }`}
+            >
+              <Smile className="size-4" />
+            </button>
+            <input
+              type="text"
+              value={composer}
+              onChange={(e) => setComposer(e.target.value)}
+              placeholder="Message group, mention @agent, or ask @bot..."
+              className="flex-1 rounded-md border border-border-subtle bg-bg-base px-3 py-2 text-xs focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={askBot}
+              disabled={sending || !activeSlug}
+              title="Ask the campus bot in this group"
+              className="inline-flex items-center gap-1 rounded-md border border-accent-primary/40 bg-accent-primary/10 px-2.5 py-2 text-xs font-semibold text-accent-primary disabled:opacity-50"
+            >
+              <Bot className="size-4" />
+              <span className="hidden sm:inline">Ask Bot</span>
+            </button>
+            <button
+              type="submit"
+              disabled={sending || !composer.trim() || !activeSlug}
+              className="rounded-md bg-accent-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              <Send className="size-4" />
+            </button>
+          </div>
         </form>
       </main>
 
@@ -560,3 +653,22 @@ export default function GroupChatPage() {
     </div>
   );
 }
+
+function ChatPageWrapper() {
+  const role = useAuthStore((s) => s.user?.role) ?? null;
+  // Students get the consolidated 3-stream hub; everyone else the generic UI.
+  if (role === "student") {
+    return (
+      <>
+        <StudentGroupChatHub />
+        <DrillDownNav links={[
+          { href: "/student/bridge", label: "Authority Bridge", desc: "Class feed & @agent" },
+          { href: "/student/dashboard", label: "Home", desc: "Back to dashboard" },
+        ]} />
+      </>
+    );
+  }
+  return <GroupChatPage />;
+}
+
+export default ChatPageWrapper;

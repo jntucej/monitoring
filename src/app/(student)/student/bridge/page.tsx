@@ -15,6 +15,7 @@ export default function StudentBridgePage() {
       <StudentAuthorityBridge />
       <DrillDownNav
         links={[
+          { href: "/chat", label: "Group Chat & Bot", desc: "Class group, stickers, @bot" },
           { href: "/student/complaints", label: "Complaints", desc: "Tickets and follow-ups" },
           { href: "/student/anti-ragging", label: "Anti-ragging", desc: "Report or track a case" },
           { href: "/student/notifications", label: "Notices", desc: "Campus announcements" },

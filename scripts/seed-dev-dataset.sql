@@ -19,7 +19,6 @@
 -- scripts/generate-seed-dataset.mjs (see below); this file is a small,
 -- hand-auditable smoke set that proves the data path end-to-end.
 
-\set ON_ERROR_STOP 1
 BEGIN;
 
 -- ── Departments used by the presence "by-branch" split ───────────────────

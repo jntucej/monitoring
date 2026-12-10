@@ -8,6 +8,11 @@ import { executeAgentTool } from "@/lib/agent/toolGateway";
 import { isPersonalStudentQuery } from "@/lib/agent/classBridge";
 import { matchConfirmedKnowledge } from "@/lib/agent/knowledgeMatcher";
 import { recordAgentTrace } from "@/lib/agent/tracer";
+import { requireEnabled, KillSwitchDisabledError } from "@/lib/kill-switch";
+import { retrieve } from "@/lib/rag/retriever";
+import { buildPrompt, type Turn } from "@/lib/rag/prompt";
+import { streamCompletion } from "@/lib/rag/llm";
+import { sanitizeModelOutput } from "@/lib/rag/guards";
 import type { AuthContext } from "@/lib/authContext";
 
 const ALL_CHAT_ROLES = [
@@ -33,6 +38,72 @@ async function resolveGroupId(groupIdOrSlug: string, userId: string): Promise<{ 
     { currentUserId: userId },
   );
   return rows[0] ?? null;
+}
+
+/**
+ * Knowledge Gap clustering. When the bot/agent cannot verify a class question
+ * (matchType === 'none' or a deterministic fallback), log an abstention.
+ * At >=3 similar misses in the same group, cluster them into a single
+ * class_knowledge_clusters row (a "Knowledge Gap Card") for the stage-1
+ * authority (Faculty Advisor / HoD) to answer once; the answer is then
+ * promoted to confirmed_knowledge (the existing /api/faculty/bridge/reply
+ * path). Uses a coarse token-based cluster key (no pgvector dependency) and
+ * is idempotent per (class_id, normalized_query).
+ */
+async function clusterAbstention(params: {
+  groupId: string;
+  classId: string | null;
+  sectionTag: string | null;
+  regulation: string | null;
+  question: string;
+  userId: string;
+  groupSlug: string;
+}): Promise<{ clusterId: string | null; count: number; gapCard: boolean } | null> {
+  const norm = params.question.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!norm) return null;
+  const sectionTag = params.sectionTag ?? "default";
+  const classId: string | null = params.classId ?? null;
+
+  // Find or create the cluster. class_id is a nullable UUID; when the group
+  // has no class FK we cluster across all class_id=NULL rows.
+  const { rows: findRows } = await query<{ id: string; abstention_count: number }>(
+    `SELECT id, abstention_count FROM public.class_knowledge_clusters
+      WHERE ($1::uuid IS NULL AND class_id IS NULL) OR class_id = $1::uuid
+        AND topic = $2 AND status = 'OPEN'
+        AND (subject_code IS NULL OR subject_code = 'general')
+      ORDER BY created_at DESC LIMIT 1`,
+    [classId, norm],
+  ).catch(() => ({ rows: [] as { id: string; abstention_count: number }[] }));
+
+  let clusterId: string | null = null;
+  let count: number;
+  if (findRows[0]) {
+    clusterId = findRows[0].id;
+    count = findRows[0].abstention_count + 1;
+    await query(`UPDATE public.class_knowledge_clusters SET abstention_count = $1, question = $2 WHERE id = $3::uuid`, [
+      count, params.question.slice(0, 400), clusterId,
+    ]);
+  } else {
+    const { rows: insRows } = await query<{ id: string }>(
+      `INSERT INTO public.class_knowledge_clusters (class_id, subject_code, section_tag, topic, question, sample_questions, abstention_count, status)
+       VALUES ($1::uuid, 'general', $2, $3, $4, $5::jsonb, 1, 'OPEN')
+       RETURNING id`,
+      [classId, sectionTag, norm, params.question.slice(0, 400), JSON.stringify([params.question])],
+    ).catch(() => ({ rows: [] as { id: string }[] }));
+    if (!insRows[0]) return null;
+    clusterId = insRows[0].id;
+    count = 1;
+  }
+
+  // Log the individual abstention (trace + self-teaching signal).
+  await query(
+    `INSERT INTO public.agent_abstentions (normalized_query, scope_filter, group_slug, cluster_id, status)
+     VALUES ($1, $2::jsonb, $3, $4::uuid, 'OPEN')`,
+    [norm, JSON.stringify({ class_id: classId ?? "any", regulation: params.regulation ?? null, user: params.userId }), params.groupSlug, clusterId],
+  ).catch(() => {});
+
+  const GAP_THRESHOLD = 3;
+  return { clusterId, count, gapCard: count >= GAP_THRESHOLD };
 }
 
 async function handleGet(req: Request, { auth }: { auth: AuthContext }) {
@@ -112,7 +183,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!text || text.length > 4000) {
     return fail("BAD_REQUEST", "Message body is required (max 4000 chars).", 400);
   }
-  if (!["text", "circular_card", "approval_card", "status_card"].includes(messageType)) {
+  if (!["text", "circular_card", "approval_card", "status_card", "sticker"].includes(messageType)) {
     return fail("BAD_REQUEST", "Invalid message_type.", 400);
   }
 
@@ -225,6 +296,138 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
         });
       }
     }
+  } else if (/@bot\b/i.test(text) || /^@cej_server_bot\b/i.test(text)) {
+    // ── @bot: run the real RAG bot and post its answer into the group ─────
+    // Students type "@bot <question>" to ask the campus bot. Reuses the
+    // existing /api/bot/chat pipeline (RAG + LLM circuit + kill-switch +
+    // tracing) and records the answer as an agent-visible message so the
+    // whole group sees what the bot said.
+    const botStart = Date.now();
+    const question = text.replace(/^@cej_server_bot\b|^@bot\b/gi, "").trim();
+    if (!question) {
+      return fail("BAD_REQUEST", "Type a question after @bot, e.g. '@bot when are classes over?'", 400);
+    }
+
+    const { rows: botRateRows } = await query<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt
+         FROM public.chat_messages
+        WHERE group_id = $1::uuid
+          AND sender_kind = 'agent'
+          AND metadata->>'bot' IS NOT NULL
+          AND created_at >= NOW() - INTERVAL '1 minute'`,
+      [membership.id],
+    ).catch(() => ({ rows: [{ cnt: 0 }] }));
+    if ((botRateRows[0]?.cnt ?? 0) >= 5) {
+      return fail("RATE_LIMITED", "Too many @bot requests in this group. Please wait a minute.", 429);
+    }
+
+    let llmDisabled = false;
+    try {
+      await requireEnabled("auto_llm_enabled");
+    } catch (e) {
+      llmDisabled = e instanceof KillSwitchDisabledError;
+    }
+
+    let botAnswer = "";
+    let conversationId: string | undefined;
+    if (!llmDisabled) {
+      try {
+        // Reuse the same RAG pipeline /api/bot/chat uses so the group-bot
+        // answer is exactly what the private bot would say. We drive it
+        // inline (not via the SSE endpoint) so we can capture the final text.
+        const { rows: convRows } = await query<{ id: string }>(
+          `INSERT INTO public.bot_conversations (user_id, title)
+           VALUES ($1::uuid, $2) RETURNING id`,
+          [auth.userId, question.slice(0, 60)],
+        );
+        conversationId = convRows[0].id;
+        await query(
+          `INSERT INTO public.bot_messages (conversation_id, role, content, lang)
+           VALUES ($1::uuid, 'user', $2, 'en')`,
+          [conversationId, question],
+        );
+        const ctx = await retrieve(question, auth.role);
+        const { messages: prompt } = buildPrompt(question, ctx, [], "en");
+        const collected: string[] = [];
+        for await (const delta of streamCompletion(prompt)) {
+          collected.push(delta);
+        }
+        botAnswer = sanitizeModelOutput(collected.join("")).trim();
+      } catch {
+        botAnswer = "";
+      }
+    }
+
+    const deterministic = llmDisabled || !botAnswer;
+    const botText = botAnswer ||
+      (llmDisabled
+        ? "The campus bot is temporarily offline (LLM circuit disabled by an operator). Try again later."
+        : "The bot could not answer that question yet. Try rephrasing, or ask your authority in the group.");
+
+    // Persist the assistant turn next to the user question so /api/bot/chat
+    // history and cross-tab state stay consistent with the group thread.
+    if (conversationId && !deterministic) {
+      await query(
+        `INSERT INTO public.bot_messages (conversation_id, role, content, lang)
+         VALUES ($1::uuid, 'assistant', $2, 'en')`,
+        [conversationId, botText],
+      ).catch(() => {});
+    }
+
+    // Self-teaching loop: when the bot could not verify the answer, cluster
+    // the abstention. At >=3 similar misses the cluster becomes a Knowledge
+    // Gap Card (an authority-answerrable card, not a canned bot reply).
+    let gapCardMeta: { clusterId: string; count: number } | null = null;
+    if (deterministic) {
+      const cluster = await clusterAbstention({
+        groupId: membership.id,
+        classId: membership.class_id,
+        sectionTag: "class",
+        regulation: null,
+        question,
+        userId: auth.userId,
+        groupSlug: groupIdOrSlug,
+      });
+      if (cluster && cluster.gapCard && cluster.clusterId) {
+        gapCardMeta = { clusterId: cluster.clusterId, count: cluster.count };
+      }
+    }
+
+    const botMsgType: "status_card" | "knowledge_gap_card" = gapCardMeta ? "knowledge_gap_card" : "status_card";
+    const botMsgBody = gapCardMeta
+      ? `This question has been asked ${gapCardMeta.count} times without a verified answer. Routed to your Faculty Advisor / HoD to confirm once — the answer will pin here as [Official].`
+      : botText;
+
+    const { rows: botRows } = await query<{ id: string; created_at: string }>(
+      `INSERT INTO public.chat_messages (group_id, sender_kind, message_type, body, metadata)
+       VALUES ($1::uuid, 'agent', $2, $3, $4::jsonb)
+       RETURNING id, created_at`,
+      [
+        membership.id,
+        botMsgType,
+        botMsgBody.slice(0, 3500),
+        JSON.stringify({
+          bot: { question, deterministic, ok: Boolean(botAnswer) },
+          ...(gapCardMeta ? { knowledge_gap_cluster: gapCardMeta.clusterId, knowledge_gap_count: gapCardMeta.count } : {}),
+        }),
+      ],
+    );
+    await recordAgentTrace({
+      requestId: botRows[0].id,
+      sessionId: membership.id,
+      userId: auth.userId,
+      actorRole: auth.role,
+      lane: "bot",
+      toolName: "bot_chat",
+      toolStatus: botAnswer ? "ok" : "denied",
+      knowledgeMatchType: deterministic ? "none" : "exact",
+      draftEmitted: false,
+      latencyMs: Date.now() - botStart,
+    });
+    agentReply = sanitizeAgentPayload(
+      { id: botRows[0].id, sender_kind: "agent", message_type: botMsgType, body: botMsgBody, metadata: { bot: { question, deterministic, ok: Boolean(botAnswer) }, ...(gapCardMeta ? { knowledge_gap_cluster: gapCardMeta.clusterId, knowledge_gap_count: gapCardMeta.count } : {}) }, created_at: botRows[0].created_at },
+      auth.role,
+    );
   }
 
   return ok(
