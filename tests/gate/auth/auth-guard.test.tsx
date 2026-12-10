@@ -20,6 +20,7 @@ jest.mock('@/stores/authStore', () => {
 import { AuthGuard } from '@/components/shared/AuthGuard';
 import { useAuthStore } from '@/stores/authStore';
 import { mockReplace, mockPathname } from '../helpers/next-navigation';
+jest.mock('next/navigation', () => require('../helpers/next-navigation'));
 
 beforeEach(() => {
   jest.clearAllMocks();

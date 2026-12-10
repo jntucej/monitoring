@@ -4,6 +4,14 @@ import { cleanup } from '@testing-library/react';
 
 process.env.NODE_ENV = 'test';
 process.env.NEXT_PUBLIC_APP_URL = 'http://localhost:3000';
+// Gate-pass / QR signing must use one shared secret across the route
+// (requireSecret) and the tests that mint signed 2-part tokens. Pin it so the
+// signatures match; ≥32 chars to satisfy requireSecret's min.
+process.env.QR_TOKEN_SECRET = process.env.QR_TOKEN_SECRET || 'gate-test-secret-not-for-production-use-0000';
+// Cron-auth (tests/gate/policy/cron-auth.test.ts) runs under this UI setup,
+// so pin CRON_SECRET here too — requireCronAuth reads it at module init and
+// 500s if unset, breaking the "rejects/accepts" assertions.
+process.env.CRON_SECRET = process.env.CRON_SECRET || 'jest-cron-secret';
 
 // In jsdom environment, Request/Response/Headers/FormData/TextEncoder are NOT
 // available (jsdom has no fetch / codecs). Jest's global doesn't inherit Node's,

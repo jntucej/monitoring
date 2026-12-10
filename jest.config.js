@@ -20,7 +20,7 @@ const config = {
     ),
   },
   transformIgnorePatterns: [
-    "/node_modules/(?!(@framer|framer-motion|lucide-react|jose)/)",
+    "/node_modules/(?!(@framer|framer-motion|lucide-react|jose|@aws-sdk|@smithy|fast-xml-parser|@heroui|@heroui-theme|react-aria|@react-aria|@react-stately|@react-types|@react-aria/utils)/)",
   ],
   silent: false,
 };

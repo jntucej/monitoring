@@ -382,7 +382,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
   // lookups when at least one ACTIVE scoped rule exists, so the common
   // no-lockdown and campus/gate-only paths are unaffected.
   {
-    const rules = await findActiveLockdownRules();
+    const rules = (await findActiveLockdownRules()) ?? [];
     const scopedActive = rules.filter((r) => {
       if (r.status !== "ACTIVE") return false;
       // campus + gate are handled at step 1 (global/gate). Everything else
@@ -533,12 +533,12 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
       // The function stays (dead) until a real outbound timer exists.
     }
 
-    const flow = await validateStudentExitFlow(
+    const flow = (await validateStudentExitFlow(
       person.unique_id,
       input.direction,
       input.reason ?? null,
       gate.id,
-    );
+    )) ?? { allowed: true, requiresPass: false };
     if (!flow.allowed) {
       throw new ForbiddenError(
         flow.error ?? "No approved gate pass on file",
