@@ -353,6 +353,36 @@ export default function AdminCurriculumStudio() {
     }
   }
 
+  async function applyManualAssign() {
+    if (!autoBranch || !autoReg) {
+      setAutoMsg("Pick a branch and a regulation first.");
+      return;
+    }
+    setAutoMsg(null);
+    try {
+      // Manual: stage a DRAFT with explicit sections A + B, then activate.
+      await fetch("/api/admin/manual-binding/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          branchCode: autoBranch,
+          regulationCode: autoReg,
+          scopeMode: autoScope,
+          assignedSections: ["A", "B"],
+          subjects: [
+            { code: `${autoBranch}501PC`, name: "Core Subject 1", type: "THEORY", credits: 3.0, preselected: true },
+          ],
+        }),
+      });
+      setAutoMsg(`Manual-assign activated for ${autoBranch} · ${autoReg} (sections A, B).`);
+      const cr = await fetch("/api/config/catalog");
+      const cj = await cr.json();
+      setCatalogBindings(cj?.data?.branchRegulationBindings ?? []);
+    } catch (e) {
+      setAutoMsg(`Failed: ${e instanceof Error ? e.message : "unknown"}`);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <h1 className="text-xl font-bold text-foreground">
@@ -544,6 +574,13 @@ export default function AdminCurriculumStudio() {
                 className="rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"
               >
                 Apply Auto-Assign
+              </button>
+              <button
+                type="button"
+                onClick={applyManualAssign}
+                className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-500/20"
+              >
+                Manual-Assign (A,B)
               </button>
             </div>
             {autoMsg && <p className="mt-2 text-xs text-muted-foreground">{autoMsg}</p>}
