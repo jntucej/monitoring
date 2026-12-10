@@ -2,7 +2,7 @@
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ArrowLeft, Loader2, Filter } from "lucide-react";
+import { ArrowRight, ArrowLeft, Loader2, Filter, X } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -11,13 +11,14 @@ import {
   YAxis,
   Tooltip,
   Legend,
+  Cell,
 } from "recharts";
 import type { Scan } from "@/lib/types";
 import { useApi } from "@/hooks/useApi";
 import { useAuthStore } from "@/stores/authStore";
 import { ActiveFilterBar } from "@/components/shared/ActiveFilterBar";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { DonutStat, BarList } from "@/components/shared/infographics";
+import { DonutStat } from "@/components/shared/infographics";
 
 export default function StudentHistoryPage() {
 const api = useApi();
@@ -25,6 +26,10 @@ const api = useApi();
   const [scans, setScans] = useState<Scan[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"ALL" | "IN" | "OUT">("ALL");
+  // Contextual in-page filters driven by the infographics: clicking a day on the
+  // trend chart or a gate in the activity list narrows the scan log below.
+  const [dayFilter, setDayFilter] = useState<string | null>(null); // ISO day key
+  const [gateFilter, setGateFilter] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +60,6 @@ const api = useApi();
     };
   }, []);
 
-  const filtered = filter === "ALL" ? scans : scans.filter((s) => s.direction === filter);
 
   const inCount = scans.filter((s) => s.direction === "IN").length;
   const outCount = scans.length - inCount;
@@ -70,25 +74,42 @@ const api = useApi();
     .map(([label, value]) => ({ label, value, tone: "info" as const }));
 
   // Daily IN/OUT trend (last 7 days that have data). Drives the gate-monitoring
-  // infographic; real scan timestamps only — no fabricated series.
+  // infographic; real scan timestamps only — no fabricated series. Kept with the
+  // ISO day key so a bar can be clicked to filter the scan log below.
   const dailyTrend = useMemo(() => {
-    const byDay = new Map<string, { in: number; out: number }>();
+    const byDay = new Map<string, { in: number; out: number; day: string }>();
     for (const s of scans) {
-      const day = new Date(s.timestamp).toLocaleDateString("en-CA");
-      const rec = byDay.get(day) ?? { in: 0, out: 0 };
+      const key = new Date(s.timestamp).toISOString().slice(0, 10);
+      const rec = byDay.get(key) ?? { in: 0, out: 0, day: key };
       if (s.direction === "IN") rec.in += 1;
       else rec.out += 1;
-      byDay.set(day, rec);
+      byDay.set(key, rec);
     }
     return Array.from(byDay.entries())
       .sort((a, b) => (a[0] < b[0] ? -1 : 1))
       .slice(-7)
-      .map(([day, v]) => ({
-        day: new Date(day).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+      .map(([key, v]) => ({
+        key,
+        day: new Date(v.day).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
         in: v.in,
         out: v.out,
       }));
   }, [scans]);
+
+  const clearDayFilter = () => setDayFilter(null);
+  const clearGateFilter = () => setGateFilter(null);
+
+  const filtered = useMemo(() => {
+    let list = filter === "ALL" ? scans : scans.filter((s) => s.direction === filter);
+    if (dayFilter) {
+      list = list.filter((s) => new Date(s.timestamp).toISOString().slice(0, 10) === dayFilter);
+    }
+    if (gateFilter) {
+      list = list.filter((s) => (s.gateName || "Unknown gate") === gateFilter);
+    }
+    return list;
+  }, [scans, filter, dayFilter, gateFilter]);
+
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
@@ -156,23 +177,83 @@ const api = useApi();
             ]}
             sub={`${inCount} entries · ${outCount} exits recorded`}
           />
-          <BarList
-            label="Activity by gate"
-            href="/student/history"
-            items={gateBars}
-            emptyLabel="No gate scans recorded yet."
-          />
+          <div className="rounded-xl border border-border bg-bg-base p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-medium text-text-muted">Activity by gate</p>
+              {gateFilter && (
+                <button
+                  type="button"
+                  onClick={clearGateFilter}
+                  className="inline-flex items-center gap-1 rounded border border-action-primary/30 bg-action-primary/10 px-2 py-0.5 text-[10px] font-medium text-action-primary hover:bg-action-primary/20"
+                >
+                  <X className="h-2.5 w-2.5" /> Clear gate
+                </button>
+              )}
+            </div>
+            {gateBars.length === 0 ? (
+              <p className="py-4 text-center text-[11px] text-text-muted">No gate scans recorded yet.</p>
+            ) : (
+              <ul className="mt-1 space-y-1.5">
+                {gateBars.map((g) => {
+                  const max = Math.max(1, ...gateBars.map((x) => x.value));
+                  const active = gateFilter === g.label;
+                  return (
+                    <li key={g.label}>
+                      <button
+                        type="button"
+                        onClick={() => setGateFilter((prev) => (prev === g.label ? null : g.label))}
+                        className={`group w-full rounded-md border px-2.5 py-1.5 text-left transition ${
+                          active
+                            ? "border-action-primary/40 bg-action-primary/10"
+                            : "border-transparent hover:border-border hover:bg-bg-elevated"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="min-w-0 truncate text-text-secondary">{g.label}</span>
+                          <span className="shrink-0 tabular-nums font-semibold text-text-primary">{g.value}</span>
+                        </div>
+                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated">
+                          <div
+                            className={`h-full rounded-full transition-all ${active ? "bg-action-primary" : "bg-bg-surface"}`}
+                            style={{ width: `${Math.round((g.value / max) * 100)}%` }}
+                          />
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
           {!loading && dailyTrend.length > 0 && (
             <div className="rounded-xl border border-border bg-bg-base p-3">
-              <p className="text-xs font-medium text-text-muted mb-2">
-                Gate movement — last {dailyTrend.length} days
-              </p>
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-medium text-text-muted">
+                  Gate movement — last {dailyTrend.length} days
+                </p>
+                {dayFilter && (
+                  <button
+                    type="button"
+                    onClick={clearDayFilter}
+                    className="inline-flex items-center gap-1 rounded border border-action-primary/30 bg-action-primary/10 px-2 py-0.5 text-[10px] font-medium text-action-primary hover:bg-action-primary/20"
+                  >
+                    <X className="h-2.5 w-2.5" /> Clear day
+                  </button>
+                )}
+              </div>
               <div className="h-36 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={dailyTrend}
                     margin={{ top: 4, right: 8, left: -16, bottom: 4 }}
                     barCategoryGap="24%"
+                    onClick={(state) => {
+                      const idx = (state as { activeTooltipIndex?: number })?.activeTooltipIndex;
+                      if (idx == null || !dailyTrend[idx]) return;
+                      const key = dailyTrend[idx].key;
+                      setDayFilter((prev) => (prev === key ? null : key));
+                    }}
+                    style={{ cursor: "pointer" }}
                   >
                     <XAxis
                       dataKey="day"
@@ -199,8 +280,16 @@ const api = useApi();
                       wrapperStyle={{ fontSize: 11 }}
                       formatter={(v) => (v === "in" ? "IN (entry)" : "OUT (exit)")}
                     />
-                    <Bar dataKey="in" stackId="a" fill="var(--action-success, #10b981)" radius={[0, 0, 0, 0]} />
-                    <Bar dataKey="out" stackId="a" fill="var(--action-danger, #ef4444)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="in" stackId="a" fill="var(--action-success, #10b981)" radius={[0, 0, 0, 0]}>
+                      {dailyTrend.map((d, i) => (
+                        <Cell key={i} fillOpacity={dayFilter && dayFilter !== d.key ? 0.25 : 1} />
+                      ))}
+                    </Bar>
+                    <Bar dataKey="out" stackId="a" fill="var(--action-danger, #ef4444)" radius={[4, 4, 0, 0]}>
+                      {dailyTrend.map((d, i) => (
+                        <Cell key={i} fillOpacity={dayFilter && dayFilter !== d.key ? 0.25 : 1} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -211,23 +300,41 @@ const api = useApi();
 
       <div className="bg-bg-surface rounded-xl border border-border overflow-hidden">
         <ActiveFilterBar
-        chips={
-          filter === "ALL"
-            ? []
-            : [
-                {
+          chips={[
+            filter !== "ALL"
+              ? {
                   key: "direction",
                   label: "Direction",
                   value: filter,
                   onRemove: () => setFilter("ALL"),
-                },
-              ]
-        }
-        shownCount={filtered.length}
-        totalCount={scans.length}
-        onClearAll={() => setFilter("ALL")}
-        noun="scans"
-      />
+                }
+              : null,
+            dayFilter
+              ? {
+                  key: "day",
+                  label: "Date",
+                  value: new Date(dayFilter).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+                  onRemove: clearDayFilter,
+                }
+              : null,
+            gateFilter
+              ? {
+                  key: "gate",
+                  label: "Gate",
+                  value: gateFilter,
+                  onRemove: clearGateFilter,
+                }
+              : null,
+          ].filter(Boolean) as { key: string; label: string; value: string; onRemove: () => void }[]}
+          shownCount={filtered.length}
+          totalCount={scans.length}
+          onClearAll={() => {
+            setFilter("ALL");
+            clearDayFilter();
+            clearGateFilter();
+          }}
+          noun="scans"
+        />
 
       {loading ? (
           <div className="p-8 flex items-center justify-center gap-2 text-text-muted text-sm">

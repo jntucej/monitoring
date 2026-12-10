@@ -42,7 +42,65 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       }
     }
 
-    const history = await getPersonHistory(uniqueId);
+    // getPersonHistory reads via the Supabase client (movement_logs). In
+    // pure-Postgres dev the Supabase proxy is absent, so it returns [] even when
+    // movement_logs has rows. Fall back to a direct Postgres query when the
+    // Supabase path comes back empty, mapping to the same Scan[] shape.
+    let history = await getPersonHistory(uniqueId);
+    if (history.length === 0) {
+      const { rows: mRows } = await query<{
+        id: string; direction: string; reason: string | null;
+        gate_id: string; gate_name: string | null;
+        operator_id: string; operator_name: string | null;
+        timestamp: string; is_manual: boolean; is_correction: boolean;
+        original_log_id: string | null; user_id: string;
+        unique_id: string | null; name: string | null; role: string | null;
+      }>(
+        `SELECT m.id::text, m.direction, m.reason,
+                m.gate_id::text, m.gate_name, m.operator_id::text, m.operator_name,
+                to_char(m.timestamp AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS') AS timestamp,
+                m.is_manual, m.is_correction, m.original_log_id::text, m.user_id::text,
+                u.unique_id, u.name, u.role
+           FROM public.movement_logs m
+           JOIN public.users u ON u.id = m.user_id
+          WHERE upper(u.unique_id) = upper($1)
+          ORDER BY m.timestamp DESC
+          LIMIT 200`,
+        [uniqueId],
+      ).catch(
+        () =>
+          ({
+            rows: [] as {
+              id: string; direction: string; reason: string | null;
+              gate_id: string; gate_name: string | null;
+              operator_id: string; operator_name: string | null;
+              timestamp: string; is_manual: boolean; is_correction: boolean;
+              original_log_id: string | null; user_id: string;
+              unique_id: string | null; name: string | null; role: string | null;
+            }[],
+          }),
+      );
+      if (mRows.length > 0) {
+        history = mRows.map((m) => ({
+          id: m.id,
+          roll: m.unique_id ?? "",
+          uniqueId: m.unique_id ?? uniqueId,
+          name: m.name ?? "",
+          personType: m.role ?? "student",
+          direction: m.direction as "IN" | "OUT",
+          reason: m.reason ?? undefined,
+          gateId: m.gate_id,
+          gateName: m.gate_name ?? "Unknown gate",
+          operatorId: m.operator_id,
+          operatorName: m.operator_name ?? undefined,
+          timestamp: m.timestamp,
+          isManual: m.is_manual,
+          isCorrection: m.is_correction,
+          originalScanId: m.original_log_id ?? undefined,
+          personId: m.user_id,
+        })) as unknown as Awaited<ReturnType<typeof getPersonHistory>>;
+      }
+    }
     const limitParam = req.nextUrl.searchParams.get("limit");
     const limit = limitParam ? Math.min(parseInt(limitParam, 10) || 20, 200) : 20;
     const trimmed = history.slice(0, limit);
