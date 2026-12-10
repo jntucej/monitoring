@@ -1,0 +1,75 @@
+{
+  "directive": "mock-to-real migration engine",
+  "verdict": "App already ~95% real. Migration engine's premise ('visually convincing mock app') is outdated — the team already did the live-feed mock-to-real pass (commit 32d0b33e removed MockDataGenerator, SSE-sourced /api/gate/stream, mock emits nothing).",
+  "tasks": [
+    {
+      "id": "T1",
+      "surface": "Live gate-alert/event stream",
+      "status": "DONE",
+      "evidence": "src/lib/mockData.ts DELETED (git log 32d0b33e); websocket.ts startMockMode() emits nothing; NEXT_PUBLIC_WS_MOCK=false in .env; real source = /api/gate/stream SSE (route exists)"
+    },
+    {
+      "id": "T2",
+      "surface": "Principal notification center",
+      "status": "DONE",
+      "evidence": "PrincipalNotificationCenter.tsx -> /api/notifications + /api/alerts + /api/permissions (real)"
+    },
+    {
+      "id": "T3",
+      "surface": "Principal executive mission control + workbench",
+      "status": "DONE",
+      "evidence": "Backed by /api/config/catalog + /api/principal/{dashboard,state,attention,inbound,catch-up,quorum}; INITIAL_* = versioned offline fallback only (graceful degradation, not live fake)"
+    },
+    {
+      "id": "T4",
+      "surface": "Autopilot",
+      "status": "DONE",
+      "evidence": "/api/sysadmin/autopilot + src/server/services/autopilot/client.ts"
+    },
+    {
+      "id": "T5",
+      "surface": "Occupancy analytics",
+      "status": "DONE",
+      "evidence": "src/server/services/occupancy/current.ts (real DB) -> /api/analytics/occupancy"
+    },
+    {
+      "id": "T6",
+      "surface": "Traffic analytics (the real gap)",
+      "status": "DONE",
+      "evidence": "BUILT: src/server/repositories/analytics/traffic.ts (countEventsByDay + findAnomalies from gate_exceptions) + src/server/services/analytics/traffic.ts (getTrafficDataset). Rewired /api/analytics/traffic: real data when gate_exceptions has rows; honest empty state in prod when empty; synthetic sample ONLY in dev with ALLOW_DEMO_ANALYTICS=true. Test: tests/unit/analytics-traffic-service.test.ts (3/3 pass). Live: route up on :3000, 401 unauth (auth enforced), gate_exceptions queryable (0 rows now).",
+      "files": [
+        "src/server/repositories/analytics/traffic.ts",
+        "src/server/services/analytics/traffic.ts",
+        "src/app/api/analytics/traffic/route.ts",
+        "tests/unit/analytics-traffic-service.test.ts"
+      ]
+    },
+    {
+      "id": "T7",
+      "surface": "Sustainability analytics",
+      "status": "BLOCKED_NO_REAL_SOURCE",
+      "blocker": "No energy/sustainability DB table found. sampleSustainabilityDataset() remains a dev-only honest-gated sample. Real backend capability MISSING (would need a new energy-metrics table + service). Not fabricated into a fake service.",
+      "evidence": "grep of database/migrations for energy/sustainability/renewable/power returned no table; no src/server/services/{sustainability}."
+    },
+    {
+      "id": "T8",
+      "surface": "Webhooks analytics",
+      "status": "TODO",
+      "next": "Wire /api/analytics/webhooks to domain_outbox / Falco webhook events (real source exists). Build analogous to T6 (repository + service + route rewire + unit test).",
+      "evidence": "src/lib/webhooks-analytics.ts sampleWebhooksDataset() is synthetic; real source = domain_outbox (transactional outbox) + Falco webhook logs."
+    },
+    {
+      "id": "T9",
+      "surface": "Test lockstep (real crypto/auth swap)",
+      "status": "NOTED",
+      "evidence": "From sa-2: if real crypto replaces SHA-256-digest/HMAC-role-rewrite, update in same commit: tests/unit/api-chain-u7.test.ts, tests/gate/routes/gate-mess-scan-route.test.ts, tests/operator-journey.spec.ts, tests/gate/ui/gate-mode-banner.test.tsx."
+    }
+  ],
+  "regression_net": {
+    "tests/unit (vitest)": "65 passed, 1 skipped, 578/580 tests",
+    "tests/gate (jest)": "55/55 suites, 303/303 tests",
+    "tests/ai (vitest)": "21/21 tests",
+    "tsc -p tsconfig.json": "119 pre-existing baseline errors (BastionSysAdminDashboard etc.), 0 in new files"
+  },
+  "commit_policy": "Local commit only, NO PUSH (per user: 'don't push. but commit.')"
+}
