@@ -18,6 +18,14 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const date: string = body.date?.trim();
   const reason: string = body.reason?.trim();
   const evidence: string | undefined = body.evidence?.trim() || undefined;
+  // Edit pillar (2): optional corrected mark ("present"/"absent"). Folded into
+  // the reason text so the faculty reviewer sees the exact correction without
+  // a schema change (no corrected_mark column; reason is the free-text slot).
+  const correctedMark: string | undefined =
+    ["present", "absent"].includes(String(body.corrected_mark ?? "").trim().toLowerCase())
+      ? String(body.corrected_mark).trim().toLowerCase()
+      : undefined;
+  const fullReason = correctedMark ? `[corrected mark: ${correctedMark}] ${reason}` : reason;
 
   if (!date || !reason) {
     return fail("VALIDATION", "date and reason are required");
@@ -33,7 +41,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
      VALUES ($1, $2::date, $3, $4, 'OPEN', NOW())
      ON CONFLICT DO NOTHING
      RETURNING id::text AS id`,
-    [auth.userId, date, reason, evidence]
+    [auth.userId, date, fullReason, evidence]
   );
 
   if (result.rows.length === 0) {

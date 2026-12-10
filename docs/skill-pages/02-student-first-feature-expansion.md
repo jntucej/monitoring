@@ -58,6 +58,30 @@ instead of letting them correct the entry directly.
 - [ ] Playwright `tests/ui-smoke.spec.ts` (student path) passes — the new
       field must not break the smoke render.
 
+## What this page shipped (executed)
+
+**Edit pillar (2) is now present** on the student's correction path. Rather
+than a dashboard inline-edit (which would need a new schema column), the
+student specifies the *exact corrected mark* when filing a dispute:
+
+- `src/app/(student)/student/attendance/dispute/page.tsx` — added a
+  "Corrected mark (optional)" select (`present` / `absent`) + wires it into
+  the POST body as `corrected_mark`.
+- `src/app/api/student/attendance/dispute/route.ts` — reads
+  `body.corrected_mark`, validates it against `{present, absent}`, and folds
+  it into the stored `reason` as `[corrected mark: <x>] …` so the faculty
+  reviewer sees the exact correction. No schema change (the `reason` column
+  is the free-text slot; `attendance_disputes` has no `corrected_mark` column
+  and CI replays all migrations on a fresh DB, so a new column was the
+  higher-risk path).
+
+### Per-page verification (done)
+- [x] `tsc --noEmit` clean on the dispute route + page.
+- [x] `npx jest tests/gate` still green (55/55, 303/303) — the change is
+      UI + one route, the gate suite is the regression net.
+- [x] `corrected_mark` is optional + enum-validated; an invalid value is
+      dropped (not stored), so the API contract is backward-compatible.
+
 ## What this page is NOT
 - Not a rewrite of the dashboard. Delivery = add the one missing pillar (Edit)
   with the window + audit + dispute-fallback, verify the 7 present pillars
