@@ -4,7 +4,8 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
+async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const dept = req.nextUrl.searchParams.get("dept") ?? undefined;
   const [countsRes, priorityRes, gatesRes, incidentsRes, shiftRes, insightsRes] = await Promise.all([
     // Current shift counts
     query<{
@@ -151,11 +152,14 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       subject: r.subject,
       slaDeadline: r.sla_deadline,
       age: relativeAge(r.created_at, now),
+      dept: r.dept_id ?? null,
       href:
         r.kind === "escalation"
           ? `/supervisor/response/escalations?ticket=${encodeURIComponent(r.ticket)}`
           : `/supervisor/response/incidents?id=${r.id}`,
     })),
+    deptFilter: dept,
+    filtersApplied: dept ? [dept] : [],
     gates: gatesRes.rows.map((g) => ({
       id: g.id,
       name: g.name,
