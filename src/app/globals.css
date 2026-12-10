@@ -39,7 +39,7 @@
   --color-action-primary-hover: #1F2937;
   --color-action-danger:        #B91C1C;
   --color-action-warning:       #B45309;
-  --color-action-success:       #15803D;
+  --color-action-success:       #146C32;
   --color-action-info:          #1D4ED8;
 
   /* Status pill surfaces */
@@ -89,10 +89,10 @@
   --color-action-danger:  #B91C1C;
   --color-action-warning: #B45309;
   --color-action-info:    #1D4ED8;
-  --color-action-success: #15803D;
+  --color-action-success: #146C32;
   --color-alert-critical: #B91C1C;
   --color-alert-warning:  #B45309;
-  --color-alert-success:  #15803D;
+  --color-alert-success:  #146C32;
   --color-unit-a:         #111827;
   --color-unit-b:         #1D4ED8;
   --color-unit-c:         #B45309;
