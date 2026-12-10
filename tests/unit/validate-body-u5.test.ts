@@ -77,7 +77,7 @@ vi.mock("@/lib/rate-limit-policies", () => ({ Policies: { auth: {}, otp: {} } })
 vi.mock("@/lib/step-up", () => ({ assertFreshStepUp: vi.fn(async () => {}) }));
 vi.mock("@/server/http/trusted-headers", () => ({ requireTrustedHeaders: vi.fn(() => null) }));
 vi.mock("@/server/policy/roles", () => ({ TIER: { admin: 2, sysadmin: 3 } }));
-vi.mock("@/lib/log", () => ({ log: { wrap: (_n: string, h: any) => h, error: vi.fn() }, getRequestId: vi.fn(() => "req-1"), logRequest: vi.fn() }));
+vi.mock("@/lib/log", () => ({ log: { wrap: (_n: string, h: any) => h, error: vi.fn() }, getRequestId: vi.fn(() => "req-1") }));
 vi.mock("@/middleware/authorization", () => ({
   withAuthorization: (h: any) => (req: any, ctx: any) => h(req, { auth: { userId: "u1", role: "admin", email: "a@x.org", userName: "Admin" }, ...ctx }),
   logAuditEvent: vi.fn(async () => {}),
