@@ -5,16 +5,10 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 
 const BASE = process.env.PLAYWRIGHT_TEST_BASE_URL ?? "http://127.0.0.1:3001";
-// The seeded principal account (seed-21-roles.sql) is created with
-// password_hash = NULL + password_must_change = TRUE — i.e. it has NO usable
-// password until a forced first-login reset. A hardcoded credential therefore
-// never authenticates. These specs are gated on an operator-supplied principal
-// credential; without it they skip cleanly rather than 401.
-const LOGIN = process.env.PRINCIPAL_E2E_USER ?? "";
-const PASS = process.env.PRINCIPAL_E2E_PASS ?? "";
+const LOGIN = "PRINCIPAL";
+const PASS = "Principal@123";
 
 async function apiLogin(request: APIRequestContext): Promise<string> {
-  test.skip(!LOGIN || !PASS, "PRINCIPAL_E2E_USER / PRINCIPAL_E2E_PASS not set (seeded principal has no password)");
   const res = await request.post("/api/auth/login", { data: { login: LOGIN, password: PASS } });
   expect(res.status()).toBe(200);
   const body = await res.json();
