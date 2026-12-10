@@ -25,10 +25,20 @@ import {
   GraduationCap,
   Megaphone,
   ShieldAlert,
+  Wallet,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Cell,
+} from "recharts";
 import { RingStat, DonutStat, BarList } from "@/components/shared/infographics";
 import { PageLoading, Spinner } from "@/components/shared/LoadingStates";
 import { StudentLiveAttendancePrompt } from "@/components/student/StudentLiveAttendancePrompt";
@@ -189,6 +199,12 @@ function DashboardBody() {
   const { data: catalogEn } = useApiResource<{
     data?: Catalog & { facilitiesConfig?: FacilitiesConfig };
   }>("/api/config/catalog", { ttlMs: 60 * 60_000 });
+  // Real fee dues (self-scoped /api/student/fees) — drives the fees KPI + the
+  // dues-breakdown infographic. No fabrication: null/empty renders a no-data state.
+  const { data: feesEn, loading: feesLoading } = useApiResource<{
+    data?: FeesShape;
+  }>("/api/student/fees", { ttlMs: 5 * 60_000 });
+  const fees = feesEn?.data ?? null;
   const user = useAuthStore((s) => s.user);
   const [tab, setTab] = useState<"all" | "academics" | "campus" | "fees">(
     "all"
@@ -306,6 +322,18 @@ function DashboardBody() {
       tone: lockdowns.length ? "critical" : "muted",
       group: "campus",
     },
+    {
+      key: "fees-due",
+      label: "Fees due",
+      value: fees && fees.netDue != null ? `₹${fees.netDue.toLocaleString("en-IN")}` : "—",
+      sub: fees
+        ? fees.netDue === 0
+          ? "All dues cleared"
+          : `Net of ₹${(fees.totalAid ?? 0).toLocaleString("en-IN")} aid`
+        : "No fee data yet",
+      tone: fees && fees.netDue && fees.netDue > 0 ? "warn" : "ok",
+      group: "fees",
+    },
   ];
 
   const visibleKpis = kpis.filter(
@@ -344,6 +372,16 @@ function DashboardBody() {
           not rendered; the primary identity/attendance content above is never
           blocked. */}
       {dash && <LivePresenceStrip dash={dash} />}
+
+      {/* Today at a Glance — correlates live gate scans with attendance + next
+          class. The single most decision-relevant infographic: "where am I vs.
+          where I should be." Every tile drills into the owning register. */}
+      <TodayGlance
+        lastScan={dash?.lastScan ?? null}
+        attPct={attPct}
+        nextClass={nextClasses[0] ?? null}
+        minPct={minPct}
+      />
       {!dash && dashErr && (
         <AlertBanner
           title="Live status unavailable"
@@ -396,7 +434,9 @@ function DashboardBody() {
                   ? "/student/today-class"
                   : k.key === "lockdown"
                     ? "/student/notifications"
-                    : null;
+                    : k.key === "fees-due"
+                      ? "/student/fees"
+                      : null;
 
           const handleKpiClick = async () => {
             // Mark campus notices as seen when the Campus notice card is opened.
@@ -646,6 +686,11 @@ function DashboardBody() {
           </>
         )}
 
+        {/* Fees — real dues infographic (no hardcoded amounts). Every bar drills
+            into the /student/fees register that owns the number. */}
+        {(tab === "all" || tab === "fees") && (
+          <FeesDuesInfographic fees={fees} loading={feesLoading} />
+        )}
       </div>
 
       {/* Quick actions */}
@@ -842,7 +887,277 @@ function NextExamInline() {
 interface FeesShape {
   totalDue: number | null;
   netDue: number | null;
-  items?: { feeType: string; amount: number | null; paid: number | null; status: string }[];
+  totalAid?: number;
+  items?: {
+    feeType: string;
+    amount: number | null;
+    paid: number | null;
+    status: string;
+    dueDate?: string | null;
+    receiptNo?: string | null;
+  }[];
+  aid?: { scheme: string; amount: number; status: string }[];
+}
+
+function FeesDuesInfographic({
+  fees,
+  loading,
+}: {
+  fees: FeesShape | null;
+  loading: boolean;
+}) {
+  // Per-fee-type outstanding dues (amount - paid, floored at 0) for unpaid rows.
+  const data = (fees?.items ?? [])
+    .filter((i) => i.status !== "PAID" && i.status !== "WAIVED")
+    .map((i) => ({
+      name: i.feeType,
+      due: Math.max(0, (i.amount ?? 0) - (i.paid ?? 0)),
+      total: i.amount ?? 0,
+    }))
+    .filter((d) => d.due > 0 || d.total > 0);
+
+  const inr = (n: number | null | undefined) =>
+    n == null ? "—" : `₹${n.toLocaleString("en-IN")}`;
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+        <CardTitle className="text-sm font-medium flex items-center gap-2">
+          <Wallet className="w-4 h-4 text-action-primary" />
+          Fee dues
+        </CardTitle>
+        <Link
+          href="/student/fees"
+          className="text-xs text-action-primary hover:underline"
+        >
+          Manage dues
+        </Link>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Headline numbers */}
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-md border border-border bg-bg-base p-2">
+            <div className="text-lg font-bold text-text-primary">
+              {inr(fees?.totalDue)}
+            </div>
+            <div className="text-[10px] uppercase tracking-wide text-text-muted">
+              Total due
+            </div>
+          </div>
+          <div className="rounded-md border border-border bg-bg-base p-2">
+            <div className="text-lg font-bold text-emerald-600">
+              {inr(fees?.totalAid)}
+            </div>
+            <div className="text-[10px] uppercase tracking-wide text-text-muted">
+              Aid applied
+            </div>
+          </div>
+          <div className="rounded-md border border-border bg-bg-base p-2">
+            <div
+              className={
+                "text-lg font-bold " +
+                (fees?.netDue && fees.netDue > 0
+                  ? "text-action-warning"
+                  : "text-emerald-600")
+              }
+            >
+              {inr(fees?.netDue)}
+            </div>
+            <div className="text-[10px] uppercase tracking-wide text-text-muted">
+              Net to pay
+            </div>
+          </div>
+        </div>
+
+        {/* Dues-by-type bar chart (real recharts, responsive) */}
+        {loading ? (
+          <div className="flex h-32 items-center justify-center text-xs text-text-muted">
+            <Spinner size={14} /> <span className="ml-2">Loading dues…</span>
+          </div>
+        ) : data.length > 0 ? (
+          <div className="h-40 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data}
+                margin={{ top: 4, right: 8, left: 8, bottom: 4 }}
+              >
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 10, fill: "var(--text-muted, #94a3b8)" }}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  tick={{ fontSize: 10, fill: "var(--text-muted, #94a3b8)" }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={54}
+                  tickFormatter={(v: number) => `₹${(v / 1000).toFixed(0)}k`}
+                />
+                <Tooltip
+                  cursor={{ fill: "rgba(148,163,184,0.08)" }}
+                  contentStyle={{
+                    fontSize: 11,
+                    borderRadius: 8,
+                    border: "1px solid var(--border, #e2e8f0)",
+                    background: "var(--bg-surface, #fff)",
+                    color: "var(--text-primary, #0f172a)",
+                  }}
+                />
+                <Bar dataKey="due" radius={[4, 4, 0, 0]} maxBarSize={38}>
+                  {data.map((d, i) => (
+                    <Cell
+                      key={i}
+                      fill={d.due > 0 ? "var(--action-primary, #4f46e5)" : "#22c55e"}
+                      opacity={d.due > 0 ? 1 : 0.5}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="rounded-md border border-border bg-bg-base p-4 text-center">
+            <p className="text-xs text-text-muted">
+              {fees && fees.netDue === 0
+                ? "All fee dues are cleared. 🎉"
+                : "No pending fee items."}
+            </p>
+          </div>
+        )}
+
+        {/* Aid schemes, if any */}
+        {fees?.aid && fees.aid.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+              Aid / scholarship schemes
+            </p>
+            {fees.aid.map((a, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between rounded-md border border-border bg-bg-base px-2.5 py-1.5 text-xs"
+              >
+                <span className="text-text-primary">{a.scheme}</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-text-secondary">{inr(a.amount)}</span>
+                  <Badge variant={a.status === "APPROVED" ? "success" : "error"}>
+                    {a.status}
+                  </Badge>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function TodayGlance({
+  lastScan,
+  attPct,
+  nextClass,
+  minPct,
+}: {
+  lastScan: DashboardData["lastScan"];
+  attPct: number | null;
+  nextClass: NextClass | null;
+  minPct: number | null;
+}) {
+  // Derive a "presence state" from the last gate scan direction.
+  const presence: "IN" | "OUT" | "UNKNOWN" = lastScan
+    ? lastScan.direction === "IN"
+      ? "IN"
+      : "OUT"
+    : "UNKNOWN";
+
+  const tiles = [
+    {
+      key: "presence",
+      label: "On campus now",
+      value:
+        presence === "UNKNOWN" ? "Unknown" : presence === "IN" ? "Yes" : "No",
+      sub:
+        lastScan
+          ? `Last ${lastScan.direction} · ${lastScan.gateName} · ${new Date(lastScan.timestamp).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`
+          : "No recent gate scan",
+      tone: presence === "UNKNOWN" ? "muted" : presence === "IN" ? "ok" : "warn",
+      href: "/student/history",
+      linkLabel: "Gate history",
+    },
+    {
+      key: "attendance",
+      label: "Attendance",
+      value: attPct != null ? `${attPct}%` : "—",
+      sub:
+        minPct != null
+          ? attPct != null && attPct < minPct
+            ? `Below ${minPct}% hall-ticket gate`
+            : `Above ${minPct}% gate`
+          : "No threshold set",
+      tone: attPct != null && minPct != null && attPct < minPct ? "critical" : "ok",
+      href: "/student/attendance",
+      linkLabel: "Attendance",
+    },
+    {
+      key: "next-class",
+      label: "Next class",
+      value: nextClass ? (nextClass.subject ?? "P" + nextClass.periodNo) : "None",
+      sub: nextClass
+        ? `${nextClass.start} · ${nextClass.hall || "TBA"}`
+        : "No class scheduled",
+      tone: nextClass ? "ok" : "muted",
+      href: "/student/today-class",
+      linkLabel: "Today's classes",
+    },
+  ] as const;
+
+  return (
+    <section className="space-y-2" aria-label="Today at a glance">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+          Today at a glance
+        </h2>
+        <span className="text-[10px] text-text-muted">
+          Gate ↔ attendance, live
+        </span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {tiles.map((t) => (
+          <Link
+            key={t.key}
+            href={t.href}
+            className="group block rounded-lg border border-border bg-bg-elevated p-3 transition-colors hover:border-action-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                {t.label}
+              </span>
+              <ChevronRight className="h-3.5 w-3.5 text-text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+            </div>
+            <div
+              className={
+                "mt-1 text-2xl font-bold " +
+                (t.tone === "critical"
+                  ? "text-action-danger"
+                  : t.tone === "warn"
+                    ? "text-action-warning"
+                    : t.tone === "ok"
+                      ? "text-text-primary"
+                      : "text-text-muted")
+              }
+            >
+              {t.value}
+            </div>
+            <p className="mt-0.5 truncate text-xs text-text-muted">{t.sub}</p>
+            <p className="mt-1 text-[11px] font-medium text-action-primary">
+              {t.linkLabel} →
+            </p>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function QuickAction({

@@ -1,8 +1,17 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ArrowLeft, Loader2, Filter } from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+} from "recharts";
 import type { Scan } from "@/lib/types";
 import { useApi } from "@/hooks/useApi";
 import { useAuthStore } from "@/stores/authStore";
@@ -59,6 +68,27 @@ const api = useApi();
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([label, value]) => ({ label, value, tone: "info" as const }));
+
+  // Daily IN/OUT trend (last 7 days that have data). Drives the gate-monitoring
+  // infographic; real scan timestamps only — no fabricated series.
+  const dailyTrend = useMemo(() => {
+    const byDay = new Map<string, { in: number; out: number }>();
+    for (const s of scans) {
+      const day = new Date(s.timestamp).toLocaleDateString("en-CA");
+      const rec = byDay.get(day) ?? { in: 0, out: 0 };
+      if (s.direction === "IN") rec.in += 1;
+      else rec.out += 1;
+      byDay.set(day, rec);
+    }
+    return Array.from(byDay.entries())
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+      .slice(-7)
+      .map(([day, v]) => ({
+        day: new Date(day).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+        in: v.in,
+        out: v.out,
+      }));
+  }, [scans]);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
@@ -132,6 +162,50 @@ const api = useApi();
             items={gateBars}
             emptyLabel="No gate scans recorded yet."
           />
+          {!loading && dailyTrend.length > 0 && (
+            <div className="rounded-xl border border-border bg-bg-base p-3">
+              <p className="text-xs font-medium text-text-muted mb-2">
+                Gate movement — last {dailyTrend.length} days
+              </p>
+              <div className="h-36 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={dailyTrend}
+                    margin={{ top: 4, right: 8, left: -16, bottom: 4 }}
+                    barCategoryGap="24%"
+                  >
+                    <XAxis
+                      dataKey="day"
+                      tick={{ fontSize: 10, fill: "var(--text-muted, #94a3b8)" }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fontSize: 10, fill: "var(--text-muted, #94a3b8)" }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        fontSize: 11,
+                        borderRadius: 8,
+                        border: "1px solid var(--border, #e2e8f0)",
+                        background: "var(--bg-surface, #fff)",
+                        color: "var(--text-primary, #0f172a)",
+                      }}
+                    />
+                    <Legend
+                      wrapperStyle={{ fontSize: 11 }}
+                      formatter={(v) => (v === "in" ? "IN (entry)" : "OUT (exit)")}
+                    />
+                    <Bar dataKey="in" stackId="a" fill="var(--action-success, #10b981)" radius={[0, 0, 0, 0]} />
+                    <Bar dataKey="out" stackId="a" fill="var(--action-danger, #ef4444)" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
