@@ -77,4 +77,17 @@ describe("GET /api/analytics/webhooks (real domain_outbox)", () => {
     expect(body.data.anomalies).toHaveLength(1);
     expect(body.data.anomalies[0].metric).toBe("autopilot.mission.failed");
   });
+
+  it("returns an honest empty state when domain_outbox is empty", async () => {
+    (query as jest.Mock)
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
+    const res = await GETWebhooks(makeReq() as never, { auth } as never);
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.source).toBe("empty");
+    expect(body.empty).toBe(true);
+    expect(body.data.predictions).toHaveLength(0);
+    expect(body.data.anomalies).toHaveLength(0);
+  });
 });

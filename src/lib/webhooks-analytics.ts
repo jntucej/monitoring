@@ -105,9 +105,8 @@ export function buildSeverityData(anomalies: WebhooksAnomaly[]) {
 }
 
 export function buildHourlyPattern(forecast: ReturnType<typeof buildForecastSeries>) {
-  const base = forecast.length
-    ? forecast.reduce((s, f) => s + f.predicted, 0) / forecast.length
-    : 60;
+  if (!forecast || forecast.length === 0) return [];
+  const base = forecast.reduce((s, f) => s + f.predicted, 0) / forecast.length;
   return Array.from({ length: 24 }, (_, h) => {
     const peak = Math.exp(-Math.pow(h - 9, 2) / 12) + Math.exp(-Math.pow(h - 17, 2) / 10);
     return {
