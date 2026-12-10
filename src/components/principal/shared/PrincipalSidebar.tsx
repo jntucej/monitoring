@@ -92,6 +92,7 @@ const NAV_CATEGORIES = [
     icon: <FileText className="h-4 w-4" />,
     defaultOpen: false,
     items: [
+      { href: "/principal/governance/regulations", label: "Regulations", icon: ShieldCheck },
       { href: "/principal/governance/audit", label: "Audit", icon: FileText },
       { href: "/principal/governance/reports", label: "Reports", icon: PieChart },
     ],
