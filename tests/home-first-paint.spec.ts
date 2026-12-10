@@ -26,7 +26,9 @@ test.describe('Home first-paint (no blank hero)', () => {
     // The hero h1 is the LCP element. If S:0 is still hidden (JS
     // blocked by CSP, or a streaming wrapper regressed), it is out of
     // layout and getBoundingClientRect().height === 0.
-    const h1 = page.locator('#home-hero h1');
+    // The current home renders <main> > <section> > <h1> (OrchestratedHomepage);
+    // the legacy #home-hero id no longer exists, so target the hero h1 in main.
+    const h1 = page.locator('main h1').first();
     await expect(h1).toBeVisible({ timeout: 15_000 });
     const box = await h1.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThan(0);
