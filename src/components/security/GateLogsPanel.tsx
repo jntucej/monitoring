@@ -56,7 +56,7 @@ export function GateLogsPanel() {
         <select
           value={gateId}
           onChange={(e) => setGateId(e.target.value)}
-          className="border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
         >
           {gates.length === 0 && <option value="">No geo-linked gates yet</option>}
           {gates.map((g) => (
@@ -70,12 +70,12 @@ export function GateLogsPanel() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Type to filter roll, name, direction..."
-          className="flex-1 border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="flex-1 border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
         />
         {gateId && (
           <a
             href={`/api/security/gates/${gateId}/logs.csv`}
-            className="bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+            className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white"
           >
             Download CSV
           </a>
@@ -84,15 +84,15 @@ export function GateLogsPanel() {
 
       <div className="divide-y divide-border">
         {logs.length === 0 ? (
-          <div className="py-4 text-xs text-muted-foreground">No movement logs for this gate.</div>
+          <div className="py-4 text-xs text-text-muted">No movement logs for this gate.</div>
         ) : (
           logs.map((l) => (
-            <div key={l.id} className="flex items-center justify-between py-2 text-sm text-foreground">
+            <div key={l.id} className="flex items-center justify-between py-2 text-sm text-text-primary">
               <span>
                 <strong>{l.direction}</strong> • {l.roll_no ?? "—"} {l.person_name ?? ""}
                 {l.curfew_violation ? " (CURFEW)" : ""}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-text-muted">
                 {new Date(l.timestamp).toLocaleString()} • {l.operator_name ?? "System"}
               </span>
             </div>

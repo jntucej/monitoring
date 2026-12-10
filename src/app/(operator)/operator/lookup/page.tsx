@@ -247,7 +247,7 @@ function OperatorLookupInner() {
                 placeholder="e.g. 24JJ1A0501"
                 aria-label="Roll, employee, or ID number to look up (required)"
                 required
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base font-mono text-sm text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ringfocus-ring outline-none"
+                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base font-mono text-sm text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
               />
             </div>
             <div className="space-y-1.5 min-w-0">
@@ -261,7 +261,7 @@ function OperatorLookupInner() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Aditi Sharma"
                 aria-label="Name on the ID, optional"
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ringfocus-ring outline-none"
+                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
               />
             </div>
           </div>

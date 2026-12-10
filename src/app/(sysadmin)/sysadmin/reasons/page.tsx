@@ -251,7 +251,7 @@ const api = useApi();
               placeholder="Search reasons or code..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="surface-card w-full h-10 pl-9 pr-3 bg-bg-surface text-sm text-text-primary placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ringfocus-ring"
+              className="surface-card w-full h-10 pl-9 pr-3 bg-bg-surface text-sm text-text-primary placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-focus-ring"
             />
           </div>
           <span className="text-xs text-text-muted">Showing {filteredReasons.length} reasons</span>

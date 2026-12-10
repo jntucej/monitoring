@@ -32,29 +32,29 @@ export function SosInbox({
   }
 
   return (
-    <div className="space-y-4 border-2 border-destructive bg-card p-5">
+    <div className="space-y-4 border-2 border-destructive bg-bg-surface p-5">
       <div className="text-lg font-bold uppercase text-destructive">
         {offer.priority} SOS — {offer.category}
       </div>
-      <div className="text-sm text-foreground">
+      <div className="text-sm text-text-primary">
         {offer.location_name ?? "Campus"}
         {offer.distance_m != null ? ` • ${offer.distance_m}m away` : ""}
       </div>
       {offer.student_roll && (
-        <div className="text-xs text-muted-foreground">Student: {offer.student_roll}</div>
+        <div className="text-xs text-text-muted">Student: {offer.student_roll}</div>
       )}
       <div className="flex gap-3">
         <button
           type="button"
           onClick={accept}
-          className="flex-1 bg-primary py-2 text-sm font-bold text-primary-foreground"
+          className="flex-1 bg-action-primary py-2 text-sm font-bold text-white"
         >
           ACCEPT
         </button>
         <button
           type="button"
           onClick={decline}
-          className="flex-1 border border-border py-2 text-sm font-semibold text-foreground"
+          className="flex-1 border border-border py-2 text-sm font-semibold text-text-primary"
         >
           DECLINE
         </button>

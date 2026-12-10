@@ -109,7 +109,7 @@ export function AgentConsoleDrawer({ role }: AgentConsoleDrawerProps) {
         type="button"
         onClick={() => setDrawerOpen(true)}
         aria-label="Open Role Agent Drawer"
-        className="fixed bottom-20 right-6 z-30 flex items-center gap-2 rounded-full bg-accent-primary px-4 py-2.5 text-xs font-semibold text-white shadow-lg hover:opacity-95"
+        className="fixed bottom-20 right-6 z-30 flex items-center gap-2 rounded-full bg-bg-elevated-primary px-4 py-2.5 text-xs font-semibold text-white shadow-lg hover:opacity-95"
       >
         <Bot className="size-4" />
         <span>Agent</span>
@@ -186,7 +186,7 @@ export function AgentConsoleDrawer({ role }: AgentConsoleDrawerProps) {
                     <button
                       type="button"
                       onClick={confirmDraft}
-                      className="rounded-md bg-accent-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+                      className="rounded-md bg-bg-elevated-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
                     >
                       Confirm &amp; Send
                     </button>
@@ -223,7 +223,7 @@ export function AgentConsoleDrawer({ role }: AgentConsoleDrawerProps) {
               <button
                 type="submit"
                 disabled={loading || !prompt.trim()}
-                className="rounded-md bg-accent-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                className="rounded-md bg-bg-elevated-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
               >
                 <Send className="size-4" />
               </button>

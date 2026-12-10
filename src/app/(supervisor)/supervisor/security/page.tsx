@@ -21,7 +21,7 @@ export default function SupervisorSecurityPage() {
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <Breadcrumbs items={[{ label: "Supervisor", href: "/supervisor" }, { label: "Security", href: "/supervisor/security" }, { label: "Security ops" }]} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-foreground">Campus Security & Shift Operations</h1>
+        <h1 className="text-xl font-bold text-text-primary">Campus Security & Shift Operations</h1>
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -40,8 +40,8 @@ export default function SupervisorSecurityPage() {
               onClick={() => setTab(k)}
               className={`px-3 py-1.5 text-xs font-semibold uppercase border ${
                 tab === k
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground"
+                  ? "border-primary bg-action-primary text-white"
+                  : "border-border bg-bg-surface text-text-primary"
               }`}
             >
               {label}

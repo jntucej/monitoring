@@ -124,7 +124,7 @@ export function WorkerShiftTracker({ shifts, summary }: WorkerShiftTrackerProps)
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[650px]">
               <thead>
-                <tr className="border-b border-border text-xs font-bold text-muted-foreground uppercase tracking-wider bg-bg-elevated/50">
+                <tr className="border-b border-border text-xs font-bold text-text-muted uppercase tracking-wider bg-bg-elevated/50">
                   <th className="py-3 px-4">Worker</th>
                   <th className="py-3 px-4">Contractor</th>
                   <th className="py-3 px-4">Shift</th>
@@ -137,11 +137,11 @@ export function WorkerShiftTracker({ shifts, summary }: WorkerShiftTrackerProps)
                 {filteredShifts.map((s) => (
                   <tr key={s.id} className="hover:bg-bg-elevated/30 transition">
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-foreground">{s.workerName}</div>
+                      <div className="font-bold text-text-primary">{s.workerName}</div>
                       <div className="font-mono text-xs text-action-warning">{s.workerId}</div>
                     </td>
                     <td className="py-3.5 px-4 font-medium">{s.contractor}</td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-muted-foreground">{s.scheduledShift}</td>
+                    <td className="py-3.5 px-4 font-mono text-xs text-text-muted">{s.scheduledShift}</td>
                     <td className="py-3.5 px-4 font-mono font-bold">{s.checkIn || "--"}</td>
                     <td className="py-3.5 px-4">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${s.status === "on_shift" ? "bg-emerald-500/10 text-action-success border border-emerald-500/20" : "bg-bg-elevated0/10 text-text-muted border border-border/20"}`}>
@@ -149,7 +149,7 @@ export function WorkerShiftTracker({ shifts, summary }: WorkerShiftTrackerProps)
                       </span>
                     </td>
                     <td className="py-3.5 px-4 min-w30">
-                      <div className="text-xs text-muted-foreground mb-1">{s.hoursLogged} / 8 hrs</div>
+                      <div className="text-xs text-text-muted mb-1">{s.hoursLogged} / 8 hrs</div>
                       <div className="w-full bg-bg-elevated/30 rounded-full h-1.5 overflow-hidden">
                         <div className="h-full bg-action-success rounded-full" style={{ width: `${(s.hoursLogged / 8) * 100}%` }} />
                       </div>

@@ -73,12 +73,12 @@ export default function PrincipalGovernanceView({ userId }: Props) {
             Meta-Rule: Principal + Sysadmin Quorum
           </span>
         </div>
-        {regs.length === 0 && <p className="text-xs text-muted-foreground">No regulations in the live catalog yet.</p>}
+        {regs.length === 0 && <p className="text-xs text-text-muted">No regulations in the live catalog yet.</p>}
         {regs.map((reg) => (
           <div key={reg.code} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border p-3 text-xs">
             <div>
-              <div className="font-bold text-foreground">{reg.code} — {reg.name ?? reg.code}</div>
-              <div className="text-muted-foreground">
+              <div className="font-bold text-text-primary">{reg.code} — {reg.name ?? reg.code}</div>
+              <div className="text-text-muted">
                 Credits {reg.minCredits}–{reg.maxCredits} · Attendance gate {regs[0] ? "75%" : "—"}
               </div>
             </div>
@@ -113,7 +113,7 @@ export default function PrincipalGovernanceView({ userId }: Props) {
             {action === "publish" ? <CheckCircle2 className="w-4 h-4" /> : <Undo2 className="w-4 h-4" />}
             {action === "publish" ? "Publish Policy" : "Roll Back"}
           </button>
-          <span className="text-[11px] text-muted-foreground">Actor: {userId}</span>
+          <span className="text-[11px] text-text-muted">Actor: {userId}</span>
         </div>
         {msg && (
           <div className={`p-2.5 rounded-xl flex items-center gap-2 ${msg.includes("failed") || msg.includes("requires") || msg.includes("required") ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-800"}`}>

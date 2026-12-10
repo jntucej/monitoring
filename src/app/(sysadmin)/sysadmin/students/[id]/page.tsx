@@ -60,15 +60,15 @@ function SysadminStudentDetail() {
       {person && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <div className="rounded-lg border border-border bg-bg-surface p-3">
-            <div className="text-[11px] font-semibold uppercase text-muted-foreground">Email</div>
+            <div className="text-[11px] font-semibold uppercase text-text-muted">Email</div>
             <div className="text-sm text-text-primary">{person.email ?? "—"}</div>
           </div>
           <div className="rounded-lg border border-border bg-bg-surface p-3">
-            <div className="text-[11px] font-semibold uppercase text-muted-foreground">Phone</div>
+            <div className="text-[11px] font-semibold uppercase text-text-muted">Phone</div>
             <div className="text-sm text-text-primary">{person.phone ?? "—"}</div>
           </div>
           <div className="rounded-lg border border-border bg-bg-surface p-3">
-            <div className="text-[11px] font-semibold uppercase text-muted-foreground">Year / Section</div>
+            <div className="text-[11px] font-semibold uppercase text-text-muted">Year / Section</div>
             <div className="text-sm text-text-primary">
               {person.year ? `Y${person.year}` : "—"} {person.section ? `· ${person.section}` : ""}
             </div>

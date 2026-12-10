@@ -233,7 +233,7 @@ export function ConfirmSheet({
                       <select
                         value={selectedReason || ""}
                         onChange={(e) => setSelectedReason(e.target.value as ExitReason)}
-                        className="surface-card w-full px-3 py-2.5 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ringfocus-ring outline-none"
+                        className="surface-card w-full px-3 py-2.5 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ring-focus-ring outline-none"
                       >
                         <option value="">Select reason...</option>
                         <option value="daily_outing">Daily Outing</option>

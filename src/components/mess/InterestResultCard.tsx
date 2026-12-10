@@ -50,21 +50,21 @@ export function InterestResultCard({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+    <div className="rounded-xl border border-border bg-bg-surface p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-semibold text-foreground">{data.proposed_item}</h3>
+        <h3 className="text-base font-semibold text-text-primary">{data.proposed_item}</h3>
         <span
           className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
             data.approved
-              ? "bg-primary/15 text-primary"
-              : "bg-muted text-muted-foreground"
+              ? "bg-action-primary/15 text-primary"
+              : "bg-bg-surface text-text-muted"
           }`}
         >
           {data.approved ? "Threshold Met" : "Below Threshold"}
         </span>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-foreground">
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm text-text-primary">
         <div>
           Participation: {data.total_voters} / {data.scope_size} (
           {Math.round(data.participation_pct * 100)}%)
@@ -79,8 +79,8 @@ export function InterestResultCard({
       </div>
 
       {data.past_conversions.length > 0 && (
-        <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
-          <div className="font-medium text-foreground">
+        <div className="mt-3 border-t border-border pt-3 text-xs text-text-muted">
+          <div className="font-medium text-text-primary">
             Past-item conversion:
           </div>
           <ul className="mt-1 space-y-0.5">
@@ -98,7 +98,7 @@ export function InterestResultCard({
           type="button"
           disabled={busy}
           onClick={() => decide("approved")}
-          className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          className="rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
         >
           Approve & Schedule
         </button>
@@ -106,7 +106,7 @@ export function InterestResultCard({
           type="button"
           disabled={busy}
           onClick={() => decide("rejected")}
-          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-surface disabled:opacity-50"
         >
           Reject
         </button>

@@ -1,4 +1,3 @@
-// @ts-nocheck
 "use client";
 
 import { useState } from "react";
@@ -20,7 +19,7 @@ import {
 import { formatDateTime } from "@/lib/utils";
 
 export default function AdvancedOperatorDashboard() {
-  const { data, mutate, loading } = useApiResource<any>("/api/operator/advanced");
+  const { data, refresh: mutate, loading } = useApiResource<any>("/api/operator/advanced");
   const [actionLoading, setActionLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 

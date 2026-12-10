@@ -33,6 +33,7 @@
      (5.4:1 vs 4.4:1); still clearly secondary to text-primary. */
   --color-text-muted:        #5A6472;
   --color-text-muted-strong: #4A5462;
+  --color-focus-ring:        #111827;
 
   /* Action */
   --color-action-primary:       #111827;
@@ -184,13 +185,52 @@
   --action-ok:           var(--color-action-success);
 }
 
-/* ── PERF GLOBAL RESET ──────────────────────────────────────────── */
+/* ── MOTION FOUNDATION ────────────────────────────────────────────
+   Scoped motion: only interactive surfaces animate. Operator gate scan
+   path (scanner/sheets/scan lists) is opted out below via .no-motion.
+   Reduced-motion guard (bottom of file) still wins. */
 *, *::before, *::after {
   box-sizing: border-box;
-  /* No CSS transitions and no CSS animations anywhere.
-     Framer-motion still works (JS-driven), but every Tailwind
-     "transition-*" and "animate-*" class is a no-op. Cuts the
-     compositor's animation work to zero on operator pages. */
+}
+
+/* Duration/easing tokens — inherited by every theme block below. */
+:root {
+  --duration-fast:   120ms;
+  --duration-base:   180ms;
+  --duration-slow:   260ms;
+  --ease-standard:   cubic-bezier(.2, .8, .2, 1);
+  --ease-emphasized: cubic-bezier(.16, 1, .3, 1);
+  --ease-exit:       cubic-bezier(.4, 0, 1, 1);
+}
+
+/* Interactive surfaces: tasteful transitions, no layout-thrash. */
+button,
+a,
+[role="button"],
+[role="tab"],
+input,
+select,
+textarea,
+.surface-card,
+.glass-card,
+.glass-panel,
+[role="dialog"],
+[role="menu"],
+[role="tooltip"],
+[role="listbox"],
+[role="combobox"] {
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color     var(--duration-fast) var(--ease-standard),
+    color            var(--duration-fast) var(--ease-standard),
+    box-shadow       var(--duration-base) var(--ease-standard),
+    transform        var(--duration-fast) var(--ease-standard),
+    opacity          var(--duration-fast) var(--ease-standard);
+}
+
+/* Operator / perf-critical surfaces opt out explicitly. */
+.no-motion,
+.no-motion * {
   transition: none !important;
   animation: none !important;
 }

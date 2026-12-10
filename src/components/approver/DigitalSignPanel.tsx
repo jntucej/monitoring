@@ -138,7 +138,7 @@ export function DigitalSignPanel({
           onChange={(e) => setNote(e.target.value)}
           disabled={signing}
           placeholder="Optional note (max 200 characters)"
-          className="surface-card w-full p-2.5 bg-bg-base text-xs font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ringfocus-ring disabled:opacity-50"
+          className="surface-card w-full p-2.5 bg-bg-base text-xs font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:opacity-50"
         />
       </div>
 

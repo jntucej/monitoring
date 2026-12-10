@@ -164,7 +164,7 @@ function OperatorProfileInner() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 XXXXX XXXXX"
-                    className="surface-card w-full min-h-11 pl-9 pr-3 py-2 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ringfocus-ring outline-none min-w-0"
+                    className="surface-card w-full min-h-11 pl-9 pr-3 py-2 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ring-focus-ring outline-none min-w-0"
                   />
                 </div>
                 <button

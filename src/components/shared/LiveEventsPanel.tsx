@@ -102,7 +102,7 @@ export function LiveEventsPanel() {
                     "flex items-start gap-2.5 p-2.5 rounded-xl border transition-colors",
                     e.fresh
                       ? "border-emerald-500/30 bg-emerald-500/5"
-                      : "border-transparent hover:bg-[var(--bg-card)]/50"
+                      : "border-transparent hover:bg-[var(--bg-bg-surface)]/50"
                   )}
                 >
                   <span

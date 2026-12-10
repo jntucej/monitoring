@@ -56,13 +56,13 @@ export default function StaffCircularsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-foreground">Staff Circulars & Operational Duties</h1>
+        <h1 className="text-xl font-bold text-text-primary">Staff Circulars & Operational Duties</h1>
         <input
           type="text"
           value={dutyLabel}
           onChange={(e) => setDutyLabel(e.target.value)}
           placeholder="Duty / Lab / Office"
-          className="border-b border-border py-1 text-xs text-foreground"
+          className="border-b border-border py-1 text-xs text-text-primary"
         />
       </div>
 
@@ -72,10 +72,10 @@ export default function StaffCircularsPage() {
         </h2>
         <div className="divide-y divide-border">
           {actionItems.map((c) => (
-            <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-foreground">
+            <div key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-text-primary">
               <div>
                 <strong>{c.title}</strong>
-                <div className="text-xs text-muted-foreground">
+                <div className="text-xs text-text-muted">
                   {c.summary ?? ""} {c.deadline ? `• Due: ${c.deadline.slice(0, 10)}` : ""}
                 </div>
               </div>
@@ -84,14 +84,14 @@ export default function StaffCircularsPage() {
                   type="button"
                   disabled={Boolean(c.noted_at)}
                   onClick={() => markNoted(c.id)}
-                  className="bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+                  className="bg-action-primary px-3 py-1 text-xs font-semibold text-white disabled:opacity-40"
                 >
                   {c.noted_at ? "Noted" : "Mark Noted"}
                 </button>
                 <button
                   type="button"
                   onClick={() => logDutyRelay(c.id)}
-                  className="border border-border px-3 py-1 text-xs text-foreground"
+                  className="border border-border px-3 py-1 text-xs text-text-primary"
                 >
                   Log Duty ({dutyLabel})
                 </button>
@@ -102,12 +102,12 @@ export default function StaffCircularsPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-xs font-semibold uppercase text-muted-foreground">
+        <h2 className="text-xs font-semibold uppercase text-text-muted">
           Personal Notices ({personalItems.length})
         </h2>
         <div className="divide-y divide-border">
           {personalItems.map((c) => (
-            <div key={c.id} className="flex items-center justify-between py-2 text-sm text-foreground">
+            <div key={c.id} className="flex items-center justify-between py-2 text-sm text-text-primary">
               <span>{c.title}</span>
               <button
                 type="button"

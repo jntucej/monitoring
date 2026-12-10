@@ -55,7 +55,7 @@ export function GuardOnShift() {
 
   return (
     <div className="space-y-4">
-      <div className="border-b border-border pb-2 text-sm text-foreground">
+      <div className="border-b border-border pb-2 text-sm text-text-primary">
         {shiftInfo
           ? shiftInfo.post_kind === "gate"
             ? `On shift: Gate Post (${shiftInfo.gate_id ?? "assigned"})`

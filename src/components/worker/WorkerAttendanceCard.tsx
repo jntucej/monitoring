@@ -84,10 +84,10 @@ export function WorkerAttendanceCard() {
     <div className="space-y-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-text-primary">
             My Assignment & In/Out Logs
           </h2>
-          <p className="text-xs text-foreground">
+          <p className="text-xs text-text-primary">
             {assignment
               ? `${assignment.worker_type_label ?? assignment.worker_type_code} • Place: ${assignment.block_id ?? "Campus"}${assignment.occupant_type ? ` (${assignment.occupant_type})` : ""} • ${assignment.shift_name} (${assignment.starts_at.slice(0, 5)}–${assignment.ends_at.slice(0, 5)})`
               : "No block assignment yet — contact Admin / Supervisor"}
@@ -101,7 +101,7 @@ export function WorkerAttendanceCard() {
             type="button"
             disabled={busy || currentState === "IN"}
             onClick={() => clock("IN")}
-            className="bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40"
+            className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
           >
             Clock IN
           </button>
@@ -119,7 +119,7 @@ export function WorkerAttendanceCard() {
             type="button"
             disabled={busy || currentState === "OUT"}
             onClick={() => clock("OUT")}
-            className="border border-border px-3 py-1.5 text-xs font-semibold text-foreground disabled:opacity-40"
+            className="border border-border px-3 py-1.5 text-xs font-semibold text-text-primary disabled:opacity-40"
           >
             Clock OUT
           </button>
@@ -127,7 +127,7 @@ export function WorkerAttendanceCard() {
             type="button"
             disabled={busy}
             onClick={clearPings}
-            className="px-2 py-1.5 text-xs text-muted-foreground underline disabled:opacity-40"
+            className="px-2 py-1.5 text-xs text-text-muted underline disabled:opacity-40"
           >
             Clear Pings
           </button>
@@ -136,15 +136,15 @@ export function WorkerAttendanceCard() {
 
       <div className="divide-y divide-border">
         {logs.length === 0 ? (
-          <div className="py-2 text-xs text-muted-foreground">No in/out logs recorded yet.</div>
+          <div className="py-2 text-xs text-text-muted">No in/out logs recorded yet.</div>
         ) : (
           logs.slice(0, 15).map((l) => (
-            <div key={l.id} className="flex items-center justify-between py-1.5 text-xs text-foreground">
+            <div key={l.id} className="flex items-center justify-between py-1.5 text-xs text-text-primary">
               <span>
                 <strong>{l.direction}</strong> • {l.block_id ?? "Campus"}
                 {l.notes ? ` — ${l.notes}` : ""}
               </span>
-              <span className="text-muted-foreground">{new Date(l.logged_at).toLocaleString()}</span>
+              <span className="text-text-muted">{new Date(l.logged_at).toLocaleString()}</span>
             </div>
           ))
         )}

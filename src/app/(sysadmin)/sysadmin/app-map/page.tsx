@@ -193,14 +193,14 @@ function AppMapInner() {
                 {pages.map((p) => (
                   <article
                     key={p.route}
-                    className="rounded-lg border border-border bg-card p-3 text-sm"
+                    className="rounded-lg border border-border bg-bg-surface p-3 text-sm"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-medium">{p.title ?? p.route}</div>
-                      <code className="text-xs text-muted-foreground">{p.route}</code>
+                      <code className="text-xs text-text-muted">{p.route}</code>
                     </div>
                     {p.subtitle && (
-                      <div className="mt-0.5 text-xs text-muted-foreground">
+                      <div className="mt-0.5 text-xs text-text-muted">
                         {p.subtitle}
                       </div>
                     )}

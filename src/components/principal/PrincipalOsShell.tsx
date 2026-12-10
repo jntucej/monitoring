@@ -352,7 +352,7 @@ function EligibilityBar({ eligible, condonation, detained, total }: { eligible: 
   const detPct = Math.max(0, 100 - safePct - condPct);
   return (
     <div className="mt-2 space-y-1">
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-bg-surface">
         <div style={{ width: `${safePct}%` }} className="h-full bg-success" />
         <div style={{ width: `${condPct}%` }} className="h-full bg-warning" />
         <div style={{ width: `${detPct}%` }} className="h-full bg-danger" />

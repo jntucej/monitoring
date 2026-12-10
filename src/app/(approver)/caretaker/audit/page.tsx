@@ -374,7 +374,7 @@ function CaretakerAuditInner() {
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                 statusFilter === s
-                  ? "bg-accent-primary/15 border-accent-primary/40 text-accent-primary"
+                  ? "bg-bg-elevated-primary/15 border-accent-primary/40 text-accent-primary"
                   : "bg-bg-elevated/30 border-border text-text-muted hover:text-text-primary"
               }`}
             >

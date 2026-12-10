@@ -41,7 +41,7 @@ export default function StudentRegisterPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-10 text-sm text-muted-foreground gap-2">
+      <div className="flex items-center justify-center p-10 text-sm text-text-muted gap-2">
         <Loader2 className="h-4 w-4 animate-spin" /> Finding your open registration window…
       </div>
     );
@@ -49,7 +49,7 @@ export default function StudentRegisterPage() {
 
   if (!user || !windowId) {
     return (
-      <div className="p-6 text-sm text-muted-foreground">
+      <div className="p-6 text-sm text-text-muted">
         No open allocation window is currently available for registration.
       </div>
     );

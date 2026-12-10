@@ -55,7 +55,7 @@ export function FeedbackModal({ theme, onClose, onSubmit }: FeedbackModalProps) 
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="Describe any visual or functional problems..."
-              className="surface-card w-full p-3 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ringfocus-ring outline-none resize-none"
+              className="surface-card w-full p-3 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none resize-none"
             />
             <div className="flex justify-end gap-2 mt-4">
               <button

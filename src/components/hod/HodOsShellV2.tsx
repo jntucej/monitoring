@@ -128,7 +128,7 @@ function ContextBanner({
       ? "border-warning/40 bg-warning/10 text-warning"
       : banner.tone === "success"
         ? "border-success/40 bg-success/10 text-success"
-        : "border-primary/40 bg-primary/10 text-primary";
+        : "border-primary/40 bg-action-primary/10 text-primary";
 
   return (
     <div className={cn("flex items-center gap-3 rounded-lg border p-3", toneClass)}>
@@ -208,7 +208,7 @@ function EligibilityBar({ state }: { state: HodOsState }) {
         <span className="text-warning">Condonation {condPct}%</span>
         <span className="text-danger">Detained {Math.max(0, detPct)}%</span>
       </div>
-      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-bg-surface">
         <div style={{ width: `${safePct}%` }} className="h-full bg-success" />
         <div style={{ width: `${condPct}%` }} className="h-full bg-warning" />
         <div style={{ width: `${Math.max(0, detPct)}%` }} className="h-full bg-danger" />
@@ -364,7 +364,7 @@ export function HodOsShellV2() {
   return (
     <div className="space-y-4 p-4 min-w-0">
       {/* ── Top bar: mobile compact / desktop full ─────────────────── */}
-      <div className="hidden md:flex items-center justify-between rounded-lg border border-border bg-card p-3">
+      <div className="hidden md:flex items-center justify-between rounded-lg border border-border bg-bg-surface p-3">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-primary" />
@@ -405,7 +405,7 @@ export function HodOsShellV2() {
       </div>
 
       {/* ── Mobile top bar ───────────────────────────────────────────── */}
-      <div className="md:hidden flex items-center justify-between rounded-lg border border-border bg-card p-3">
+      <div className="md:hidden flex items-center justify-between rounded-lg border border-border bg-bg-surface p-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-primary" />
           <span className="text-sm font-semibold">{deptLabel}</span>
@@ -438,7 +438,7 @@ export function HodOsShellV2() {
       <div className="hidden md:grid md:grid-cols-[auto_1fr] gap-4">
         <nav
           className={cn(
-            "flex flex-col gap-1 rounded-lg border border-border bg-card p-2",
+            "flex flex-col gap-1 rounded-lg border border-border bg-bg-surface p-2",
             navCollapsed ? "w-12" : "w-48",
           )}
         >
@@ -452,7 +452,7 @@ export function HodOsShellV2() {
                 className={cn(
                   "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
                   tab === t.value
-                    ? "bg-primary/10 text-primary font-semibold"
+                    ? "bg-action-primary/10 text-primary font-semibold"
                     : "text-text-secondary hover:bg-bg-surface",
                 )}
               >
@@ -835,7 +835,7 @@ export function HodOsShellV2() {
                       className={cn(
                         "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors",
                         bridgeSubTab === t.value
-                          ? "bg-primary/10 text-primary font-semibold"
+                          ? "bg-action-primary/10 text-primary font-semibold"
                           : "text-text-secondary hover:bg-bg-surface",
                       )}
                     >
@@ -1311,7 +1311,7 @@ export function HodOsShellV2() {
           )}
 
           {/* ── Mobile bottom tab bar ───────────────────────────────── */}
-          <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card p-2 md:hidden">
+          <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-bg-surface p-2 md:hidden">
             <div className="flex items-center justify-around">
               {tabs.map((t) => {
                 const Icon = t.icon;

@@ -112,7 +112,7 @@ export default function StudentPreMadeRegistrationView({
   }
 
   if (!curr) {
-    return <div className="text-sm text-muted-foreground p-4">Loading pre-made curriculum…</div>;
+    return <div className="text-sm text-text-muted p-4">Loading pre-made curriculum…</div>;
   }
 
   const open = curr.windowStatus === "OPEN";
@@ -120,7 +120,7 @@ export default function StudentPreMadeRegistrationView({
   return (
     <div className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs text-muted-foreground">
+        <div className="text-xs text-text-muted">
           {name} ({htNo}){section ? ` · ${section}` : ""}
         </div>
         <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${open ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}`}>
@@ -143,7 +143,7 @@ export default function StudentPreMadeRegistrationView({
         <span>
           Selected: <strong>{totalCredits.toFixed(1)}</strong> Cr (Allowed {curr.minCredits}–{curr.maxCredits})
         </span>
-        <span className="text-muted-foreground">Approval: Advisor → HoD → Academic Section</span>
+        <span className="text-text-muted">Approval: Advisor → HoD → Academic Section</span>
       </div>
 
       <div className="space-y-2">

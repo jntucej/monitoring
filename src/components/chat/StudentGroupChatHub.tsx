@@ -510,7 +510,7 @@ export function StudentGroupChatHub() {
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-primary text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-bg-elevated-primary text-white">
                 <Users className="h-4 w-4" />
               </div>
               <div>
@@ -635,7 +635,7 @@ export function StudentGroupChatHub() {
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {activeTools.map((t, i) => (
-                  <span key={i} className="rounded bg-accent-primary/10 px-1.5 py-0.5 text-[10px] text-accent-primary">✓ {t}</span>
+                  <span key={i} className="rounded bg-bg-elevated-primary/10 px-1.5 py-0.5 text-[10px] text-accent-primary">✓ {t}</span>
                 ))}
               </div>
               <p className="mt-1.5 text-text-primary">{streamingText || "Thinking…"}</p>
@@ -669,7 +669,7 @@ export function StudentGroupChatHub() {
         )}
         <div className="flex gap-2">
           <button type="button" title="Sticker"
-            className={`rounded border px-2 py-2 text-xs ${stickerOpen ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary" : "border-border-subtle text-text-secondary"}`}
+            className={`rounded border px-2 py-2 text-xs ${stickerOpen ? "border-accent-primary/40 bg-bg-elevated-primary/10 text-accent-primary" : "border-border-subtle text-text-secondary"}`}
             onClick={() => setStickerOpen((o) => !o)}>
             <Smile className="h-4 w-4" />
           </button>
@@ -730,7 +730,7 @@ function KnowledgeGapCard({ gap, regulation, onResolve }: {
               </Button>
             </div>
           ) : (
-            <button onClick={() => setOpen(true)} className="mt-2 inline-flex items-center gap-1 rounded bg-accent-primary px-2 py-1 text-xs text-white">
+            <button onClick={() => setOpen(true)} className="mt-2 inline-flex items-center gap-1 rounded bg-bg-elevated-primary px-2 py-1 text-xs text-white">
               <Reply className="h-3 w-3" /> Answer once
             </button>
           )
@@ -769,7 +769,7 @@ function MessageBubble({
     <div className={`rounded-lg border p-3 text-xs ${
       isSuperseded ? "border-rose-200 bg-rose-50/60 opacity-80"
       : official ? "border-emerald-200 bg-emerald-50/50"
-      : isAgent ? "border-accent-primary/30 bg-accent-primary/5"
+      : isAgent ? "border-accent-primary/30 bg-bg-elevated-primary/5"
       : "border-border-subtle bg-bg-base"
     }`}>
       <div className="mb-1 flex items-center justify-between">
@@ -780,7 +780,7 @@ function MessageBubble({
           {tag && <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
             official ? "bg-emerald-100 text-emerald-800"
             : isAgent && circuitOpen ? "bg-amber-100 text-amber-800"
-            : "bg-accent-primary/10 text-accent-primary"
+            : "bg-bg-elevated-primary/10 text-accent-primary"
           }`}>{tag}</span>}
         </div>
         <span className="text-text-secondary">{new Date(m.created_at).toLocaleString()}</span>
@@ -808,7 +808,7 @@ function MessageBubble({
           {m.noted_at ? (
             <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600"><Check className="h-3 w-3" /> Noted</span>
           ) : m.id && (
-            <button className="rounded bg-accent-primary px-2 py-0.5 text-[10px] font-medium text-white">Mark Noted</button>
+            <button className="rounded bg-bg-elevated-primary px-2 py-0.5 text-[10px] font-medium text-white">Mark Noted</button>
           )}
         </div>
       )}
@@ -820,7 +820,7 @@ function MessageBubble({
             key={r.emoji}
             onClick={() => onReact(r.emoji)}
             className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] ${
-              r.reacted_by_me ? "border-accent-primary/40 bg-accent-primary/10" : "border-border-subtle bg-bg-base"
+              r.reacted_by_me ? "border-accent-primary/40 bg-bg-elevated-primary/10" : "border-border-subtle bg-bg-base"
             }`}
           >
             <span>{r.emoji}</span>

@@ -100,7 +100,7 @@ function CategoryBreakdown({ title, items }: { title: string; items: Array<{ lab
             <span className="w-24 shrink-0 text-[11px] text-text-primary truncate">{i.label}</span>
             <div className="flex-1 h-1.5 rounded-full bg-bg-elevated/60 overflow-hidden">
               <div
-                className="h-full rounded-full bg-accent-primary"
+                className="h-full rounded-full bg-bg-elevated-primary"
                 style={{ width: `${Math.round((i.count / max) * 100)}%` }}
               />
             </div>

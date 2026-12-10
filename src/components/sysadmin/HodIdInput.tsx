@@ -70,7 +70,7 @@ export function HodIdInput({
     <div className="space-y-2">
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
         />
         <input
           type="text"
@@ -81,7 +81,7 @@ export function HodIdInput({
         />
         {state.kind === "checking" && (
           <Loader2
-            className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground"
+            className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-text-muted"
           />
         )}
       </div>

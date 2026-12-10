@@ -60,21 +60,21 @@ export default function MessPollsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <h1 className="text-xl font-bold text-foreground">Mess Interest Polls</h1>
+      <h1 className="text-xl font-bold text-text-primary">Mess Interest Polls</h1>
 
-      <form onSubmit={createPoll} className="flex gap-2 rounded-xl border border-border bg-card p-4">
+      <form onSubmit={createPoll} className="flex gap-2 rounded-xl border border-border bg-bg-surface p-4">
         <input
           type="text"
           value={proposedItem}
           onChange={(e) => setProposedItem(e.target.value)}
           placeholder="Proposed dish (e.g. Paneer Tikka)"
-          className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="flex-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
           required
         />
         <select
           value={mealType}
           onChange={(e) => setMealType(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
         >
           <option value="breakfast">Breakfast</option>
           <option value="lunch">Lunch</option>
@@ -83,7 +83,7 @@ export default function MessPollsPage() {
         </select>
         <button
           type="submit"
-          className="rounded-lg bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground"
+          className="rounded-lg bg-action-primary px-4 py-1.5 text-sm font-semibold text-white"
         >
           Open Poll
         </button>
@@ -94,7 +94,7 @@ export default function MessPollsPage() {
           results[p.id] ? (
             <InterestResultCard key={p.id} data={results[p.id]} onDecided={load} />
           ) : (
-            <div key={p.id} className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+            <div key={p.id} className="rounded-xl border border-border bg-bg-surface p-4 text-sm text-text-primary">
               {p.proposed_item} ({p.meal_type}) — {p.status}
             </div>
           ),

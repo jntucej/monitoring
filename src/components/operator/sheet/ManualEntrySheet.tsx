@@ -119,7 +119,7 @@ export function ManualEntrySheet({ isOpen, onClose, onScan, gateId: _gateId, wor
                   }}
                   onKeyDown={handleKeyDown}
                   placeholder="e.g. 24JJ1A0501 or >24JJ1A0501"
-                  className="surface-card w-full px-4 py-3 bg-bg-base text-base font-mono font-bold tracking-wider text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ringfocus-ring outline-none"
+                  className="surface-card w-full px-4 py-3 bg-bg-base text-base font-mono font-bold tracking-wider text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
                   autoFocus
                 />
               </div>

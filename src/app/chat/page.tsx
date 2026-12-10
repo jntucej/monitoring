@@ -327,7 +327,7 @@ function GroupChatPage() {
                   type="button"
                   onClick={() => setActiveSlug(g.slug)}
                   className={`w-full flex items-center justify-between rounded-md px-2.5 py-2 text-left text-xs ${
-                    activeSlug === g.slug ? "bg-accent-primary/15 text-accent-primary font-semibold" : "hover:bg-bg-elevated"
+                    activeSlug === g.slug ? "bg-bg-elevated-primary/15 text-accent-primary font-semibold" : "hover:bg-bg-elevated"
                   }`}
                 >
                   <span className="truncate">{g.name}</span>
@@ -338,7 +338,7 @@ function GroupChatPage() {
                       </span>
                     )}
                     {g.unread_count > 0 && (
-                      <span className="rounded-full bg-accent-primary px-1.5 py-0.5 text-[10px] text-white">
+                      <span className="rounded-full bg-bg-elevated-primary px-1.5 py-0.5 text-[10px] text-white">
                         {g.unread_count}
                       </span>
                     )}
@@ -390,7 +390,7 @@ function GroupChatPage() {
               key={m.id ?? `${m.created_at}-${idx}`}
               className={`rounded-lg border p-3 text-sm ${
                 m.sender_kind === "agent"
-                  ? "border-accent-primary/40 bg-accent-primary/5"
+                  ? "border-accent-primary/40 bg-bg-elevated-primary/5"
                   : "border-border-subtle bg-bg-surface"
               }`}
             >
@@ -426,7 +426,7 @@ function GroupChatPage() {
                       <button
                         type="button"
                         onClick={() => markNoted(m.id)}
-                        className="rounded-md bg-accent-primary px-2.5 py-1 text-xs font-medium text-white hover:opacity-95"
+                        className="rounded-md bg-bg-elevated-primary px-2.5 py-1 text-xs font-medium text-white hover:opacity-95"
                       >
                         Mark Noted
                       </button>
@@ -467,7 +467,7 @@ function GroupChatPage() {
               title="Send a sticker"
               className={`rounded-md border px-2.5 py-2 disabled:opacity-50 ${
                 stickerOpen
-                  ? "border-accent-primary/40 bg-accent-primary/10 text-accent-primary"
+                  ? "border-accent-primary/40 bg-bg-elevated-primary/10 text-accent-primary"
                   : "border-border-subtle text-text-secondary hover:bg-bg-elevated"
               }`}
             >
@@ -485,7 +485,7 @@ function GroupChatPage() {
               onClick={askBot}
               disabled={sending || !activeSlug}
               title="Ask the campus bot in this group"
-              className="inline-flex items-center gap-1 rounded-md border border-accent-primary/40 bg-accent-primary/10 px-2.5 py-2 text-xs font-semibold text-accent-primary disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-accent-primary/40 bg-bg-elevated-primary/10 px-2.5 py-2 text-xs font-semibold text-accent-primary disabled:opacity-50"
             >
               <Bot className="size-4" />
               <span className="hidden sm:inline">Ask Bot</span>
@@ -493,7 +493,7 @@ function GroupChatPage() {
             <button
               type="submit"
               disabled={sending || !composer.trim() || !activeSlug}
-              className="rounded-md bg-accent-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-md bg-bg-elevated-primary px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
               <Send className="size-4" />
             </button>
@@ -521,7 +521,7 @@ function GroupChatPage() {
           type="button"
           disabled={!activeSlug || sending}
           onClick={() => sendMessage("@agent What is pending or unnoted in this group?")}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-accent-primary/40 bg-accent-primary/10 px-3 py-2 text-xs font-semibold text-accent-primary hover:bg-accent-primary/20 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-accent-primary/40 bg-bg-elevated-primary/10 px-3 py-2 text-xs font-semibold text-accent-primary hover:bg-bg-elevated-primary/20 disabled:opacity-50"
         >
           <Bot className="size-4" />
           Check Group Pending
@@ -563,7 +563,7 @@ function GroupChatPage() {
             type="button"
             disabled={!activeSlug || !doubtQuestion.trim() || sending}
             onClick={submitDoubt}
-            className="w-full rounded-md bg-accent-primary px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-md bg-bg-elevated-primary px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
           >
             Submit Doubt
           </button>
@@ -616,7 +616,7 @@ function GroupChatPage() {
               type="button"
               disabled={!activeSlug || !announceSummary.trim() || sending}
               onClick={dispatchAnnouncement}
-              className="w-full rounded-md border border-accent-primary/40 bg-accent-primary/15 px-3 py-1.5 text-xs font-semibold text-accent-primary disabled:opacity-50"
+              className="w-full rounded-md border border-accent-primary/40 bg-bg-elevated-primary/15 px-3 py-1.5 text-xs font-semibold text-accent-primary disabled:opacity-50"
             >
               Confirm &amp; Announce
             </button>

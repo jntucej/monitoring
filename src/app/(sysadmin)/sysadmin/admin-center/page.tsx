@@ -110,7 +110,7 @@ export default function SysadminAdminCenterPage() {
   if (sysLoading && centerLoading) {
     return (
       <div className="p-6 text-sm">
-        <span className="text-foreground">Loading System Administration Center…</span>
+        <span className="text-text-primary">Loading System Administration Center…</span>
       </div>
     );
   }
@@ -138,7 +138,7 @@ export default function SysadminAdminCenterPage() {
               type="button"
               onClick={() => setTab(k)}
               className={`px-2.5 py-1 text-xs font-medium ${
-                tab === k ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                tab === k ? "bg-action-primary text-white" : "bg-bg-surface text-text-primary"
               }`}
             >
               {k}
@@ -259,7 +259,7 @@ export default function SysadminAdminCenterPage() {
                 <span>{data.monitoring.prometheus.ok ? "HEALTHY" : "UNREACHABLE"} ({data.monitoring.prometheus.latency_ms}ms)</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-primary" />
+                <span className="w-2 h-2 rounded-full bg-action-primary" />
                 <span className="font-mono">Grafana</span>
                 <a href={data.monitoring.grafana_url} target="_blank" rel="noopener noreferrer" className="underline">
                   {data.monitoring.grafana_url}
@@ -364,7 +364,7 @@ export default function SysadminAdminCenterPage() {
               <button
                 type="button"
                 onClick={() => runOp("verify_latest_backup")}
-                className="bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"
+                className="bg-action-primary px-3 py-1 text-xs font-medium text-white"
               >
                 Verify Latest Backup
               </button>
@@ -436,7 +436,7 @@ export default function SysadminAdminCenterPage() {
             </p>
             {opsAgent?.reachable && (
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={() => runOp("retry_failed_notifications")} className="bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
+                <button type="button" onClick={() => runOp("retry_failed_notifications")} className="bg-action-primary px-3 py-1 text-xs font-medium text-white">
                   Retry Failed Notifications
                 </button>
                 <button type="button" onClick={() => runOp("refresh_infra_snapshot")} className="px-3 py-1 text-xs underline">

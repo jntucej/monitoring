@@ -148,7 +148,7 @@ export function SmartTextRef({
 
         if (!kind) {
           return (
-            <span key={index} className="font-mono font-medium text-foreground/90">
+            <span key={index} className="font-mono font-medium text-text-primary/90">
               {part.value}
             </span>
           );
@@ -159,7 +159,7 @@ export function SmartTextRef({
           return (
             <span
               key={index}
-              className="font-mono font-medium text-foreground/70 italic"
+              className="font-mono font-medium text-text-primary/70 italic"
             >
               {part.value}
             </span>
@@ -171,7 +171,7 @@ export function SmartTextRef({
             key={index}
             href={href}
             scroll={false}
-            className="inline-flex items-center rounded bg-primary/10 px-1 py-0.5 font-mono text-xs font-medium text-primary hover:bg-primary/20 hover:underline transition-colors"
+            className="inline-flex items-center rounded bg-action-primary/10 px-1 py-0.5 font-mono text-xs font-medium text-primary hover:bg-action-primary/20 hover:underline transition-colors"
           >
             {part.value}
           </Link>

@@ -206,7 +206,7 @@ export function KnowledgeBase({ refreshSignal: _refreshSignal }: KnowledgeBasePr
                     onChange={(e) => setForm((prev) => ({ ...prev, role: e.target.value }))}
                     disabled={submitting}
                     aria-label="Audience Role Scope"
-                    className="w-full h-11 px-4 rounded-md bg-bg-surface border border-border text-text-primary text-sm focus:outline-none focus:ring-2 focus:ringfocus-ring focus:border-transparent transition-colors"
+                    className="w-full h-11 px-4 rounded-md bg-bg-surface border border-border text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors"
                   >
                     <option value="all">All Roles (Campus-wide)</option>
                     <option value="operator">Operator (Gate & Security)</option>
@@ -227,7 +227,7 @@ export function KnowledgeBase({ refreshSignal: _refreshSignal }: KnowledgeBasePr
                     onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
                     placeholder="Paste the raw policy / guidelines text for semantic chunking..."
                     disabled={submitting}
-                    className="w-full p-3 rounded-md bg-bg-surface border border-border text-text-primary text-sm placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ringfocus-ring focus:border-transparent transition-colors resize-y font-mono text-xs leading-relaxed"
+                    className="w-full p-3 rounded-md bg-bg-surface border border-border text-text-primary text-sm placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-transparent transition-colors resize-y font-mono text-xs leading-relaxed"
                   />
                   <span className="text-[11px] text-text-muted block mt-1">
                     Max 500,000 characters. Text will be parsed into indexed embedding chunks.

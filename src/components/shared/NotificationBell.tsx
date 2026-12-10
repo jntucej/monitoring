@@ -239,7 +239,7 @@ export function NotificationBell() {
         animate={isGlossyMotion && unreadCount > 0 ? { rotate: [0, -15, 15, -10, 10, 0] } : {}}
         transition={{ duration: 0.5, repeat: Infinity, repeatDelay: 5 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="surface-card relative p-2 text-text-muted hover:text-text-primary hover:bg-[var(--bg-card)] transition-all active:scale-95 focus:outline-none"
+        className="surface-card relative p-2 text-text-muted hover:text-text-primary hover:bg-[var(--bg-bg-surface)] transition-all active:scale-95 focus:outline-none"
         aria-label={`Open notification feed ${unreadCount > 0 ? `(${unreadCount} unread)` : ''}`}
       >
         <Bell className="w-5 h-5" />
@@ -260,7 +260,7 @@ export function NotificationBell() {
             className="absolute right-0 top-full mt-2 w-[min(92vw,420px)] max-w-[calc(100vw-1rem)] bg-bg-surface shadow-2xl z-50 overflow-hidden flex flex-col max-h-[min(70dvh,640px)]"
           >
             {/* Header */}
-            <div className="surface-card p-4 flex items-center justify-between bg-[var(--bg-card)]/50 shrink-0">
+            <div className="surface-card p-4 flex items-center justify-between bg-[var(--bg-bg-surface)]/50 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <h3 className="font-semibold text-text-primary text-sm truncate">Notifications</h3>
                 {unreadCount > 0 && (
@@ -319,7 +319,7 @@ export function NotificationBell() {
                     <div
                       key={n.id}
                       className={`p-4 transition-colors flex items-start gap-3 cursor-pointer ${
-                        !n.readAt ? 'bg-[var(--bg-card)]/30 hover:bg-[var(--bg-card)]/60' : 'hover:bg-[var(--bg-card)]/60'
+                        !n.readAt ? 'bg-[var(--bg-bg-surface)]/30 hover:bg-[var(--bg-bg-surface)]/60' : 'hover:bg-[var(--bg-bg-surface)]/60'
                       }`}
                       onClick={() => handleRowClick(n)}
                       role="button"

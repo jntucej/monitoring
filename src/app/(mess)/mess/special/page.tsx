@@ -65,7 +65,7 @@ export default function MessSpecialPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <h1 className="text-xl font-bold text-foreground">Special Item Schedules</h1>
+      <h1 className="text-xl font-bold text-text-primary">Special Item Schedules</h1>
 
       <form onSubmit={createSpecial} className="grid gap-3 border-b border-border pb-4 sm:grid-cols-4">
         <input
@@ -73,7 +73,7 @@ export default function MessSpecialPage() {
           value={itemName}
           onChange={(e) => setItemName(e.target.value)}
           placeholder="Item name (e.g. Paneer Tikka)"
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground sm:col-span-2"
+          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-text-primary sm:col-span-2"
           required
         />
         <input
@@ -81,12 +81,12 @@ export default function MessSpecialPage() {
           value={expectedCount}
           onChange={(e) => setExpectedCount(e.target.value)}
           min={1}
-          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
           required
         />
         <button
           type="submit"
-          className="rounded-lg bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          className="rounded-lg bg-action-primary px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90"
         >
           Schedule
         </button>
@@ -96,8 +96,8 @@ export default function MessSpecialPage() {
         {items.map((it) => (
           <div key={it.id} className="flex items-center justify-between py-3">
             <div>
-              <div className="font-semibold text-foreground">{it.item_name}</div>
-              <div className="text-xs text-muted-foreground">
+              <div className="font-semibold text-text-primary">{it.item_name}</div>
+              <div className="text-xs text-text-muted">
                 {it.meal_date} • {it.meal_type} • {it.counter_name} • {it.served_count}/{it.expected_count} ({it.status})
               </div>
             </div>
@@ -105,7 +105,7 @@ export default function MessSpecialPage() {
               <button
                 type="button"
                 onClick={() => closeSpecial(it.id)}
-                className="rounded border border-border px-3 py-1 text-xs text-foreground hover:bg-muted"
+                className="rounded border border-border px-3 py-1 text-xs text-text-primary hover:bg-bg-surface"
               >
                 Close
               </button>
