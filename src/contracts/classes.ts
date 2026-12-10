@@ -105,6 +105,12 @@ export interface ClassOverview {
     reason: string;
     status: string;
   }>;
+  /**
+   * Each roster student's most recent status *before today*, for deterministic
+   * prefill on the take-attendance page (faculty only edits who differs).
+   * Absent / undefined = no prior mark to carry forward.
+   */
+  lastStatus?: Record<string, "present" | "late" | "absent" | undefined>;
 }
 
 // ─── Input schemas (validated in handlers) ──────────────────────────────

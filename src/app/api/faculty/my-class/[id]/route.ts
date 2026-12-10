@@ -233,6 +233,30 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
       }
     }
 
+    // ── Last recorded status per student (before today) ── deterministic
+    // recommendation source for the take-attendance page: the faculty sees each
+    // student's most recent status prefilled, so they only change who differs.
+    const lastStatus: Record<string, "present" | "late" | "absent" | undefined> = {};
+    if (totalStudents > 0) {
+      try {
+        const lsRes = await query<{ person_id: string; status: string | null }>(
+          `SELECT DISTINCT ON (ar.person_id) ar.person_id::text AS person_id, ar.status
+             FROM public.attendance_records ar
+            WHERE ar.person_id = ANY($1::uuid[])
+              AND ar.date < $2::date
+            ORDER BY ar.person_id, ar.date DESC`,
+          [rosterRes.rows.map((r) => r.id), todayYmd()]
+        );
+        for (const r of lsRes.rows) {
+          const s = r.status?.toLowerCase();
+          if (s === "present" || s === "late") lastStatus[r.person_id] = s;
+          else if (s === "absent") lastStatus[r.person_id] = "absent";
+        }
+      } catch {
+        // attendance_records may not exist in every env — no prefill.
+      }
+    }
+
     const overview: ClassOverview = {
       classRow: toClassRow(classRowRaw),
       students,
@@ -242,6 +266,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: { userId: string } 
       weekPresent,
       weekAbsent,
       disputesThisWeek,
+      lastStatus,
     };
     return ok(overview);
   } catch {

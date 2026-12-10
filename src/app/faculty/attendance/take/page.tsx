@@ -39,6 +39,7 @@ interface MyClassResp {
     classRow: { id: string; name: string | null; year: number; section: string };
     students: { id: string; name: string; roll: string | null }[];
     totalStudents: number;
+    lastStatus?: Record<string, "present" | "late" | "absent" | undefined>;
   };
 }
 
@@ -94,6 +95,33 @@ function TakeAttendance() {
   const setForAll = (mark: Mark) => {
     setMarks(Object.fromEntries(students.map((s) => [s.id, mark])));
   };
+
+  // Deterministic prefill: when a class's roster loads, carry forward each
+  // student's last recorded status (before today) so the faculty only edits
+  // who differs. Runs once per roster change; never overwrites marks the
+  // user has already touched this session.
+  const prefilledRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const ls = roster.data?.data?.lastStatus;
+    const rosterStudents = roster.data?.data?.students ?? [];
+    if (!classId || !roster.data || !ls) return;
+    if (prefilledRef.current === classId) return;
+    setMarks((prev) => {
+      // Only prefill students that have no mark yet this session.
+      const next: Record<string, Mark | undefined> = { ...prev };
+      let changed = false;
+      for (const s of rosterStudents) {
+        const prior = ls[s.id];
+        if (!next[s.id] && (prior === "present" || prior === "late" || prior === "absent")) {
+          next[s.id] = prior;
+          changed = true;
+        }
+      }
+      prefilledRef.current = classId;
+      return changed ? next : prev;
+    });
+  }, [roster.data, classId]);
+  const prefilled = prefilledRef.current === classId && !!roster.data?.data?.lastStatus;
 
   const save = async () => {
     if (!classId || students.length === 0) return;
@@ -244,6 +272,19 @@ function TakeAttendance() {
                 All absent
               </button>
               <div className="flex items-center gap-2 text-xs text-text-secondary">
+                {prefilled && (
+                  <>
+                    <span className="text-emerald-700 dark:text-emerald-300">Prefilled from last marks</span>
+                    <button
+                      type="button"
+                      onClick={() => setMarks({})}
+                      className="rounded border border-slate-300 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
+                      title="Clear prefilled marks and start from blank"
+                    >
+                      Clear
+                    </button>
+                  </>
+                )}
                 <span>{counts.present} P</span>
                 <span>{counts.late} L</span>
                 <span>{counts.absent} A</span>
