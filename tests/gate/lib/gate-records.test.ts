@@ -166,9 +166,14 @@ describe('gate-records dispatcher', () => {
     );
     expect(insertCalls.length).toBeGreaterThan(0);
     const lastParams = insertCalls[insertCalls.length - 1][1] as unknown[];
-    const storedPayload = JSON.parse(String(lastParams[lastParams.length - 1]));
-    // watchlist_hit is a top-level derived column, NOT inside the payload JSON
-    // the client can reach — and it was recomputed server-side (false here).
+    // The movement_logs INSERT has 20 bound params; `payload` is the 18th
+    // (index 17) — JSON.stringify({...client, _derived}). It is NOT the last
+    // param (that's academic_snapshot, nullable). Read the payload slot directly.
+    const payloadValue = lastParams[17];
+    const storedPayload = JSON.parse(String(payloadValue));
+    // watchlist_hit is a top-level derived column (index 15), NOT a key the
+    // client can reach inside the payload JSON — so the stored payload's own
+    // watchlist_hit is undefined (the derived value lives in its _derived).
     expect(storedPayload.watchlist_hit).toBeUndefined();
   });
 

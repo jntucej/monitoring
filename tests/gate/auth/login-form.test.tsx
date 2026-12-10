@@ -22,6 +22,9 @@ jest.mock('@/stores/authStore', () => ({
   ),
   useHasHydrated: () => true,
 }));
+// Route next/navigation through the shared helper so useRouter/usePathname/
+// useSearchParams don't hit the app-router invariant in the jsdom env.
+jest.mock('next/navigation', () => require('../helpers/next-navigation'));
 
 import { LoginForm } from '@/components/shared/LoginForm';
 import { mockReplace, mockSearchParams } from '../helpers/next-navigation';

@@ -28,6 +28,20 @@ jest.mock('@/lib/gate-operations', () => ({
   getGateMode: jest.fn().mockResolvedValue('OPEN'),
   assertScansAllowed: jest.requireActual('@/lib/gate-operations').assertScansAllowed,
 }));
+// Mock the exit-flow module so the per-test `jest.spyOn(require(...),
+// 'validateStudentExitFlow')` blocks can override it (a transpiled
+// ESM-interop export is non-configurable and can't be redefined in place).
+// Default to the real implementation so tests that DON'T spy on it behave
+// as production.
+jest.mock('@/lib/student-exit-flow', () => ({
+  normalizeExitReason: (r?: string | null) => (r ?? 'regular') as string,
+  requiresGatePass: () => false,
+  // Overridable per test via jest.spyOn(require(...), 'validateStudentExitFlow').
+  // Default to allowed:true so non-spy tests (IN scans / supervisors) treat the
+  // exit-flow check as a no-op, matching prod when no gate-pass is required.
+  validateStudentExitFlow:
+    jest.fn((..._a: unknown[]) => Promise.resolve({ allowed: true, requiresPass: false })),
+}));
 jest.mock('@/server/policy/gate-schedule', () => ({
   checkGateSchedule: jest.fn().mockResolvedValue({ allowed: true }),
 }));
@@ -532,11 +546,15 @@ describe('recordScan — metrics & pass scoping', () => {
 
   it('notifies linked guardian on student movement scan', async () => {
     // primeWorld() arms m.query (shared by withTransaction's fake client).
-    // The guard's FOR UPDATE read must NOT consume the phone-row mock, so
-    // return [] for that call and the phone row for the next one.
-    (query as jest.Mock)
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ phone: '+919****9999' }] });
+    // Use a SQL-aware implementation so the guardian phone row is returned for
+    // the `SELECT phone FROM public.users` query regardless of how many times
+    // the guard's FOR UPDATE read consumes the mock first.
+    (query as jest.Mock).mockImplementation(async (sqlText: string, _params?: unknown[]) => {
+      if (typeof sqlText === 'string' && /FROM public\.users/i.test(sqlText) && /phone/i.test(sqlText)) {
+        return { rows: [{ phone: '+919****9999' }] };
+      }
+      return { rows: [] };
+    });
     await recordScan(baseInput);
     // Allow microtask queue for async parent notification fire-and-forget
     await new Promise((r) => setTimeout(r, 10));

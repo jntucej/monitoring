@@ -1,6 +1,15 @@
 // tests/gate/routes/operator-mode.test.ts
 jest.mock('@/middleware/authorization', () => ({
-  withAuthorization: (h: any) => h,
+  // withApiChain returns withAuthorization(handler, opts); the real wrapper
+  // injects { auth } into the handler. For route-logic tests we call GET()/POST()
+  // with no real request, so provide a synthetic ctx ({ auth }) so the
+  // handler's `ctx.auth` reads don't crash on an undefined second arg.
+  withAuthorization:
+    (h: any) =>
+    (req: any, ctx?: any) =>
+      h(req ?? { method: 'GET', headers: new Map() }, ctx ?? {
+        auth: { userId: 'op-test', role: 'operator', name: 'Op', active: true } as any,
+      }),
 }));
 
 jest.mock('@/lib/rate-limit', () => ({
