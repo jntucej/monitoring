@@ -656,15 +656,22 @@ function GroupChatPage() {
 
 function ChatPageWrapper() {
   const role = useAuthStore((s) => s.user?.role) ?? null;
-  // Students get the consolidated 3-stream hub; everyone else the generic UI.
+
+  // The consolidated 3-stream hub (live feed + pinned official + private vault,
+  // stickers, @bot, unlimited reactions, SSE) is the STUDENT group-chat
+  // surface. Every other role keeps the generic group-chat UI below.
   if (role === "student") {
     return (
       <>
         <StudentGroupChatHub />
-        <DrillDownNav links={[
-          { href: "/student/bridge", label: "Authority Bridge", desc: "Class feed & @agent" },
-          { href: "/student/dashboard", label: "Home", desc: "Back to dashboard" },
-        ]} />
+        <DrillDownNav
+          links={[
+            { href: "/student/bridge", label: "Authority Bridge", desc: "Class feed & @agent" },
+            { href: "/student/complaints", label: "Complaints", desc: "Tickets & follow-ups" },
+            { href: "/student/notifications", label: "Notices", desc: "Campus announcements" },
+            { href: "/student/dashboard", label: "Home", desc: "Back to dashboard" },
+          ]}
+        />
       </>
     );
   }
