@@ -1,0 +1,19 @@
+-- 20271223000001_chat_stickers.sql.down
+BEGIN;
+
+DROP TABLE IF EXISTS public.chat_sticker_catalog;
+
+ALTER TABLE public.chat_messages
+  DROP CONSTRAINT IF EXISTS chat_messages_message_type_check,
+  ADD CONSTRAINT chat_messages_message_type_check
+  CHECK (message_type = ANY
+    (ARRAY['text'::text, 'circular_card'::text, 'approval_card'::text,
+           'status_card'::text]));
+
+ALTER TABLE public.agent_traces
+  DROP CONSTRAINT IF EXISTS agent_traces_lane_check,
+  ADD CONSTRAINT agent_traces_lane_check
+  CHECK (lane = ANY
+    (ARRAY['chat'::text, 'tool'::text, 'ocr'::text, 'classifier'::text]));
+
+COMMIT;

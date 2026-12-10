@@ -98,6 +98,7 @@ export const STUDENT_NAV: NavEntry[] = [
     icon: MessageSquare,
     children: [
       { href: "/student/bridge", label: "Class Feed & Agent" },
+      { href: "/chat", label: "Group Chat & Bot" },
       { href: "/student/complaints", label: "Complaints & Tickets" },
       { href: "/student/complaints/new", label: "New Complaint" },
       { href: "/student/anti-ragging", label: "Anti-Ragging Report" },

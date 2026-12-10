@@ -5,7 +5,7 @@ export interface AgentTraceInput {
   sessionId?: string | null;
   userId?: string | null;
   actorRole: string;
-  lane: "chat" | "tool" | "ocr" | "classifier";
+  lane: "chat" | "tool" | "ocr" | "classifier" | "bot";
   toolName?: string | null;
   toolStatus?: "ok" | "denied" | "empty" | "error" | null;
   knowledgeMatchType?: "exact" | "partial" | "none" | null;

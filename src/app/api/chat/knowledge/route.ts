@@ -24,6 +24,32 @@ async function handleGet(req: Request, { auth }: { auth: AuthContext }) {
   const url = new URL(req.url);
   const classId = url.searchParams.get("class_id");
 
+  // ?gaps=1 → open Knowledge Gap Cards (clustered @bot/@agent abstentions)
+  // for the authority reply panel. Backed by class_knowledge_clusters.
+  if (url.searchParams.get("gaps") === "1") {
+    const { rows: gapRows } = await query<{
+      id: string; topic: string; question: string; abstention_count: number;
+      status: string; section_tag: string; sample_questions: string[];
+    }>(
+      `SELECT id, topic, question, abstention_count, status, section_tag, sample_questions
+         FROM public.class_knowledge_clusters
+        WHERE status = 'OPEN'
+          AND ($1::uuid IS NULL OR class_id = $1::uuid OR class_id IS NULL)
+        ORDER BY abstention_count DESC, created_at DESC
+        LIMIT 25`,
+      [classId ?? null],
+    ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+    const { rows: msgRows } = await query<{ cluster_id: string; count: number }>(
+      `SELECT metadata->>'knowledge_gap_cluster' AS cluster_id, count(*)::int AS count
+         FROM public.chat_messages
+        WHERE message_type = 'knowledge_gap_card' AND metadata->>'knowledge_gap_cluster' IS NOT NULL
+        GROUP BY metadata->>'knowledge_gap_cluster'`,
+    ).catch(() => ({ rows: [] as { cluster_id: string; count: number }[] }));
+    const posted = new Map(msgRows.map((m) => [m.cluster_id, m.count]));
+    const gaps = gapRows.map((g) => ({ ...(g as object), gap_card_posted: posted.get((g as { id: string }).id) ?? 0 }));
+    return ok({ gaps: sanitizeAgentPayload(gaps, auth.role) });
+  }
+
   const { rows } = await query<{
     id: string;
     question_pattern: string;
