@@ -1,16 +1,34 @@
-# Mock Inventory — sa-0 (read-only discovery)
+# Mock Inventory — CORRECTED (in-session ground-truth pass; supersedes sa-0's file)
 
-Scan scope: `src/` excluding `tests/`, `*.test.*`, `node_modules`. Pages scanned: see Counts (§6).
-Classification: A = production fabricated data, must rewire. B = demo/seed/dev-only (flagged). C = static taxonomy/config (keep). D = test fixtures (keep). E = dead/unused generators (delete).
+**sa-0's inventory was written against an OUTDATED tree.** Commit `32d0b33e`
+"feat(mock-to-real): remove fabricated live-feed generator" already deleted `src/lib/mockData.ts`
+and moved the types to `src/lib/gate-realtime-types.ts`. `startMockMode()` in `websocket.ts` now
+**emits nothing** (honest disconnected/empty state). `.env` has `NEXT_PUBLIC_WS_MOCK=false`.
 
-## 1. `src/lib/mockData.ts` — core generator (verified)
+## Verdict: the mock-to-real migration is ALREADY DONE for the live feed.
+| Surface | State | Real source |
+|---|---|---|
+| Live gate stream | **REAL** (mockData.ts deleted, SSE-sourced, mock emits nothing) | `/api/gate/stream` (SSE) |
+| Principal notifications | REAL | `/api/notifications` + `/api/alerts` + `/api/permissions` |
+| Principal mission control / workbench | REAL (INITIAL_* = versioned offline fallback only) | `/api/config/catalog` + `/api/principal/{dashboard,state,attention,inbound,catch-up,quorum}` |
+| Autopilot | REAL | `/api/sysadmin/autopilot` + `src/server/services/autopilot/client.ts` |
+| Occupancy analytics | REAL | `src/server/services/occupancy/current.ts` → `/api/analytics/occupancy` |
+| DB domains | REAL | `gates`, `gate-schedules`, `visitor-logs`, `occupancy` repos + `gate_records` migrations |
 
-- File: `src/lib/mockData.ts:1-129`
-  - `getRandomTraffic()` (L23-25): `randInt(15,95)` via `Math.random` — fabricated traffic volume.
-  - `getStatusForGate()` (L33-46): random `entry|exit|idle|warning` per gate; gate-4 15% `warning`.
-  - `getRandomGateId()` (L48-50): random gate pick.
-  - `MockDataGenerator` class (L52-129): `setInterval` timers emitting traffic/status/alert events.
-- Verdict: **Class A when reachable in production; Class B/E depending on gate.** The generator itself is the single source of fabricated live data. Its reachability is gated (see §1.1–1.3).
+## ONLY remaining A-class (honest-gated, UI discloses "synthetic sample")
+1. `/api/analytics/traffic` — `sampleTrafficDataset()` (synthetic; 501 in prod unless `ALLOW_DEMO_ANALYTICS=true`). No real service yet, BUT real gate data exists in `gate_records`/`visitor-logs`.
+2. `/api/analytics/sustainability` — `sampleSustainabilityDataset()` (synthetic). No real source found → likely a genuine MISSING capability.
+3. `/api/analytics/webhooks` — `sampleWebhooksDataset()` (synthetic). Real source = outbox/Falco events (check `domain_outbox`).
+
+## Test lockstep (from sa-2): when real crypto/auth replaces mocks, update in the SAME commit:
+`tests/unit/api-chain-u7.test.ts`, `tests/gate/routes/gate-mess-scan-route.test.ts`,
+`tests/operator-journey.spec.ts`, `tests/gate/ui/gate-mode-banner.test.tsx`.
+
+## Preserve (do NOT re-do): B-class offline-preview INITIAL_* fallbacks; C-class all tests/** mocks.
+
+## Next decision: build real services for #1 (traffic, feasible from gate_records) + #3 (webhooks,
+from outbox) now, OR close as DONE (current state already satisfies "no silent mock fallback" —
+the remaining synthetic paths are honest-gated + UI-disclosed).
 
 ### 1.1 Importer: `src/lib/websocket.ts` (`GateMonitorWS`)
 - Lines: import L2; `mockGenerator` field L29; instantiated ~L198; production gate L189: `if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_ALLOW_MOCK_WS !== "true")` disables mock in prod unless flag set.
