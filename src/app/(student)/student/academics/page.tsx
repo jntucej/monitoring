@@ -130,6 +130,17 @@ export default function AcademicsStudentPage() {
       ],
     },
     {
+      heading: "Registration",
+      links: [
+        {
+          label: "Course Registration",
+          href: "/student/register",
+          desc: "Pick pre-made subjects inside your open window.",
+          icon: GraduationCap,
+        },
+      ],
+    },
+    {
       heading: "Class",
       links: [
         {

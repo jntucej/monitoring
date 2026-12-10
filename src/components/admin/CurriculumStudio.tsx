@@ -1,5 +1,7 @@
 "use client";
 import { useState, useMemo, useEffect } from "react";
+import { useCatalog } from "@/hooks/useCatalog";
+import EquivalencyMapsPanel from "@/components/admin/EquivalencyMapsPanel";
 
 // Admin Curriculum Studio — pre-made curriculum builder with template
 // presets, PDF upload → draft extraction, and allocation-window management.
@@ -585,6 +587,9 @@ export default function AdminCurriculumStudio() {
             </div>
             {autoMsg && <p className="mt-2 text-xs text-muted-foreground">{autoMsg}</p>}
           </section>
+          <div className="lg:col-span-2">
+            <EquivalencyMapsPanel />
+          </div>
         </div>
       )}
 
