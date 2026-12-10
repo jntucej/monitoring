@@ -61,23 +61,23 @@ export function GuardStatsPanel() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="Filter guards by name or code..."
-          className="flex-1 border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="flex-1 border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
         />
         <input
           type="text"
           value={noticeMsg}
           onChange={(e) => setNoticeMsg(e.target.value)}
           placeholder="Optional message before clicking Notify"
-          className="flex-1 border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="flex-1 border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
         />
       </div>
 
       <div className="divide-y divide-border">
         {filtered.map((g) => (
-          <div key={g.operator_id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm text-foreground">
+          <div key={g.operator_id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm text-text-primary">
             <div>
               <strong>{g.operator_name}</strong> ({g.operator_code})
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs text-text-muted">
                 Hours: {g.hours_worked}h • Shifts: {g.total_shifts} (Extra: {g.extra_shifts}, No-show: {g.no_shows}) • SOS: {g.sos_cleared}/{g.sos_accepted}
                 {g.avg_ack_seconds != null ? ` • Avg ack: ${g.avg_ack_seconds}s` : ""}
               </div>
@@ -85,7 +85,7 @@ export function GuardStatsPanel() {
             <button
               type="button"
               onClick={() => notifyGuard(g.operator_id, g.operator_name)}
-              className="border border-border px-3 py-1 text-xs font-medium text-foreground hover:bg-muted"
+              className="border border-border px-3 py-1 text-xs font-medium text-text-primary hover:bg-bg-surface"
             >
               Notify
             </button>

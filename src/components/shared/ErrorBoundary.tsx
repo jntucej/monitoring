@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return this.props.fallback ?? (
-        <div className="surface-card flex flex-col items-center justify-center min-h-[60vh] p-8 text-center bg-[var(--bg-card)] (-- )]">
+        <div className="surface-card flex flex-col items-center justify-center min-h-[60vh] p-8 text-center bg-[var(--bg-bg-surface)] (-- )]">
           <AlertTriangle className="size-6 text-action-warning mb-4 animate-bounce" />
           <h2 className="text-xl font-semibold mb-2 text-text-primary">Something went wrong</h2>
           <p className="text-text-muted mb-6 max-w-md text-sm">

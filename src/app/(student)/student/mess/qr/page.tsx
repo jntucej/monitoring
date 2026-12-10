@@ -77,7 +77,7 @@ export default function StudentMessQrPage() {
   return (
     <div className="mx-auto max-w-xl space-y-6 p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-foreground">My Rotating Mess Token</h1>
+        <h1 className="text-xl font-bold text-text-primary">My Rotating Mess Token</h1>
         <div className="flex gap-3 text-xs">
           <Link href="/student/mess/token" className="text-primary hover:underline">Menu &amp; token →</Link>
           <Link href="/student/mess/reviews" className="text-primary hover:underline">Rate meals →</Link>
@@ -85,49 +85,49 @@ export default function StudentMessQrPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+        <div className="rounded-xl border border-border bg-bg-surface p-4 text-sm text-text-muted">
           {error}
         </div>
       )}
 
       {qrData && (
-        <div className="rounded-xl border border-border bg-card p-5 text-center">
+        <div className="rounded-xl border border-border bg-bg-surface p-5 text-center">
           <div className="text-sm font-semibold uppercase text-primary">
             {qrData.session.meal_type} • {qrData.session.meal_date}
           </div>
           <div className="mt-4 flex justify-center rounded-xl bg-white p-4">
             <QRCode value={qrData.qr} size={220} qrStyle="dots" eyeRadius={8} />
           </div>
-          <div className="mt-3 text-xs text-muted-foreground">
+          <div className="mt-3 text-xs text-text-muted">
             Rotates every 30s (refresh in ~{qrData.expires_in_s}s) • Counter #
             {qrData.counter}
             {qrData.already_scanned ? " • Already scanned this session" : ""}
           </div>
           <details className="mt-2 text-left">
-            <summary className="cursor-pointer text-[11px] text-muted-foreground">
+            <summary className="cursor-pointer text-[11px] text-text-muted">
               Show code for manual entry
             </summary>
-            <p className="mt-1 break-all font-mono text-[10px] text-foreground">{qrData.qr}</p>
+            <p className="mt-1 break-all font-mono text-[10px] text-text-primary">{qrData.qr}</p>
           </details>
         </div>
       )}
 
       {polls.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-foreground">Open Dish Interest Polls</h2>
+          <h2 className="text-sm font-semibold text-text-primary">Open Dish Interest Polls</h2>
           {polls.map((p) => (
             <div
               key={p.id}
-              className="flex items-center justify-between rounded-xl border border-border bg-card p-4"
+              className="flex items-center justify-between rounded-xl border border-border bg-bg-surface p-4"
             >
               <div>
-                <div className="font-medium text-foreground">{p.proposed_item}</div>
-                <div className="text-xs text-muted-foreground">{p.meal_type}</div>
+                <div className="font-medium text-text-primary">{p.proposed_item}</div>
+                <div className="text-xs text-text-muted">{p.meal_type}</div>
               </div>
               <div className="flex gap-1.5">
                 <Link
                   href="/student/mess/token"
-                  className="shrink-0 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground hover:bg-accent"
+                  className="shrink-0 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-text-muted hover:bg-bg-elevated"
                 >
                   Menu
                 </Link>
@@ -136,7 +136,7 @@ export default function StudentMessQrPage() {
                     key={v}
                     type="button"
                     onClick={() => vote(p.id, v)}
-                    className="rounded border border-border px-2.5 py-1 text-xs font-medium uppercase text-foreground hover:bg-muted"
+                    className="rounded border border-border px-2.5 py-1 text-xs font-medium uppercase text-text-primary hover:bg-bg-surface"
                   >
                     {v}
                   </button>

@@ -54,33 +54,33 @@ export default function SharedCircularPage() {
   }
 
   if (error) return <div className="p-6 text-sm text-destructive">{error}</div>;
-  if (!circ) return <div className="p-6 text-sm text-foreground">Loading circular...</div>;
+  if (!circ) return <div className="p-6 text-sm text-text-primary">Loading circular...</div>;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5 p-6">
-      <h1 className="text-xl font-bold text-foreground">{circ.title}</h1>
-      <div className="text-xs text-muted-foreground">
+      <h1 className="text-xl font-bold text-text-primary">{circ.title}</h1>
+      <div className="text-xs text-text-muted">
         {circ.circular_no ? `Ref: ${circ.circular_no} • ` : ""}
         {circ.issued_by ? `Issued by: ${circ.issued_by} • ` : ""}
         {circ.deadline ? `Deadline: ${circ.deadline.slice(0, 10)}` : ""}
       </div>
-      {circ.summary && <p className="text-sm text-foreground">{circ.summary}</p>}
+      {circ.summary && <p className="text-sm text-text-primary">{circ.summary}</p>}
 
       <button
         type="button"
         disabled={noted}
         onClick={markNoted}
-        className="bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+        className="bg-action-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
       >
         {noted ? "Marked as Noted" : "Mark Noted"}
       </button>
 
       {relays.length > 0 && (
         <div className="space-y-1 pt-4">
-          <h2 className="text-xs font-semibold uppercase text-muted-foreground">Relay Chain</h2>
+          <h2 className="text-xs font-semibold uppercase text-text-muted">Relay Chain</h2>
           <div className="divide-y divide-border">
             {relays.map((r, i) => (
-              <div key={i} className="py-1.5 text-xs text-foreground">
+              <div key={i} className="py-1.5 text-xs text-text-primary">
                 [{r.relay_chain}] {r.target_label} — by {r.relayed_by_name ?? r.relayed_by_role}
               </div>
             ))}

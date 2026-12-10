@@ -94,14 +94,14 @@ function Inner() {
               onClick={() => setActiveKind(k)}
               className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
                 active
-                  ? "bg-bg-accent text-text-primary"
+                  ? "bg-bg-bg-elevated text-text-primary"
                   : "bg-bg-surface text-text-secondary hover:bg-bg-surface-hover"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
               {KIND_LABELS[k]}
               {counts[k] !== undefined && (
-                <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-bg-primary text-bg-surface" : "bg-bg-surface-muted text-text-muted"}`}>
+                <span className={`rounded-full px-1.5 text-[10px] ${active ? "bg-bg-action-primary text-bg-surface" : "bg-bg-surface-muted text-text-muted"}`}>
                   {counts[k]}
                 </span>
               )}

@@ -145,7 +145,7 @@ export function RoleSidebar({
           <Link
             href={`${manifest.rootHref}/profile`}
             onClick={close}
-            className="surface-card flex items-center gap-2 px-3 py-1.5 text-xs text-text-muted hover:bg-bg-elevated"
+            className="surface-card flex items-center gap-2 px-3 py-1.5 text-xs text-text-muted hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             Account settings
           </Link>
@@ -171,7 +171,7 @@ function LinkRow({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
+        "mb-0.5 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
         active
           ? "bg-action-primary/10 font-medium text-action-primary"
           : "text-text-secondary hover:bg-bg-elevated"
@@ -214,7 +214,7 @@ function GroupRow({
         onClick={onToggle}
         aria-expanded={expanded}
         className={cn(
-          "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition",
+          "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           active
             ? "text-action-primary"
             : "text-text-secondary hover:bg-bg-elevated"
@@ -222,7 +222,7 @@ function GroupRow({
       >
         <Icon className="size-4 shrink-0" aria-hidden />
         <span className="flex-1 text-left">{group.label}</span>
-        <Chevron className="size-3.5 shrink-0 text-text-muted" />
+        <Chevron aria-hidden className={cn("size-3.5 shrink-0 text-text-muted transition-transform duration-200", expanded && "rotate-90")} />
       </button>
 
       {expanded && (
@@ -236,7 +236,7 @@ function GroupRow({
                   onClick={onNavigate}
                   aria-current={childActive ? "page" : undefined}
                   className={cn(
-                    "block rounded-md px-3 py-1.5 text-xs transition",
+                    "block rounded-md px-3 py-1.5 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                     childActive
                       ? "bg-action-primary/10 font-medium text-action-primary"
                       : "text-text-muted hover:bg-bg-elevated hover:text-text-secondary"

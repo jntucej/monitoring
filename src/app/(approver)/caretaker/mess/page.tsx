@@ -56,24 +56,24 @@ export default function CaretakerMessPage() {
   }
 
   if (error) return <div className="p-6 text-sm text-destructive">{error}</div>;
-  if (!data) return <div className="p-6 text-sm text-foreground">Loading block mess lens...</div>;
+  if (!data) return <div className="p-6 text-sm text-text-primary">Loading block mess lens...</div>;
 
   const notScanned = data.residents.filter((r) => !r.last_scan);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div>
-        <h1 className="text-xl font-bold text-foreground">
+        <h1 className="text-xl font-bold text-text-primary">
           Block {data.block_id} • {data.session.meal_type} ({data.session.meal_date})
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-text-muted">
           Expected: {data.expected} • Scanned: {data.scanned} • Not yet scanned: {data.not_scanned}
         </p>
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">Not Yet Scanned ({notScanned.length})</h2>
-        <div className="max-h-64 space-y-1 overflow-y-auto text-sm text-foreground">
+        <h2 className="text-sm font-semibold text-text-primary">Not Yet Scanned ({notScanned.length})</h2>
+        <div className="max-h-64 space-y-1 overflow-y-auto text-sm text-text-primary">
           {notScanned.map((r) => (
             <div key={r.id} className="flex items-center justify-between py-1">
               <span>
@@ -92,25 +92,25 @@ export default function CaretakerMessPage() {
       </section>
 
       <form onSubmit={reportIssue} className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">Report Mess Issue</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Report Mess Issue</h2>
         <input
           type="text"
           value={issueTitle}
           onChange={(e) => setIssueTitle(e.target.value)}
           placeholder="Issue title"
-          className="w-full rounded border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="w-full rounded border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
           required
         />
         <textarea
           value={issueDesc}
           onChange={(e) => setIssueDesc(e.target.value)}
           placeholder="Details for mess incharge"
-          className="w-full rounded border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="w-full rounded border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
           required
         />
         <button
           type="submit"
-          className="rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground"
+          className="rounded-lg bg-action-primary px-4 py-1.5 text-xs font-semibold text-white"
         >
           Submit Issue
         </button>

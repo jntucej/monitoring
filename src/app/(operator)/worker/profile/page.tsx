@@ -27,10 +27,10 @@ export default function WorkerProfilePage() {
     <Suspense fallback={<OperatorPageLoading />}>
       <AuthGuard allowedRoles={["worker"]}>
         <div className="mx-auto max-w-3xl space-y-6 p-6">
-          <h1 className="text-xl font-bold text-foreground">Worker Profile</h1>
+          <h1 className="text-xl font-bold text-text-primary">Worker Profile</h1>
 
           {loading && !profile ? (
-            <div className="text-sm text-foreground">Loading profile...</div>
+            <div className="text-sm text-text-primary">Loading profile...</div>
           ) : error && !profile ? (
             <div className="flex items-center justify-between text-sm text-destructive">
               <span>Failed to load profile: {error}</span>
@@ -39,9 +39,9 @@ export default function WorkerProfilePage() {
               </button>
             </div>
           ) : profile ? (
-            <div className="space-y-2 border-b border-border pb-4 text-sm text-foreground">
+            <div className="space-y-2 border-b border-border pb-4 text-sm text-text-primary">
               <div className="text-lg font-semibold">{profile.name}</div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs text-text-muted">
                 {profile.uniqueId ?? "WORKER"} • {profile.email}
                 {profile.phone ? ` • ${profile.phone}` : ""}
               </div>

@@ -278,10 +278,10 @@ export function CommandPivotDrawer({
               <div
                 data-role-tier={gateRules.tierLabel.split("•")[0].trim().toLowerCase().replace(/\s+/g, "-")}
                 data-event-mode={gateRules.mode}
-                className="surface-card bg-muted/30 p-3 space-y-2"
+                className="surface-card bg-bg-surface/30 p-3 space-y-2"
               >
                 <p className="text-xs font-semibold text-primary">{gateRules.tierLabel}</p>
-                <p className="text-xs text-muted-foreground">{gateRules.whyRoleIsHere}</p>
+                <p className="text-xs text-text-muted">{gateRules.whyRoleIsHere}</p>
               </div>
             );
           })()}

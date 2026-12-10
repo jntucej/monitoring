@@ -40,7 +40,7 @@ export default function RecapPage() {
           </p>
           <button
             onClick={() => void refresh()}
-            className="mt-4 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+            className="mt-4 rounded-xl bg-bg-elevated px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
           >
             Retry
           </button>

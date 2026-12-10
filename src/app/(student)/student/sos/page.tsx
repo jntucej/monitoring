@@ -10,7 +10,7 @@ export default function StudentSosPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-6 p-6">
-      <h1 className="text-xl font-bold text-foreground">Campus Emergency SOS</h1>
+      <h1 className="text-xl font-bold text-text-primary">Campus Emergency SOS</h1>
       {activeSosId ? (
         <SosStatusCard sosId={activeSosId} onDone={() => setActiveSosId(null)} />
       ) : (

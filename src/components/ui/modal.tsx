@@ -43,7 +43,7 @@ const Modal = ({
     >
       <HeroModal.Backdrop
         isDismissable
-        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-50 bg-black/60 [backdrop-filter:none]"
       >
         <HeroModal.Container
           placement="center"

@@ -153,7 +153,7 @@ export function BentoPresetCanvas() {
             onClick={() => setActivePresetKey(p.presetKey)}
             className={`flex items-center gap-1 px-2.5 py-1 text-xs rounded-lg border ${
               p.presetKey === activePreset?.presetKey
-                ? "border-primary bg-primary/10 text-primary"
+                ? "border-primary bg-action-primary/10 text-primary"
                 : "border-zinc-700 text-zinc-400 hover:text-zinc-200"
             }`}
           >

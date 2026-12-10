@@ -128,13 +128,13 @@ export default function ClassDashboardPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-foreground">{heading}</h1>
+        <h1 className="text-xl font-bold text-text-primary">{heading}</h1>
         {classId && (
           <button
             type="button"
             onClick={downloadCsv}
             disabled={downloading}
-            className="border border-border px-3 py-1 text-xs font-semibold text-foreground disabled:opacity-50"
+            className="border border-border px-3 py-1 text-xs font-semibold text-text-primary disabled:opacity-50"
           >
             {downloading ? "Preparing…" : "Download CSV"}
           </button>
@@ -154,11 +154,11 @@ export default function ClassDashboardPage() {
       ) : (
         <div className="divide-y divide-border">
           {rows.map((r, idx) => (
-            <div key={r.student_id} className="flex items-center justify-between py-2 text-sm text-foreground">
+            <div key={r.student_id} className="flex items-center justify-between py-2 text-sm text-text-primary">
               <span>
                 {idx + 1}. {r.full_name} ({r.roll_no})
               </span>
-              <span className="font-mono text-xs text-muted-foreground">
+              <span className="font-mono text-xs text-text-muted">
                 Att: {r.attendance_pct}% • Marks: {r.marks_pct}% • Awards: {r.achievement_count}
               </span>
             </div>

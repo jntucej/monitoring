@@ -1,4 +1,3 @@
-// @ts-nocheck
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
@@ -40,7 +39,7 @@ export default function HodContentsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
 
-  const { data, mutate, loading } = useApiResource<{
+  const { data, refresh: mutate, loading } = useApiResource<{
     contents: ContentItem[];
     categories: string[];
     summary: { total: number; active: number; pendingReview: number };

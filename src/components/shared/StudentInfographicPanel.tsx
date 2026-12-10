@@ -189,7 +189,7 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
       : verdict.hallTicketLocked
         ? "text-rose-600"
         : "text-amber-600"
-    : "text-muted-foreground";
+    : "text-text-muted";
 
   const verdictLabel = verdict
     ? verdict.status === "ELIGIBLE" ? "On Track"
@@ -220,13 +220,13 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
             ${showDetail ? "border-primary ring-1 ring-primary/30" : "border-border hover:border-primary/40"}`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Attendance (30d)</span>
-            {showDetail ? <ChevronUp className="w-3.5 h-3.5 text-primary" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Attendance (30d)</span>
+            {showDetail ? <ChevronUp className="w-3.5 h-3.5 text-primary" /> : <ChevronDown className="w-3.5 h-3.5 text-text-muted" />}
           </div>
           <div className={`text-2xl font-bold ${verdictColor}`}>
             {att.total === 0 ? "—" : `${att.pct}%`}
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-1 flex-wrap">
+          <div className="text-[11px] text-text-muted mt-0.5 flex items-center gap-1 flex-wrap">
             <span>{verdictLabel}</span>
             {verdict && (
               <span className="inline-flex items-center gap-0.5 text-[10px] text-text-muted">
@@ -238,15 +238,15 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
 
         {/* Presence KPI */}
         <div className="rounded-xl border border-border p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Today</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-1">Today</div>
           <div className={`text-xs font-semibold flex items-center gap-1.5 ${
-            today?.check_in ? "text-emerald-600" : "text-muted-foreground"
+            today?.check_in ? "text-emerald-600" : "text-text-muted"
           }`}>
             {today?.check_in ? <LogIn className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
             {todayPresence}
           </div>
           {today?.check_in && today.check_out && (
-            <div className="text-[10px] text-muted-foreground mt-0.5">
+            <div className="text-[10px] text-text-muted mt-0.5">
               {today.check_in} → {today.check_out}
             </div>
           )}
@@ -256,26 +256,26 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
         <div className={`rounded-xl border p-3 ${
           openComplaints > 0 ? "border-rose-200 bg-rose-50/50" : "border-border"
         }`}>
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Complaints</div>
-          <div className={`text-2xl font-bold ${openComplaints > 0 ? "text-rose-600" : "text-muted-foreground"}`}>
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-1">Complaints</div>
+          <div className={`text-2xl font-bold ${openComplaints > 0 ? "text-rose-600" : "text-text-muted"}`}>
             {openComplaints}
           </div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">
+          <div className="text-[11px] text-text-muted mt-0.5">
             {openComplaints > 0 ? "open — needs attention" : "none open"}
           </div>
         </div>
 
         {/* Residential KPI */}
         <div className="rounded-xl border border-border p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Residence</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-1">Residence</div>
           <div className={`text-xs font-semibold flex items-center gap-1.5 ${
-            isHostel ? "text-emerald-600" : "text-muted-foreground"
+            isHostel ? "text-emerald-600" : "text-text-muted"
           }`}>
             {isHostel ? <Home className="w-3.5 h-3.5" /> : <GraduationCap className="w-3.5 h-3.5" />}
             {isHostel ? "Hostel" : "Day"}
           </div>
           {isHostel && data.identity?.hostelBlock && (
-            <div className="text-[10px] text-muted-foreground mt-0.5">
+            <div className="text-[10px] text-text-muted mt-0.5">
               Block {data.identity.hostelBlock}{data.identity.roomNumber ? ` · Rm ${data.identity.roomNumber}` : ""}
             </div>
           )}

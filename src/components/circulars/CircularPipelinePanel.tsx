@@ -220,7 +220,7 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
   return (
     <div className="space-y-6">
       <form onSubmit={runOcrClassify} className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">
+        <h2 className="text-sm font-semibold text-text-primary">
           1. Scan / Paste Circular Text (OCR & Target Classification)
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -229,9 +229,9 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
             accept=".pdf,image/*"
             onChange={onFileChange}
             disabled={ocrBusy}
-            className="text-xs text-foreground"
+            className="text-xs text-text-primary"
           />
-          {fileName && <span className="text-xs text-muted-foreground">{fileName}</span>}
+          {fileName && <span className="text-xs text-text-muted">{fileName}</span>}
           {fileTooLarge && (
             <button
               type="button"
@@ -256,7 +256,7 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
           placeholder="Or paste OCR text from circular scan/PDF (e.g. Circular No: JNTUH/2026/14 — Mandatory for 3rd Year CSE & IT hostellers. Deadline: 2026-11-28)"
-          className="w-full border-b border-border py-2 text-sm text-foreground"
+          className="w-full border-b border-border py-2 text-sm text-text-primary"
           rows={4}
         />
         <div className="flex flex-wrap gap-2">
@@ -265,9 +265,9 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
             value={attachmentUrl}
             onChange={(e) => setAttachmentUrl(e.target.value)}
             placeholder="Optional PDF / scan URL"
-            className="flex-1 border-b border-border py-1.5 text-xs text-foreground"
+            className="flex-1 border-b border-border py-1.5 text-xs text-text-primary"
           />
-          <button type="submit" disabled={ocrBusy} className="bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+          <button type="submit" disabled={ocrBusy} className="bg-action-primary px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50">
             {ocrBusy ? "Scanning…" : "Run OCR & Classify"}
           </button>
         </div>
@@ -275,7 +275,7 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
 
       {preview && (
         <div className="space-y-3 pt-4">
-          <h2 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-text-primary">
             2. Review Extracted Values & Classified Audience (~{preview.targets.estimated_headcount} recipients,{" "}
             {Math.round(preview.targets.confidence * 100)}% confidence)
           </h2>
@@ -284,13 +284,13 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="border-b border-border py-1 text-sm text-foreground"
+              className="border-b border-border py-1 text-sm text-text-primary"
             />
             <input
               type="date"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
-              className="border-b border-border py-1 text-sm text-foreground"
+              className="border-b border-border py-1 text-sm text-text-primary"
             />
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">
@@ -300,7 +300,7 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
                 type="button"
                 onClick={() => toggleItem(roles, setRoles, r)}
                 className={`px-2 py-1 ${
-                  roles.includes(r) ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                  roles.includes(r) ? "bg-action-primary text-white" : "bg-bg-surface text-text-primary"
                 }`}
               >
                 {r}
@@ -312,26 +312,26 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
                 type="button"
                 onClick={() => toggleItem(departments, setDepartments, d)}
                 className={`px-2 py-1 ${
-                  departments.includes(d) ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                  departments.includes(d) ? "bg-action-primary text-white" : "bg-bg-surface text-text-primary"
                 }`}
               >
                 {d}
               </button>
             ))}
             {branchOptionsLoaded && branchOptions.length === 0 && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-text-muted">
                 No branches configured yet.
               </span>
             )}
           </div>
-          <div className="text-xs text-muted-foreground">
+          <div className="text-xs text-text-muted">
             Rationale: {preview.targets.rationale.join(" • ")}
           </div>
           <button
             type="button"
             onClick={submitForApproval}
             disabled={submitBusy}
-            className="bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center"
+            className="bg-action-primary px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center"
           >
             {submitBusy ? "Submitting…" : "Submit for Principal Approval"}
           </button>
@@ -344,17 +344,17 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
       )}
 
       <div className="space-y-2 pt-4">
-        <h2 className="text-sm font-semibold text-foreground">
+        <h2 className="text-sm font-semibold text-text-primary">
           3. Approval Queue & Noted Compliance ({circulars.length})
         </h2>
         <div className="divide-y divide-border">
           {circulars.map((c) => {
             const comp = compliance[c.id];
             return (
-              <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm text-foreground">
+              <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm text-text-primary">
                 <div>
                   <strong>{c.title}</strong> ({c.status})
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-xs text-text-muted">
                     By {c.requester_name ?? c.requested_by_role} • Est. {c.classified_targets?.estimated_headcount ?? 0}
                     {comp ? ` • Delivered: ${comp.delivered}, Viewed: ${comp.viewed}, Noted: ${comp.noted}` : ""}
                   </div>
@@ -364,14 +364,14 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
                     <button
                       type="button"
                       onClick={() => decide(c.id, "approve")}
-                      className="bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                      className="bg-action-primary px-3 py-1 text-xs font-semibold text-white"
                     >
                       Approve & Publish
                     </button>
                     <button
                       type="button"
                       onClick={() => decide(c.id, "request_revision")}
-                      className="px-2 py-1 text-xs text-foreground underline"
+                      className="px-2 py-1 text-xs text-text-primary underline"
                     >
                       Return for Revision
                     </button>
@@ -389,7 +389,7 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
                     {c.share_token && (
                       <a
                         href={`/circulars/share/${c.share_token}`}
-                        className="px-2 py-1 text-xs text-foreground underline"
+                        className="px-2 py-1 text-xs text-text-primary underline"
                       >
                         Share Card
                       </a>

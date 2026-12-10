@@ -144,7 +144,7 @@ export function WorkerTypeAndBlockPanel() {
 
   return (
     <div className="space-y-6 pt-6">
-      <h2 className="text-base font-semibold text-foreground">
+      <h2 className="text-base font-semibold text-text-primary">
         Worker Types, Places of Work, Block Assignments & In/Out Logs
       </h2>
 
@@ -154,7 +154,7 @@ export function WorkerTypeAndBlockPanel() {
           value={placeCode}
           onChange={(e) => setPlaceCode(e.target.value)}
           placeholder="Place code (e.g. BLOCK_A)"
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
           required
         />
         <input
@@ -162,13 +162,13 @@ export function WorkerTypeAndBlockPanel() {
           value={placeName}
           onChange={(e) => setPlaceName(e.target.value)}
           placeholder="Place name (e.g. Boys Hostel Block A)"
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
           required
         />
         <select
           value={placeKind}
           onChange={(e) => setPlaceKind(e.target.value)}
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
         >
           <option value="hostel_block">Hostel Block</option>
           <option value="building">Academic / Faculty Block</option>
@@ -180,14 +180,14 @@ export function WorkerTypeAndBlockPanel() {
         <select
           value={occupantType}
           onChange={(e) => setOccupantType(e.target.value)}
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
         >
           <option value="students">Occupants: Students</option>
           <option value="faculty">Occupants: Faculty</option>
           <option value="staff">Occupants: Staff</option>
           <option value="mixed">Occupants: Mixed</option>
         </select>
-        <button type="submit" className="bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+        <button type="submit" className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white">
           Define Place
         </button>
       </form>
@@ -198,7 +198,7 @@ export function WorkerTypeAndBlockPanel() {
           value={newCode}
           onChange={(e) => setNewCode(e.target.value)}
           placeholder="Type code (e.g. carpentry)"
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
           required
         />
         <input
@@ -206,10 +206,10 @@ export function WorkerTypeAndBlockPanel() {
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           placeholder="Respectful label (e.g. Carpentry & Woodwork)"
-          className="flex-1 border-b border-border py-1.5 text-xs text-foreground"
+          className="flex-1 border-b border-border py-1.5 text-xs text-text-primary"
           required
         />
-        <button type="submit" className="bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+        <button type="submit" className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white">
           Add Worker Type
         </button>
       </form>
@@ -218,7 +218,7 @@ export function WorkerTypeAndBlockPanel() {
         <select
           value={workerId}
           onChange={(e) => setWorkerId(e.target.value)}
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
         >
           {workers.map((w) => (
             <option key={w.id} value={w.id}>
@@ -229,7 +229,7 @@ export function WorkerTypeAndBlockPanel() {
         <select
           value={typeCode}
           onChange={(e) => setTypeCode(e.target.value)}
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
         >
           {types.map((t) => (
             <option key={t.id} value={t.code}>
@@ -241,7 +241,7 @@ export function WorkerTypeAndBlockPanel() {
           <select
             value={blockId}
             onChange={(e) => setBlockId(e.target.value)}
-            className="border-b border-border py-1.5 text-xs text-foreground"
+            className="border-b border-border py-1.5 text-xs text-text-primary"
           >
             {places.map((p) => (
               <option key={p.id} value={p.name}>
@@ -255,31 +255,31 @@ export function WorkerTypeAndBlockPanel() {
             value={blockId}
             onChange={(e) => setBlockId(e.target.value)}
             placeholder="Place / Block"
-            className="border-b border-border py-1.5 text-xs text-foreground"
+            className="border-b border-border py-1.5 text-xs text-text-primary"
           />
         )}
         <select
           value={shiftName}
           onChange={(e) => setShiftName(e.target.value)}
-          className="border-b border-border py-1.5 text-xs text-foreground"
+          className="border-b border-border py-1.5 text-xs text-text-primary"
         >
           <option value="Morning">Morning (06:00–14:00)</option>
           <option value="Evening">Evening (14:00–22:00)</option>
           <option value="Night">Night (22:00–06:00)</option>
         </select>
-        <button type="submit" className="bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+        <button type="submit" className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white">
           Assign Place & Shift
         </button>
       </form>
 
       <div className="grid gap-6 md:grid-cols-2">
         <div>
-          <h3 className="text-xs font-semibold uppercase text-muted-foreground">
+          <h3 className="text-xs font-semibold uppercase text-text-muted">
             Active Place Assignments ({assignments.length})
           </h3>
           <div className="mt-2 divide-y divide-border">
             {assignments.map((a) => (
-              <div key={a.id} className="py-1.5 text-xs text-foreground">
+              <div key={a.id} className="py-1.5 text-xs text-text-primary">
                 <strong>{a.worker_name}</strong> ({a.worker_code}) —{" "}
                 {a.worker_type_label ?? a.worker_type_code} • {a.block_id ?? "Campus"}
                 {a.occupant_type ? ` (${a.occupant_type})` : ""} • {a.shift_name}
@@ -289,17 +289,17 @@ export function WorkerTypeAndBlockPanel() {
         </div>
 
         <div>
-          <h3 className="text-xs font-semibold uppercase text-muted-foreground">
+          <h3 className="text-xs font-semibold uppercase text-text-muted">
             Recent Worker In/Out Logs ({logs.length})
           </h3>
           <div className="mt-2 divide-y divide-border">
             {logs.slice(0, 15).map((l) => (
-              <div key={l.id} className="flex justify-between py-1.5 text-xs text-foreground">
+              <div key={l.id} className="flex justify-between py-1.5 text-xs text-text-primary">
                 <span>
                   <strong>{l.direction}</strong> • {l.worker_name} ({l.worker_type_label ?? "Support"}) •{" "}
                   {l.block_id ?? "Campus"}
                 </span>
-                <span className="text-muted-foreground">{new Date(l.logged_at).toLocaleTimeString()}</span>
+                <span className="text-text-muted">{new Date(l.logged_at).toLocaleTimeString()}</span>
               </div>
             ))}
           </div>

@@ -72,7 +72,7 @@ export function PlacesEditor() {
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="CODE"
-          className="border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+          className="border border-border bg-background px-2 py-1.5 text-sm text-text-primary"
           required
         />
         <input
@@ -80,13 +80,13 @@ export function PlacesEditor() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Location name"
-          className="border border-border bg-background px-2 py-1.5 text-sm text-foreground sm:col-span-2"
+          className="border border-border bg-background px-2 py-1.5 text-sm text-text-primary sm:col-span-2"
           required
         />
         <select
           value={kind}
           onChange={(e) => setKind(e.target.value)}
-          className="border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+          className="border border-border bg-background px-2 py-1.5 text-sm text-text-primary"
         >
           {["gate", "building", "hostel_block", "open_area", "lab", "library", "canteen", "parking", "junction", "sos_point"].map((k) => (
             <option key={k} value={k}>
@@ -103,12 +103,12 @@ export function PlacesEditor() {
             if (b !== undefined) setLng(b.trim());
           }}
           placeholder="lat,lng"
-          className="border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+          className="border border-border bg-background px-2 py-1.5 text-sm text-text-primary"
         />
-        <button type="button" onClick={useMyGps} className="border border-border px-2 py-1.5 text-xs text-foreground">
+        <button type="button" onClick={useMyGps} className="border border-border px-2 py-1.5 text-xs text-text-primary">
           Use GPS
         </button>
-        <button type="submit" className="bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+        <button type="submit" className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white">
           Add Place
         </button>
       </form>
@@ -118,7 +118,7 @@ export function PlacesEditor() {
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         placeholder="Type to filter places by code, name, or kind..."
-        className="w-full border-b border-border py-1.5 text-sm text-foreground"
+        className="w-full border-b border-border py-1.5 text-sm text-text-primary"
       />
 
       <div className="divide-y divide-border">
@@ -131,11 +131,11 @@ export function PlacesEditor() {
               p.kind.toLowerCase().includes(filter.toLowerCase()),
           )
           .map((p) => (
-          <div key={p.id} className="flex items-center justify-between py-2 text-sm text-foreground">
+          <div key={p.id} className="flex items-center justify-between py-2 text-sm text-text-primary">
             <span>
               <strong>{p.code}</strong> — {p.name} ({p.kind})
             </span>
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="font-mono text-xs text-text-muted">
               {p.lat.toFixed(4)}, {p.lng.toFixed(4)} • r={p.radius_m}m
             </span>
           </div>

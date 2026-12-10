@@ -101,12 +101,12 @@ export function ShiftPublisher() {
           type="date"
           value={shiftDate}
           onChange={(e) => setShiftDate(e.target.value)}
-          className="border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+          className="border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
         />
         <button
           type="button"
           onClick={publishToday}
-          className="bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground"
+          className="bg-action-primary px-4 py-1.5 text-xs font-semibold text-white"
         >
           Publish Shifts
         </button>
@@ -119,7 +119,7 @@ export function ShiftPublisher() {
           </h3>
           <div className="divide-y divide-border">
             {pending.map((p) => (
-              <div key={`${p.shift_id}-${p.post_id}`} className="flex justify-between py-1.5 text-xs text-foreground">
+              <div key={`${p.shift_id}-${p.post_id}`} className="flex justify-between py-1.5 text-xs text-text-primary">
                 <span>
                   {p.name} ({p.location_name}) — {p.shift_date.slice(0, 10)}
                 </span>
@@ -138,7 +138,7 @@ export function ShiftPublisher() {
           value={extraPostId}
           onChange={(e) => setExtraPostId(e.target.value)}
           placeholder="Post UUID"
-          className="border border-border bg-background px-2 py-1.5 text-xs text-foreground"
+          className="border border-border bg-background px-2 py-1.5 text-xs text-text-primary"
           required
         />
         <input
@@ -146,7 +146,7 @@ export function ShiftPublisher() {
           value={extraOpId}
           onChange={(e) => setExtraOpId(e.target.value)}
           placeholder="Guard UUID"
-          className="border border-border bg-background px-2 py-1.5 text-xs text-foreground"
+          className="border border-border bg-background px-2 py-1.5 text-xs text-text-primary"
           required
         />
         <input
@@ -154,19 +154,19 @@ export function ShiftPublisher() {
           value={extraReason}
           onChange={(e) => setExtraReason(e.target.value)}
           placeholder="Extra shift reason"
-          className="border border-border bg-background px-2 py-1.5 text-xs text-foreground"
+          className="border border-border bg-background px-2 py-1.5 text-xs text-text-primary"
         />
-        <button type="submit" className="bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+        <button type="submit" className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white">
           Assign Extra Shift
         </button>
       </form>
 
       {handovers.length > 0 && (
         <div className="space-y-1">
-          <h3 className="text-xs font-semibold uppercase text-muted-foreground">Shift Handovers</h3>
+          <h3 className="text-xs font-semibold uppercase text-text-muted">Shift Handovers</h3>
           <div className="divide-y divide-border">
             {handovers.map((h) => (
-              <div key={h.id} className="flex items-center justify-between py-2 text-xs text-foreground">
+              <div key={h.id} className="flex items-center justify-between py-2 text-xs text-text-primary">
                 <span>
                   {h.post_name}: {h.from_name} → {h.to_name} ({h.status})
                 </span>
@@ -187,7 +187,7 @@ export function ShiftPublisher() {
 
       <div className="divide-y divide-border">
         {shifts.map((s) => (
-          <div key={s.id} className="flex items-center justify-between py-2 text-sm text-foreground">
+          <div key={s.id} className="flex items-center justify-between py-2 text-sm text-text-primary">
             <span>
               {s.shift_date.slice(0, 10)} • {s.is_extra ? `Extra (${s.extra_reason ?? "coverage"})` : s.template_name ?? "Shift"}
             </span>

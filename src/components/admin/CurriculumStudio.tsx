@@ -465,7 +465,7 @@ export default function AdminCurriculumStudio() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
-      <h1 className="text-xl font-bold text-foreground">
+      <h1 className="text-xl font-bold text-text-primary">
         Admin Branch, Regulation & Curriculum Studio
       </h1>
 
@@ -484,8 +484,8 @@ export default function AdminCurriculumStudio() {
             onClick={() => setTab(t.id)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               tab === t.id
-                ? "bg-primary text-primary-foreground"
-                : "text-foreground hover:bg-accent"
+                ? "bg-action-primary text-white"
+                : "text-text-primary hover:bg-bg-elevated"
             }`}
           >
             {t.label}
@@ -497,25 +497,25 @@ export default function AdminCurriculumStudio() {
       {tab === "branches" && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <section className="space-y-3 rounded-2xl border border-border p-4">
-            <h2 className="text-sm font-bold text-foreground">Branches ({catalogBranches.length})</h2>
+            <h2 className="text-sm font-bold text-text-primary">Branches ({catalogBranches.length})</h2>
             <form
               onSubmit={(e) => { e.preventDefault(); addBranch(); }}
               className="grid grid-cols-2 gap-2 text-xs"
             >
               <input
                 placeholder="Branch Code (e.g. CSM, IT)"
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={newBranch.code}
                 onChange={(e) => setNewBranch({ ...newBranch, code: e.target.value })}
               />
               <input
                 placeholder="Branch Name"
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={newBranch.name}
                 onChange={(e) => setNewBranch({ ...newBranch, name: e.target.value })}
               />
               <select
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={newBranch.assignmentMode}
                 onChange={(e) => setNewBranch({ ...newBranch, assignmentMode: e.target.value as "AUTO" | "MANUAL" })}
               >
@@ -524,13 +524,13 @@ export default function AdminCurriculumStudio() {
               </select>
               <input
                 placeholder="Linked Regs (comma sep)"
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={newBranch.linkedRegs}
                 onChange={(e) => setNewBranch({ ...newBranch, linkedRegs: e.target.value })}
               />
               <button
                 type="submit"
-                className="col-span-2 rounded-xl bg-primary py-1.5 text-xs font-bold text-primary-foreground"
+                className="col-span-2 rounded-xl bg-action-primary py-1.5 text-xs font-bold text-white"
               >
                 Add Branch to Live Catalog
               </button>
@@ -539,8 +539,8 @@ export default function AdminCurriculumStudio() {
               {catalogBranches.map((b) => (
                 <div key={b.code} className="flex items-center justify-between gap-2 rounded-xl border border-border p-2.5 text-xs">
                   <div>
-                    <div className="font-bold text-foreground">{b.code} — {b.fullName}</div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="font-bold text-text-primary">{b.code} — {b.fullName}</div>
+                    <div className="text-[11px] text-text-muted">
                       {b.programCode} · Secs {b.defaultSections.join("/")} · Regs {b.linkedRegulationCodes.join(", ")}
                     </div>
                   </div>
@@ -560,19 +560,19 @@ export default function AdminCurriculumStudio() {
           </section>
 
           <section className="space-y-3 rounded-2xl border border-border p-4">
-            <h2 className="text-sm font-bold text-foreground">Concurrent Regulations ({catalogRegs.length})</h2>
+            <h2 className="text-sm font-bold text-text-primary">Concurrent Regulations ({catalogRegs.length})</h2>
             <form
               onSubmit={(e) => { e.preventDefault(); addRegulation(); }}
               className="grid grid-cols-2 gap-2 text-xs"
             >
               <input
                 placeholder="New Reg Code (e.g. JJR28)"
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={newReg.code}
                 onChange={(e) => setNewReg({ ...newReg, code: e.target.value })}
               />
               <select
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={newReg.cloneFrom}
                 onChange={(e) => setNewReg({ ...newReg, cloneFrom: e.target.value })}
               >
@@ -591,16 +591,16 @@ export default function AdminCurriculumStudio() {
               {catalogRegs.map((r) => (
                 <div key={r.code} className="flex items-center justify-between gap-2 rounded-xl border border-border p-2.5 text-xs">
                   <div>
-                    <div className="font-bold text-foreground">{r.code} — {r.name ?? ""}</div>
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="font-bold text-text-primary">{r.code} — {r.name ?? ""}</div>
+                    <div className="text-[11px] text-text-muted">
                       {r.targetBatchesLabel ?? ""} · Credits {r.minCredits}–{r.maxCredits} · Att {r.attendanceGatePct}%
                     </div>
                   </div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                       r.status === "ACTIVE"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-muted text-muted-foreground"
+                        ? "bg-action-primary/10 text-primary"
+                        : "bg-bg-surface text-text-muted"
                     }`}
                   >
                     {r.status}
@@ -612,17 +612,17 @@ export default function AdminCurriculumStudio() {
 
           {/* ── Auto-Assign Engine ── */}
           <section className="rounded-2xl border border-border p-4">
-            <h2 className="mb-3 text-sm font-bold text-foreground">
+            <h2 className="mb-3 text-sm font-bold text-text-primary">
               Auto-Assign Binding Engine
             </h2>
-            <p className="mb-3 text-xs text-muted-foreground">
+            <p className="mb-3 text-xs text-text-muted">
               Pick a branch + regulation + scope. The engine creates the matching
               sections, course offerings, and allocation windows for the cohort —
               idempotent, outbox-atomic, catalog-cache invalidated.
             </p>
             <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <select
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={autoBranch}
                 onChange={(e) => setAutoBranch(e.target.value)}
               >
@@ -632,7 +632,7 @@ export default function AdminCurriculumStudio() {
                 ))}
               </select>
               <select
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={autoReg}
                 onChange={(e) => setAutoReg(e.target.value)}
               >
@@ -642,7 +642,7 @@ export default function AdminCurriculumStudio() {
                 ))}
               </select>
               <select
-                className="border-b border-border text-foreground"
+                className="border-b border-border text-text-primary"
                 value={autoScope}
                 onChange={(e) => setAutoScope(e.target.value as "SINGLE_BRANCH" | "SHARED_FIRST_YEAR" | "OPEN_ELECTIVE_ALL")}
               >
@@ -653,7 +653,7 @@ export default function AdminCurriculumStudio() {
               <button
                 type="button"
                 onClick={applyAutoAssign}
-                className="rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground"
+                className="rounded-xl bg-action-primary px-3 py-1.5 text-xs font-bold text-white"
               >
                 Apply Auto-Assign
               </button>
@@ -665,7 +665,7 @@ export default function AdminCurriculumStudio() {
                 Manual-Assign (A,B)
               </button>
             </div>
-            {autoMsg && <p className="mt-2 text-xs text-muted-foreground">{autoMsg}</p>}
+            {autoMsg && <p className="mt-2 text-xs text-text-muted">{autoMsg}</p>}
           </section>
           <div className="lg:col-span-2">
             <EquivalencyMapsPanel />
@@ -677,12 +677,12 @@ export default function AdminCurriculumStudio() {
       {tab === "curriculum" && (
       <div>
       {/* ── Admin Creation Banner ── */}
-      <section className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+      <section className="rounded-2xl border border-primary/20 bg-action-primary/5 p-4">
         <div className="mb-3">
           <h2 className="text-sm font-bold text-primary">
             1-Click Template Generator
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-text-muted">
             Pick a pre-made template to fill the structured curriculum form, or upload a single PDF / circular to auto-extract subject rows.
           </p>
         </div>
@@ -692,8 +692,8 @@ export default function AdminCurriculumStudio() {
             onClick={() => useTemplate("BTECH_SEM3")}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               template === "BTECH_SEM3"
-                ? "bg-primary text-primary-foreground"
-                : "border border-border text-foreground hover:bg-accent"
+                ? "bg-action-primary text-white"
+                : "border border-border text-text-primary hover:bg-bg-elevated"
             }`}
           >
             B.Tech Sem III Pre-Made
@@ -703,13 +703,13 @@ export default function AdminCurriculumStudio() {
             onClick={() => useTemplate("ELECTIVE_POOL")}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               template === "ELECTIVE_POOL"
-                ? "bg-primary text-primary-foreground"
-                : "border border-border text-foreground hover:bg-accent"
+                ? "bg-action-primary text-white"
+                : "border border-border text-text-primary hover:bg-bg-elevated"
             }`}
           >
             Elective Pool
           </button>
-          <label className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent">
+          <label className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-elevated">
             Upload Single PDF
             <input
               type="file"
@@ -723,64 +723,64 @@ export default function AdminCurriculumStudio() {
 
       {/* ── Curriculum Form ── */}
       <section className="space-y-4 rounded-2xl border border-border p-4">
-        <h2 className="text-sm font-bold text-foreground">
+        <h2 className="text-sm font-bold text-text-primary">
           Pre-Made Curriculum ({draft.sourceType === "PDF_UPLOAD" ? "PDF Extracted" : "Template"})
         </h2>
 
         {pdfNote && (
-          <div className="rounded-xl border border-primary/30 bg-primary/5 p-2.5 text-xs text-primary">
+          <div className="rounded-xl border border-primary/30 bg-action-primary/5 p-2.5 text-xs text-primary">
             {pdfNote}
           </div>
         )}
 
         <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
           <label className="space-y-1">
-            <span className="font-semibold text-muted-foreground">Academic Year</span>
+            <span className="font-semibold text-text-muted">Academic Year</span>
             <input
-              className="w-full border-b border-border text-foreground"
+              className="w-full border-b border-border text-text-primary"
               value={draft.academicYear}
               onChange={(e) => setDraft({ ...draft, academicYear: e.target.value })}
             />
           </label>
           <label className="space-y-1">
-            <span className="font-semibold text-muted-foreground">Regulation</span>
+            <span className="font-semibold text-text-muted">Regulation</span>
             <input
-              className="w-full border-b border-border text-foreground"
+              className="w-full border-b border-border text-text-primary"
               value={draft.regulation}
               onChange={(e) => setDraft({ ...draft, regulation: e.target.value })}
             />
           </label>
           <label className="space-y-1">
-            <span className="font-semibold text-muted-foreground">Branch</span>
+            <span className="font-semibold text-text-muted">Branch</span>
             <input
-              className="w-full border-b border-border text-foreground"
+              className="w-full border-b border-border text-text-primary"
               value={draft.branchCode}
               onChange={(e) => setDraft({ ...draft, branchCode: e.target.value })}
             />
           </label>
           <div className="flex gap-1">
             <label className="flex-1 space-y-1">
-              <span className="font-semibold text-muted-foreground">Year</span>
+              <span className="font-semibold text-text-muted">Year</span>
               <input
                 type="number"
-                className="w-full border-b border-border text-foreground"
+                className="w-full border-b border-border text-text-primary"
                 value={draft.yearOfStudy}
                 onChange={(e) => setDraft({ ...draft, yearOfStudy: Number(e.target.value) || 1 })}
               />
             </label>
             <label className="flex-1 space-y-1">
-              <span className="font-semibold text-muted-foreground">Sem</span>
+              <span className="font-semibold text-text-muted">Sem</span>
               <input
                 type="number"
-                className="w-full border-b border-border text-foreground"
+                className="w-full border-b border-border text-text-primary"
                 value={draft.semesterNo}
                 onChange={(e) => setDraft({ ...draft, semesterNo: Number(e.target.value) || 1 })}
               />
             </label>
             <label className="flex-1 space-y-1">
-              <span className="font-semibold text-muted-foreground">Sec</span>
+              <span className="font-semibold text-text-muted">Sec</span>
               <input
-                className="w-full border-b border-border text-foreground"
+                className="w-full border-b border-border text-text-primary"
                 value={draft.section}
                 onChange={(e) => setDraft({ ...draft, section: e.target.value })}
               />
@@ -790,19 +790,19 @@ export default function AdminCurriculumStudio() {
 
         <div className="grid grid-cols-2 gap-3 text-xs">
           <label className="space-y-1">
-            <span className="font-semibold text-muted-foreground">Min Credits</span>
+            <span className="font-semibold text-text-muted">Min Credits</span>
             <input
               type="number"
-              className="w-full border-b border-border text-foreground"
+              className="w-full border-b border-border text-text-primary"
               value={draft.minCredits}
               onChange={(e) => setDraft({ ...draft, minCredits: Number(e.target.value) || 16 })}
             />
           </label>
           <label className="space-y-1">
-            <span className="font-semibold text-muted-foreground">Max Credits</span>
+            <span className="font-semibold text-text-muted">Max Credits</span>
             <input
               type="number"
-              className="w-full border-b border-border text-foreground"
+              className="w-full border-b border-border text-text-primary"
               value={draft.maxCredits}
               onChange={(e) => setDraft({ ...draft, maxCredits: Number(e.target.value) || 28 })}
             />
@@ -810,12 +810,12 @@ export default function AdminCurriculumStudio() {
         </div>
 
         <label className="block space-y-1 text-xs">
-          <span className="font-semibold text-muted-foreground">
+          <span className="font-semibold text-text-muted">
             Template Rows (Code | Subject | THEORY/LAB/MOOC_ELECTIVE | Credits | Preselected | Tag)
           </span>
           <textarea
             rows={6}
-            className="w-full rounded-xl border border-border bg-background p-2.5 font-mono text-[11px] text-foreground"
+            className="w-full rounded-xl border border-border bg-background p-2.5 font-mono text-[11px] text-text-primary"
             value={draft.subjectsText}
             onChange={(e) => setDraft({ ...draft, subjectsText: e.target.value })}
           />
@@ -825,11 +825,11 @@ export default function AdminCurriculumStudio() {
           type="button"
           disabled={loading}
           onClick={handleSave}
-          className="w-full rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50"
+          className="w-full rounded-xl bg-action-primary px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
         >
           Save Pre-Made Curriculum & Open Allocation Window
         </button>
-        {saveMsg && <p className="text-xs text-muted-foreground">{saveMsg}</p>}
+        {saveMsg && <p className="text-xs text-text-muted">{saveMsg}</p>}
       </section>
 
       </div>
@@ -839,11 +839,11 @@ export default function AdminCurriculumStudio() {
       {tab === "windows" && (
       <div className="space-y-3">
       <section className="space-y-3 rounded-2xl border border-border p-4">
-        <h2 className="text-sm font-bold text-foreground">
+        <h2 className="text-sm font-bold text-text-primary">
           Allocation Windows ({catalogBindings.length})
         </h2>
         {catalogBindings.length === 0 && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-text-muted">
             No bindings yet. Add a branch and a regulation to create one.
           </p>
         )}
@@ -854,10 +854,10 @@ export default function AdminCurriculumStudio() {
               className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"
             >
               <div className="space-y-0.5 text-xs">
-                <div className="font-bold text-foreground">
+                <div className="font-bold text-text-primary">
                   {b.branchCode} · {b.regulationCode}
                 </div>
-                <div className="text-muted-foreground">
+                <div className="text-text-muted">
                   {b.scopeMode} · {b.assignmentMode} · Secs {b.assignedSections.join(", ") || "auto"}
                 </div>
               </div>
@@ -891,15 +891,15 @@ export default function AdminCurriculumStudio() {
       {/* ── TAB 4: ROSTERS & STANDING ── */}
       {tab === "roster" && (
         <section className="space-y-3 rounded-2xl border border-border p-4">
-          <h2 className="text-sm font-bold text-foreground">Class Rosters & Student Standing</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="text-sm font-bold text-text-primary">Class Rosters & Student Standing</h2>
+          <p className="text-xs text-text-muted">
             Pre-made cohorts bound to open allocation windows. Pick a target window, then bind a
             student (auto-maps regulation + cohort) and set their standing.
           </p>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
             <select
-              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-foreground"
+              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-text-primary"
               value={draft.curriculumCode ?? ""}
               onChange={(e) => setDraft({ ...draft, curriculumCode: e.target.value })}
             >
@@ -952,7 +952,7 @@ export default function AdminCurriculumStudio() {
                   loadRoster();
                 }
               }}
-              className="rounded-lg bg-primary px-3 py-1.5 font-semibold text-primary-foreground"
+              className="rounded-lg bg-action-primary px-3 py-1.5 font-semibold text-white"
             >
               Bind Student to Window
             </button>
@@ -961,29 +961,29 @@ export default function AdminCurriculumStudio() {
           <div className="grid grid-cols-3 gap-2 text-xs">
             <input
               placeholder="H.T. No (23J41A0501)"
-              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-foreground"
+              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-text-primary"
               value={newRoster.htNo}
               onChange={(e) => setNewRoster({ ...newRoster, htNo: e.target.value })}
             />
             <input
               placeholder="Student name"
-              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-foreground"
+              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-text-primary"
               value={newRoster.name}
               onChange={(e) => setNewRoster({ ...newRoster, name: e.target.value })}
             />
             <input
               placeholder="Section (CSE-A)"
-              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-foreground"
+              className="border border-input rounded-lg px-2.5 py-1.5 bg-background text-text-primary"
               value={newRoster.section}
               onChange={(e) => setNewRoster({ ...newRoster, section: e.target.value })}
             />
           </div>
 
-          {rosterMsg && <p className="text-xs text-muted-foreground">{rosterMsg}</p>}
+          {rosterMsg && <p className="text-xs text-text-muted">{rosterMsg}</p>}
 
           <div className="space-y-2">
             {roster.length === 0 && rosterLoaded && (
-              <p className="text-xs text-muted-foreground">No students bound in this session yet.</p>
+              <p className="text-xs text-text-muted">No students bound in this session yet.</p>
             )}
             {roster.map((r, i) => (
               <div
@@ -991,9 +991,9 @@ export default function AdminCurriculumStudio() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background p-3 text-xs"
               >
                 <div>
-                  <span className="font-mono font-bold text-foreground">{r.htNo}</span> ·{" "}
+                  <span className="font-mono font-bold text-text-primary">{r.htNo}</span> ·{" "}
                   <strong>{r.name}</strong>
-                  {r.section ? <span className="text-muted-foreground"> · {r.section}</span> : null}
+                  {r.section ? <span className="text-text-muted"> · {r.section}</span> : null}
                   <span className={`ml-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     r.status === "ROSTER_READY"
                       ? "bg-slate-500/10 text-slate-600"
@@ -1010,7 +1010,7 @@ export default function AdminCurriculumStudio() {
                   onChange={(e) =>
                     setStudentStatus(r.bindingId, r.studentId, e.target.value || null)
                   }
-                  className="border border-input rounded-lg px-2 py-1 bg-background text-foreground font-semibold"
+                  className="border border-input rounded-lg px-2 py-1 bg-background text-text-primary font-semibold"
                 >
                   <option value="">In good standing</option>
                   <option value="SUSPENDED">Suspended</option>
@@ -1026,8 +1026,8 @@ export default function AdminCurriculumStudio() {
       {/* ── TAB 5: LIVE PAGES & API LOG ── */}
       {tab === "preview" && (
         <section className="space-y-3 rounded-2xl border border-border p-4">
-          <h2 className="text-sm font-bold text-foreground">Live Pages & Mock API Inspector</h2>
-          <p className="text-xs text-muted-foreground">
+          <h2 className="text-sm font-bold text-text-primary">Live Pages & Mock API Inspector</h2>
+          <p className="text-xs text-text-muted">
             Every studio action above logs a real request here. Students / faculty / principal pages
             hydrate from the same catalog — zero hardcoded options.
           </p>
@@ -1035,15 +1035,15 @@ export default function AdminCurriculumStudio() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div className="rounded-xl border border-border bg-background p-3 space-y-1.5">
               <div className="font-bold text-primary uppercase text-[11px]">Student Pages</div>
-              <p className="text-muted-foreground">Cohort-pinned regulation + window status only:</p>
+              <p className="text-text-muted">Cohort-pinned regulation + window status only:</p>
               {catalogBindings
                 .filter((b) => b.allocationWindowStatus === "OPEN")
                 .map((b, i) => (
-                  <div key={i} className="rounded-lg bg-accent p-2">
-                    <div className="font-bold text-foreground">
+                  <div key={i} className="rounded-lg bg-bg-elevated p-2">
+                    <div className="font-bold text-text-primary">
                       {b.regulationCode} · {b.branchCode}
                     </div>
-                    <div className="text-muted-foreground">
+                    <div className="text-text-muted">
                       Secs {b.assignedSections.join(", ") || "auto"} · OPEN
                     </div>
                   </div>
@@ -1051,7 +1051,7 @@ export default function AdminCurriculumStudio() {
             </div>
             <div className="rounded-xl border border-border bg-background p-3 space-y-1.5">
               <div className="font-bold text-emerald-600 uppercase text-[11px]">Auto-Show Branches</div>
-              <p className="text-muted-foreground">Branches visible on faculty / timetables:</p>
+              <p className="text-text-muted">Branches visible on faculty / timetables:</p>
               <div className="flex flex-wrap gap-1.5">
                 {catalogBranches
                   .filter((b) => b.autoShowOnPages)
@@ -1066,12 +1066,12 @@ export default function AdminCurriculumStudio() {
               </div>
             </div>
             <div className="rounded-xl border border-border bg-background p-3 space-y-1.5">
-              <div className="font-bold text-foreground uppercase text-[11px]">Concurrent Regulations</div>
-              <p className="text-muted-foreground">Tracked side-by-side from the catalog:</p>
+              <div className="font-bold text-text-primary uppercase text-[11px]">Concurrent Regulations</div>
+              <p className="text-text-muted">Tracked side-by-side from the catalog:</p>
               {catalogRegs.map((r) => (
-                <div key={r.code} className="flex items-center justify-between rounded-lg bg-accent p-2">
-                  <span className="font-bold text-foreground">{r.code}</span>
-                  <span className="text-muted-foreground">
+                <div key={r.code} className="flex items-center justify-between rounded-lg bg-bg-elevated p-2">
+                  <span className="font-bold text-text-primary">{r.code}</span>
+                  <span className="text-text-muted">
                     {r.status} · {r.minCredits}–{r.maxCredits}cr
                   </span>
                 </div>
@@ -1085,13 +1085,13 @@ export default function AdminCurriculumStudio() {
               <button
                 type="button"
                 onClick={() => setApiLogs([])}
-                className="text-xs text-muted-foreground hover:text-foreground"
+                className="text-xs text-text-muted hover:text-text-primary"
               >
                 Clear
               </button>
             </div>
             {apiLogs.length === 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-text-muted">
                 No requests logged yet. Actions in tabs 1–4 will appear here.
               </p>
             )}
@@ -1100,9 +1100,9 @@ export default function AdminCurriculumStudio() {
                 <div key={i} className="rounded-lg border border-border bg-background p-2.5 space-y-1">
                   <div className="font-mono font-bold text-primary text-[11px]">
                     [{l.method}] {l.endpoint} → HTTP {l.status || "…"}
-                    <span className="text-muted-foreground font-normal"> · {l.at}</span>
+                    <span className="text-text-muted font-normal"> · {l.at}</span>
                   </div>
-                  {l.note && <div className="text-[11px] text-muted-foreground">{l.note}</div>}
+                  {l.note && <div className="text-[11px] text-text-muted">{l.note}</div>}
                 </div>
               ))}
             </div>

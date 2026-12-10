@@ -158,7 +158,7 @@ export function FrontlineSubjectSheet({
                     onChange={(e) => setNote(e.target.value)}
                     rows={3}
                     placeholder="What you observed, what you did, who you handed off to."
-                    className="surface-card w-full bg-bg-elevated px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:ring-2 focus:ringfocus-ring outline-none resize-y"
+                    className="surface-card w-full bg-bg-elevated px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-focus-ring outline-none resize-y"
                   />
                 </div>
               )}

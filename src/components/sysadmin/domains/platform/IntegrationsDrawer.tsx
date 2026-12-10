@@ -22,7 +22,7 @@ export function IntegrationsDrawer({ entity, onClose, onMutate }: Props) {
         <button
           type="button"
           onClick={onClose}
-          className="surface-card px-2 py-1 text-xs hover:bg-accent"
+          className="surface-card px-2 py-1 text-xs hover:bg-bg-elevated"
         >
           Close
         </button>
@@ -34,7 +34,7 @@ export function IntegrationsDrawer({ entity, onClose, onMutate }: Props) {
         <button
           type="button"
           onClick={onMutate}
-          className="surface-card mt-3 bg-primary px-3 py-1.5 text-xs text-primary-foreground hover:bg-primary/90"
+          className="surface-card mt-3 bg-action-primary px-3 py-1.5 text-xs text-white hover:bg-action-primary/90"
         >
           Save changes
         </button>

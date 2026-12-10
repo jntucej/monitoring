@@ -281,7 +281,7 @@ function ManualEntryInner() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Aditi Sharma"
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ringfocus-ring outline-none"
+                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
               />
             </div>
             <div className="space-y-1.5 min-w-0">
@@ -300,7 +300,7 @@ function ManualEntryInner() {
                   if (e.key === "Enter") void runLookup();
                 }}
                 placeholder="e.g. 24JJ1A0501"
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base font-mono text-sm text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ringfocus-ring outline-none"
+                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base font-mono text-sm text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
               />
             </div>
           </div>
@@ -479,7 +479,7 @@ function ManualEntryInner() {
                 value={recordReason}
                 onChange={(e) => setRecordReason(e.target.value)}
                 disabled={recordState === "submitting"}
-                className="surface-card w-full px-3 py-2.5 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ringfocus-ring outline-none"
+                className="surface-card w-full px-3 py-2.5 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ring-focus-ring outline-none"
               >
                 <option value="" disabled>
                   Select a reason…
@@ -544,7 +544,7 @@ function ManualEntryInner() {
                 onChange={(e) => setRecordReasonText(e.target.value)}
                 placeholder="e.g. returning from doctor visit"
                 disabled={recordState === "submitting"}
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ringfocus-ring outline-none"
+                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
               />
             </div>
 

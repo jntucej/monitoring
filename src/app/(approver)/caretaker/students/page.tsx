@@ -168,7 +168,7 @@ export default function CaretakerStudentsPage() {
                   )}
                   <a
                     href={`/caretaker/students/${s.id}`}
-                    className="inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                    className="inline-flex h-8 items-center justify-center rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium text-text-primary transition-colors hover:bg-bg-elevated hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     View
                   </a>

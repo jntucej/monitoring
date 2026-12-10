@@ -109,7 +109,7 @@ export function MessRegisterCard() {
 
   if (loading) {
     return (
-      <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+      <div className="flex items-center gap-2 p-4 text-sm text-text-muted">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading your meal slot…
       </div>
     );
@@ -117,7 +117,7 @@ export function MessRegisterCard() {
 
   if (error || !period) {
     return (
-      <div className="p-4 text-sm text-muted-foreground">
+      <div className="p-4 text-sm text-text-muted">
         No open meal day to register for right now.
       </div>
     );
@@ -135,7 +135,7 @@ export function MessRegisterCard() {
             <p className="text-sm font-semibold">
               {present ? "Registered" : "Opted out"} for {period.mealType} on {period.mealDate}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-text-muted">
               {result.blockLabel ?? BLOCK_LABELS[result.block]}
               {result.reason ? ` • ${result.reason}` : ""}
             </p>
@@ -143,26 +143,26 @@ export function MessRegisterCard() {
         </div>
 
         {result.scanLink && (
-          <div className="rounded-lg border bg-card p-3">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+          <div className="rounded-lg border bg-bg-surface p-3">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-text-muted">
               <Share2 className="h-3.5 w-3.5" /> Scanner link (share with your counter / caretaker)
             </div>
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-muted px-2 py-1.5 font-mono text-[11px]">
+              <code className="flex-1 truncate rounded bg-bg-surface px-2 py-1.5 font-mono text-[11px]">
                 {result.scanLink.replace(/^http:\/\/localhost:\d+/, "")}
               </code>
               <button
                 type="button"
                 onClick={copyLink}
-                className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+                className="inline-flex items-center gap-1 rounded-md bg-action-primary px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-[11px] text-text-muted">
               Anyone with this link opens the counter scanner for{" "}
-              <span className="font-medium text-foreground">{result.blockLabel}</span> and can
+              <span className="font-medium text-text-primary">{result.blockLabel}</span> and can
               scan you. You get green only when your token is actually scanned.
             </p>
           </div>
@@ -171,7 +171,7 @@ export function MessRegisterCard() {
         <button
           type="button"
           onClick={submit}
-          className="text-xs font-medium text-muted-foreground hover:underline"
+          className="text-xs font-medium text-text-muted hover:underline"
         >
           Re-register
         </button>
@@ -182,14 +182,14 @@ export function MessRegisterCard() {
   return (
     <div className="space-y-3 p-4">
       <div className="flex items-center gap-2">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-action-primary/10">
           <Building2 className="h-4 w-4 text-primary" />
         </div>
         <div>
           <p className="text-sm font-semibold">
             {period.mealType} · {period.mealDate}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-text-muted">
             Register before your token becomes scannable
           </p>
         </div>
@@ -220,7 +220,7 @@ export function MessRegisterCard() {
 
       {present && (
         <div className="flex items-center gap-4">
-          <span className="text-xs font-medium text-muted-foreground">Meal type</span>
+          <span className="text-xs font-medium text-text-muted">Meal type</span>
           <div className="flex gap-2">
             {["VEG", "NON_VEG"].map((item) => (
               <button
@@ -229,8 +229,8 @@ export function MessRegisterCard() {
                 onClick={() => setPrimaryItem(item)}
                 className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   primaryItem === item
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border text-muted-foreground hover:bg-muted"
+                    ? "border-primary bg-action-primary/10 text-primary"
+                    : "border-border text-text-muted hover:bg-bg-surface"
                 }`}
               >
                 {item === "VEG" ? "Veg" : "Non-veg"}
@@ -248,7 +248,7 @@ export function MessRegisterCard() {
         type="button"
         onClick={submit}
         disabled={state === "busy"}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-action-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
       >
         {state === "busy" ? (
           <>

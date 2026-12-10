@@ -109,7 +109,7 @@ export function OpsCompliancePanel() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">Multi-Gate Live Headcount</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Multi-Gate Live Headcount</h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -124,7 +124,7 @@ export function OpsCompliancePanel() {
 
       <div className="divide-y divide-border">
         {headcount.map((g) => (
-          <div key={g.gate_id} className="flex justify-between py-1.5 text-xs text-foreground">
+          <div key={g.gate_id} className="flex justify-between py-1.5 text-xs text-text-primary">
             <span>{g.gate_name}</span>
             <span className="font-mono">
               IN: {g.in_today} • OUT: {g.out_today} • Net: {g.net_inside}
@@ -134,10 +134,10 @@ export function OpsCompliancePanel() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">Gate Hardware Health ({devices.length})</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Gate Hardware Health ({devices.length})</h2>
         <div className="divide-y divide-border">
           {devices.map((d) => (
-            <div key={d.id} className="flex justify-between py-1.5 text-xs text-foreground">
+            <div key={d.id} className="flex justify-between py-1.5 text-xs text-text-primary">
               <span>
                 {d.serial} ({d.station_type}) — {d.gate_name ?? "Unassigned"}
               </span>
@@ -157,10 +157,10 @@ export function OpsCompliancePanel() {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">Emergency Response Protocols</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Emergency Response Protocols</h2>
         <div className="divide-y divide-border">
           {protocols.map((p) => (
-            <div key={p.id} className="py-2 text-xs text-foreground">
+            <div key={p.id} className="py-2 text-xs text-text-primary">
               <strong>
                 [{p.code}] {p.title}
               </strong>{" "}
@@ -172,14 +172,14 @@ export function OpsCompliancePanel() {
 
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Compliance Report</h2>
+          <h2 className="text-sm font-semibold text-text-primary">Compliance Report</h2>
           {(["JNTUH", "AICTE", "NBA"] as const).map((fw) => (
             <button
               key={fw}
               type="button"
               onClick={() => loadReport(fw)}
               className={`px-2 py-1 text-xs ${
-                framework === fw && report ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                framework === fw && report ? "bg-action-primary text-white" : "bg-bg-surface text-text-primary"
               }`}
             >
               {fw}
@@ -187,7 +187,7 @@ export function OpsCompliancePanel() {
           ))}
         </div>
         {report && (
-          <div className="text-xs text-foreground">
+          <div className="text-xs text-text-primary">
             Students: {report.active_students} • Faculty: {report.active_faculty} • 30d Movements:{" "}
             {report.gate_movements_30d} • Circulars: {report.circulars_published}/{report.circulars_total} • SOS
             Resolved: {report.sos_resolved}/{report.sos_total} • Drills: {report.lockdown_drills_completed}
@@ -197,10 +197,10 @@ export function OpsCompliancePanel() {
 
       {accessReqs.length > 0 && (
         <div className="space-y-2">
-          <h2 className="text-sm font-semibold text-foreground">Self-Service Access Requests</h2>
+          <h2 className="text-sm font-semibold text-text-primary">Self-Service Access Requests</h2>
           <div className="divide-y divide-border">
             {accessReqs.map((r) => (
-              <div key={r.id} className="flex items-center justify-between py-1.5 text-xs text-foreground">
+              <div key={r.id} className="flex items-center justify-between py-1.5 text-xs text-text-primary">
                 <span>
                   {r.requester_name ?? "User"} → <strong>{r.requested_role}</strong> ({r.status}) — {r.reason}
                 </span>

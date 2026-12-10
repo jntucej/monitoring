@@ -42,13 +42,13 @@ export function LiveMap() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-sm font-semibold text-foreground">Active SOS ({sosList.length})</h3>
+        <h3 className="text-sm font-semibold text-text-primary">Active SOS ({sosList.length})</h3>
         {sosList.length === 0 ? (
-          <p className="mt-1 text-xs text-muted-foreground">No active SOS requests.</p>
+          <p className="mt-1 text-xs text-text-muted">No active SOS requests.</p>
         ) : (
           <div className="mt-2 divide-y divide-border">
             {sosList.map((s) => (
-              <div key={s.id} className="flex items-center justify-between py-2 text-sm text-foreground">
+              <div key={s.id} className="flex items-center justify-between py-2 text-sm text-text-primary">
                 <span>
                   <strong className="text-destructive">{s.priority.toUpperCase()}</strong> • {s.category} —{" "}
                   {s.location_name ?? "Campus"} ({s.student_roll ?? "Student"})
@@ -61,14 +61,14 @@ export function LiveMap() {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-foreground">Guards On Shift ({guards.length})</h3>
+        <h3 className="text-sm font-semibold text-text-primary">Guards On Shift ({guards.length})</h3>
         <div className="mt-2 divide-y divide-border">
           {guards.map((g) => (
-            <div key={g.assignment_id} className="flex items-center justify-between py-2 text-sm text-foreground">
+            <div key={g.assignment_id} className="flex items-center justify-between py-2 text-sm text-text-primary">
               <span>
                 {g.operator_name} — {g.post_name}
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-text-muted">
                 {g.assignment_status} •{" "}
                 {g.last_ping_at ? new Date(g.last_ping_at).toLocaleTimeString() : "NO PING"}
               </span>

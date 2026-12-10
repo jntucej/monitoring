@@ -25,15 +25,15 @@ export function SosResponder({
   }
 
   return (
-    <div className="space-y-3 border border-border bg-card p-4">
-      <div className="text-sm font-semibold text-foreground">
+    <div className="space-y-3 border border-border bg-bg-surface p-4">
+      <div className="text-sm font-semibold text-text-primary">
         Active SOS Response • Status: {status.replace("_", " ")}
       </div>
       {status === "accepted" && (
         <button
           type="button"
           onClick={() => step("en_route")}
-          className="w-full bg-primary py-2 text-sm font-semibold text-primary-foreground"
+          className="w-full bg-action-primary py-2 text-sm font-semibold text-white"
         >
           Mark En Route
         </button>
@@ -42,7 +42,7 @@ export function SosResponder({
         <button
           type="button"
           onClick={() => step("on_scene")}
-          className="w-full bg-primary py-2 text-sm font-semibold text-primary-foreground"
+          className="w-full bg-action-primary py-2 text-sm font-semibold text-white"
         >
           Mark On Scene
         </button>
@@ -54,12 +54,12 @@ export function SosResponder({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Resolution notes"
-            className="w-full border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+            className="w-full border border-border bg-background px-3 py-1.5 text-sm text-text-primary"
           />
           <button
             type="button"
             onClick={() => step("cleared")}
-            className="w-full bg-primary py-2 text-sm font-semibold text-primary-foreground"
+            className="w-full bg-action-primary py-2 text-sm font-semibold text-white"
           >
             Mark Cleared / Resolved
           </button>

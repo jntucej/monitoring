@@ -177,7 +177,7 @@ export default function StudentFacultyProfilePage() {
           <Link
             key={a.key}
             href={a.to}
-            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-bg-surface px-3 py-2 text-xs font-semibold text-text-primary transition-all duration-200 hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ringfocus-ring"
+            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-bg-surface px-3 py-2 text-xs font-semibold text-text-primary transition-all duration-200 hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {a.label}
           </Link>

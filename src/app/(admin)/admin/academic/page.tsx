@@ -143,15 +143,15 @@ export default function AdminAcademicPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
-      <h1 className="text-xl font-bold text-foreground">Academic Catalogs & Schedule Exceptions</h1>
+      <h1 className="text-xl font-bold text-text-primary">Academic Catalogs & Schedule Exceptions</h1>
 
       <AdminCurriculumStudio />
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">Academic Years ({years.length})</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Academic Years ({years.length})</h2>
         <div className="space-y-1">
           {years.map((y) => (
-            <div key={y.code} className="flex justify-between py-1.5 text-xs text-foreground">
+            <div key={y.code} className="flex justify-between py-1.5 text-xs text-text-primary">
               <span>
                 <strong>{y.code}</strong> ({y.start_date.slice(0, 10)} → {y.end_date.slice(0, 10)})
               </span>
@@ -162,100 +162,100 @@ export default function AdminAcademicPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Branches ({branches.length})</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Branches ({branches.length})</h2>
         <form onSubmit={addBranch} className="flex flex-wrap gap-2">
           <input
             type="text"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="Code (e.g. 66)"
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
           <input
             type="text"
             value={shortName}
             onChange={(e) => setShortName(e.target.value)}
             placeholder="Short (e.g. CSM)"
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
           <input
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Full Name"
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
-          <button type="submit" className="bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+          <button type="submit" className="bg-action-primary px-3 py-1 text-xs font-semibold text-white">
             Add / Update Branch
           </button>
         </form>
         <div className="space-y-1">
           {branches.map((b) => (
-            <div key={b.code} className="flex justify-between py-1.5 text-xs text-foreground">
+            <div key={b.code} className="flex justify-between py-1.5 text-xs text-text-primary">
               <span>
                 [{b.code}] <strong>{b.short_name}</strong> — {b.full_name}
               </span>
-              <span className="text-muted-foreground">Effective {b.effective_from.slice(0, 10)}</span>
+              <span className="text-text-muted">Effective {b.effective_from.slice(0, 10)}</span>
             </div>
           ))}
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Schedule Exceptions ({exceptions.length})</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Schedule Exceptions ({exceptions.length})</h2>
         <form onSubmit={addException} className="flex flex-wrap gap-2">
           <input
             type="date"
             value={exDate}
             onChange={(e) => setExDate(e.target.value)}
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
           <input
             type="text"
             value={exReason}
             onChange={(e) => setExReason(e.target.value)}
             placeholder="Reason (e.g. Mid-Exam / Holiday)"
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
-          <button type="submit" className="bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+          <button type="submit" className="bg-action-primary px-3 py-1 text-xs font-semibold text-white">
             Add Exception
           </button>
         </form>
         <div className="space-y-1">
           {exceptions.map((ex) => (
-            <div key={ex.id} className="flex justify-between py-1.5 text-xs text-foreground">
+            <div key={ex.id} className="flex justify-between py-1.5 text-xs text-text-primary">
               <span>
                 {ex.exception_date.slice(0, 10)} [{ex.target_type}:{ex.target_id}] — {ex.override_mode}
               </span>
-              <span className="text-muted-foreground">{ex.reason}</span>
+              <span className="text-text-muted">{ex.reason}</span>
             </div>
           ))}
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Institutional Deadlines ({deadlines.length})</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Institutional Deadlines ({deadlines.length})</h2>
         <form onSubmit={addDeadline} className="flex flex-wrap gap-2">
           <input
             type="text"
             value={dlName}
             onChange={(e) => setDlName(e.target.value)}
             placeholder="Deadline name"
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
           <input
             type="date"
             value={dlDate}
             onChange={(e) => setDlDate(e.target.value)}
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
-          <button type="submit" className="bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+          <button type="submit" className="bg-action-primary px-3 py-1 text-xs font-semibold text-white">
             Add Deadline
           </button>
         </form>
         <div className="space-y-1">
           {deadlines.map((d) => (
-            <div key={d.id} className="flex items-center justify-between py-1.5 text-xs text-foreground">
+            <div key={d.id} className="flex items-center justify-between py-1.5 text-xs text-text-primary">
               <span>
                 <strong>{d.name}</strong> ({d.status}) — {(d.extended_until ?? d.deadline_at).slice(0, 10)}
               </span>
@@ -270,19 +270,19 @@ export default function AdminAcademicPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">Batch Academic Progression</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Batch Academic Progression</h2>
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
             value={promoteAy}
             onChange={(e) => setPromoteAy(e.target.value)}
             placeholder="Target AY (e.g. 2027-28)"
-            className="border-b border-border text-xs text-foreground"
+            className="border-b border-border text-xs text-text-primary"
           />
           <button
             type="button"
             onClick={runPromotion}
-            className="bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+            className="bg-action-primary px-3 py-1 text-xs font-semibold text-white"
           >
             Run AY Promotion
           </button>
