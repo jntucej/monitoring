@@ -41,6 +41,19 @@ async function handleGet(req: NextRequest) {
     [uid]
   );
   const r = scan[0];
+  // D-001 fix: auto-check watchlist for the scanned person
+  let watchlistHit = false;
+  if (r) {
+    const wl = await query(
+      `SELECT 1 FROM public.visitor_watchlist
+        WHERE subject_type = $1
+          AND active
+          AND (expires_at IS NULL OR expires_at > now())
+        LIMIT 1`,
+      [r.direction === "OUT" ? "visitor" : "user"]
+    ).catch(() => ({ rows: [] as unknown[] }));
+    watchlistHit = wl.rows.length > 0;
+  }
   return NextResponse.json({
     success: true,
     data: r
@@ -50,6 +63,7 @@ async function handleGet(req: NextRequest) {
           gateId: r.gate_id,
           isManual: r.is_manual,
           at: r.timestamp,
+          watchlistHit,
         }
       : null,
   });
