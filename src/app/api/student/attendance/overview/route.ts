@@ -186,9 +186,9 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           to_char(cp.end_time, 'HH24:MI') AS end_time,
           cp.hall,
           COALESCE(u.name, 'TBA') AS faculty_name,
-          (SELECT a.subject_code FROM public.assignments a
-            WHERE a.class_id = cp.class_id AND a.subject_code IS NOT NULL
-            ORDER BY a.created_at DESC LIMIT 1) AS subject_code
+          (SELECT cs.subject_code FROM public.class_schedule cs
+            WHERE cs.class_id = cp.class_id AND cs.subject_code IS NOT NULL
+            ORDER BY cs.created_at DESC LIMIT 1) AS subject_code
      FROM public.class_periods cp
      LEFT JOIN public.users u ON u.id = cp.faculty_id
       WHERE cp.class_id = ANY($1::uuid[])

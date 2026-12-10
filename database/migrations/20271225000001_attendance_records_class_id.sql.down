@@ -1,0 +1,5 @@
+-- 20271225000001_attendance_records_class_id.sql.down
+BEGIN;
+DROP INDEX IF EXISTS public.idx_attendance_records_class;
+ALTER TABLE public.attendance_records DROP COLUMN IF EXISTS class_id;
+COMMIT;

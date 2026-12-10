@@ -78,9 +78,9 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT u.id::text AS user_id,
             u.name,
             u.unique_id,
-            COALESCE(SUM(CASE WHEN ar.status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present,
-            COALESCE(SUM(CASE WHEN ar.status = 'ABSENT' THEN 1 ELSE 0 END), 0)::text AS absent,
-            COALESCE(SUM(CASE WHEN ar.status IS NULL OR ar.status = 'UNMARKED' THEN 1 ELSE 0 END), 0)::text AS unmarked
+            COALESCE(SUM(CASE WHEN ar.status IN ('present','late') THEN 1 ELSE 0 END), 0)::text AS present,
+            COALESCE(SUM(CASE WHEN ar.status = 'absent' THEN 1 ELSE 0 END), 0)::text AS absent,
+            COALESCE(SUM(CASE WHEN ar.status IS NULL OR ar.status = 'unmarked' THEN 1 ELSE 0 END), 0)::text AS unmarked
        FROM public.classes c
        JOIN public.users u
          ON u.role = 'student'
@@ -124,7 +124,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   // Last-month overall pct
   const lmR = await query<{ present: string; total: string }>(
-    `SELECT COALESCE(SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present,
+    `SELECT COALESCE(SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END), 0)::text AS present,
             COUNT(*)::text AS total
        FROM attendance_records
       WHERE class_id = $1::uuid AND date >= $2::date AND date <= $3::date`,
