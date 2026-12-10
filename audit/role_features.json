@@ -1,0 +1,672 @@
+{
+  "operator": {
+    "role": "operator",
+    "groups": [
+      "operator"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "admin": {
+    "role": "admin",
+    "groups": [
+      "admin"
+    ],
+    "pages": [
+      {
+        "path": "/admin/hierarchy",
+        "file": "src/app/admin/hierarchy/page.tsx"
+      },
+      {
+        "path": "/admin/duty-schedule",
+        "file": "src/app/admin/duty-schedule/page.tsx"
+      },
+      {
+        "path": "/admin/profile-config",
+        "file": "src/app/admin/profile-config/page.tsx"
+      },
+      {
+        "path": "/admin/hostel-structure",
+        "file": "src/app/admin/hostel-structure/page.tsx"
+      },
+      {
+        "path": "/admin/spatial-map",
+        "file": "src/app/admin/spatial-map/page.tsx"
+      }
+    ],
+    "page_count": 5
+  },
+  "sysadmin": {
+    "role": "sysadmin",
+    "groups": [
+      "sysadmin"
+    ],
+    "pages": [
+      {
+        "path": "/sysadmin/roles-hierarchy",
+        "file": "src/app/sysadmin/roles-hierarchy/page.tsx"
+      }
+    ],
+    "page_count": 1
+  },
+  "supervisor": {
+    "role": "supervisor",
+    "groups": [
+      "supervisor"
+    ],
+    "pages": [
+      {
+        "path": "/supervisor/spatial-map",
+        "file": "src/app/supervisor/spatial-map/page.tsx"
+      }
+    ],
+    "page_count": 1
+  },
+  "student": {
+    "role": "student",
+    "groups": [
+      "student"
+    ],
+    "pages": [
+      {
+        "path": "/student/attendance/confirm",
+        "file": "src/app/student/attendance/confirm/page.tsx"
+      }
+    ],
+    "page_count": 1
+  },
+  "parent": {
+    "role": "parent",
+    "groups": [
+      "family"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "guardian": {
+    "role": "guardian",
+    "groups": [
+      "family"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "faculty": {
+    "role": "faculty",
+    "groups": [
+      "faculty"
+    ],
+    "pages": [
+      {
+        "path": "/faculty",
+        "file": "src/app/faculty/page.tsx"
+      },
+      {
+        "path": "/faculty/attendance",
+        "file": "src/app/faculty/attendance/page.tsx"
+      },
+      {
+        "path": "/faculty/attendance/command-center",
+        "file": "src/app/faculty/attendance/command-center/page.tsx"
+      },
+      {
+        "path": "/faculty/attendance/pre-class",
+        "file": "src/app/faculty/attendance/pre-class/page.tsx"
+      },
+      {
+        "path": "/faculty/attendance/take",
+        "file": "src/app/faculty/attendance/take/page.tsx"
+      },
+      {
+        "path": "/faculty/attendance/live",
+        "file": "src/app/faculty/attendance/live/page.tsx"
+      },
+      {
+        "path": "/faculty/attendance/live/[id]",
+        "file": "src/app/faculty/attendance/live/[id]/page.tsx"
+      },
+      {
+        "path": "/faculty/academics",
+        "file": "src/app/faculty/academics/page.tsx"
+      },
+      {
+        "path": "/faculty/periods/[periodNo]",
+        "file": "src/app/faculty/periods/[periodNo]/page.tsx"
+      },
+      {
+        "path": "/faculty/schedule",
+        "file": "src/app/faculty/schedule/page.tsx"
+      },
+      {
+        "path": "/faculty/materials",
+        "file": "src/app/faculty/materials/page.tsx"
+      },
+      {
+        "path": "/faculty/assignments",
+        "file": "src/app/faculty/assignments/page.tsx"
+      },
+      {
+        "path": "/faculty/assignments/[assignmentId]",
+        "file": "src/app/faculty/assignments/[assignmentId]/page.tsx"
+      },
+      {
+        "path": "/faculty/evaluations",
+        "file": "src/app/faculty/evaluations/page.tsx"
+      },
+      {
+        "path": "/faculty/marks",
+        "file": "src/app/faculty/marks/page.tsx"
+      },
+      {
+        "path": "/faculty/marks/student/[studentId]",
+        "file": "src/app/faculty/marks/student/[studentId]/page.tsx"
+      },
+      {
+        "path": "/faculty/mentees",
+        "file": "src/app/faculty/mentees/page.tsx"
+      },
+      {
+        "path": "/faculty/mentees/[studentId]",
+        "file": "src/app/faculty/mentees/[studentId]/page.tsx"
+      },
+      {
+        "path": "/faculty/bridge",
+        "file": "src/app/faculty/bridge/page.tsx"
+      },
+      {
+        "path": "/faculty/internal-exams",
+        "file": "src/app/faculty/internal-exams/page.tsx"
+      },
+      {
+        "path": "/faculty/profile",
+        "file": "src/app/faculty/profile/page.tsx"
+      },
+      {
+        "path": "/faculty/spatial-map",
+        "file": "src/app/faculty/spatial-map/page.tsx"
+      }
+    ],
+    "page_count": 22
+  },
+  "hod": {
+    "role": "hod",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "principal": {
+    "role": "principal",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "caretaker": {
+    "role": "caretaker",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "deputy_warden": {
+    "role": "deputy_warden",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "hostel_manager": {
+    "role": "hostel_manager",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "oie": {
+    "role": "oie",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "exam_branch": {
+    "role": "exam_branch",
+    "groups": [
+      "exam-branch"
+    ],
+    "pages": [
+      {
+        "path": "/exam-branch",
+        "file": "src/app/exam-branch/page.tsx"
+      },
+      {
+        "path": "/exam-branch/discrepancies",
+        "file": "src/app/exam-branch/discrepancies/page.tsx"
+      },
+      {
+        "path": "/exam-branch/home",
+        "file": "src/app/exam-branch/home/page.tsx"
+      },
+      {
+        "path": "/exam-branch/records",
+        "file": "src/app/exam-branch/records/page.tsx"
+      },
+      {
+        "path": "/exam-branch/calendar",
+        "file": "src/app/exam-branch/calendar/page.tsx"
+      },
+      {
+        "path": "/exam-branch/hierarchy",
+        "file": "src/app/exam-branch/hierarchy/page.tsx"
+      },
+      {
+        "path": "/exam-branch/docs",
+        "file": "src/app/exam-branch/docs/page.tsx"
+      },
+      {
+        "path": "/exam-branch/verification",
+        "file": "src/app/exam-branch/verification/page.tsx"
+      },
+      {
+        "path": "/exam-branch/profile",
+        "file": "src/app/exam-branch/profile/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-approval-requests",
+        "file": "src/app/exam-branch/oie-approval-requests/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-handoff",
+        "file": "src/app/exam-branch/oie-handoff/page.tsx"
+      },
+      {
+        "path": "/exam-branch/spatial-map",
+        "file": "src/app/exam-branch/spatial-map/page.tsx"
+      },
+      {
+        "path": "/exam-branch/reports",
+        "file": "src/app/exam-branch/reports/page.tsx"
+      }
+    ],
+    "page_count": 13
+  },
+  "exam_superintendent": {
+    "role": "exam_superintendent",
+    "groups": [
+      "exam-superintendent"
+    ],
+    "pages": [
+      {
+        "path": "/exam-superintendent/spatial-map",
+        "file": "src/app/exam-superintendent/spatial-map/page.tsx"
+      }
+    ],
+    "page_count": 1
+  },
+  "mess_incharge": {
+    "role": "mess_incharge",
+    "groups": [
+      "mess-incharge"
+    ],
+    "pages": [
+      {
+        "path": "/mess-incharge/spatial-map",
+        "file": "src/app/mess-incharge/spatial-map/page.tsx"
+      }
+    ],
+    "page_count": 1
+  },
+  "dean": {
+    "role": "dean",
+    "groups": [
+      "dean"
+    ],
+    "pages": [
+      {
+        "path": "/dean/spatial-map",
+        "file": "src/app/dean/spatial-map/page.tsx"
+      }
+    ],
+    "page_count": 1
+  },
+  "chief_warden": {
+    "role": "chief_warden",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "visitor": {
+    "role": "visitor",
+    "groups": [
+      "visitor"
+    ],
+    "pages": [
+      {
+        "path": "/visitor",
+        "file": "src/app/visitor/page.tsx"
+      },
+      {
+        "path": "/visitor/checkin-out",
+        "file": "src/app/visitor/checkin-out/page.tsx"
+      },
+      {
+        "path": "/visitor/registration",
+        "file": "src/app/visitor/registration/page.tsx"
+      },
+      {
+        "path": "/visitor/visit-details",
+        "file": "src/app/visitor/visit-details/page.tsx"
+      },
+      {
+        "path": "/visitor/host-info",
+        "file": "src/app/visitor/host-info/page.tsx"
+      },
+      {
+        "path": "/visitor/approval-status",
+        "file": "src/app/visitor/approval-status/page.tsx"
+      },
+      {
+        "path": "/visitor/visit",
+        "file": "src/app/visitor/visit/page.tsx"
+      },
+      {
+        "path": "/visitor/profile",
+        "file": "src/app/visitor/profile/page.tsx"
+      },
+      {
+        "path": "/visitor/history",
+        "file": "src/app/visitor/history/page.tsx"
+      },
+      {
+        "path": "/visitor/request",
+        "file": "src/app/visitor/request/page.tsx"
+      }
+    ],
+    "page_count": 10
+  },
+  "staff": {
+    "role": "staff",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "worker": {
+    "role": "worker",
+    "groups": [
+      "worker"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "emo": {
+    "role": "emo",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "vice_principal": {
+    "role": "vice_principal",
+    "groups": [
+      "approver"
+    ],
+    "pages": [],
+    "page_count": 0
+  },
+  "controller_examinations": {
+    "role": "controller_examinations",
+    "groups": [
+      "exam-branch"
+    ],
+    "pages": [
+      {
+        "path": "/exam-branch",
+        "file": "src/app/exam-branch/page.tsx"
+      },
+      {
+        "path": "/exam-branch/discrepancies",
+        "file": "src/app/exam-branch/discrepancies/page.tsx"
+      },
+      {
+        "path": "/exam-branch/home",
+        "file": "src/app/exam-branch/home/page.tsx"
+      },
+      {
+        "path": "/exam-branch/records",
+        "file": "src/app/exam-branch/records/page.tsx"
+      },
+      {
+        "path": "/exam-branch/calendar",
+        "file": "src/app/exam-branch/calendar/page.tsx"
+      },
+      {
+        "path": "/exam-branch/hierarchy",
+        "file": "src/app/exam-branch/hierarchy/page.tsx"
+      },
+      {
+        "path": "/exam-branch/docs",
+        "file": "src/app/exam-branch/docs/page.tsx"
+      },
+      {
+        "path": "/exam-branch/verification",
+        "file": "src/app/exam-branch/verification/page.tsx"
+      },
+      {
+        "path": "/exam-branch/profile",
+        "file": "src/app/exam-branch/profile/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-approval-requests",
+        "file": "src/app/exam-branch/oie-approval-requests/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-handoff",
+        "file": "src/app/exam-branch/oie-handoff/page.tsx"
+      },
+      {
+        "path": "/exam-branch/spatial-map",
+        "file": "src/app/exam-branch/spatial-map/page.tsx"
+      },
+      {
+        "path": "/exam-branch/reports",
+        "file": "src/app/exam-branch/reports/page.tsx"
+      }
+    ],
+    "page_count": 13
+  },
+  "addl_controller_academic": {
+    "role": "addl_controller_academic",
+    "groups": [
+      "exam-branch"
+    ],
+    "pages": [
+      {
+        "path": "/exam-branch",
+        "file": "src/app/exam-branch/page.tsx"
+      },
+      {
+        "path": "/exam-branch/discrepancies",
+        "file": "src/app/exam-branch/discrepancies/page.tsx"
+      },
+      {
+        "path": "/exam-branch/home",
+        "file": "src/app/exam-branch/home/page.tsx"
+      },
+      {
+        "path": "/exam-branch/records",
+        "file": "src/app/exam-branch/records/page.tsx"
+      },
+      {
+        "path": "/exam-branch/calendar",
+        "file": "src/app/exam-branch/calendar/page.tsx"
+      },
+      {
+        "path": "/exam-branch/hierarchy",
+        "file": "src/app/exam-branch/hierarchy/page.tsx"
+      },
+      {
+        "path": "/exam-branch/docs",
+        "file": "src/app/exam-branch/docs/page.tsx"
+      },
+      {
+        "path": "/exam-branch/verification",
+        "file": "src/app/exam-branch/verification/page.tsx"
+      },
+      {
+        "path": "/exam-branch/profile",
+        "file": "src/app/exam-branch/profile/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-approval-requests",
+        "file": "src/app/exam-branch/oie-approval-requests/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-handoff",
+        "file": "src/app/exam-branch/oie-handoff/page.tsx"
+      },
+      {
+        "path": "/exam-branch/spatial-map",
+        "file": "src/app/exam-branch/spatial-map/page.tsx"
+      },
+      {
+        "path": "/exam-branch/reports",
+        "file": "src/app/exam-branch/reports/page.tsx"
+      }
+    ],
+    "page_count": 13
+  },
+  "addl_controller_results": {
+    "role": "addl_controller_results",
+    "groups": [
+      "exam-branch"
+    ],
+    "pages": [
+      {
+        "path": "/exam-branch",
+        "file": "src/app/exam-branch/page.tsx"
+      },
+      {
+        "path": "/exam-branch/discrepancies",
+        "file": "src/app/exam-branch/discrepancies/page.tsx"
+      },
+      {
+        "path": "/exam-branch/home",
+        "file": "src/app/exam-branch/home/page.tsx"
+      },
+      {
+        "path": "/exam-branch/records",
+        "file": "src/app/exam-branch/records/page.tsx"
+      },
+      {
+        "path": "/exam-branch/calendar",
+        "file": "src/app/exam-branch/calendar/page.tsx"
+      },
+      {
+        "path": "/exam-branch/hierarchy",
+        "file": "src/app/exam-branch/hierarchy/page.tsx"
+      },
+      {
+        "path": "/exam-branch/docs",
+        "file": "src/app/exam-branch/docs/page.tsx"
+      },
+      {
+        "path": "/exam-branch/verification",
+        "file": "src/app/exam-branch/verification/page.tsx"
+      },
+      {
+        "path": "/exam-branch/profile",
+        "file": "src/app/exam-branch/profile/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-approval-requests",
+        "file": "src/app/exam-branch/oie-approval-requests/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-handoff",
+        "file": "src/app/exam-branch/oie-handoff/page.tsx"
+      },
+      {
+        "path": "/exam-branch/spatial-map",
+        "file": "src/app/exam-branch/spatial-map/page.tsx"
+      },
+      {
+        "path": "/exam-branch/reports",
+        "file": "src/app/exam-branch/reports/page.tsx"
+      }
+    ],
+    "page_count": 13
+  },
+  "addl_controller_automation": {
+    "role": "addl_controller_automation",
+    "groups": [
+      "exam-branch"
+    ],
+    "pages": [
+      {
+        "path": "/exam-branch",
+        "file": "src/app/exam-branch/page.tsx"
+      },
+      {
+        "path": "/exam-branch/discrepancies",
+        "file": "src/app/exam-branch/discrepancies/page.tsx"
+      },
+      {
+        "path": "/exam-branch/home",
+        "file": "src/app/exam-branch/home/page.tsx"
+      },
+      {
+        "path": "/exam-branch/records",
+        "file": "src/app/exam-branch/records/page.tsx"
+      },
+      {
+        "path": "/exam-branch/calendar",
+        "file": "src/app/exam-branch/calendar/page.tsx"
+      },
+      {
+        "path": "/exam-branch/hierarchy",
+        "file": "src/app/exam-branch/hierarchy/page.tsx"
+      },
+      {
+        "path": "/exam-branch/docs",
+        "file": "src/app/exam-branch/docs/page.tsx"
+      },
+      {
+        "path": "/exam-branch/verification",
+        "file": "src/app/exam-branch/verification/page.tsx"
+      },
+      {
+        "path": "/exam-branch/profile",
+        "file": "src/app/exam-branch/profile/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-approval-requests",
+        "file": "src/app/exam-branch/oie-approval-requests/page.tsx"
+      },
+      {
+        "path": "/exam-branch/oie-handoff",
+        "file": "src/app/exam-branch/oie-handoff/page.tsx"
+      },
+      {
+        "path": "/exam-branch/spatial-map",
+        "file": "src/app/exam-branch/spatial-map/page.tsx"
+      },
+      {
+        "path": "/exam-branch/reports",
+        "file": "src/app/exam-branch/reports/page.tsx"
+      }
+    ],
+    "page_count": 13
+  }
+}
