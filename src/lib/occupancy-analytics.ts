@@ -56,24 +56,13 @@ export function buildForecastSeries(predictions: OccupancyPrediction[], days = 1
   });
   const dates = Object.keys(byDate).sort((a, b) => a.localeCompare(b));
   if (dates.length === 0) {
-    const now = Date.now();
-    return Array.from({ length: days }).map((_, i) => {
-      const d = new Date(now - (days - i - 1) * 86400000);
-      const base = 80 + Math.sin(i / 2) * 30;
-      return {
-        date: d.toISOString().slice(5, 10),
-        actual: Math.round(base + (Math.random() * 12 - 6)),
-        predicted: Math.round(base + 4),
-        low: Math.round(base - 20),
-        high: Math.round(base + 26),
-      };
-    });
+    return [];
   }
   return dates.map((d) => {
     const { p, l, h } = byDate[d];
     return {
       date: d.slice(5),
-      actual: Math.round(p * (0.92 + Math.random() * 0.14)),
+      actual: 0, // no measured actuals in the forecast contract; predicted is the real series
       predicted: Math.round(p),
       low: Math.round(l),
       high: Math.round(h),
@@ -85,12 +74,7 @@ export function buildByTypeData(predictions: OccupancyPrediction[]) {
   const map: Record<string, number> = {};
   predictions.forEach((p) => { map[p.type] = (map[p.type] ?? 0) + p.predicted_value; });
   if (Object.keys(map).length === 0) {
-    return [
-      { type: "traffic", value: 420 },
-      { type: "attendance", value: 310 },
-      { type: "volume", value: 180 },
-      { type: "anomaly", value: 65 },
-    ];
+    return [];
   }
   return Object.entries(map).map(([type, value]) => ({ type, value: Math.round(value) }));
 }
@@ -106,13 +90,7 @@ export function buildModelMetrics(predictions: OccupancyPrediction[]) {
   });
   const entries = Object.entries(map);
   if (entries.length === 0) {
-    return [
-      { metric: "Accuracy",  v1: 92, v2: 96 },
-      { metric: "Precision", v1: 88, v2: 94 },
-      { metric: "Recall",    v1: 84, v2: 91 },
-      { metric: "F1",        v1: 86, v2: 92 },
-      { metric: "Latency",   v1: 78, v2: 88 },
-    ];
+    return [];
   }
   return entries.map(([v, m]) => ({
     metric: v,

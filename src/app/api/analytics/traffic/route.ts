@@ -11,7 +11,7 @@ async function handleGet() {
     // the window, return an honest empty state — never fabricated bars.
     const real = await getTrafficDataset(14);
     const hasRealData =
-      real.predictions.length > 0 || real.anomalies.length > 0;
+      real.predictions.some((p) => p.predicted_value > 0) || real.anomalies.length > 0;
 
     if (hasRealData) {
       return NextResponse.json({ success: true, data: real, source: "gate_exceptions" });

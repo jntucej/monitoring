@@ -1,8 +1,6 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
-
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
 
 async function getLiveStats() {
   const [trafficRes, kioskRes] = await Promise.all([
@@ -10,12 +8,12 @@ async function getLiveStats() {
       `SELECT COUNT(*)::int AS n
          FROM movement_logs
         WHERE timestamp >= now() - interval '1 hour'`,
-    ).catch(() => ({ rows: [{ n: 0 }] })),
+    ),
     query<{ n: number }>(
       `SELECT COUNT(*)::int AS n
          FROM gates
         WHERE is_active = true`,
-    ).catch(() => ({ rows: [{ n: 0 }] })),
+    ),
   ]);
   return {
     liveCampusTraffic: trafficRes.rows[0]?.n ?? 0,
@@ -25,14 +23,22 @@ async function getLiveStats() {
   };
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
     async start(controller) {
+      let closed = false;
       const send = async () => {
-        const event = await getLiveStats();
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        if (closed) return;
+        try {
+          const event = await getLiveStats();
+          if (closed) return;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+        } catch {
+          // DB error on a single tick — skip this tick, keep the stream alive.
+          // Never fabricate zeros to mask an outage.
+        }
       };
 
       await send();
@@ -40,10 +46,12 @@ export async function GET(req: NextRequest) {
         void send();
       }, 5000);
 
-      req.signal.addEventListener("abort", () => {
+      const abort = () => {
+        closed = true;
         clearInterval(timer);
-        controller.close();
-      });
+        try { controller.close(); } catch { /* already closed */ }
+      };
+      req.signal.addEventListener("abort", abort);
     },
   });
 
@@ -56,3 +64,10 @@ export async function GET(req: NextRequest) {
     },
   });
 }
+
+export const GET = withApiChain(handleGet, {
+  route: "/api/admin/analytics/live",
+  auth: "user",
+  requiredRole: ["admin", "sysadmin"],
+  rateLimit: { keyPrefix: "analytics_live", maxRequests: 30 },
+});

@@ -9,7 +9,7 @@ async function handleGet() {
     // Real production source: domain_outbox. When there is no real data in
     // the window, return an honest empty state — never fabricated bars.
     const real = await getWebhooksDataset(14);
-    const hasRealData = real.predictions.length > 0 || real.anomalies.length > 0;
+    const hasRealData = real.predictions.some((p) => p.predicted_value > 0) || real.anomalies.length > 0;
 
     if (hasRealData) {
       return NextResponse.json({ success: true, data: real, source: "domain_outbox" });
