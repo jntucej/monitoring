@@ -1,0 +1,172 @@
+{
+  "roles": [
+    {
+      "key": "OPERATOR",
+      "value": "operator"
+    },
+    {
+      "key": "ADMIN",
+      "value": "admin"
+    },
+    {
+      "key": "SYSADMIN",
+      "value": "sysadmin"
+    },
+    {
+      "key": "SUPERVISOR",
+      "value": "supervisor"
+    },
+    {
+      "key": "GUARDIAN",
+      "value": "guardian"
+    },
+    {
+      "key": "PARENT",
+      "value": "parent"
+    },
+    {
+      "key": "HOD",
+      "value": "hod"
+    },
+    {
+      "key": "STUDENT",
+      "value": "student"
+    },
+    {
+      "key": "FACULTY",
+      "value": "faculty"
+    },
+    {
+      "key": "STAFF",
+      "value": "staff"
+    },
+    {
+      "key": "WORKER",
+      "value": "worker"
+    },
+    {
+      "key": "VISITOR",
+      "value": "visitor"
+    },
+    {
+      "key": "CARETAKER",
+      "value": "caretaker"
+    },
+    {
+      "key": "DEPUTY_WARDEN",
+      "value": "deputy_warden"
+    },
+    {
+      "key": "HOSTEL_MANAGER",
+      "value": "hostel_manager"
+    },
+    {
+      "key": "PRINCIPAL",
+      "value": "principal"
+    },
+    {
+      "key": "VICE_PRINCIPAL",
+      "value": "vice_principal"
+    },
+    {
+      "key": "OIE",
+      "value": "oie"
+    },
+    {
+      "key": "EXAM_BRANCH",
+      "value": "exam_branch"
+    },
+    {
+      "key": "EXAM_SUPERINTENDENT",
+      "value": "exam_superintendent"
+    },
+    {
+      "key": "MESS_INCHARGE",
+      "value": "mess_incharge"
+    },
+    {
+      "key": "EMO",
+      "value": "emo"
+    },
+    {
+      "key": "DEAN",
+      "value": "dean"
+    },
+    {
+      "key": "CHIEF_WARDEN",
+      "value": "chief_warden"
+    },
+    {
+      "key": "CONTROLLER_EXAMS",
+      "value": "controller_examinations"
+    },
+    {
+      "key": "ADDL_CTRL_ACADEMIC",
+      "value": "addl_controller_academic"
+    },
+    {
+      "key": "ADDL_CTRL_RESULTS",
+      "value": "addl_controller_results"
+    },
+    {
+      "key": "ADDL_CTRL_AUTOMATION",
+      "value": "addl_controller_automation"
+    },
+    {
+      "key": "HOSTEL",
+      "value": "hostel"
+    }
+  ],
+  "page_groups": {
+    "org-map": 1,
+    "faculty": 22,
+    "student": 68,
+    "settings": 3,
+    "mess": 20,
+    "circulars": 1,
+    "class-advisor": 1,
+    "bootstrap": 1,
+    "record": 1,
+    "hierarchy": 1,
+    "chat": 1,
+    "exam-superintendent": 1,
+    "person": 2,
+    "security": 2,
+    "home": 1,
+    "campus": 2,
+    "ops": 2,
+    "admin": 84,
+    "lock": 1,
+    "sysadmin": 103,
+    "about": 1,
+    "security-lead": 1,
+    "directory": 1,
+    "mentor": 1,
+    "alerts": 1,
+    "forbidden": 1,
+    "dean": 1,
+    "movements": 1,
+    "super-admin": 1,
+    "profile": 3,
+    "class-sessions": 1,
+    "support": 1,
+    "visitor": 10,
+    "positions": 1,
+    "operator": 25,
+    "reset-password": 1,
+    "mess-incharge": 1,
+    "exam": 6,
+    "supervisor": 26,
+    "family": 2,
+    "autopilot": 1,
+    "approver": 202,
+    "login": 3,
+    "warden": 1,
+    "help": 1,
+    "exam-branch": 13
+  },
+  "total_pages": 625,
+  "total_api_routes": 1084,
+  "api_routes_with_guard": 952,
+  "api_routes_without_guard": 132
+}

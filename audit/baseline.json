@@ -1,0 +1,15 @@
+{
+  "repo_root": "/Users/akarsh/monitoring",
+  "branch": "main",
+  "commit": "0bdc2dff",
+  "worktree_status": "clean (except untracked audit/)",
+  "node_version": "v24.15.0",
+  "npm_version": "11.12.1",
+  "tsc_version": "5.9.3",
+  "commands": [
+    "npm run typecheck",
+    "npx tsc --noEmit",
+    "npx jest tests/gate --silent"
+  ],
+  "agent_instructions": "AGENTS.md (Next.js agent rules block)"
+}
