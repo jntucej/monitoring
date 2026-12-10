@@ -39,3 +39,18 @@
 - Gate Scan History: new recharts IN/OUT-by-day "Gate movement" trend (same commit).
 - All advanced infographics use `recharts` (already a dep) + existing BFF endpoints;
   zero new API routes, zero mock. tsc clean; 3 routes compile 200.
+
+## CSV export — self-scoped (commit 50fd1528)
+- **Student movements/attendance export now works** — the `/api/persons/[id]/history`
+  + `/history/csv` routes had an off-by-one path-parse bug (dynamic segment parsed as
+  the trailing verb → self-scope check compared roll to "history" → always 403 for
+  non-privileged roles). Fixed to index-2; also switched the self-scope lookup from
+  the Supabase service client to the Postgres query helper so it works in
+  pure-Postgres dev. Verified: own-roll export succeeds, other-roll stays 403.
+- **New faculty self-scoped export** `GET /api/faculty/attendance/export` — a faculty
+  member downloads a CSV of their own classes + their recent attendance markings.
+  Server-gated to the caller's classes (class_teacher_id / faculty_assignments);
+  supports `days` + `class_id`. UI button added to the faculty attendance page.
+- Note: 10+ other `.../[id]/<verb>` routes use `segments[length-2]` correctly
+  (the [id] is genuinely the 2nd-from-last) — only the persons history pair was
+  miscalculated.
