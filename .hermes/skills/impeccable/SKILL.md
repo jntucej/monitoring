@@ -11,6 +11,7 @@ Core principles:
 - Finish the job. No hedging, no shortcuts: the deliverable is complete, except assets the user must provide.
 - Scale ambition to the surface's mode (see Modes). Persuade and Experience get full commitment: bold, distinct work with a point of view. On Operate and Read, ambition shows as precision and restraint, and patterns the visitor already knows earn their place.
 - Verify by looking at the rendered result at the sizes it ships at, and batch the checks: fix what one look shows before looking again, rather than screenshotting after every tweak.
+- A redesign that lands inside a legacy shell renders TWO UIs at once — the new component plus the incumbent sidebar/header/drawer — and reads as "the old dashboard is still there." Before declaring a replacement done, open the route and count the shell chrome (`document.querySelectorAll('aside').length`, `header` count); if the host layout still wraps the new surface, bypass that chrome for the replaced route (e.g. a `pathname === '/admin'` branch in the layout) rather than leaving both mounted. Verify at desktop AND ~375px — a self-contained component with its own sidebar is not automatically mobile-correct once nested.
 
 ## Setup
 
