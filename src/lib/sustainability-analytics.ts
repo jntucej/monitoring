@@ -43,31 +43,6 @@ export interface SustainabilityChartSpec {
   stacked?: boolean;
 }
 
-/* ─── Sample data (fallback when API is empty) ───────────────────────────── */
-export function sampleSustainabilityDataset(): SustainabilityDataset {
-  if (process.env.NODE_ENV === "production" && process.env.ENABLE_MOCK_ANALYTICS !== "true") {
-    return { predictions: [], anomalies: [] };
-  }
-  const now = Date.now();
-  const predictions = Array.from({ length: 14 }).map((_, i) => {
-    const base = 80 + Math.sin(i / 2) * 30 + (Math.random() * 10 - 5);
-    return {
-      type: ["traffic", "attendance", "volume"][i % 3],
-      target: "campus",
-      predicted_value: Math.round(base),
-      confidence_interval_low: Math.round(base - 18),
-      confidence_interval_high: Math.round(base + 22),
-      timestamp: new Date(now - (13 - i) * 86400000).toISOString(),
-      model_version: "v1.0-arima",
-    };
-  });
-  const anomalies = [
-    { id: "a1", metric: "Gate traffic", actual_value: 245, expected_value: 130, z_score: 3.2, severity: "critical" as const, timestamp: new Date(now - 3600e3).toISOString(), message: "Unusual spike at MAIN gate" },
-    { id: "a2", metric: "Late arrivals", actual_value: 42,  expected_value: 18,  z_score: 2.1, severity: "high"     as const, timestamp: new Date(now - 7200e3).toISOString(), message: "Late arrivals above baseline" },
-    { id: "a3", metric: "Exit delay",    actual_value: 8,   expected_value: 12,  z_score: -1.5, severity: "low"     as const, timestamp: new Date(now - 10800e3).toISOString(), message: "Exits faster than expected" },
-  ];
-  return { predictions, anomalies };
-}
 
 /* ─── Aggregators ────────────────────────────────────────────────────────── */
 export function buildForecastSeries(predictions: SustainabilityPrediction[], days = 14) {
