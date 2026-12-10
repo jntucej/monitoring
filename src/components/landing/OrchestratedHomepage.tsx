@@ -196,13 +196,11 @@ export function OrchestratedHomepage() {
               { icon: Sparkles, n: pulse?.activeDepartments ?? "—", label: "departments" },
             ].map((s) => {
               const Icon = s.icon;
-              // A <div> inside a <dl> must contain a <dt> then a <dd> (in order),
-              // with no leading non-dl sibling — so the icon lives inside <dd>.
               return (
                 <div key={s.label} className="flex items-baseline gap-2">
+                  <Icon className="w-3.5 h-3.5 shrink-0 text-text-muted self-center" />
                   <dt className="sr-only">{s.label}</dt>
-                  <dd className="flex items-baseline gap-1.5">
-                    <Icon className="w-3.5 h-3.5 shrink-0 text-text-muted self-center" />
+                  <dd>
                     <span className="text-xl font-semibold text-text-primary tabular-nums">{s.n}</span>
                     <span className="text-[11px] text-text-muted ml-1.5">{s.label}</span>
                   </dd>
@@ -210,11 +208,8 @@ export function OrchestratedHomepage() {
               );
             })}
             <div className="flex items-baseline gap-2 col-span-2 sm:col-span-1">
-              <dt className="sr-only">lifecycle engine</dt>
-              <dd className="flex items-center gap-2 text-[11px] text-text-muted">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 self-center" aria-hidden="true" />
-                Lifecycle {pulse?.lifecycleEngineHealthy === false ? "degraded" : "active"}
-              </dd>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0 self-center" />
+              <dd className="text-[11px] text-text-muted">Lifecycle {pulse?.lifecycleEngineHealthy === false ? "degraded" : "active"}</dd>
             </div>
           </dl>
         </section>

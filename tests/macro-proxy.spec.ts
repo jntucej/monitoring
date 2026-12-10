@@ -18,12 +18,6 @@ import { test, expect, Page } from '@playwright/test';
 const BASE = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://localhost:3000';
 const USER = process.env.GATE_E2E_USER || '';
 const PASS = process.env.GATE_E2E_PASS || '';
-// This suite tests the Mac-proxy → Debian-backend cross-OS topology (see
-// README-dev-proxy.md). Two assertions only hold there: /api/health returns
-// >=500 (proxy up, remote DB unhealthy) and college-info is served by the
-// remote DB. On a plain local/CI server both are false (health=200, no
-// remote DB), so skip the topology-specific tests unless MAC_PROXY=1.
-const MAC_PROXY = process.env.MAC_PROXY === '1';
 
 /** Assert a DB-backed payload proves a real Postgres read. */
 function assertRealCollegeInfo(json: {
@@ -37,7 +31,6 @@ function assertRealCollegeInfo(json: {
 
 test.describe('Mac proxy → Debian backend', () => {
   test('API connectivity through proxy: /api/health (expect 503 until Debian backend is healthy)', async ({ request }) => {
-    test.skip(!MAC_PROXY, 'Mac-proxy→Debian topology not active (set MAC_PROXY=1)');
     const res = await request.get(`${BASE}/api/health`);
     expect(res.status(), 'health endpoint reachable through the proxy').toBeGreaterThanOrEqual(500);
     const json = await res.json().catch(() => ({ status: 'unknown' }));
@@ -46,7 +39,6 @@ test.describe('Mac proxy → Debian backend', () => {
   });
 
   test('DB-backed read through proxy: /api/config/college-info', async ({ request }) => {
-    test.skip(!MAC_PROXY, 'Mac-proxy→Debian topology not active (set MAC_PROXY=1)');
     const res = await request.get(`${BASE}/api/config/college-info`);
     expect(res.status(), 'college-info should be 200 (remote DB reachable)').toBe(200);
     assertRealCollegeInfo(await res.json());
