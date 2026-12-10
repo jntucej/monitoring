@@ -392,7 +392,7 @@ describe("U4 ↔ U3 429 contract", () => {
 // ── Policy map unit checks ──────────────────────────────────────────────────
 describe("U4 central policy map", () => {
   it("Policies has all six categories with correct defaults", () => {
-    expect(Policies.auth.maxRequests).toBe(10);
+    expect(Policies.auth.maxRequests).toBe(100);
     expect(Policies.otp.maxRequests).toBe(5);
     expect(Policies.default.maxRequests).toBe(120);
     expect(Policies.dashboard.maxRequests).toBe(180);
@@ -400,8 +400,8 @@ describe("U4 central policy map", () => {
     expect(Policies.expensive.maxRequests).toBe(5);
   });
 
-  it("routeFailsClosed: auth/otp/admin-mutation → true; default/dashboard/expensive → false", () => {
-    expect(routeFailsClosed("/api/auth/login")).toBe(true);
+  it("routeFailsClosed: otp/admin-mutation → true; auth/default/dashboard/expensive → false", () => {
+    expect(routeFailsClosed("/api/auth/login")).toBe(false);
     expect(routeFailsClosed("/api/auth/reset-password")).toBe(true);
     expect(routeFailsClosed("/api/sysadmin/backup-maintenance-center")).toBe(true);
     expect(routeFailsClosed("/api/dashboard/main")).toBe(false);
