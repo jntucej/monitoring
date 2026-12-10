@@ -87,9 +87,9 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     // Current period summary
     query<AttendanceSummaryRow>(
       `SELECT COUNT(*)::text AS total,
-              COALESCE(SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present,
-              COALESCE(SUM(CASE WHEN status = 'ABSENT' THEN 1 ELSE 0 END), 0)::text AS absent,
-              COALESCE(SUM(CASE WHEN status IS NULL OR status = 'UNMARKED' THEN 1 ELSE 0 END), 0)::text AS unmarked
+              COALESCE(SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END), 0)::text AS present,
+              COALESCE(SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END), 0)::text AS absent,
+              COALESCE(SUM(CASE WHEN status IS NULL OR status = 'unmarked' THEN 1 ELSE 0 END), 0)::text AS unmarked
          FROM attendance_records
         WHERE person_id = $1 AND date >= $2 AND date <= $3`,
       [auth.userId, from, to]
@@ -100,8 +100,8 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     // row; avg time is minutes across the subject's sessions.
     query<SubjectBreakdownRow>(
       `SELECT COALESCE(ar.meta->>'subject_code', 'UNMAPPED') AS subject_code,
-              COALESCE(SUM(CASE WHEN ar.status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present,
-              COALESCE(SUM(CASE WHEN ar.status = 'ABSENT' THEN 1 ELSE 0 END), 0)::text AS absent,
+              COALESCE(SUM(CASE WHEN ar.status IN ('present','late') THEN 1 ELSE 0 END), 0)::text AS present,
+              COALESCE(SUM(CASE WHEN ar.status = 'absent' THEN 1 ELSE 0 END), 0)::text AS absent,
               COUNT(*)::text AS total,
               COALESCE(
                 AVG(EXTRACT(EPOCH FROM (ar.time_out - ar.time_in)) / 60)
@@ -140,7 +140,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
          JOIN public.classes c ON c.id = cps.class_id
          LEFT JOIN public.users f ON f.id = cps.faculty_id
          LEFT JOIN LATERAL (
-           SELECT subject_code FROM public.assignments
+           SELECT subject_code FROM public.class_schedule
             WHERE class_id = c.id AND subject_code IS NOT NULL
             ORDER BY created_at DESC LIMIT 1
          ) a ON TRUE
@@ -156,7 +156,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     // Last month summary for delta
     query<AttendanceSummaryRow>(
       `SELECT COUNT(*)::text AS total,
-              COALESCE(SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present
+              COALESCE(SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END), 0)::text AS present
          FROM attendance_records
         WHERE person_id = $1 AND date >= $2 AND date <= $3`,
       [auth.userId, lmFrom, lmTo]

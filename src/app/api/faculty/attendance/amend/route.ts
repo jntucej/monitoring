@@ -97,7 +97,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext) {
 
         // 4) Recompute this student's aggregate for the window.
         const agg = await client.query(
-          `SELECT COALESCE(SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END), 0)::int AS present,
+          `SELECT COALESCE(SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END), 0)::int AS present,
                   COUNT(*)::int AS total
              FROM public.attendance_records
             WHERE person_id = $1::uuid

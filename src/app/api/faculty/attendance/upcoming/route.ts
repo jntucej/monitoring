@@ -216,7 +216,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
          ON u.id = sd.user_id AND u.role = 'student' AND u.status = 'ACTIVE'
        LEFT JOIN (
          SELECT person_id::text AS person_id,
-                COUNT(*) FILTER (WHERE status = 'PRESENT')::int AS presented,
+                COUNT(*) FILTER (WHERE status IN ('present','late'))::int AS presented,
                 COUNT(*)::int AS conducted
            FROM public.attendance_records
           GROUP BY person_id

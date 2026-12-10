@@ -66,18 +66,27 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const dateKey = new Date().toISOString().slice(0, 10);
   const values = body.records
     .map(
-      (r, i) => `($${i * 2 + 1}::uuid, CURRENT_DATE, $${i * 2 + 2}, $${i * 2 + 3})`,
+      (r, i) =>
+        `($${i * 4 + 1}::uuid, CURRENT_DATE, $${i * 4 + 2}, $${i * 4 + 3}, $${i * 4 + 4}::uuid)`,
     )
     .join(", ");
   const params: unknown[] = [];
   for (const r of body.records) {
-    params.push(r.personId, r.status as string, `${r.personId}-${dateKey}`);
+    params.push(
+      r.personId,
+      r.status as string,
+      `${r.personId}-${dateKey}`,
+      body.classId,
+    );
   }
 
   const { rowCount } = await query(
-    `INSERT INTO public.attendance_records (person_id, date, status, dedupe_key)
+    `INSERT INTO public.attendance_records (person_id, date, status, dedupe_key, class_id)
      VALUES ${values}
-     ON CONFLICT (dedupe_key) DO UPDATE SET status = EXCLUDED.status, updated_at = NOW()`,
+     ON CONFLICT (dedupe_key) DO UPDATE SET
+       status = EXCLUDED.status,
+       class_id = COALESCE(attendance_records.class_id, EXCLUDED.class_id),
+       updated_at = NOW()`,
     params,
   );
 
