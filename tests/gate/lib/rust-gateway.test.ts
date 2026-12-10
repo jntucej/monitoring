@@ -45,16 +45,14 @@ describe("backend target resolution", () => {
     expect(isIntegrationMode()).toBe(true);
   });
 
-  it("mock wins over integration", () => {
+  it("falls back to the BFF target when no Rust base is set", () => {
     resetEnv();
-    process.env.NEXT_PUBLIC_APP_MODE = "mock";
-    process.env.NEXT_PUBLIC_RUST_API_BASE = "http://127.0.0.1:3011";
-    expect(getBackendTarget()).toBe("mock");
+    expect(getBackendTarget()).toBe("production");
+    expect(isIntegrationMode()).toBe(false);
   });
 
   it("never activates outside production builds", () => {
     resetEnv();
-    process.env.NEXT_PUBLIC_APP_MODE = "mock";
     process.env.NEXT_PUBLIC_RUST_API_BASE = "http://127.0.0.1:3011";
     process.env.NODE_ENV = "production";
     expect(getBackendTarget()).toBe("production");
