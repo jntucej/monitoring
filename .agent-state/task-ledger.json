@@ -62,7 +62,8 @@
       "id": "T9",
       "surface": "Test lockstep (real crypto/auth swap)",
       "status": "NOTED",
-      "evidence": "From sa-2: if real crypto replaces SHA-256-digest/HMAC-role-rewrite, update in same commit: tests/unit/api-chain-u7.test.ts, tests/gate/routes/gate-mess-scan-route.test.ts, tests/operator-journey.spec.ts, tests/gate/ui/gate-mode-banner.test.tsx."
+      "evidence": "From sa-2: if real crypto replaces SHA-256-digest/HMAC-role-rewrite, update in same commit: tests/unit/api-chain-u7.test.ts, tests/gate/routes/gate-mess-scan-route.test.ts, tests/operator-journey.spec.ts, tests/gate/ui/gate-mode-banner.test.tsx.",
+      "full_lockstep_inventory": "sa-2 baseline (tests/gate + tests/unit + tests/student): the broadest mock surfaces that must update in lockstep if real auth/DB/crypto replaces the mocks: api-chain-u7{,-phase2}, validate-body-u5 (15+ module mocks), operator-journey.test.ts, gate-mess-scan-route (mess-totp+mess-scan pin fake crypto), verify-pass-route (qr-token+trusted-headers), record-scan (8 repo mocks + audit/write), login-api/session-api (auth-token verifyPassword/refresh mocks), login-form+auth-guard+operator-store+scan-confirmation+gate-desk-flow (authStore fake-session shape), admin-presence/students-overview/curriculum-studio/auto-assign/branch-regulation/manual-binding/admin-roster (withApiChain/withAuthorization pass-through + catalog/outbox mocks), curfew-ack (authorization+response envelope), home/signed-qr (useApiResource+authStore). Stable (no mocks, safe): rust-gateway, rust-server-proxy, api-envelope-contract, barcode, storage-s3, mess-scan-result, all tests/gate/policy/*, mess-token-security, mess-v2-guards, mess-event-rotating-code, kernel-conformance, institutional-* (pure/DB-backed)."
     }
   ],
   "regression_net": {
