@@ -284,3 +284,39 @@ modules, and repair status. No fabricated entries — only what was actually obs
   bcryptjs inline — but bundling it breaks cross-verification with external seeding tooling
   (the dev server's bundled instance won't verify UMD-seeded hashes). Left open as a
   dev-environment limitation; **production is unaffected**.
+
+## D-P1-01 scope correction (this session) — "pgcrypto-blocked" was a false positive
+- The 2 migrations earlier flagged "pgcrypto-dependent" (`sms_queue_and_templates`,
+  `mess_add_vendor_column`) use **only `md5()`, which is a Postgres CORE function** (works
+  without any extension — confirmed in colima: `md5('test')` returns true). They contain **0**
+  references to `pgcrypto` / `crypt(` / `digest(` / `pgp_*`.
+- **So they are NOT pgcrypto-blocked** — they only failed to apply because they're behind
+  migration #1 (the filename-order cascade), not because of pgcrypto.
+- **Result of test-applying them this session:**
+  - `mess_add_vendor_column.sql` → **applied cleanly** (COMMIT + DO; no pgcrypto needed).
+  - `sms_queue_and_templates.sql` → **FAILED** on `column "notification_id" of relation
+    "notification_sms_queue" does not exist` — a **genuine migration defect** (see D-P1-08),
+    NOT a pgcrypto issue.
+- **D-P1-01 re-scoped:** the pgcrypto baseline (migration #1) still blocks the ~192 other
+  forward migrations via the cascade, but the "2 pgcrypto-dependent" subset is corrected to
+  "0 pgcrypto-dependent; 1 applies cleanly; 1 has a prerequisite bug (D-P1-08)."
+
+## D-P1-08 — `sms_queue_and_templates` migration missing prerequisite column
+- **Severity:** P1 (blocks a migration; data-model integrity). **State:** OPEN (code defect,
+  owner fix).
+- **Symptom:** `20261101160000_sms_queue_and_templates.sql` line 4-5 runs
+  `ALTER TABLE public.notification_sms_queue ALTER COLUMN notification_id DROP NOT NULL;`,
+  but the migration assumes the `notification_sms_queue` table **already has a
+  `notification_id` column**. On the local DB the table exists (id, status, created_at,
+  provider_message_id, processing_started_at, …) but **without `notification_id`** →
+  `ERROR: column "notification_id" of relation "notification_sms_queue" does not exist`.
+- **Root cause (per the migration's own comment, lines 7-9):** "the gate `schema.sql` ships
+  `notification_sms_queue` WITHOUT [notification_id]." The column is expected from the
+  baseline `schema.sql`, which is **not part of the migration stream** — so a fresh DB that
+  only ran the migrations lacks the column, and the ALTER has no prerequisite to add it.
+- **Fix (owner):** the migration must **create the column first** (e.g.
+  `ALTER TABLE public.notification_sms_queue ADD COLUMN IF NOT EXISTS notification_id <type>
+  NULL;` before the `DROP NOT NULL`), OR the baseline `schema.sql` must add the column. As
+  written, the migration is not idempotent/self-contained and fails on a migrations-only DB.
+- **Evidence:** `psql -v ON_ERROR_STOP=1` apply → the exact `column does not exist` error;
+  `information_schema.columns` confirms `notification_sms_queue` has no `notification_id`.
