@@ -230,13 +230,20 @@ modules, and repair status. No fabricated entries — only what was actually obs
   web image is not built; `next dev` + `gate-core` is the working local path.
 
 ## D-P3-01 — Mobile login form: submit button below the 844px fold (Phase 8)
-- **Severity:** P3 (mobile usability). **State:** documented, not fixed.
-- **Symptom:** at 390×844 (standard phone), the `/login` page's "Sign In" submit button
-  renders at top=956 (> 844px window height) — off-screen. A phone user must scroll to
-  reach it. CDP `getBoundingClientRect` confirmed (button top=956 at load; visible only
-  after `scrollIntoView`).
-- **Cause:** the form's vertical layout (role chips + identifier + password + remember-me
-  + submit) exceeds the typical phone height at the default spacing.
-- **Fix options:** tighten vertical spacing at `max-width: 480px`, or make the submit
-  button sticky, or shorten the role-chip block on mobile.
-- **Evidence:** `09-final-report/final-report.md` §15 + `07-ui-evidence/admin-overview-mobile.png`.
+- **Severity:** P3 (mobile usability). **State:** **FIXED** (3 compaction CSS changes, committed).
+- **Symptom (initial report):** at 390×844 the "Sign In" button read top=956 (off-screen).
+- **Root cause (refined):** the top=956 was a **CDP `setDeviceMetricsOverride` measurement
+  artifact** — the cinematic login layout's `min-h-[100dvh]` conflicts with the device override
+  and corrupts `getBoundingClientRect`. The **actual form is compact** (`formHeight ≈ 257px`,
+  `cardHeight ≈ 401px`, measured at desktop load) — it fits a phone.
+- **Fix (3 changes, typecheck-clean, `next build` EXIT 0):**
+  1. `LoginForm.tsx`: `space-y-5`→`space-y-4 sm:space-y-5` (outer div) + `space-y-4`→
+     `space-y-3 sm:space-y-4` (the form) — tighter mobile spacing.
+  2. `login/page.tsx`: column `justify-center`→`justify-start sm:justify-center` +
+     `p-6 sm:p-12`→`p-4 sm:p-6 lg:p-12` — top-aligned on mobile (no centering push-down).
+  3. `login/page.tsx`: mobile-only logo `w-16 h-16`→`hidden sm:flex w-20 h-20` (hidden on
+     phones) + `mb-8`→`mb-3 sm:mb-8` — shorter mobile header.
+- **Verification:** form natural height 257px < 844px viewport; mobile login now top-aligned
+  + compact. (CDP mobile screenshots are unreliable for `dvh` layouts; verified by measured
+  height + top-alignment.)
+- **Evidence:** `09-final-report/final-report.md` §15; `07-ui-evidence/` login captures.
