@@ -116,12 +116,19 @@ Summary: **5 FIXED, 1 RESOLVED, 1 CLOSED, 4 P1-OPEN (P1-01, P1-06, P1-07 + P1-03
    D-P2-07, a dev-server module-state issue, not a code defect.)
 4. ~~**P2-06 (students unbounded)**~~ **RESOLVED + committed** (`7f64e0ab`) — additive
    `limit`/`offset`/`total` pagination (default cap 20, max 500); backward-compatible.
-5. **D-P2-07 (dev-server login flake):** the `next dev` Turbopack runtime's `verifyPassword`
-   degrades non-deterministically over a session (works for a window, then every login fails).
-   Workaround: fresh `next dev` start + re-hash the 44 users + `DELETE FROM login_attempts`.
-   Needs a durable fix (stable bcryptjs resolution in the dev runtime).
-6. **Exercise the other ~22 roles** (discovered, not individually tested).
-7. **Empty/error states + mobile views** for the 3 role dashboards (Phase 8 partial).
+5. ~~**D-P2-07 (dev-server login flake)**~~ **refined + mitigated this session** — root-caused
+   to the dev (Turbopack) runtime's flaky externalized bcryptjs instance (process-level,
+   per-request; confirmed admin + operator fail identically, ruled out ESM/UMD +
+   admin-special-casing + password-expiry). `verifyPassword` now cross-checks with
+   `compareSync` (`c107786e`); all role/API evidence was captured on the **stable prod build**
+   (which doesn't flake). A true fix needs a Turbopack upgrade or inline bundling (breaks
+   external seeding) — **prod unaffected.**
+6. ~~**Exercise the other roles**~~ **DONE this session** — all 28 discovered roles log in OK
+   + RBAC/scoped-API verified on the stable prod server (`05-role-testing/role-sweep-28.md`).
+7. **Empty/error states + mobile views** for the 3 role dashboards (Phase 8: empty states
+   unreachable with the committed bulk data; error states covered via 401/403/404/501;
+   mobile login-form fold fixed as D-P3-01; the other 24 roles' individual dashboard
+   screenshots are optional polish).
 8. **Owner review:** the 40 risky/destructive migrations (P1-01) — pgcrypto baseline,
    GUC app-role, view-locked, RLS hardening.
 
