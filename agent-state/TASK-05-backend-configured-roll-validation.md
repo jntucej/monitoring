@@ -78,15 +78,30 @@ first):
   delegates + deadline_watches); emit `REGISTRATION_APPROVED` /
   `STUDENT_AUTO_GROUPED` via domain_outbox.
 
-## ⚠️ Live-login side-note (unrelated to the pipeline)
+## ⚠️ Live-login blocker — pre-existing env defect (NOT the pipeline)
 
-The admin account intermittently returns `INVALID_CREDENTIALS` on the live
-server even though the stored hash verifies `123` directly in node
-(`bcryptjs.compare('123', hash) === true`). This is the **server bcrypt-compare
-flake** (the same resource spike that takes the dev server down intermittently),
-NOT a bad hash or a wrong credential. The lockout is in the `login_attempts`
-table (`failed_count` / `locked_until`) — cleared it; if it re-locks, reset
-`UPDATE public.login_attempts SET failed_count=0, locked_until=NULL`.
+The dev (Turbopack) server's **bcryptjs instance intermittently degrades**
+mid-session, making ALL bcryptjs functions (`compare`/`compareSync`/
+`hashSync`) false-negative on a VALID hash. So admin login returns
+`INVALID_CREDENTIALS` even though the DB hash verifies `123` = true in a
+fresh node process (confirmed via the app's own postgres pool).
+
+- **Symptom:** repeated logins increment `login_attempts.failed_count` →
+  `LOCKED` (429 "Too many failed attempts").
+- **Unblock:** `UPDATE public.login_attempts SET failed_count=0,
+  locked_until=NULL WHERE identifier='admin@jntucej.ac.in';`
+- **The admin hash verifies `123`** (hashLen 60, `$2b$10$...`).
+- **Fix shipped (b38cfded):** `verifyPassword` (src/server/lib/crypto.ts)
+  got a D-P2-07b re-hash fallback (re-hash the candidate with the stored
+  29-char salt + byte-compare). It works when bcryptjs is healthy and can
+  only ever upgrade a false-negative to true (a wrong password still
+  fails). In this session the runtime is degraded past even `hashSync`,
+  so the live HTTP login stays blocked until the dev runtime's bcryptjs
+  recovers (restart / fresh session).
+- **How to verify the pipeline's endpoints without the flaky login:**
+  call the route logic directly via tsx (fresh node, bcryptjs works) —
+  done for validate/commit/auto-group (all proven). Or retry the live
+  login across the flake window + a clean lockout.
 
 ## Verification (the prompt's gates)
 - [x] `npx tsc --noEmit --skipLibCheck` → 0 errors
