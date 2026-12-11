@@ -52,17 +52,23 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # Advisory: lint (reported, non-blocking - pre-existing react-hooks debt)
+      # Advisory: lint (reported, non-blocking - pre-existing react-hooks debt).
+      # Cap the summary at 900k so the step never aborts on $GITHUB_STEP_SUMMARY
+      # upload (1024k hard limit) even when the full lint log is large.
       - name: Lint (advisory)
         run: |
           if npm run lint > /tmp/lint.log 2>&1; then
             echo "lint clean"
           else
             echo "::warning::Lint errors present (pre-existing debt)"
-            echo "## Lint Report (advisory)" >> $GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
-            cat /tmp/lint.log >> $GITHUB_STEP_SUMMARY
-            echo '```' >> $GITHUB_STEP_SUMMARY
+            {
+              echo "## Lint Report (advisory, capped)"
+              echo '```'
+              head -c 900000 /tmp/lint.log
+              echo ""
+              echo "...(truncated; full log in this step's console output)"
+              echo '```'
+            } >> $GITHUB_STEP_SUMMARY
           fi
 
       # Blocking: Jest gate test suite
@@ -75,6 +81,14 @@ jobs:
       - name: Run Playwright smoke tests
         env:
           DATABASE_URL: postgres://postgres:ci_dummy_postgres_password_123@localhost:5432/gate_monitor
+          # CI sets NODE_ENV=production via playwright webServer command; pass a
+          # dummy secret so validate-env.js's production-mode assertions pass
+          # (the app under test is the Next server, not these secrets).
+          AUTH_JWT_SECRET: ci_dummy_jwt_secret_0123456789abcdef0123456789abcdef01
+          INTERNAL_MW_SECRET: ci_dummy_internal_mw_secret_0123456789abcdef0123456789
+          MFA_ENROLL_SECRET: ci_dummy_mfa_enroll_secret_0123456789abcdef0123456789
+          KIOSK_SESSION_REQUIRE_PIN: "true"
+          MFA_REQUIRED_FOR_ADMIN: "false"
         run: npx playwright test --config playwright.config.ts --project=chromium --grep @smoke
 
       # Advisory: unslop audit
