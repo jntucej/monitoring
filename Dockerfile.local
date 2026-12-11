@@ -1,0 +1,26 @@
+# 2-stage LOCAL build: prod-deps (npm ci, no next build) + runner (host .next/standalone).
+# Build the standalone first on the host:
+#   NODE_OPTIONS=--max-old-space-size=8192 npm run build
+FROM node:20-alpine AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev --no-audit --no-fund --prefer-offline || npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund --prefer-offline
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV production NEXT_TELEMETRY_DISABLED 1
+RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 --home /app nextjs
+COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
+# host-built standalone + static + assets
+COPY .next/standalone ./
+COPY .next/static ./.next/static
+COPY public ./public
+COPY .app-map.json ./.app-map.json
+COPY tsconfig.json ./tsconfig.json
+COPY scripts ./scripts
+COPY database ./database
+RUN mkdir -p /app/.cache /app/.config /app/data/uploads && chown -R nextjs:nodejs /app
+USER nextjs
+ENV HOME=/app
+EXPOSE 3000
+CMD ["node", "server.js"]

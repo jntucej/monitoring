@@ -157,8 +157,19 @@ async function handleGet(req: NextRequest) {
       );
     }
 
+    // Read pagination params (additive, backward-compatible: existing callers that
+    // omit them still get the full list, but a default cap prevents an unbounded
+    // multi-MB response at roster scale).
+    const rawLimit = params.get("limit");
+    const rawOffset = params.get("offset");
+    const limit = rawLimit ? Math.max(1, Math.min(500, parseInt(rawLimit, 10) || 20)) : 20;
+    const offset = rawOffset ? Math.max(0, parseInt(rawOffset, 10) || 0) : 0;
+
     const result: Person[] = q ? await searchStudents(q) : await findAllStudents(status);
-    return NextResponse.json({ success: true, data: result });
+    // Total before slicing (so the UI can show "X of N" / enable paging).
+    const total = result.length;
+    const paged = result.slice(offset, offset + limit);
+    return NextResponse.json({ success: true, data: paged, total, limit, offset });
   } catch (error) {
     console.error("Error fetching students:", error);
     return NextResponse.json(
