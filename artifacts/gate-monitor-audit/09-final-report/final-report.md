@@ -58,10 +58,16 @@ Full detail: `05-role-testing/role-sweep-28.md`.
 - 404/405/501 responses verified for unimplemented/forbidden routes
 
 ## 9. APIs tested
-- **12/12 `analytics/traffic` route tests pass** (vitest)
-- `POST /api/auth/login` (3 roles), `GET /api/admin/presence` (200, populated),
+- **601 unit tests pass** (`npx vitest run tests/unit tests/ai` → 68 files, 0 failures) — the
+  project's regression gate, run after the gate/devices + students + postgres changes.
+- **Live on the stable prod server** (bypassing the D-P2-07 dev flake):
+  - `/api/students?limit=5` → 200 `total:2902` (D-P2-06 pagination live)
+  - `/api/gate/devices` → 200 (D-P1-06 `scan_type` 500 gone)
+  - 28/28 role logins OK; student→admin = 403 (RBAC enforced), student→own dashboard = 200
+- `POST /api/auth/login` (all 28 roles), `GET /api/admin/presence` (200, populated),
   `GET /api/principal/catch-up` (200) verified live
-- `GET /api/health` = healthy (DB pool connected)
+- `GET /api/health` = healthy (the minimal public endpoint; DB probe is at
+  `/api/admin/health/full`)
 
 ## 10. Migrations applied and verified
 - **152 applied + verified** (the safe 246-apply run earlier; the 40 risky ones left for
