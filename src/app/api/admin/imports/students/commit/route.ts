@@ -139,18 +139,58 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
               // Resolve the ACTIVE section that this student should map into.
               // We rank sections by (matching branch) DESC so a raw-branch
               // match wins, else the most-recent academic year is used.
-              const sectionMatch = await tx.query<{
-                branch_code: string; regulation_code: string; academic_year: string;
-                year_of_study: number; semester_no: number;
+              // The branch/section mapping is BACKEND-CONFIGURED: read the
+              // active branch_regulation_bindings row for this regulation.
+              // The binding's assigned_sections + branch_code drive the
+              // auto-grouping target — Admin edits the binding, the import
+              // follows (zero code changes when the mapping changes). Fall
+              // back to the class_sections lookup when no binding matches.
+              const binding = await tx.query<{
+                branch_code: string; assigned_sections: string[]; regulation_code: string;
               }>(
-                `SELECT branch_code, regulation_code, academic_year, year_of_study, semester_no
-                   FROM public.class_sections
+                `SELECT branch_code, assigned_sections, regulation_code
+                   FROM public.branch_regulation_bindings
                   WHERE is_active
-                  ORDER BY (branch_code = $1) DESC, academic_year DESC
+                    AND regulation_code = $1
+                    AND branch_code = $2
+                  ORDER BY updated_at DESC
                   LIMIT 1`,
-                [row.derived_branch]
+                [typeof payload.regulation_code === "string" && payload.regulation_code ? payload.regulation_code : "JJR23", row.derived_branch]
               );
-              const sect = sectionMatch.rows[0];
+              // The binding names a target section (assigned_sections[0]).
+              // Resolve that section's real academic_year / year / semester so
+              // autoGroupRegistration's WHERE clause hits. If the binding
+              // names a section by name, look it up in class_sections.
+              const bindingSection = binding.rows[0];
+              let sect: { branch_code: string; regulation_code: string; academic_year: string; year_of_study: number; semester_no: number } | undefined;
+              if (bindingSection && bindingSection.assigned_sections?.[0]) {
+                const secName = String(bindingSection.assigned_sections[0]);
+                const secMatch = await tx.query<{
+                  branch_code: string; regulation_code: string; academic_year: string;
+                  year_of_study: number; semester_no: number;
+                }>(
+                  `SELECT branch_code, regulation_code, academic_year, year_of_study, semester_no
+                     FROM public.class_sections
+                    WHERE is_active AND (section_name = $1 OR section_id::text = $1)
+                    LIMIT 1`,
+                  [secName]
+                );
+                sect = secMatch.rows[0]
+                  ? secMatch.rows[0]
+                  : { branch_code: bindingSection.branch_code, regulation_code: bindingSection.regulation_code, academic_year: "2026-27", year_of_study: 2, semester_no: 3 };
+              }
+              // No binding → fall back to the active class_sections lookup.
+              if (!sect) {
+                sect = (await tx.query<{
+                  branch_code: string; regulation_code: string; academic_year: string;
+                  year_of_study: number; semester_no: number;
+                }>(
+                  `SELECT branch_code, regulation_code, academic_year, year_of_study, semester_no
+                     FROM public.class_sections WHERE is_active
+                     ORDER BY (branch_code = $1) DESC, academic_year DESC LIMIT 1`,
+                  [row.derived_branch]
+                )).rows[0];
+              }
               const regulationCode: string =
                 typeof payload.regulation_code === "string" && payload.regulation_code
                   ? payload.regulation_code
