@@ -5,7 +5,7 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
- * GET /api/presence/matrix — 5-role face-time + presence matrix.
+ * GET /api/presence/matrix — 5-role presence matrix.
  * Reads daily_face_time_ledger (migration 003). Targets from catalog faceTimePolicies.
  */
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {

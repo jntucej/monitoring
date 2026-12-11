@@ -25,8 +25,8 @@ function arc(R: number, pct: number) {
   return { dash: len, offset: len * (1 - p) };
 }
 
-/** Interactive 5-ring concentric face-time gauge. Click a ring → role-filtered movements. */
-export function RoleFaceTimeSunburst({ rings, size = 300 }: { rings: RoleRing[]; size?: number }) {
+/** Interactive 5-ring concentric presence gauge. Click a ring → role-filtered movements. */
+export function RolePresenceSunburst({ rings, size = 300 }: { rings: RoleRing[]; size?: number }) {
   const router = useRouter();
   const c = size / 2;
   const ringsSorted = useMemo(
@@ -38,7 +38,7 @@ export function RoleFaceTimeSunburst({ rings, size = 300 }: { rings: RoleRing[];
       className="relative mx-auto"
       style={{ width: size, height: size }}
       role="img"
-      aria-label="Five-role face-time gauge"
+      aria-label="Five-role presence gauge"
     >
       <svg viewBox={`0 0 ${size} ${size}`} className="h-full w-full">
         {ringsSorted.map((r, i) => {
@@ -69,7 +69,7 @@ export function RoleFaceTimeSunburst({ rings, size = 300 }: { rings: RoleRing[];
         })}
       </svg>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <div className="text-sm font-semibold">Face Time</div>
+        <div className="text-sm font-semibold">Presence</div>
         <div className="text-xs text-text-muted">Click a ring to open that group</div>
       </div>
     </div>
@@ -164,7 +164,7 @@ export function GateVelocityHeatmap({
   );
 }
 
-export function DepartmentFaceTimeBars({
+export function DepartmentPresenceBars({
   rows,
   onSelect,
 }: {

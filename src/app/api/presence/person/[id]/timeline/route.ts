@@ -4,7 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-/** GET /api/presence/person/[id]/timeline — single candidate daily movement + face-time + flags. */
+/** GET /api/presence/person/[id]/timeline — single candidate daily movement + presence + flags. */
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const parts = req.nextUrl.pathname.split("/");
   const id = parts[parts.indexOf("person") + 1];

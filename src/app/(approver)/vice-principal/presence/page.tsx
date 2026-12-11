@@ -7,8 +7,8 @@ export default function Page() {
       <ContextSituationBar
         roleLabel="Vice Principal"
         contextLabel="Live 5-Role Presence & Face-Time Command"
-        purpose="Live presence and face-time command"
-        why="Live inside counts and avg face time vs target for all five groups."
+        purpose="Live presence command"
+        why="Live inside counts and avg presence vs target for all five groups."
         statusSummary="Click a ring to open that group."
       />
     </div>

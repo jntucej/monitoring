@@ -9,7 +9,7 @@ export default function WorkerDetailPage() {
       <ContextSituationBar
         roleLabel="Admin"
         contextLabel="Worker Movement & Shift Detail"
-        purpose={`Daily movement, shift adherence, and face-time for worker ${id}`}
+        purpose={`Daily movement, shift adherence, and presence for worker ${id}`}
         why="Gate punches, shift coverage, and reconciliation flags for this worker."
         statusSummary="Drilled from the workers roster or a KPI card."
       />
