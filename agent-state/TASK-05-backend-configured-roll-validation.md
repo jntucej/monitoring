@@ -1,6 +1,6 @@
 # TASK-05 · Rollback loop → backend-driven config validation → auto-mapping
 
-> **Status: Phases 1-2 COMPLETE (pushed c97ac413). Phase 3 (auto-mapping) scoped — not started.**
+# Status: ALL 3 PHASES COMPLETE (pushed: c97ac413 Phases 1-2, 7865a449 docs, beb2818d Phase 3).
 
 ## ✅ PHASE 1 — Eliminate the rollback cascade (DONE, pushed)
 
@@ -46,7 +46,24 @@ commit upserts all 3 valid without rolling back** the bad/dup rows.
   (validate a sample roll against a draft rule, preview derived year/branch,
   no save).
 
-## ⏳ PHASE 3 — Auto-mapping (COHORT / SECTION / SUBJECTS / ROUTING) — NOT STARTED
+## ✅ PHASE 3 — Automatic student mapping (DONE, pushed beb2818d)
+
+- The import **commit** now calls the existing `autoGroupRegistration` service
+  (`src/server/services/autonomous/course-registration.ts`) inside the same
+  `withOutboxTransaction`, mapping each committed student into their active
+  `class_sections` section (resolved by branch match, else most-recent
+  academic year) and emitting `STUDENT_AUTO_GROUPED`. A mapping failure
+  quarantines only the section link (the student row still commits).
+- Verified: a fresh `25CC2A0888` roll resolves the CSE/JJR23/2026-27 section
+  and creates a `section_memberships` row (`mapping_source=AUTO_RULE`).
+- **Enrollments** remain the separate `POST /api/registrations/submit` step
+  (seat-capped, `submitted_at ASC` + `cgpa DESC` tie-break, via the existing
+  `course-registration` service) — that endpoint was already wired; Phase 3
+  only adds the section-membership link on import.
+- **Latent defect noted:** the catalog route (`src/app/api/config/catalog/route.ts`)
+  reads `branch_regulation_bindings` which **does not exist** in the live DB
+  (its `.catch(() => [])` masks the missing table). Out of scope for this task,
+  but flagged — either create the table or drop the read.
 
 Scoped (needs a separate session; Phase 1-2 is the blocker that had to come
 first):
