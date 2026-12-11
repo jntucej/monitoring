@@ -203,3 +203,14 @@ npx vitest run tests/gate/routes/analytics-traffic-webhooks-route.test.ts
   the fold. **Verification note:** CDP `setDeviceMetricsOverride` is unreliable for `dvh` layouts;
   the fix is verified by the measured natural height (257px < 844px) + top-alignment, not the
   broken CDP mobile screenshot.
+
+## 16. Local DB handoff consistency (final verification)
+After the 2 test-applied migrations (this session), the local `gate_monitor` DB is consistent
+and ready for handoff:
+- `schema_migrations` = 153 rows (152 baseline + 1 net from `sms_queue_and_templates`;
+  `mess_add_vendor_column` is a **legacy-placeholder** migration whose DDL is commented out —
+  it only self-records via a `DO` block, no schema change by design).
+- `sms_templates` table present + seeded (9 rows); `notification_sms_queue.notification_id`
+  column present (the D-P1-08 fix). No orphaned/partial objects.
+- Both applies are idempotent (re-run = no-op / conflict-guarded), so the owner can safely
+  re-run `npx tsx scripts/migrate.ts` on any target without double-applying these two.
