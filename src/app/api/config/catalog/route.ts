@@ -268,6 +268,26 @@ interface CatalogPayload {
     order: number;
     roles: string[];
   }>;
+  // People Face-Time targets + reconciliation tolerances (zero-hardcoded; read by the
+  // movement/presence workbenches and the closed-loop reconciliation engine).
+  faceTimePolicies: Array<{
+    candidateType: "STUDENT" | "FACULTY" | "STAFF" | "WORKER" | "OPERATOR";
+    staffCategory?: string;
+    programCode?: string;
+    expectedDailyMins: number;
+    expectedWeeklyMins: number;
+    arrivalCutoffTime: string;
+    graceMins: number;
+    minShiftAdherencePct: number;
+    bunkingGraceMins: number;
+    proxyDetectionEnabled: boolean;
+    allowMiddayExitWithoutPass: boolean;
+  }>;
+  reconciliationDeadlineRules: Array<{
+    anomalyType: string;
+    slaMinutes: number;
+    escalationChain: string[];
+  }>;
   facultyGatekeeper: {
     nav: Array<{ key: string; label: string; icon: string; href: string }>;
     attendancePolicy: {
@@ -1031,9 +1051,44 @@ async function buildCatalog(): Promise<CatalogPayload> {
     hodOsPolicy: await buildHodOsLayer(),
     facultyGatekeeper: await buildFacultyGatekeeperLayer(),
     principalOsPolicy: await buildPrincipalOsLayer(),
+    faceTimePolicies: await buildFaceTimePolicies(),
+    reconciliationDeadlineRules: buildReconciliationDeadlineRules(),
     generated_at: new Date().toISOString(),
   };
   return payload;
+}
+
+
+// ── People Face-Time + Reconciliation catalog layer ──────────────────────
+// Source of truth: gate-punch-derived daily_face_time_ledger vs these targets.
+// Zero-hardcoded in UI/workers: every threshold below is served here and
+// cached/invalidated with the rest of the catalog.
+async function buildFaceTimePolicies(): Promise<CatalogPayload["faceTimePolicies"]> {
+  const res = await query<{ record: Record<string, unknown> }>(
+    `SELECT record FROM public.catalog_face_time_policies WHERE is_active ORDER BY record->>'candidateType'`,
+  ).catch(() => ({ rows: [] as { record: Record<string, unknown> }[] }));
+  if (res.rows.length) return res.rows.map((r) => r.record) as unknown as CatalogPayload["faceTimePolicies"];
+  // Fallback defaults when the catalog table has no rows yet (first deploy).
+  return [
+    { candidateType: "STUDENT", expectedDailyMins: 480, expectedWeeklyMins: 2400, arrivalCutoffTime: "09:00", graceMins: 10, minShiftAdherencePct: 100, bunkingGraceMins: 10, proxyDetectionEnabled: true, allowMiddayExitWithoutPass: false },
+    { candidateType: "FACULTY", staffCategory: "FACULTY", expectedDailyMins: 480, expectedWeeklyMins: 2400, arrivalCutoffTime: "09:00", graceMins: 10, minShiftAdherencePct: 90, bunkingGraceMins: 10, proxyDetectionEnabled: true, allowMiddayExitWithoutPass: false },
+    { candidateType: "STAFF", staffCategory: "ADMIN_OFFICE", expectedDailyMins: 480, expectedWeeklyMins: 2400, arrivalCutoffTime: "10:00", graceMins: 15, minShiftAdherencePct: 90, bunkingGraceMins: 15, proxyDetectionEnabled: true, allowMiddayExitWithoutPass: false },
+    { candidateType: "STAFF", staffCategory: "TECHNICAL_LAB", expectedDailyMins: 480, expectedWeeklyMins: 2400, arrivalCutoffTime: "09:30", graceMins: 15, minShiftAdherencePct: 90, bunkingGraceMins: 15, proxyDetectionEnabled: true, allowMiddayExitWithoutPass: false },
+    { candidateType: "WORKER", staffCategory: "ESTATE_HOUSEKEEPING", expectedDailyMins: 480, expectedWeeklyMins: 2400, arrivalCutoffTime: "08:00", graceMins: 15, minShiftAdherencePct: 90, bunkingGraceMins: 15, proxyDetectionEnabled: true, allowMiddayExitWithoutPass: false },
+    { candidateType: "OPERATOR", staffCategory: "SECURITY_GUARD", expectedDailyMins: 480, expectedWeeklyMins: 2880, arrivalCutoffTime: "06:00", graceMins: 10, minShiftAdherencePct: 100, bunkingGraceMins: 10, proxyDetectionEnabled: true, allowMiddayExitWithoutPass: false },
+  ];
+}
+
+function buildReconciliationDeadlineRules(): CatalogPayload["reconciliationDeadlineRules"] {
+  return [
+    { anomalyType: "ON_CAMPUS_BUNKING", slaMinutes: 120, escalationChain: ["FACULTY_ADVISOR", "HOD", "VICE_PRINCIPAL"] },
+    { anomalyType: "PROXY_RISK", slaMinutes: 240, escalationChain: ["SUBJECT_FACULTY", "HOD", "OIE"] },
+    { anomalyType: "LATE_CHECKIN", slaMinutes: 60, escalationChain: ["HOD", "SUPERVISOR", "ADMIN", "VICE_PRINCIPAL"] },
+    { anomalyType: "SHORT_SHIFT", slaMinutes: 120, escalationChain: ["SUPERVISOR", "ADMIN", "VICE_PRINCIPAL"] },
+    { anomalyType: "UNCOVERED_POST", slaMinutes: 15, escalationChain: ["SUPERVISOR", "ADMIN", "PRINCIPAL"] },
+    { anomalyType: "UNMATCHED_PUNCH", slaMinutes: 240, escalationChain: ["OPERATOR", "SUPERVISOR", "ADMIN"] },
+    { anomalyType: "UNAPPROVED_MIDDAY_EXIT", slaMinutes: 120, escalationChain: ["HOD", "ADMIN", "VICE_PRINCIPAL"] },
+  ];
 }
 
 async function implGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
