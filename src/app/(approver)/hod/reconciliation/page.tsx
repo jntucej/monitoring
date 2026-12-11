@@ -7,8 +7,8 @@ export default function Page() {
       <ContextSituationBar
         roleLabel="HOD"
         contextLabel="Dept Reconciliation"
-        purpose="Department-scoped bunking/proxy + staff face time"
-        why="Own department only: student bunking/proxy and technical/lab staff face time."
+        purpose="Department-scoped bunking/proxy + staff presence"
+        why="Own department only: student bunking/proxy and technical/lab staff presence."
         statusSummary="Scoped to your department."
       />
     </div>

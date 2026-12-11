@@ -2,7 +2,7 @@
  * Gate Punch Processor (hardware ingestion).
  * Dedup via processed_events (ON CONFLICT DO NOTHING), 300s debounce,
  * monotonic punch_at >= last_gate_at offline catch-up, updates the daily
- * face-time ledger, closes/opens deadline_watches, emits FACE_TIME_UPDATED.
+ * presence ledger, closes/opens deadline_watches, emits FACE_TIME_UPDATED.
  */
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";

@@ -1,5 +1,5 @@
 "use client";
-import { ReconciliationDivergingBar } from "@/components/presence/infographics/RoleFaceTimeSunburst";
+import { ReconciliationDivergingBar } from "@/components/presence/infographics/RolePresenceSunburst";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 export default function AdminReconciliationPage() {

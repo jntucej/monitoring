@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { RoleFaceTimeSunburst, ReconciliationDivergingBar, DepartmentFaceTimeBars } from "./RoleFaceTimeSunburst";
+import { RolePresenceSunburst, ReconciliationDivergingBar, DepartmentPresenceBars } from "./RolePresenceSunburst";
 
 export interface InspectorLevel {
   label: string;
