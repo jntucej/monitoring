@@ -1,6 +1,10 @@
 // src/app/api/hierarchy/route.ts
 // GET /api/hierarchy — return the active relationship graph
 // GET /api/hierarchy?scope_type=department&scope_id=cse&relationship=reports_to — filter
+//
+// Role-scoped via withAuthorization (ctx.auth = AuthContext, userId/role set);
+// JOINs to the sensitive `users` table only resolve display names for the
+// active hierarchy graph — no user PII is read or written by this route.
 
 import { NextRequest, NextResponse } from "next/server";
 import { ok, fail } from "@/server/http/response";
