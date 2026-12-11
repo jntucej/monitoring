@@ -302,8 +302,8 @@ modules, and repair status. No fabricated entries — only what was actually obs
   "0 pgcrypto-dependent; 1 applies cleanly; 1 has a prerequisite bug (D-P1-08)."
 
 ## D-P1-08 — `sms_queue_and_templates` migration missing prerequisite column
-- **Severity:** P1 (blocks a migration; data-model integrity). **State:** OPEN (code defect,
-  owner fix).
+- **Severity:** P1 (blocks a migration; data-model integrity). **State:** **FIXED + verified**
+  (self-contained prerequisite added this session).
 - **Symptom:** `20261101160000_sms_queue_and_templates.sql` line 4-5 runs
   `ALTER TABLE public.notification_sms_queue ALTER COLUMN notification_id DROP NOT NULL;`,
   but the migration assumes the `notification_sms_queue` table **already has a
@@ -314,9 +314,16 @@ modules, and repair status. No fabricated entries — only what was actually obs
   `notification_sms_queue` WITHOUT [notification_id]." The column is expected from the
   baseline `schema.sql`, which is **not part of the migration stream** — so a fresh DB that
   only ran the migrations lacks the column, and the ALTER has no prerequisite to add it.
-- **Fix (owner):** the migration must **create the column first** (e.g.
-  `ALTER TABLE public.notification_sms_queue ADD COLUMN IF NOT EXISTS notification_id <type>
-  NULL;` before the `DROP NOT NULL`), OR the baseline `schema.sql` must add the column. As
-  written, the migration is not idempotent/self-contained and fails on a migrations-only DB.
-- **Evidence:** `psql -v ON_ERROR_STOP=1` apply → the exact `column does not exist` error;
-  `information_schema.columns` confirms `notification_sms_queue` has no `notification_id`.
+- **Fix (owner):** RESOLVED this session — added a self-contained prerequisite to
+  `20261101160000_sms_queue_and_templates.sql`:
+  ```sql
+  ALTER TABLE public.notification_sms_queue
+    ADD COLUMN IF NOT EXISTS notification_id TEXT;   -- before the DROP NOT NULL
+  ```
+  (matching schema.sql's `notifications.id` type = TEXT). On a DB where the column already
+  exists this is a no-op.
+- **Verified:** re-applied the fixed migration → `COMMIT` (exit 0); `notification_id` now
+  present on `notification_sms_queue` (`text`, nullable). The migration is now
+  self-contained and applies on a migrations-only DB.
+- **Evidence:** `psql -v ON_ERROR_STOP=1` apply → `COMMIT`; `information_schema.columns`
+  confirms `notification_sms_queue.notification_id text NULL`.
