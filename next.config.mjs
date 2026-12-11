@@ -30,6 +30,13 @@ const nextConfig = {
     "admin-console-kit",
   ],
   output: "standalone",
+  // `pg` MUST be externalized (native bindings). `bcryptjs` stays externalized so
+  // the dev server and any external seeding tooling (tsx) share the SAME module
+  // instance (a single CJS load) — bundling it inline creates a separate instance
+  // whose hashes don't cross-verify with the external ones. The D-P2-07 HMR
+  // flake is instead neutralized at the source: `verifyPassword` in
+  // @/server/lib/crypto cross-checks any false-negative with `compareSync`
+  // (independent code path), so a degraded HMR instance can't reject valid creds.
   serverExternalPackages: ["bcryptjs", "pg"],
   images: {
     formats: ["image/avif", "image/webp"],
