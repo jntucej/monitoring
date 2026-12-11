@@ -13,6 +13,7 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { recordHref } from "@/lib/record-access";
 import { roleLabel } from "@/lib/role-meta";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceCommandCenter } from "@/components/presence/PresenceCommandCenter";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { LogIn, LogOut, Search, Filter } from "lucide-react";
@@ -186,6 +187,11 @@ export default function PrincipalPresencePage() {
           )}
         </div>
       </WidgetBoundary>
+
+      <section className="rounded-xl border border-border bg-bg-elevated p-4">
+        <h2 className="mb-3 text-sm font-semibold">Backend-derived Presence Command Center</h2>
+        <PresenceCommandCenter />
+      </section>
 
       <DrillDownNav links={[
         { href: "/principal", label: "Approvals" },

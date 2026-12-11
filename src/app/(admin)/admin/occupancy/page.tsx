@@ -8,6 +8,7 @@ import { OccupancyHeatmap } from "@/components/admin/OccupancyHeatmap";
 import { CampusDigitalTwin } from "@/components/admin/CampusDigitalTwin";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { RolePresenceSunburst, DepartmentPresenceBars } from "@/components/presence/infographics/RolePresenceSunburst";
+import { PresenceCommandCenter } from "@/components/presence/PresenceCommandCenter";
 
 export default function OccupancyPage() {
   const [activeTab, setActiveTab] = useState<"heatmap" | "digital-twin">("heatmap");
@@ -29,20 +30,9 @@ export default function OccupancyPage() {
           subtitle="Live campus presence and the digital twin view"
         />
         <section className="rounded-xl border border-border bg-bg-elevated p-4">
-          <h2 className="mb-3 text-sm font-semibold">People Presence — 5-role matrix</h2>
-          <p className="mb-3 text-xs text-text-muted">Click a ring to open that candidate group in the movement ledger.</p>
-          <RolePresenceSunburst
-            rings={[
-              { candidateType: "STUDENT", label: "Students", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=STUDENT" },
-              { candidateType: "FACULTY", label: "Faculty", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=FACULTY" },
-              { candidateType: "STAFF", label: "Staff", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=STAFF" },
-              { candidateType: "WORKER", label: "Workers", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=WORKER" },
-              { candidateType: "OPERATOR", label: "Operators / Guards", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=OPERATOR" },
-            ]}
-          />
-          <div className="mt-4">
-            <DepartmentPresenceBars rows={[]} />
-          </div>
+          <h2 className="mb-3 text-sm font-semibold">People Presence — backend-derived (taxonomy + uncategorized)</h2>
+          <p className="mb-3 text-xs text-text-muted">Click any ring/bar/person; uncategorized people appear in the side-rail. Zero hardcoded filters.</p>
+          <PresenceCommandCenter />
         </section>
         <WidgetBoundary title="Occupancy & Twin">
           <Tabs
