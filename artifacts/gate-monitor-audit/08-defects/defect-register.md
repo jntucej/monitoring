@@ -27,6 +27,14 @@ modules, and repair status. No fabricated entries — only what was actually obs
   absent on this colima build, and `pg_read_file` on a missing path raises a permission error
   (not `undefined_file`), so the migration's `EXCEPTION WHEN undefined_file` guard does not
   catch it. Consequently `CREATE EXTENSION pgcrypto` also fails (pgcrypto not enabled).
+- **Corrected scope (this session):** the earlier "40 risky migrations" was a stale estimate.
+  Actual: **349 migration files, 200 unapplied** (152 in `schema_migrations`). The blocker is
+  **migration #1** (`baseline_extensions`, pgcrypto+pg_trgm+uuid-ossp) — `pg_read_file` is
+  **hard-disabled in this VM** (even the `postgres` superuser is denied; a VM-level
+  restriction, not a fixable role grant). Because the runner applies in filename order, #1's
+  failure **cascades to block all 200**. Of the 200, only **2 actually use pgcrypto**
+  (`sms_queue_and_templates`, `mess_add_vendor_column`); the other ~198 are blocked purely by
+  the cascade. **Full runbook + 3 owner paths: `d-p1-01-owner-review-runbook.md`.**
 - **Affected modules:** migration tooling, any code depending on pgcrypto, fresh-DB provisioning.
 - **Note:** The running `gate_monitor` DB was pre-built (355 tables) so the app still runs;
   `schema_migrations` holds only 39 legacy rows (filename-based dedup) vs 341 migration files —
