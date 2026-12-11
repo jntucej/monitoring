@@ -70,10 +70,16 @@ Full detail: `05-role-testing/role-sweep-28.md`.
   `/api/admin/health/full`)
 
 ## 10. Migrations applied and verified
-- **152 applied + verified** (the safe 246-apply run earlier; the 40 risky ones left for
-  owner review). `schema_migrations` count = 152.
-- P1-01 (open): `migrate.ts` runner blocked on the `pgcrypto` baseline
-  (`pg_read_file` permission denied in colima) — 40 migrations can't auto-apply.
+2. **Corrected migration scope (D-P1-01, this session):** `schema_migrations` = **152 of 349**
+   applied (200 unapplied). The blocker is **migration #1** (`baseline_extensions`,
+   pgcrypto+pg_trgm+uuid-ossp) — `pg_read_file` is hard-disabled in the colima VM (even the
+   `postgres` superuser is denied), so `CREATE EXTENSION pgcrypto`/`pg_trgm` fail and the
+   filename-order cascade blocks all 200. Only **2** of the 200 actually use pgcrypto; the
+   rest are blocked purely by the cascade. **Full owner-review runbook + 3 paths (A/B/C):
+   `08-defects/d-p1-01-owner-review-runbook.md`.** The earlier "40 risky" was a stale estimate.
+- P1-01 (open, owner-scope): `migrate.ts` runner blocked on the `pgcrypto` baseline
+  (`pg_read_file` hard-disabled in the colima VM) — 200 unapplied migrations cascade-blocked
+  behind migration #1; only 2 actually use pgcrypto. See the runbook for the 3 owner paths.
 
 ## 11. Screenshots captured (7)
 - `dashboards/admin-overview-live.png` (55KB, DB-backed)
