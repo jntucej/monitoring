@@ -247,3 +247,32 @@ modules, and repair status. No fabricated entries — only what was actually obs
   + compact. (CDP mobile screenshots are unreliable for `dvh` layouts; verified by measured
   height + top-alignment.)
 - **Evidence:** `09-final-report/final-report.md` §15; `07-ui-evidence/` login captures.
+
+## D-P2-07 — Refined root cause (this session)
+- **Confirmed failure mode:** the `next dev` (Turbopack) runtime's **externalized bcryptjs
+  instance intermittently returns `false` from `compare` for *valid* `$2b$10$` hashes**,
+  non-deterministically **per-request** (both `admin` and `operator` intermittently fail in the
+  same window; a "working" window then a "broken" window). It is a **process-level Turbopack
+  external-module loading flake**, not an HMR-only mid-session degradation and not a
+  hash-format / cross-entry-point issue (UMD + ESM cross-verify was proven `true`).
+- **What was ruled out (this session):** (a) cross-entry-point ESM-vs-UMD mismatch — both
+  verify each other's hashes; (b) admin-specific special-casing — admin + operator are
+  byte-identical in the DB and both fail intermittently; (c) `passwordIsExpired` — the seeded
+  users' `last_password_change` is 8 days old (well under the 90/180-day policy). The flake
+  is purely the dev runtime's bcryptjs instance.
+- **Mitigations in place:**
+  1. `verifyPassword` (@/server/lib/crypto) now cross-checks any false-negative with an
+     independent `compareSync` path (committed `c107786e`) — defensive, but only helps when
+     the degraded state is partial; when the whole instance is broken at process start, even
+     `compareSync` rejects.
+  2. **Operational workaround (reliable):** run the **stable production build**
+     (`next build` + `node .next/standalone/server.js`) for verification — the prod process
+     does NOT flake. All 28-role + RBAC + API evidence this mission was captured on the prod
+     runtime for this reason.
+  3. Dev-only workaround: fresh `next dev` start + re-seed hashes + clear
+     `login_attempts`/`rate_limit_buckets` + `FLUSHALL` redis — gives a reliable window.
+- **Not fully fixable from app code:** the root flake is in Turbopack's dev external-module
+  loader. A true fix would require either (a) a Next/Turbopack upgrade, or (b) bundling
+  bcryptjs inline — but bundling it breaks cross-verification with external seeding tooling
+  (the dev server's bundled instance won't verify UMD-seeded hashes). Left open as a
+  dev-environment limitation; **production is unaffected**.
