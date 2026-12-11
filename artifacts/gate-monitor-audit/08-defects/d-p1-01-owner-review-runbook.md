@@ -82,3 +82,23 @@ docker exec <pg> psql -U <role> -d gate_monitor -c \
 - Confirmation that the 2 pgcrypto-dependent migrations (`sms_queue_and_templates`,
   `mess_add_vendor_column`) are acceptable to apply (they use `crypt`/`digest` and
   need the extension present).
+
+## Risk classification of the unapplied forward migrations
+Classified this session by SQL keywords (DROP/TABLE/DROP COLUMN/ALTER...DROP/TRUNCATE =
+risky; CREATE/ADD = low).
+
+**Note on `.down.sql`:** `scripts/migrate.ts` **already skips `*.down.sql` rollback files**
+(lines ~169-174: "Skip rollback (*.down.sql) files — the runner only applies forward").
+So of the 200 unapplied *files*, **8 are `.down.sql` rollbacks the runner skips** → the true
+forward-migration count is **192**. The classification below is over the 192 forward files.
+
+| bucket | count (of 192 forward) | notes |
+|---|---|---|
+| **Low-risk** (CREATE/ADD, idempotent) | **~151** | safe to apply in bulk on a suitable Postgres |
+| **Risky** (DROP/ALTER/TRUNCATE present) | **~39** | several are `DROP ... IF EXISTS` idempotents (low real risk); a subset genuinely destructive (`gate_app_grant_hardening`, `kill_switch_rearm`, `consolidate_warden_into_principal`, `least_privilege_gate_app_enrollment`). Owner reviews these line-by-line. |
+| **pgcrypto-dependent** | **2** | `20261101160000_sms_queue_and_templates.sql`, `_legacy_20261012072619_mess_add_vendor_column.sql` — need pgcrypto present (Path A/B/C). |
+
+**Key destructive forward files to eyeball:** `20270106000001_gate_app_grant_hardening.sql`,
+`20270106000007_kill_switch_rearm.sql`, `20270101000017_consolidate_warden_into_principal.sql`,
+`20270106000000_audit_actions_operator_complete.sql`. The `institutional_*.down.sql` files are
+rollbacks (skipped by the runner — not forward migrations).
