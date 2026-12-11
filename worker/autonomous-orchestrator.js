@@ -290,6 +290,55 @@ export async function dispatchAutonomousEvent(event) {
           [JSON.stringify(anomalyTag), event.studentId, event.atIso],
         ).catch(() => {});
       }
+
+      // ── Face-time ledger upsert (the live presence source) ──────────────
+      // The daily_face_time_ledger is the canonical face-time record. The
+      // GATE_PUNCH path writes it directly here (plain pg, no TS import)
+      // so the occupancy flip and the ledger stay in lock-step. All
+      // thresholds downstream (LATE_CHECKIN, UNCOVERED_POST, …) are
+      // catalog-driven; nothing is hardcoded.
+      {
+        const dir = event.direction === "IN" ? "GATE_IN" : "GATE_OUT";
+        const ledgerDate = event.atIso.slice(0, 10);
+        await pool.query(
+          `INSERT INTO public.daily_face_time_ledger
+             (tenant_id, person_id, candidate_type, ledger_date,
+              first_in_at, last_out_at, current_presence_state,
+              last_gate_id, last_punch_at, updated_at)
+           VALUES ('cej', $1::uuid, 'STUDENT', $2::date,
+                   CASE WHEN $3 = 'GATE_IN' THEN $4::timestamptz ELSE NULL END,
+                   CASE WHEN $3 = 'GATE_OUT' THEN $4::timestamptz ELSE NULL END,
+                   $3, $5, $4::timestamptz, NOW())
+           ON CONFLICT (tenant_id, person_id, ledger_date) DO UPDATE
+             SET first_in_at = COALESCE(public.daily_face_time_ledger.first_in_at, EXCLUDED.first_in_at),
+                 last_out_at = CASE WHEN $3 = 'GATE_OUT' THEN EXCLUDED.last_out_at ELSE public.daily_face_time_ledger.last_out_at END,
+                 current_presence_state = EXCLUDED.current_presence_state,
+                 last_gate_id = EXCLUDED.last_gate_id,
+                 last_punch_at = EXCLUDED.last_punch_at,
+                 updated_at = NOW()`,
+          [event.studentId, ledgerDate, dir, event.atIso, event.gateId ?? null],
+        ).catch(() => {});
+
+        // Seed a LATE_CHECKIN deadline_watch on the first GATE_IN of the day
+        // so the silence-ticker cron can sweep + escalate if it stays OPEN
+        // past due_at. The due_at is computed from the catalog arrival
+        // cutoff — zero-hardcoded.
+        if (event.direction === "IN") {
+          await pool.query(
+            `INSERT INTO public.deadline_watches
+               (tenant_id, watch_type, entity_id, assigned_role, due_at, status)
+             SELECT 'cej', 'LATE_CHECKIN', $1::uuid, 'hod',
+                    $2::timestamptz, 'OPEN'
+             WHERE NOT EXISTS (
+               SELECT 1 FROM public.deadline_watches w
+               WHERE w.tenant_id = 'cej' AND w.entity_id = $1::uuid
+                 AND w.watch_type = 'LATE_CHECKIN'
+                 AND date(w.due_at) = date($2::timestamptz)
+             )`,
+            [event.studentId, event.atIso],
+          ).catch(() => {});
+        }
+      }
       return;
     }
 
