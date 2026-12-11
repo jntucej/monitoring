@@ -55,6 +55,7 @@ jobs:
               '''^scripts/test-session-invalidation\.js$''',
               '''^tests/gate/lib/barcode\.test\.ts$''',
               '''^tests/gate/routes/verify-pass-route\.test\.ts$''',
+              '''^tests/unit/api-error-handler\.test\.ts$''',
               '''^\.continue/agents/new-config\.yaml$''',
               '''^src/lib/supabaseClient\.ts$''',
               '''^\.github/workflows/infrastructure\.yml$''',
