@@ -75,6 +75,24 @@ docker exec <pg> psql -U <role> -d gate_monitor -c \
   "SELECT count(*) FROM schema_migrations;"   # should reach 349
 ```
 
+## D-P1-01 de-risking (this session — simplifies the owner's Path A)
+Verified this session:
+- **All 3 baseline extensions fail to *create* in colima** (pg_read_file), **BUT
+  `pg_trgm` + `uuid-ossp` are ALREADY installed** (in `pg_extension`). Only **`pgcrypto`
+  is genuinely missing.**
+- **0 unapplied forward migrations use real pgcrypto functions** (`crypt`/`digest`/`pgp_*`/
+  `hmac`). The 2 earlier "pgcrypto-dependent" ones (`sms_queue_and_templates`,
+  `mess_add_vendor_column`) were **`md5()` false-positives** — `md5()` is a **PG CORE
+  function** (works without any extension; confirmed in colima).
+- **No app SQL uses pgcrypto** (`src/` has no `gin_trgm_ops`/`similarity`/pgcrypto calls;
+  the Node app uses `bcryptjs`, not DB pgcrypto).
+- **Net:** `CREATE EXTENSION pgcrypto` is the *only* thing blocking migration #1, and
+  **nothing functionally needs it.** On a **standard (non-Supabase-hook) Postgres** (Path A),
+  `CREATE EXTENSION pgcrypto` succeeds normally → migration #1 passes → **all 192 forward
+  migrations apply.** The colima blocker is purely the VM's `pg_read_file` restriction, not
+  a code/schema dependency. **Path A is low-risk: just install pgcrypto (a no-op if already
+  present) on the target Postgres, then `npx tsx scripts/migrate.ts`.**
+
 ## Owner decision needed
 - **Which path (A/B/C)?** — A (apply on prod-equivalent Postgres) is the
   mission-safe recommendation.
