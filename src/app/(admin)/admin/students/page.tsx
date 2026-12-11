@@ -19,6 +19,7 @@ import { usePolling } from "@/hooks/usePolling";
 import { parseRollNumber } from "@/lib/rollNumber";
 import type { Person, StudentDetails } from "@/lib/types";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 
 /**
  * Admin Students — faceted student directory.
@@ -300,6 +301,7 @@ function AdminStudentsInner() {
         primaryAction={{ label: "Admin Overview", href: "/admin" }}
         secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
       />
+      <PresenceKpiStrip candidateType="STUDENT" />
         <Skeleton className="h-10 w-64" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (

@@ -2,6 +2,7 @@
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ShiftLiveView } from "../../_shared/ShiftLiveView";
 
@@ -19,6 +20,7 @@ export default function ShiftLivePage() {
         primaryAction={{ label: "Shift Handover", href: "/supervisor/shift/handover" }}
         secondaryAction={{ label: "Guard Roster", href: "/supervisor/team/shifts" }}
       />
+      <PresenceKpiStrip candidateType="OPERATOR" />
       <ShiftLiveView />
       <DrillDownNav links={ [
   { href: "/supervisor/shift/handover", label: "Handover" },

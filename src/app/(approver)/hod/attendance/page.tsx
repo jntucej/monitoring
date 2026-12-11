@@ -4,6 +4,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useState, useMemo } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Search, TrendingDown, TrendingUp, Users, BarChart3, AlertTriangle } from "lucide-react";
 import Link from "next/link";
@@ -58,6 +59,7 @@ export function HodAttendancePerformance() {
         primaryAction={{ label: "Dashboard", href: "/hod/dashboard" }}
         secondaryActions={[{ label: "Faculty", href: "/hod/faculty/directory" }]}
       />
+      <PresenceKpiStrip candidateType="STUDENT" />
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
