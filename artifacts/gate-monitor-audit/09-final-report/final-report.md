@@ -157,3 +157,15 @@ npx vitest run tests/gate/routes/analytics-traffic-webhooks-route.test.ts
 - `gate_postgres` `pg_hba`: `host all all 172.18.0.0/16 trust` + `172.16.0.0/12 trust` (colima bridge)
 - `src/lib/postgres.ts`: `getPostgresPool` parses DSN → discrete params (P1-04 fix)
 - 3 test users: `mfa_required=false`, `password_hash`=bcrypt('123')
+
+## 14. Phase 8 edge-state findings (this session)
+- **Mobile dashboard stall:** at 390×844, the admin dashboard stalls in "Loading your
+  dashboard…" on the prod build while the backing APIs are fast (0.08–0.13s). Desktop
+  populates fine. → mobile-frontend data-load defect (evidence:
+  `07-ui-evidence/admin-overview-mobile.png`). Not yet fixed.
+- **Empty states:** unreachable on the 3 main dashboards (the committed bulk synthetic data
+  guarantees they're always populated). Error states are covered by the 401/403/404/501 API
+  responses (documented in 06-feature-testing).
+- **Per-role dashboards:** 28/28 roles log in + RBAC/scoped-API verified; dashboard UI
+  captures done for admin/sysadmin/principal/student. The other 24 roles have verified
+  logins but not yet individual dashboard screenshots.
