@@ -115,6 +115,23 @@ ON CONFLICT (rule_code) DO NOTHING;
 --     (the historical convention) so existing rows still load; the import
 --     validator (roll-format-rules.ts) is the primary gate.
 -- ----------------------------------------------------------------------------
+-- Drop the existing CHECK constraint FIRST (it depends on the function, so the
+-- function cannot be dropped while the CHECK references it). This is the step
+-- that makes the migration replay-safe: a fresh DB has the hardcoded CHECK
+-- from 20261227000002; a re-run has the config-driven CHECK we added below —
+-- either way we drop it before touching the function.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'student_details_roll_format_check'
+      AND conrelid = 'public.student_details'::regclass
+  ) THEN
+    ALTER TABLE public.student_details DROP CONSTRAINT student_details_roll_format_check;
+  END IF;
+END
+$$;
+
 DROP FUNCTION IF EXISTS public.roll_format_is_valid(text);
 CREATE OR REPLACE FUNCTION public.roll_format_is_valid(roll text)
 RETURNS boolean
@@ -134,21 +151,8 @@ COMMENT ON FUNCTION public.roll_format_is_valid(text) IS
   'table owner) can read roll_format_rules regardless of the importing role. '
   'STABLE (reads a mutable config table), not IMMUTABLE.';
 
--- Drop the hardcoded CHECK (regardless of whether it was VALIDATEd) and re-add
--- the config-driven one, NOT VALID (to match the historical convention and
--- avoid blocking legacy rows).
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'student_details_roll_format_check'
-      AND conrelid = 'public.student_details'::regclass
-  ) THEN
-    ALTER TABLE public.student_details DROP CONSTRAINT student_details_roll_format_check;
-  END IF;
-END
-$$;
-
+-- Re-add the config-driven CHECK, NOT VALID (to match the historical
+-- convention and avoid blocking legacy rows).
 ALTER TABLE public.student_details
   ADD CONSTRAINT student_details_roll_format_check
   CHECK (public.roll_format_is_valid(roll))
