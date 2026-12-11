@@ -33,16 +33,24 @@ exam_superintendent, mess_incharge, emo, dean, chief_warden, controller_examinat
 addl_controller_academic, addl_controller_results, addl_controller_automation,
 vice_principal, caretaker.
 
-**Live dashboard captures (4 role UIs):** admin → `/admin/overview` (Campus Command),
-sysadmin → `/admin/overview`, principal → `/principal` (Command Center), student →
-`/student/dashboard` — all 200, populated, DB-backed.
+**Live dashboard captures (4 role UIs, on the stable prod server):** admin → `/admin/overview`
+(Campus Command), sysadmin → `/admin/overview`, principal → `/principal` (Command Center),
+student → `/student/dashboard` — all 200, populated, DB-backed. + bulk-data captures
+(`admin-overview-bulk-live.png`, `principal-command-center-bulk-live.png`,
+`admin-students-unbounded-2902rows.png`, `admin-gates-bulk-live.png`).
 
-RBAC confirmed: admin endpoints 200 for admin/sysadmin; principal 403 on
-`/api/admin/health/overview` but 200 on `/api/principal/catch-up` (scoped).
+RBAC confirmed on the **stable prod server** (the dev Turbopack runtime has the D-P2-07 login
+flake, so all role/API evidence was captured on `next build` + `node .next/standalone/server.js`):
+- **28/28 roles login OK** (single tight sweep, 0 failures).
+- `/api/students?limit=5` → **200** `total:2902` (D-P2-06 pagination live).
+- `/api/gate/devices` → **200** (D-P1-06 `scan_type` 500 gone; evidence
+  `06-feature-testing/api-tests/gate-devices-200-after-fix.json`).
+- student → `/api/admin/health/overview` = **403** (RBAC enforced); student → own dashboard = **200**.
+
 The 42-role registry (incl. 10 T0 committees) is inventoried in role-inventory.md;
 the 10 committee roles have zero API-route admission (governance/presentation-only,
-as expected). All 44 seeded users were made login-able this session (pw `123`,
-`mfa_required=false`, local-only).
+as expected). All 44 seeded users are login-able (pw `123`, `mfa_required=false`, local-only).
+Full detail: `05-role-testing/role-sweep-28.md`.
 
 ## 8. Routes tested
 - Module-root sweep across all 137 feature roots (status classified)
