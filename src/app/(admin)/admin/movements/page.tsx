@@ -1,13 +1,32 @@
 "use client";
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RolePresenceSunburst, GateVelocityHeatmap, DepartmentPresenceBars } from "@/components/presence/infographics/RolePresenceSunburst";
 import { StackablePresenceInspector } from "@/components/presence/infographics/StackablePresenceInspector";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { getAuthHeaders } from "@/lib/utils";
 
 export default function AdminMovementsPage() {
   const router = useRouter();
-  const [inspectorDept, setInspectorDept] = React.useState<string | null>(null);
+  const [inspectorDept, setInspectorDept] = useState<string | null>(null);
+  const [personId, setPersonId] = useState("");
+  const [timeline, setTimeline] = useState<unknown>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadTimeline = useCallback(async (id: string) => {
+    if (!id.trim()) return;
+    setLoading(true); setError(null);
+    try {
+      const res = await fetch(`/api/presence/person/${encodeURIComponent(id.trim())}/timeline`, { headers: getAuthHeaders() });
+      const body = await res.json().catch(() => ({}));
+      setTimeline(body?.data ?? body);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "load failed");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { if (inspectorDept) { setTimeline(null); setPersonId(""); } }, [inspectorDept]);
 
   const rings = [
     { candidateType: "STUDENT" as const, label: "Students", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=STUDENT" },
@@ -39,11 +58,27 @@ export default function AdminMovementsPage() {
         <GateVelocityHeatmap data={[]} onCell={(gate, hour) => router.push(`/admin/movements?gate=${encodeURIComponent(gate)}&hour=${hour}`)} />
       </section>
       <StackablePresenceInspector open={!!inspectorDept} onClose={() => setInspectorDept(null)} title={inspectorDept ?? ""}>
-        <p className="text-sm text-text-muted">
-          Department-scoped presence drill for <span className="font-medium text-text-primary">{inspectorDept}</span>. Wire this to
-          <code className="mx-1 rounded bg-bg-elevated px-1 font-mono text-xs">GET /api/presence/person/[id]/timeline</code>
-          to load candidates and their daily timelines.
-        </p>
+        <div className="space-y-3">
+          <p className="text-sm text-text-muted">Department-scoped presence drill. Enter a candidate ID to load their daily timeline.</p>
+          <div className="flex gap-2">
+            <input
+              value={personId}
+              onChange={(e) => setPersonId(e.target.value)}
+              placeholder="Candidate UUID"
+              className="flex-1 rounded-md border border-border bg-bg-elevated px-2 py-1 font-mono text-sm"
+              onKeyDown={(e) => e.key === "Enter" && void loadTimeline(personId)}
+            />
+            <button type="button" className="rounded-md border px-3 py-1 text-sm" onClick={() => void loadTimeline(personId)} disabled={loading}>
+              {loading ? "Loading…" : "Load"}
+            </button>
+          </div>
+          {error && <div className="rounded-md border border-action-danger/40 bg-action-danger/10 p-2 text-sm">{error}</div>}
+          {timeline ? (
+            <pre className="overflow-x-auto rounded-md bg-bg-elevated p-3 text-xs">{JSON.stringify(timeline, null, 2)}</pre>
+          ) : (
+            <p className="text-sm text-text-muted">No timeline loaded yet.</p>
+          )}
+        </div>
       </StackablePresenceInspector>
     </div>
   );
