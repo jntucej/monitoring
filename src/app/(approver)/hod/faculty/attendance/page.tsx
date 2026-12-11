@@ -2,6 +2,7 @@
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 import { DepartmentWorkforceCard } from "@/components/hod/DepartmentWorkforceCard";
 import { FacultyAttendanceView } from "../../_shared/FacultyAttendanceView";
 
@@ -21,6 +22,7 @@ export default function FacultyAttendancePage() {
           { label: "Approvals Queue", href: "/hod" },
         ]}
       />
+      <PresenceKpiStrip candidateType="FACULTY" />
       <DepartmentWorkforceCard />
       <FacultyAttendanceView />
     <DrillDownNav links={[
