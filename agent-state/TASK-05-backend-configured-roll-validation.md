@@ -60,10 +60,12 @@ commit upserts all 3 valid without rolling back** the bad/dup rows.
   (seat-capped, `submitted_at ASC` + `cgpa DESC` tie-break, via the existing
   `course-registration` service) — that endpoint was already wired; Phase 3
   only adds the section-membership link on import.
-- **Latent defect noted:** the catalog route (`src/app/api/config/catalog/route.ts`)
-  reads `branch_regulation_bindings` which **does not exist** in the live DB
-  (its `.catch(() => [])` masks the missing table). Out of scope for this task,
-  but flagged — either create the table or drop the read.
+- **Latent defect FIXED (f6c25e48):** the catalog route reads `branch_regulation_bindings`
+  which **did not exist** (its `.catch(() => [])` masked it). Migration
+  `20271225000011` creates the table (column contract from the 3 writers) +
+  seeds the active CC/JJR23 → CSE section binding. The import commit now
+  reads that binding → resolves the section → auto-groups (config-driven:
+  Admin edits the binding, the import follows).
 
 Scoped (needs a separate session; Phase 1-2 is the blocker that had to come
 first):
