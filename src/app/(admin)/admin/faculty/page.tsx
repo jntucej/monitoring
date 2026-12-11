@@ -10,6 +10,7 @@ import { useApi } from "@/hooks/useApi";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh"
 import { CampusStatusBar } from "@/components/admin/CampusStatusBar";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 
 const FacultyMonthlyReviewPanel = lazy(
   () => import("@/components/admin/FacultyMonthlyReviewPanel")
@@ -73,6 +74,7 @@ const api = useApi();
         secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
       />
       <CampusStatusBar />
+      <div className="px-4 pt-3 sm:px-6"><PresenceKpiStrip candidateType="FACULTY" /></div>
       <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -9,6 +9,7 @@ import { useApi } from "@/hooks/useApi";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh"
 import { CampusStatusBar } from "@/components/admin/CampusStatusBar";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 import { WorkerTypeAndBlockPanel } from "@/components/admin/WorkerTypeAndBlockPanel";
 
 const WorkerMonthlyReviewPanel = lazy(
@@ -70,6 +71,7 @@ const api = useApi();
       />
       <CampusStatusBar />
       <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+      <PresenceKpiStrip candidateType="WORKER" />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
