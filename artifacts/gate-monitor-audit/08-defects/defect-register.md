@@ -228,3 +228,15 @@ modules, and repair status. No fabricated entries — only what was actually obs
   verified per-role in Phase 6 before claiming they "work".
 - Whether `next dev` (vs the `monitoring-web` docker image) is the intended local entrypoint — the
   web image is not built; `next dev` + `gate-core` is the working local path.
+
+## D-P3-01 — Mobile login form: submit button below the 844px fold (Phase 8)
+- **Severity:** P3 (mobile usability). **State:** documented, not fixed.
+- **Symptom:** at 390×844 (standard phone), the `/login` page's "Sign In" submit button
+  renders at top=956 (> 844px window height) — off-screen. A phone user must scroll to
+  reach it. CDP `getBoundingClientRect` confirmed (button top=956 at load; visible only
+  after `scrollIntoView`).
+- **Cause:** the form's vertical layout (role chips + identifier + password + remember-me
+  + submit) exceeds the typical phone height at the default spacing.
+- **Fix options:** tighten vertical spacing at `max-width: 480px`, or make the submit
+  button sticky, or shorten the role-chip block on mobile.
+- **Evidence:** `09-final-report/final-report.md` §15 + `07-ui-evidence/admin-overview-mobile.png`.
