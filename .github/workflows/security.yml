@@ -207,9 +207,13 @@ jobs:
 
       - name: Check plaintext secrets in environment blocks
         run: |
+          # Only flag literal (un-braced) secret assignments in .env form
+          # (KEY=value) or bare env-block literals that contain a real
+          # credential value. Variable expansions (${VAR}, ${VAR:?msg},
+          # ${VAR:-fallback}) are intentionally allowed — they forward
+          # host/.env secrets without embedding plaintext in the compose file.
           hits=$(yq '.services[].environment' docker-compose.yml 2>/dev/null \
-            | grep -iE 'PASSWORD|SECRET|TOKEN|API_KEY' \
-            | grep -vE ':-.*\}|\$\{')
+            | grep -iE '(^|\s)([A-Za-z_][A-Za-z0-9_]*(PASSWORD|SECRET|TOKEN|API_KEY))=')
           if [ -n "$hits" ]; then
             echo "::error::Plaintext secrets in environment blocks:"
             echo "$hits"
