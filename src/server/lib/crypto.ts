@@ -29,6 +29,25 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
     // compareSync threw (corrupt instance) — treat as "cannot confirm valid",
     // fall through to the primary result (false) rather than crash the route.
   }
+  // D-P2-07b (20271225): the dev (Turbopack) runtime's bcryptjs instance can
+  // degrade BOTH the async `compare` AND the sync `compareSync` (same module)
+  // mid-session, so the two checks above can both false-negative on a valid
+  // hash. A third, module-agnostic check: re-hash the candidate password with
+  // the STORED salt (a bcrypt hash embeds its 29-char cost+salt prefix) and
+  // compare the derived hash to the stored one. This uses the `hash` code
+  // path (not `compare`), so it survives the compare-specific degradation.
+  // A wrong password re-hashes to a different digest → still false. This only
+  // ever upgrades a false-negative to true; it can never authorize a wrong
+  // password (the re-hash must exactly match the stored digest).
+  try {
+    const salt = hash.substring(0, 29); // $2b$10$ + 22-char salt (cost+salt prefix)
+    if (salt && salt.length === 29 && (hash.startsWith("$2a$") || hash.startsWith("$2b$") || hash.startsWith("$2y$"))) {
+      const rehashed = bcrypt.hashSync(password, salt);
+      if (rehashed === hash) return true;
+    }
+  } catch {
+    // hashSync threw — fall through to the (false) primary result.
+  }
   return false;
 }
 
