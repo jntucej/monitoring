@@ -74,7 +74,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 | `/(admin)/admin/profile` | Admin Profile | Redirects to `/admin/profile/personal` |
 | `/(admin)/admin/profile/personal` | AdminProfilePersonal | Loading page...; Column 1; Column 2 |
 | `/(admin)/admin/profile/security` | AdminProfileSecurity | Loading page...; Column 1; Column 2 |
-| `/(admin)/admin/reports` | Admin Reports | Downloadable report catalog — filters data from API (year/batch/branch/type), previews, downloads PDF/Excel. |
+| `/(admin)/admin/reports` | Admin Reports | Campus admin generates Daily/Weekly/Monthly gate-activity reports from live dashboard data (persisted via /api/admin/reports) and downloads CSV, or exports today's analytics CSV. |
 | `/(admin)/admin/roles` | Admin Roles | Role hierarchy; Membership by role |
 | `/(admin)/admin/sessions` | Revoke failed | {title} |
 | `/(admin)/admin/settings` | Admin Settings | {title}; College Info |
@@ -138,7 +138,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 | `/(approver)/caretaker/mess/presence` | Meal presence — update | {title} |
 | `/(approver)/caretaker` | Page | {title} |
 | `/(approver)/caretaker/profile` | Caretaker Profile | Account & Support Utilities |
-| `/(approver)/caretaker/roster` | Caretaker Roster | Manage hostel room allocations via roster API (building/block/floor/room/students). |
+| `/(approver)/caretaker/roster` | Caretaker Roster | Caretaker views a read-only live roster of their assigned hostel — students, beds, occupancy per block/floor/room (expanding rooms to see occupants), plus unassigned students, polled from /api/hostel-roster. |
 | `/(approver)/caretaker/students/[id]` | {resident?.name ?? "Resident"} | Gate Pass History |
 | `/(approver)/caretaker/students` | Students — {data.blockId} | {title} |
 | `/(approver)/caretaker/workers` | Workers | {title} |
@@ -767,7 +767,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 | `/(sysadmin)/sysadmin/agent-command-center` | Agent Command Center | is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
 | `/(sysadmin)/sysadmin/ai` | Sysadmin AI | {SECTIONS.find((s) => s.id === activeSection)?.label}; Control Plane; Agent / Kernel Throughput; LLM Circuit |
 | `/(sysadmin)/sysadmin/alerts` | Redirect | Redirects to `/sysadmin?view=alerts` |
-| `/(sysadmin)/sysadmin/alerts/rules` | Alert Rules | Define and manage alert rules (name, condition, severity, enabled) and test them. |
+| `/(sysadmin)/sysadmin/alerts/rules` | Alert Rules | Sysadmin creates, enables/disables, and reviews threshold alert rules (metric, threshold, breach duration, severity, OpsGenie/PagerDuty/webhook/email channel) and their trigger-event history via /api/admin/alerts/rules. |
 | `/(sysadmin)/sysadmin/alumni/auto` | Redirect | Redirects to `/sysadmin?view=alumni` |
 | `/(sysadmin)/sysadmin/alumni/deprovisioned` | Redirect | Redirects to `/sysadmin?view=alumni` |
 | `/(sysadmin)/sysadmin/alumni/graduated` | Redirect | Redirects to `/sysadmin?view=alumni` |
@@ -783,7 +783,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 | `/(sysadmin)/sysadmin/autopilot` | Redirect | Redirects to `/sysadmin?view=autopilot` |
 | `/(sysadmin)/sysadmin/backup-maintenance` | Backup &amp; Maintenance Center | Storage Devices; Backup History ({manifests.length}); Restic Snapshots ({snapshots.length}); USB Hardware Discovery |
 | `/(sysadmin)/sysadmin/backup` | Sysadmin Backup | {title} |
-| `/(sysadmin)/sysadmin/bot` | Telegram Bot Assistant @cej_server_bot | Wire the Telegram bot: token/status, connect/verify @cej_server_bot, manage chat IDs. |
+| `/(sysadmin)/sysadmin/bot` | Telegram Bot Assistant @cej_server_bot | Sysadmin manages the Telegram outpass bot (@cej_server_bot): syncs student emails, generates batch deep links, searches students by link/verification status, generates/confirms 6-digit Telegram verification codes via /api/bot/telegram-sync and /api/bot/telegram-verify. |
 | `/(sysadmin)/sysadmin/campus-map` | Campus Map | Checking your session…; Loading your dashboard… |
 | `/(sysadmin)/sysadmin/center` | System Administration Center | {title} |
 | `/(sysadmin)/sysadmin/classes` | Admin Classes | {title} |
@@ -796,7 +796,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 | `/(sysadmin)/sysadmin/database-health` | Database Health | {title} |
 | `/(sysadmin)/sysadmin/departments` | Redirect | Redirects to `/sysadmin?view=departments` |
 | `/(sysadmin)/sysadmin/deployments` | Redirect | Redirects to `/sysadmin?view=deployments` |
-| `/(sysadmin)/sysadmin/devices` | Sysadmin Devices | Device settings and gate device configuration management. |
+| `/(sysadmin)/sysadmin/devices` | Sysadmin Devices | Sysadmin enables/disables gate-turnstile verification hardware modes — thumbprint biometrics, facial recognition, barcode, and QR scanners — via /api/admin/device-settings. |
 | `/(sysadmin)/sysadmin/docker-services` | Docker Services | {title} |
 | `/(sysadmin)/sysadmin/events` | Sysadmin Events | {title} |
 | `/(sysadmin)/sysadmin/exam-day` | Sysadmin Exam Day | {title} |
@@ -825,7 +825,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 | `/(sysadmin)/sysadmin/monitoring/database` | Monitoring Database | {title} |
 | `/(sysadmin)/sysadmin/monitoring/grafana` | Monitoring Grafana | Checking Grafana availability…; Grafana Dashboards; Grafana unavailable |
 | `/(sysadmin)/sysadmin/monitoring/logs` | Monitoring Logs | Observability Stack & Live Container Logs |
-| `/(sysadmin)/sysadmin/monitoring/metrics` | Monitoring Metrics | Operational metrics dashboards (API latency, DB, Kafka, memory, CPU) via viz kit. |
+| `/(sysadmin)/sysadmin/monitoring/metrics` | Monitoring Metrics | Sysadmin views Prometheus metrics — API throughput, latency, and scrape-target health (DualThroughputCurve) served by the /api/admin/monitoring named-query proxy. |
 | `/(sysadmin)/sysadmin/monitoring` | Monitoring Hub | the central infrastructure observability hub. Read-only: host system health + observability stack + API throughput. SysAdmin RBAC via AuthGuard. No destructive actions. |
 | `/(sysadmin)/sysadmin/navigation` | Navigation Editor | {title} |
 | `/(sysadmin)/sysadmin/notifications` | Redirect | Redirects to `/sysadmin?view=notifications` |
@@ -836,7 +836,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 | `/(sysadmin)/sysadmin/policy` | Sysadmin Alias | Redirects to `/sysadmin` |
 | `/(sysadmin)/sysadmin/profile` | Telemetry Notice | {profile?.name \\|\\| authUser?.name \\|\\| "System Administrator"} |
 | `/(sysadmin)/sysadmin/promotions` | Redirect | Redirects to `/sysadmin?view=promotions` |
-| `/(sysadmin)/sysadmin/reasons` | Sysadmin Reasons | Manage custom stay-reason catalog (add/edit/delete custom reasons). |
+| `/(sysadmin)/sysadmin/reasons` | Sysadmin Reasons | Sysadmin adds, edits, deletes workflow-specific custom permission reasons (label + code) for hostel outpass, exam & certificate, department memo, and staff leave, filtered by workflow tab/search via /api/config/custom-reasons. |
 | `/(sysadmin)/sysadmin/redis-worker` | Redis Worker | {title} |
 | `/(sysadmin)/sysadmin/reports` | Sys Admin Reports | Generate report; Recent reports |
 | `/(sysadmin)/sysadmin/retention-policies` | Sysadmin Retention Policies | {title} |
