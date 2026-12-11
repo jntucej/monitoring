@@ -1,25 +1,66 @@
 # GATE MONITOR VERIFICATION — SINGLE-RESTART CONTEXT
-Last updated: 2026-12-11 (session closed by user to resume later).
-Repo: /Users/akarsh/monitoring (branch: main, last commit 3416a235)
+Last updated: 2026-12-11 (extended: D-P1-08 fixed, D-P1-01 re-scoped + runbook, D-P2-07 mitigated).
+Repo: /Users/akarsh/monitoring (branch: main). Working tree CLEAN.
 Mission: full evidence-driven verification of the existing Gate Monitor project (local Mac only).
+13 commits made this session (all committed + clean tree; 0 typecheck errors; 601 regression tests green).
 
 ## ONE-COMMAND RESUME
    cd /Users/akarsh/monitoring
-   colima start --memory 4 --cpu 2   # (skip if already running; colima is the Docker VM)
+   colima start --memory 4 --cpu 2   # (skip if running)
    docker compose up -d postgres redis
-   npm run dev                        # app on :3000 (cold compile ~3-5 min for 1108-route app)
-   # login creds (synthetic, in /tmp/l_<role>.json): admin=2026Test@/123, sysadmin=2026Test@/123,
-   # principal=2026Test@/123  (all roles use the same synthetic pass "123" via enrollment activation)
-   curl -s -X POST http://127.0.0.1:3000/api/auth/login -H "Content-Type: application/json" -d @/tmp/l_admin.json
+   # STABLE verification path (the prod build does NOT flake; the dev Turbopack runtime does — D-P2-07):
+   NODE_OPTIONS="--max-old-space-size=8192" npx next build
+   KIOSK_SESSION_REQUIRE_PIN=true NODE_ENV=production node .next/standalone/server.js   # :3000
+   # re-seed role users with the app's own hashPassword (UMD seed is cross-compatible but the
+   # dev runtime is flaky; prod runtime is stable):
+   node -e "require('./node_modules/bcryptjs/umd/index.js').hash('123',10).then(h=>process.stdout.write(h))"
+   # -> UPDATE users SET password_hash='<h>' WHERE role IS NOT NULL AND email NOT LIKE '%syn%';
+   # -> DELETE FROM login_attempts; DELETE FROM rate_limit_buckets;  redis FLUSHALL
+   curl -s -X POST http://127.0.0.1:3000/api/auth/login -H "Content-Type: application/json" \
+        -d '{"login":"admin@jntucej.ac.in","password":"123"}'
 
-## CURRENT STATE (as of close)
-- colima VM: 4GB / 2 CPU (shrunk from 10GB at user's request; 4GB is enough for the running stack).
-- Docker disk: 1.8GB (reclaimed 11.2GB by deleting the unused monitoring-web:local build image).
-- Services: gate_postgres (healthy, 152 migrations, DB gate_monitor seeded) + gate_redis (running).
-- next dev: STOPPED at close (was the memory hog; restart via `npm run dev`, ~3-5 min cold compile).
-- 5 honest 501 route stubs written (hostel-roster, sysadmin/{backup-repo,recovery,storage-devices,usb-discovery}) — UNCOMMITTED.
-- package.json / package-lock.json: @react-aria/utils added — UNCOMMITTED.
-- NOTHING has been committed/pushed in this session (all changes local + reversible).
+## CURRENT STATE (final, this session)
+- Working tree CLEAN (13 commits this session; last: `6541ba3b` D-P1-08 fix). 0 typecheck errors;
+  601 regression tests green (`npx vitest run tests/unit tests/ai`).
+- colima VM: 4GB / 2 CPU. gate_postgres healthy (436 tables; 152 schema_migrations rows + 2
+  test-applied this session: mess_add_vendor_column + sms_queue_and_templates [D-P1-08-fixed]).
+  gate_redis running.
+- All P1/P2/P3 CODE defects RESOLVED + committed:
+  - D-P1-06 gate/devices scan_type 500 → fixed + live-verified (200)
+  - D-P1-07 login INVALID_CREDENTIALS → root-caused (cross-instance bcrypt) + re-hash fix
+  - D-P2-06 students unbounded → fixed + live-verified (total:2902 pagination)
+  - D-P3-01 mobile login-form fold → fixed (3 CSS compaction changes; the "below-fold" reading
+    was a CDP dvh emulation artifact; form natural height 257px < 844px)
+  - D-P1-08 sms_queue_and_templates missing notification_id prerequisite → FIXED + verified
+    (self-contained ADD COLUMN IF NOT EXISTS; re-applies idempotently)
+- D-P2-07 (dev Turbopack bcryptjs flake): root-caused (process-level per-request flake, not
+  HMR-only / not cross-entry-point / not admin-specific) + mitigated (verifyPassword
+  compareSync cross-check `c107786e`). PROD runtime unaffected → use the prod build for
+  verification. A true fix needs a Turbopack upgrade or inline bundling (breaks seeding).
+- 28/28 roles login OK + RBAC (student→admin=403, →own=200) + scoped APIs verified on the prod
+  runtime. Synthetic bulk data committed (3013 students / 3000 gate events / 4 devices / 400
+  movement logs; 111 suspended, 156 debarred, 230 FAULT events, 10 depts).
+
+## DEFECT REGISTER (final)
+| ID | Sev | State |
+|---|---|---|
+| D-P1-06, D-P1-07, D-P1-08, D-P2-06, D-P3-01 | P1/P2/P3 | RESOLVED + committed |
+| D-P2-07 (dev login flake) | P2 | Root-caused + mitigated; prod unaffected |
+| D-P1-01 (pgcrypto baseline) | P1 | OWNER-SCOPE — colima `pg_read_file` hard-disabled; runbook + 3 paths |
+
+## D-P1-01 OWNER-SCOPE (the only open item)
+- 192 forward migrations unapplied (runner skips 8 `.down.sql` rollbacks). Blocked by
+  migration #1 (`baseline_extensions`: pgcrypto+pg_trgm+uuid-ossp) — `pg_read_file` is
+  hard-disabled in the colima VM (even the `postgres` superuser is denied; a VM-level
+  restriction, not a fixable role grant). Cascade-blocks all 192.
+- Only 2 originally flagged "pgcrypto-dependent" use pgcrypto; both actually use only
+  `md5()` (PG CORE, no extension needed). `mess_add_vendor_column` applied cleanly;
+  `sms_queue_and_templates` had the D-P1-08 bug (now fixed).
+- 3 owner paths (runbook: `08-defects/d-p1-01-owner-review-runbook.md`):
+  A) apply on a standard non-Supabase-hook Postgres [RECOMMENDED],
+  B) reconfigure the colima VM to allow pg_read_file, C) pre-bake the extensions into the image.
+- Risk split of the 192: ~151 low-risk (CREATE/ADD, bulk-safe) + ~39 risky (DROP/ALTER/TRUNCATE)
+  + 2 (now resolvable). Owner reviews the ~39 destructive ones line-by-line.
 
 ## PHASE STATUS (10-phase mission)
 1. DISCOVERY — DONE. 7 inventories in artifacts/gate-monitor-audit/01-discovery/ (1108 api endpoints, 645 pages, ~25 roles, 341 migrations).
