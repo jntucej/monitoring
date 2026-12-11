@@ -1,5 +1,13 @@
 BEGIN;
 
+-- 0. D-P1-08: notification_id is shipped by the gate schema.sql but is NOT part of
+--     the migration stream, so a migrations-only DB lacks the column and the ALTER
+--     below fails with "column notification_id does not exist". Add it idempotently
+--     first (matching schema.sql's type — notifications.id is TEXT). On a DB where the
+--     column already exists (schema.sql already applied) this is a no-op.
+ALTER TABLE public.notification_sms_queue
+  ADD COLUMN IF NOT EXISTS notification_id TEXT;
+
 -- 1. Loosen notification_id (compose may not attach to a notification row)
 ALTER TABLE public.notification_sms_queue
   ALTER COLUMN notification_id DROP NOT NULL;
