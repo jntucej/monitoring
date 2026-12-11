@@ -5,6 +5,7 @@ import { withAdminMutation } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
 import { randomUUID } from "node:crypto";
+import { autoGroupRegistration } from "@/server/services/autonomous/course-registration";
 
 /**
  * POST /api/admin/imports/students/commit
@@ -31,6 +32,7 @@ import { randomUUID } from "node:crypto";
 
 interface CommitSummary {
   committed: number;
+  sectionGrouped: number;
   skipped_duplicate: number;
   errors: Array<{ row_no: number; code: string; message: string }>;
 }
@@ -70,7 +72,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     return fail("NO_COMMITTABLE_ROWS", "The batch has no VALID rows to commit (run /validate to see why)", 409);
   }
 
-  const summary: CommitSummary = { committed: 0, skipped_duplicate: 0, errors: [] };
+  const summary: CommitSummary = { committed: 0, sectionGrouped: 0, skipped_duplicate: 0, errors: [] };
 
   // The whole commit is one outbox transaction. Per-row upserts use ON CONFLICT
   // so a duplicate rolls back THAT row's statement (caught), not the batch.
@@ -122,6 +124,80 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
             );
           }
           summary.committed++;
+
+          // Phase 3 — auto-group the committed student into their cohort
+          // section (class_sections) so they appear on rosters/attendance.
+          // Reuses the existing autoGroupRegistration service (ranks sections
+          // by capacity + auto_split_on_overflow, upserts section_memberships,
+          // emits STUDENT_AUTO_GROUPED via the same outbox tx). A mapping
+          // failure quarantines only the section link, not the student.
+          if (roll && row.derived_branch && row.derived_year) {
+            try {
+              const tenantId = "00000000-0000-0000-0000-000000000000";
+              // The roll's derived branch (e.g. 'CC' from 25CC2A) may not equal
+              // the institution's canonical section branch_code (e.g. 'CSE').
+              // Resolve the ACTIVE section that this student should map into.
+              // We rank sections by (matching branch) DESC so a raw-branch
+              // match wins, else the most-recent academic year is used.
+              const sectionMatch = await tx.query<{
+                branch_code: string; regulation_code: string; academic_year: string;
+                year_of_study: number; semester_no: number;
+              }>(
+                `SELECT branch_code, regulation_code, academic_year, year_of_study, semester_no
+                   FROM public.class_sections
+                  WHERE is_active
+                  ORDER BY (branch_code = $1) DESC, academic_year DESC
+                  LIMIT 1`,
+                [row.derived_branch]
+              );
+              const sect = sectionMatch.rows[0];
+              const regulationCode: string =
+                typeof payload.regulation_code === "string" && payload.regulation_code
+                  ? payload.regulation_code
+                  : (sect?.regulation_code ?? "JJR23");
+              const academicYear: string =
+                typeof payload.academic_year === "string" && payload.academic_year
+                  ? payload.academic_year
+                  : (sect?.academic_year ?? "2026-27");
+              const branchCode: string =
+                typeof payload.branch_code === "string" && payload.branch_code
+                  ? payload.branch_code
+                  : (sect?.branch_code ?? row.derived_branch);
+              // Use the section's ACTUAL year_of_study/semester_no when the
+              // caller didn't override (so the autoGroupRegistration WHERE
+              // clause matches the real section, e.g. yr=2/sem=3).
+              const yearOfStudy: number =
+                typeof payload.year_of_study === "number"
+                  ? payload.year_of_study
+                  : (sect?.year_of_study ?? 1);
+              const semesterNo: number =
+                typeof payload.semester_no === "number"
+                  ? payload.semester_no
+                  : (sect?.semester_no ?? (yearOfStudy - 1) * 2 + 1);
+              const grouped = await autoGroupRegistration(
+                {
+                  tenantId,
+                  studentId: userId,
+                  htNo: roll,
+                  academicYear,
+                  regulationCode,
+                  branchCode,
+                  yearOfStudy,
+                  semesterNo,
+                  courseOfferingIds: [], // enrollments are a separate submit step
+                },
+                tx
+              );
+              summary.sectionGrouped++;
+              void grouped;
+            } catch (g) {
+              summary.errors.push({
+                row_no: row.row_no,
+                code: "AUTO_GROUP_FAILED",
+                message: g instanceof Error ? g.message : String(g),
+              });
+            }
+          }
         } catch (e) {
           // A per-row constraint failure (NOT NULL, CHECK, FK) quarantines this
           // row — it does NOT abort the batch. Record the exact reason.
@@ -137,6 +213,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
       payload: {
         batch_id: batchId,
         committed: summary.committed,
+        section_grouped: summary.sectionGrouped,
         skipped_duplicate: summary.skipped_duplicate,
         errors: summary.errors.length,
       },
