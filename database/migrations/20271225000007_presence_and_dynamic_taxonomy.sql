@@ -1,4 +1,4 @@
--- 004_presence_and_dynamic_taxonomy.sql
+-- 20271225000007_presence_and_dynamic_taxonomy.sql
 -- Dynamic taxonomy definitions + presence ledger with categorization side-bucket.
 
 CREATE TABLE IF NOT EXISTS public.taxonomy_definitions (

@@ -3,7 +3,7 @@
 // PATCH  /api/admin/shifts        — edit / enable-disable a shift
 // DELETE /api/admin/shifts?id=    — remove a shift
 //
-// Writes to public.shifts (schema 20270202000000_shifts.sql).
+// Writes to public.shifts (schema 20271225000003_shifts.sql).
 // Admin/sysadmin + warden-tier only. Null-tolerant (missing table → 500-free).
 
 import { NextRequest } from "next/server";
