@@ -18,7 +18,6 @@ type MovementLogRow = {
   id: string;
   gate_id: string;
   direction: string | null;
-  scan_type: string | null;
   operator_id: string | null;
   operator_name: string | null;
   timestamp: string;
@@ -51,7 +50,7 @@ async function handleGet(_req: NextRequest) {
     // All three reads fire concurrently against the Postgres pool.
     const [logsRes, opsRes, recentRes] = await Promise.all([
       query<MovementLogRow>(
-        `SELECT id, gate_id, direction, scan_type, operator_id, operator_name, timestamp::text
+        `SELECT id, gate_id, direction, operator_id, operator_name, timestamp::text
            FROM movement_logs
           WHERE timestamp >= $1::timestamptz
           ORDER BY timestamp ASC`,
@@ -106,11 +105,11 @@ async function handleGet(_req: NextRequest) {
     const devices = allGates.map((gate) => {
       const gateLogs = logs.filter((l) => l.gate_id === gate.id);
       const entriesToday = gateLogs.filter((l) => {
-        const dir = String(l.direction || l.scan_type || "").toUpperCase();
+        const dir = String(l.direction || "").toUpperCase();
         return dir === "IN" || dir === "ENTRY";
       }).length;
       const exitsToday = gateLogs.filter((l) => {
-        const dir = String(l.direction || l.scan_type || "").toUpperCase();
+        const dir = String(l.direction || "").toUpperCase();
         return dir === "OUT" || dir === "EXIT";
       }).length;
       const lastLog = [...gateLogs].sort(

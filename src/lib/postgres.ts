@@ -22,16 +22,13 @@ export async function getPostgresPool(): Promise<Pool> {
   if (!poolInstance) {
     const pg = await getPgModule();
     const PgPool = pg.Pool || pg.default?.Pool;
-    const connectionString =
-      process.env.DATABASE_URL ||
-      `postgres://${process.env.POSTGRES_USER || "postgres"}:${encodeURIComponent(
-        process.env.POSTGRES_PASSWORD || "postgres"
-      )}@127.0.0.1:${process.env.POSTGRES_PORT || "5432"}/${
-        process.env.POSTGRES_DB || "gate_monitor"
-      }`;
-
-    const instance = new PgPool({
-      connectionString,
+    // Build discrete params (host/user/password/database) instead of passing the
+    // raw connectionString. pg's URL parser + colima-bridge scram-sha-256 pg_hba
+    // reject the connectionString form (P1-04: pool auth over the colima bridge),
+    // while discrete params authenticate correctly. Discrete params also keep
+    // production DSNs working (they parse to the same values).
+    const dsn = process.env.DATABASE_URL || "";
+    const poolOpts: Record<string, unknown> = {
       max: parseInt(process.env.PG_MAX_POOL_SIZE || "20", 10),
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
@@ -42,7 +39,27 @@ export async function getPostgresPool(): Promise<Pool> {
         process.env.PG_SSL === "true"
           ? { rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== "false" }
           : undefined,
-    }) as Pool;
+    };
+    if (dsn) {
+      try {
+        const u = new URL(dsn);
+        poolOpts.host = u.hostname;
+        poolOpts.port = u.port ? parseInt(u.port, 10) : 5432;
+        poolOpts.user = decodeURIComponent(u.username || "postgres");
+        if (u.password) poolOpts.password = decodeURIComponent(u.password);
+        poolOpts.database = u.pathname.replace(/^\/+/, "") || "gate_monitor";
+      } catch {
+        // malformed DSN — fall back to the raw connectionString
+        poolOpts.connectionString = dsn;
+      }
+    } else {
+      poolOpts.host = "127.0.0.1";
+      poolOpts.port = parseInt(process.env.POSTGRES_PORT || "5432", 10);
+      poolOpts.user = process.env.POSTGRES_USER || "postgres";
+      poolOpts.password = process.env.POSTGRES_PASSWORD || "postgres";
+      poolOpts.database = process.env.POSTGRES_DB || "gate_monitor";
+    }
+    const instance = new PgPool(poolOpts) as Pool;
 
     instance.on("error", (err: unknown, client: unknown) => {
       console.error("[PostgreSQL Pool Error]", {

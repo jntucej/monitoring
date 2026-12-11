@@ -30,6 +30,11 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV NEXT_TELEMETRY_DISABLED 1
 ENV SKIP_ENV_VALIDATION 1
 ENV DOCKER_BUILD=true
+# Cap Node's V8 heap for the heavy `next build` (1108 routes) so the build does
+# not OOM-kill on memory-constrained VMs (colima default 4GB). Trade speed for
+# a stable, smaller-heap build. Override with --build-arg NODE_MAX_HEAP_MB=...
+ARG NODE_MAX_HEAP_MB=4096
+ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_HEAP_MB}
 RUN npx tsx scripts/build-app-map.ts && npm run build
 
 FROM node:20-alpine AS runner
