@@ -279,9 +279,9 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
         : "border-border focus-within:ring-2 focus-within:ring-border/40";
 
   return (
-    <div className="w-full max-w-sm space-y-5">
+    <div className="w-full max-w-sm space-y-4 sm:space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-text-primary">{title}</h1>
+        <h1 className="text-lg sm:text-xl font-bold text-text-primary">{title}</h1>
       </div>
 
       {error && (
@@ -300,7 +300,7 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
         method="POST"
         autoComplete="off"
         noValidate
-        className="space-y-4"
+        className="space-y-3 sm:space-y-4"
       >
         <div className="space-y-1">
           <div className="flex items-center gap-1.5">

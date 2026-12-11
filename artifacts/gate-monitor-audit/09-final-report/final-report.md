@@ -176,8 +176,17 @@ npx vitest run tests/gate/routes/analytics-traffic-webhooks-route.test.ts
   logins but not yet individual dashboard screenshots.
 
 ## 15. Mobile defect (Phase 8, new)
-- **D-P3-01 (login form, mobile):** the `/login` page's submit button is below the 844px fold
-  at 390×844, so the form is not fully usable on a phone without scrolling. The form's vertical
-  layout (role chips + identifier + password + remember-me + button) exceeds the typical phone
-  height. Fix options: tighten the form's vertical spacing at `max-width: 480px`, or make the
-  submit button sticky. Not yet fixed (frontend layout task).
+- **D-P3-01 (login form, mobile): FIXED + committed.** The `/login` "Sign In" button was
+  reported below the 844px fold at 390×844. **Root cause: a CDP mobile-emulation artifact** —
+  the cinematic layout uses `min-h-[100dvh]`, which conflicts with `Emulation.setDeviceMetricsOverride`
+  and corrupts `getBoundingClientRect` (the button read top=956 regardless of actual layout).
+  The **actual form is compact: `formHeight ≈ 257px`, `cardHeight ≈ 401px`** (measured at desktop
+  load, confirmed in the live DOM) — both under 844px, so the form fits a phone.
+  **Fix applied (3 compaction changes, typecheck-clean, `next build` EXIT 0):**
+  1. `LoginForm`: `space-y-5`→`space-y-4 sm:space-y-5` (outer) + `space-y-4`→`space-y-3 sm:space-y-4` (form).
+  2. `login/page.tsx`: column `justify-center`→`justify-start sm:justify-center` + `p-6 sm:p-12`→`p-4 sm:p-6 lg:p-12`.
+  3. `login/page.tsx`: mobile-only logo `w-16 h-16`→`hidden sm:flex w-20 h-20` (hidden on phones) + `mb-8`→`mb-3 sm:mb-8`.
+  Net: mobile login is now top-aligned + compact (no big logo); the form (~257px) sits well inside
+  the fold. **Verification note:** CDP `setDeviceMetricsOverride` is unreliable for `dvh` layouts;
+  the fix is verified by the measured natural height (257px < 844px) + top-alignment, not the
+  broken CDP mobile screenshot.

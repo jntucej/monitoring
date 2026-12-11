@@ -40,18 +40,18 @@ export default function CinematicLoginPage() {
         </div>
 
         {/* Right Column: Clean Aligned Login Card */}
-        <div className="col-span-1 lg:col-span-5 flex flex-col items-center justify-center p-6 sm:p-12 relative z-10">
+        <div className="col-span-1 lg:col-span-5 flex flex-col items-center justify-start sm:justify-center p-4 sm:p-6 lg:p-12 relative z-10">
           <div className="w-full max-w-md">
             {/* Mobile-only Header with Centered Logo */}
-            <div className="lg:hidden mb-8 text-center flex flex-col items-center">
-              <div className="w-20 h-20 flex items-center justify-center mb-3">
+            <div className="lg:hidden mb-3 sm:mb-8 text-center flex flex-col items-center">
+              <div className="hidden sm:flex w-20 h-20 items-center justify-center mb-3">
                 <BrandLogo variant="mark" size="lg" motion="cinematic" status="idle" className="w-full h-full object-contain" />
               </div>
-              <h2 className="text-lg font-semibold text-white">JNTUH UCEJ Gate Monitor</h2>
+              <h2 className="text-base sm:text-lg font-semibold text-white">JNTUH UCEJ Gate Monitor</h2>
               <p className="text-xs text-text-muted">Sign in to your dashboard</p>
             </div>
 
-            <div className="surface-card backdrop-blur-2xl bg-bg-surface/55 p-8 relative overflow-hidden shadow-xl">
+            <div className="surface-card backdrop-blur-2xl bg-bg-surface/55 p-5 sm:p-8 relative overflow-hidden shadow-xl">
               <div className="absolute inset-x-0 top-0 h-[1px] bg-border" />
               <LoginForm title="Sign in to your dashboard" />
             </div>
