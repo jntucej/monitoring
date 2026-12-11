@@ -1,8 +1,8 @@
 # Page Context by Role
 
-Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: what it is (title, from the page's `<h1>`/metadata) and what's on it / when you use it (the page's `<h2>` sections, or the component it delegates to). Pages are grouped by role/route segment.
+Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: what it is (title) and what's on it / when you use it (section headings or delegated component headings). Pages grouped by role/route segment.
 
-> Source of truth: the page files themselves. Who can reach a page is decided by route-level RBAC (`AuthGuard allowedRoles`) + capabilities (`hasCapability`); see `RBAC.md` and `docs/feature-context-by-role.md`. Regenerate after adding pages with the same extraction.
+> Source of truth: the page files themselves. Who can reach a page is decided by route-level RBAC (`AuthGuard allowedRoles`) + capabilities (`hasCapability`); see `RBAC.md` and `docs/feature-context-by-role.md`.
 
 ## about
 
@@ -14,134 +14,134 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(admin)/admin/academic-automation` | AcademicAutomationPage | Delegates to components: admin/shared/PageHeader |
+| `/(admin)/admin/academic-automation` | Academic Automation | {title} |
 | `/(admin)/admin/academic` | Academic Catalogs & Schedule Exceptions | Academic Years ({years.length}); Branches ({branches.length}); Schedule Exceptions ({exceptions.length}); Institutional Deadlines ({deadlines.length}) |
-| `/(admin)/admin/alerts` | Alert Center | Delegates to components: admin/shared/ConfirmDialog, admin/shared/analytics/AnalyticsChartCard |
-| `/(admin)/admin/alumni` | Overview | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/analytics/advanced` | AdvancedAnalyticsPage | Delegates to components: admin/AdvancedAnalytics |
-| `/(admin)/admin/analytics/occupancy` | OccupancyPage | Delegates to components: admin/OccupancyAnalytics |
-| `/(admin)/admin/analytics` | AdminAnalyticsPage | Delegates to components: admin/shared/ChartRenderer, admin/shared/ChartTypeSwitcher, admin/shared/PageHeader |
-| `/(admin)/admin/analytics/predictive` | PredictiveAnalyticsPage | Delegates to components: admin/PredictiveAnalytics |
-| `/(admin)/admin/analytics/sustainability` | SustainabilityPage | Delegates to components: admin/SustainabilityAnalytics |
-| `/(admin)/admin/analytics/traffic` | TrafficPage | Delegates to components: admin/TrafficAnalytics |
-| `/(admin)/admin/analytics/users` | UserAnalyticsPage | Delegates to components: admin/UserAnalytics |
-| `/(admin)/admin/announcements` | AnnouncementsPage | Delegates to components: admin/AnnouncementsManager, admin/shared/PageHeader |
-| `/(admin)/admin/anti-ragging-config` | Anti-Ragging Alert Configuration | — |
-| `/(admin)/admin/assignment-tree` | Hierarchy &amp; Student Assignment Tree | — |
-| `/(admin)/admin/attendance/bulk-import` | Result | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/attendance/hierarchy` | Attendance Hierarchy | — |
-| `/(admin)/admin/attendance` | Overview | Attendance |
-| `/(admin)/admin/audit-logs` | AdminAuditLogsPage | Delegates to components: admin/AdminAuditLogViewer |
-| `/(admin)/admin/cases` | Overview | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/circulars` | Circular OCR, Classification & Approval | — |
-| `/(admin)/admin/classes/[id]` | — | — |
-| `/(admin)/admin/classes/[id]/timetable` | AdminClassTimetablePage | — |
-| `/(admin)/admin/classes/lifecycle` | ClassLifecyclePage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/classes` | Overview | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/complaints/categories` | Complaint categories | — |
-| `/(admin)/admin/complaints/chains` | Complaint escalation chains | — |
-| `/(admin)/admin/dashboard` | AdminDashboardRedirect | — |
-| `/(admin)/admin/departments/import` | AdminDepartmentsImportPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/departments` | Overview | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/events` | AdminEventsPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/exceptions` | AdminExceptionsPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/faculty-assignments` | AdminFacultyAssignmentsPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/faculty/[id]` | AdminFacultyDetailPage | Delegates to components: admin/shared/PageHeader, admin/shared/SectionCard |
-| `/(admin)/admin/faculty` | AdminFacultyPage | Delegates to components: admin/CampusStatusBar, admin/FacultyTracking |
-| `/(admin)/admin/gate-device-configuration` | AdminGateDeviceConfigurationPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/gates/[id]` | GateDetailPage | Delegates to components: admin/StatCard, admin/shared/ConfirmDialog |
+| `/(admin)/admin/alerts` | Alert Center | {title} |
+| `/(admin)/admin/alumni` | Overview | {title} |
+| `/(admin)/admin/analytics/advanced` | Advanced Analytics | Saved Reports |
+| `/(admin)/admin/analytics/occupancy` | Occupancy | {title} |
+| `/(admin)/admin/analytics` | Admin Analytics | {title} |
+| `/(admin)/admin/analytics/predictive` | Predictive Analytics | Delegates to: admin/PredictiveAnalytics, shared/ContextSituationBar |
+| `/(admin)/admin/analytics/sustainability` | Sustainability | {title} |
+| `/(admin)/admin/analytics/traffic` | Traffic | {title} |
+| `/(admin)/admin/analytics/users` | User Analytics | {title} |
+| `/(admin)/admin/announcements` | Announcements | {title}; Create Broadcast; {a.title} |
+| `/(admin)/admin/anti-ragging-config` | Anti-Ragging Alert Configuration | {title} |
+| `/(admin)/admin/assignment-tree` | Hierarchy &amp; Student Assignment Tree | {selectedNode?.label}; Assigned Students ({nodeStudents.length}) |
+| `/(admin)/admin/attendance/bulk-import` | Admin Attendance Bulk Import | {title} |
+| `/(admin)/admin/attendance/hierarchy` | Attendance Hierarchy | {title} |
+| `/(admin)/admin/attendance` | Overview | {title}; {s.icon} {s.title}; {target.title} |
+| `/(admin)/admin/audit-logs` | Admin Audit Logs | {title} |
+| `/(admin)/admin/cases` | Overview | {title} |
+| `/(admin)/admin/circulars` | Circular OCR, Classification & Approval | {title}; 1. Scan / Paste Circular Text (OCR & Target Classification); 2. Review Extracted Values & Classified Audience (~{preview.targets.estimated_headcount} recipients,{" "} {Math.round(preview.targets.confidence * 100)}% confidence); 3. Approval Queue & Noted Compliance ({circulars.length}) |
+| `/(admin)/admin/classes/[id]` | Class Detail (admin) | Detail view of a single class cohort — students, timetable, faculty, attendance. |
+| `/(admin)/admin/classes/[id]/timetable` | Admin Class Timetable | Configure Timetable; Add Period |
+| `/(admin)/admin/classes/lifecycle` | Class Lifecycle | {title} |
+| `/(admin)/admin/classes` | Overview | {title} |
+| `/(admin)/admin/complaints/categories` | Complaint categories | {title} |
+| `/(admin)/admin/complaints/chains` | Complaint escalation chains | {title}; {s.icon} {s.title} |
+| `/(admin)/admin/dashboard` | Admin Dashboard | Redirects to `/admin/overview` |
+| `/(admin)/admin/departments/import` | Admin Departments Import | {title} |
+| `/(admin)/admin/departments` | Overview | {title} |
+| `/(admin)/admin/events` | Admin Events | {title} |
+| `/(admin)/admin/exceptions` | Admin Exceptions | {title} |
+| `/(admin)/admin/faculty-assignments` | Admin Faculty Assignments | {title} |
+| `/(admin)/admin/faculty/[id]` | Admin Faculty Detail | {title} |
+| `/(admin)/admin/faculty` | Admin Faculty | Departmental Attendance Breakdown; Faculty Attendance Directory ({filteredRecords.length}); {selectedFaculty.fullName} |
+| `/(admin)/admin/gate-device-configuration` | Admin Gate Device Configuration | {title} |
+| `/(admin)/admin/gates/[id]` | Gate Detail | Delegates to: admin/StatCard, admin/shared/ConfirmDialog, nav/level3/CommandPivotDrawer |
 | `/(admin)/admin/gates` | Gates | New Gate |
-| `/(admin)/admin/gates/schedule` | GateSchedulePage | Delegates to components: admin/GateSchedule |
-| `/(admin)/admin/health` | System Health | Delegates to components: admin/HealthDashboard |
-| `/(admin)/admin/holidays` | {MONTHS[month]} {year} | {MONTHS[month]} {year}; Upcoming Holidays |
-| `/(admin)/admin/institutional-configuration` | AdminInstitutionalConfigurationPage | Delegates to components: admin/CollegeInfoForm, admin/ExitReasonsManager, admin/PassTypesForm |
-| `/(admin)/admin/kb` | AdminKbPage | Delegates to components: admin/shared/PageHeader, admin/shared/SectionCard |
-| `/(admin)/admin/lockdown` | AdminLockdownPage | Delegates to components: admin/shared/ConfirmDialog, admin/shared/PageHeader, admin/shared/SectionCard |
-| `/(admin)/admin/mess/analytics` | AdminMessAnalyticsPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/mess/days` | AdminMessDaysPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/mess/items` | AdminMessItemsPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/mess` | AdminMessPage | — |
-| `/(admin)/admin/mess/today` | AdminMessTodayPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/notification-settings` | Channel volume | Channel volume; Delivery queue depth |
-| `/(admin)/admin/occupancy` | OccupancyPage | Delegates to components: admin/CampusDigitalTwin, admin/OccupancyHeatmap, admin/shared/PageHeader |
-| `/(admin)/admin/ops` | Admin Operations, Drills & Compliance | — |
+| `/(admin)/admin/gates/schedule` | Gate Schedule | New Access Rule |
+| `/(admin)/admin/health` | System Health | {title} |
+| `/(admin)/admin/holidays` | Admin Holidays | {MONTHS[month]} {year}; Upcoming Holidays |
+| `/(admin)/admin/institutional-configuration` | Admin Institutional Configuration | {title} |
+| `/(admin)/admin/kb` | Admin Kb | {title} |
+| `/(admin)/admin/lockdown` | Admin Lockdown | {title} |
+| `/(admin)/admin/mess/analytics` | Admin Mess Analytics | {title} |
+| `/(admin)/admin/mess/days` | Admin Mess Days | {title} |
+| `/(admin)/admin/mess/items` | Admin Mess Items | {title} |
+| `/(admin)/admin/mess` | Admin Mess | Redirects to `/admin/mess/items` |
+| `/(admin)/admin/mess/today` | Admin Mess Today | {title} |
+| `/(admin)/admin/notification-settings` | Admin Notification Settings | Channel volume; Delivery queue depth |
+| `/(admin)/admin/occupancy` | Occupancy | {title} |
+| `/(admin)/admin/ops` | Admin Operations, Drills & Compliance | {title} |
 | `/(admin)/admin/overview` | Overview | Live Telemetry &amp; Infographics |
-| `/(admin)/admin` | AdminDashboardPage | — |
-| `/(admin)/admin/parents` | Overview | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/passes` | Overview | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/permission-policies` | Read-only view | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/profile/appearance` | AdminProfileAppearance | — |
-| `/(admin)/admin/profile` | AdminProfilePage | — |
-| `/(admin)/admin/profile/personal` | AdminProfilePersonal | — |
-| `/(admin)/admin/profile/security` | AdminProfileSecurity | — |
-| `/(admin)/admin/reports` | Reports | — |
-| `/(admin)/admin/roles` | Role hierarchy | Role hierarchy; Membership by role |
-| `/(admin)/admin/sessions` | Revoke failed | Delegates to components: admin/shared/ConfirmDialog, admin/shared/PageHeader |
-| `/(admin)/admin/settings` | AdminSettingsPage | Delegates to components: admin/CollegeInfoForm, admin/PassTypesForm, admin/shared/PageHeader |
-| `/(admin)/admin/sms/compose` | AdminSmsComposePage | Delegates to components: admin/shared/PageHeader, admin/sms/SmsComposer |
-| `/(admin)/admin/sms/queue` | AdminSmsQueuePage | Delegates to components: admin/shared/PageHeader, admin/sms/SmsQueue |
-| `/(admin)/admin/staff/[id]` | AdminStaffDetailPage | Delegates to components: admin/shared/PageHeader, admin/shared/SectionCard |
-| `/(admin)/admin/staff` | Overview | Delegates to components: admin/kit, admin/shared/PageHeader |
-| `/(admin)/admin/student-representatives` | Student representatives | Delegates to components: admin/shared/ConfirmDialog |
-| `/(admin)/admin/students/[id]` | AdminStudentDetailPage | Delegates to components: admin/shared/PageHeader, admin/shared/SectionCard |
-| `/(admin)/admin/students/import` | AdminStudentsImportPage | Delegates to components: admin/CsvValidationPreview, admin/shared/PageHeader |
-| `/(admin)/admin/students` | Overview | Delegates to components: admin/kit, admin/shared/PageHeader |
-| `/(admin)/admin/subjects` | AdminSubjectsPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/support` | AdminSupportPage | Delegates to components: admin/SupportDashboard, admin/shared/PageHeader |
-| `/(admin)/admin/sustainability` | SustainabilityPage | Delegates to components: admin/SustainabilityDashboard, admin/shared/PageHeader |
-| `/(admin)/admin/users` | Overview | Role changes require sysadmin |
-| `/(admin)/admin/visitors` | AdminVisitorsPage | Delegates to components: admin/shared/PageHeader |
-| `/(admin)/admin/workers` | AdminWorkersPage | Delegates to components: admin/CampusStatusBar, admin/WorkerShiftTracker, admin/WorkerTypeAndBlockPanel |
-| `/(admin)/admin/workflow-configuration` | Read-only view | Delegates to components: admin/shared/PageHeader |
-| `/admin/duty-schedule` | Recurring shifts | Recurring shifts; This week's shifts |
-| `/admin/hierarchy` | Hierarchy Admin | — |
+| `/(admin)/admin` | Admin Dashboard | Redirects to `/admin/overview` |
+| `/(admin)/admin/parents` | Overview | {title} |
+| `/(admin)/admin/passes` | Overview | {title}; {s.icon} {s.title} |
+| `/(admin)/admin/permission-policies` | Admin Permission Policies | {title} |
+| `/(admin)/admin/profile/appearance` | AdminProfileAppearance | Delegates to: shared/ContextSituationBar, shared/LoadingStates |
+| `/(admin)/admin/profile` | Admin Profile | Redirects to `/admin/profile/personal` |
+| `/(admin)/admin/profile/personal` | AdminProfilePersonal | Delegates to: shared/ContextSituationBar, shared/LoadingStates |
+| `/(admin)/admin/profile/security` | AdminProfileSecurity | Delegates to: shared/ContextSituationBar, shared/LoadingStates |
+| `/(admin)/admin/reports` | Admin Reports | Uses endpoints: `/api/admin/dashboard`, `/api/admin/reports` |
+| `/(admin)/admin/roles` | Admin Roles | Role hierarchy; Membership by role |
+| `/(admin)/admin/sessions` | Revoke failed | {title} |
+| `/(admin)/admin/settings` | Admin Settings | {title}; College Info |
+| `/(admin)/admin/sms/compose` | Admin Sms Compose | {title} |
+| `/(admin)/admin/sms/queue` | Admin Sms Queue | {title} |
+| `/(admin)/admin/staff/[id]` | Admin Staff Detail | {title} |
+| `/(admin)/admin/staff` | Overview | {title}; {s.icon} {s.title} |
+| `/(admin)/admin/student-representatives` | Student representatives | {title} |
+| `/(admin)/admin/students/[id]` | Admin Student Detail | {title} |
+| `/(admin)/admin/students/import` | Admin Students Import | {title} |
+| `/(admin)/admin/students` | Overview | {title} |
+| `/(admin)/admin/subjects` | Admin Subjects | {title} |
+| `/(admin)/admin/support` | Admin Support | {title} |
+| `/(admin)/admin/sustainability` | Sustainability | {title} |
+| `/(admin)/admin/users` | Overview | Reset password; Bulk import users; {title}; {s.icon} {s.title} |
+| `/(admin)/admin/visitors` | Admin Visitors | {title} |
+| `/(admin)/admin/workers` | Admin Workers | Uses endpoints: `/api/workers/shifts` |
+| `/(admin)/admin/workflow-configuration` | Admin Workflow Configuration | {title} |
+| `/admin/duty-schedule` | Duty Schedule | Recurring shifts; This week's shifts |
+| `/admin/hierarchy` | Hierarchy Admin | Hierarchy Administration; Add relationship; {rels.length} relationships |
 | `/admin/hostel-structure` | Building created | Buildings |
-| `/admin/profile-config` | Profile Configuration | — |
-| `/admin/spatial-map` | AdminSpatialMapPage | — |
+| `/admin/profile-config` | Profile Configuration | Profile & Workspace Configuration |
+| `/admin/spatial-map` | Admin Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## alerts
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/alerts/[id]` | {alert.title} | — |
+| `/alerts/[id]` | {alert.title} | Uses endpoints: `/api/admin/alerts` |
 
 ## autopilot
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/autopilot` | AutopilotPage | — |
+| `/autopilot` | Autopilot | Live Mission Execution Registry; Policy-as-Data Gatekeeper; Protected System Boundaries; Deterministic State Machine Topology |
 
 ## bootstrap
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/bootstrap` | Activate Your Account | — |
+| `/bootstrap` | Activate Your Account | {title} |
 
 ## campus
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/campus/events/[id]` | {event.title} | — |
-| `/campus` | CampusEngagementPage | — |
+| `/campus/events/[id]` | {event.title} | Delegates to: shared/AppLoadingScreen, shared/ContextSituationBar, shared/GuardedPage |
+| `/campus` | Campus Engagement | Delegates to: engagement/EngagementWidgets, shared/AppLoadingScreen, shared/ContextSituationBar |
 
 ## caretaker
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/caretaker/audit` | CaretakerAuditPage | — |
-| `/(approver)/caretaker/complaints/[id]` | Page | — |
-| `/(approver)/caretaker/complaints` | CaretakerComplaintsIndex | — |
-| `/(approver)/caretaker/duty` | Today | Today; My standing schedule |
-| `/(approver)/caretaker/home` | CaretakerPage | — |
-| `/(approver)/caretaker/maintenance` | Maintenance &amp; Complaints | — |
+| `/(approver)/caretaker/audit` | Caretaker Audit | {title} |
+| `/(approver)/caretaker/complaints/[id]` | Page | {title}; {c.title}; Description; Hierarchy Target &amp; Presence |
+| `/(approver)/caretaker/complaints` | CaretakerComplaintsIndex | Redirects to `/caretaker` |
+| `/(approver)/caretaker/duty` | Caretaker Duty | Today; My standing schedule |
+| `/(approver)/caretaker/home` | Caretaker | Uses endpoints: `/api/caretaker/summary` |
+| `/(approver)/caretaker/maintenance` | Maintenance &amp; Complaints | {title} |
 | `/(approver)/caretaker/mess` | Block {data.block_id} • {data.session.meal_type} ({data.session.meal_date}) | Not Yet Scanned ({notScanned.length}); Report Mess Issue |
-| `/(approver)/caretaker/mess/presence` | Meal presence — update | — |
-| `/(approver)/caretaker` | Page | — |
-| `/(approver)/caretaker/profile` | CaretakerProfilePage | — |
-| `/(approver)/caretaker/roster` | CaretakerRosterPage | — |
+| `/(approver)/caretaker/mess/presence` | Meal presence — update | {title} |
+| `/(approver)/caretaker` | Page | {title} |
+| `/(approver)/caretaker/profile` | Caretaker Profile | Account & Support Utilities |
+| `/(approver)/caretaker/roster` | Caretaker Roster | Uses endpoints: `/api/hostel-roster` |
 | `/(approver)/caretaker/students/[id]` | {resident?.name ?? "Resident"} | Gate Pass History |
-| `/(approver)/caretaker/students` | Students — {data.blockId} | — |
-| `/(approver)/caretaker/workers` | Workers | — |
+| `/(approver)/caretaker/students` | Students — {data.blockId} | {title} |
+| `/(approver)/caretaker/workers` | Workers | {title} |
 
 ## chat
 
@@ -159,7 +159,7 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/class-advisor/spatial-map` | ClassAdvisorSpatialMapPage | — |
+| `/class-advisor/spatial-map` | Class Advisor Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## class-sessions
 
@@ -171,147 +171,147 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/dean/spatial-map` | DeanSpatialMapPage | — |
+| `/dean/spatial-map` | Dean Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## deputy-warden
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/deputy-warden/complaints/[id]` | Page | — |
-| `/(approver)/deputy-warden/complaints` | Page | — |
-| `/(approver)/deputy-warden/curfew-oversight` | Curfew Oversight | — |
-| `/(approver)/deputy-warden/curfew` | Page | — |
-| `/(approver)/deputy-warden/daily-overview` | Outpass Queue | — |
-| `/(approver)/deputy-warden/decision-history` | DeputyWardenDecisionHistoryPage | — |
-| `/(approver)/deputy-warden/delegated-approvals` | DeputyWardenDelegatedApprovalsPage | — |
-| `/(approver)/deputy-warden/gate-movement` | DeputyWardenGatemovementPage | — |
-| `/(approver)/deputy-warden/hierarchy` | DeputyWardenHierarchyPage | — |
-| `/(approver)/deputy-warden/home` | DeputyWardenPage | — |
-| `/(approver)/deputy-warden/incident-reporting` | DeputyWardenIncidentsPage | — |
-| `/(approver)/deputy-warden/leave-requests` | DeputyWardenLeavePage | — |
-| `/(approver)/deputy-warden` | DeputyWardenOutpassPage | — |
-| `/(approver)/deputy-warden/profile` | DeputyWardenProfilePage | — |
-| `/(approver)/deputy-warden/shift-handover` | DeputyWardenHandoverPage | — |
+| `/(approver)/deputy-warden/complaints/[id]` | Page | {title}; {c.title}; Description; Hierarchy Target &amp; Presence |
+| `/(approver)/deputy-warden/complaints` | Page | {title} |
+| `/(approver)/deputy-warden/curfew-oversight` | Curfew Oversight | {title}; Pending Decisions ({items.length}) |
+| `/(approver)/deputy-warden/curfew` | Page | Redirects to `/deputy-warden/curfew-oversight` |
+| `/(approver)/deputy-warden/daily-overview` | Outpass Queue | {title} |
+| `/(approver)/deputy-warden/decision-history` | Deputy Warden Decision History | {title} |
+| `/(approver)/deputy-warden/delegated-approvals` | Deputy Warden Delegated Approvals | {title} |
+| `/(approver)/deputy-warden/gate-movement` | Deputy Warden Gatemovement | {title} |
+| `/(approver)/deputy-warden/hierarchy` | Deputy Warden Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(approver)/deputy-warden/home` | Deputy Warden | Uses endpoints: `/api/deputy-warden/delegation` |
+| `/(approver)/deputy-warden/incident-reporting` | Deputy Warden Incidents | {title} |
+| `/(approver)/deputy-warden/leave-requests` | Deputy Warden Leave | {title} |
+| `/(approver)/deputy-warden` | Deputy Warden Outpass | {title} |
+| `/(approver)/deputy-warden/profile` | Deputy Warden Profile | Account & Support Utilities |
+| `/(approver)/deputy-warden/shift-handover` | Deputy Warden Handover | {title} |
 
 ## directory
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/directory` | Directory | — |
+| `/directory` | Directory | Contact Directory |
 
 ## emo
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/emo/complaints/[id]` | Page | — |
-| `/(approver)/emo/complaints` | Page | — |
-| `/(approver)/emo` | Electrical Maintenance Officer (EMO) | — |
-| `/(approver)/emo/profile` | EmoProfilePage | — |
+| `/(approver)/emo/complaints/[id]` | Page | {title}; {c.title}; Description; Hierarchy Target &amp; Presence |
+| `/(approver)/emo/complaints` | Page | {title} |
+| `/(approver)/emo` | Electrical Maintenance Officer (EMO) | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(approver)/emo/profile` | Emo Profile | Account & Support Utilities |
 
 ## exam
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/exam/permissions/oie` | ExamPermissionsOie | — |
-| `/(approver)/exam/permissions` | ExamPermissionsPage | — |
-| `/(approver)/exam/permissions/vice-principal` | ExamPermissionsVp | — |
-| `/exam/superintendent/hierarchy` | ExamSuperintendentHierarchyPage | — |
-| `/exam/superintendent/home` | ExamSuperintendentPage | — |
-| `/exam/superintendent/incidents` | ExamSuperintendentIncidentsPage | — |
-| `/exam/superintendent` | Recent Authorisations | — |
-| `/exam/superintendent/reports` | ExamSuperintendentReportsPage | — |
-| `/exam/superintendent/schedule` | Live | — |
+| `/(approver)/exam/permissions/oie` | ExamPermissionsOie | {title} |
+| `/(approver)/exam/permissions` | Exam Permissions | Redirects to `/exam/permissions/oie` |
+| `/(approver)/exam/permissions/vice-principal` | ExamPermissionsVp | {title} |
+| `/exam/superintendent/hierarchy` | Exam Superintendent Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/exam/superintendent/home` | Exam Superintendent | Uses endpoints: `/api/exam/superintendent` |
+| `/exam/superintendent/incidents` | Exam Superintendent Incidents | {title} |
+| `/exam/superintendent` | Exam Superintendent Access | {title} |
+| `/exam/superintendent/reports` | Exam Superintendent Reports | {title} |
+| `/exam/superintendent/schedule` | Exam Superintendent Schedule | {title} |
 
 ## exam-branch
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/exam-branch/calendar` | ExamBranchCalendarPage | — |
-| `/exam-branch/discrepancies` | ExamBranchDiscrepanciesPage | — |
-| `/exam-branch/docs` | ExamBranchDocsPage | — |
-| `/exam-branch/hierarchy` | ExamBranchHierarchyPage | — |
-| `/exam-branch/home` | ExamBranchPage | — |
-| `/exam-branch/oie-approval-requests` | Overview | — |
-| `/exam-branch/oie-handoff` | OIE Handoff | — |
-| `/exam-branch` | ExamBranchPassQueuePage | — |
-| `/exam-branch/profile` | ExamBranchProfilePage | — |
-| `/exam-branch/records` | Overview | — |
-| `/exam-branch/reports` | N/A | — |
-| `/exam-branch/spatial-map` | ExamBranchSpatialMapPage | — |
-| `/exam-branch/verification` | ExamBranchVerificationPage | — |
+| `/exam-branch/calendar` | Exam Branch Calendar | {title} |
+| `/exam-branch/discrepancies` | Exam Branch Discrepancies | {title} |
+| `/exam-branch/docs` | Exam Branch Docs | {title} |
+| `/exam-branch/hierarchy` | Exam Branch Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/exam-branch/home` | Exam Branch | Delegates to: RoleOnboarding, approver/RoleDashboardPanel, nav/CustomRoleGreeting |
+| `/exam-branch/oie-approval-requests` | Overview | {title} |
+| `/exam-branch/oie-handoff` | OIE Handoff | {title} |
+| `/exam-branch` | Exam Branch Pass Queue | {title} |
+| `/exam-branch/profile` | Exam Branch Profile | Account & Support Utilities |
+| `/exam-branch/records` | Overview | {title} |
+| `/exam-branch/reports` | Exam Branch Reports | {title} |
+| `/exam-branch/spatial-map` | Exam Branch Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
+| `/exam-branch/verification` | Exam Branch Verification | {title} |
 
 ## exam-superintendent
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/exam-superintendent/spatial-map` | ExamSuperintendentSpatialMapPage | — |
+| `/exam-superintendent/spatial-map` | Exam Superintendent Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## faculty
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/faculty/academics` | Academics | — |
-| `/faculty/assignments/[assignmentId]` | {a?.title ?? "Assignment"} | — |
-| `/faculty/assignments` | Assignments | — |
-| `/faculty/attendance/command-center` | AttendanceCommandCenter | Delegates to components: admin/shared/PageHeader |
-| `/faculty/attendance/live/[id]` | {session.classLabel} · Period {session.periodNo} {session.subjectCode ? ` · ${session.subjectCode}` : ""} | — |
-| `/faculty/attendance/live` | Live attendance | — |
-| `/faculty/attendance` | Live attendance session | — |
-| `/faculty/attendance/pre-class` | PreClassAttendancePage | Delegates to components: admin/shared/PageHeader |
-| `/faculty/attendance/take` | Take attendance | — |
-| `/faculty/bridge` | LegacyBridge | — |
-| `/faculty/evaluations` | LegacyEvaluations | — |
-| `/faculty/internal-exams` | LegacyInternalExams | — |
-| `/faculty/marks` | CIE &amp; internal marks | — |
-| `/faculty/marks/student/[studentId]` | {name} | — |
-| `/faculty/materials` | Study materials | — |
-| `/faculty/mentees/[studentId]` | {mentee.name} | — |
-| `/faculty/mentees` | LegacyMentees | — |
-| `/faculty` | FacultyPage | — |
-| `/faculty/periods/[periodNo]` | Period {periodNo \\|\\| "—"} · {className} | — |
-| `/faculty/profile` | {identity.name ?? "Faculty"} | — |
-| `/faculty/schedule` | FacultySchedulePage | — |
-| `/faculty/spatial-map` | FacultySpatialMapPage | — |
+| `/faculty/academics` | Academics | {title} |
+| `/faculty/assignments/[assignmentId]` | {a?.title ?? "Assignment"} | {title} |
+| `/faculty/assignments` | Assignments | {title} |
+| `/faculty/attendance/command-center` | AttendanceCommandCenter | {title} |
+| `/faculty/attendance/live/[id]` | {session.classLabel} · Period {session.periodNo} {session.subjectCode ? ` · ${session.subjectCode}` : ""} | {title} |
+| `/faculty/attendance/live` | Live attendance | {title} |
+| `/faculty/attendance` | Faculty Attendance | {title} |
+| `/faculty/attendance/pre-class` | Pre Class Attendance | {title} |
+| `/faculty/attendance/take` | Take attendance | {title} |
+| `/faculty/bridge` | LegacyBridge | Redirects to `/faculty/academics?tab=bridge` |
+| `/faculty/evaluations` | LegacyEvaluations | Redirects to `/faculty/academics?tab=evaluations` |
+| `/faculty/internal-exams` | LegacyInternalExams | Internal exam proposals |
+| `/faculty/marks` | CIE &amp; internal marks | {title} |
+| `/faculty/marks/student/[studentId]` | {name} | {title} |
+| `/faculty/materials` | Study materials | {title} |
+| `/faculty/mentees/[studentId]` | {mentee.name} | {title} |
+| `/faculty/mentees` | LegacyMentees | Redirects to `/faculty/academics?tab=mentees` |
+| `/faculty` | Faculty | {title}; {identity.name ?? "Faculty"} |
+| `/faculty/periods/[periodNo]` | Period {periodNo \\|\\| "—"} · {className} | {title} |
+| `/faculty/profile` | {identity.name ?? "Faculty"} | {title} |
+| `/faculty/schedule` | Faculty Schedule | {title} |
+| `/faculty/spatial-map` | Faculty Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## family
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(family)/family` | FamilyPage | — |
-| `/(family)/family/passes` | FamilyPassesPage | — |
+| `/(family)/family` | Family | {title}; {famRole} · Ward {ward?.name ?? "(no ward linked)"}; Pass History & 5-Step Audit; Visit Log & Gate Timestamps |
+| `/(family)/family/passes` | Family Passes | {title}; {famRole} · Ward {ward?.name ?? "(no ward linked)"}; Pass History & 5-Step Audit; Visit Log & Gate Timestamps |
 
 ## forbidden
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/forbidden` | 403 — Access Restricted | — |
+| `/forbidden` | 403 — Access Restricted | {title} |
 
 ## gate
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(operator)/gate/[gateId]` | Your gate | Scanner paused |
-| `/(operator)/gate` | GateRoot | — |
+| `/(operator)/gate/[gateId]` | Your gate | {title} |
+| `/(operator)/gate` | GateRoot | Redirects to `/operator` |
 
 ## guardian
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/guardian/child-attendance` | No linked children found | — |
-| `/(approver)/guardian/child-movement` | Page | — |
+| `/(approver)/guardian/child-attendance` | Child Attendance | {title}; 7-Day Gate Activity — {c.name}; {name} |
+| `/(approver)/guardian/child-movement` | Page | Redirects to `/guardian/movement-info` |
 | `/(approver)/guardian/child-requests` | Overview | Pending Requests |
-| `/(approver)/guardian/child-status` | No Linked Wards | — |
-| `/(approver)/guardian/child` | Page | — |
-| `/(approver)/guardian/contact-info` | Registered details | Registered details; Update name &amp; phone |
-| `/(approver)/guardian/movement-info` | Recent gate movements | Recent gate movements |
-| `/(approver)/guardian/notifications` | NotificationsPage | — |
-| `/(approver)/guardian` | Overview | — |
-| `/(approver)/guardian/pass-leave-submission` | New request | New request; Ward request timeline |
-| `/(approver)/guardian/passes` | Page | — |
-| `/(approver)/guardian/profile` | GuardianProfilePage | — |
-| `/(approver)/guardian/request-status` | Ward requests | Ward requests |
-| `/(approver)/guardian/settings` | Page | — |
-| `/(approver)/guardian/visit-schedule` | No upcoming campus events | — |
+| `/(approver)/guardian/child-status` | Child Status | {title} |
+| `/(approver)/guardian/child` | Page | Redirects to `/guardian/child-status` |
+| `/(approver)/guardian/contact-info` | Contact Info | Registered details; Update name &amp; phone |
+| `/(approver)/guardian/movement-info` | Movement Info | Recent gate movements |
+| `/(approver)/guardian/notifications` | Notifications | {title}; NotificationCenter |
+| `/(approver)/guardian` | Overview | {title} |
+| `/(approver)/guardian/pass-leave-submission` | Pass Leave Submission | New request; Ward request timeline |
+| `/(approver)/guardian/passes` | Page | Redirects to `/guardian/pass-leave-submission` |
+| `/(approver)/guardian/profile` | Guardian Profile | Account & Support Utilities |
+| `/(approver)/guardian/request-status` | Request Status | Ward requests |
+| `/(approver)/guardian/settings` | Page | Redirects to `/guardian/contact-info` |
+| `/(approver)/guardian/visit-schedule` | Visit Schedule | {title} |
 
 ## help
 
@@ -323,281 +323,281 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/hierarchy` | HierarchyHub | — |
+| `/hierarchy` | Hierarchy Hub | Role-aware redirect to the signed-in role's scoped hierarchy page (principal/hod/faculty/admin). |
 
 ## hod
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/hod/approvals/escalated` | EscalatedApprovalsPage | — |
-| `/(approver)/hod/approvals` | ApprovalsPage | — |
-| `/(approver)/hod/approvals/pending` | HodPendingPage | — |
-| `/(approver)/hod/attendance` | HodAttendancePerformancePage | — |
-| `/(approver)/hod/class-reviews` | HodClassReviewsPage | — |
-| `/(approver)/hod/classes/[id]/attendance` | HodClassAttendancePage | — |
-| `/(approver)/hod/classes/[id]/representatives` | HodClassRepresentativesPage | — |
-| `/(approver)/hod/classes/[id]/teacher` | HodClassTeacherPage | — |
-| `/(approver)/hod/classes/[id]/timetable` | HodClassTimetablePage | — |
-| `/(approver)/hod/classes/create` | HodCreateClassPage | — |
-| `/(approver)/hod/classes` | ClassesPage | — |
-| `/(approver)/hod/complaints/[id]` | HodComplaintDetailPage | — |
-| `/(approver)/hod/contents` | Department Contents | — |
-| `/(approver)/hod/dashboard` | HodOsDashboardPage | — |
-| `/(approver)/hod/eligibility` | HodEligibilityPage | — |
-| `/(approver)/hod/exam-review` | ExamReviewPage | — |
-| `/(approver)/hod/faculty/[id]/classes` | FacultyDrillDownPage | — |
-| `/(approver)/hod/faculty/attendance` | FacultyAttendancePage | — |
-| `/(approver)/hod/faculty/directory` | FacultyDirectoryPage | — |
-| `/(approver)/hod/faculty` | FacultyPage | — |
-| `/(approver)/hod/flexible-class` | FlexibleClassPage | — |
-| `/(approver)/hod/freeze-status` | HodFreezeStatusPage | — |
-| `/(approver)/hod/hierarchy` | HodHierarchyPage | — |
-| `/(approver)/hod/home` | Overview | — |
-| `/(approver)/hod/member/[id]` | {m.name} | — |
-| `/(approver)/hod/os` | HodOsPage | — |
-| `/(approver)/hod` | PendingApprovalsPage | — |
-| `/(approver)/hod/profile` | ProfilePage | — |
-| `/(approver)/hod/pulse` | PulsePage | — |
-| `/(approver)/hod/records` | HodRecordsHubPage | — |
-| `/(approver)/hod/reports` | ReportsPage | — |
-| `/(approver)/hod/representatives` | HodRepresentativesPage | — |
-| `/(approver)/hod/schedule` | HodSchedulePage | — |
-| `/(approver)/hod/students/[id]` | HodStudentDetailPage | — |
-| `/(approver)/hod/students` | StudentDirectoryPage | — |
+| `/(approver)/hod/approvals/escalated` | Escalated Approvals | {title}; Pending Decisions ({items.length}) |
+| `/(approver)/hod/approvals` | Approvals | Redirects to `/hod/approvals/pending` |
+| `/(approver)/hod/approvals/pending` | Hod Pending | {title}; Pending Decisions ({items.length}) |
+| `/(approver)/hod/attendance` | Hod Attendance Performance | {title} |
+| `/(approver)/hod/class-reviews` | Hod Class Reviews | {title} |
+| `/(approver)/hod/classes/[id]/attendance` | Hod Class Attendance | {title} |
+| `/(approver)/hod/classes/[id]/representatives` | Hod Class Representatives | {title} |
+| `/(approver)/hod/classes/[id]/teacher` | Hod Class Teacher | {title} |
+| `/(approver)/hod/classes/[id]/timetable` | Hod Class Timetable | {title} |
+| `/(approver)/hod/classes/create` | Hod Create Class | {title} |
+| `/(approver)/hod/classes` | Classes | {title} |
+| `/(approver)/hod/complaints/[id]` | Hod Complaint Detail | {title}; {c.title}; Description; Hierarchy Target &amp; Presence |
+| `/(approver)/hod/contents` | Department Contents | {title} |
+| `/(approver)/hod/dashboard` | Hod Os Dashboard | {title}; {identity?.name ?? "HOD"} |
+| `/(approver)/hod/eligibility` | Hod Eligibility | {title} |
+| `/(approver)/hod/exam-review` | Exam Review | {title} |
+| `/(approver)/hod/faculty/[id]/classes` | Faculty Drill Down | {title} |
+| `/(approver)/hod/faculty/attendance` | Faculty Attendance | {title}; Department workforce |
+| `/(approver)/hod/faculty/directory` | Faculty Directory | {title}; Assign Faculty to Classes; Active Assignments ({activeAssignments.length}) |
+| `/(approver)/hod/faculty` | Faculty | Redirects to `/hod/faculty/directory` |
+| `/(approver)/hod/flexible-class` | Flexible Class | {title} |
+| `/(approver)/hod/freeze-status` | Hod Freeze Status | {title} |
+| `/(approver)/hod/hierarchy` | Hod Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(approver)/hod/home` | Overview | Uses endpoints: `/api/hod/dashboard` |
+| `/(approver)/hod/member/[id]` | {m.name} | {title} |
+| `/(approver)/hod/os` | Hod Os | {title} |
+| `/(approver)/hod` | Pending Approvals | {title} |
+| `/(approver)/hod/profile` | Profile | {title} |
+| `/(approver)/hod/pulse` | Pulse | {title} |
+| `/(approver)/hod/records` | Hod Records Hub | {title} |
+| `/(approver)/hod/reports` | Reports | Delegates to: dashboard/FeatureContextPage |
+| `/(approver)/hod/representatives` | Hod Representatives | {title} |
+| `/(approver)/hod/schedule` | Hod Schedule | {title}; Weekly Timetable — {activeClass}; Period Details & Reviews — {activeClass}; {selected.subject} |
+| `/(approver)/hod/students/[id]` | Hod Student Detail | {title}; {s.name}; {icon} {title} |
+| `/(approver)/hod/students` | Student Directory | {title} |
 
 ## hostel
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/hostel/bridge-and-telemetry` | HostelBridgePage | — |
-| `/(approver)/hostel/mess-and-config` | HostelMessConfigPage | — |
-| `/(approver)/hostel` | HostelGatePage | — |
-| `/(approver)/hostel/permissions` | Live Gate Occupancy | Live Gate Occupancy |
+| `/(approver)/hostel/bridge-and-telemetry` | Hostel Bridge | {title} |
+| `/(approver)/hostel/mess-and-config` | Hostel Mess Config | {title} |
+| `/(approver)/hostel` | Hostel Gate | {title} |
+| `/(approver)/hostel/permissions` | Hostel Permissions | Live Gate Occupancy |
 
 ## hostel-manager
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/hostel-manager/allocation` | HostelManagerAllocationPage | — |
-| `/(approver)/hostel-manager/complaints/[id]` | Page | — |
-| `/(approver)/hostel-manager/complaints` | Page | — |
-| `/(approver)/hostel-manager/hierarchy` | HostelManagerHierarchyPage | — |
-| `/(approver)/hostel-manager/home` | HostelManagerPage | — |
-| `/(approver)/hostel-manager/housekeeping-tasks` | Housekeeping Tasks | — |
-| `/(approver)/hostel-manager/maintenance` | HostelManagerMaintenancePage | — |
-| `/(approver)/hostel-manager` | HostelManagerTicketsPage | — |
-| `/(approver)/hostel-manager/profile` | HostelManagerProfilePage | — |
-| `/(approver)/hostel-manager/residents` | HostelManagerResidentsPage | — |
-| `/(approver)/hostel-manager/resource-management` | HostelManagerResourceManagementPage | — |
-| `/(approver)/hostel-manager/rooms` | HostelManagerRoomsPage | — |
+| `/(approver)/hostel-manager/allocation` | Hostel Manager Allocation | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(approver)/hostel-manager/complaints/[id]` | Page | {title}; {c.title}; Description; Hierarchy Target &amp; Presence |
+| `/(approver)/hostel-manager/complaints` | Page | {title} |
+| `/(approver)/hostel-manager/hierarchy` | Hostel Manager Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(approver)/hostel-manager/home` | Hostel Manager | Uses endpoints: `/api/hostel-manager/summary` |
+| `/(approver)/hostel-manager/housekeeping-tasks` | Housekeeping Tasks | {title} |
+| `/(approver)/hostel-manager/maintenance` | Hostel Manager Maintenance | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(approver)/hostel-manager` | Hostel Manager Tickets | {title} |
+| `/(approver)/hostel-manager/profile` | Hostel Manager Profile | Account & Support Utilities |
+| `/(approver)/hostel-manager/residents` | Hostel Manager Residents | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(approver)/hostel-manager/resource-management` | Hostel Manager Resource Management | {title} |
+| `/(approver)/hostel-manager/rooms` | Hostel Manager Rooms | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
 
 ## lock
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/lock` | Account locked | — |
+| `/lock` | Account locked | {title} |
 
 ## login
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/login/[role]` | Login \\| Gate Monitor | — |
-| `/login/operator` | OperatorLoginRedirect | — |
-| `/login` | JNTUH UCEJ Gate Monitor | JNTUH UCEJ Gate Monitor |
+| `/login/[role]` | Login | Role-scoped login entry (Gate Monitor). |
+| `/login/operator` | Operator Login | Redirects to `/login?role=operator` |
+| `/login` | Cinematic Login | JNTUH UCEJ Gate Monitor |
 
 ## mentor
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/mentor/spatial-map` | MentorSpatialMapPage | — |
+| `/mentor/spatial-map` | Mentor Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## mess
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(mess)/mess/consumption-reports` | MessConsumptionReportsPage | — |
-| `/(mess)/mess/daily-meal-counts` | MessDailyMealCountsPage | — |
-| `/(mess)/mess/inventory-stock` | MessInventoryStockPage | — |
+| `/(mess)/mess/consumption-reports` | Mess Consumption Reports | {title} |
+| `/(mess)/mess/daily-meal-counts` | Mess Daily Meal Counts | {title} |
+| `/(mess)/mess/inventory-stock` | Mess Inventory Stock | {title} |
 | `/(mess)/mess/live` | {data.session.meal_type} • {data.session.meal_date} | Special Items; Live Anomalies |
-| `/(mess)/mess/meal-attendance` | MessMealAttendancePage | — |
-| `/(mess)/mess/menu-management` | MessMenuPage | — |
-| `/(mess)/mess/mess-issues` | Overview | — |
-| `/(mess)/mess/operational-requests` | Request raised | — |
-| `/(mess)/mess` | View token records → | — |
-| `/(mess)/mess/polls` | Mess Interest Polls | — |
-| `/(mess)/mess/profile` | MessProfilePage | — |
-| `/(mess)/mess/reviews` | MessReviewsPage | — |
-| `/(mess)/mess/scan-v2` | — | — |
-| `/(mess)/mess/scan` | Attendance station closed | — |
-| `/(mess)/mess/special-events` | MessSpecialEventsPage | — |
-| `/(mess)/mess/special` | Special Item Schedules | — |
-| `/(mess)/mess/token-claims` | MessTokenClaimsPage | — |
-| `/(mess)/mess/token-usage/[block]` | {BLOCK_LABELS[block]} | Token consumption unavailable |
-| `/(mess)/mess/verify-token` | VerifyTokenPage | — |
+| `/(mess)/mess/meal-attendance` | Mess Meal Attendance | {title} |
+| `/(mess)/mess/menu-management` | Mess Menu | {title} |
+| `/(mess)/mess/mess-issues` | Overview | {title} |
+| `/(mess)/mess/operational-requests` | Request raised | {title} |
+| `/(mess)/mess` | Mess | {title} |
+| `/(mess)/mess/polls` | Mess Interest Polls | {title}; {data.proposed_item} |
+| `/(mess)/mess/profile` | Mess Profile | Account & Support Utilities |
+| `/(mess)/mess/reviews` | Mess Reviews | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(mess)/mess/scan-v2` | Mess Scan (alias) | Thin alias to /mess/scan — older links/bookmarks keep working. |
+| `/(mess)/mess/scan` | Attendance station closed | {title} |
+| `/(mess)/mess/special-events` | Mess Special Events | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(mess)/mess/special` | Special Item Schedules | {title} |
+| `/(mess)/mess/token-claims` | Mess Token Claims | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(mess)/mess/token-usage/[block]` | {BLOCK_LABELS[block]} | {title} |
+| `/(mess)/mess/verify-token` | Verify Token | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
 | `/mess/default` | Defaults saved | Default Meal |
 
 ## mess-incharge
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/mess-incharge/spatial-map` | MessInchargeSpatialMapPage | — |
+| `/mess-incharge/spatial-map` | Mess Incharge Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## movements
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/movements/[id]` | {movement.personName ?? "Unknown person"}{" "} {inbound ? "entered" : "exited"} {movement.gateName ?? "campus"} | — |
+| `/movements/[id]` | {movement.personName ?? "Unknown person"}{" "} {inbound ? "entered" : "exited"} {movement.gateName ?? "campus"} | Delegates to: shared/AppLoadingScreen, shared/ContextSituationBar, shared/GuardedPage |
 
 ## oie
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/oie/access-exceptions` | Overview | — |
-| `/(approver)/oie/bridge` | OieBridgePage | — |
-| `/(approver)/oie/candidate-attendance` | Overview | — |
-| `/(approver)/oie/decision-history` | DecisionHistoryPage | — |
-| `/(approver)/oie/exam-branch-coordination` | exam_branch | — |
-| `/(approver)/oie/exam-ops` | OieExamOpsPage | — |
-| `/(approver)/oie/examination-day-access` | exam | — |
-| `/(approver)/oie/examination-reports` | Examination reports (30-day) | — |
-| `/(approver)/oie/hierarchy` | OieHierarchyPage | — |
-| `/(approver)/oie/marks-publish` | MarksPublishPage | — |
-| `/(approver)/oie` | Officer In-Charge of Examinations (OIE) | — |
-| `/(approver)/oie/profile` | OieProfilePage | — |
-| `/(approver)/oie/queue/escalated` | Page | — |
-| `/(approver)/oie/queue/history` | Page | — |
-| `/(approver)/oie/queue` | Page | — |
-| `/(approver)/oie/queue/pending` | Page | — |
-| `/(approver)/oie/records` | Overview | — |
-| `/(approver)/oie/regulations` | OieRegulationsPage | — |
+| `/(approver)/oie/access-exceptions` | Overview | {title} |
+| `/(approver)/oie/bridge` | Oie Bridge | {title} |
+| `/(approver)/oie/candidate-attendance` | Overview | {title} |
+| `/(approver)/oie/decision-history` | Decision History | {title} |
+| `/(approver)/oie/exam-branch-coordination` | Exam Branch Coordination | {title} |
+| `/(approver)/oie/exam-ops` | Oie Exam Ops | {title} |
+| `/(approver)/oie/examination-day-access` | Examination Day Access | {title} |
+| `/(approver)/oie/examination-reports` | Examination reports (30-day) | {title} |
+| `/(approver)/oie/hierarchy` | Oie Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(approver)/oie/marks-publish` | Marks Publish | {title} |
+| `/(approver)/oie` | Officer In-Charge of Examinations (OIE) | {title} |
+| `/(approver)/oie/profile` | Oie Profile | Account & Support Utilities |
+| `/(approver)/oie/queue/escalated` | Page | {title}; {s.icon} {s.title} |
+| `/(approver)/oie/queue/history` | Page | {title}; {s.icon} {s.title} |
+| `/(approver)/oie/queue` | Page | Redirects to `/oie/queue/pending` |
+| `/(approver)/oie/queue/pending` | Page | {title}; {s.icon} {s.title} |
+| `/(approver)/oie/records` | Overview | {title} |
+| `/(approver)/oie/regulations` | Oie Regulations | {title} |
 
 ## operator
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(operator)/operator/advanced` | Operator Advanced Desk | — |
-| `/(operator)/operator/announcements` | Announcements | Announcements |
-| `/(operator)/operator/cctv-emergency` | CctvEmergencyPage | — |
-| `/(operator)/operator/claim` | Claim your gate | — |
-| `/(operator)/operator/exceptions` | OperatorExceptionsPage | — |
-| `/(operator)/operator/gate-records` | GateRecordsPage | — |
-| `/(operator)/operator/hierarchy` | OperatorHierarchyPage | — |
-| `/(operator)/operator/kiosk-pin` | Kiosk PIN | — |
-| `/(operator)/operator/lookup` | Lookup failed | — |
-| `/(operator)/operator/manual-entry` | Manual Entry Recorded | Lookup failed |
-| `/(operator)/operator/mode` | Gate Mode | Gate Mode |
-| `/(operator)/operator/notifications` | Notifications | Notifications |
-| `/(operator)/operator` | OperatorPage | — |
-| `/(operator)/operator/pass-verification` | PassVerificationPage | — |
-| `/(operator)/operator/password` | Change Password | Change Password |
-| `/(operator)/operator/profile` | My Profile | My Profile |
-| `/(operator)/operator/stats` | My Stats | My Stats |
-| `/(operator)/operator/transactions` | Today&rsquo;s Gate Transactions | Today&rsquo;s Gate Transactions |
+| `/(operator)/operator/advanced` | Operator Advanced Desk | Uses endpoints: `/api/operator/advanced` |
+| `/(operator)/operator/announcements` | Operator Announcements | Announcements |
+| `/(operator)/operator/cctv-emergency` | Cctv Emergency | is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(operator)/operator/claim` | Claim your gate | {title} |
+| `/(operator)/operator/exceptions` | Operator Exceptions | {title} |
+| `/(operator)/operator/gate-records` | Gate Records | {title} |
+| `/(operator)/operator/hierarchy` | Operator Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(operator)/operator/kiosk-pin` | Kiosk PIN | {title} |
+| `/(operator)/operator/lookup` | Operator Lookup | {title} |
+| `/(operator)/operator/manual-entry` | Manual Entry Recorded | {title} |
+| `/(operator)/operator/mode` | Operator Mode | Gate Mode |
+| `/(operator)/operator/notifications` | Operator Notifications | Notifications |
+| `/(operator)/operator` | Operator | {title} |
+| `/(operator)/operator/pass-verification` | Pass Verification | {title} |
+| `/(operator)/operator/password` | Operator Password | Change Password |
+| `/(operator)/operator/profile` | Operator Profile | My Profile |
+| `/(operator)/operator/stats` | Operator Stats | My Stats |
+| `/(operator)/operator/transactions` | Operator Transactions | Today&rsquo;s Gate Transactions |
 
 ## ops
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(ops)/ops` | OpsPage | — |
-| `/(ops)/ops/work-orders` | OpsWorkOrdersPage | — |
+| `/(ops)/ops` | Ops | {role} · {role === "MESS_INCHARGE" ? "Boys' Mess" : role === "CARETAKER" ? "Boys' Hostel" : "Estate"} |
+| `/(ops)/ops/work-orders` | Ops Work Orders | {role} · {role === "MESS_INCHARGE" ? "Boys' Mess" : role === "CARETAKER" ? "Boys' Hostel" : "Estate"} |
 
 ## org-map
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/org-map` | OrgMapPage | — |
+| `/org-map` | Org Map | {adapter.title}; Spatial Governance Canvas; {selectedNode.name}; Flexible-Class Substitute Picker |
 
 ## page.tsx
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(home)` | HomePage | — |
+| `/(home)` | Home | Orchastrated campus...; From scattered chaos to one system.; Trust, enforced in code.; Step into your hub. |
 
 ## permissions
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/permissions/[ticket]` | PermissionTicketPage | — |
+| `/(approver)/permissions/[ticket]` | Permission Ticket | {title}; Student Profile; Verification Status; Workflow Decisions |
 
 ## person
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(person)/person/[id]` | StandaloneStudentDetailPage | — |
-| `/(person)/person` | Gate Pass Requests | Gate Pass Requests; Personal Entrance History; Account Profile; Digital Campus ID Card |
+| `/(person)/person/[id]` | Standalone Student Detail | {s.name}; {icon} {title} |
+| `/(person)/person` | Person Dashboard | Gate Pass Requests; Personal Entrance History; Account Profile; Digital Campus ID Card |
 
 ## positions
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/positions/[positionId]` | Position | — |
+| `/positions/[positionId]` | Position | {position.display_title}; {vacant ? "No current occupant" : "Current occupant"}; Relationships; Outgoing |
 
 ## principal
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/principal/approvals/delegated` | Page | — |
-| `/(approver)/principal/approvals/escalated` | Page | — |
-| `/(approver)/principal/approvals/overdue` | Page | — |
-| `/(approver)/principal/approvals` | PrincipalApprovalsPage | — |
-| `/(approver)/principal/approvals/pending` | PrincipalPendingRedirect | — |
+| `/(approver)/principal/approvals/delegated` | Page | {title} |
+| `/(approver)/principal/approvals/escalated` | Page | {title} |
+| `/(approver)/principal/approvals/overdue` | Page | {title} |
+| `/(approver)/principal/approvals` | Principal Approvals | {title}; Pending Decisions ({items.length}) |
+| `/(approver)/principal/approvals/pending` | Principal Pending | Redirects to `/principal/approvals` |
 | `/(approver)/principal/attention` | What needs your attention | {i.title} |
 | `/(approver)/principal/cases` | Overview | {CASE_TYPE_LABEL[c.type] ?? c.type} · {c.ref} |
-| `/(approver)/principal/circulars` | Principal Circular Approvals & Compliance | — |
-| `/(approver)/principal/contents` | PrincipalContentsPage | — |
-| `/(approver)/principal/decisions` | Provenance | — |
+| `/(approver)/principal/circulars` | Principal Circular Approvals & Compliance | {title}; 1. Scan / Paste Circular Text (OCR & Target Classification); 2. Review Extracted Values & Classified Audience (~{preview.targets.estimated_headcount} recipients,{" "} {Math.round(preview.targets.confidence * 100)}% confidence); 3. Approval Queue & Noted Compliance ({circulars.length}) |
+| `/(approver)/principal/contents` | Principal Contents | {title} |
+| `/(approver)/principal/decisions` | Provenance | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {/* Desktop: visually-hidden h1 for a11y + document context. */} {title} |
 | `/(approver)/principal/emergency` | Overview | {c.state} |
 | `/(approver)/principal/escalations` | Why it was generated | {e.reason} |
-| `/(approver)/principal/examinations` | Page | — |
-| `/(approver)/principal/governance/analytics` | PrincipalGovernanceAnalyticsPage | — |
-| `/(approver)/principal/governance/audit` | Provenance | — |
-| `/(approver)/principal/governance/delegations` | Page | — |
-| `/(approver)/principal/governance` | Page | — |
-| `/(approver)/principal/governance/regulations` | PrincipalRegulationsPage | — |
-| `/(approver)/principal/governance/reports` | Page | — |
-| `/(approver)/principal/hierarchy` | PrincipalHierarchyPage | — |
-| `/(approver)/principal/home` | Executive Operations & Adherence | — |
-| `/(approver)/principal/operations/gates/[id]` | Verification &amp; Perimeter Setup | Verification &amp; Perimeter Setup; Active Operator on Post; Recent Scans ({gate.recentScans.length}) |
-| `/(approver)/principal/operations/gates` | Page | — |
-| `/(approver)/principal/operations/hostel` | Page | — |
-| `/(approver)/principal/operations/incidents` | Page | — |
-| `/(approver)/principal/operations` | Page | — |
-| `/(approver)/principal/os/oversight` | PrincipalOversightPage | — |
-| `/(approver)/principal/os` | PrincipalCommandPage | — |
-| `/(approver)/principal/os/policies` | PrincipalPoliciesPage | — |
-| `/(approver)/principal` | Overview | Delegates to components: sysadmin/kit/sidebar |
+| `/(approver)/principal/examinations` | Page | {title} |
+| `/(approver)/principal/governance/analytics` | Principal Governance Analytics | Governance analytics for the principal command center. |
+| `/(approver)/principal/governance/audit` | Provenance | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {/* Desktop: visually-hidden h1 for a11y + document context. */} {title} |
+| `/(approver)/principal/governance/delegations` | Page | {title} |
+| `/(approver)/principal/governance` | Page | Redirects to `/principal/governance/audit` |
+| `/(approver)/principal/governance/regulations` | Principal Regulations | Concurrent Regulations; Publish / Rollback (Step-Up + Co-Approver) |
+| `/(approver)/principal/governance/reports` | Page | Delegates to: dashboard/FeatureContextPage |
+| `/(approver)/principal/hierarchy` | Principal Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(approver)/principal/home` | Executive Operations & Adherence | {title} |
+| `/(approver)/principal/operations/gates/[id]` | Principal Gate Detail | Verification &amp; Perimeter Setup; Active Operator on Post; Recent Scans ({gate.recentScans.length}) |
+| `/(approver)/principal/operations/gates` | Page | {title} |
+| `/(approver)/principal/operations/hostel` | Page | {title} |
+| `/(approver)/principal/operations/incidents` | Page | {title} |
+| `/(approver)/principal/operations` | Page | Redirects to `/principal/operations/gates` |
+| `/(approver)/principal/os/oversight` | Principal Oversight | {title} |
+| `/(approver)/principal/os` | Principal Command | {title} |
+| `/(approver)/principal/os/policies` | Principal Policies | {title} |
+| `/(approver)/principal` | Overview | {title} |
 | `/(approver)/principal/passes` | Generate Pass | Recently generated · click any row to inspect |
-| `/(approver)/principal/people/assignment-tree` | Hierarchy &amp; Student Assignment Tree | — |
-| `/(approver)/principal/people/attendance` | Page | — |
-| `/(approver)/principal/people/departments/[code]` | Department Exceptions ({deptFlagged.length + deptLate.length}) | Department Exceptions ({deptFlagged.length + deptLate.length}); Leadership &amp; Scope; Department Permission Requests ({deptPerms.length}) |
-| `/(approver)/principal/people/departments` | Page | — |
-| `/(approver)/principal/people` | Page | — |
-| `/(approver)/principal/people/presence` | PrincipalPresencePage | — |
-| `/(approver)/principal/profile` | PrincipalProfilePage | — |
-| `/(approver)/principal/role-overview` | PrincipalRoleOverviewPage | — |
-| `/(approver)/principal/staff` | Page | — |
-| `/(approver)/principal/students/[id]` | PrincipalStudentDetailPage | — |
-| `/(approver)/principal/students` | PrincipalStudentsPage | Delegates to components: admin/StudentList |
+| `/(approver)/principal/people/assignment-tree` | Hierarchy &amp; Student Assignment Tree | {title} |
+| `/(approver)/principal/people/attendance` | Page | {title} |
+| `/(approver)/principal/people/departments/[code]` | Principal Department Detail | Department Exceptions ({deptFlagged.length + deptLate.length}); Leadership &amp; Scope; Department Permission Requests ({deptPerms.length}) |
+| `/(approver)/principal/people/departments` | Page | {title} |
+| `/(approver)/principal/people` | Page | {title} |
+| `/(approver)/principal/people/presence` | Principal Presence | {title} |
+| `/(approver)/principal/profile` | Principal Profile | Account & Support Utilities |
+| `/(approver)/principal/role-overview` | Principal Role Overview | {title} |
+| `/(approver)/principal/staff` | Page | Delegates to: shared/ContextSituationBar |
+| `/(approver)/principal/students/[id]` | Principal Student Detail | {title}; {s.name}; {icon} {title} |
+| `/(approver)/principal/students` | Principal Students | {title} |
 
 ## profile
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/profile/[userId]` | Profile | — |
-| `/profile` | ProfilePage | — |
-| `/profile/personal` | Personal details | Personal details |
+| `/profile/[userId]` | Profile | {person.name}; Professional identity; Positions held; Organizational relationships |
+| `/profile` | Profile | Redirects to `/profile/personal` |
+| `/profile/personal` | Profile Personal | Personal details |
 
 ## record
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/record/[type]/[id]` | Person | — |
+| `/record/[type]/[id]` | Person | {title} |
 
 ## reset-password
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/reset-password` | Password updated | — |
+| `/reset-password` | Password updated | {title} |
 
 ## security
 
@@ -610,148 +610,148 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/security-lead/spatial-map` | SecurityLeadSpatialMapPage | — |
+| `/security-lead/spatial-map` | Security Lead Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## settings
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/settings/notifications` | Notification Channels | Notification Channels; Alert Categories; Quiet Hours |
-| `/settings` | Settings | — |
-| `/settings/password` | ChangePasswordPage | — |
+| `/settings/notifications` | Notification Settings | Notification Channels; Alert Categories; Quiet Hours |
+| `/settings` | Settings | Delegates to: shared/AuthGuard, shared/ContextSituationBar |
+| `/settings/password` | Change Password | Change password |
 
 ## staff
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/staff/assigned-tasks` | Assigned Tasks | — |
+| `/(approver)/staff/assigned-tasks` | Assigned Tasks | {title} |
 | `/(approver)/staff/circulars` | Staff Circulars & Operational Duties | Circulars Requiring Staff Action ({actionItems.length}); Personal Notices ({personalItems.length}) |
-| `/(approver)/staff/duties` | Duties | — |
-| `/(approver)/staff/history` | Staff History | — |
-| `/(approver)/staff/leaves` | StaffLeavesPage | — |
-| `/(approver)/staff/my-day` | My Day | — |
-| `/(approver)/staff/my-profile` | Staff Profile | — |
-| `/(approver)/staff/notifications` | Notifications | — |
-| `/(approver)/staff` | StaffPage | — |
-| `/(approver)/staff/profile` | StaffProfilePage | — |
-| `/(approver)/staff/request-status` | Request Status | Live |
-| `/(approver)/staff/requests` | Staff Requests | — |
+| `/(approver)/staff/duties` | Duties | {title} |
+| `/(approver)/staff/history` | Staff History | {title} |
+| `/(approver)/staff/leaves` | Staff Leaves | {title} |
+| `/(approver)/staff/my-day` | My Day | {title} |
+| `/(approver)/staff/my-profile` | Staff Profile | {title} |
+| `/(approver)/staff/notifications` | Notifications | {title} |
+| `/(approver)/staff` | Staff | {title} |
+| `/(approver)/staff/profile` | Staff Profile | Account & Support Utilities |
+| `/(approver)/staff/request-status` | Request Status | {title} |
+| `/(approver)/staff/requests` | Staff Requests | {title} |
 
 ## student
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(student)/student/academics` | Academic workspace | Academic workspace |
-| `/(student)/student/achievements` | Achievements & Goals | — |
-| `/(student)/student/activity` | My Activity | — |
-| `/(student)/student/anti-ragging` | Case filed successfully | — |
+| `/(student)/student/academics` | Academics Student | Academic workspace |
+| `/(student)/student/achievements` | Achievements & Goals | {title} |
+| `/(student)/student/activity` | My Activity | {title} |
+| `/(student)/student/anti-ragging` | Case filed successfully | Your case progress{" "} ({cases.length} {cases.length === 1 ? "case" : "cases"}); {title} |
 | `/(student)/student/assignments` | My Assignments | Assigned work |
-| `/(student)/student/attendance-calendar` | Attendance Calendar | — |
-| `/(student)/student/attendance/dispute` | File attendance dispute | — |
+| `/(student)/student/attendance-calendar` | Attendance Calendar | {title} |
+| `/(student)/student/attendance/dispute` | File attendance dispute | {title} |
 | `/(student)/student/attendance/live` | Live attendance | Open sessions; Class results |
-| `/(student)/student/attendance` | AttendancePage | — |
-| `/(student)/student/bridge` | StudentBridgePage | — |
-| `/(student)/student/calendar` | My Calendar | — |
-| `/(student)/student/campus` | CampusPage | — |
-| `/(student)/student/class-dashboard` | {heading} | — |
+| `/(student)/student/attendance` | Attendance | {title} |
+| `/(student)/student/bridge` | Student Bridge | {title}; Authority Bridge |
+| `/(student)/student/calendar` | My Calendar | {title} |
+| `/(student)/student/campus` | Campus | {title}; Campus Hub; {item.title} |
+| `/(student)/student/class-dashboard` | {heading} | {title} |
 | `/(student)/student/class-requests` | Class requests | Raise a request; My requests |
-| `/(student)/student/complaints/[id]` | Page | — |
-| `/(student)/student/complaints/new` | New Complaint | — |
-| `/(student)/student/complaints` | Page | — |
+| `/(student)/student/complaints/[id]` | Page | {title}; {c.title}; Description; Hierarchy Target &amp; Presence |
+| `/(student)/student/complaints/new` | New Complaint | {title} |
+| `/(student)/student/complaints` | Page | {title} |
 | `/(student)/student/coordinator` | Class Coordinator Portal | Relay inbox; Collect a concern; Class open requests |
 | `/(student)/student/dashboard` | {user?.name ?? "Student"} | Campus pulse; Today at a glance |
-| `/(student)/student/exams` | ExamsPage | — |
-| `/(student)/student/faculty/[id]` | {data.name} | — |
-| `/(student)/student/fees` | FeesPage | — |
-| `/(student)/student/gate-pass` | GatePassRedirect | — |
-| `/(student)/student/history` | Gate Scan History | — |
-| `/(student)/student/hostel-mess` | StudentHostelMessPage | — |
-| `/(student)/student/hub` | StudentHubPage | — |
-| `/(student)/student/id` | Digital Campus ID | — |
-| `/(student)/student/knowledge` | Knowledge &amp; Feedback | Campus glossary |
-| `/(student)/student/leave-requests` | LeaveRequestsRedirect | — |
-| `/(student)/student/library` | LibraryPage | — |
-| `/(student)/student/marks` | MarksPage | — |
-| `/(student)/student/materials` | {m.title} | {m.title} |
+| `/(student)/student/exams` | Exams | {title} |
+| `/(student)/student/faculty/[id]` | {data.name} | {title} |
+| `/(student)/student/fees` | Fees | {title} |
+| `/(student)/student/gate-pass` | Gate Pass | Redirects to `/student/passes` |
+| `/(student)/student/history` | Gate Scan History | {title} |
+| `/(student)/student/hostel-mess` | Student Hostel Mess | {title}; Hostel &amp; Mess; Monthly Mess Ledger |
+| `/(student)/student/hub` | Student Hub | Error Loading Data; {emptyTitle}; {item.title}; Details |
+| `/(student)/student/id` | Digital Campus ID | {title}; {student.name}; Rotating Meal Token QR |
+| `/(student)/student/knowledge` | Knowledge &amp; Feedback | {title}; Knowledge Centre |
+| `/(student)/student/leave-requests` | Leave Requests | Redirects to `/student/permissions/new` |
+| `/(student)/student/library` | Library | {title} |
+| `/(student)/student/marks` | Marks | {title} |
+| `/(student)/student/materials` | Student Materials | {m.title} |
 | `/(student)/student/mess-bill` | Mess Bill & Meal Opt-Outs | What&apos;s on this bill; Opt out of a upcoming meal |
-| `/(student)/student/mess/hierarchy` | Mess role hierarchy | — |
+| `/(student)/student/mess/hierarchy` | Mess role hierarchy | {title} |
 | `/(student)/student/mess` | Mess &amp; Dining | My meal history |
 | `/(student)/student/mess/qr` | My Rotating Mess Token | Open Dish Interest Polls |
-| `/(student)/student/mess/reviews` | Quick mood check | — |
-| `/(student)/student/mess/special` | Mess — menu, specials &amp; tokens | — |
-| `/(student)/student/mess/token/[eventId]` | MyTokenPage | — |
-| `/(student)/student/mess/token` | Mess Meal Token | — |
-| `/(student)/student/my-events` | My Events | Delegates to components: admin/shared/PageHeader |
-| `/(student)/student/notifications/alerts` | Alerts | — |
-| `/(student)/student/notifications/announcements` | Announcements | — |
+| `/(student)/student/mess/reviews` | Student Mess Reviews | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(student)/student/mess/special` | Mess — menu, specials &amp; tokens | Uses endpoints: `/api/mess/menu`, `/api/mess/special-events`, `/api/mess/my-token` |
+| `/(student)/student/mess/token/[eventId]` | My Token | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(student)/student/mess/token` | Mess Meal Token | {title} |
+| `/(student)/student/my-events` | My Events | {title} |
+| `/(student)/student/notifications/alerts` | Alerts | {title} |
+| `/(student)/student/notifications/announcements` | Announcements | {title} |
 | `/(student)/student/notifications` | Notifications | {n.title} |
-| `/(student)/student` | StudentEntry | — |
-| `/(student)/student/pass-application` | PassApplicationRedirect | — |
-| `/(student)/student/passes/[ticket]` | PassLifecyclePage | — |
-| `/(student)/student/passes` | My Gate Passes | — |
-| `/(student)/student/permissions/new` | New Permission &amp; Leave Request | — |
-| `/(student)/student/permissions` | My Permission &amp; Leave Requests | No permission requests found |
-| `/(student)/student/profile-security` | Profile &amp; Account Security | — |
-| `/(student)/student/profile-security/pass-qr` | {ticket.reason \\|\\| "Pass QR"} | {ticket.reason \\|\\| "Pass QR"} |
-| `/(student)/student/profile-security/sessions` | Active sessions | — |
-| `/(student)/student/profile` | Your Student Profile &amp; Settings | — |
-| `/(student)/student/profile/privacy` | Privacy &amp; Consent | — |
-| `/(student)/student/qr` | StudentQrRedirect | — |
-| `/(student)/student/recap` | {r.userName} | Couldn&apos;t load your recap |
-| `/(student)/student/register` | Course Registration | — |
-| `/(student)/student/request-tracking` | RequestTrackingRedirect | — |
-| `/(student)/student/scholarships` | ScholarshipsPage | — |
-| `/(student)/student/services` | StudentServicesPage | — |
-| `/(student)/student/session-distribution` | Session distribution | Student attendance |
-| `/(student)/student/session-overview` | Session overview | — |
-| `/(student)/student/sos` | Campus Emergency SOS | — |
-| `/(student)/student/subject/[code]` | {data.name} | — |
-| `/(student)/student/timetable` | StudentTimetablePage | — |
-| `/(student)/student/today-class` | Today&apos;s classes | — |
-| `/student/attendance/confirm` | LegacyStudentConfirmPage | — |
+| `/(student)/student` | StudentEntry | Redirects to `/student/dashboard` |
+| `/(student)/student/pass-application` | Pass Application | Redirects to `/student/permissions/new` |
+| `/(student)/student/passes/[ticket]` | Pass Lifecycle | {title} |
+| `/(student)/student/passes` | My Gate Passes | {title}; My Passes; New pass; Proof Upload Composer |
+| `/(student)/student/permissions/new` | New Permission &amp; Leave Request | Delegates to: shared/AuthGuard, shared/ContextSituationBar, shared/DrillDownNav |
+| `/(student)/student/permissions` | My Permission &amp; Leave Requests | Uses endpoints: `/api/permissions` |
+| `/(student)/student/profile-security` | Student Profile Security | {title}; {user.name \\|\\| "Campus User"}; Profile Loading |
+| `/(student)/student/profile-security/pass-qr` | Pass Qr | {ticket.reason \\|\\| "Pass QR"} |
+| `/(student)/student/profile-security/sessions` | Active sessions | {title} |
+| `/(student)/student/profile` | Your Student Profile &amp; Settings | {title}; {user.name \\|\\| "Campus User"}; Profile Loading; Occasional Role Settings |
+| `/(student)/student/profile/privacy` | Privacy &amp; Consent | {title} |
+| `/(student)/student/qr` | Student Qr | Redirects to `/student/id?tab=mess` |
+| `/(student)/student/recap` | {r.userName} | {title} |
+| `/(student)/student/register` | Course Registration | Uses endpoints: `/api/config/catalog` |
+| `/(student)/student/request-tracking` | Request Tracking | Redirects to `/student/permissions` |
+| `/(student)/student/scholarships` | Scholarships | {title} |
+| `/(student)/student/services` | Student Services | {title}; Map &amp; Services |
+| `/(student)/student/session-distribution` | Session distribution | {title} |
+| `/(student)/student/session-overview` | Session overview | {title} |
+| `/(student)/student/sos` | Campus Emergency SOS | {title} |
+| `/(student)/student/subject/[code]` | {data.name} | {title} |
+| `/(student)/student/timetable` | Student Timetable | {title} |
+| `/(student)/student/today-class` | Today&apos;s classes | {title} |
+| `/student/attendance/confirm` | Legacy Student Confirm | Redirects to `/student/attendance/live` |
 
 ## super-admin
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/super-admin/spatial-map` | SuperAdminSpatialMapPage | — |
+| `/super-admin/spatial-map` | Super Admin Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## supervisor
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(supervisor)/supervisor/gates/activity` | GateActivityPage | — |
-| `/(supervisor)/supervisor/gates/live` | GateLivePage | — |
-| `/(supervisor)/supervisor/gates/monitoring` | Gate Monitoring | — |
-| `/(supervisor)/supervisor/gates` | GatesIndexPage | — |
-| `/(supervisor)/supervisor/gates/wall` | GateWallPage | — |
-| `/(supervisor)/supervisor/hierarchy` | SupervisorHierarchyPage | — |
-| `/(supervisor)/supervisor/home` | SupervisorTodayPage | — |
-| `/(supervisor)/supervisor` | ApprovalsPage | — |
-| `/(supervisor)/supervisor/profile` | ProfilePage | — |
-| `/(supervisor)/supervisor/reports` | ReportsPage | — |
-| `/(supervisor)/supervisor/response/escalations` | EscalationsPage | — |
-| `/(supervisor)/supervisor/response/exceptions` | ExceptionsPage | — |
-| `/(supervisor)/supervisor/response/incidents` | IncidentsPage | — |
-| `/(supervisor)/supervisor/response` | ResponseIndexPage | — |
-| `/(supervisor)/supervisor/security` | Campus Security & Shift Operations | — |
-| `/(supervisor)/supervisor/security/presence` | SecurityPresenceHistoryPage | — |
-| `/(supervisor)/supervisor/shift/handover` | ShiftHandoverPage | — |
-| `/(supervisor)/supervisor/shift/history` | ShiftHistoryPage | — |
-| `/(supervisor)/supervisor/shift/live` | ShiftLivePage | — |
-| `/(supervisor)/supervisor/shift` | ShiftIndexPage | — |
-| `/(supervisor)/supervisor/team/curfew` | TeamCurfewPage | — |
-| `/(supervisor)/supervisor/team` | TeamIndexPage | — |
-| `/(supervisor)/supervisor/team/posts` | GuardPostsPage | — |
-| `/(supervisor)/supervisor/team/shifts` | TeamShiftsPage | — |
-| `/(supervisor)/supervisor/team/workers` | WorkersPage | — |
-| `/supervisor/spatial-map` | SecuritySupervisorSpatialMapPage | — |
+| `/(supervisor)/supervisor/gates/activity` | Gate Activity | {title} |
+| `/(supervisor)/supervisor/gates/live` | Gate Live | {title} |
+| `/(supervisor)/supervisor/gates/monitoring` | Gate Monitoring | {title} |
+| `/(supervisor)/supervisor/gates` | Gates Index | Redirects to `/supervisor/gates/live` |
+| `/(supervisor)/supervisor/gates/wall` | Gate Wall | {title} |
+| `/(supervisor)/supervisor/hierarchy` | Supervisor Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(supervisor)/supervisor/home` | Supervisor Today | {title}; Shift Handover |
+| `/(supervisor)/supervisor` | Approvals | {title} |
+| `/(supervisor)/supervisor/profile` | Profile | {title} |
+| `/(supervisor)/supervisor/reports` | Reports | Delegates to: dashboard/FeatureContextPage |
+| `/(supervisor)/supervisor/response/escalations` | Escalations | {title} |
+| `/(supervisor)/supervisor/response/exceptions` | Exceptions | {title} |
+| `/(supervisor)/supervisor/response/incidents` | Incidents | {title} |
+| `/(supervisor)/supervisor/response` | Response Index | Redirects to `/supervisor/response/escalations` |
+| `/(supervisor)/supervisor/security` | Campus Security & Shift Operations | {title} |
+| `/(supervisor)/supervisor/security/presence` | Security Presence History | {title} |
+| `/(supervisor)/supervisor/shift/handover` | Shift Handover | {title} |
+| `/(supervisor)/supervisor/shift/history` | Shift History | {title} |
+| `/(supervisor)/supervisor/shift/live` | Shift Live | {title} |
+| `/(supervisor)/supervisor/shift` | Shift Index | Redirects to `/supervisor/shift/live` |
+| `/(supervisor)/supervisor/team/curfew` | Team Curfew | {title} |
+| `/(supervisor)/supervisor/team` | Team Index | Redirects to `/supervisor/team/workers` |
+| `/(supervisor)/supervisor/team/posts` | Guard Posts | {title} |
+| `/(supervisor)/supervisor/team/shifts` | Team Shifts | {title} |
+| `/(supervisor)/supervisor/team/workers` | Workers | {title} |
+| `/supervisor/spatial-map` | Security Supervisor Spatial Map | Delegates to: spatial-map/RoleSpatialPage |
 
 ## support
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/support` | Sent | — |
+| `/support` | Sent | {title} |
 
 ## sysadmin
 
@@ -759,167 +759,167 @@ Every screen in Gate Monitor (`src/app/**/page.tsx`, 625 pages). For each page: 
 |---|---|---|
 | `/(sysadmin)/sysadmin/academic-status` | Academic Status Manager | Pending Two-Person Approvals ({pendingFlags.length}); {editing.name} ({editing.roll}) |
 | `/(sysadmin)/sysadmin/access-keys` | Code generated | Generate code for a student; Recently issued codes |
-| `/(sysadmin)/sysadmin/access` | Access & Identity Governance | — |
-| `/(sysadmin)/sysadmin/achievements` | SysadminAchievementsPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/actions` | OperatorActionsPage | — |
-| `/(sysadmin)/sysadmin/adapters-and-runtime` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/admin-center` | System Administration Center | PostgreSQL |
-| `/(sysadmin)/sysadmin/agent-command-center` | AgentCommandCenterPage | Delegates to components: sysadmin/agent-command-center/AgentCommandCenter |
-| `/(sysadmin)/sysadmin/ai` | SysadminAIPage | Delegates to components: sysadmin/controlplane/SysadminControlPlane |
-| `/(sysadmin)/sysadmin/alerts` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/alerts/rules` | Error | — |
-| `/(sysadmin)/sysadmin/alumni/auto` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/alumni/deprovisioned` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/alumni/graduated` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/alumni` | AlumniPage | — |
-| `/(sysadmin)/sysadmin/analytics` | Gate traffic | Gate traffic; On campus over time; Department breakdown; Role distribution |
-| `/(sysadmin)/sysadmin/announcements` | SysAdminAnnouncementsPage | Delegates to components: admin/AnnouncementsManager, admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/app-map` | {roleLabel(role)}{" "} ({pages.length}) | {roleLabel(role)}{" "} ({pages.length}) |
-| `/(sysadmin)/sysadmin/application-health` | Recent Alerts | Delegates to components: sysadmin/monitoring/ObservabilityStackPanel |
-| `/(sysadmin)/sysadmin/approvals` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/attendance` | Overview | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/audit` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/autonomous` | Autonomous Monitoring | — |
-| `/(sysadmin)/sysadmin/autopilot` | RedirectPage | — |
+| `/(sysadmin)/sysadmin/access` | Access Hub | {title} |
+| `/(sysadmin)/sysadmin/achievements` | Sysadmin Achievements | {title} |
+| `/(sysadmin)/sysadmin/actions` | Operator Actions | is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(sysadmin)/sysadmin/adapters-and-runtime` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/admin-center` | System Administration Center | {title}; Open Alerts ({alerts.length}); Backup Policies; Recent Backup Executions ({executions.length}) |
+| `/(sysadmin)/sysadmin/agent-command-center` | Agent Command Center | is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(sysadmin)/sysadmin/ai` | Sysadmin AI | {SECTIONS.find((s) => s.id === activeSection)?.label}; Control Plane; Agent / Kernel Throughput; LLM Circuit |
+| `/(sysadmin)/sysadmin/alerts` | Redirect | Redirects to `/sysadmin?view=alerts` |
+| `/(sysadmin)/sysadmin/alerts/rules` | Error | Uses endpoints: `/api/admin/alerts/rules` |
+| `/(sysadmin)/sysadmin/alumni/auto` | Redirect | Redirects to `/sysadmin?view=alumni` |
+| `/(sysadmin)/sysadmin/alumni/deprovisioned` | Redirect | Redirects to `/sysadmin?view=alumni` |
+| `/(sysadmin)/sysadmin/alumni/graduated` | Redirect | Redirects to `/sysadmin?view=alumni` |
+| `/(sysadmin)/sysadmin/alumni` | Alumni | Redirects to `/sysadmin?view=alumni` |
+| `/(sysadmin)/sysadmin/analytics` | Sys Admin Analytics | Gate traffic; On campus over time; Department breakdown; Role distribution |
+| `/(sysadmin)/sysadmin/announcements` | Sys Admin Announcements | {title} |
+| `/(sysadmin)/sysadmin/app-map` | App Map | {roleLabel(role)}{" "} ({pages.length}) |
+| `/(sysadmin)/sysadmin/application-health` | Application Health | {title} |
+| `/(sysadmin)/sysadmin/approvals` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/attendance` | Overview | {title}; {s.icon} {s.title} |
+| `/(sysadmin)/sysadmin/audit` | Redirect | Redirects to `/sysadmin?view=audit` |
+| `/(sysadmin)/sysadmin/autonomous` | Autonomous Monitoring | {title} |
+| `/(sysadmin)/sysadmin/autopilot` | Redirect | Redirects to `/sysadmin?view=autopilot` |
 | `/(sysadmin)/sysadmin/backup-maintenance` | Backup &amp; Maintenance Center | Storage Devices; Backup History ({manifests.length}); Restic Snapshots ({snapshots.length}); USB Hardware Discovery |
-| `/(sysadmin)/sysadmin/backup` | Recent Dumps | Delegates to components: sysadmin/BackupManagement |
-| `/(sysadmin)/sysadmin/bot` | Telegram Bot Assistant @cej_server_bot | — |
-| `/(sysadmin)/sysadmin/campus-map` | CampusMapPage | Delegates to components: sysadmin/map/CampusMap |
-| `/(sysadmin)/sysadmin/center` | System Administration Center | PostgreSQL Connections |
-| `/(sysadmin)/sysadmin/classes` | AdminClassesPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/coc` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/communities` | SysadminCommunitiesPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/compliance` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/consent` | SysadminConsentPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/cron` | SysadminCronPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/data` | Data Governance & Backups | Delegates to components: sysadmin/BackupManagement |
-| `/(sysadmin)/sysadmin/database-health` | Governed | — |
-| `/(sysadmin)/sysadmin/departments` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/deployments` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/devices` | SysadminDevicesPage | — |
-| `/(sysadmin)/sysadmin/docker-services` | DockerServicesPage | Delegates to components: sysadmin/kit/viz, sysadmin/monitoring/DockerFleetPanel, sysadmin/monitoring/ObservabilityStackPanel |
-| `/(sysadmin)/sysadmin/events` | SysadminEventsPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/exam-day` | Pending approvals by stage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/exit-reasons` | ExitReasonsPage | — |
-| `/(sysadmin)/sysadmin/faculty-assignments` | AdminFacultyAssignmentsPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/feature-flags` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/gate-schedule` | SysadminGateSchedulePage | Delegates to components: admin/shared/PageHeader |
+| `/(sysadmin)/sysadmin/backup` | Sysadmin Backup | {title} |
+| `/(sysadmin)/sysadmin/bot` | Telegram Bot Assistant @cej_server_bot | Uses endpoints: `/api/bot/telegram-sync`, `/api/bot/telegram-verify` |
+| `/(sysadmin)/sysadmin/campus-map` | Campus Map | Delegates to: shared/AuthGuard, sysadmin/map/CampusMap |
+| `/(sysadmin)/sysadmin/center` | System Administration Center | {title} |
+| `/(sysadmin)/sysadmin/classes` | Admin Classes | {title} |
+| `/(sysadmin)/sysadmin/coc` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/communities` | Sysadmin Communities | {title} |
+| `/(sysadmin)/sysadmin/compliance` | Redirect | Redirects to `/sysadmin?view=compliance` |
+| `/(sysadmin)/sysadmin/consent` | Sysadmin Consent | {title} |
+| `/(sysadmin)/sysadmin/cron` | Sysadmin Cron | {title} |
+| `/(sysadmin)/sysadmin/data` | Data Management Hub | {title}; Database Backup & Restore |
+| `/(sysadmin)/sysadmin/database-health` | Database Health | {title} |
+| `/(sysadmin)/sysadmin/departments` | Redirect | Redirects to `/sysadmin?view=departments` |
+| `/(sysadmin)/sysadmin/deployments` | Redirect | Redirects to `/sysadmin?view=deployments` |
+| `/(sysadmin)/sysadmin/devices` | Sysadmin Devices | Uses endpoints: `/api/admin/device-settings` |
+| `/(sysadmin)/sysadmin/docker-services` | Docker Services | {title} |
+| `/(sysadmin)/sysadmin/events` | Sysadmin Events | {title} |
+| `/(sysadmin)/sysadmin/exam-day` | Sysadmin Exam Day | {title} |
+| `/(sysadmin)/sysadmin/exit-reasons` | Exit Reasons | {title} |
+| `/(sysadmin)/sysadmin/faculty-assignments` | Admin Faculty Assignments | {title} |
+| `/(sysadmin)/sysadmin/feature-flags` | Redirect | Redirects to `/sysadmin?view=feature-flags` |
+| `/(sysadmin)/sysadmin/gate-schedule` | Sysadmin Gate Schedule | {title}; {selectedDateLabel} |
 | `/(sysadmin)/sysadmin/gates` | Updated | {editing ? : } {editing ? "Edit Gate" : "New Gate"}; Assign Operator → {assigningGate.name} |
-| `/(sysadmin)/sysadmin/governance` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/health/[tab]` | HealthTabPage | — |
-| `/(sysadmin)/sysadmin/health` | SysAdminHealthIndex | — |
-| `/(sysadmin)/sysadmin/hostel-tickets` | Hostel Tickets | — |
-| `/(sysadmin)/sysadmin/infrastructure` | InfrastructurePage | Delegates to components: sysadmin/SysAdminTelemetryGrid, sysadmin/monitoring/DockerFleetPanel |
-| `/(sysadmin)/sysadmin/integrations` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/jobs` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/kernel-health` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/maintenance` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/manage` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/mess/analytics` | SysadminMessAnalyticsPage | — |
-| `/(sysadmin)/sysadmin/mess/days` | SysadminMessDaysPage | — |
-| `/(sysadmin)/sysadmin/mess/items` | SysadminMessItemsPage | — |
-| `/(sysadmin)/sysadmin/mess` | SysadminMessPage | — |
-| `/(sysadmin)/sysadmin/mess/today` | SysadminMessTodayPage | — |
-| `/(sysadmin)/sysadmin/modules` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/monitoring/containers` | MonitoringContainersPage | Delegates to components: sysadmin/monitoring/DockerFleetPanel |
-| `/(sysadmin)/sysadmin/monitoring/database` | MonitoringDatabasePage | — |
-| `/(sysadmin)/sysadmin/monitoring/grafana` | MonitoringGrafanaPage | Delegates to components: sysadmin/monitoring/GrafanaEmbed |
-| `/(sysadmin)/sysadmin/monitoring/logs` | MonitoringLogsPage | Delegates to components: sysadmin/monitoring/ObservabilityStackPanel |
-| `/(sysadmin)/sysadmin/monitoring/metrics` | MonitoringMetricsPage | Delegates to components: sysadmin/kit/viz |
-| `/(sysadmin)/sysadmin/monitoring` | MonitoringHubPage | Delegates to components: sysadmin/kit/viz, sysadmin/monitoring/MonitoringHubNav, sysadmin/monitoring/ObservabilityStackPanel |
-| `/(sysadmin)/sysadmin/navigation` | NavigationEditorPage | — |
-| `/(sysadmin)/sysadmin/notifications` | RedirectPage | — |
-| `/(sysadmin)/sysadmin` | SysadminCommandCenterPage | Delegates to components: sysadmin/SentinelSysAdminDashboard |
+| `/(sysadmin)/sysadmin/governance` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/health/[tab]` | Health Tab | Delegates to: shared/ContextSituationBar, shared/LoadingStates |
+| `/(sysadmin)/sysadmin/health` | SysAdminHealthIndex | Redirects to `/sysadmin/application-health` |
+| `/(sysadmin)/sysadmin/hostel-tickets` | Hostel Tickets | {title}; {s.icon} {s.title} |
+| `/(sysadmin)/sysadmin/infrastructure` | Infrastructure | Job &amp; Agent Log |
+| `/(sysadmin)/sysadmin/integrations` | Redirect | Redirects to `/sysadmin?view=integrations` |
+| `/(sysadmin)/sysadmin/jobs` | Redirect | Redirects to `/sysadmin?view=jobs` |
+| `/(sysadmin)/sysadmin/kernel-health` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/maintenance` | Redirect | Redirects to `/sysadmin?view=maintenance` |
+| `/(sysadmin)/sysadmin/manage` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/mess/analytics` | Sysadmin Mess Analytics | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(sysadmin)/sysadmin/mess/days` | Sysadmin Mess Days | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(sysadmin)/sysadmin/mess/items` | Sysadmin Mess Items | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(sysadmin)/sysadmin/mess` | Sysadmin Mess | Redirects to `/sysadmin/mess/items` |
+| `/(sysadmin)/sysadmin/mess/today` | Sysadmin Mess Today | {title}; is always emitted (visually hidden on md+) so every page has a * single accessible heading for screen readers and deep-link clarity. */ export function PageHeader({ title, subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride, showMobileTitle = true, }: PageHeaderProps) { useEffect(() => { if (title && typeof document !== "undefined") { document.title = `${title} \\| Gate Monitor`; } }, [title]); // Keep unused-destructure lint clean without a no-op render. void [subtitle, onRefresh, refreshing, actions, breadcrumb, pathOverride]; if (!title) return null; return ( {title} |
+| `/(sysadmin)/sysadmin/modules` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/monitoring/containers` | Monitoring Containers | Delegates to: sysadmin/monitoring/DockerFleetPanel |
+| `/(sysadmin)/sysadmin/monitoring/database` | Monitoring Database | {title} |
+| `/(sysadmin)/sysadmin/monitoring/grafana` | Monitoring Grafana | Delegates to: sysadmin/monitoring/GrafanaEmbed |
+| `/(sysadmin)/sysadmin/monitoring/logs` | Monitoring Logs | Observability Stack & Live Container Logs |
+| `/(sysadmin)/sysadmin/monitoring/metrics` | Monitoring Metrics | Delegates to: sysadmin/kit/viz |
+| `/(sysadmin)/sysadmin/monitoring` | Monitoring Hub | Delegates to: shared/AuthGuard, shared/ContextSituationBar, sysadmin/kit/viz |
+| `/(sysadmin)/sysadmin/navigation` | Navigation Editor | {title} |
+| `/(sysadmin)/sysadmin/notifications` | Redirect | Redirects to `/sysadmin?view=notifications` |
+| `/(sysadmin)/sysadmin` | Sysadmin Command Center | {selectedIncident.title}; Production Server Clusters & Bare-Metal Topology; Incident Response Queue; Automated Fleet Compliance Controls |
 | `/(sysadmin)/sysadmin/parents` | Error | Enrollment Code — {userName}; Register Parent / Guardian |
-| `/(sysadmin)/sysadmin/people` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/policy-console` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/policy` | SysadminAliasPage | — |
+| `/(sysadmin)/sysadmin/people` | Redirect | Redirects to `/sysadmin?view=people` |
+| `/(sysadmin)/sysadmin/policy-console` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/policy` | Sysadmin Alias | Redirects to `/sysadmin` |
 | `/(sysadmin)/sysadmin/profile` | Telemetry Notice | {profile?.name \\|\\| authUser?.name \\|\\| "System Administrator"} |
-| `/(sysadmin)/sysadmin/promotions` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/reasons` | No reasons found | — |
-| `/(sysadmin)/sysadmin/redis-worker` | RedisWorkerPage | — |
-| `/(sysadmin)/sysadmin/reports` | Generate report | Generate report; Recent reports |
-| `/(sysadmin)/sysadmin/retention-policies` | SysadminRetentionPoliciesPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/roles` | Role Hierarchy | Delegates to components: sysadmin/SysAdminControlPanel, sysadmin/SysAdminGovernanceModules |
-| `/(sysadmin)/sysadmin/runbooks` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/runtime` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/safety` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/scheduled-jobs` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/scheduling` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/security-and-topology` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/security` | SysadminSecurityPage | Delegates to components: sysadmin/AegisSysOpsDashboard |
-| `/(sysadmin)/sysadmin/security/posture` | Batch {batch} | Batch {batch} |
-| `/(sysadmin)/sysadmin/sessions` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/settings` | SysadminAliasPage | — |
-| `/(sysadmin)/sysadmin/sms/templates` | SysadminSmsTemplatesPage | Delegates to components: admin/shared/PageHeader, admin/sms/SmsTemplates |
-| `/(sysadmin)/sysadmin/staff` | RedirectPage | — |
-| `/(sysadmin)/sysadmin/students/[id]` | {person?.fullName ?? person?.name ?? "Student"} | — |
+| `/(sysadmin)/sysadmin/promotions` | Redirect | Redirects to `/sysadmin?view=promotions` |
+| `/(sysadmin)/sysadmin/reasons` | Sysadmin Reasons | Uses endpoints: `/api/config/custom-reasons` |
+| `/(sysadmin)/sysadmin/redis-worker` | Redis Worker | {title} |
+| `/(sysadmin)/sysadmin/reports` | Sys Admin Reports | Generate report; Recent reports |
+| `/(sysadmin)/sysadmin/retention-policies` | Sysadmin Retention Policies | {title} |
+| `/(sysadmin)/sysadmin/roles` | Role Hierarchy | {title}; System Governance Control Modules; Live System Audit Telemetry Stream |
+| `/(sysadmin)/sysadmin/runbooks` | Redirect | Redirects to `/sysadmin?view=runbooks` |
+| `/(sysadmin)/sysadmin/runtime` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/safety` | Redirect | Redirects to `/sysadmin?view=safety` |
+| `/(sysadmin)/sysadmin/scheduled-jobs` | Redirect | Redirects to `/sysadmin?view=scheduled-jobs` |
+| `/(sysadmin)/sysadmin/scheduling` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/security-and-topology` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/security` | Sysadmin Security | Enterprise Infrastructure Controls & Compliance; {control.name} |
+| `/(sysadmin)/sysadmin/security/posture` | Security Posture | Batch {batch} |
+| `/(sysadmin)/sysadmin/sessions` | Redirect | Redirects to `/sysadmin?view=sessions` |
+| `/(sysadmin)/sysadmin/settings` | Sysadmin Alias | Redirects to `/sysadmin` |
+| `/(sysadmin)/sysadmin/sms/templates` | Sysadmin Sms Templates | {title} |
+| `/(sysadmin)/sysadmin/staff` | Redirect | Redirects to `/sysadmin?view=staff` |
+| `/(sysadmin)/sysadmin/students/[id]` | {person?.fullName ?? person?.name ?? "Student"} | {title} |
 | `/(sysadmin)/sysadmin/students` | Linked | Recently Added; Add New Student; Edit Student — {editingStudent.roll \\|\\| editingStudent.uniqueId}; Link Guardian — {linkStudent.roll \\|\\| linkStudent.uniqueId \\|\\| linkStudent.name} |
-| `/(sysadmin)/sysadmin/subjects` | AdminSubjectsPage | Delegates to components: admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/support` | SysAdminSupportPage | Delegates to components: admin/SupportDashboard, admin/shared/PageHeader |
-| `/(sysadmin)/sysadmin/system` | System Operations & Integrations | — |
-| `/(sysadmin)/sysadmin/webhooks` | RedirectPage | — |
-| `/sysadmin/roles-hierarchy` | RolesHierarchyStandalonePage | Delegates to components: sysadmin/SysAdminRolesHierarchyMap |
+| `/(sysadmin)/sysadmin/subjects` | Admin Subjects | {title} |
+| `/(sysadmin)/sysadmin/support` | Sys Admin Support | {title} |
+| `/(sysadmin)/sysadmin/system` | System Hub | {title} |
+| `/(sysadmin)/sysadmin/webhooks` | Redirect | Redirects to `/sysadmin?view=webhooks` |
+| `/sysadmin/roles-hierarchy` | Roles Hierarchy Standalone | {title}; Enterprise Role Command Center; {currentHierarchy.title}; {node.label} |
 
 ## vice-principal
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(approver)/vice-principal/academics/departments` | Page | — |
-| `/(approver)/vice-principal/academics/exceptions` | Page | — |
-| `/(approver)/vice-principal/academics` | Page | — |
-| `/(approver)/vice-principal/analytics` | VpAnalyticsPage | — |
-| `/(approver)/vice-principal/approvals/all` | Page | — |
-| `/(approver)/vice-principal/approvals/escalated` | Page | — |
-| `/(approver)/vice-principal/approvals` | Page | — |
-| `/(approver)/vice-principal/approvals/pending` | VpPendingRedirect | — |
-| `/(approver)/vice-principal/attendance-exceptions` | VpAttendanceExceptionsPage | — |
-| `/(approver)/vice-principal/decision-history` | VpDecisionHistoryPage | — |
-| `/(approver)/vice-principal/delegated-responsibilities` | Examination coordination | — |
-| `/(approver)/vice-principal/department-performance` | VpDepartmentPerformancePage | — |
-| `/(approver)/vice-principal/escalated-requests` | VpEscalatedPage | — |
-| `/(approver)/vice-principal/examination-coordination` | VpExaminationPage | — |
-| `/(approver)/vice-principal/examinations` | VpExaminationsPage | — |
-| `/(approver)/vice-principal/hierarchy` | VicePrincipalHierarchyPage | — |
-| `/(approver)/vice-principal/history/30-days` | Page | — |
-| `/(approver)/vice-principal/history/7-days` | Page | — |
-| `/(approver)/vice-principal/history/90-days` | Page | — |
-| `/(approver)/vice-principal/history` | Page | — |
-| `/(approver)/vice-principal/home` | Overview | — |
-| `/(approver)/vice-principal/hostel-security-summaries` | Hostel security rollup | — |
-| `/(approver)/vice-principal` | Page | — |
-| `/(approver)/vice-principal/pending-approvals` | VpPendingApprovalsPage | — |
+| `/(approver)/vice-principal/academics/departments` | Page | {title} |
+| `/(approver)/vice-principal/academics/exceptions` | Page | {title} |
+| `/(approver)/vice-principal/academics` | Page | Redirects to `/vice-principal/academics/departments` |
+| `/(approver)/vice-principal/analytics` | Vp Analytics | {title}; Campus Analytics &amp; People Telemetry |
+| `/(approver)/vice-principal/approvals/all` | Page | {title} |
+| `/(approver)/vice-principal/approvals/escalated` | Page | {title} |
+| `/(approver)/vice-principal/approvals` | Page | Redirects to `/vice-principal/approvals/pending` |
+| `/(approver)/vice-principal/approvals/pending` | Vp Pending | Redirects to `/vice-principal/pending-approvals` |
+| `/(approver)/vice-principal/attendance-exceptions` | Vp Attendance Exceptions | {title} |
+| `/(approver)/vice-principal/decision-history` | Vp Decision History | {title} |
+| `/(approver)/vice-principal/delegated-responsibilities` | Examination coordination | {title} |
+| `/(approver)/vice-principal/department-performance` | Vp Department Performance | {title} |
+| `/(approver)/vice-principal/escalated-requests` | Vp Escalated | {title} |
+| `/(approver)/vice-principal/examination-coordination` | Vp Examination | {title} |
+| `/(approver)/vice-principal/examinations` | Vp Examinations | Redirects to `/vice-principal/examination-coordination` |
+| `/(approver)/vice-principal/hierarchy` | Vice Principal Hierarchy | Delegates to: dashboard/ScopedHierarchyPage |
+| `/(approver)/vice-principal/history/30-days` | Page | {title} |
+| `/(approver)/vice-principal/history/7-days` | Page | {title} |
+| `/(approver)/vice-principal/history/90-days` | Page | {title} |
+| `/(approver)/vice-principal/history` | Page | Redirects to `/vice-principal/history/30-days` |
+| `/(approver)/vice-principal/home` | Overview | Uses endpoints: `/api/vp/dashboard`, `/api/vp/academics`, `/api/vp/hostel-summary` |
+| `/(approver)/vice-principal/hostel-security-summaries` | Hostel security rollup | {title} |
+| `/(approver)/vice-principal` | Page | {title} |
+| `/(approver)/vice-principal/pending-approvals` | Vp Pending Approvals | {title}; Pending Decisions ({items.length}) |
 | `/(approver)/vice-principal/profile` | Vice Principal Profile | {profile.name} |
-| `/(approver)/vice-principal/students/[id]` | VicePrincipalStudentDetailPage | — |
-| `/(approver)/vice-principal/students` | VicePrincipalStudentsPage | Delegates to components: admin/StudentList |
+| `/(approver)/vice-principal/students/[id]` | Vice Principal Student Detail | {title}; {s.name}; {icon} {title} |
+| `/(approver)/vice-principal/students` | Vice Principal Students | {title} |
 
 ## visitor
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/visitor/approval-status` | VisitorRedirect | — |
-| `/visitor/checkin-out` | VisitorRedirect | — |
-| `/visitor/history` | History | — |
-| `/visitor/host-info` | VisitorRedirect | — |
-| `/visitor` | Visitor Portal | — |
-| `/visitor/profile` | VisitorProfilePage | — |
-| `/visitor/registration` | Registration | — |
-| `/visitor/request` | Visit Request | — |
-| `/visitor/visit-details` | VisitorRedirect | — |
-| `/visitor/visit` | Your visit | — |
+| `/visitor/approval-status` | Visitor | Redirects to `/visitor` |
+| `/visitor/checkin-out` | Visitor | Redirects to `/visitor/visit` |
+| `/visitor/history` | History | {title} |
+| `/visitor/host-info` | Visitor | Redirects to `/visitor/visit` |
+| `/visitor` | Visitor Portal | {title} |
+| `/visitor/profile` | Visitor Profile | Account & Support Utilities |
+| `/visitor/registration` | Registration | {title} |
+| `/visitor/request` | Visit Request | {title} |
+| `/visitor/visit-details` | Visitor | Redirects to `/visitor/visit` |
+| `/visitor/visit` | Your visit | {title} |
 
 ## warden
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/warden` | WardenRedirectPage | — |
+| `/warden` | Warden Redirect | Warden role folded into principal — redirects to /principal. |
 
 ## worker
 
 | Route | Page title | Sections / when you use it |
 |---|---|---|
-| `/(operator)/worker/history` | WorkerHistoryPage | — |
-| `/(operator)/worker` | WorkerPage | — |
-| `/(operator)/worker/profile` | Worker Profile | — |
-| `/(operator)/worker/shifts` | My Shift | — |
-| `/(operator)/worker/work-orders` | My Work Orders | — |
+| `/(operator)/worker/history` | Worker History | Delegates to: approver/MyWorkPanel, operator/shared/OperatorLoading, operator/shared/OperatorWidgetBoundary |
+| `/(operator)/worker` | Worker | Uses endpoints: `/api/workers/my-work` |
+| `/(operator)/worker/profile` | Worker Profile | Occasional Role Settings |
+| `/(operator)/worker/shifts` | My Shift | {title} |
+| `/(operator)/worker/work-orders` | My Work Orders | {title} |
