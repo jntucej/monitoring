@@ -28,12 +28,32 @@ export default function AdminMovementsPage() {
 
   useEffect(() => { if (inspectorDept) { setTimeline(null); setPersonId(""); } }, [inspectorDept]);
 
+  const [feed, setFeed] = useState<{ events: Array<Record<string, unknown>>; heatmap: Array<{ gate: string; hour: number; count: number }> } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/movements/feed`, { headers: getAuthHeaders() });
+        const body = await res.json().catch(() => ({}));
+        if (!cancelled) setFeed(body?.data ?? body);
+      } catch { if (!cancelled) setFeed(null); }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const evt = feed?.events ?? [];
+  const byType = (t: string) => evt.filter((e) => String(e.candidate_type ?? "") === t);
+  const ringFor = (t: string, label: string) => {
+    const rows = byType(t);
+    const inside = rows.filter((r) => r.first_in_at && !r.last_out_at).length;
+    return { candidateType: t as never, label, insidePct: rows.length ? Math.round((inside / rows.length) * 100) : 0, avgNetMins: 0, targetMins: 480, href: `/admin/movements?role=${t}` };
+  };
   const rings = [
-    { candidateType: "STUDENT" as const, label: "Students", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=STUDENT" },
-    { candidateType: "FACULTY" as const, label: "Faculty", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=FACULTY" },
-    { candidateType: "STAFF" as const, label: "Staff", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=STAFF" },
-    { candidateType: "WORKER" as const, label: "Workers", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=WORKER" },
-    { candidateType: "OPERATOR" as const, label: "Operators / Guards", insidePct: 0, avgNetMins: 0, targetMins: 480, href: "/admin/movements?role=OPERATOR" },
+    ringFor("STUDENT", "Students"),
+    ringFor("FACULTY", "Faculty"),
+    ringFor("STAFF", "Staff"),
+    ringFor("WORKER", "Workers"),
+    ringFor("OPERATOR", "Operators / Guards"),
   ];
 
   return (
@@ -51,11 +71,24 @@ export default function AdminMovementsPage() {
       </section>
       <section className="rounded-xl border border-border bg-bg-elevated p-4">
         <h2 className="mb-3 text-sm font-semibold">Department presence vs. target</h2>
-        <DepartmentPresenceBars rows={[]} onSelect={(label) => setInspectorDept(label)} />
+        <DepartmentPresenceBars
+          rows={(() => {
+            const m = new Map<string, { total: number; compliant: number }>();
+            for (const e of evt) {
+              const d = String(e.department_code ?? "—") || "—";
+              const cur = m.get(d) ?? { total: 0, compliant: 0 };
+              cur.total += 1;
+              if (String(e.compliance_state ?? "") === "ON_TRACK") cur.compliant += 1;
+              m.set(d, cur);
+            }
+            return Array.from(m.entries()).map(([label, v]) => ({ label, pct: v.total ? Math.round((v.compliant / v.total) * 100) : 0, targetPct: 75 }));
+          })()}
+          onSelect={(label) => setInspectorDept(label)}
+        />
       </section>
       <section className="rounded-xl border border-border bg-bg-elevated p-4">
         <h2 className="mb-3 text-sm font-semibold">24-hour gate velocity</h2>
-        <GateVelocityHeatmap data={[]} onCell={(gate, hour) => router.push(`/admin/movements?gate=${encodeURIComponent(gate)}&hour=${hour}`)} />
+        <GateVelocityHeatmap data={feed?.heatmap ?? []} onCell={(gate, hour) => router.push(`/admin/movements?gate=${encodeURIComponent(gate)}&hour=${hour}`)} />
       </section>
       <StackablePresenceInspector open={!!inspectorDept} onClose={() => setInspectorDept(null)} title={inspectorDept ?? ""}>
         <div className="space-y-3">
