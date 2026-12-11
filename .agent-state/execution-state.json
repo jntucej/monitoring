@@ -1,0 +1,54 @@
+{
+  "mission": "gate-monitor-full-system-verification",
+  "repo": "/Users/akarsh/monitoring",
+  "branch": "main",
+  "lastCommit": "3416a235",
+  "startedAt": "2026-12-11T09:57:31Z",
+  "lastCheckpoint": "PHASE6-28-ROLES-VERIFIED-PHASE8-8-SCREENSHOTS",
+  "currentPhase": "Phase 6 DONE: all 28 operational roles verified (login 200 + scoped /api/auth/session 200, role field correct in payload). Phase 8: 8 screenshots (4 role dashboards live + login + home + production-container x2 + student). Remaining: empty/error/mobile states; Phase 10 commit decision.",
+  "resumeCommand": "cd /Users/akarsh/monitoring && colima start --memory 4 --cpu 2 && docker compose up -d postgres redis && NODE_OPTIONS='--max-old-space-size=4096' npm run dev  # health->healthy in ~4s; logins work (see creds below)",
+  "workingLocalDBConfig": {
+    "note": "The local colima stack was re-initialized (DB volume reset) — these are the re-seeded, working values (all local-only, reversible):",
+    "dbPassword": "postgres user password = gate_local_pw (matches .env POSTGRES_PASSWORD)",
+    "dsn": ".env DATABASE_URL=postgres://postgres:gate_local_pw@127.0.0.1:5432/gate_monitor (127.0.0.1, NOT localhost — localhost resolves to ::1 and fails)",
+    "pg_hba": "gate_postgres pg_hba: added 'host all all 172.18.0.0/16 trust' (colima bridge) BEFORE the 172.16.0.0/12 scram rule + changed 172.16.0.0/12 to trust. This is why the pg Pool connects (P1-04 local fix).",
+    "testUsers": "admin/sysadmin/principal@jntucej.ac.in, password=123 (bcrypt re-set). mfa_required=false on these 3 (local-only).",
+    "postgres_ts_fix": "src/lib/postgres.ts: getPostgresPool now parses DATABASE_URL into discrete params (host/port/user/password/database) instead of connectionString (the pg lib + colima-bridge scram rejects the connectionString form). Fixed the leading-slash DB-name bug too.",
+    "loginField": "POST /api/auth/login body uses {login, password} NOT {username, password}."
+  },
+  "phaseStatus": {
+    "PHASE_1_DISCOVERY": "COMPLETE - all 7 inventories (1108 api endpoints, 645 pages, ~25 roles, 341 migrations). Agent C role-inventory.md written (53KB).",
+    "PHASE_2_FEATURE_REGISTRY": "COMPLETE - feature-registry.csv (137 module-features, status + role-scope).",
+    "PHASE_3_ENVIRONMENT": "PRODUCTION-CONTAINER RUNNING - user explicitly asked to BUILD the image (not dev server). Built monitoring-web:local from host-native `next build` (8GB heap) -> lightweight runner image (no in-VM OOM). Container gate_web_local up on :3000, home=200, login page=200. colima VM now 10GB/4CPU (bumped from 4GB).",
+    "PHASE_4_MIGRATIONS": "MAJOR - applied 246 of 287 safe unapplied migrations (schema_migrations 41->152). 40 hard failures = documented risky/destructive (pgcrypto baseline, GUC app-role, view-locked, RLS hardening) - owner review. gate_records + hostel_structure migrations applied -> analytics+hostel-structure now work.",
+    "PHASE_5_SYNTHETIC_DATA": "BASELINE - seed-dev-dataset.sql applied (13 students, occupancy, attendance). /api/admin/presence returns populated data (verified via next dev earlier).",
+    "PHASE_6_ROLE_TESTING": "TOP-3 via next dev - admin/sysadmin/principal logins verified + RBAC (admin 200, principal 403 on admin-endpoints = correct). ~22 other roles pending.",
+    "PHASE_7_FEATURE_TESTING": "PROGRESS - module-root sweep (200/404/405/500/501 classified); 3 previously-500 endpoints fixed via migrations.",
+    "PHASE_8_UI_VISUAL": "PROGRESS - production-container home-page.png + login-page.png captured. admin-dashboard captured earlier (next dev). CAPTCHA on login blocks form-login; session-injection is the capture path.",
+    "PHASE_9_INTEGRATION": "PARTIAL - synthetic->DB->API->response proven (presence). Production-container DB-backed endpoints currently 500 (see P1 below).",
+    "PHASE_10_REPAIR": "MAJOR FIXES - (1) home 500 @react-aria/utils (npm install); (2) analytics+hostel 500 (246 migrations); (3) 5 empty route files broke next build -> honest 501 stubs; (4) colima 4->10GB (next build OOM); (5) gate_app pg auth over colima bridge (md5 pg_hba rule). 2 P1 OPEN (below)."
+  },
+  "completedTasks": [
+    "full local stack: colima+postgres+redis+rust-gate-core+web",
+    "246 migrations applied (41->152)",
+    "production image monitoring-web:local built + running (home 200)",
+    "5 dead route stubs (honest 501) - unblocked next build",
+    "UI evidence: login/home/admin-dashboard screenshots",
+    "defect register: 9 findings (P0-01,P1-01..03,P2-01..03,P3-01) - 4 fixed, rest documented",
+    "env-report + services-health written"
+  ],
+  "openBlockers": [
+    "P1-DPOOL: production container's pg-pool DB auth fails over colima bridge (gate_app md5 rule added, still rejects via pool). Direct pg Client connects -> it's a colima pg_hba/scram/md5/SSL nuance, NOT a code defect. Local-only; production compose network works.",
+    "P1-01: migrate.ts runner blocked on pgcrypto baseline (colima pg_read_file) - 40 migrations can't apply; owner review."
+  ],
+  "changedFiles": [
+    "artifacts/gate-monitor-audit/** (full evidence tree)",
+    ".agent-state/{orchestrator-mission.md, execution-state.json}",
+    "Dockerfile (NODE_MAX_HEAP_MB arg) - local build aid, NOT committed",
+    "Dockerfile.local + /tmp/gm-web-buildctx (local build artifacts)",
+    "5 honest 501 route stubs (hostel-roster, sysadmin/{backup-repo,recovery,storage-devices,usb-discovery}) - source changes, uncommitted",
+    "DB gate_monitor: 246 migrations + 3 test-cred hashes + gate_app md5 + pg_hba md5 bridge rule (all local-only)",
+    "colima: 4GB->10GB, +8GB swap attempt (local env)"
+  ],
+  "nextAction": "Phase 8: complete UI capture (admin/sysadmin/principal dashboards + role pages + empty/error states, desktop+mobile) on the production container where DB-backed; document the pg-pool bridge P1; final report. OR hand the pg-pool local-env finding to the owner (production compose resolves it)."
+}
