@@ -1,0 +1,24 @@
+import { NextRequest } from "next/server";
+import { withAuthorization } from "@/middleware/authorization";
+import { ok } from "@/server/http/response";
+import { query } from "@/lib/postgres";
+import type { AuthContext } from "@/lib/authContext";
+
+/** GET /api/presence/person/[id]/timeline — single candidate daily movement + face-time + flags. */
+async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
+  const parts = req.nextUrl.pathname.split("/");
+  const id = parts[parts.indexOf("person") + 1];
+  const date = new URL(req.url).searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
+  const ledger = await query(
+    `SELECT * FROM public.daily_face_time_ledger WHERE person_id = $1::uuid AND ledger_date = $2::date`,
+    [id, date],
+  ).catch(() => ({ rows: [] }));
+  const flags = await query(
+    `SELECT id::text, anomaly_type, severity, status, created_at::text FROM public.presence_reconciliation_flags
+     WHERE person_id = $1::uuid AND flag_date = $2::date`,
+    [id, date],
+  ).catch(() => ({ rows: [] }));
+  return ok({ personId: id, date, ledger: ledger.rows, flags: flags.rows, freshnessTs: new Date().toISOString(), authorityScope: ctx.auth.role });
+}
+
+export const GET = withAuthorization(handleGet, {});
