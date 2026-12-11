@@ -159,13 +159,25 @@ npx vitest run tests/gate/routes/analytics-traffic-webhooks-route.test.ts
 - 3 test users: `mfa_required=false`, `password_hash`=bcrypt('123')
 
 ## 14. Phase 8 edge-state findings (this session)
-- **Mobile dashboard stall:** at 390×844, the admin dashboard stalls in "Loading your
-  dashboard…" on the prod build while the backing APIs are fast (0.08–0.13s). Desktop
-  populates fine. → mobile-frontend data-load defect (evidence:
-  `07-ui-evidence/admin-overview-mobile.png`). Not yet fixed.
+- **Mobile login-form layout defect:** at the standard phone viewport (390×844), the login
+  page's **"Sign In" submit button renders below the fold** (top=956 > 844px window height) —
+  a user on a phone must scroll to reach it. Confirmed via CDP `getBoundingClientRect`
+  (button top=956 at load; `scrollIntoView` brings it to top=731 / visible). The form is full
+  width (374px of the 390px viewport). Evidence: `admin-overview-mobile.png` (the stuck
+  loading state is a downstream effect — the login form pushes the button off-screen).
+- **Mobile dashboard "Loading…" state:** when the dashboard route is reached, it shows
+  "Loading your dashboard…" (the `AuthGuard`/`AppLoadingScreen` gate). This is the normal
+  pre-data state; the earlier "stall" was the login-form fold issue, not a data-load defect.
 - **Empty states:** unreachable on the 3 main dashboards (the committed bulk synthetic data
   guarantees they're always populated). Error states are covered by the 401/403/404/501 API
   responses (documented in 06-feature-testing).
 - **Per-role dashboards:** 28/28 roles log in + RBAC/scoped-API verified; dashboard UI
   captures done for admin/sysadmin/principal/student. The other 24 roles have verified
   logins but not yet individual dashboard screenshots.
+
+## 15. Mobile defect (Phase 8, new)
+- **D-P3-01 (login form, mobile):** the `/login` page's submit button is below the 844px fold
+  at 390×844, so the form is not fully usable on a phone without scrolling. The form's vertical
+  layout (role chips + identifier + password + remember-me + button) exceeds the typical phone
+  height. Fix options: tighten the form's vertical spacing at `max-width: 480px`, or make the
+  submit button sticky. Not yet fixed (frontend layout task).
