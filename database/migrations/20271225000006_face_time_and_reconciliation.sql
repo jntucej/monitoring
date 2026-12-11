@@ -1,4 +1,4 @@
--- 003_face_time_and_reconciliation.sql
+-- 20271225000006_face_time_and_reconciliation.sql
 -- Unified People Face-Time & Presence-vs-Attendance Reconciliation engine.
 -- All thresholds/targets live in config (catalog), never hardcoded in code.
 

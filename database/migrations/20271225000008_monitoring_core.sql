@@ -1,10 +1,6 @@
--- 005_monitoring_core.sql
+-- 20271225000008_monitoring_core.sql
 -- Pruned 20-route Monitoring Core: terminal heartbeats, extended anomalies,
 -- emergency muster roll. Idempotent (CREATE TABLE IF NOT EXISTS + ADD COLUMN IF NOT EXISTS).
---
--- NOTE: this file is named 005_ because 003 and 004 already exist
--- (003_face_time_and_reconciliation.sql + 004_presence_and_dynamic_taxonomy.sql).
--- The prompt asked for "003_monitoring_core.sql"; that number is taken.
 
 -- 1) Terminal heartbeats (H0201 hardware status).
 CREATE TABLE IF NOT EXISTS public.terminal_heartbeats (

@@ -1,4 +1,4 @@
--- 20270202000000_shifts.sql
+-- 20271225000003_shifts.sql
 -- Adds the duty/shift roster tables: `shifts` (recurring duty pattern per
 -- person+gate) and `shift_instances` (dated, materialized occurrences).
 -- Idempotent (IF NOT EXISTS + named indexes). Safe to re-run.
