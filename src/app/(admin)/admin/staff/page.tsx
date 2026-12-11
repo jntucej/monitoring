@@ -13,6 +13,7 @@ import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
 import { usePersistentQuery } from "@/hooks/usePersistentQuery";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 
 const StaffMonthlyReviewPanel = lazy(
   () => import("@/components/admin/StaffMonthlyReviewPanel")
@@ -284,6 +285,7 @@ function AdminStaffInner() {
         </div>
       </div>
 
+      <PresenceKpiStrip candidateType="STAFF" />
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 section-offscreen">
         {/* Facet rail */}
         <WidgetBoundary title="Filters">
