@@ -1,8 +1,8 @@
 Screenshot ID,Date Captured,Role,Module,Route,Description,Test Result,Related Feature ID
-"SCR-001","2026-12-13","principal","presence","/principal/people/presence","Principal presence matrix","CAPTURED","F-PRESENCE-01"
-"SCR-002","2026-12-13","admin","movements","/admin/movements","5-role rings + heatmap + taxonomy bars","TIMEOUT (auth)","F-PRESENCE-02"
-"SCR-003","2026-12-13","admin","anomalies","/admin/anomalies","Live anomaly watch + closed-loop queue","TIMEOUT (auth)","F-ANOMALY-01"
-"SCR-004","2026-12-13","admin","muster","/admin/muster","Muster command + progress gauge (categorized/uncategorized)","TIMEOUT (auth)","F-MUSTER-01"
+"SCR-001","2026-12-13","admin","presence","/admin/presence","Admin presence matrix + LiveAnomalyWatch","CAPTURED","F-PRESENCE-01"
+"SCR-002","2026-12-13","admin","movements","/admin/movements","5-role rings + heatmap + taxonomy bars","CAPTURED","F-PRESENCE-02"
+"SCR-003","2026-12-13","admin","anomalies","/admin/anomalies","Live anomaly watch + closed-loop queue","CAPTURED","F-ANOMALY-01"
+"SCR-004","2026-12-13","admin","muster","/admin/muster","Muster command + progress gauge","CAPTURED","F-MUSTER-01"
 "SCR-005","2026-12-13","supervisor","gate","/supervisor/gates/monitoring","Gate IN/OUT feed + terminal heartbeat strip","CAPTURED","F-GATE-01"
 "SCR-006","2026-12-13","sysadmin","kernel","/sysadmin/kernel","Terminal heartbeats + outbox + audit","CAPTURED","F-KERNEL-01"
 "SCR-007","2026-12-13","hod","reconciliation","/hod/reconciliation","Department-scoped anomaly queue","CAPTURED","F-ANOMALY-02"
