@@ -1,0 +1,105 @@
+Role,Module,View,Create,Update,Delete,Approve,Export,Notes
+admin,gate,Y,Y,Y,Y,Y,Y,Institution administration
+admin,attendance,Y,Y,Y,Y,Y,Y,Institution administration
+admin,presence,Y,Y,Y,Y,Y,Y,Institution administration
+admin,muster,Y,Y,Y,Y,Y,Y,Institution administration
+admin,anomalies,Y,Y,Y,Y,Y,Y,Institution administration
+admin,users,Y,Y,Y,Y,Y,Y,Institution administration
+admin,reports,Y,Y,Y,Y,Y,Y,Institution administration
+admin,system,Y,Y,Y,Y,Y,Y,Institution administration
+sysadmin,gate,View,{},N,N,N,Y,Technical diagnostics only
+sysadmin,attendance,View,{},N,N,N,Y,Technical diagnostics only
+sysadmin,presence,View,{},N,N,N,Y,Technical diagnostics only
+sysadmin,muster,View,{},N,N,N,Y,Technical diagnostics only
+sysadmin,anomalies,View,{},N,N,N,Y,Technical diagnostics only
+sysadmin,users,View,{},N,N,N,Y,Technical diagnostics only
+sysadmin,reports,View,{},N,N,N,Y,Technical diagnostics only
+sysadmin,system,View,{},N,N,N,Y,Technical diagnostics only
+principal,gate,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+principal,attendance,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+principal,presence,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+principal,muster,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+principal,anomalies,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+principal,users,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+principal,reports,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+principal,system,Y,Y,Y,Y,Y,Y,All campus (top escalation)
+vice_principal,gate,Y,N,N,N,Y,N,Escalated anomalies
+vice_principal,attendance,Y,N,N,N,Y,N,Escalated anomalies
+vice_principal,presence,Y,N,N,N,Y,N,Escalated anomalies
+vice_principal,muster,Y,N,N,N,Y,N,Escalated anomalies
+vice_principal,anomalies,Y,N,N,N,Y,N,Escalated anomalies
+vice_principal,users,Y,N,N,N,Y,N,Escalated anomalies
+vice_principal,reports,Y,N,N,N,Y,N,Escalated anomalies
+vice_principal,system,Y,N,N,N,Y,N,Escalated anomalies
+hod,gate,Y,Y,Y,N,Y,Dept,Department scope
+hod,attendance,Y,Y,Y,N,Y,Dept,Department scope
+hod,presence,Y,Y,Y,N,Y,Dept,Department scope
+hod,muster,Y,Y,Y,N,Y,Dept,Department scope
+hod,anomalies,Y,Y,Y,N,Y,Dept,Department scope
+hod,users,Y,Y,Y,N,Y,Dept,Department scope
+hod,reports,Y,Y,Y,N,Y,Dept,Department scope
+hod,system,Y,Y,Y,N,Y,Dept,Department scope
+supervisor,gate,Y,Y,Y,Y,N,Gate,Gate/shift operations
+supervisor,attendance,Y,Y,Y,Y,N,Gate,Gate/shift operations
+supervisor,presence,Y,Y,Y,Y,N,Gate,Gate/shift operations
+supervisor,muster,Y,Y,Y,Y,N,Gate,Gate/shift operations
+supervisor,anomalies,Y,Y,Y,Y,N,Gate,Gate/shift operations
+supervisor,users,Y,Y,Y,Y,N,Gate,Gate/shift operations
+supervisor,reports,Y,Y,Y,Y,N,Gate,Gate/shift operations
+supervisor,system,Y,Y,Y,Y,N,Gate,Gate/shift operations
+operator,gate,Y,Y,N,N,N,Gate,Gate check-ins only
+operator,attendance,Y,Y,N,N,N,Gate,Gate check-ins only
+operator,presence,Y,Y,N,N,N,Gate,Gate check-ins only
+operator,muster,Y,Y,N,N,N,Gate,Gate check-ins only
+operator,anomalies,Y,Y,N,N,N,Gate,Gate check-ins only
+operator,users,Y,Y,N,N,N,Gate,Gate check-ins only
+operator,reports,Y,Y,N,N,N,Gate,Gate check-ins only
+operator,system,Y,Y,N,N,N,Gate,Gate check-ins only
+faculty,gate,View,N,N,N,N,N,Own records only
+faculty,attendance,View,N,N,N,N,N,Own records only
+faculty,presence,View,N,N,N,N,N,Own records only
+faculty,muster,View,N,N,N,N,N,Own records only
+faculty,anomalies,View,N,N,N,N,N,Own records only
+faculty,users,View,N,N,N,N,N,Own records only
+faculty,reports,View,N,N,N,N,N,Own records only
+faculty,system,View,N,N,N,N,N,Own records only
+staff,gate,View,N,N,N,N,N,Own records only
+staff,attendance,View,N,N,N,N,N,Own records only
+staff,presence,View,N,N,N,N,N,Own records only
+staff,muster,View,N,N,N,N,N,Own records only
+staff,anomalies,View,N,N,N,N,N,Own records only
+staff,users,View,N,N,N,N,N,Own records only
+staff,reports,View,N,N,N,N,N,Own records only
+staff,system,View,N,N,N,N,N,Own records only
+worker,gate,View,N,N,N,N,N,Own records only
+worker,attendance,View,N,N,N,N,N,Own records only
+worker,presence,View,N,N,N,N,N,Own records only
+worker,muster,View,N,N,N,N,N,Own records only
+worker,anomalies,View,N,N,N,N,N,Own records only
+worker,users,View,N,N,N,N,N,Own records only
+worker,reports,View,N,N,N,N,N,Own records only
+worker,system,View,N,N,N,N,N,Own records only
+student,gate,View,N,N,N,N,N,Own records only
+student,attendance,View,N,N,N,N,N,Own records only
+student,presence,View,N,N,N,N,N,Own records only
+student,muster,View,N,N,N,N,N,Own records only
+student,anomalies,View,N,N,N,N,N,Own records only
+student,users,View,N,N,N,N,N,Own records only
+student,reports,View,N,N,N,N,N,Own records only
+student,system,View,N,N,N,N,N,Own records only
+guardian,gate,View,N,N,N,N,N,Own records only
+guardian,attendance,View,N,N,N,N,N,Own records only
+guardian,presence,View,N,N,N,N,N,Own records only
+guardian,muster,View,N,N,N,N,N,Own records only
+guardian,anomalies,View,N,N,N,N,N,Own records only
+guardian,users,View,N,N,N,N,N,Own records only
+guardian,reports,View,N,N,N,N,N,Own records only
+guardian,system,View,N,N,N,N,N,Own records only
+visitor,gate,View,N,N,N,N,N,Own records only
+visitor,attendance,View,N,N,N,N,N,Own records only
+visitor,presence,View,N,N,N,N,N,Own records only
+visitor,muster,View,N,N,N,N,N,Own records only
+visitor,anomalies,View,N,N,N,N,N,Own records only
+visitor,users,View,N,N,N,N,N,Own records only
+visitor,reports,View,N,N,N,N,N,Own records only
+visitor,system,View,N,N,N,N,N,Own records only

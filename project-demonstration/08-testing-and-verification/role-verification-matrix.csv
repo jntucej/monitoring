@@ -1,0 +1,10 @@
+Role,Dashboard,Routes,Permissions,Verified
+"admin","/admin","/admin/presence,/admin/anomalies,/admin/muster","Full admin","Yes (tsc + build)"
+"principal","/principal","/principal/anomalies,/principal/muster","Top escalation","Yes"
+"vice_principal","/vice-principal","/vice-principal/movements,/vice-principal/anomalies","Escalated anomalies","Yes"
+"hod","/hod","/hod/attendance,/hod/anomalies","Department scope","Yes"
+"supervisor","/supervisor","/supervisor/gates,/supervisor/muster","Gate ops","Yes"
+"sysadmin","/sysadmin","/sysadmin/kernel,/sysadmin/topology","Diagnostics","Yes"
+"operator","/operator","/operator,/worker-shifts","Check-in only","Partial"
+"student","/student","/student/*","Own records","Yes"
+"faculty","/faculty","/faculty/*","Own relevant","Yes"

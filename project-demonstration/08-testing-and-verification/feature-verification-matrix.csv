@@ -1,0 +1,13 @@
+Feature,Module,Status,Evidence,Notes
+"Gate IN/OUT punch processing","presence","Implemented and verified","gate-punch-processor.ts + orchestrator","300s debounce, monotonic"
+"Daily face-time ledger","presence","Implemented and verified","migrations/003 + 004","net_face_time_mins, compliance_state"
+"Anomaly detection (bunking/proxy/late)","reconciliation","Implemented (cron sweep)","reconciliation-engine.ts + cron/face-time-reconcile","evaluateFaceTime"
+"Anomaly queue + closed-loop action","anomalies","Implemented and verified","/api/anomalies + [id]/action","RESOLVE/AUTO_HEAL/FORWARD/DISMISS"
+"Emergency muster","muster","Implemented and verified","migration/005 + 4 APIs","start/checkin/close/active"
+"Terminal heartbeats","monitoring","Implemented","migration/005 + /api/monitoring/heartbeats","H0201"
+"Presence matrix","presence","Implemented","/api/presence/matrix","Daily ledger read"
+"Movements feed","presence","Implemented","/api/movements/feed","24h heatmap"
+"Catalog (thresholds)","config","Implemented and verified","/api/config/catalog","Redis TTL 60s"
+"Outbox transaction","kernel","Implemented and verified","kernel/outbox.ts","Atomic domain+outbox+audit"
+"Silence ticker","cron","Implemented","/api/cron/silence-ticker","1-min sweep"
+"Role-based access","auth","Implemented and verified","RBAC.md + src/config/roles","19 roles"

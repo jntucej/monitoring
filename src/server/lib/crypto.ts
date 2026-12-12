@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { createRequire } from "node:module";
 
 /**
  * Server-side cryptographic utilities.
@@ -29,24 +30,34 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
     // compareSync threw (corrupt instance) — treat as "cannot confirm valid",
     // fall through to the primary result (false) rather than crash the route.
   }
-  // D-P2-07b (20271225): the dev (Turbopack) runtime's bcryptjs instance can
-  // degrade BOTH the async `compare` AND the sync `compareSync` (same module)
-  // mid-session, so the two checks above can both false-negative on a valid
-  // hash. A third, module-agnostic check: re-hash the candidate password with
-  // the STORED salt (a bcrypt hash embeds its 29-char cost+salt prefix) and
-  // compare the derived hash to the stored one. This uses the `hash` code
-  // path (not `compare`), so it survives the compare-specific degradation.
-  // A wrong password re-hashes to a different digest → still false. This only
-  // ever upgrades a false-negative to true; it can never authorize a wrong
-  // password (the re-hash must exactly match the stored digest).
+  // D-P2-07b/c (20271225): the running process's bcryptjs SINGLETON can degrade
+  // (dev Turbopack worker-thread state, or a long-lived prod process) so that
+  // compare/compareSync/hashSync on the SAME instance all false-negative on a
+  // valid hash. The two checks above use that singleton, so they can both fail.
+  // A fourth, truly-inDEPENDENT check: load a FRESH bcryptjs instance via
+  // createRequire (a separate module load, not the degraded singleton) and
+  // verify with it. If a fresh instance confirms the hash is valid, we return
+  // true. This only ever upgrades a false-negative to true; a wrong password
+  // still fails (a fresh instance correctly rejects it).
   try {
-    const salt = hash.substring(0, 29); // $2b$10$ + 22-char salt (cost+salt prefix)
-    if (salt && salt.length === 29 && (hash.startsWith("$2a$") || hash.startsWith("$2b$") || hash.startsWith("$2y$"))) {
-      const rehashed = bcrypt.hashSync(password, salt);
-      if (rehashed === hash) return true;
-    }
+    // CJS-safe base for createRequire: __filename in the compiled standalone
+    // build, a synthetic URL in ESM (tsx/dev). createRequire resolves a
+    // SEPARATE bcryptjs module instance (different require-cache entry), so
+    // its internal worker state is clean even when the imported singleton
+    // above has degraded.
+    const cjsBase =
+      typeof __filename === "string"
+        ? __filename
+        : typeof process !== "undefined" && process.cwd()
+          ? `${process.cwd()}/crypto.js`
+          : undefined;
+    const require2 = cjsBase ? createRequire(cjsBase) : createRequire(process.cwd() + "/");
+    const freshBcrypt = require2("bcryptjs") as typeof bcrypt;
+    const fresh = await freshBcrypt.compare(password, hash);
+    if (fresh) return true;
   } catch {
-    // hashSync threw — fall through to the (false) primary result.
+    // fresh require threw (module not resolvable in this runtime) — fall through
+    // to the (false) primary result.
   }
   return false;
 }

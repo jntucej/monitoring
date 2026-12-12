@@ -1,0 +1,2907 @@
+# Major Milestones
+
+## 2026-08
+- 2026-08-15 (ba76372) — Initial commit
+- 2026-08-15 (9fa7e54) — Add gitignore to exclude node_modules
+- 2026-08-15 (5a93b45) — Add CLG site project files
+- 2026-08-15 (fdf2b36) — Initial commit of existing gate-monitor project
+- 2026-08-15 (cf6cd63) — Initial commit
+- 2026-08-15 (895145e) — feat: setup basic layouts and pages for all roles
+- 2026-08-15 (ceb5a24) — feat: implement basic UI for operator and supervisor roles
+- 2026-08-15 (c5f1732) — feat: implement basic UI for admin dashboard
+- 2026-08-15 (a67b431) — feat: implement basic UI for student, parent, and sysadmin roles
+- 2026-08-16 (b5af3b2) — fix(security): implement security verification fixes, authorization middleware, rate limiting, RLS hardening, and security report
+- 2026-08-16 (e5eb28f) — fix(security): implement security hardening, session invalidation triggers, and RLS policies
+- 2026-08-16 (eda79d9) — refactor: remove legacy college website files and structure repository for Gate Monitor system
+- 2026-08-16 (44d6a67) — chore: add vercel.json to enforce nextjs framework build
+- 2026-08-16 (4fccaff) — fix(build): exclude docs from tsconfig and remove draft test scripts causing Vercel typecheck failure
+- 2026-08-17 (5cce3a5) — feat: complete UI enhancements, responsive layouts, auth security refactoring, and documentation
+- 2026-08-17 (e3074e7) — Fix database migrations and push schema
+- 2026-08-17 (6743d21) — feat: complete UI accessibility, credentials selector, scanner overhaul, and role pages
+- 2026-08-17 (2eb8784) — Fix login authentication API, clean UI structure, and remove auto-fill values
+- 2026-08-17 (0fd79e9) — Fix JNTUH CEJ branding, dark UI contrast, mobile nav, QR scanner tabs, and backend data flow
+- 2026-08-17 (c8b9a6d) — fix(ui): update college to JNTUH CEJ, enhance high-contrast dark UI, fix nav line & scanner
+- 2026-08-17 (56d2dbf) — fix(scanner): optimize QR video frame processing and dynamic student profile loading
+- 2026-08-17 (13ac952) — fix(supabase): add migration 0006 to fix RLS infinite recursion on users table
+- 2026-08-17 (7c308c8) — fix: normalize gate ID format (convert '1' to 'gate-1' in setGate)
+- 2026-08-17 (46cb8ad) — fix: gate ID format normalization and RLS recursion (migration 0007)
+- 2026-08-17 (0f3f22a) — fix: prevent invalid gate IDs (like 'manual') from triggering database errors
+- 2026-08-17 (65ac074) — fix: change gates table id column from UUID to TEXT to support string gate IDs like gate-1
+- 2026-08-17 (479428a) — fix: gracefully handle gate ID lookup failures with fallback to local GATES array
+- 2026-08-17 (b9ffab9) — fix: properly drop RLS policies before changing gates.id column type (migration 0008)
+- 2026-08-17 (c58dbb8) — fix: stabilize QR scanner camera by removing effect dependency loop
+- 2026-08-17 (c3da23d) — fix: suppress noisy PGRST116 errors for empty student queries
+- 2026-08-17 (eee0370) — feat: comprehensive UI improvements
+- 2026-08-17 (8e59d25) — Add temporary anon access policy for gates table
+- 2026-08-19 (22794b6) — feat: migrate to Unified Campus Access Management System
+- 2026-08-21 (c847d2e) — fix: automatic role authentication for gate monitor and portal routes
+- 2026-08-23 (b57925a) — feat: prep for deployment
+- 2026-08-23 (8638dba) — fix: update label and subtitle in home page
+- 2026-08-23 (d090fa8) — chore: add .env.example and update gitignore to allow it
+- 2026-08-23 (d9d473e) — fix: resolve PostgreSQL 0A000 error by changing SRF helper functions to return arrays
+- 2026-08-23 (7496edf) — fix: grant schema & table permissions to Supabase roles (anon, authenticated, service_role)
+- 2026-08-23 (d502649) — test: add test-db verification script for Supabase testing
+- 2026-08-23 (5dd34cc) — fix: wrap useSearchParams in Suspense boundary on login page for Vercel production build
+- 2026-08-23 (7003d8c) — feat: add updated seed-data script for dummy users and profiles
+- 2026-08-23 (a50b19e) — fix: rename Faculty Portal to Department Portal in UI and navigation sidebar
+- 2026-08-23 (deb3d6e) — feat: generator script for 280+ students across 4 academic years and 35 employees
+- 2026-08-23 (b3dfb82) — test: add Playwright framework and E2E test suite for gate-monitor app
+- 2026-08-23 (31d9cb2) — fix: remove fk_users_auth constraint and fix seed data status constraint
+- 2026-08-23 (ca65bba) — fix: resolve column users.employee_id error by querying unique_id column
+- 2026-08-23 (7b84b88) — fix: update login role selector dropdown to Users and optimize iPad layout grid
+- 2026-08-23 (4ab2b90) — feat: add eye toggle button to show/hide password and PIN inputs
+- 2026-08-23 (50f0c48) — fix: update legacy table queries to unified schema (users, movement_logs)
+- 2026-08-23 (63838ec) — feat: improve authentication middleware, session isolation, SafeArea layout, login components, and add session invalidation validation script
+- 2026-08-23 (c366683) — fix: resolve person-not-found error in gate scan flow
+- 2026-08-23 (2778dff) — fix: route scan confirmation through server API to bypass RLS
+- 2026-08-23 (4ecaf68) — fix: correct scan API route syntax
+- 2026-08-23 (e21c8b2) — fix: rewrite scan API route
+- 2026-08-23 (039c64d) — fix: rewrite scan API route correctly
+- 2026-08-23 (d4fca57) — fix: auto-redirect to login on SESSION_EXPIRED instead of showing verification denied
+- 2026-08-23 (294ff58) — Fix schema inconsistencies and UUID errors
+- 2026-08-24 (88d4319) — Fix database schema mismatches, UUID validation errors, and multi-tier person lookup
+- 2026-08-24 (ab3896d) — fix: optimize operator login and update Supabase configuration for Vercel deployment
+- 2026-08-24 (b0447d3) — fix: resolve relationship join in db.ts and seed student 25JJ5A1203
+- 2026-08-24 (c5d7bfd) — fix: resolve movement_logs join ambiguity and enable dynamic student auto-provisioning
+- 2026-08-24 (61c5c83) — fix: include gate_name and operator_name in scanRow for movement_logs insert
+- 2026-08-24 (6b5e32e) — fix: use service client in /api/gates route to bypass RLS
+- 2026-08-24 (d0ee611) — chore: clean up test script
+- 2026-08-24 (d0f2b5a) — fix: handle expired/invalid session tokens gracefully with automatic login redirect
+- 2026-08-24 (01f42be) — feat: add tap anywhere to reset and 2.5s auto-reset after scan recorded
+- 2026-08-24 (0b2592c) — docs: update repomix repository output file
+- 2026-08-24 (d8e48c2) — fix: robust PIN login auth provisioning + idempotent seeding + E2E green + security headers + ops docs
+- 2026-08-24 (1cfa7ec) — feat: enhance campus gate monitoring system with alerts, enhanced scan statistics, operator workflows, and database updates
+- 2026-08-26 (448a8f1) — feat(thumbprint): biometric 2FA after QR/ID scan with full DB/API/UI/audit support
+- 2026-08-27 (0207cb1) — feat: complete Phase 1-5 enterprise implementation (security, AI predictive analytics, LMS, digital twin, sustainability, zero-trust governance)
+- 2026-08-27 (b96d57c) — fix(supabase): update index column name to status in phase4 migration
+- 2026-08-27 (5feb673) — Fix critical alerting, health check, client DB imports, security/SSO persistence, auth duplication, and update schemas
+- 2026-08-27 (fbd5ca3) — Consolidate all SQL migrations into single master schema file
+- 2026-08-27 (1237a7c) — Remove individual migration files after consolidating into master schema
+- 2026-08-27 (a02de60) — fix(sysadmin): restore staff and student management pages and update system configuration
+- 2026-08-27 (a500042) — test(backend): add seed script for testing sysadmin and admin events
+- 2026-08-27 (b182b76) — feat(dashboards): separate Admin campus operations and SysAdmin control room dashboards
+- 2026-08-27 (d751f99) — fix(routing): fix path checking order in Sidebar and AuthGuard so sysadmin gets dedicated SysAdmin navigation
+- 2026-08-27 (3b82100) — fix(navigation): ensure route path determines sidebar role so admin and sysadmin pages load their own dedicated navigation and dashboards
+- 2026-08-27 (b9c4350) — fix(db): ensure ADM-001 has role admin and SYSADM-001 has role sysadmin
+- 2026-08-28 (fdec8ba) — feat: complete supervisor dashboard with bulk outpass approvals, parent verification, floor occupancy grid, demerits tracking, emergency lockdown, and csv report export
+- 2026-08-28 (cd22c0d) — feat: complete gate monitor features, LMS integration, offline queue, SSO, streaming APIs, and UI updates
+- 2026-08-28 (bbfd340) — fix(auth): fix Supabase 406/403 log warnings and 401 student API errors
+- 2026-08-28 (d579073) — fix(supabase): resolve gates.status error, auth 400/403 errors, and PostgREST 406 users query error
+- 2026-08-28 (6ca8f12) — feat: configure day pass, home out, and daily outing pass types with warden approval and self-healing auth
+- 2026-08-28 (9fc68c0) — feat(operator): update ExitReasonSelector to match Day Pass, Home Out, and Daily Outing pass types
+- 2026-08-28 (1ce4833) — feat(ui): production deployment of S++ Glass UI System v2.0 with dynamic FPS tiering
+- 2026-08-28 (4fd507c) — feat(glass-ui): refactor industrial glass components for glove accessibility, high-contrast outdoor mode, and emergency fallbacks
+- 2026-08-29 (0f7d4a7) — feat: enhance industrial glass UI, gate analytics, feedback system, and navigation
+- 2026-08-29 (4f529dc) — feat: add Remotion motion graphics, word-by-word typography, animated counters, and glossy floating containers with mobile low-FPS fallback
+- 2026-08-29 (70a12ac) — feat(theme): implement Cold Forge palette with spatial parallax, alert triad, and mobile responsive hardening
+- 2026-08-29 (80ab9e6) — fix(gate): resolve invalid gate ID error during scan confirmation and update tests
+- 2026-08-29 (9df08f6) — fix(mobile): resolve touch scrolling issues across mobile layouts and login pages
+- 2026-08-29 (c263768) — fix(mobile): transition to native window body scrolling to eliminate iOS WebKit touch locks
+- 2026-08-29 (665f5af) — fix(audit): resolve all production readiness issues and add migration scripts
+- 2026-08-29 (bc94d7d) — test(migrations): add Supabase migration verification probe script
+- 2026-08-29 (4f85d5f) — refactor(sql): consolidate all database migrations into single unified master schema file
+- 2026-08-29 (fe74890) — refactor(sql): use single master schema file supabase/schema.sql
+- 2026-08-29 (9ecc670) — feat(sql): add automatic auth user sync trigger to schema.sql
+- 2026-08-31 (7d921d7) — feat(gate-monitor): add live campus status, security, and enhanced admin features
+
+## 2026-09
+- 2026-09-01 (2f91bc0) — fix(login): unify login form, fix PIN fallback double-call and auth hydration
+- 2026-09-01 (e24d8d8) — feat(study): add shared-credential study portal (frontend-only gate)
+- 2026-09-01 (c07f88a) — feat(login): add Study Portal link on main login page
+- 2026-09-01 (acb23de) — feat(study): add ML Cheat Sheets for Units I-III
+- 2026-09-01 (b5ae1aa) — fix(study): deduplicate PCA card and fix React unique key warning
+- 2026-09-02 (0ada6b9) — feat(ml): complete ML Cheat Sheet system for IT503PC
+- 2026-09-02 (87eaba2) — feat(ml): wire all ML pages to unified data layer
+- 2026-09-02 (58aeba0) — fix(study): case-insensitive ID + trimmed inputs in study portal login
+- 2026-09-02 (8b81d17) — refactor(study): remove login gate — resources open to all
+- 2026-09-02 (a0deba3) — feat(study): theme switcher (Dark/Glossy/Light) in study portal header
+- 2026-09-02 (1d71699) — add: interactive PDC cheat sheets (Units I-III) + theme-adaptive colors
+- 2026-09-04 (45d7389) — Add interactive AI cheat-sheet dashboard (frontend-only)
+- 2026-09-04 (c5daae5) — chore: sync local changes — remove docs, update study pages, add scripts
+- 2026-09-04 (a30cd35) — fix: search results in AI/PDC cheat pages now navigate to topic
+- 2026-09-11 (c635b03) — feat(study): complete 3-column study engine & syllabus expansion for ML (IT503PC) and AI (IT522PE) Units I-V
+- 2026-09-11 (79c736e) — feat(study): fully restore interactive card-based cheat sheets UI for AI & ML across Units I-V
+- 2026-09-11 (686a5de) — feat(study): add interactive cheat sheets for ACA, Automata, Compiler Design & DCCN across Units I-V
+- 2026-09-11 (2a52843) — feat(study): align all 3-1 subjects (IT501PC, IT502PC, IT511PE, IT522PE, IT503PC) to exact university syllabus
+- 2026-09-12 (b798eeb) — feat: complete interactive cheat sheets and topics for Automata and Compiler Design (IT501PC)
+- 2026-09-12 (0e17374) — fix: add use client to ATCD layout, remove migrate.js, enrich data types with learning engine, add ATCD learning mode UI, and complete automata/atcd feature parity
+
+## 2026-10
+- 2026-10-02 (69a05ea) — docs: add branching model (docs/BRANCHING.md) and CODEOWNERS
+- 2026-10-02 (a328b5f) — chore: restructure repo — add self-hosted stack (Docker/Caddy/systemd), docs, jira tooling, qr-token feature; filter scratch files and local secrets from git (#1)
+- 2026-10-02 (4569a9e) — docs: add CONTRIBUTING.md with branching + review workflow (#2)
+- 2026-10-02 (05b030d) — feature: auth (ldap/webauthn/middleware), QR token, script updates (#4)
+- 2026-10-03 (d7bab70) — fix(ldap): hand-merge improved auth logic from draft, keep executeLDAPSync (#5)
+- 2026-10-03 (fa6b180) — chore: reorganize root — move one-off docs to docs/, fix_types.py to scripts/, archive scratch to scratch/ (#6)
+- 2026-10-03 (dccdf8b) — fix(build): resolve TypeScript build errors and Next 16 middleware conflict (#7)
+- 2026-10-05 (897d4f8) — chore: add CI workflows, VS Code config, jira tooling; prune legacy scripts
+- 2026-10-05 (111de03) — fix(CEJ-111): Align FlagStatus type with database schema constraint
+- 2026-10-06 (51c4a4b) — fix(sso): complete OIDC refactor — jose import, JWKS caching, route.ts API alignment (#8)
+- 2026-10-06 (c0d8127) — fix: remove unused notify_session_invalidation trigger and function
+- 2026-10-06 (312550d) — docs: simplify branching rules, enable direct commits to main
+- 2026-10-06 (dc59dac) — docs: fix BRANCHING.md formatting
+- 2026-10-06 (e8a7430) — Update BRANCHING.md with 4-person team workflow
+- 2026-10-06 (590349b) — Merge remote-tracking branch 'org/fix-cej-111-flagstatus-type'
+- 2026-10-06 (bbe1153) — fix(users): align VALID_FLAGS with FlagStatus union type
+- 2026-10-06 (7df777a) — Fix migration file: is_admin and is_admin_check logic
+- 2026-10-06 (5bdd7fc) — chore: remove study portal and study login module
+- 2026-10-06 (a956f79) — Cleanup: remove cheatsheet data/modules, add attendance_records API (#9)
+- 2026-10-06 (b13489c) — docs(audit): complete self-hosted architecture audit and remove worker/index.js
+- 2026-10-06 (717545b) — fix(worker): make tsx available at runtime
+- 2026-10-06 (ad75fc4) — feat(db): establish postgresql pool adapter and fix production build
+- 2026-10-06 (4d7a81b) — feat(ui): eliminate browser-side supabase client and realtime channels
+- 2026-10-06 (fd92638) — feat(auth): migrate authentication to self-hosted postgres and jwt tokens
+- 2026-10-06 (91727d1) — chore(infra): align environment validators and docker compose with self-hosted stack
+- 2026-10-06 (3ac6e85) — feat(api): bridge supabase client to native postgresql pool adapter
+- 2026-10-06 (5db1d66) — chore: rename supabase and vercel artifacts to self-hosted database conventions
+- 2026-10-07 (1c34766) — feat: Migrate monitoring application from Supabase to PostgreSQL adapter - session management, MFA hardening, auth context fixes
+- 2026-10-07 (b9f6558) — chore(infra): completely strip Supabase from schema and environments
+- 2026-10-07 (56c243e) — feat: Migrate monitoring application from Supabase to PostgreSQL adapter - session management, MFA hardening, auth context fixes
+- 2026-10-07 (044a0c5) — chore: remove H0201 biometric device integration
+- 2026-10-07 (3c1d1b8) — Remove CODEOWNERS: no reviewer requirements
+- 2026-10-07 (d4a8f38) — Merge org/main, remove study resources and cheatsheet endpoints, resolve merge conflicts and fix types
+- 2026-10-07 (3766f68) — Merge remote-tracking branch 'org/main'
+- 2026-10-07 (f21762f) — Migration: Update utils.ts and related lib files to use PostgreSQL instead of Supabase
+- 2026-10-07 (242568e) — Merge remote-tracking branch 'origin/main' into local main
+- 2026-10-07 (57705a8) — chore: update repomix ignore configuration
+- 2026-10-07 (c5f2791) — Merge remote-tracking branch 'org/main'
+- 2026-10-07 (508e3cf) — chore: exclude gate-monitor-migration and update repomix ignore
+- 2026-10-07 (b3beebd) — chore: remove tracked repomix-output.xml
+- 2026-10-07 (c76130e) — feat(schema,db): add compatibility view students and align findUserByEmail
+- 2026-10-07 (be18003) — fix(operator): redirect unauthenticated users to operator login
+- 2026-10-07 (b090eef) — fix(types): allow typechecking without pre-existing next build artifacts
+- 2026-10-07 (d927c12) — test: add comprehensive core system test suite
+- 2026-10-07 (533ea28) — chore: remove unwanted scratch files and duplicate migration folders
+- 2026-10-07 (a994163) — chore: clean workspace scratch files and agents docs
+- 2026-10-07 (7c73315) — feat(ops): add server operational scripts, runbook, security docs, systemd service, and clean topology
+- 2026-10-07 (d80a4f8) — fix(security,api,schema): resolve all architectural audit findings and harden PostgreSQL adapter
+- 2026-10-07 (a1b40fe) — Fix 3 critical issues: department codes, role validation syntax, and PostgreSQL async migration
+- 2026-10-07 (7f0ad20) — fix(auth): harden JWT secrets, isolate token types, and prevent cross-token confusion
+- 2026-10-07 (e6a5255) — Fix buildWhereClause to handle OR clauses and return string
+- 2026-10-07 (de993a8) — fix(schema): convert all JSONB stub tables to typed definitions with proper indexes
+- 2026-10-07 (b0083e9) — Merge pull request #12 from jntucej/bugfix/DB-50-schema-hardening-and-fixes
+- 2026-10-07 (9c16aef) — feat(worker,tests,bridge): implement scheduled cron jobs, e2e test suite, tcp fetcher, and warden hostel scoping (#13)
+- 2026-10-07 (bd9f0d3) — feat(auth,security): harden auth, 2FA/TOTP encryption, mobile enrollment, SSO OIDC validation, and MFA login flow
+- 2026-10-07 (9d9de52) — Merge pull request #15 from jntucej/feature/auth-security-hardening
+- 2026-10-08 (2cb59e3) — feat(auth,security,fixes): merge upstream PR #15 and apply all architectural remediations
+- 2026-10-08 (a0fed0b) — feat(auth): resolve Issue #6 PIN login hardening, per-identifier lockout, CSRF defense, and seed invalidation
+- 2026-10-08 (a6d3d9a) — fix(scripts,tests): update migration verifier and add automated remediation test suites
+- 2026-10-08 (9d0373e) — Merge pull request #16 from jntucej/feature/GM-160-pin-login-hardening
+- 2026-10-08 (3836445) — Merge branch 'origin/main' into feat/architectural-remediations-hardening
+- 2026-10-08 (5631b03) — Merge pull request #17 from jntucej/feat/architectural-remediations-hardening
+- 2026-10-08 (72b4d46) — fix(types,auth,db): resolve post-merge conflict markers, typing, and test paths
+- 2026-10-08 (4fe7b65) — Merge pull request #18 from jntucej/feature/GM-161-post-merge-typecheck-fixes
+- 2026-10-08 (0ee9501) — fix(remediations): complete 15 architectural and schema fixes
+- 2026-10-08 (f135ac2) — Merge pull request #19 from jntucej/fix/complete-15-remediations
+- 2026-10-08 (99d0b35) — fix(build): isolate client/server boundaries for export, notifications, and admin store
+- 2026-10-08 (846515f) — chore(scripts): sync verify-supabase-migrations
+- 2026-10-08 (4bd8e96) — Merge pull request #20 from jntucej/fix/sync-script-alias
+- 2026-10-08 (6c7763a) — Merge pull request #21 from jntucej/feature/GM-162-production-build-fixes
+- 2026-10-08 (de52c63) — fix(types,build): resolve build constraints in faculty attendance, scripts, and person biometric types
+- 2026-10-08 (0d6c4ac) — Merge pull request #22 from jntucej/feature/GM-163-build-and-typecheck-hardening
+- 2026-10-08 (c1644eb) — fix(tests): resolve relative paths flexibly in test runner 1-10
+- 2026-10-08 (7cf7456) — Merge pull request #23 from jntucej/fix/sync-test-paths-clean
+- 2026-10-08 (3055238) — feat(registers): add student and staff registers with canonical exit flows
+- 2026-10-08 (0602bfe) — Merge pull request #24 from jntucej/feature/GM-164-student-staff-registers-and-exit-flows
+- 2026-10-08 (7e737c5) — fix: comprehensive security, auth, biometrics, schema and routing hardening
+- 2026-10-08 (09cbb55) — Merge remote-tracking branch 'origin/main'
+- 2026-10-08 (5c2d856) — Merge pull request #25 from jntucej/fix/security-and-hardening-final
+- 2026-10-08 (6fee372) — fix: comprehensive security, auth, schema, and routing hardening across all 50 items (#26)
+- 2026-10-08 (6356481) — fix(build,tests): resolve typecheck errors and client IP extraction precedence
+- 2026-10-08 (681dcde) — Merge pull request #27 from jntucej/bugfix/GM-165-typecheck-and-test-hardening
+- 2026-10-08 (a6b3517) — fix: comprehensive security, auth, biometrics, schema and routing audit remediations (#45)
+- 2026-10-08 (1c460ec) — fix(security): implement Level 1 and Level 2 security hardenings
+- 2026-10-08 (9ffe361) — Merge pull request #28 from jntucej/bugfix/security-hardening-levels
+- 2026-10-08 (4cb2e4d) — Merge pull request #29 from jntucej/fix/security-remediations-audit-v2
+- 2026-10-08 (c243693) — fix: resolve gate devices syntax and sso mfa typecheck errors
+- 2026-10-08 (bdbb36b) — Merge pull request #30 from jntucej/fix/resolve-audit-syntax-and-typecheck-errors
+- 2026-10-08 (d5d1d85) — fix(remediations): resolve remaining hardware stubs, webauthn, ldap, integrations, and realtime streams
+- 2026-10-08 (2ef24bb) — fix(audit-remediations): resolve remaining hardware stubs, webauthn, ldap, and streams (#31)
+- 2026-10-08 (87f5f8f) — fix(audit-remediations): resolve remaining hardware stubs, webauthn, ldap, and streams (#32)
+- 2026-10-08 (bea6026) — fix(security): scan HMAC verification, prevent notification SSE IDOR, dynamic report export
+- 2026-10-08 (eebbfd3) — fix: resolve student rules rate limit and route handler auth context types
+- 2026-10-08 (26380dc) — Merge pull request #33 from jntucej/fix/resolve-student-rules-and-integrations-typecheck
+- 2026-10-08 (912fafb) — Merge branch 'origin/main' into main
+- 2026-10-08 (76b1533) — Merge pull request #34 from jntucej/fix/security-scan-hmac-sse-idor-and-reports
+- 2026-10-08 (9555ec8) — fix: gate scan pass enforcement, MFA challenge, warden hostel scoping, flagStatus, exit reasons
+- 2026-10-08 (dfbc8c1) — Merge pull request #35 from jntucej/fix/gate-pass-mfa-warden-flags-exit-reasons
+- 2026-10-08 (3c668d8) — chore: update test suite path resolution
+- 2026-10-08 (297f5a4) — Merge pull request #36 from jntucej/chore/update-test-suite-path
+- 2026-10-08 (588bdbf) — fix(docker): enable SKIP_ENV_VALIDATION during container build stage
+- 2026-10-08 (24f0578) — Merge pull request #37 from jntucej/fix/docker-build-skip-env-validation
+- 2026-10-08 (a4bab23) — fix: resolve 12 database schema mismatches, query logic and exact metrics aggregation
+- 2026-10-08 (29bed42) — Merge pull request #38 from jntucej/fix/schema-mismatches-and-query-logic
+- 2026-10-08 (68ea9b2) — fix(deploy): downgrade postgres to 15-alpine, use 127.0.0.1 for host/healthcheck, and seed college info
+- 2026-10-08 (a1b168a) — Merge pull request #39 from jntucej/fix/postgres-15-host-healthcheck-fixes
+- 2026-10-09 (0d11d8d) — fix(core): resolve issues 18-30 (gate fallback, pass matching, PIN length, department drift, rate-limit leak, modular mobile routes)
+- 2026-10-09 (913c1cd) — Merge pull request #40 from jntucej/fix/issues-18-to-30-core-remediations
+- 2026-10-09 (a4e86cc) — Upgrade to Postgres 17, fix IPv6 healthcheck, and patch deploy script
+- 2026-10-09 (33b0cb3) — Pin supabase/postgres to 17.6.1.136 per server upgrade playbook
+- 2026-10-09 (7b9d201) — Merge pull request #41 from jntucej/upgrade-pg17-and-fix-deploy
+- 2026-10-09 (0d4ffb6) — Add infrastructure guardrail: compose boot-test on infra changes
+- 2026-10-09 (727a1c7) — Merge pull request #42 from jntucej/infra/GM-guardrail-docker-boot-test
+- 2026-10-09 (d567406) — Require owner review for infra and env files (#43)
+- 2026-10-09 (919e484) — Serve plain HTTP on :80 behind Cloudflare Tunnel (fixes redirect loop) (#44)
+- 2026-10-09 (2acf450) — fix(core): resolve issues 31-40 (UI duplicates, auth headers, year parsing, worker backoff, badge roles, storage key)
+- 2026-10-09 (cc0fbc8) — Merge pull request #46 from jntucej/bugfix/issues-31-to-40-code-quality-and-auth-fixes
+- 2026-10-09 (fcce0df) — fix(core): resolve issues 41-47 (foreign table subquery, rpc whitelist, sessions table, auth reset security, IST timezone)
+- 2026-10-09 (c0b56a3) — Merge pull request #47 from jntucej/bugfix/issues-41-to-47-subquery-rpc-sessions-auth-ist
+- 2026-10-09 (ee7fe08) — fix(auth): defer store hydration to client mount, seed password_hash, and add login fallback
+- 2026-10-09 (6b3578d) — Merge pull request #48 from jntucej/bugfix/auth-store-hydration-seed-password-login-fallback
+- 2026-10-09 (3c77a2a) — fix(types): allow null flag in setUserFlag and add optional role to Person (#49)
+- 2026-10-09 (93ba969) — fix(types): allow null flag clear and Person.role (#50)
+- 2026-10-09 (4ed02a3) — fix(core): cookie-based SSR theme resolution, token secret boot check, and faculty pin login
+- 2026-10-09 (ea16295) — Merge pull request #51 from jntucej/bugfix/theme-cookie-and-auth-sanitization
+- 2026-10-09 (b1bc357) — fix(auth): explicit login mode tabs, csrf multi-origin support, and migration audit schema
+- 2026-10-09 (978f242) — Merge pull request #52 from jntucej/bugfix/login-mode-csrf-multiorigin-and-schema
+- 2026-10-09 (7bb93ee) — fix(test): align docker postgres test suite to PostgreSQL 17
+- 2026-10-09 (447b667) — Merge pull request #53 from jntucej/fix/postgres-17-test-suite
+- 2026-10-09 (970249c) — fix: login failure guide P1-P4 (auth, session, data integrity, mobile) (#54)
+- 2026-10-09 (26a5cf6) — fix(mobile): stop scanner camera when tab hidden (Bug 22 follow-up) (#55)
+- 2026-10-09 (d36d6d5) — Security: Bind services to localhost for secure ingress (#58)
+- 2026-10-09 (c19027c) — fix(auth): PIN+MFA login, session revocation on password change/force-logout, TOTP guard, addScan dedupe, rehydrate catch (#59)
+- 2026-10-09 (4ac0bc0) — fix(auth,reports,health): Part 10 — password-reset column, real scan source, health error leak (#60)
+- 2026-10-09 (685a7dd) — fix(guide): Parts 6-8 observability, refresh fail-closed, sessionStorage alignment (#61)
+- 2026-10-09 (9bc94e1) — Fix config_navigation order column; add debug instrumentation for sessions select
+- 2026-10-09 (5af0a8e) — Merge pull request #62 from jntucej/fix/sessions-navigation-order
+- 2026-10-09 (df0bc2d) — Remove debug instrumentation from sessions route
+- 2026-10-09 (d450d41) — Merge pull request #63 from jntucej/cleanup/remove-sessions-debug
+- 2026-10-09 (93ee704) — fix: postgres comma normalization, navigation order_num, Caddy stdout for Loki
+- 2026-10-09 (2bdab2c) — Merge pull request #64 from jntucej/fix/postgres-caddy-nav
+- 2026-10-09 (bfd59cc) — Merge refactor/core-cleanup: Core maintenance and updates
+- 2026-10-09 (fb1e389) — Apply fixes: dashboard mutation, addAudit JSONB, health session query, access control todo, mPerson mapping
+- 2026-10-09 (d3656f5) — ci: allow all branch names in branch name guard
+- 2026-10-09 (8f5ad9c) — Fix: Remove redundant proxy export and implement dynamic avatar placeholder
+- 2026-10-09 (85ad34f) — chore(db): commit drifted functions, triggers, and views as baseline migrations
+- 2026-10-09 (8db3560) — Merge pull request #65 from jntucej/chore/baseline-missing-db-objects
+- 2026-10-10 (8cacd13) — feat: permission workflow additions, approver pages, sysadmin enhancements, staff management updates
+- 2026-10-10 (64c8947) — docs(db): correct schema.sql divergences and mark file as reference-only
+- 2026-10-10 (a2a979c) — Merge pull request #67 from jntucej/chore/schema-sql-accuracy
+- 2026-10-10 (24a20a7) — ci(db): add migration replay and schema drift detection
+- 2026-10-10 (582ae59) — chore: initial cleanup of untracked files
+- 2026-10-10 (03a4622) — fix(ui): add missing RefreshCw import to SecurityManagement
+- 2026-10-10 (c898148) — Merge pull request #68 from jntucej/feat/monitoring-integration
+- 2026-10-10 (7b2a421) — Merge pull request #69 from jntucej/chore/ci-migration-and-drift-checks
+- 2026-10-10 (2c025cd) — Merge pull request #66 from jntucej/feat/permission-workflow-sysadmin
+- 2026-10-10 (030d3e2) — fix(types): add missing Role variants, WorkflowType, and PermissionStatus to unblock build
+- 2026-10-10 (5c4328f) — Merge pull request #70 from jntucej/fix/missing-types
+- 2026-10-10 (ce0d2b6) — feat(sysadmin): read-only Docker fleet panel
+- 2026-10-10 (1e5a382) — test: verify PR workflow
+- 2026-10-10 (330ad14) — Merge pull request #71 from jntucej/test/verify-pr-workflow
+- 2026-10-10 (23fbf82) — Merge pull request #72 from jntucej/fix/missing-types
+- 2026-10-10 (e339e11) — Fix user endpoint and extend PATCH handler with profile/student/employee detail handling
+- 2026-10-10 (9575351) — fix(infra): permanently add mon-net to gate_web in docker-compose.yml
+- 2026-10-10 (4e75285) — Merge pull request #74 from jntucej/fix/monitoring-network-permanence
+- 2026-10-10 (ec2b12d) — feat: add self-service profile endpoint and page, bulk user import validation/commit routes, and fix auth/sysadmin issues
+- 2026-10-10 (b71d800) — fix: resolve all security, schema, and hygiene issues (C1-C6, H1-H7, M1-M10, L1-L10)
+- 2026-10-10 (aedc8b3) — feat(sysadmin): add Infrastructure Monitoring to navigation menu and system hub
+- 2026-10-10 (da3d37d) — Merge branch 'feat/profile-self-service-and-sysadmin-fixes'
+- 2026-10-10 (8c09bcf) — fix(jira): sync roles_schema and config to resolve L6 and L7
+- 2026-10-10 (7601174) — fix: resolve incorrect import path for dbClient
+- 2026-10-10 (ef7badf) — Merge pull request #76 from jntucej/feat/sysadmin-infrastructure-nav
+- 2026-10-10 (05f9bdf) — fix(types,api,ui): align student page types, auth/audit types, and websocket fallback types
+- 2026-10-10 (c112e69) — fix(jira): update example tasks and test assertions for Jira automation pipeline
+- 2026-10-10 (34e8aef) — Merge remote-tracking branch 'origin/main'
+- 2026-10-10 (299b3e3) — Merge pull request #77 from jntucej/fix/security-and-architectural-remediations-audit
+- 2026-10-10 (c6bb6cb) — feat(auth,rbac): implement self-service profile, bulk import routes, student/staff RBAC operations and PATCH extensions
+- 2026-10-10 (8f5450e) — feat(sysadmin): embed live health telemetry in control panel and fix admin route guard
+- 2026-10-10 (6464802) — fix(flow,tests): align student leave normalization and fallback person attachment
+- 2026-10-10 (027a4ed) — fix(lint,providers): configure ESLint Next.js rule levels and harden client store hydration
+- 2026-10-10 (25aae6a) — Merge pull request #78 from jntucej/fix/eslint-rules-and-client-providers-hydration
+- 2026-10-10 (95c498b) — Merge pull request #79 from jntucej/feat/sysadmin-health-dashboard
+- 2026-10-10 (e2bdf23) — fix(profile): finish client hydration and navigation integration
+- 2026-10-10 (d28f2da) — feat: complete multi-stage permission workflow
+- 2026-10-10 (8c42d91) — Merge pull request #80 from jntucej/fix/profile-and-navigation
+- 2026-10-10 (61156c1) — fix(health): restore metrics in /api/health and add null-safety guards in HealthDashboard
+- 2026-10-10 (6333b44) — feat(sysadmin): create dedicated SysAdmin Profile Dashboard with profile updates, password change, and PIN management
+- 2026-10-10 (1b42290) — fix(sysadmin): restore metrics & alerts in health endpoint and align governance module styling
+- 2026-10-10 (5701a79) — Merge pull request #82 from jntucej/fix/sysadmin-dashboard-health-and-telemetry
+- 2026-10-10 (7f1c331) — fix(departments): invalidate cache on upsert/delete
+- 2026-10-10 (fde2d98) — Merge branch fix/profile-and-role-operations into main and resolve all conflicts
+- 2026-10-10 (65fb39d) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (47af58b) — Fix config, RLS, and stub scripts
+- 2026-10-10 (27cc18e) — fix(sysadmin): harden null-safety guards across AlertRules, ScheduledJobs, and SecurityManagement
+- 2026-10-10 (b75949c) — Fix database RLS helpers and migrate.sql comments
+- 2026-10-10 (8ba8239) — Merge pull request #84 from jntucej/feat/profile-and-sysadmin-updates-final
+- 2026-10-10 (b28ce30) — feat(roles): introduce central role registry and decouple sysadmin references
+- 2026-10-10 (9eeaf94) — Merge pull request #85 from jntucej/fix/data-driven-roles
+- 2026-10-10 (46ca6f3) — fix(gate): dynamic geo coords, parallel bulk pass approvals, dev CSRF fallback
+- 2026-10-10 (abf4e33) — Merge branch 'main' into fix/config-db-auth-issues
+- 2026-10-10 (da8cef2) — fix(departments): prevent caching of stale department list
+- 2026-10-10 (91eaf30) — Merge pull request #86 from jntucej/fix/final-cleanup-sync
+- 2026-10-10 (b7f3dc0) — fix(sysadmin): add null-safety guards to health dashboard and fix build errors
+- 2026-10-10 (042b388) — Merge pull request #87 from jntucej/fix/sysadmin-null-safety-guards
+- 2026-10-10 (da68e18) — fix(health): resolve conflict in health route sanitization while preserving metrics, alerts, and components
+- 2026-10-10 (5febb0c) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (00c87ab) — fix(health): resolve conflict merge null-safety sanitization with metrics guard
+- 2026-10-10 (87a96cc) — fix(auth): restore backwards-compatible isMfaRequiredForAdmin export
+- 2026-10-10 (708d862) — Merge pull request #88 from jntucej/fix/auth-context-mfa-export
+- 2026-10-10 (d7af995) — fix(departments): invalidate department cache properly on delete so deleted departments disappear from UI
+- 2026-10-10 (b6d59c8) — Merge pull request #90 from jntucej/feat/health-route-conflict-resolution
+- 2026-10-10 (efd58be) — Merge pull request #91 from jntucej/feat/fix-department-delete
+- 2026-10-10 (754bc9b) — fix: resolve manual merge conflicts in department API and auth context
+- 2026-10-10 (aaf9455) — fix(ci,db): setup standalone build, deduplicate schema, and fix auth-reset migration
+- 2026-10-10 (650146a) — Fix named import in permissions API
+- 2026-10-10 (c53c9e0) — fix(health): resolve merge conflict in health endpoint, sanitize response correctly
+- 2026-10-10 (b92e23b) — fix(users): support password and pin updates in PATCH /api/users/[id] and reset lockouts
+- 2026-10-10 (8241d9f) — fix(auth): secure MFA gate in middleware and fix imports
+- 2026-10-10 (d9e1e8e) — Resolve final merge conflicts in api/departments and lib/authContext
+- 2026-10-10 (ccb90d9) — Merge pull request #93 from jntucej/fix/user-patch-password-and-unlock
+- 2026-10-10 (796ebd9) — fix(security): implement fail-closed IP allowlist in security service
+- 2026-10-10 (be4df5e) — Merge pull request #94 from jntucej/fix/remediation-batch-2
+- 2026-10-10 (6468fc3) — fix(security): apply audit logs RLS for admins and harden MFA enrollment gate
+- 2026-10-10 (d244825) — Merge pull request #96 from jntucej/fix/remediation-final
+- 2026-10-10 (90276a9) — fix(security,db): harden exit flow fail-open flag, fix invalidate_all_user_sessions session_version increment, ensure public directory exists, and unset MFA_REQUIRED_FOR_ADMIN in env.example
+- 2026-10-10 (ee7a1e4) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (3a2b4b7) — Fix session revalidation interval and MFA redirect in API hook
+- 2026-10-10 (c6a872f) — fix(build): resolve TypeScript compilation errors for AuthContext properties and imports
+- 2026-10-10 (7ea8533) — Merge pull request #97 from jntucej/feat/remediations-batch-harden
+- 2026-10-10 (2c0dd37) — Merge pull request #98 from jntucej/fix/remediation-final-2
+- 2026-10-10 (a245372) — Add CSRF protection to logout and remove legacy Supabase auth fallback
+- 2026-10-10 (200515d) — fix(build): resolve type mismatches and complete build remediation
+- 2026-10-10 (ad55f98) — feat(ui): add top-level React Error Boundary and wrap ClientProviders to prevent white screen crashes
+- 2026-10-10 (1c0d766) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (5d2517d) — fix(perf,observability): implement caching strategy and structured logging
+- 2026-10-10 (eeeceef) — fix(students): hide suspended and deprovisioned students
+- 2026-10-10 (2d6c3c9) — feat(api): add fetchWithTimeout and authFetch utility to prevent hung requests and connection freezes
+- 2026-10-10 (09d2223) — Merge pull request #99 from jntucej/fix/hide-suspended-students
+- 2026-10-10 (53e2250) — fix(operator): add null safety check for student.id in ScanConfirmation account flag toggle
+- 2026-10-10 (f932c77) — Fix: Build deployment blockers (next.config, Dockerfile, postcss, public/)
+- 2026-10-10 (a17687b) — Fix: daily_stats trigger for NULL gate_id
+- 2026-10-10 (bd889cd) — fix(security): resolve SQLi, MFA lockout, and bot security
+- 2026-10-10 (85c5532) — Fix: daily_stats trigger, schema header, and predictions duplication
+- 2026-10-10 (33769a3) — Merge pull request #100 from jntucej/feat/react-error-boundary
+- 2026-10-10 (6bb9209) — Merge pull request #101 from jntucej/release/post-remediation-snapshot
+- 2026-10-10 (ce8a215) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (a4edea3) — fix(operator): add request-generation counter to prevent race conditions during rapid confirmScan calls
+- 2026-10-10 (0e0bbc1) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (4359562) — fix(security,reliability): harden pg.pool, shell env safety, add global error boundary
+- 2026-10-10 (af30e3d) — Merge pull request #102 from jntucej/fix/remediation-final-3
+- 2026-10-10 (9cd9c75) — Merge pull request #103 from jntucej/feat/operator-race-condition-fix
+- 2026-10-10 (b81c876) — Security: Secure API docs and gate passes status CHECK
+- 2026-10-10 (e5cf5e8) — fix(security,reliability): harden pg.pool, shell env safety, add global error boundary
+- 2026-10-10 (c7fbd89) — Security: Secure API docs and gate passes status CHECK
+- 2026-10-10 (c1f2d49) — Merge pull request #104 from jntucej/fix/remediation-final-3
+- 2026-10-10 (6406f74) — fix(build): add pino types and fix implicit any in logger formatter
+- 2026-10-10 (a3c9fe9) — Merge branch 'feat/operator-race-condition-fix'
+- 2026-10-10 (0f48ea9) — Merge pull request #105 from jntucej/feat/final-build-sync-and-test
+- 2026-10-10 (193fc02) — fix(students): implement robust two-phase delete (soft-delete vs hard-delete based on historical passes/movement logs) with audit logging
+- 2026-10-10 (c3efabe) — Merge branch 'feat/final-build-sync-and-test'
+- 2026-10-10 (d641e95) — fix(health): restore metrics in /api/health and add null-safety guard… (#83)
+- 2026-10-10 (8e3a40b) — fix(departments): clean up merged conflict in DELETE /api/departments (#95)
+- 2026-10-10 (b115fbb) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (b6324dd) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (2cfd363) — feat: introduce central role registry and decouple sysadmin privileges (#89)
+- 2026-10-10 (2b840a3) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (74dcf85) — Finish student remediation
+- 2026-10-10 (0cf7007) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (7594a83) — Merge branch 'fix/student-management-remediation'
+- 2026-10-10 (23cfa57) — fix(student): apply smart delete, explicit status picker, and PII search restriction
+- 2026-10-10 (f176f01) — Merge pull request #106 from jntucej/fix/student-roster-management
+- 2026-10-10 (f8ebb75) — Feat/student delete robustness (#107)
+- 2026-10-10 (5f1c4cf) — Merge pull request #108 from jntucej/feat/final-merge-and-test
+- 2026-10-10 (d2c0efb) — perf(glass): optimize FPS sampler with visibility pausing and stable-sample auto-stop to prevent battery drain on mobile
+- 2026-10-10 (511fa28) — Merge pull request #109 from jntucej/feat/battery-drain-fps-sampler
+- 2026-10-10 (022b002) — fix(security): sanitize deployment log path lookup using strict whitelist and resolve prefix check to prevent path traversal
+- 2026-10-10 (2d557bd) — Merge branch 'feat/battery-drain-fps-sampler'
+- 2026-10-10 (32760f4) — fix(students): finalize two-phase delete and audit logging in student route
+- 2026-10-10 (fd68688) — Merge pull request #110 from jntucej/feat/log-path-traversal-fix
+- 2026-10-10 (08a9cbf) — fix(security): unify account lockout
+- 2026-10-10 (95ac11c) — fix(db): make daily_stats.gate_id nullable and support movement logs with NULL gate_id via unknown sentinel gate fallback
+- 2026-10-10 (6b2401e) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (95f95ac) — Fix: Idempotent backfill daily stats
+- 2026-10-10 (13f0719) — fix(docker,dep,api): standardize build, fix critical student route bugs, and harden shell scripts
+- 2026-10-10 (3643a79) — Merge branch 'fix/remediation-batch-6'
+- 2026-10-10 (37f8a5c) — Security: Apply migration resilience, secure metrics API
+- 2026-10-10 (8a9cc2c) — feat(security+infra): consolidate password/pin patch, student deletion fix, and audit logging cleanup (#113)
+- 2026-10-10 (4193912) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (99c7de0) — Merge pull request #115 from jntucej/feat/unified-lockout-and-migration-cleanup
+- 2026-10-10 (0132753) — fix(migrations): handle tables created in later migrations gracefully inside early RLS setup block to fix check-migrations replay check
+- 2026-10-10 (e647ffa) — Merge branch 'feat/unified-lockout-and-migration-cleanup'
+- 2026-10-10 (e0dd0e0) — fix(migrations): add to_regclass checks for tables referenced in 20260916000000_security_rls_and_function_hardening.sql to prevent replay failure on predictions table
+- 2026-10-10 (484214e) — fix(migrations): guard all DO blocks in 20260916000000_security_rls_and_function_hardening.sql with to_regclass checks for complete scratch replay safety
+- 2026-10-10 (37237b8) — fix(schema): define predictions in baseline schema, guard migration RLS and pin_login_attempts policy, and update verification scripts
+- 2026-10-10 (149179c) — chore: checkpoint before merging org/main (scheduling fix + WIP)
+- 2026-10-10 (55bad1a) — Merge remote-tracking branch 'org/main' into fix-gate-geo
+- 2026-10-10 (b6b7f35) — fix: resolve duplicate User import after org/main merge
+- 2026-10-10 (17cc9f1) — fix(migrations): remove predictions table from early security_rls_and_function_hardening migration arrays since table is created later in 20261008000001
+- 2026-10-10 (87abf20) — chore(ci): update scratch check scripts to use postgres:17 matching docker-compose
+- 2026-10-10 (4ff478b) — Fix/students visibility fix (#116)
+- 2026-10-10 (6d30f84) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (1fb85d8) — Fix/navigation and health bugs (#114)
+- 2026-10-10 (6e5eb71) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (cc6f102) — Merge pull request #119 from jntucej/fix/remediation-batch-14
+- 2026-10-10 (05813bb) — fix(student-api): resolve merge conflict
+- 2026-10-10 (ff671e0) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (8aaa8e3) — fix: resolve health endpoint sanitization conflict (branch version)
+- 2026-10-10 (7e274f7) — Merge remote-tracking branch 'origin/main' into HEAD
+- 2026-10-10 (23855aa) — Merge remote-tracking branch 'origin/main' into HEAD
+- 2026-10-10 (7884f2d) — feat(import): support new student data fields (course, dob, father_name, landline) in bulk import (#120)
+- 2026-10-10 (b053e69) — Feat/bulk import extension v2 (#121)
+- 2026-10-10 (637a3c1) — Resolve merge conflict in students route
+- 2026-10-10 (ebbf6bd) — Cleanup remaining unstaged changes and unify repo state
+- 2026-10-10 (2159c3c) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (dd85cf2) — feat(api): increase bulk user import limit to 20000 (#122)
+- 2026-10-10 (fec0ba2) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (323ec7b) — refactor(security): unify QR/mobile auth and login lockout to use secure Supabase service client
+- 2026-10-10 (1efd7e9) — Security: Fix department cache v2 + useApi multi-type support
+- 2026-10-10 (6e2e397) — fix(migrations): remove unused/stale supabase/migrations directory from migration runner scripts to prevent path collisions and schema drift
+- 2026-10-10 (f4b0c43) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (79ed280) — feat(import): refactor import to support concurrent processing and larger batches (#124)
+- 2026-10-10 (b1db8cf) — fix(health): restore allowlist sanitizer on public /api/health (#125)
+- 2026-10-10 (dab42da) — Merge remote-tracking branch 'org/main' into fix-gate-geo
+- 2026-10-10 (4917f40) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (51e1a61) — chore(db): create unified reconciliation migration
+- 2026-10-10 (5efe4f4) — Merge branch 'fix/reconcile-and-recreate'
+- 2026-10-10 (e7a1d42) — feat(db): optimize roster queries with batch chunking and fix data hydration (#126)
+- 2026-10-10 (d8355c9) — Security: Add production guard to seed-data.js
+- 2026-10-10 (0c24eb8) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (f779a11) — feat(db): simplify sql query builder to resolve syntax errors (#127)
+- 2026-10-10 (e4b897b) — Fix: AuthContext SSO/MFA hardening and migration cleanup
+- 2026-10-10 (293f9f0) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (60c695f) — Merge branch 'fix/part-17-issues-381-404'
+- 2026-10-10 (d464442) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (5261e4d) — Security: Harden scan/user functions
+- 2026-10-10 (dc8c2a5) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (de01969) — Merge branch 'fix/reconcile-conflicts-and-rebase'
+- 2026-10-10 (59560af) — fix(db): ensure daily_stats.gate_id PK remains NOT NULL and no-op 20261011000017 (#129)
+- 2026-10-10 (d0462d8) — feat(import): support new student data fields (course, dob, father_name, landline) in bulk import (#130)
+- 2026-10-10 (071e412) — Feat/bulk import schema update (#132)
+- 2026-10-10 (9299e79) — Fix: Rename conflicting navigation hooks (#483) and refactor useAuth to selector-based subscription (#484)
+- 2026-10-10 (4201a17) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-10 (b1b763f) — fix(flash): fix success flash timer race condition
+- 2026-10-10 (973330e) — Merge pull request #133 from jntucej/fix/success-flash-timer
+- 2026-10-10 (6979eba) — Feat/bulk import schema final (#134)
+- 2026-10-10 (c794cb6) — Feat/fix audit serialization (#135)
+- 2026-10-10 (28d9112) — Fix: Part 21 High Priority issues (Auth residual state, Mobile JWT audience binding, Modal accessibility)
+- 2026-10-10 (e6620c4) — Merge pull request #136 from jntucej/fix/part-21-high-priority
+- 2026-10-10 (6a8bde2) — fix(core): apply stashed fixes for auth, cache, csrf, db queries, and UI components (#137)
+- 2026-10-10 (c14e1d2) — Fix: Audit log performance (Issue #501) (#138)
+- 2026-10-10 (df9a7b6) — feat(audit): add TSV full-text search and expand audit action constraints (#139)
+- 2026-10-10 (a7c71aa) — Merge branch 'origin_mrh' into feat/migration-replay-hardening
+- 2026-10-10 (ae8b00e) — Merge branch 'origin_pmc' into feat/predictions-migration-cleanup
+- 2026-10-10 (d2f1d73) — Fix: Add startup jitter to useLiveRefresh and filter dashboard alerts by severity (#140)
+- 2026-10-10 (186177f) — Fix: Add startup jitter to useLiveRefresh and filter dashboard alerts by severity (#141)
+- 2026-10-10 (d3e646f) — Fix: Add ephemeral data cleanup job (#513) and de-escalate security mode dynamically (#516) (#142)
+- 2026-10-10 (50dd7a9) — Fix: Add sustainability unique constraint, session indexes, and audit recursion guard
+- 2026-10-10 (988b51e) — Consolidate Part 22 remediation fixes
+- 2026-10-10 (5912cea) — Fix: Finalize PostgresQueryBuilder changes
+- 2026-10-10 (aff6d2b) — docs: add remediation summary for Part 22
+- 2026-10-10 (f769ddb) — Merge pull request #143 from jntucej/fix/part-22-consolidation
+- 2026-10-10 (a22710c) — fix(auth): secure PIN change with CSRF and audit handler
+- 2026-10-10 (c10c446) — fix(health): sanitize response with null-safety guards and include metrics
+- 2026-10-10 (08764a4) — Fix: JWT key ring rotation, role drift detection, env caching, and mobile route standardization
+- 2026-10-10 (71dddb8) — Merge pull request #145 from jntucej/fix/auth-and-runtime-hardening
+- 2026-10-10 (82514ee) — Fix: Add exponential backoff retry to useApi, 304 handling, analytics confidence threshold, and operator state cleanup
+- 2026-10-10 (593eb75) — Fix/health dashboard crash (#146)
+- 2026-10-10 (14a8110) — Merge pull request #147 from jntucej/fix/api-resilience-and-state-reset
+- 2026-10-10 (2d880a2) — Merge pull request #148 from jntucej/fix/health-dashboard-crash
+- 2026-10-10 (41fe2d4) — Merge branch 'main' of github.com:jntucej/monitoring into fix-pin-change-security
+- 2026-10-10 (608a8ca) — Merge pull request #144 from jntucej/fix-pin-change-security
+- 2026-10-10 (bc93a9e) — fix(db): add BYPASSRLS migration, log errors in findAllPersons, and remove stale supabase banner
+- 2026-10-10 (e62f2d7) — Fix: Worker health check probe, mobile scroll restoration, accessible loading skeletons, and health route allowlist
+- 2026-10-10 (fdc82b3) — Merge pull request #150 from jntucej/fix/student-list-rls-and-logging
+- 2026-10-10 (6b26f91) — Merge pull request #118 from jntucej/feat/predictions-migration-cleanup
+- 2026-10-10 (7ea380c) — Merge pull request #117 from jntucej/feat/migration-replay-hardening
+- 2026-10-10 (abc4998) — Merge branch 'pr-149' into fix/worker-health-scroll-restore-and-loading-states
+- 2026-10-10 (bd1d3d6) — fix(health): type-cast statusCodes indexing to fix Next.js build type error (#151)
+- 2026-10-10 (a788d33) — fix(compose): fix DATABASE_URL interpolation in worker service
+- 2026-10-10 (ac1d422) — Merge pull request #152 from jntucej/fix/part-25-audit-remediation
+- 2026-10-10 (b13a390) — checkpoint: save state before mechanical audit
+- 2026-10-10 (b3b8aad) — fix(operator): resolve 11 wire breaks across operator surface
+- 2026-10-10 (1c112d4) — fix(operator): strictly type confirmScan async return
+- 2026-10-10 (47b28bd) — fix: resolve student visibility and audit log serialization errors
+- 2026-10-10 (b4849d8) — Merge pull request #154 from jntucej/fix-pin-change-security
+- 2026-10-10 (cbf4d8c) — fix(deploy): resolve merge conflict in docker-compose.yml
+- 2026-10-10 (9fb9647) — fix(deploy): resolve conflict and use correct variable defaults
+- 2026-10-10 (8bb2897) — Merge branch 'main' into fix/students-visibility-and-auth-audit
+- 2026-10-10 (e6d9630) — Merge pull request #153 from jntucej/fix/students-visibility-and-auth-audit
+- 2026-10-10 (a022fd1) — feat: setup principal dashboard and API routes
+- 2026-10-10 (15b5b3e) — Merge pull request #155 from jntucej/feature/principal-dashboard
+- 2026-10-10 (b94075c) — Fix: Auto-deploy deduplication and schema drift fix
+- 2026-10-10 (18a28dd) — Merge pull request #156 from jntucej/fix/auto-deploy-dedup-and-schema-fix
+- 2026-10-10 (a17cb48) — Fix: Implement real gate stream SSE endpoint
+- 2026-10-10 (e9ba271) — Fix: WebSocket to SSE fallback and real gate stream data
+- 2026-10-10 (a5ccd79) — Fix: Faster health dashboard polling when live stream enabled
+- 2026-10-10 (7c1ca66) — Merge pull request #157 from jntucej/fix/gate-stream-real-data
+- 2026-10-10 (9975b36) — Merge pull request #158 from jntucej/fix/sse-gate-stream-and-ws-fallback
+- 2026-10-10 (f3de45e) — Fix: Real-time dashboard metrics
+- 2026-10-10 (b4d15ac) — Fix syntax errors in API routes and student corruption
+- 2026-10-10 (c30ebcb) — Fix: Real-time dashboard metrics and session tracking
+- 2026-10-10 (21bcd8b) — Fix: Round avgResponseTime to integer in health.ts
+- 2026-10-10 (383642d) — Fix: Syntax errors and deploy health metrics improvements
+- 2026-10-10 (fb67501) — Fix remaining addAudit syntax errors
+- 2026-10-10 (e75766b) — Fix: Deploy health dashboard with real-time metrics
+- 2026-10-10 (7692077) — Merge pull request #160 from jntucej/fix/build-errors
+- 2026-10-10 (5cd07b2) — Fix: Deploy health dashboard with real-time metrics
+- 2026-10-10 (fc438fb) — Restore proper src/app/api/students/route.ts with DB logic
+- 2026-10-10 (5bc2670) — fix(UI): restore RLS anon client hint only when ok and empty
+- 2026-10-10 (d24ad2c) — Fix: Create api_metrics table and deploy health dashboard
+- 2026-10-10 (bcd1d2a) — fix(audit): uncomment audit log for bulk user import
+- 2026-10-10 (13408ce) — Merge pull request #161 from jntucej/fix/restore-students-api-and-ui
+- 2026-10-10 (5bf3474) — refactor(api): extract batch 2 GET routes into server/ layer and migrate detectAnomalies
+- 2026-10-10 (b07bc91) — resolve conflict: keep students/route.ts from main
+- 2026-10-10 (a273fd9) — chore: implement L1 security hardening (gate_app role) and I1-I3 fix (anomaly detection refactor) (#162)
+- 2026-10-10 (c9ea12b) — Merge org/main into fix/health-dashboard-realtime and resolve conflicts
+- 2026-10-10 (64b8b24) — chore: resolve merge conflict in package.json
+- 2026-10-10 (9ee7b5c) — feat(refactor): complete Phase 2 service layering, audit remediations, and 20-role routing policy
+- 2026-10-10 (246683a) — Merge pull request #163 from jntucej/feat/phase2-refactor-and-role-wiring
+- 2026-10-10 (1df024c) — Merge branch 'main' into fix/health-dashboard-realtime
+- 2026-10-10 (9adc539) — Merge pull request #159 from jntucej/fix/health-dashboard-realtime
+- 2026-10-10 (74dccce) — feat(server): add AppError helper class
+- 2026-10-10 (865d903) — Merge pull request #164 from jntucej/fix/security-and-hardening-batch-3
+- 2026-10-10 (cf79b43) — fix(health): sanitize redis component error message in health route
+- 2026-10-10 (3318ffd) — Merge pull request #165 from jntucej/fix/health-endpoint-redaction
+- 2026-10-10 (5ebc232) — chore: implement AC1 (soft delete) and AF1 (audit log composite indexes)
+- 2026-10-10 (ddd1148) — feat(analytics): close Batch 2 by refactoring anomaly classification and repository layer
+- 2026-10-10 (290f77d) — Merge pull request #167 from jntucej/feat/close-batch-2-anomaly-refactor
+- 2026-10-10 (1edcae7) — fix(sysadmin): allow creating staff without metadata or employee ID
+- 2026-10-10 (a3af62f) — Merge pull request #168 from jntucej/fix/staff-metadata-and-optional-employee-id
+- 2026-10-10 (225d1d7) — Fix: Robust Body Caching (#169)
+- 2026-10-10 (c0b9f7b) — chore: commit pending configuration, migration, and hardening files (#170)
+- 2026-10-11 (0a2589f) — fix(types): fix scan geo variable, audit action types, db client export, and body helper
+- 2026-10-11 (b2d13d4) — fix(types): fix scan geo variable, audit action types, db client export, and body helper (#171)
+- 2026-10-11 (7ccb439) — Merge pull request #172 from jntucej/fix/remediation-audit-fixes-p0-p1
+- 2026-10-11 (de9cc2b) — feat(db): multi-role junction + generalized enrollment codes
+- 2026-10-11 (747edaf) — fix(auth): role-array authorization + login payloads
+- 2026-10-11 (7aebfe1) — fix(mobile): retarget enrollment codes to new table + purpose filter
+- 2026-10-11 (c73863f) — fix: make auth identity provisioning non-fatal and ensure safe userId generation
+- 2026-10-11 (30f16e4) — Merge org/main into main
+- 2026-10-11 (5885753) — chore: untrack .last_notified_hash (deploy-state file breaks auto-check dirty-tree gate)
+- 2026-10-11 (2b9d117) — Merge pull request #174 from jntucej/fix/identity-provisioning-non-fatal
+- 2026-10-11 (e300532) — fix: resolve Next.js build and Turbopack warnings
+- 2026-10-11 (a007161) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-11 (c483f94) — fix(#525): ensure durable, synchronous audit logging for gate scans
+- 2026-10-11 (6c5d577) — fix(#525): ensure durable, synchronous audit logging for gate scans (#175)
+- 2026-10-11 (ed6ca08) — fix: import randomUUID to fix type error after merge
+- 2026-10-11 (ddf270e) — Merge pull request #176 from jntucej/fix/untrack-deploy-state-file
+- 2026-10-11 (a958f95) — chore: enable read-only mounts, tmpfs caching, and telemetry disable for web service
+- 2026-10-11 (8d37e6d) — fix(deploy & import): fix 03-deploy.sh dockerfile copying and generate unique password/pin salts per row in bulk import
+- 2026-10-11 (782fc21) — Merge pull request #178 from jntucej/fix/deploy-script-and-bulk-import
+- 2026-10-11 (9cbfc02) — fix(security): resolve issues 251, 253, 254
+- 2026-10-11 (19ee3cc) — fix(security): resolve issues 251, 253, 254
+- 2026-10-11 (ea3db43) — fix: resolve migration merge conflict
+- 2026-10-11 (66e5c82) — fix(docker): correct invalid environment interpolation syntax for DATABASE_URL in docker-compose.yml
+- 2026-10-11 (d3a2aad) — Merge pull request #180 from jntucej/fix/docker-compose-env-interpolation
+- 2026-10-11 (0393fa9) — fix(security): resolve issues 251, 253, 254
+- 2026-10-11 (768ef5a) — Merge pull request #181 from jntucej/fix/security-issues-251-253-254
+- 2026-10-11 (8cb4e2a) — fix(security): resolve issues 251, 253, 254
+- 2026-10-11 (422f737) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-11 (e592e0a) — fix: provide fallback passwords in docker-compose.yml for CI resilience
+- 2026-10-11 (9312d27) — fix(sync-bridge): prevent silent fallback to fake device logs in production when TCP terminal is unreachable
+- 2026-10-11 (b12d51e) — Merge pull request #183 from jntucej/fix/sync-bridge-and-device-fallback
+- 2026-10-11 (c9b4d97) — fix(merge): resolve garbled SQL migrations and fix lint errors
+- 2026-10-11 (c64f647) — fix(users): add migration for SET NULL on user foreign keys and implement intelligent soft-delete fallback when user history exists
+- 2026-10-11 (fbc7e3b) — Merge pull request #184 from jntucej/fix/staff-delete-fk-and-soft-delete
+- 2026-10-11 (523d505) — chore: optimize layout metadata caching, remove server theme cookie read to allow static rendering, and add rate-limit bypass for health checks
+- 2026-10-11 (35cf8bf) — Merge branch 'main' into fix/health-dashboard-realtime
+- 2026-10-11 (fad8cf7) — fix(migrations): resolve duplicate migration prefixes
+- 2026-10-11 (c2f2e57) — Merge pull request #173 from jntucej/fix/health-dashboard-realtime
+- 2026-10-11 (7e55927) — Merge pull request #185 from jntucej/fix/middleware-and-layout-optimization
+- 2026-10-11 (93d0f0f) — fix(security): restrict account flagging/suspension in /api/users/[id] to admin, sysadmin, and warden roles
+- 2026-10-11 (09edc7b) — Merge pull request #186 from jntucej/fix/operator-flag-privilege-escalation
+- 2026-10-11 (70731a2) — fix: implement Round 7 critical fixes (guardian pass RLS, dstats policy, logout CSRF, bot command sanitization)
+- 2026-10-11 (94293da) — Merge pull request #187 from jntucej/chore/final-repo-sync
+- 2026-10-11 (bb731b1) — fix(security, worker): resolve critical Round 5 issues (notification worker, pin-login import, visitor analytics)
+- 2026-10-11 (22ba99b) — fix(audit): resolve Round 3 audit issues including operator flag privilege check
+- 2026-10-11 (e044484) — Merge pull request #188 from jntucej/fix/round-3-audit-fixes
+- 2026-10-11 (d57d37d) — fix: enforce liveness score in face verification and force standalone build output
+- 2026-10-11 (739dadd) — chore: resolve merge conflict and commit pending round 5 fixes (#189)
+- 2026-10-11 (ca378cb) — fix(auth): clean up duplicate isMfaRequiredForAdmin export in authContext.ts
+- 2026-10-11 (8048a88) — Merge pull request #190 from jntucej/fix/auth-context-mfa-alias
+- 2026-10-11 (7ef7a99) — fix(#433,#434,#435): docker-compose and build optimizations
+- 2026-10-11 (466b9d4) — feat: wire new roles navigation and SysAdmin pages
+- 2026-10-11 (1450145) — Merge remote-tracking branch 'org/main'
+- 2026-10-11 (1e57fb2) — Merge pull request #191 from jntucej/chore/sync-to-main
+- 2026-10-11 (44e0faa) — fix(api): align permission endpoints with permission_requests DB schema
+- 2026-10-11 (a75e27c) — fix: add Suspense boundary for ClientProviders
+- 2026-10-11 (2a117a9) — fix(ops): add crash recovery and auto-backup infrastructure
+- 2026-10-11 (698e134) — Merge pull request #192 from jntucej/fix/round-6-batch-final
+- 2026-10-11 (1a387f9) — Merge pull request #194 from jntucej/fix/auto-backup-recovery-20261011
+- 2026-10-11 (76d357d) — fix: remove hardcoded fallback data from dashboards
+- 2026-10-11 (a7254f8) — feat: add sysadmin backup page with disk monitoring and CSV export
+- 2026-10-11 (06c06e1) — fix: correct TypeScript types in export API
+- 2026-10-11 (bc46845) — feat: add backup stats API endpoint
+- 2026-10-11 (b1acb39) — feat: add disk status API with alert generation
+- 2026-10-11 (2b28956) — fix: remove trailing ) from cleaned columns in query builder
+- 2026-10-11 (16065b2) — fix: resolve query builder issues and fix user creation
+- 2026-10-11 (3d9ae11) — feat: Harbor v2 voice and Telugu/English multilingual RAG bot upgrade
+- 2026-10-11 (d1a0c28) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-11 (1453b22) — feat: Harbor v3 fully responsive, reactive & voice-ready frontend rewrite
+- 2026-10-11 (332b6e6) — feat: Harbor v2 voice and Telugu/English multilingual RAG bot upgrade
+- 2026-10-11 (af8a75b) — feat: Harbor v3 fully responsive, reactive & voice-ready frontend rewrite
+- 2026-10-11 (994dd8b) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-11 (9ca7ddd) — Merge pull request #196 from jntucej/fix/auto-backup-recovery-20261011
+- 2026-10-11 (2851c14) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-11 (d80f53c) — fix: rename duplicate migrations and patch auth export
+- 2026-10-11 (644ce11) — Merge remote-tracking branch 'org/main'
+- 2026-10-11 (8757942) — fix: resolve migration conflicts and authContext
+- 2026-10-11 (33fcafc) — security: add single-use nonce replay protection for QR tokens (Issue 51) and fix admin export route syntax
+- 2026-10-11 (084ad1f) — fix: add alert deduplication to prevent notification flooding (Issue 216)
+- 2026-10-11 (30e3080) — fix: resolve LoginForm mfaChallenge type-check error and verify build
+- 2026-10-11 (224405e) — Merge remote-tracking branch 'origin/feature/harbor-v3-frontend-rewrite' into resolve-pr-conflicts
+- 2026-10-11 (2dd518b) — chore: add v4 RAG migrations and security checklist
+- 2026-10-11 (d7a8408) — fix: add idle_in_transaction_session_timeout to postgres pool configuration
+- 2026-10-11 (2dc1c26) — feat: add scan_nonces migration for QR replay protection
+- 2026-10-11 (f5561d1) — Merge pull request #201 from jntucej/fix/comprehensive-remediations-batch-5
+- 2026-10-11 (11b6927) — fix: harden auth store input, toast IDs, and scan race conditions (Issue 303-309)
+- 2026-10-11 (1983d58) — feat(permissions): complete permission engine, signatures, biometric checks, and routes
+- 2026-10-11 (9a25ba9) — Merge remote-tracking branch 'org/main'
+- 2026-10-11 (9c8fcd7) — Fix scanner: remove invalid SELECT with embedded relations in INSERT query
+- 2026-10-11 (bd0ee98) — fix(qr-token): handle offline db connection and properly check rowCount for replay nonces
+- 2026-10-11 (787d36d) — Merge pull request #202 from jntucej/fix/auto-backup-recovery-20261011
+- 2026-10-11 (5d60339) — Resolve merge conflicts and pull latest changes
+- 2026-10-11 (246e8a3) — fix: resolve all remaining merge conflicts, services, and build errors
+- 2026-10-11 (c7cd0a9) — Merge remote-tracking branch 'origin/fix/comprehensive-remediations-batch-5'
+- 2026-10-11 (fd94b93) — Merge remote-tracking branch 'origin/fix/gate-scan-audit'
+- 2026-10-11 (ddfb694) — Merge remote-tracking branch 'origin/fix/gate-verification-hardening'
+- 2026-10-11 (e32ccaf) — Merge remote-tracking branch 'origin/fix/round-6-critical'
+- 2026-10-11 (f55c79e) — fix: Harbor bot accessible + sessions API fixed
+- 2026-10-11 (4a867ac) — fix: resolve all remaining merge conflicts, services, type errors and verify build on main
+- 2026-10-11 (0342563) — Merge pull request #204 from jntucej/feature/final-merge-resolution
+- 2026-10-11 (3760f25) — fix: ensure qr-token nonce validation type cleanliness
+- 2026-10-11 (9849a90) — Merge chore/final-repo-integration into main: resolve all conflicts and sync codebase
+- 2026-10-11 (54f315a) — Merge remote-tracking branch 'origin/fix/scanner-and-bot-fix'
+- 2026-10-11 (72e6b8a) — Merge branch 'feature/permission-workflow' into main
+- 2026-10-11 (31f9b50) — chore(migrations): deduplicate 20261025000000 prefix and consolidate scan_nonces RLS
+- 2026-10-11 (ac443d5) — Merge pull request #206 from jntucej/fix/reconcile-all-closed-conflicts
+- 2026-10-11 (4b89bf7) — fix(migrations): dynamic current_database() in create_app_role migration
+- 2026-10-11 (fdd59d5) — fix(migrations): repair corrupted enrollment_codes and audit_logs migrations
+- 2026-10-11 (c00e788) — Merge org/main into main: resolve qr-token nonce and client imports
+- 2026-10-11 (3b7289f) — fix(migrations): drop constraint employee_details_employee_id_key before unique index
+- 2026-10-11 (a19928f) — fix(migrations): fix rls policies, add base kb tables, and ensure idempotent replay
+- 2026-10-11 (b08e83b) — fix(migrations): fix t.level column reference in kb_role_priority migration
+- 2026-10-11 (1b065da) — fix(migrations): dynamic current_database() in create_app_role migration
+- 2026-10-11 (45b45ec) — fix(migrations): repair corrupted enrollment_codes and audit_logs migrations
+- 2026-10-11 (51816e1) — fix(migrations): drop constraint employee_details_employee_id_key before unique index
+- 2026-10-11 (9c2fb4c) — fix(migrations): fix rls policies, add base kb tables, and ensure idempotent replay
+- 2026-10-11 (6a761b5) — fix(migrations): fix t.level column reference in kb_role_priority migration
+- 2026-10-11 (023d9c8) — Merge pull request #207 from jntucej/fix/reconcile-all-closed-conflicts
+- 2026-10-11 (fbacffa) — Merge pull request #208 from jntucej/feat/sync-and-finalize-fixes
+- 2026-10-11 (2fd772c) — Merge branch 'main' of https://github.com/jntucej/monitoring # Please enter a commit message to explain why this merge is necessary, # especially if it merges an updated upstream into a topic branch. # # Lines starting with '#' will be ignored, and an empty message aborts # the commit.
+- 2026-10-11 (2c24fd8) — fix: resolve OperatorStore type error and verify all unit tests
+- 2026-10-11 (a1e028f) — fix: reconcile PR #206 and operatorStore types
+- 2026-10-11 (057bdda) — Merge pull request #209 from jntucej/feature/pr-206-final-reconciliation
+- 2026-10-11 (b547263) — fix: complete security hardening, permission state machine, types, and watchdog fixes
+- 2026-10-11 (899b190) — Merge pull request #210 from jntucej/fix/gate-monitor-hardening-and-reconcile
+- 2026-10-11 (10f0b8c) — Merge remote-tracking branch 'org/main' # Please enter a commit message to explain why this merge is necessary, # especially if it merges an updated upstream into a topic branch. # # Lines starting with '#' will be ignored, and an empty message aborts # the commit.
+- 2026-10-11 (55106c3) — fix: resolve ExportFilters typing and robust login lockout queries
+- 2026-10-11 (21c65e5) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-11 (d649154) — fix: harden credentials, prevent CSV injection, fix lateral entry years and auth controls
+- 2026-10-11 (fc03292) — Merge pull request #213 from jntucej/fix/harden-credentials-csv-and-auth
+- 2026-10-11 (59946a9) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-11 (9a7b8fb) — fix: incorporate Part 12 hardening patches for RLS, idempotency, export credentials, and backup verification
+- 2026-10-11 (f002071) — Merge pull request #214 from jntucej/feature/part12-hardening-and-reconciliation
+- 2026-10-11 (3cd13aa) — fix: add profile redirects in next.config.mjs to resolve 404s across all roles
+- 2026-10-11 (bc2d1c6) — Merge pull request #215 from jntucej/fix/profile-redirects-all-roles
+- 2026-10-11 (357b00f) — fix: admin export route - bind schema param instead of hardcoding
+- 2026-10-11 (99452fb) — fix: remove Exit to Portal Login link from sysadmin layout
+- 2026-10-11 (ad8bce8) — fix: clean up login page subtitle text
+- 2026-10-11 (b2c8460) — fix: remove Study Portal link from unified login page
+- 2026-10-11 (80a2dec) — fix: calibrate eslint flat config rules and remove manual policy drop hack in check-schema-drift
+- 2026-10-11 (60a6089) — Merge pull request #218 from jntucej/fix/remove-study-portal-link
+- 2026-10-11 (89307f8) — Merge pull request #219 from jntucej/fix/lint-and-schema-drift-hardening
+- 2026-10-11 (bff2295) — Merge pull request #216 from jntucej/fix/admin-export-param
+- 2026-10-11 (265c979) — fix(migrations): ensure idempotent rls policies and pg_advisory_lock in migrate runner
+- 2026-10-11 (b84e52f) — Merge pull request #220 from jntucej/fix/migration-replay-idempotency
+- 2026-10-11 (a531f98) — feat: direct-to-developer contact channel for all roles
+- 2026-10-11 (b569717) — fix(migrations): double-guard details_text_tsv column with IF NOT EXISTS
+- 2026-10-11 (d517695) — fix(migrations): fix schema_migrations null constraint and user_id foreign key in dev_contact migration
+- 2026-10-11 (523fe71) — fix(migrations): remove redundant schema_migrations insert from dev_contact migration
+- 2026-10-11 (6e8ca8e) — Merge pull request #223 from jntucej/fix/dev-contact-migration-replay
+- 2026-10-11 (1bd9b4e) — merge main into fix/audit-tsv-idempotency
+- 2026-10-11 (2c497c6) — Merge pull request #222 from jntucej/fix/audit-tsv-idempotency
+- 2026-10-11 (bd3841f) — feat(operator): separate QR/Barcode tabs in camera scanner; gate device fallback to hardware routes
+- 2026-10-11 (00c0df3) — Merge remote-tracking branch 'github/main'
+- 2026-10-11 (0c1566b) — test: add dedicated test assertion for alert deduplication (Issue #216)
+- 2026-10-11 (dc672a1) — Merge pull request #225 from jntucej/feat/operator-scanner-tabs
+- 2026-10-11 (71fd87d) — Merge pull request #224 from jntucej/fix/issue-216-alert-deduplication
+- 2026-10-11 (c076e14) — test: add QR token single-use nonce replay protection test (Issue #51)
+- 2026-10-11 (fcd6188) — feat: complete permission workflow, Next.js build hardening, and proxy configuration
+- 2026-10-11 (8d3cb0c) — Merge remote-tracking branch 'org/main'
+- 2026-10-11 (b10ae76) — Merge pull request #226 from jntucej/fix/issue-51-qr-nonce-replay-test
+- 2026-10-11 (0224b4f) — fix(profile): drop non-existent account_status column from /api/profile SELECT (broke profile load for all roles)
+- 2026-10-11 (083d17f) — Merge pull request #226 from jntucej/fix/issue-51-qr-nonce-replay-test
+- 2026-10-11 (6d45d73) — Merge pull request #227 from jntucej/fix/profile-api-404
+- 2026-10-11 (cd30e5f) — fix(profile): fetch student/employee details in separate queries; the shared builder lacks embedded-resource support. Also adds discoverable user menu (profile/security/sign-out) in the header.
+- 2026-10-11 (78104e1) — fix(query-builder): actually append embedded-relation subqueries to SELECT
+- 2026-10-11 (0cd4ceb) — feat: organize dashboards with reusable DataTable component and refactor attendance/alerts pages
+- 2026-10-11 (6456fca) — Merge pull request #228 from jntucej/fix/profile-api-404
+- 2026-10-11 (90dc79e) — Merge pull request #229 from jntucej/fix/organize-dashboards
+- 2026-10-11 (84de08b) — Merge pull request #230 from jntucej/fix/sync-and-push-fix
+- 2026-10-11 (08decbb) — Revert "Fix/sync and push fix"
+- 2026-10-11 (ea29156) — Merge pull request #231 from jntucej/revert-230-fix/sync-and-push-fix
+- 2026-10-11 (a7ffcf2) — fix: resolve type errors and missing repositories for batch 5 remediations
+- 2026-10-11 (fcff800) — fix: stage all remaining changes before rebase
+- 2026-10-11 (56b0521) — fix(sysadmin/students): cap 'Recently Added' panel to 4 members (was flooding with 5)
+- 2026-10-11 (f3827d3) — Merge pull request #233 from jntucej/fix/recent-panel-cap
+- 2026-10-11 (9cb73b7) — fix(login): admin role lands on /admin dashboard instead of /sysadmin
+- 2026-10-11 (2cab0d8) — Merge pull request #234 from jntucej/fix/admin-landing
+- 2026-10-11 (49a1205) — fix: resolve TypeScript errors in HOD dashboard and ConditionalAlert
+- 2026-10-11 (71013f8) — Merge pull request #235 from jntucej/fix/hod-dashboard-types
+- 2026-10-11 (819582b) — Merge fix/batch5-remediations-complete: comprehensive batch 5 remediations (type safety, migrations, missing repositories)
+- 2026-10-11 (384884c) — fix: apply batch 5 remediations from PR #232
+- 2026-10-11 (14c9bd9) — fix: remove 'General' default group_label fallback in navigation config
+- 2026-10-11 (5724f73) — Merge remote-tracking branch 'origin/main'
+- 2026-10-11 (68dfc4d) — fix: count only executable ADD/DROP CONSTRAINT for audit_logs_action_known guard
+- 2026-10-11 (0c40428) — fix(guardian): guardian role now loads its dashboard + can view/request children's passes
+- 2026-10-11 (426f14e) — Merge pull request #239 from jntucej/fix/guardian-dashboard
+- 2026-10-11 (b33e406) — fix: convert 6 migrations to no-ops for audit_logs_action_known constraint
+- 2026-10-11 (81b27cd) — fix: make 20261011000007_unify_login_lockout.sql a no-op placeholder
+- 2026-10-11 (2039715) — Merge pull request #238 from jntucej/fix/migration-replay-guard
+- 2026-10-11 (40ac4f0) — fix(bulk-import): add missing dob / course / father_name / landline_number columns
+- 2026-10-11 (c71771e) — merge origin/main into pul (working)
+- 2026-10-11 (b0dbd3f) — fix: dedupe migration prefixes, single audit constraint owner, fix PermissionRequestForm
+- 2026-10-11 (a4b5108) — fix(migration): schema_migrations self-record adapts to 2-col and 4-col table shapes
+- 2026-10-11 (6ec4fcc) — Merge pull request #240 from jntucej/fix/bulk-import-dob-columns
+- 2026-10-11 (ee0ddd0) — fix: use real config_roles/custom_reasons column names in reconciliation seed
+- 2026-10-11 (292a8b6) — feat: cookie-cutter dashboard system + 4 new compliant dashboards
+- 2026-10-11 (7953fd6) — Merge pull request #242 from jntucej/feat/cookie-cutter-dashboards
+- 2026-10-11 (420c307) — Fix migration replay check to tolerate self-recording migration inserts and avoid duplicate schema_migrations entries.
+- 2026-10-11 (537d311) — Fix migration replay script SQL escaping for PostgreSQL DO $$ blocks
+- 2026-10-11 (543a874) — Merge pull request #241 from jntucej/pul
+- 2026-10-11 (253b563) — fix(bulk-import): employee_details staff_category CHECK + audit BULK_USER_IMPORT
+- 2026-10-11 (d3784b8) — Merge pull request #243 from jntucej/fix/bulk-import-dob-columns
+- 2026-10-11 (048fccd) — feat: student dashboard widgets, role gates, dashboard cookie cutter, and remediation fixes
+- 2026-10-11 (e874d6a) — Merge pull request #244 from jntucej/fix/third-pass-audit-issues
+- 2026-10-11 (2a5d1d6) — fix: move metadata to server layout, fix admin page client component issue
+- 2026-10-11 (bf3e186) — Merge pull request #245 from jntucej/fix/admin-metadata
+- 2026-10-11 (602c4b5) — feat(bulk-import): roll-number-driven import — H.T NO. is the source of truth
+- 2026-10-11 (890f195) — Merge pull request #246 from jntucej/feat/roll-driven-bulk-import
+- 2026-10-11 (f8a9a5c) — fix(bulk-import): batch label = admission academic year (24JJ -> 2024-25)
+- 2026-10-11 (084a00b) — fix: responsive Grid Map dimensions for Supervisor dashboard mobile view, and other student/admin component fixes
+- 2026-10-11 (12ed92c) — feat(sysadmin/students): department-aware filters + roster infographics
+- 2026-10-11 (6608155) — Merge pull request #248 from jntucej/feat/sysadmin-student-filters
+- 2026-10-11 (0b49ba2) — feat(bulk-import): B-Tech/M-Tech course awareness — M.Tech year capped at 2
+- 2026-10-11 (ac59a80) — Merge pull request #249 from jntucej/feat/btech-mtech-course
+- 2026-10-11 (83d4895) — Merge pull request #247 from jntucej/fix/responsive-grid-mobile
+- 2026-10-11 (8159009) — feat(dashboards): developer-message channel on every role dashboard
+- 2026-10-11 (4a2773b) — Merge pull request #250 from jntucej/feat/dev-contact-all-dashboards
+- 2026-10-11 (d0a67ed) — feat(sysadmin/staff): role-hierarchy infographics + department filter
+- 2026-10-11 (9db47dc) — Merge pull request #251 from jntucej/feat/staff-infographics
+- 2026-10-11 (88d04fc) — fix: enrollment constraint + pin_login_attempts + worker/warden dashboards
+- 2026-10-11 (2947893) — Merge pull request #252 from jntucej/fix/enrollment-constraint-and-worker-warden
+- 2026-10-12 (b5ab9e3) — feat(students): course filter + B.Tech/M.Tech infographic card
+- 2026-10-12 (8fb5f49) — Merge pull request #253 from jntucej/feat/students-course-infographic
+- 2026-10-12 (d07637a) — fix: add course field to Person type
+- 2026-10-12 (9d00fb4) — fix: add course field to Person type (#254)
+- 2026-10-12 (611b486) — Apply unpushed changes from pul branch
+- 2026-10-12 (f171ce5) — Add UI refactor cookie cutter for mobile-first responsiveness and hardcoded value removal
+- 2026-10-12 (31b65d4) — Fix false-positive audit_logs_action_known ownership detection in migration replay check
+- 2026-10-12 (b33e50a) — Add BULK_USER_IMPORT to canonical audit action allowlist
+- 2026-10-12 (8bdb339) — Merge upstream/main into merge-to-upstream-main for PR
+- 2026-10-12 (0e3d2d7) — Merge pull request #255 from jntucej/fix/audit-migration-ownership
+- 2026-10-12 (22cadeb) — Merge pul changes into PR branch
+- 2026-10-12 (0224618) — fix(students): cohort table with reg/lateral live-year split + admin role fix
+- 2026-10-12 (fb1a57f) — Merge pull request #256 from jntucej/fix/students-cohort-table-and-admin-role
+- 2026-10-12 (342f50c) —  scripts/dash.mjs: v3 (final version before v5)
+- 2026-10-12 (1537b62) — fix(ui): branch code MECH + FloatingOrbs responsive + admin students filter
+- 2026-10-12 (ce0d5dc) — Merge pull request #258 from jntucej/fix/branch-code-mech-and-responsive
+- 2026-10-12 (613e442) — Fix duplicate users_role_check migration by dropping existing constraint before re-adding it
+- 2026-10-12 (d54317d) — Merge pull request #257 from jntucej/merge-to-upstream-main
+- 2026-10-12 (423f091) —  Update README.md with AI Scheduler Dashboard cookiecutter guide
+- 2026-10-12 (3a58bec) —  scripts/dash.mjs: v3 (final version before v5) and useDashboardData.ts
+- 2026-10-12 (1ed3b20) —  fix: convert error/loading not-found templates to React/jsx from template strings
+- 2026-10-12 (e9db3df) —  chore: remove unused template function exports and fix import errors
+- 2026-10-12 (600ad25) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-12 (4d2d035) — feat: add scaffold-panel.mjs cookie cutter for advanced resource panels
+- 2026-10-12 (fb40cb9) — Merge pull request #259 from jntucej/feat/scaffold-panel-cookie-cutter
+- 2026-10-12 (8eccb4c) — fix: admin/operator batch + responsive fixes (#260)
+- 2026-10-12 (32a8f17) — feat: operator scanner per-gate cache + success flash + fast start; Developer contact on every role (#261)
+- 2026-10-12 (6589b57) — feat: sysadmin per-row password reset + auto-branch on student create (drop hosteller fields) (#262)
+- 2026-10-12 (fbcb7f8) — feat: add AI Scheduler Dashboard cookie cutter kit with primitives, charts, and generator tools
+- 2026-10-12 (c71d569) — feat: add AI Scheduler Dashboard cookie cutter kit with primitives, charts, and generator tools
+- 2026-10-12 (9653bc5) — Merge pull request #263 from jntucej/feat/advanced-analytics-cookie-cutter
+- 2026-10-12 (91ba879) — feat: Access Keys page + session invalidation on password change + docs + hosteller field removal (#264)
+- 2026-10-12 (f0ee9d0) — feat: warden dashboard rebuild + warden/supervisor API access + pending passes approve/reject (#265)
+- 2026-10-12 (7b794be) — fix: remove duplicate warden route — keep full dashboard at /warden, drop stale (approver)/warden (#266)
+- 2026-10-12 (7d20233) — feat: role hierarchy tree, ucej unique-ids, parent management, all-role dashboards, warden/staff/faculty/hod upgrades
+- 2026-10-12 (24c0cb1) — feat: dashboards + parent mgmt + role tree + ucej IDs (#268)
+- 2026-10-12 (38960e2) — fix: resolve merge conflicts (students route + pass action import) (#269)
+- 2026-10-12 (3e29069) — feat: warden command-center dashboard (pending passes approve/reject, hostel occupancy, alerts, KPIs) (#270)
+- 2026-10-12 (8d9694a) — feat: HOD branch-scoping + sysadmin branch assignment + dashboard audit fixes (#271)
+- 2026-10-12 (ebb21a9) — fix: HOD branch guard no-op on unassigned requester; student stats fallback guards (#272)
+- 2026-10-12 (b1f32b6) — fix: dashboard audit — operator DevContactStrip, supervisor mobile+phone, parent error states, sysadmin telemetry error (#273)
+- 2026-10-12 (4ce038e) — audit: add ADMIN_EXPORT action to canonical constraint (#274)
+- 2026-10-12 (fef42c5) — feat(mess): food preference system — full 4-phase implementation (#275)
+- 2026-10-12 (811b933) — feat: admin mess nav, bulk-import student_type, graduation helpers (#276)
+- 2026-10-12 (ffcdb80) — feat(alumni): graduated student management + bulk-graduate + student_type import (#277)
+- 2026-10-12 (7751b98) — fix(mess): bulk no-show flag endpoint for incharge dashboard (#278)
+- 2026-10-12 (c382612) — feat(roles): interactive role-hierarchy mind-map dashboards + alumni/import fixes (#279)
+- 2026-10-12 (cf856a8) — feat(rag): wire Harbor bot LLM + embeddings through RAG env vars with omniroute fallbacks
+- 2026-10-12 (12bf87c) — feat(rag): wire Harbor bot LLM + embeddings through RAG env vars with omniroute fallbacks (#280)
+- 2026-10-12 (1f5f25d) — fix(operator): rAF cleanup leaks, race guards, scan payload normalization
+- 2026-10-12 (d517ea8) — fix(operator): rAF cleanup leaks, race guards, scan payload normalization (#281)
+- 2026-10-12 (9a666eb) — feat: role dashboards, kiosk default operator, student error fixes, mess_incharge role (#282)
+- 2026-10-12 (9be34ab) — chore: add mess_incharge account finalize script (ops tooling, excluded from tsc) (#283)
+- 2026-10-12 (75f46da) — fix: remove duplicate top-level /hostel/permissions route (collides with (approver)/hostel)
+- 2026-10-12 (003c252) — fix: remove duplicate top-level /hostel/permissions route (collides with (approver)/hostel) (#284)
+- 2026-10-12 (2af74e4) — docs: add README_CREDENTIALS with all 13 role credentials + main README link (#285)
+- 2026-10-12 (260ecce) — fix: student dashboard tables + login_attempts UNIQUE + audit action allowlist (#286)
+- 2026-10-12 (6f8568a) — feat: scaffold cookie-cutter for audit-compliant code generation
+- 2026-10-12 (91de27e) — feat: add dashboard compliance doctor for audit, fix, report on dashboards
+- 2026-10-12 (743a478) — fix: role logins, mess/default empty-state, help center, alert role-filtering, supervisor gate desk (#288)
+- 2026-10-12 (13614c1) — Delete jira directory
+- 2026-10-12 (3b44d5d) — Merge pull request #289 from jntucej/Akarshjadi-patch-1
+- 2026-10-12 (ac4d5b7) — Update README.md
+- 2026-10-12 (608d2f7) — Merge pull request #290 from jntucej/Akarshjadi-patch-2
+- 2026-10-12 (7f17924) — fix: kiosk gate binding + login rate limit + presence-matrix hostel roles (#291)
+- 2026-10-12 (22e23f5) — Delete qa-evidence/permission-workflow directory
+- 2026-10-12 (f7e5d54) — Merge pull request #292 from jntucej/Akarshjadi-patch-3
+- 2026-10-12 (afd2ac3) — Delete data directory
+- 2026-10-12 (0ef47db) — Merge pull request #293 from jntucej/Akarshjadi-patch-4
+- 2026-10-12 (597c258) — Delete config directory
+- 2026-10-12 (40cc0c3) — Merge pull request #294 from jntucej/Akarshjadi-patch-5
+- 2026-10-12 (941e3cb) — fix: kiosk rate-limit + PermissionList double-fetch (429 root cause) (#295)
+- 2026-10-12 (826f116) — Merge origin/main fixes into feat/scaffold-fix-cookie-cutter
+- 2026-10-12 (11a6e3c) — fix: permission workflow chains + mobile overflow + exam/memo stage corrections (#296)
+- 2026-10-12 (f31032f) — fix: /api/students?scope=active 500 — checked_out_at column + or() filter
+- 2026-10-12 (35f1bcc) — fix: /api/students?scope=active 500 — checked_out_at column + or() filter (#297)
+- 2026-10-12 (10b2709) — fix: permission workflow chains + stage gating + JSONB serialization (#298)
+- 2026-10-12 (14948f8) — fix: exam permissions page — remove minTier=80 blocking oie (tier 75) (#299)
+- 2026-10-12 (3b35f3d) — quality: docs/quality audit artifacts + API fixes + worker notification dispatch fix
+- 2026-10-12 (0538b8a) — quality: docs/quality audit artifacts + API fixes + worker notification dispatch fix (#300)
+- 2026-10-12 (6755c9d) — fix: /api/permissions stage param + principal dashboard mobile
+- 2026-10-12 (10eb3bd) — fix: /api/permissions stage filter + principal dashboard (#301)
+- 2026-10-12 (47e86a5) — fix: principal/permissions page + all approver permission pages responsive + guarded
+- 2026-10-12 (856efcc) — feat: global app loading screen (visible min 400ms) (#303)
+- 2026-10-12 (1065c53) — Merge pull request #302 from jntucej/fix/principal-perm-pages-1791815799
+- 2026-10-12 (454babd) — Merge branch 'main' into feat/dashboards-and-parent-mgmt-1791754252
+- 2026-10-12 (267ee6d) — Merge pull request #267 from jntucej/feat/dashboards-and-parent-mgmt-1791754252
+- 2026-10-12 (e7eb63e) — Merge branch 'main' into feat/scaffold-fix-cookie-cutter
+- 2026-10-12 (46b9285) — fix: rate limiter counting its own api_metrics rows → 429 on login
+- 2026-10-12 (c16011e) — chore: trim admin analytics from non-admin role pages; add VP + exam-branch dashboards
+- 2026-10-12 (7f2ec50) — fix(ui/access): VP/exam guards, header dedup, role-owned dashboards, responsive
+- 2026-10-12 (a6d25ba) — feat(oie): OIE's own examination-ops dashboard at /oie
+- 2026-10-12 (1966c82) — feat(exam-branch): exam-branch-owned dashboard with 6 exam-operations sections
+- 2026-10-12 (195b7d9) — feat(vp): 8-section VP dashboard + OIE 6-section + exam-branch 6-section role pages
+- 2026-10-12 (825acd8) — feat(vp): 8-panel VP dashboard with 403-restricted empty states
+- 2026-10-12 (8f06fff) — feat(oie): dedicated OIE examination desk dashboard
+- 2026-10-12 (9d68afe) — refactor(roles): remove standalone warden role — fold into principal
+- 2026-10-12 (2d25dfe) — feat(principal): add Hostel & Residents cluster (8 panels)
+- 2026-10-12 (8ac5385) — security: remove plaintext creds from repo + rotate role passwords; upgrade next 16.3.1→16.3.8 (RCE/SSRF CVEs)
+- 2026-10-12 (a1ebc4f) — fix(principal/permissions): responsive UI + multi-queue (exam, hostel/leave, outpass) with WidgetBoundary
+- 2026-10-12 (1f298cd) — feat(hostel-manager): dedicated dashboard page + routing
+- 2026-10-12 (164d5d3) — feat(deputy-warden): dedicated dashboard at /deputy-warden + default landing + sidebar item
+- 2026-10-12 (be6888c) — feat(mess-incharge): dedicated dashboard at /mess with 8 named panels
+- 2026-10-12 (d1e1a5a) — feat(supervisor): 8-section security dashboard on /supervisor
+- 2026-10-12 (8fffe64) — Merge pull request #304 from jntucej/merge/all-role-dashboards-20261012
+- 2026-10-12 (e069320) — feat: add inbox icon to HOD page, refactor role user counts, add dynamic header titles for approver/leadership dashboards
+- 2026-10-12 (563a2fb) — fix: remove duplicate SafeAreaAppShell from approver and mess layouts; remove duplicate principal role
+- 2026-10-12 (989ea08) — fix: add person layout AuthGuard and fix APPROVER roles
+- 2026-10-12 (f54f102) — fix: remove duplicate principal from ALL_ROLES list
+- 2026-10-12 (266958d) — Merge pull request #305 from jntucej/feat/hod-inbox-roles-header-titles
+- 2026-10-12 (13f923c) — Merge pull request #306 from jntucej/fix/person-layout-and-roles
+- 2026-10-12 (e03883d) — chore: remove dead (mobile) route group with no pages
+- 2026-10-12 (db7c1d4) — chore: remove dead (mobile) route group with no pages
+- 2026-10-12 (4f1dab4) — fix: UI audit corrections - error/loading/not-found pages, migration fix, responsive hooks
+- 2026-10-12 (282e755) — fix: z-index scale, toast overflow, performance fixes (Fix 7-8)
+- 2026-10-12 (ee76030) — fix: FloatingBot z-index, modal stacking, body class toggles (Fix 7)
+- 2026-10-12 (b5e49e5) — fix: Sidebar z-index tokens, modal useEffect import (Fix 7)
+- 2026-10-12 (612e1c1) — fix: DesktopSidebar z-index token (Fix 7)
+- 2026-10-12 (fad5e7c) — fix: classic triad fixes - role nav, GuardedPage, z-index stacking, performance
+- 2026-10-12 (852202d) — Merge pull request #307 from jntucej/chore/remove-mobile-dead-code
+- 2026-10-12 (251d9d1) — Merge pull request #308 from jntucej/fix/ui-audit-corrections
+- 2026-10-13 (af3d5c3) — Merge pull request #309 from jntucej/fix/classic-triad-roles-ui
+- 2026-10-13 (e537c67) — Merge branch 'main' of https://github.com/jntucej/monitoring into feat/scaffold-fix-cookie-cutter
+- 2026-10-13 (d4b0bf8) — Fix corrupted migration by removing separator garbage and safely appending lab_access to workflow_type constraint
+- 2026-10-13 (e6b3912) — fix: remove duplicate GuardedPage wrappers causing dual dashboard chrome
+- 2026-10-13 (3f0de52) — fix: remove GlassDeviceFallback banner from operator gate pages
+- 2026-10-13 (9a88ebb) — Fix lab access migration by updating the underlying permissions table instead of the permission_requests view
+- 2026-10-13 (fbf705b) — feat: rich sysadmin panel cookie cutter (scaffold-rich-panel.mjs)
+- 2026-10-13 (ce7a8fc) — fix: remove duplicate h1 titles from role pages (DynamicHeader already shows them)
+- 2026-10-13 (06cc4fe) — fix: remove unused lucide imports after h1 removal
+- 2026-10-13 (136a7a0) — Merge branch 'feat/scaffold-fix-cookie-cutter' of https://github.com/jntucej/monitoring into feat/scaffold-fix-cookie-cutter
+- 2026-10-13 (8742c82) — feat: scaffold-tickets.mjs cookie cutter + hostel-manager My Tickets 404 fix
+- 2026-10-13 (c4b2b4f) — fix: restore lost patches from main merge
+- 2026-10-13 (42c2fe0) — Merge pull request #311 from jntucej/fix/dual-dashboard-and-header-fixes
+- 2026-10-13 (9dbfa3a) — Merge remote-tracking branch 'origin/main' into feat/scaffold-fix-cookie-cutter
+- 2026-10-13 (e916967) — Merge main into feat/scaffold-fix-cookie-cutter
+- 2026-10-13 (43d1e7d) — fix(migration): expand workflow_type CHECK on custom_reasons and document_templates before seeding lab_access
+- 2026-10-13 (c63ec22) — fix: migration table name + requester_user_id alignment
+- 2026-10-13 (d3b98f9) — fix(migration): handle schema_migrations filename column gracefully
+- 2026-10-13 (e2033a1) — fix(migration): also handle checksum column in schema_migrations insert
+- 2026-10-13 (9e4e3c8) — fix(migrations): handle schema_migrations filename/checksum columns in 3 more migrations
+- 2026-10-13 (bcae5fb) — fix(migration): fix login_attempts dedup using identifier PK instead of nonexistent id column
+- 2026-10-13 (a7f1e0f) — Merge pull request #310 from jntucej/fix-lab-access-migration
+- 2026-10-13 (ed5b251) — fix: migration uses student_user_id (runs before reconciliation rename)
+- 2026-10-13 (b915adc) — fix: rename migration to avoid version prefix collision with main
+- 2026-10-13 (e27ef9d) — fix: make SLA index conditional on column existence
+- 2026-10-13 (4850c1f) — wip: exam-branch h1 fix + DynamicHeader title
+- 2026-10-13 (89eb610) — refactor(principal): split monolith dashboard into tabbed sub-routes
+- 2026-10-13 (77a47d8) — fix(operator-gate): clean verification errors, drop device/biometric fallbacks, per-mode camera buttons
+- 2026-10-13 (f09c1ee) — refactor(roles): split dashboards into per-section sub-pages with tabbed layouts
+- 2026-10-13 (c51ef37) — fix(admin/supervisor): dedupe type=button attrs, add missing supervisor sub-pages
+- 2026-10-13 (76d2744) — refactor(roles): split dashboards into per-section sub-pages with tabbed layouts
+- 2026-10-13 (85471f3) — feat(shared): add role-aware interactive panels (ApprovalInbox, RequestTimeline, QuickActions, LiveActivityFeed, NotificationCenter)
+- 2026-10-13 (24eab96) — feat(shared): add role-aware interactive panels (ApprovalInbox, RequestTimeline, QuickActions, LiveActivityFeed, NotificationCenter)
+- 2026-10-13 (f344dab) — feat(retention): campus home, calendar, knowledge centre, feedback desk, task continuity, role analytics, digital handover, contribution portfolio
+- 2026-10-13 (55c3bd0) — feat(engagement): campus engagement module (profile, feed, events, achievements, goals, assistant, customization, recap)
+- 2026-10-13 (57ce473) — fix(faculty,staff): repair broken StatCard cast expressions in overview KPIs
+- 2026-10-13 (8eece5e) — fix(exam-superintendent): repair broken JSX + StatCard casts in superintendent sub-pages
+- 2026-10-13 (9bc48e9) — fix(visitor,worker): repair broken StatCard cast expressions in overview KPIs
+- 2026-10-13 (2fdc26f) — fix(roles): repair exam-branch, caretaker, deputy-warden KPI cast breakage + commit leftover split sub-pages
+- 2026-10-13 (c176584) — feat(dashboards): wire shared + retention panels into admin, sysadmin, exam-branch, exam-superintendent homes
+- 2026-10-13 (6ed5a56) — feat(dashboards): wire shared + engagement panels into student, parent, guardian, visitor homes
+- 2026-10-13 (cbdacdf) — feat(dashboards): wire shared + retention panels into supervisor, mess, worker homes
+- 2026-10-13 (0692ccc) — feat(dashboards): wire shared + retention panels into approver role homes (principal, vp, oie, faculty, hod, staff, hostel-manager, caretaker, deputy-warden)
+- 2026-10-13 (70b63bd) — feat(guardian): split guardian dashboard into per-section sub-pages with tabbed layout
+- 2026-10-13 (6d08d10) — feat(warden): split warden dashboard into per-section sub-pages with tabbed layout
+- 2026-10-13 (d5fedb8) — feat(warden): complete all 10 spec sections with tabbed layout + wired overview
+- 2026-10-13 (3f2f97c) — feat(hod): complete all 9 spec sections
+- 2026-10-13 (371ddef) — feat(faculty): complete all 8 spec sections
+- 2026-10-13 (65851ef) — feat(staff): complete all 8 spec sections
+- 2026-10-13 (a233164) — feat(visitor): complete all 7 spec sections + expiry badges
+- 2026-10-13 (134c103) — feat(exam-branch): complete all 8 spec sections + oie-approval-requests handoff page
+- 2026-10-13 (5f57216) — feat(oie): complete all 9 spec sections for examination administration
+- 2026-10-13 (830c6ad) — feat(caretaker): complete all 8 spec sections with tabbed layout + wired overview
+- 2026-10-13 (79fdccd) — feat(vice-principal): complete all 10 spec sections with tabbed layout + panel-wired institutional overview
+- 2026-10-13 (7b2354b) — feat(guardian): complete all 7 spec sections, ward-scoped, submission-only authority
+- 2026-10-13 (2c85d08) — feat(exam-superintendent): complete all 5 spec sections, exam-ops lightweight
+- 2026-10-13 (aaee23e) — feat(mess-incharge): complete all 8 spec sections with tabbed layout + operational requests
+- 2026-10-13 (842cbda) — feat(principal): complete all 12 spec sections — all-pass-requests, approval-centre, hostel-oversight, examination-oversight, delegation-manager, permission-management, emergency-decisions + reinforced analytics/incident/reports/audit
+- 2026-10-13 (704a874) — feat(supervisor): complete all 9 spec sections with tabbed layout + escalation centre
+- 2026-10-13 (cdd0249) — feat(student): complete all 8 spec sections with tabbed layout + personal-scoped data
+- 2026-10-13 (8ee468f) — feat(sysadmin): complete all 10 spec sections with spec-named tabs + thin infra endpoints
+- 2026-10-13 (5f4fe92) — fix(headers): replace GuardedPage with AuthGuard in exam-branch, exam-superintendent, visitor, worker tabbed layouts — removes dual-header chrome
+- 2026-10-13 (34811fb) — feat(deputy-warden): complete all 9 spec sections with delegation-scoped approvals
+- 2026-10-13 (2eef898) — feat(hostel-manager): complete all 8 spec sections
+- 2026-10-13 (5d91cf6) — feat(mess-incharge): complete all 8 spec sections incl. operational-requests
+- 2026-10-13 (1b3181c) — chore(worker): commit layout tweak pending from agent c39b3d6a
+- 2026-10-13 (63e7af1) — feat(mess-incharge): complete all 8 spec sections with tabbed layout + operational requests
+- 2026-10-13 (16d3c09) — feat(worker): complete all 8 spec sections, assignment-scoped data, personal history
+- 2026-10-13 (2cd16d9) — feat(admin): complete all 10 spec sections — permission-policies, institutional-configuration, gate-device-configuration, workflow-configuration, notification-settings, audit-logs + reinforced users/roles/reports + spec tab set
+- 2026-10-13 (ee6563e) — fix(build): remove duplicate top-level role pages colliding with (approver)/(operator) route-group trees
+- 2026-10-13 (9ad7003) — fix(apis): use real pg schema — campus-extra analytics via query() not supabase; operator transactions is_manual/is_correction
+- 2026-10-13 (14373d4) — feat(worker): wire live shift data into operator-desk worker overview
+- 2026-10-13 (df53c62) — fix(delegations,analytics): match real delegation_logs schema; safe timestamp parsing in campus-extra analytics
+- 2026-10-13 (bdb3fe3) — fix(operator,delegations): movement_logs has no created_at — alias timestamp; delegation_logs uses delegatee_role
+- 2026-10-13 (d92d96e) — fix(operator): resolve login↔operator redirect loop
+- 2026-10-13 (a805f01) — fix(gates,operator): offline-by-default gate display + gate-assignment auth on scan
+- 2026-10-13 (36f070e) — feat(gates): kiosk session persists sessions row so assigned gate shows online
+- 2026-10-13 (4fee464) — fix(kiosk): operator must be explicitly assigned a gate to sign in at a kiosk
+- 2026-10-13 (5ec586b) — fix(kiosk,scan): unassigned operator auto-signs-in bound to default gate
+- 2026-10-13 (ba07337) — fix(gate-scan): normalize clientEventId to UUID for process_gate_scan
+- 2026-10-13 (9bafba3) — fix(scans): set app.current_user_id GUC before process_gate_scan
+- 2026-10-13 (6cce702) — fix(middleware): surface typed domain errors as their HTTP status
+- 2026-10-13 (23b9720) — fix: declare useApi() inside component body in DigitalSignPanel and PermissionRequestForm
+- 2026-10-13 (4d0176d) — fix: useApi hook position in ReasonSelect; replace alert() with toasts in admin alerts
+- 2026-10-13 (c427970) — chore(security): reset rotated role passwords to documented values + audit script
+- 2026-10-13 (6a121ef) — Merge remote-tracking branch 'origin/main' into feat/scaffold-fix-cookie-cutter
+- 2026-10-13 (5cf228b) — fix: useApi hook position in useDeviceSettings; replace alert() with toasts in admin reports
+- 2026-10-13 (9f24125) — fix: resolve lint errors from scaffold changes
+- 2026-10-13 (a0d0550) — fix(login-lockout): rolling 10-min window + auto-clear stale user locks
+- 2026-10-13 (5722276) — Merge pull request #287 from jntucej/feat/scaffold-fix-cookie-cutter
+- 2026-10-13 (5515cd4) — fix(dashboards): role-group-2 dashboard fixes
+- 2026-10-13 (05d2294) — fix(dashboards): role-group-4 dashboard fixes
+- 2026-10-13 (e3adca7) — fix(dashboards): role-group-3 dashboard fixes
+- 2026-10-13 (0b5de11) — Fix typecheck errors, validate unit tests, fix migration docstring
+- 2026-10-13 (64423eb) — Fix typecheck errors, validate unit tests, fix migration docstring
+- 2026-10-13 (b557ef0) — fix(oie,ws,students): exam routes schema, remove WS reconnect badge, drop bulk students
+- 2026-10-13 (f3ee529) — Add dashboard-fixup.mjs cookie cutter + apply dashboard glitch fixes
+- 2026-10-13 (970e127) — Merge github/feat/rag-omniroute-1791780664 into main (clean 3-way)
+- 2026-10-13 (66ff74a) — Merge github/fix/hostel-route-collision-1791792941 into main (clean 3-way)
+- 2026-10-13 (eabd31a) — Merge github/fix/operator-scan-glitches-1791785347 into main (clean 3-way)
+- 2026-10-13 (1bdaa14) — Merge github/fix/person-course-type into main (clean 3-way)
+- 2026-10-13 (4b2906d) — Merge github/fix/students-scope-active-500-1791805930 into main (clean 3-way)
+- 2026-10-13 (93b61fb) — db: expand student_details with 32 bulk-import columns (academic+demographic+family+address)
+- 2026-10-13 (493de93) — feat(user-import): parse all 32 new student_details columns from CSV
+- 2026-10-13 (6f3d75e) — feat(sysadmin): full 35-column bulk import CSV template + hints
+- 2026-10-13 (e998ffe) — feat(students): expose 32 new student_details fields in types, API, and UI
+- 2026-10-13 (3837cd1) — Merge github/main (typecheck/migration fixes) into main — resolve 14 conflicts to HEAD (20-role rewrite)
+- 2026-10-13 (bc0d2a7) — fix(user-import): accept HTNO header as roll source + STUDENT_NAME/EMAIL aliases
+- 2026-10-13 (1c94191) — fix(operator): show student IN/OUT status and direction in scan flow
+- 2026-10-13 (87a1822) — fix(operator): robust exit (OUT) flow in scan confirmation
+- 2026-10-13 (d7933e6) — feat(operator): two entry reasons (Daily Outing, Home In)
+- 2026-10-13 (8221bcb) — fix(operator): correct scan result handling — stop showing failed on success
+- 2026-10-14 (554acc9) — fix(operator): duplicate scan — show time, don't re-record
+- 2026-10-14 (d3df7d1) — feat(admin/sysadmin): grouped role-aware nav, fix broken job endpoints, tighten auth
+- 2026-10-14 (d832af5) — fix(dashboards): correct response shapes, auth headers, and role-aware routing across faculty/hod/principal/visitor/parent/student
+- 2026-10-14 (5f78f3e) — fix(analytics+roles): add 7 missing analytics API routes; rewire warden->principal
+- 2026-10-14 (09b5dad) — fix(login): stop browser save/update-password prompts
+- 2026-10-14 (0e25d54) — fix(metrics+operator): stop fake RPS climb; enforce gate-move constraints
+- 2026-10-14 (38e407b) — refactor(ui): remove all dashboard Refresh buttons + header Live toggle
+- 2026-10-14 (4763904) — fix(apm): stop self-amplifying RPS; remove sysadmin Sync Telemetry button
+- 2026-10-14 (09528f5) — refactor: remove Civil Engineering department from all code paths
+- 2026-10-14 (f3a72f9) — fix(500s): hostel-tickets join, gate-device-config geo cols, principal dashboard order, mess consumption int param, notification-settings array unnest
+- 2026-10-14 (da2bc0f) — fix(auth): wire HMAC signature into withAuthorization, fix audit log columns, wire rate-limit into mutation guard
+- 2026-10-14 (8f0ef66) — feat(sysadmin): add missing API routes + security/gate/kiosk management
+- 2026-10-14 (cfaf31c) — fix(admin/gates): remove non-existent geo columns from gate fetch
+- 2026-10-14 (8bd230c) — db: extend canonical audit action allowlist with admin-layer actions (MESS_*, GATE_*, GUARDIAN_LINK_UPDATED, PASS_TYPE_*, CONFIG_EXIT_REASON_SAVED, ANNOUNCEMENT_*, REPORT_GENERATED)
+- 2026-10-14 (94a13f7) — feat(admin): full admin layer — user/student CRUD, gates, config, mess, announcements, support, audit-logs, alerts, health, overview
+- 2026-10-14 (ae9c0d9) — feat(approver): stage-based permission engine + contract repair
+- 2026-10-14 (dd67cac) — fix(permissions): standardize requester_user_id joins (view alias removed)
+- 2026-10-15 (6e52261) — feat(admin/gates): strict gate-online + last-scan attribution in device tracker
+- 2026-10-15 (1fe45ea) — fix(admin): route reset-password through crypto layer (no direct bcryptjs)
+- 2026-10-15 (e34bc96) — feat(operator): gate-operator session flows + harden scan pipeline (spec §1–§11)
+- 2026-10-15 (d4f3cdf) — Remove warden role; consolidate hostel-management into principal
+- 2026-10-15 (223a69e) — fix(principal): complete warden→principal consolidation repair
+- 2026-10-15 (ddeaeae) — feat(principal): rebuild principal into 6-surface command center
+- 2026-10-15 (168a2f2) — docs: add principal rebuild prompt and PR template
+- 2026-10-15 (5d42082) — Merge feat/principal-command-center-v1: principal 6-surface command center
+- 2026-10-15 (7043a6b) — fix(api): fix SQL query for student_details join in permissions route
+- 2026-10-15 (0409bca) — feat(k8s): add Kubernetes deployment manifests
+- 2026-10-15 (f38708d) — ci: add auto-deploy GitHub Actions workflow
+- 2026-10-15 (f38074c) — docs: add auto deploy guide
+- 2026-10-15 (91b2c5e) — docs: add auto deploy guide (English)
+- 2026-10-15 (e740ea6) — docs: add branch protection rules guide and apply script
+- 2026-10-15 (3160da3) — Add manual deploy workflow (#317)
+- 2026-10-15 (b903095) — feat: add manual deploy script as fallback (#318)
+- 2026-10-15 (5280b98) — docs: add troubleshooting section for missing secrets (#316)
+- 2026-10-15 (cecfe50) — feat: auto-heal also watches Manual Deploy workflow
+- 2026-10-15 (f1ea1b8) — feat: add telegram-triggered deploy with auto-heal
+- 2026-10-15 (b87475d) — feat: add Telegram deploy bot
+- 2026-10-15 (3f26082) — fix: only notify Telegram on actual fixes, not every failure
+- 2026-10-15 (d0d8191) — feat: add auto-poll deploy service
+- 2026-10-15 (65834f8) — feat: add auto-heal agent with Telegram integration
+- 2026-10-15 (65b65b2) — feat: enhance auto-heal agent with retry logic
+- 2026-10-15 (3f60e8f) — docs: add GitHub Actions deploy reference guide
+- 2026-10-15 (9e33011) — fix(operator): typeAllows respects "student" applicableTo; status banner shows day-scholar/hosteller location
+- 2026-10-15 (a571d8c) — fix(operator): day scholar OUT moves restricted to daily_outing only
+- 2026-10-15 (666ed7e) — fix(operator): entry options by type - day scholar shows 'College In', hosteller shows 'Home In' + 'Outing In'
+- 2026-10-15 (275cad9) — TASK 3.6: scan pipeline entry-type selection for hostel-permission
+- 2026-10-15 (4367121) — feat(api): TASK 3 hostel-hierarchy + entry-type selection routes
+- 2026-10-15 (e4b9449) — Add hostel-permission hierarchy, entry-type selection, and approval-password workflow
+- 2026-10-15 (2a2a40d) — fix(ci): skip .down.sql rollback files in migration duplicate-version check
+- 2026-10-15 (a0ec1a0) — Add startup schema-drift guard
+- 2026-10-15 (1586244) — fix(schema-drift): normalize version matching against mixed schema_migrations formats
+- 2026-10-16 (df565d9) — fix(web): point web service at the postgres compose-network host
+- 2026-10-16 (cc5e840) — fix(worker): share the web service's .env-derived DATABASE_URL
+- 2026-10-16 (360898d) — fix(operator): OUT + day_scholar shows only 'Day Scholar In', not 'Home In'
+- 2026-10-16 (77a5a7b) — fix(operator): hosteller returning from daily_outing gets 'Return to Hostel', not 'Home In'
+- 2026-10-16 (b5beb85) — feat(hostel-hierarchy): add pending_* columns, 8th audit action, entry-type index; extend pure-lib with resolveEntryOptions + day_scholar_out reason; add invariant tests + Option A docs
+- 2026-10-16 (39b4ad0) — Extend API routes and scan service to match hostel-hierarchy spec
+- 2026-10-16 (f8c9856) — feat(hostel): Option A day-scholar home-out room pre-assignment + entry button matrix
+- 2026-10-16 (0138845) — Add reason field to ESCALATE_UP PATCH handler
+- 2026-10-16 (c91c7b9) — fix(build): import hostel role consts from permission-workflow-pure in HostelTicketBadges
+- 2026-10-16 (e6974c8) — Read pending room/warden fields on APPROVE action
+- 2026-10-16 (16e26bb) — Enforce day-scholar home_out room requirement on APPROVE (task 3.3)
+- 2026-10-16 (25bbbc7) — Validate ESCALATE_UP reason against closed enum
+- 2026-10-16 (0f9384b) — feat(hostel): complete UI + test deliverables for entry-button matrix and Option A
+- 2026-10-16 (7e49d36) — fix(operator): resolve gate scans by gate code when URL uses a non-UUID
+- 2026-10-16 (4304a7b) — fix(operator): forward client entryType to recordScan on /api/gate/scan
+- 2026-10-16 (2fa8a41) — fix(operator): wire Recent Access Activity to real movement_logs data
+- 2026-10-16 (bbfe37f) — fix(operator): stats fetch was discarding valid /api/operator/stats responses
+- 2026-10-16 (cd825cd) — operator: migrate to Ops Console shell (Board + CommandBar + ContextPanel + StatusBar + IconRail)
+- 2026-10-16 (535150d) — operator: fix CommandBar lookup href + manual-entry ?id= prefill
+- 2026-10-16 (73968de) — operator: drop unused imports flagged by eslint in console components
+- 2026-10-16 (2d95406) — operator: lean gate kiosk — 4-icon rail, status strip, 1+2 confirmation, special_leave→home_out
+- 2026-10-16 (8d04299) — fix(operator): gate_passes query ordered by non-existent created_at
+- 2026-10-16 (49c57fc) — operator: default-gate fallback for unassigned operators
+- 2026-10-16 (83922dd) — operator: responsive transactions page + default-gate scan fallback
+- 2026-10-16 (c9d60ed) — operator: responsive exceptions page + fix broken student_user_id PostgREST embed
+- 2026-10-16 (00dca54) — operator: remove 5-min dedup window + fix permissions SQL embed
+- 2026-10-16 (3fb23e8) — CFPO G3: implement faculty self-service API (my-classes + my-class/[id])
+- 2026-10-16 (e5cd2b0) — CFPO: classes+faculty API + Ops Console shell (HOD/kanban)
+- 2026-10-16 (df2a084) — fix(build): drop stray 'use client' from 5 new route handlers
+- 2026-10-16 (76640d1) — CFPO Wave 2: class_teacher + subject_faculty + staff consoles
+- 2026-10-16 (cf959a8) — CFPO: caretaker console (grid:facilities, scope=assigned hostel)
+- 2026-10-16 (eedd793) — CFPO caretaker: self-scope summary to caller's assigned_hostel
+- 2026-10-16 (a53a4cf) — feat(console): mount RoleConsole for deputy_warden (kanban:pending, hostel scope)
+- 2026-10-16 (e3eba74) — CFPO: deputy_warden console + hostel self-scoping on permissions GET
+- 2026-10-16 (ae58a9d) — CFPO: hostel_manager console (kanban:tickets + AllocationPanel, hostel_scope)
+- 2026-10-16 (e22243c) — fix(console): KanbanBoard reads nested itemKey arrays (hostel-manager board)
+- 2026-10-16 (64acee7) — feat(oie): mount RoleConsole exam-desk shell with kanban + ExamDayPanel
+- 2026-10-16 (ef2f019) — feat(supervisor): mount RoleConsole shell for the supervisor desk
+- 2026-10-16 (61e1744) — feat(mess): complete mess_incharge RoleConsole shell
+- 2026-10-16 (c85a5b6) — feat(console): batch-3 — admin, sysadmin, principal, vice_principal, visitor RoleConsole shells
+- 2026-10-16 (2d7b32a) — feat(mess): upgrade mess_incharge console to digest board + MealServePanel
+- 2026-10-16 (66e5b24) — perf(operator): apply all 6 operator performance fixes
+- 2026-10-16 (87005e3) — fix(console+operator+principal): digest board + visitor removal + perf fixes
+- 2026-10-16 (71ee575) — feat(console): worker role — RoleConsole shell with digest board + MyWorkPanel
+- 2026-10-16 (0cc099c) — console-audit: caretaker/visitor/staff/hostel-manager + deep-equal + revoke
+- 2026-10-16 (3649941) — console-audit-2: oie/admin/sysadmin fixes + migrations
+- 2026-10-16 (669604c) — console-audit-3: VP redirect stubs deleted + nav/commandbar fixed
+- 2026-10-16 (dd352af) — console-audit-4: HOD/Deputy Warden/Faculty stubs wired + deleted
+- 2026-10-16 (520cf70) — fix: seed migration syntax + generated_reports FK
+- 2026-10-16 (44c6694) — fix: seed migration v_day type int
+- 2026-10-17 (c5aee45) — fix: remove self-redirecting /principal/approvals->?tab=mine 307 loop
+- 2026-10-17 (cb80336) — fix: principal console — stop redirecting real sub-pages to missing /oversight + /campus
+- 2026-10-17 (a01610d) — Sysadmin console: manifest-driven sidebar shell + viz kit + 21 pages
+- 2026-10-17 (d9db0ae) — fix(migrate): tolerate legacy schema_migrations table shape
+- 2026-10-17 (451a438) — fix: errorRate24h crash + M.Tech 1D entry + roll immutability + csvText commit
+- 2026-10-17 (973c18e) — manifest: surface 15 orphaned sysadmin pages + theme cycler
+- 2026-10-17 (ecf15a4) — fix(sysadmin): unwrap ok() envelope on people/promotions/command-center + platform pages
+- 2026-10-17 (44d0af9) — feat(sysadmin): HOD assignment by official ID lookup
+- 2026-10-17 (fb5e276) — fix(sysadmin): roles stack overflow + 8-column minimal bulk import
+- 2026-10-17 (1ef9021) — feat(bulk-import): roll-only uniqueness + per-row report CSV; fix alerts envelope crash, sessions flicker; add floatable theme cycler; support slash headers
+- 2026-10-17 (59aef4c) — chore(bulk-import): clearer report reason text
+- 2026-10-17 (09515a5) — fix(roll): accept M.Tech (1D) specialization dept codes; route dept-like COURSE to department
+- 2026-10-17 (f962b8b) — fix(bulk-import): M.Tech dept codes, COURSE->department mapping, responsive modal width
+- 2026-10-17 (1e9d023) — fix(students): derive course/branch from roll, not polluted s.course field
+- 2026-10-17 (b393259) — feat(bot): make the Harbor FloatingBot movable (drag anywhere, persists)
+- 2026-10-17 (49d8df7) — feat(admin): Phase 2 Batch 2 — re-skin students/staff/roles/analytics with sysadmin glass chrome
+- 2026-10-17 (8361302) — feat(admin): Phase 1 manifest-driven sidebar shell + fix students type errors
+- 2026-10-17 (4c0818f) — feat(admin): Batch 3 — add PageHeader chrome to the 9 remaining admin pages
+- 2026-10-17 (48d11ff) — feat(admin): Phase 3 — add the 2 manifest routes that lacked pages
+- 2026-10-17 (4ffad4c) — feat(admin): make the admin shell responsive (mobile off-canvas drawer)
+- 2026-10-17 (6c599d8) — fix(admin): close the mobile off-canvas drawer on nav + route change
+- 2026-10-17 (4235eec) — refactor(admin): full independence from sysadmin + remove dual header
+- 2026-10-17 (22d7f88) — refactor(admin): lock independence — duplicate visual chrome + CI gate
+- 2026-10-17 (8e5a984) — fix(admin): treat /admin as a standalone console shell + stop cycler overlap
+- 2026-10-17 (fc7fa74) — feat(consoles): per-role profile button, settings hub + reliable sign-out
+- 2026-10-17 (91ee16d) — feat(consoles): Tier 1 premium shell — left-anchored drawer, icon-only cycler, blue edge-blur, sticky header
+- 2026-10-17 (0a1fef7) — feat(consoles): missing-pages audit — Sprint 1 (ports + orphans + drill-downs)
+- 2026-10-17 (b54141a) — admin: Sprint 2 operational + reference pages
+- 2026-10-17 (365173d) — sysadmin: Sprint 3 domain pages — port admin domain + build gaps
+- 2026-10-17 (6522124) — console-audit-7: remove orphaned /api/warden/hostel-scope endpoint
+- 2026-10-17 (8f3a6c1) — console-audit-5: visitor de-stub + warden orphan API removal
+- 2026-10-17 (732d7e5) — console-audit-6: staff de-stub — distinct per-page slices
+- 2026-10-17 (f534614) — console-audit-8: principal revoke fix + widen permission state machine
+- 2026-10-18 (2d91728) — security+cleanup: MFA trigger config-gate, drop refresh token from localStorage, RLS owner-scope, dedup migrations, remove dead imports
+- 2026-10-18 (cdb39b5) — admin: strip redundant page-level AuthGuard (layout already guards; roles/page.tsx keeps its wider set)
+- 2026-10-18 (21299f3) — ui: shared DataTable gains mobileLayout/stickyFirstColumn; ChartTypeSwitcher collapses to select below sm
+- 2026-10-18 (ed05aba) — Merge origin/main (console-audit series) + re-strip redundant AuthGuard on rebuilt admin pages
+- 2026-10-18 (a7ab0d2) — marketing: 6-page SEO cluster under (marketing) route group
+- 2026-10-18 (dba8e1f) — marketing: OG image (Node runtime), marketing 404, consent-free Plausible, /login sitemap priority
+- 2026-10-18 (1c9050a) — marketing: global 404 + marketing-group 404, keep marketing 404 in its own group
+- 2026-10-18 (d7bb7d3) — marketing: add openGraph.images to per-page metadata (features/trust/about/contact)
+- 2026-10-18 (6d4f823) — feat(admin/health): make the health snapshot bar realtime — poll /api/health every 15s (live) / 60s (idle) via usePolling+useGlass, matching the dashboard cadence. Previously the top strip fetched once on mount and went stale while the dashboard below kept updating.
+- 2026-10-18 (8fe50cf) — feat(admin/health): poll /api/health every 1 second for the realtime dashboard + snapshot bar. Send auth headers on the dashboard fetch.
+- 2026-10-18 (5ade612) — fix(admin/mess): remove the '/mess Incharge dashboard' link that bounced admins into the in-charge shell (the admin mess page already has Today/Menu/Days/Analytics tabs). Drop the now-dead Link + ChevronRight imports. Seed a default mess day so day-dependent APIs stop 404.
+- 2026-10-18 (5849ed3) — feat(mess): meal reviews + special-item interest + secure event token layer - 5 new tables (reviews, special events/items/interests, event tokens) + RLS + grants - extends audit_logs.action CHECK with 14 MESS_* actions (non-destructive) - reviews + special-events + interests + counts API routes - two-factor token: signed QR (HMAC, single-use) + bcrypt 6-char manual code,   5-attempt lockout, hostel-only gating, serve/revoke/audit routes - cron mints tokens for interested hostel students in the serving window - student UI (reviews, special-item picker, my-token QR screen), in-charge UI   (special-event manager, counts, serving-counter TokenVerifier), pages + nav
+- 2026-10-18 (ec90ecf) — docs: add cookie-cutter fix prompts and pull merge rules
+- 2026-10-18 (36e15d4) — refactor: remove marketing site group, SEO leaks, and add direct root redirect to login
+- 2026-10-18 (34be3a9) — feat: upgrade root page to use session-aware role redirection via createAuthContext and getDefaultRouteForRole
+- 2026-10-18 (fec1a24) — feat: add optional JNTUHCEJ about page
+- 2026-10-18 (5745987) — feat: complete SEO configuration (robots, sitemap, about, login metadata)
+- 2026-10-18 (e793b8a) — feat: geolocation data minimisation and privacy protection
+- 2026-10-18 (7ee5f58) — Merge remote-tracking branch 'origin/main'
+- 2026-10-18 (7d9cbbe) — chore: remove malformed robots.ts
+- 2026-10-18 (3be69c4) — feat(home): display branded MyCampus landing page at root for unauthenticated visitors
+- 2026-10-18 (0aec212) — feat(landing): replace plain root landing with dreamy cinematic atmosphere and action-based login/navigation bubbles
+- 2026-10-18 (cc5192f) — feat(landing): add Tier 1 dreamy landing features (CursorHalo, RippleAt, Fireflies, useTimeGreeting, LiveStatePill)
+- 2026-10-18 (c12544b) — feat(landing): finalize Door -> Story -> Quiet Close narrative flow with cinematic loader and SEO hardening
+- 2026-10-18 (48b19b5) — feat(landing): full interactive pass with scroll-scrubbed visuals, tap-to-reveal details, reading progress, and skip loader
+- 2026-10-18 (ff9f85c) — feat(cinematic): formalize MoonGlow primitive and integrate into LandingPage
+- 2026-10-18 (83d41a7) — fix(cinematic): remove side moon disc and resolve SSR hydration mismatch in MoonGlow and CinematicLoader
+- 2026-10-18 (b5f0de5) — feat(landing): choreograph cascading sequence for hero elements with smooth staggering
+- 2026-10-18 (21ef3f7) — feat(landing): add scroll-driven atmospheric deepening and sequential chapter text reveals
+- 2026-10-18 (f7a0fbd) — feat(landing): scroll-driven deep night darkening and staggered chapter text reveals
+- 2026-10-18 (cd68988) — homepage(story): Phase 0 Foundation sprint (tokens, springs, performance-tier, folders)
+- 2026-10-18 (3d3d495) — homepage(story): ui.primitives (Phase 1 Steps 1.1–1.5 completed)
+- 2026-10-18 (bb721e9) — homepage(story): cinematic layer (Phase 2 Steps 2.1–2.7 completed)
+- 2026-10-18 (83d4364) — homepage(story): webgl layer (Phase 3 Steps 3.1–3.7 completed)
+- 2026-10-18 (172e209) — homepage(story): final assembly (Phases 5–7 completed and root page migrated)
+- 2026-10-18 (8a50a09) — homepage(story): set --home-bg-base to transparent to let canvas/cinematic background show through
+- 2026-10-18 (d41320d) — homepage(story): final homepage build and type alignment
+- 2026-10-18 (b07734b) — homepage: merged story build (midnight palette, Remotion boot/scan, lockdown flash, whole campus epilogue)
+- 2026-10-19 (06cc30b) — feat(profile): apply dreamy background contract (profile aura mood)
+- 2026-10-19 (6823df7) — homepage: isolate global chrome bleed
+- 2026-10-19 (6bb7879) — homepage: merge A+B — 7-scene cinematic product tour with live data
+- 2026-10-19 (394ada8) — homepage: remove forced global background override, keep chrome isolation
+- 2026-10-19 (95b2363) — homepage: remove hero tagline text overlay from GateScene
+- 2026-10-19 (d247529) — homepage: set full black void background for GateScene
+- 2026-10-19 (87d08da) — homepage: set solid black background for all homepage sections
+- 2026-10-19 (8bdb02a) — homepage: full live data rework with blur reveals, gate backdrop, UCEJ brand, and physics
+- 2026-10-19 (14313db) — homepage: fix scene components import path from scenes/index
+- 2026-10-19 (65da585) — api: add graceful fallback payload when database is uninitialized or disconnected
+- 2026-10-19 (99352be) — fix(api): address 10 review smoking guns (csrf, crypto, permissions, safeQuery)
+- 2026-10-19 (a648350) — feat(bot,home): voice mode with R3F particles and ParallaxParadox cinematic layer
+- 2026-10-19 (4d3c73e) — fix(db): resolve migration checksum drift, seed globbing, role sync, and credential overwrite
+- 2026-10-19 (e5fc577) — feat(bot): add isDashboardRoot route gating helper
+- 2026-10-19 (8280f02) — fix(auth): wrap user_roles query in try/catch to prevent internal server error when table is absent
+- 2026-10-19 (cba8029) — refactor(home): convert homepage to server component with LiveStatsStrip, delta aria-live, and cleanup
+- 2026-10-19 (93c8489) — refactor(home): finalize server/client split and restore referenced components
+- 2026-10-19 (6cd5e2a) — feat(home): complete Phase 1-6 homepage upgrade with postprocessing bloom, grain, and kinetic typography
+- 2026-10-19 (4c5d7f9) — feat(home): add Phase 7-10 components (HeroCTA, cursor trail, ScrambleText, budget script)
+- 2026-10-19 (5b361cd) — fix(deploy): add standalone output for Docker
+- 2026-10-19 (4fb6e8e) — Fix 15 home_out gaps: pass lifecycle, validation, SMS, and sweep
+- 2026-10-19 (01b129a) — Fix round-2 home_out gaps: CAS guard, late approval, notifications, G26
+- 2026-10-19 (7190aa5) — Fix G18: add CAS guard to bulk permission actions
+- 2026-10-20 (6bc698d) — Add 40 missing endpoints: home_out lifecycle completion
+- 2026-10-20 (a5ab2e2) — Mess token + mess review hardening audits
+- 2026-10-20 (c1d2de7) — Wire R9 (mess-review anonymity) and R11 (profanity screen)
+- 2026-10-20 (52944aa) — Implement Campus Governance & Complaints (Phase 1 & 2)
+- 2026-10-20 (6bc8021) — Add remaining complaint subsystem endpoints and admin pages
+- 2026-10-20 (de652b1) — Add 20 extension/polish files for complaints governance analytics, notices, and config
+- 2026-10-20 (05740c8) — Add remaining emergency alert acknowledge/resolve routes and approver pages (caretaker, hostel-manager, emo)
+- 2026-10-20 (8d6ebcb) — Add missing student anti-ragging and mess-bill frontend pages
+- 2026-10-20 (1ea662e) — chore: harden production architecture, security guards, CSRF/MFA checks, and migration replay integrity
+- 2026-10-20 (8264aee) — fix: address role trace bugs, add missing pages for visitor/emo/workers, fix warden/hostel_manager RLS and workflow stages
+- 2026-10-20 (14dd7c3) — fix: batch 4 workflow engine updates, migration backfills, seed roles, and workflow verification script
+- 2026-10-20 (b2bad66) — fix: batch 5 API layer wiring, permissions route, direct-generate route, RLS hostel scope policy, and rate limit extractClientIp
+- 2026-10-21 (2975c4d) — feat(jntuh-ucej/seo): complete public SEO layer — college-config, seo helpers, JNTUH UCEJ homepage, about, help, OG image, icon, manifest, robots, sitemap, noindex on auth segments, hardened next.config
+- 2026-10-21 (2ef8497) — fix(seo): replace stuck full-screen CinematicLoader with lightweight self-dismissing spinner
+- 2026-10-21 (8fb7b8c) — fix(seo): point canonical domain at monitor.ucej.in + make homepage fast
+- 2026-10-21 (e602e45) — perf: lazy-load global bot 3D particle canvas to remove heavy deps from first-load bundle
+- 2026-10-21 (3cf6a65) — perf: remove 4,299-icon lucide registry from shared shell chunk
+- 2026-10-21 (3d1f0a2) — Add performance guardrails: verify script + CI gate + doc
+- 2026-10-21 (b87758b) — perf: rewrite gate to ground-truth first-load (size budget + library markers)
+- 2026-10-21 (c82a18d) — docs: correct the tree-shaking explanation (shells+names retained, paths shaken)
+- 2026-10-21 (02f7bf5) — auth: flip _hasHydrated on store rehydration so guarded routes paint
+- 2026-10-21 (38b0f79) — home: cinematic motion layer (lazy) + bug fixes
+- 2026-10-21 (eb4c118) — security: close the recon leaks (health, auth 401, robots, headers, server-side cookie check)
+- 2026-10-21 (8bbe3e3) — home: glossy rebuild — mesh bg, tier, 9 sections, digit-roll, cycler
+- 2026-10-21 (920c191) — fix(home): snap magnetic CTA to still on pointer-down
+- 2026-10-21 (bb0b24e) — deploy-box: local security edits (auth 401 logging, soft-delete filter, token expiry)
+- 2026-10-21 (4de209f) — merge: bring new glossy home UI (origin/main 920c1912) into deploy lineage
+- 2026-10-22 (87b348b) — home: fix non-responsive UI + remove home loading overlay; worker health listener; compose image pins; PG rate-limit migration
+- 2026-10-22 (8ab7ed4) — home: fix 'Widget failed to load' — guard stripped modules/requests/scans fields on /api/home/live consumers
+- 2026-10-22 (7b0483a) — home: theme-flash guard, gate shell widgets off /, dead-code sweep (story/webgl/cinematic/ui wrappers), worker health listener
+- 2026-10-22 (2e86e0e) — home: fix theme-change freeze — memoize GlassContext value + stable setters; ThemeCrossfade hard-timeout; crossfade closure stabilized
+- 2026-10-22 (58d233b) — fix login: read data.token/refresh_token (snake) from /api/auth/login; home: remove initial opacity:0 motion.div wrapper that hid home content
+- 2026-10-22 (56d7b04) — auth: remove PIN login from the entire architecture (endpoints, store, hook, UI, db helper)
+- 2026-10-22 (7518432) — auth: strip Bearer prefix + set trusted identity headers (fixes all role UI 401s); fix HOD /api/faculty/attendance 500 (Date.startsWith); allow visitor on /api/passes
+- 2026-10-22 (29e22f1) — auth cookies: scheme-aware secure flag (src/lib/cookies.ts + 6 routes)
+- 2026-10-22 (9ab5d15) — Remove MFA/2FA subsystem from architecture (code, routes, UI, tests, DB migration)
+- 2026-10-22 (f729a22) — SEO/speed: make home page fully static + lazy-load bot
+- 2026-10-22 (2eeafd7) — Merge origin/main: 128 org commits (auth 401 fixes, MFA removal, static home page)
+- 2026-10-22 (b132a49) — sysadmin console: Suspense-wrapped health tabs + theme toggle; harden maintenance & scheduled-jobs API against missing tables
+- 2026-10-22 (dc0695f) — scan remediation: fix react-hooks rules, resolve setState-in-render, rate-limit IP extraction
+- 2026-10-22 (063edc3) — security + code quality fixes from scanner runs
+- 2026-10-22 (61a4f82) — a11y: associate form labels with controls (SonarQube S6853)
+- 2026-10-22 (c1f7034) — S2245: remaining security-relevant Math.random → crypto (5 sites)
+- 2026-10-22 (1be464b) — auth: fix session-rotation race causing random logouts
+- 2026-10-23 (cc525b2) — Audit: fix login loop, role routing, SQL col mismatches, POST 500, missing complaints tables
+- 2026-10-23 (5d5e66f) — Restore /api/permissions flat-array contract + ok()/fail() success flag; fix admin/sysadmin console bugs
+- 2026-10-23 (355d31e) — Bot: server-side session/prefs sync + localStorage cache; FloatingBot nav reset; TIER.APP gate set
+- 2026-10-23 (7e8b251) — operator/manual-entry: forward entryType to recordScan (fixes ENTRY_TYPE_REQUIRED on IN scans)
+- 2026-10-23 (038dd5a) — fix(approver/academics-department): movement_logs has timestamp, not created_at
+- 2026-10-23 (0b78700) — proxy: enable HTML-route cookie gate by default (matcher + drop env flag)
+- 2026-10-23 (4b56f94) — proxy: drop redundant named middleware export
+- 2026-10-23 (409d15d) — fix(polling): stop usePolling immediate-tick burst loop (429 storm)
+- 2026-10-23 (c7f86f7) — fix: session cache invalidation, reset-token revocation, scan dedup race, bot sync (6/7/8) + feedback guard
+- 2026-10-23 (6012b87) — docs+ci: document BYPASSRLS trust model, add role-scoping CI gate
+- 2026-10-23 (64f90c7) — fix: operator permissions 403 + attention-queue alerts.created_at 500
+- 2026-10-23 (3c37bdb) — fix: /admin overview crash on new /api/admin/overview shape
+- 2026-10-23 (593d067) — fix: admin overview crash, Gantt page crash, mess reviews 500, student mess widget 500
+- 2026-10-23 (e4db3b5) — fix: add mess_incharge to /api/attention/timeline role gate
+- 2026-10-23 (dccad74) — Fix items C1 through C13: migrations, API contracts, RLS safety, UI polling, auth headers, bulk import, and queue scoping
+- 2026-10-23 (7c7e099) — Fix P1 items #14 through #23: API shapes, envelopes, analytics charts, emergency delegations, reapply links, revoke casing, and student directories
+- 2026-10-23 (78dee45) — Fix P2 batch (#25-#30) and #13b: toasts, ConfirmDialog, remove dead curfew code, admin student drawer, notification envelope, principal placeholder badges, supervisor handover/reports wiring, consent stats API, and supervisor pass action endpoint
+- 2026-10-23 (8d6d083) — Fix A, B, and C: guard roles revoke fallback against visitor, complete sysadmin/security page, and fix envelope parity for admin faculty, workers, and students
+- 2026-10-23 (9a133ff) — Implement deep audit fixes New D, F, G, H, J, K (mess unwrap, kb envelope, events envelope, alumni filter, student_details RLS policy drop, warden scope null fix) and add scripts/self-audit.sh
+- 2026-10-23 (1cfb913) — Fix Findings 1 through 9: k8s deployment URLs/hostnames/probes/image pull policy, check-dashboards exit codes, seed-data NODE_ENV and prod DB guards, quick-recover/verify-backup ON_ERROR_STOP=1, telegram handler env checks, k8s-build registry and pipefail, and ai-scheduler-kit adapter requirement and timestamp
+- 2026-10-23 (794fd59) — Add and verify verify-all-fixes.sh master verification script (all checks passing)
+- 2026-10-23 (924601c) — Fix TypeScript compilation errors across analytics, emergency decisions, student permissions, sysadmin roles/gates, and resolve route collision for supervisor handover
+- 2026-10-23 (1bed102) — Apply PageSpeed Best Practices & Performance hardening: robust CSP, COOP, COEP, CORP, Trusted Types headers in next.config.mjs, bump TS target to ES2020, and add GPU layer containment to home blobs
+- 2026-10-23 (6d2dcfa) — Archway home page palette (Navy/Gold/Mint/Rose) + addAudit gate_id + mobile nav + hostel-manager inbox + mess console independence
+- 2026-10-23 (2752079) — Remove per-page title header banners from all role consoles
+- 2026-10-26 (383137a) — fix(csp): allow https:/http: in script-src for Cloudflare-injected scripts
+- 2026-10-26 (5c7f7c9) — refactor(home-color): single institutional-teal orb, reserve gold for action
+- 2026-10-26 (a30c4d7) — fix(security): P0 Batch 2 items 4–6 — kiosk auth gate, telegram allowlist, gitignore
+- 2026-10-26 (bcb9f49) — security(db): harden RLS role, immutable audit, bootstrap + anon revokes
+- 2026-10-26 (a19c217) — fix(home+security): P0/P1 correctness + P2 hygiene from production review
+- 2026-10-26 (41cd8b6) — security(p1): CSV injection guard, manual-scan dedup, login PK, config view, PIN removal
+- 2026-10-26 (9543f90) — fix(p1-16): useDashboardData now unwraps envelope; update all callers
+- 2026-10-26 (f901817) — fix: migration runner + config_roles view + P1-15/P1-11 application
+- 2026-10-26 (8f1ff56) — perf(home): cut main-thread work, kill per-frame layout reads
+- 2026-10-26 (1568987) — feat(security): kiosk PIN enforcement, role seed, warden reactivation
+- 2026-10-26 (ed69ae4) — fix(migration): drop updated_at from warden registry reactivate
+- 2026-10-26 (d85ccba) — feat(kiosk): supervisor gate-claim codes + operator register flow
+- 2026-10-26 (e1087ad) — fix(gate-scan): NULL-safe movement_logs.reason + operator gateId plumbing
+- 2026-10-26 (e8e21d2) — fix(claim-codes,gates): UUID-validate gateId; enforce non-empty gate name
+- 2026-10-26 (25d2a39) — fix(kiosk): mint session for unassigned kiosk operator; expose register panel
+- 2026-10-26 (4dc2306) — fix(gates): allow supervisor role on GET /api/gates
+- 2026-10-26 (b30ab64) — test: add hermetic gate-claim-codes regression spec (rate-limit + cache-coherence aware)
+- 2026-10-27 (eed7431) — fix(admin): 10 UI fixes from re-verified audit
+- 2026-10-27 (73e199e) — P0 hardening: close 6 production blockers + remove offline scan queue
+- 2026-10-27 (3b8d501) — Ops hardening: first-day deployment blockers (B1–B7) + visitor guards
+- 2026-10-27 (a714904) — P0 patches 1–7: first-day operational blockers (pilot-ready)
+- 2026-10-27 (5f37cb8) — DB-layer course/branch enforcement: structurally prevent pollution
+- 2026-10-27 (8083ee4) — Fix derive_branch to handle lowercase rolls case-insensitively
+- 2026-10-27 (93e1382) — Merge main branch cleanly
+- 2026-10-27 (f7480f0) — Merge and reconcile remote main with local security hardening
+- 2026-10-27 (a2ed047) — feat(testing): implement test pyramid checks, smoke unit test, and fix check-tests-nonempty script
+- 2026-10-27 (82357ad) — feat(audit): add automated verification test for SEO and mobile audit checklist requirements
+- 2026-10-27 (a07ed53) — Production ops hardening: operator scan path, backup, stats pipeline
+- 2026-10-27 (015092c) — feat(audit): add automated verification test for TBT and performance audit checklist targets
+- 2026-10-27 (39ef6a3) — Harden setup-crons.sh: gate-jobs cron file holds CRON_SECRET, must be 600 not 644
+- 2026-10-27 (4120f3d) — feat(audit): add automated verification test for mobile Core Web Vitals (LCP and CLS targets)
+- 2026-10-27 (e48fcac) — Resolve 83 committed merge-conflict files + fix usePolling/useApiResource
+- 2026-10-27 (acacbc5) — feat: add llms.txt and compliance test
+- 2026-10-27 (eb296c9) — Merge pull request #319 from jntucej/feature/add-llms-txt
+- 2026-10-27 (1f25099) — Fix Turbopack build: resolve committed merge conflicts + route dedup
+- 2026-10-27 (b0530c9) — chore: ensure clean state before tbt optimization
+- 2026-10-27 (598a723) — perf: reduce TBT by optimizing ambient blob blur/opacity and slowing animation duration
+- 2026-10-27 (841e62a) — Merge pull request #320 from jntucej/feature/tbt-optimization
+- 2026-10-27 (35fa64d) — perf: reduce mobile LCP and optimize Speed Index by removing entrance animation delay on hero h1
+- 2026-10-27 (c858147) — Merge pull request #321 from jntucej/feature/lcp-speed-index-opt
+- 2026-10-27 (71995f1) — revert: restore original home page styling and Hero component from commit eb296c92
+- 2026-10-27 (6d8c411) — restore: revert homepage to full feature set from commit f729a220
+- 2026-10-27 (399c7ee) — feat(home): add system health, security audit, and RLS telemetry section to pre-login homepage
+- 2026-10-27 (ae6830e) — Merge pull request #322 from jntucej/feature/system-health-audit-section
+- 2026-10-27 (cd0ca56) — feat: add human-pulse-kit cookiecutter and integrate HumanPulseDot into home page live counts
+- 2026-10-27 (63bb274) — chore: sync workspace state before pull and merge
+- 2026-10-27 (94ee6a8) — fix(migrations): grant explicit CREATE/USAGE privileges on public and auth schemas
+- 2026-10-27 (92492be) — Merge pull request #323 from jntucej/feature/fix-db-permissions
+- 2026-10-27 (c388dfa) — fix(deps): add p-limit dependency to package.json
+- 2026-10-27 (71c8c1e) — Merge pull request #324 from jntucej/feature/fix-p-limit
+- 2026-10-27 (ab082c7) — fix: resolve critical sysadmin command center null state crash and consent stats API route
+- 2026-10-27 (37be37d) — fix(students): React #31 - normalize delete-error object to string for toast
+- 2026-10-27 (7766acb) — fix: no-body DELETE 500 in withAuthorization + NaN/undefined SVG guards in sysadmin viz
+- 2026-10-27 (dfa6ffa) — fix(auth): guard no-body DELETE 500 using bodyHash, not .body truthiness
+- 2026-10-27 (f3d3693) — fix(auth): remove SSO subsystem + rewrite LoginForm
+- 2026-10-27 (ca968d3) — feat: implement global header and footer removal via kill-switch components returning null
+- 2026-10-27 (5034637) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-27 (cc25e7b) — fix(login): stop /login <-> dashboard redirect loop
+- 2026-10-27 (eefd529) — operator: standalone shell — lift rail to OperatorShell, kill chrome, mobile scan
+- 2026-10-27 (4767507) — fix(db): add robust case-insensitive resolve_login_identifier migration
+- 2026-10-27 (00ebba2) — Merge pull request #325 from jntucej/feature/fix-resolve-identifier
+- 2026-10-27 (7fb6b2e) — fix: address L15/L16 database identifier resolution and D15/D16 utility null safety
+- 2026-10-27 (0aa0db6) — fix: kill /login redirect loop + no-body 500; strip SSO leftovers
+- 2026-10-27 (4daa1e2) — fix: batch 4 critical deployment, schema indices, and polling stability improvements
+- 2026-10-27 (3291b42) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-27 (6aba447) — fix(api): fix config_roles view write trap by targeting config_roles_registry and add cron-auth utility
+- 2026-10-27 (52ee528) — Merge pull request #326 from jntucej/feature/fix-config-roles-and-cron
+- 2026-10-27 (8e7fb3b) — fix: batch 6 bootstrap superuser privilege hardening and script verification
+- 2026-10-27 (b89236d) — fix: batch 9 idempotency table composite PK, migration, and verification
+- 2026-10-27 (e4545e9) — fix: batch 11 auth store initialization, partialize persistence, and schema safety
+- 2026-10-27 (ee9ba43) — fix(dashboard): stop auto-poll flood + remove ?_u= uuid leak
+- 2026-10-27 (a958fbb) — fix(import): bulk/validate placeholder numbering (HTTP 500)
+- 2026-10-27 (7a60ae1) — fix(script): hard-delete-all-students audit-guard handling + verify
+- 2026-10-27 (6e0315e) — feat: login page cinematic redesign and nightly maintenance quiesce lifecycle
+- 2026-10-27 (db53e1b) — fix: sla-breach base-table student_user_id column + misleading empty-state
+- 2026-10-27 (07a618d) — Fix RAG streamCompletion TextEncoder bug by removing incorrect instantiation
+- 2026-10-27 (ee6b9c8) — Fix production guard in reset-role-passwords.sql to fail-closed when app.is_production is unset
+- 2026-10-27 (9753c7b) — Fix systemic auth bypass in withAuthorization: automatically restrict all /api/admin/ and /api/sysadmin/ routes to admin/sysadmin roles by default
+- 2026-10-27 (06e89fc) — Fix S1: Add pg_try_advisory_lock mechanism to worker periodic jobs to prevent concurrent duplicate runs
+- 2026-10-27 (c614406) — feat: deputy-warden sidebar groups navigation migration
+- 2026-10-27 (d9e7d9f) — Fix T11: validate theme input in uiStore.setTheme against allowed values
+- 2026-10-27 (7558d55) — feat: migrate student layout to RoleConsole shell and remove top tab bar
+- 2026-10-27 (0b2a4f5) — feat: align staff and student layouts with clean RoleConsole shell and push to main
+- 2026-10-27 (6a6579b) — feat(nav): add collapsible sidebar groups to IconRail + RoleConsole; wire student role
+- 2026-10-27 (40c5bea) — feat(nav): add MobileGroupsDrawer with hamburger + accordion for grouped roles
+- 2026-10-27 (6727d53) — feat(nav): path-segment migration for /sysadmin/health + mobile groups drawer
+- 2026-10-27 (6974ec6) — fix: p.student_user_id -> p.requester_user_id in returns-timeline + permissions list
+- 2026-10-27 (3702217) — fix: command-center 401 — getAuthHeaders read the live auth token, add 401 refresh+retry to dashboard fetch path
+- 2026-10-27 (a658bd6) — fix: worker notification jobs (Supabase remnants + broken imports) + host cron URL
+- 2026-10-27 (52f9d1f) — fix: stop sysadmin list pages from auto-polling (429 flood)
+- 2026-10-27 (bb98c61) — fix: default the global Live toggle OFF so useLiveRefresh doesn't auto-flood
+- 2026-10-27 (bef9304) — fix: strip usePolling/useLiveRefresh from all sysadmin pages + panels
+- 2026-10-27 (fd0990f) — fix: make the chatbot boat icon theme-aware
+- 2026-10-27 (bd3147e) — feat: 6-digit OTP-style gate-claim codes
+- 2026-10-27 (13fa3ca) — operator: restore old RoleConsole dashboard on /operator home
+- 2026-10-27 (d337759) — operator: bare RoleConsole on /operator home — slim OperatorShell rail stays the only nav
+- 2026-10-27 (9f0713d) — operator: bare RoleConsole — drop status-bar footer + header, rail stays sole chrome
+- 2026-10-27 (fad7ef0) — chore: drop scratch screenshots + non-runnable node structure test (keep playwright spec)
+- 2026-10-28 (d6d7c8d) — sysadmin: wire RAG LLM + shared monitoring network (fix 502 + key-missing)
+- 2026-10-28 (44f3c7d) — refactor: split admin/sysadmin mess tabs into sub-routes
+- 2026-10-28 (b946243) — refactor: split principal approvals + exam permissions + sysadmin alumni into sub-routes
+- 2026-10-28 (ef86525) — refactor: split admin + global profile tabs into sub-routes
+- 2026-10-28 (a3233ea) — feat: update admin + sysadmin manifests with new sub-routes
+- 2026-10-28 (73a73ba) — refactor: complete tab-to-sub-route migration across all roles
+- 2026-10-28 (b8b8acb) — feat(student): split mess + notifications tabs into sub-routes
+- 2026-10-28 (70ae64e) — chore: delete unused ui/tabs component (all tabs now sub-routes)
+- 2026-10-28 (7faec37) — refactor: split principal approval-centre status tabs into sub-routes
+- 2026-10-28 (a621702) — chore: remove unused oieError destructure in exam permissions panel
+- 2026-10-28 (ae51cc6) — chore: remove dead activeTab state from sysadmin alerts/rules page
+- 2026-10-28 (dbe0b3d) — fix: expose sysadmin mess sub-routes as visible sidebar page entries
+- 2026-10-28 (53f3025) — fix: batch 12 resolution for case-insensitive logins and schema transition state-machine sync
+- 2026-10-28 (2706ca1) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-28 (6e44fc5) — fix: batch 12 resolution for login CSRF exemptions, standalone output config, and login redirect cookies
+- 2026-10-28 (5ee2a9b) — fix: populate all remaining placeholder API endpoints and verify clean build
+- 2026-10-28 (ab8602b) — Add gate-claim-code (OTP) generator to sysadmin gate management page
+- 2026-10-28 (42b53ec) — fix: add dimensions to avatar images to prevent CLS and resolve a11y standards
+- 2026-10-28 (03dd6d7) — fix: add ARD catalogs for agent discovery and inert attribute to hidden skeleton container
+- 2026-10-28 (6d4f3ef) — fix: replace generic autoComplete=on with off on LoginForm for strict spec compliance
+- 2026-10-28 (e016c88) — chore: exclude backups and sql dumps from git tracking
+- 2026-10-28 (47af91f) — fix: fail closed on missing database and redis passwords in docker-compose
+- 2026-10-28 (bd22dfb) — fix: make db-bootstrap strict on migration errors instead of swallowing them
+- 2026-10-28 (9c17d75) — fix: guard analytics stub routes with ALLOW_DEMO_ANALYTICS in production
+- 2026-10-29 (ade1087) — fix(hooks): replace spread operator with logical OR in useCallback dependency array for ES/eslint target compatibility
+- 2026-10-29 (e71c01a) — fix(oie): add oie role to gate stream and safeguard svg path parsing
+- 2026-10-29 (ae005f4) — Merge branch 'fix/oie-portal-issues'
+- 2026-10-29 (dac6cd6) — fix: clean up modified admin files and ensure main is up to date
+- 2026-10-29 (6bb4044) — fix(db): resolve recursion in db-bootstrap.sh psql helper
+- 2026-10-29 (05d9383) — chore: sync remaining modified UI components to main
+- 2026-10-29 (ac77f23) — feat(backup): add monthly readable backup and forensic access digest scripts
+- 2026-10-29 (a6676ef) — fix(mobile): export POST handler correctly in mobile login route
+- 2026-10-29 (65d6bea) — fix(login): sync login page and safe area shell updates
+- 2026-10-29 (29560b1) — fix(package): add test:unit npm script mapping to system test suite
+- 2026-10-29 (0cd02b2) — fix(backup): update verification script to robustly verify gzip integrity, headers, and scratch restore
+- 2026-10-29 (598e465) — security(lint): add strict role scoping check script for API routes
+- 2026-10-29 (bd8f8a7) — security(caddy): add Caddyfile with CSP, HSTS, and X-Forwarded-Proto https to repo
+- 2026-10-29 (0d8d440) — security(hardening): add fail2ban configs, security assets, and deployment README
+- 2026-10-29 (97ef762) — fix(security): resolve race conditions, stored XSS, timing leaks, and SLA date parsing (#329)
+- 2026-10-29 (4f72342) — feat(telegram): add startup/shutdown Telegram alert notification helper script
+- 2026-10-29 (c582cc9) — fix(tests): resolve unit test failures in QR token validation and trusted proxy IP extraction
+- 2026-10-29 (4453a0e) — fix(docker): mount uploads_data volume on web service to prevent data loss
+- 2026-10-29 (df43da7) — fix(audit): resolve UI audit findings and hardcoded fallbacks (#330)
+- 2026-10-29 (1713427) — feat(security): implement Advanced Controls and CIS Ubuntu 22.04 LTS v3.0.0 hardening
+- 2026-10-29 (5bdd1d3) — fix(compose): add healthcheck configuration to web service
+- 2026-10-29 (4ce6d15) — fix(backup): fallback to local storage when external disk is safely unmounted
+- 2026-10-29 (29bd613) — feat(resilience): implement disaster defenses for worst-case scenarios
+- 2026-10-29 (55c9178) — feat(auto-heal): automated failure recovery and Telegram notifications on service disruption
+- 2026-10-29 (49d7d30) — fix(csrf): normalize default ports 80/443 in origin validation
+- 2026-10-29 (0de8aea) — fix: add 'use client' directive to CampusStatusBar and faculty page
+- 2026-10-29 (49eae29) — test(gate): add complete jest gate test suite with mocked db and coverage threshold
+- 2026-10-29 (8e11f31) — auto-check: verified build health Thu Oct 29 08:35:56 PM IST 2026 (#331)
+- 2026-10-29 (34b11e6) — style(ui): apply dashboard-doctor automated styling and add full e2e role console tests
+- 2026-10-29 (3838d6f) — test(gate): complete multi-project jest suite (node + ui + auth + components + e2e journey)
+- 2026-10-29 (1e004e3) — fix(students-ui): correct B.Tech/M.Tech and branch parsing, fix table columns and infographics
+- 2026-10-29 (5a8a19a) — security: enforce password policy, must-change flag, and harden credential flows
+- 2026-10-29 (eb9f24f) — Merge branch 'fix/password-policy-hardening' (password policy enforcement + must-change flag)
+- 2026-10-29 (19517aa) — fix(auth): atomic enrollment-code burn in web bootstrap
+- 2026-10-29 (bde69d9) — security(onboarding): close F1-F12 — header identity, CSRF, rate limit, allowlist
+- 2026-10-30 (70efe4d) — security: gate/alert/notification scoping + login-log redaction + csrf coverage net
+- 2026-10-30 (bea52bc) — security: fail-closed gate/logs for unbound operators
+- 2026-10-30 (3679804) — audit: close silent-failure holes in refresh rotation, bootstrap burn race, reset-token invalidation, mess revoke
+- 2026-10-30 (c3f509a) — fix: add /reset-password page to complete email reset-link flow
+- 2026-10-30 (0d25e0c) — fix(backup): use find to locate latest dump safely without pipe failures
+- 2026-10-30 (0ce1b83) — fix(sysadmin-students): correctly derive topBranch and fix byBranch dependency array
+- 2026-10-30 (aca8ae7) — fix(prod-readiness): resolve P0/P1 audit blockers - scrub plaintext token, enforce NOBYPASSRLS, add PVC, backfill canonical audit migration, strict migrations check, and in-memory rate-limit degradation
+- 2026-10-30 (ad92430) — feat(security): add gitleaks scanning in CI, pre-commit config, and app secret rotation script
+- 2026-10-30 (ec2f237) — feat(rls): add check-rls-enforcement.sh and db-bootstrap first-run uninitialized admin guard
+- 2026-10-30 (1284537) — feat(ci): enforce Phase 2 verification gates - check-audit-constraint, restored check-security invariants, check-dashboards, check-env, and unified ci.yml
+- 2026-10-30 (24a8e4c) — feat(storage): implement S3/MinIO shared storage adapter, k8s external-secrets, and uploads backup verification
+- 2026-10-30 (ad69c01) — feat(scaffolds): replace sysadmin TODO stubs with EmptyStates, centralize MOCK_ANALYTICS flags, and add check-no-mock-in-prod & check-dead-routes gates
+- 2026-10-30 (65c5e45) — feat(hardening): add check-query-plans budget script, API envelope contract test, and operational chaos runbooks
+- 2026-10-30 (1c66724) — feat(k8s): add IRSA ServiceAccount, clean static CHANGE_ME placeholders, and add k8s/README production deployment guide
+- 2026-10-30 (7e30c47) — feat: auto-generate staff emp-ids (STF-0001) so staff can log in without email
+- 2026-10-30 (e8c1744) — fix: staff emp-id auto-gen — pass resolvedUniqueId through provisionProfile
+- 2026-10-30 (cb2025a) — feat(gate): implement Gate Subsystem Production Bar (schedule & mode enforcement, deadlocks, SCAN_REJECTED audit, push endpoint)
+- 2026-10-30 (172e5c5) — fix(gate-ux): resolve all gate IN/OUT sequential UX audit blockers and friction points
+- 2026-10-30 (bf67e78) — feat(gate-ops): implement parent notifications on movement & missing operator, supervisor, student, and parent UI surfaces
+- 2026-10-30 (6e9c296) — merge: origin/main (gate-ops UX + parent notifications) with local §2 supervisor scoping
+- 2026-10-30 (87874ae) — fix(types): resolve Next.js build-time type assertions across operator and parent components
+- 2026-10-30 (8b1e127) — fix(rate-limit): key authenticated requests by user id and relax users/staff_stats limits for sysadmin
+- 2026-10-30 (40c2ffc) — fix: resolve peer-dep ERESOLVE + TS errors blocking web build
+- 2026-10-30 (48ee9e4) — feat(auth-ux): add bootstrap enrollment link on login and copy activation link in sysadmin modal
+- 2026-10-30 (690a0fd) — fix(gate-claim-codes): gate_claim_codes table missing on live DB
+- 2026-10-30 (484dc0f) — fix: remediate critical audit issues from repo audit
+- 2026-10-30 (f32aadf) — fix(audit-round-3): harden attachment storage, views, notification read state, and scripts
+- 2026-10-30 (9829b11) — fix(cron): add dispatch-notifications cron route and harden DPoP cache replay guard
+- 2026-10-30 (3db614d) — fix(audit-round-3): enforce password_must_change and fix Caddyfile X-Forwarded-Proto
+- 2026-10-30 (b8b9e5a) — fix(migrations): add R6-1 fix for permissions_status_check constraint allowing EXPIRED/DISPUTED
+- 2026-10-30 (4b9fbed) — Merge pull request #333 from jntucej/fix/round6-critical-fixes
+- 2026-10-30 (581e077) — fix(test): simplify jest.config.mjs so npm run test:gate correctly runs tests instead of skipping
+- 2026-10-30 (d49ec27) — Merge pull request #334 from jntucej/fix/round7-jest-config
+- 2026-10-30 (0a47598) — feat(data-governance): auto-label student departments/courses, add backup checksum & enhance snapshot management
+- 2026-10-30 (e387b2f) — fix(types): resolve remaining TypeScript compilation errors across s3-storage and system tests
+- 2026-10-30 (d8ab3cd) — fix(dashboard): resolve TypeScript errors in analytics routes and digital-twin
+- 2026-10-30 (89261ed) — C1: race-safe same-direction scan guard + manual-entry entry-type control
+- 2026-10-30 (af9174e) — Merge remote-tracking branch 'origin/main'
+- 2026-10-30 (66fe4a1) — fix(login): improve responsive layout for laptop and tablet views
+- 2026-10-30 (03b3411) — fix(bootstrap): add activation code input, remove PIN requirement, and restore jest projects config
+- 2026-10-30 (366ba1d) — fix(dates): IST date boundaries for attendance/analytics/mess default dates
+- 2026-10-30 (e48a48d) — Merge branch 'main' of https://github.com/jntucej/monitoring
+- 2026-10-30 (53bb5d0) — feat: Implement Brevo email notification system with Cloudflare Tunnel CLI-managed setup
+- 2026-10-30 (76c2136) — fix: secure bootstrap links, gate_app RLS for enrollment_codes, gate_claim_codes table, deployments kpis shape, relaxed rate limits
+- 2026-10-30 (4316e90) — chore: resolve migration timestamp collisions after pull merge
+- 2026-10-30 (f54e806) — fix(round-8): security hardening for Telegram bot, backup scripts, and verification gates
+- 2026-10-30 (51e0445) — fix(R8-4): make publicKeyPem required in WebAuthn to prevent unsigned assertions
+- 2026-10-30 (0302891) — fix(security): harden security configs (fail2ban ignoreip, auditd sudoers.d, aide critical paths)
+- 2026-10-30 (23d555c) — fix(schema): address R1-5 audit constraint, R5-13 email index, R9-6 attendance FK, DB-4 GIN index
+- 2026-10-30 (2068e9b) — fix(scripts): eliminate credential export risk and fix SQL injection vulnerabilities in audit query scripts
+- 2026-10-30 (4d8156d) — fix(ui): implement active HomeFooter and DynamicHeader components (replacing null stubs)
+- 2026-10-30 (9fd51fd) — fix(components): export BotBoat Phase type and ensure component stability
+- 2026-10-30 (86fd75f) — fix(lib): ensure isRequestSecure returns false when NODE_ENV != production to prevent local HTTP cookie drop
+- 2026-10-30 (7a732f1) — fix(kit): secure LiveAdapter against SSRF and credential leaks
+- 2026-10-30 (6e4caaa) — fix(schema): R8-6 migration naming enforcement, R1-13 delete empty migration, R8-7 enrollment codes for seeded users, DB-9/10 table improvements
+- 2026-10-30 (6d86013) — fix(worker): remove invalid processing status in dispatch_notifications to satisfy check constraint
+- 2026-10-30 (d812c30) — ci: add comprehensive gate-test workflow for gate core and system test suites
+- 2026-10-30 (d17e39a) — fix(public): update well-known domain stubs to monitor.cej.in and add security.txt & humans.txt
+- 2026-10-30 (01f750b) — fix(build): install @aws-sdk/client-s3 and fix Turbopack build checks
+- 2026-10-30 (1b949f4) — fix(team): scrub real Jira account IDs from roles_schema.csv
+- 2026-10-30 (2718246) — chore: include updated package-lock.json after installing @aws-sdk/client-s3
+- 2026-10-30 (b11e77f) — feat(security): add authenticated RLS policies for complaints, alerts, delegation rules, and meal opt outs (R4-3)
+- 2026-10-30 (d230756) — fix(config): CFG-1-10 - add engines/overrides, tsconfig.tools.json, move root scripts to scripts/
+- 2026-10-30 (f5e9e6d) — security: wrap all cron endpoints with requireCronAuth and secure device-push route
+- 2026-10-30 (8fe8f3c) — fix(migrations): fix schema_migrations column name, UUID text cast in onboarding delete, and remove CONCURRENTLY from index creation
+- 2026-10-30 (8620cb1) — fix(auth): implement verifyAuthToken delegation to verifyAccessToken
+- 2026-10-30 (eb9c181) — fix(scripts): address script problems in check-query-plans, access-digest, why-login-failed, master-backup, create-first-sysadmin, and verify-base
+- 2026-10-30 (cc50575) — fix(security): harden gate_app role (NOSUPERUSER NOBYPASSRLS) and mount secure compose/Caddyfile
+- 2026-10-30 (d124212) — fix(scripts): correct schema references (timestamp, response_time, remove two_factor_enabled) and typos
+- 2026-10-30 (560c3a3) — feat(k8s): add NetworkPolicy restricting database ingress to web and worker pods
+- 2026-10-30 (87b0543) — chore(pkg): bump version to 1.0.0 and specify node engines requirement
+- 2026-10-30 (139fcd0) — security: revoke gate_app from service_role + least-privilege enrollment grants
+- 2026-10-30 (9ce2c27) — fix: attention queue offline gate column, api_metrics RLS, ueba baselines migration, supervisor role grants
+- 2026-10-30 (9849124) — fix: redis health check using redis v4 API, attention queue gate column, health.ts type errors
+- 2026-10-30 (8410e79) — fix: dedupe reason dropdown, add gate_app RLS migration, opt-in RoleConsole chrome
+- 2026-10-30 (827843b) — fix: redis health check connect() before commands, REDIS_HOST/PORT env for web container
+- 2026-10-30 (68677b1) — feat: add Prometheus + cAdvisor for real container metrics
+- 2026-10-30 (8f8145a) — operator: 0-click camera-always-on gate desk (Scanner always mounted, confirm/success overlays, auto-confirm by confidence, hotkeys)
+- 2026-10-30 (055f39f) — operator: 0-click scan engine support — photo-countdown kill, native rVFC decode, pass prefetch, fire-and-forget scan follow-ups
+- 2026-10-30 (b8d326c) — operator PR1: shell gate-check + gate picker + self-scoped gate binding
+- 2026-10-30 (19a2a9b) — operator PR1: fix gate-less operator landing (404 on /operator/claim)
+- 2026-10-30 (da2bdb1) — PR 10: type-constrained entry options + recommendation engine + atomic entry-type API
+- 2026-10-30 (1e8fdec) — operator+principal console build-out: 10 operator PRs + 11 principal PRs, warden retired, independence guards green
+- 2026-10-30 (805e44f) — docs(qa): 2026-10-30 production QA across 21 roles + endpoint matrix
+- 2026-10-30 (b250c8f) — fix(principal): catch-up API uses real delegation_rules + alerts columns
+- 2026-10-31 (3c391c3) — test(principal): rewrite e2e specs to target post-consolidation routes + use sessionStorage auth
+- 2026-10-31 (f99d99d) — fix(permissions): thread GUCs into /api/permissions GET for RLS (principal sees own tickets)
+- 2026-10-31 (ae524bc) — fix(operator): thread RLS GUCs into gate resolution (gates gate_app SELECT policy)
+- 2026-10-31 (dc9283c) — chore(web): export REDIS_URL to the web container (dual-mode cache/health)
+- 2026-10-31 (6afb291) — fix(gates): findGateById returns null for bare gate codes (no gate- prefix)
+- 2026-10-31 (6459d74) — feat(vp): sidebar-with-dropdowns + high-retention dashboard
+- 2026-10-31 (9f6358d) — fix(vp): QA round 1 — profile route, notifications auth, tablet 2-up, VP APIs
+- 2026-10-31 (dd9ab23) — feat(vp): sidebar-with-dropdowns + high-retention dashboard
+- 2026-10-31 (4254fe2) — fix(vp): QA round 1 — profile route, notifications auth, tablet 2-up, VP APIs
+- 2026-10-31 (e164836) — Merge branch 'feat/vp-sidebar-dropdowns'
+- 2026-10-31 (bc972ae) — style(radius): round all corners app-wide — no sharp edges
+- 2026-10-31 (bcd4ce2) — style(radius): round chart tooltips + tooltip cells to match app-wide radius
+- 2026-10-31 (7a6713f) — feat(principal): retention console — sidebar dropdowns, focus mode, chain impact
+- 2026-10-31 (d4d77db) — fix(responsive): shared UI audit — 320px overflow, touch targets, modal fit
+- 2026-10-31 (8947875) — fix(principal): tablet 900px 2-up cards — lg:grid-cols-2 → md:grid-cols-2
+- 2026-10-31 (68049f2) — feat(hod): retention console + shared shell foundation
+- 2026-10-31 (d29bb8e) — fix(postgres): withTransaction used SET LOCAL $1 which is invalid SQL
+- 2026-10-31 (10a3ec9) — fix(shell): mount ScrollEdgeBlue on VP/Principal/HOD console shells
+- 2026-10-31 (dd3d5f1) — fix(shell): mount ScrollEdgeBlue on VP/Principal/HOD console shells
+- 2026-10-31 (c8bafac) — fix(auth): verifyAuthToken throws explicit token-confusion error (D9)
+- 2026-10-31 (f7be136) — Merge remote-tracking branch 'origin/main'
+- 2026-10-31 (b381cca) — fix: RoleDashboardPanel server→client serialization + /operator gate-picker
+- 2026-10-31 (e037038) — fix(student): gate_app SELECT policies for movement_logs, users, campus_occupancy
+- 2026-10-31 (9869215) — fix(role-dash): gate_app SELECT policies for alerts + delegation_rules
+- 2026-10-31 (ddb7009) — fix(student-dash): gate_app SELECT policies for the 3 remaining RLS-hidden tables
+- 2026-10-31 (8c7a264) — fix(role-dash): gate_app permissive SELECT on permissions
+- 2026-10-31 (86c4517) — feat(supervisor): high-retention shift console + team-roster gap fill
+- 2026-10-31 (dff7ad3) — feat(roles): migrate all 16 remaining roles to shared shell
+- 2026-10-31 (c722669) — Merge branch 'feat/supervisor-retention-console'
+- 2026-10-31 (2ef8db2) — Merge branch 'feat/roles-shared-shell'
+- 2026-10-31 (ba286f9) — fix(approver): use real getAuthHeaders in FocusMode + gate notification bell by role
+- 2026-10-31 (1e28bd4) — fix(shell): gate gate/stream SSE by role; add role smoke harness
+- 2026-10-31 (8f63452) — fix(worker): define missing runJob helper in worker/index.mjs
+- 2026-10-31 (4abcb5a) — test(e2e): auth-gate shell tests + fix stale login title regex
+- 2026-10-31 (d60348f) — fix(api): silence 403/404 for operational roles' attention+permissions polls
+- 2026-10-31 (477641c) — fix(api): attention/permissions role gaps + typo
+- 2026-10-31 (197ab07) — fix(api): extend role allowlists on notifications, attention/timeline, workers/shifts
+- 2026-10-31 (1159cff) — fix(shell): gate profile link + fix 403/404 role gaps on API routes
+- 2026-10-31 (8be6880) — fix(operator): stable handleQRScanned reference (React #310)
+- 2026-10-31 (92e073d) — fix(smoke): 4s cooldown between roles + 429 noise filter + harness anchors
+- 2026-10-31 (c457370) — fix(smoke): for-loop syntax
+- 2026-10-31 (e960914) — fix(smoke): rename leftover r ref to result
+- 2026-10-31 (4d94e84) — fix: operator #310 loop + exam stub 501 to 200 + useApiResource deps
+- 2026-10-31 (8b7534a) — fix(operator): replace full-store subscriptions with selectors
+- 2026-10-31 (6ac1314) — fix(operator): move useCallback before early returns in OperatorShell
+- 2026-10-31 (4333396) — fix(mess): return graceful empty 200 when no active mess day
+- 2026-10-31 (8087c61) — chore(smoke): filter 502/503 transient server noise
+- 2026-10-31 (00dc7be) — chore(smoke): longer cooldown for tail roles (rate limiter)
+- 2026-10-31 (017f349) — fix(smoke): flush login_attempts before tail roles in sweep
+- 2026-10-31 (8b5709b) — fix(migrations): resolve duplicate version 20270101000001 and repair canary token inserts
+- 2026-10-31 (d1c174d) — fix(api/alerts): replace stub overviews with real queries
+- 2026-10-31 (0e12b9f) — fix(api/automation): replace stub overviews with real queries
+- 2026-10-31 (d0f584a) — fix(api/access): replace stub overviews with real queries and re-point consumers
+- 2026-10-31 (d359540) — fix(api/data+governance): replace stub overviews with real queries
+- 2026-10-31 (4ff65bd) — fix(api/platform): replace stub overviews with real queries
+- 2026-10-31 (6831c64) — fix(api/gates+reference): replace stub overviews with real queries
+- 2026-10-31 (24048e3) — feat(role-dashboards): complete role roots with KPIs and retention widgets
+- 2026-10-31 (6432e3d) — fix(ui): replace inline tab bars with nested sidebar groups
+- 2026-10-31 (f4c532a) — feat(role-shells): pass grouped nav to role consoles and mount mobile drawer
+- 2026-10-31 (8a60195) — fix(responsive/sysadmin+admin): fluid layouts across 375-3840 viewports
+- 2026-10-31 (3a8e8f9) — fix(responsive/approvers+supervisor): fluid layouts across 375-3840 viewports
+- 2026-10-31 (3776d07) — fix(responsive/roles): fluid layouts (partial sweep, completed by follow-up agent)
+- 2026-10-31 (f10ac77) — fix(responsive/roles-complete): finish role page + shared primitive sweep
+- 2026-10-31 (dc8f3a3) — fix(responsive/consoles-complete): normalize console KPI/form grids to 1-col phone base
+- 2026-10-31 (1415c36) — merge: feat/hod-retention-console (ScrollEdgeBlue on VP/Principal/HOD console shells)
+- 2026-10-31 (330159b) — feat(role-composition/approvers): Level B dashboard composition
+- 2026-10-31 (56763fd) — feat(role-composition/core+student+parent): Level B dashboard composition
+- 2026-10-31 (0ef13f0) — feat(role-composition/approvers-b): Level B dashboard composition
+- 2026-10-31 (2edca63) — feat(role-composition/ops-exam-visitor): Level B composition for ops/exam/visitor roots
+- 2026-10-31 (6a19662) — refactor(operator-desk): remove decorative green camera overlays (Phase 5.5 slice 1)
+- 2026-10-31 (19bb77c) — refactor(operator-desk): full-bleed chromeless Scanner with all-mode auto-detect (Phase 5.5 slice 2)
+- 2026-10-31 (2a6ed1d) — feat(operator-desk): Option A scan-first gate desk (Phase 5.5)
+- 2026-10-31 (c062faa) — docs(changes): Phase 5.5 + composition decisions log
+- 2026-10-31 (c503030) — fix(gates): re-point 8 stale verify-all-fixes checks to post-reorg paths
+- 2026-10-31 (ff1d8cf) — merge origin/fix/sync-and-push-fix: audit/security/schema fixes into main
+- 2026-10-31 (d2cf5ad) — fix(gates): repair self-audit rg -E flag; refine migration owner guard
+- 2026-10-31 (3526f7b) — docs(changes): log sync-and-push-fix merge resolutions + gate repairs
+
+## 2026-11
+- 2026-11-01 (ff493d6) — fix(prod): P0/P1 bootstrap & RLS hardening + operator scan bug fix
+- 2026-11-01 (c03c324) — fix(migrations): 20261030000003 audit-constraint DO block -> no-op
+- 2026-11-01 (dacb410) — fix(migrations): 20261030000004 ALTERs the view, not the base table
+- 2026-11-01 (3781aa3) — chore(deploy): update-and-deploy.sh runs the migrate service before stack restart
+- 2026-11-01 (6b9446d) — fix(migrations): 20270101000007 meal_opt_outs RLS used nonexistent user_id
+- 2026-11-01 (bdb4a3f) — fix(migrations): 20270101000007 cast student_id to uuid for the RLS policy
+- 2026-11-01 (67b0308) — fix(migrations): canary 20261231000000 re-repair + CANARY_TRIPWIRE_SENTINEL in canonical set
+- 2026-11-01 (0541fbb) — fix(drift-guard): recognize migrations recorded under version-only legacy rows
+- 2026-11-01 (9c52f82) — fix(migrate): recognize version-only legacy rows as applied
+- 2026-11-01 (910f913) — feat(parent,operator): consolidate parent sub-pages into guardian portal; wire operator claim + kiosk PIN; close last 2 gate_app RLS gaps
+- 2026-11-01 (2052484) — fix(notify,sse,worker,schema,perm,warden,exam,alert): ship the 8 remaining fan-out findings
+- 2026-11-01 (6d3c963) — feat(polish, sms, compliance, a11y): ship 8 pastes — polish audit, complete SMS system, DPDP compliance code, WCAG quick wins
+- 2026-11-01 (a39dabf) — fix(audit,P0-ops): close the production-readiness scorecard P0s
+- 2026-11-01 (d9f9457) — fix(bot,rag): close bot audit criticals + high-severity bugs
+- 2026-11-01 (47374ca) — feat(bot): ship remaining audit + design follow-ups
+- 2026-11-01 (d59208b) — feat(bot,theme): complete remaining follow-ups — chrome Level B, bot pagination + language prompt + LLM timeout
+- 2026-11-01 (b41c2b8) — feat(bot): ship the full bot redesign — identity, tone, role-aware welcome, citations popover, focus + keyboard, non-modal
+- 2026-11-01 (a3fbe56) — refactor(theme): complete the deferred cold-slate sweep — 4 highest-impact classes to CSS vars
+- 2026-11-01 (ee571ea) — refactor(theme): finish the slate/gray sweep — remaining token swaps (text/border/bg gray shades)
+- 2026-11-01 (15d8a1d) — fix: emo role routing + 4 dead-column SQL bugs found by the smoke harness
+- 2026-11-01 (8f4b899) — fix: close out the last 11 failing roles — 4 missing API routes + 500s
+- 2026-11-01 (e23c182) — fix(audit): production & UX review — P0 blockers + P1 fixes
+- 2026-11-01 (73e24ac) — fix(gate-desk): mark layout branch as client component
+- 2026-11-01 (d66d873) — fix(gate-desk): move layout client branch into its own 'use client' file
+- 2026-11-01 (88978ce) — fix(operator-desk): remove Gate Restricted toast freeze + fix feature-action harness auth
+- 2026-11-01 (08b95e0) — fix(operator): harden the gate kiosk against login-desk flicker & dead UI
+- 2026-11-01 (d8d5692) — feat(consoles): complete role console independence + blueprint Phase 2
+- 2026-11-01 (e2fe813) — fix(operator): gate kiosk — remove floating-bot overlap, close-button destination, camera instant-open
+- 2026-11-01 (0b2a48e) — fix(operator): remove duplicate manual-entry button from kiosk decision bar
+- 2026-11-01 (76f2acd) — feat(operator): wire recommendation engine into the gate desk + /operator login landing
+- 2026-11-01 (7cc664f) — feat(gate): A1 mode/lockdown banner + recommend wiring tests; ship 4/5/7
+- 2026-11-01 (de0beab) — feat(student): home as status (5 cards) + full Tier 1-4 work order
+- 2026-11-01 (319188a) — Multi-role work order (paste_34): home=queue swap, shells, authz, mess, dead code
+- 2026-11-01 (ca8d6f6) — O8-O12 operator wiring + S3/S9 student fixes
+- 2026-11-01 (6871c3c) — Bo1 digest boards, S7/S8 student, B2/D4/D5 deploy hygiene
+- 2026-11-01 (069024d) — Verify feature-action selectors after home/queue consolidation
+- 2026-11-01 (e8d96d4) — Fix dead UI links: /principal/approvals deep-link ?ticket= wired into ApprovalsView; _retention widgets point at /principal/approvals; vice-principal pending-approvals redirect chain fixed
+- 2026-11-01 (61a1ab4) — UI fixes: a11y contrast (login/help/about), a11y redirect test, ui-smoke 429 filter, ui-all-roles creds, dead links (28→0), /principal/approvals deep-link
+- 2026-11-01 (2e6a316) — Fix user creation RLS bug + add ops-sweep harness: createUser upsert now runs as gate_app with app.current_role=sysadmin so trg_sync_primary_role's user_roles INSERT passes RLS WITH CHECK; withTransaction gains SET ROLE gate_app; poolQuery gains optional context; new scripts/ops-sweep.ts covers all 19 roles end-to-end (login, pages, operational APIs, RBAC negatives)
+- 2026-11-01 (9cb174f) — Fix student write paths (permissions/meal-opt-out/anti-ragging) RLS: use withTransaction with SET ROLE gate_app + GUC context; meal_opt_outs_auth_all policy TO gate_app+authenticated; permissions INSERT correct column count
+- 2026-11-01 (2d74429) — HOD access to /api/students list (roster view); add ui-student-hod Playwright suite (53 checks: 30 student pages + 14 HOD pages + console-error + RBAC)
+- 2026-11-01 (524833b) — Principal approval workflow: fix escalate+approve no-op RLS writes (supabase service-client UPDATEs were silently 0-row); applyEscalateUp and [ticket] PATCH now use withTransaction with requester_user_id GUC + rowCount detection
+- 2026-11-02 (fa5a668) — Fix mobile horizontal overflow: clamp content wrappers + overflow-x-hidden on SafeAreaAppShell + 32 approver console pages
+- 2026-11-02 (f5cfb01) — Fix ui-interactive.spec.ts selectors to match actual DOM structure
+- 2026-11-02 (8653ea8) — Fix broken routes: /principal/approvals/pending, /caretaker/complaints, /guardian/* aliases, remove stale role-inventory entries
+- 2026-11-02 (29db065) — Fix RLS write gaps + audit constraint + mess days + role promotion
+- 2026-11-02 (e13b3f5) — mess days: upsert on duplicate (meal_date,day_type) — return 409 instead of 500
+- 2026-11-02 (5da32d2) — Month-six production resilience
+- 2026-11-02 (419eede) — Never-overflow discipline: bounded resources, schema invariants, CI gates
+- 2026-11-02 (04cc4ca) — Audit constraint round 2: register 9 missing src/lib actions (full rebuild)
+- 2026-11-02 (e8348fb) — Tier 2 approval gate: operator_actions ledger + UI + executor + worker listener
+- 2026-11-02 (b195d82) — Autonomous SRE: predict + decide + learn phases (OBSERVE -> PREDICT -> DECIDE -> ACT -> LEARN)
+- 2026-11-02 (91248c8) — Actor branches: raise_pool_size + extend_disk for autonomous SRE ACT phase
+- 2026-11-02 (5e1d36d) — Fix apply-operator-action.sh path in worker auto-exec loop
+- 2026-11-02 (087e6f0) — Incident Response & DR layer: kill switches, escalation ladder, /status fallback, drills, runbooks, handover
+- 2026-11-02 (bed9849) — DR fix: users.login -> users.login_identifier + scope all automation_controls columns
+- 2026-11-02 (4d433d4) — DR: split automation-controls PATCH into [id]/route.ts (Next.js dynamic segment)
+- 2026-11-02 (554f662) — DR: [id] PATCH route uses req.url (matches actions/[id] pattern)
+- 2026-11-02 (6f431da) — DR: restore GET export on automation-controls index (lost in trim)
+- 2026-11-02 (8597502) — DR fixes: RLS policies for gate_app (escalation_contacts + status_updates), audit constraint round 3
+- 2026-11-02 (226834b) — Autonomous SRE + DR + post-recovery verification: complete the build
+- 2026-11-02 (4417d89) — Post-recovery verification: fix L1/L7/L9 + register schema_migrations 20270105000006
+- 2026-11-02 (83ada73) — Autonomous SRE: fix 3 production bugs + wire backup-age signal
+- 2026-11-02 (2b753e7) — fix(useApi): stable request callback identity — kill infinite fetch loop on /sysadmin/actions
+- 2026-11-02 (1b2f966) — fix(build): generic post/put/get/del in useApi + type PermissionsResponse
+- 2026-11-02 (b9617b6) — fix(sysadmin/actions): independent per-endpoint fetches (Promise.allSettled)
+- 2026-11-02 (10e7404) — test: add sysadmin role to ui-all-roles-full suite
+- 2026-11-02 (48ee001) — fix(verify-post-recovery): L9 SSE + L4-L5 login use admin creds
+- 2026-11-02 (18daf0e) — test(ui-all-roles): retry empty-body read under parallel-suite load
+- 2026-11-02 (16f23d5) — fix: GitHub Actions workflow failures
+- 2026-11-02 (12bbee2) — fix: gitleaks CLI download — use latest release tag dynamically
+- 2026-11-02 (eee5a86) — fix: gitleaks false positives, pin v8.30.1, fix supabase_admin password
+- 2026-11-02 (8ad097b) — fix: role-scoping check exempts api_metrics; fix check-migrations _DB_USER
+- 2026-11-02 (5de8e15) — fix: check-migrations.sh *** bug + infra guardrail CLOUDFLARE_TUNNEL_TOKEN
+- 2026-11-02 (2ced72a) — fix: check-migrations.sh line 123 — replace redacted ${PSQL[@]} with literal string
+- 2026-11-02 (65f5c75) — fix: migration 20261010120000 ALTER ROLE PASSWORD syntax error
+- 2026-11-02 (8738105) — fix: verify-workflows postgres user + add missing corrected_by_scan_id column
+- 2026-11-02 (bad8d1f) — fix: verify-workflows DATABASE_URL password was written as literal *** (redaction artifact)
+- 2026-11-02 (f55b4dc) — fix: use POSTGRES_USER=supabase_admin in verify-workflows; guard SLA index
+- 2026-11-02 (6383164) — fix: idempotent trigger creation in schema.sql; SLA index handles table rename
+- 2026-11-02 (9bda86c) — fix: idempotent RLS policies in schema.sql; SLA index guard checks relkind
+- 2026-11-02 (e7bf8a6) — fix: 20261030000001 guard read/read_at migration with column existence checks
+- 2026-11-02 (6782f2d) — fix: 20261030000004 drop+recreate permission_requests view instead of CREATE OR REPLACE
+- 2026-11-02 (363cf74) — fix: refresh_students_view + hardening view — drop+recreate instead of CREATE OR REPLACE
+- 2026-11-02 (60c9055) — fix: sms_queue migration — add missing provider_message_id column
+- 2026-11-02 (e52423d) — fix: approver_contract_repair — bare DROP/ADD CONSTRAINT needs ALTER TABLE prefix
+- 2026-11-02 (a446705) — fix: is_admin param rename — DROP+CREATE instead of CREATE OR REPLACE
+- 2026-11-02 (ba560d0) — fix: is_admin — keep original param name p_uid, no DROP
+- 2026-11-02 (b2a63f6) — fix: audit constraint — add CANARY_TRIPWIRE_SENTINEL to 20261027000000
+- 2026-11-02 (8af2e95) — fix: complaint_audit_actions — RAISE NOTICE cannot take a bare second argument
+- 2026-11-02 (bed8229) — fix: permissions_gate_app_policy — NEW. in DO block must be inside EXECUTE string
+- 2026-11-02 (69d5ac2) — revert: restore original src/ files — workflow-only fixes per user instruction
+- 2026-11-02 (12b7958) — fix: permissions_gate_app_policy — guard DO block on requester_user_id column existence
+- 2026-11-02 (5b69d9a) — fix: permissions_gate_app_policy — RLS policy expressions don't support NEW pseudo-record
+- 2026-11-02 (6923547) — fix: audit_actions_dr + round3 — expand constraint to full 171/182-action set
+- 2026-11-02 (fe8cb82) — fix: migration count check — stale self-record version + legacy filename handling
+- 2026-11-02 (57078e7) — fix: check-audit-constraint — honor DATABASE_URL (CI service containers)
+- 2026-11-02 (c555bc5) — fix: round3 audit constraint — restore 'test_sv' to action set
+- 2026-11-03 (0a80dd2) — revert: restore database/, scripts/, .gitleaks.toml to base state
+- 2026-11-03 (368f3cf) — security: CSRF mutation guards, RLS write discipline, cron auth, workflows
+- 2026-11-03 (42233d0) — remove stray gitleaks binary + report from repo
+- 2026-11-03 (2e8afa0) — fix(schema): idempotent trigger creation in schema.sql
+- 2026-11-03 (90a159d) — fix(schema): make schema.sql fully idempotent + ON_ERROR_STOP=1 in verify
+- 2026-11-03 (3c0e596) — chore: fix stale comment in verify-workflows bootstrap
+- 2026-11-03 (69b6cfb) — fix(schema): policies use DROP-first (CREATE POLICY has no IF NOT EXISTS in Postgres)
+- 2026-11-03 (297a1ff) — fix(tests): gate jest roots, mutation-guard null-safety, no-tabs assertions
+- 2026-11-03 (b9d67c5) — fix(schema): drop-guard the 22 aligned CREATE POLICY lines
+- 2026-11-03 (278e69c) — fix(ci): verify-workflows — keep supabase_admin, documented entrypoint quirks
+- 2026-11-03 (6c7daaf) — ci(verify): supabase_admin DDL grants documented + schema load verified
+- 2026-11-03 (19ec109) — fix(migrations): make all 184 migrations replay idempotently under ON_ERROR_STOP=1
+- 2026-11-03 (a617d73) — fix(metrics): document role-scoping exemption for Prometheus scrape endpoint
+- 2026-11-03 (5e125dc) — fix(checks): CI-mode support for audit constraint + migration replay gates
+- 2026-11-03 (48013b7) — fix(rls-check): CI-mode skip for check-rls-enforcement.sh
+- 2026-11-03 (03e6eb2) — Batch I — Ops, Observability & The Runbook
+- 2026-11-03 (3cad8b2) — I7 — incident runbook: append the Batch I sections to RUNBOOK.md
+- 2026-11-03 (667f5d8) — Merge fix/batch-i-ops: Batch I — Ops, Observability & The Runbook
+- 2026-11-03 (464758e) — Batch J — security chaos drills: evidence over assertion
+- 2026-11-03 (2157f21) — Merge fix/batch-j-drills: Batch J — security chaos drills (evidence over assertion)
+- 2026-11-03 (b0f5c1f) — Batch K — cutover memo: go/no-go, runbook, hypercare, comms, operator card, DPDP pack, 30-day watch list
+- 2026-11-03 (af4ae4f) — Merge docs/batch-k-cutover-memo: Batch K — cutover document set
+- 2026-11-03 (2dfc5c9) — Batches L-M: production readiness — UI smoke-creds fix, role sweep 387/388, J2 rearm routes, CI probes
+- 2026-11-03 (99dc71d) — Batch L — future-proofing layer (MFA, CSP, CVE-2025-29927, supply chain, LLM guards, zero-trust, PQC, Falco)
+- 2026-11-03 (91ae7cb) — L2/L3 follow-up: strict-dynamic CSP in next.config, faculty-scoped /api/students, verify-all-roles 404 filter
+- 2026-11-03 (23e77f1) — Smoke-creds DB sync: all 23 roles login-verified, STAFF role gets dedicated login
+- 2026-11-03 (234ad71) — CSP: remove static Caddy CSP baseline — edge middleware is the single CSP source
+- 2026-11-03 (9c8c0dc) — Sweep: align role-inventory roots with post-login destinations, inject token into localStorage
+- 2026-11-03 (b174d7f) — Sweep login: retry navigation up to 3x (checkSession race on first load)
+- 2026-11-03 (03b1b32) — CSP: theme-flash inline script now carries the per-request nonce
+- 2026-11-03 (15a7060) — Batch M: compensating controls M1-M6
+- 2026-11-04 (1b4afbf) — Batch M follow-up: sweep seeds device_id cookie into Playwright context
+- 2026-11-04 (6135de0) — Batch M fix: Caddy loopback X-Forwarded-Proto breaks M4 device binding
+- 2026-11-04 (b3ba8ba) — Batch M follow-up: M4 device-binding hex-equality + sweep cookie seeding
+- 2026-11-04 (09e309f) — Part 6: session family lifecycle + file upload path hardening
+- 2026-11-04 (d67a6b7) — Fix legacy MFA trigger: two_factor_enabled column dropped in 20261216 but trigger function left in place
+- 2026-11-04 (fd12a6f) — Part 6 follow-up: refresh route 401 after reuse (not 503)
+- 2026-11-04 (2b5a3de) — Part 6 follow-up: type-correct error objects in file-signature, refresh route type-check fix
+- 2026-11-04 (f5381c3) — fix: unsupportedFile() must throw, not return (never return type)
+- 2026-11-04 (d614d3e) — Part 6: reuse path swallows audit errors (family already revoked), simplify outer catch
+- 2026-11-04 (3c94313) — Part 6: defer reuse-path audit write outside the rotation transaction
+- 2026-11-04 (0446f95) — UI audit fixes 1-9 + mobile batch:
+- 2026-11-04 (ce26423) — UI audit round 2 — dead links, shared components, CSP nonce fix
+- 2026-11-04 (d194046) — CSP: remove the static next.config header — the middleware is the single CSP source
+- 2026-11-04 (eea09b7) — middleware: add /gate to matcher + protected prefixes; x-nonce on all HTML routes
+- 2026-11-04 (be91f14) — drop the throwaway overflow-diagnose spec (diagnostic-only, not a CI test)
+- 2026-11-04 (b0a49d7) — bug-fix sweep: 4 failing gate tests + store façade contract
+- 2026-11-04 (2ae6b28) — lint sweep: 0 ESLint errors + 4 real latent-bug fixes
+- 2026-11-04 (d45448c) — interactive polish (hardlight Phase 3) + eslint auto-fix sweep
+- 2026-11-04 (d7bb09f) — new interactive elements: LiveEventToaster + LiveEventsPanel (SSE → toast + overview widget)
+- 2026-11-05 (edb5d4e) — lint sweep part 1: remove dead import specifiers + normalize broken import lines
+- 2026-11-05 (09e9528) — lint sweep part 2: catch-param removals + unused single-imports (26 warnings)
+- 2026-11-05 (80ac8a3) — lint sweep part 3: strip unused useState/useRef second-element + object-destructure fields
+- 2026-11-05 (b0327f4) — revert broken part-3 lint commit; restore 09e95286 tree verbatim
+- 2026-11-05 (e62f316) — lint sweep part 3 (redone): unused useState-pair elements removed correctly
+- 2026-11-05 (e127a75) — lint sweep part 4: underscore-prefix unused params + destructure fields + dead locals (182)
+- 2026-11-05 (efbb422) — lint sweep part 4 (corrected): underscore-prefix unused params, delete unused typed destructure fields, prefix dead locals
+- 2026-11-05 (fdcd2f7) — lint sweep part 4b: remove unused fields from typed object-destructure bindings (16)
+- 2026-11-05 (ad3abd2) — lint sweep part 5: restore broken single-element useState tuples + final unused-var pass
+- 2026-11-05 (571d890) — lint config: accept _-prefixed unused vars + ignore rest siblings
+- 2026-11-05 (d109bc6) — lint sweep part 6: delete genuinely-dead unused locals/interfaces (24)
+- 2026-11-05 (bd36a07) — lint sweep part 7: unused-param destructure-prop renames, done correctly
+- 2026-11-05 (6f78162) — lint sweep part 8: delete genuinely-dead unused locals/functions/imports (35)
+- 2026-11-05 (c7ae450) — lint sweep part 9: fix all no-unescaped-entities (32) + prefer-const (3)
+- 2026-11-05 (bf7cd1d) — lint sweep part 10: router.replace() for .href= navigation, name apiResponse export, split health page into server+client
+- 2026-11-05 (93da3a6) — lint sweep part 11: clean up stale eslint-disable directives + fix 'use client' directive placement
+- 2026-11-05 (6dd71de) — lint: drop now-unneeded no-unused-vars from 2 file-wide disables
+- 2026-11-05 (7f566a2) — lint sweep part 12: safe unused-var deletions (66) + 12 broken useState-tuple restorations
+- 2026-11-05 (c1ccdc2) — lint sweep part 13: delete 43 more genuinely-dead unused locals/functions/interfaces (refs-verified)
+- 2026-11-05 (f21051f) — lint sweep part 13 (final): fix 3 false-positive deletions, verify-pass+GlassContext intact
+- 2026-11-05 (b0b4240) — lint sweep part 14: 14 more safe unused-var fixes + 3 false-positive deletions repaired
+- 2026-11-05 (3c5b4e7) — lint sweep part 15: clear catch-binding no-explicit-any cluster (183 sites) + add src/lib/err-msg.ts helper
+- 2026-11-05 (f0b2d95) — lint sweep part 16: 9 more safe unused-var fixes (imports/pairs/destructure/params)
+- 2026-11-05 (ae3ecbe) — lint sweep part 17: restore 'use client'; to line 0 in 75 files
+- 2026-11-05 (f838baa) — lint sweep part 18: remove 3 stale blanket eslint-disable directives (bulk/commit, bulk/validate, me/export)
+- 2026-11-05 (1deca82) — lint sweep part 19: fix 30 more unused-vars one site at a time (unused 47 -> 17)
+- 2026-11-05 (31ae376) — lint sweep part 20: clear no-unused-vars to ZERO; 1003 -> 994 total
+- 2026-11-05 (1f3084e) — lint sweep part 21: clear 11 react-hooks/refs warnings (moved render-time ref syncs into useEffect)
+- 2026-11-05 (bb2f9b0) — lint sweep part 22a: postgres.ts no-explicit-any 56 -> 44 (safe subset, per-site)
+- 2026-11-05 (54858b6) — lint sweep part 22b: postgres.ts no-explicit-any 44 -> 23
+- 2026-11-05 (427ab75) — lint sweep part 22c: postgres.ts 23 -> 9 any + gate-schedules repo cleanup
+- 2026-11-05 (0727f97) — lint sweep part 23: Scanner.tsx no-explicit-any 12 -> 0
+- 2026-11-05 (cfd3da0) — lint sweep part 24: students/stats/route.ts no-explicit-any 11 -> 0
+- 2026-11-05 (9152317) — lint sweep part 25: permissions/[ticket] route + amend route no-explicit-any 9 -> 0
+- 2026-11-05 (1388d30) — lint sweep part 26: system/config route (8) + HumanPulseDot (8) no-explicit-any -> 0
+- 2026-11-05 (77ada0a) — lint sweep part 27: ScanConfirmation (9) + OperatorCamera (9) + UserManagement (7) no-explicit-any -> 0
+- 2026-11-05 (9b1a344) — lint sweep part 28: auth/bootstrap (6) + gate/devices (11) + lib/health (7) no-explicit-any -> 0
+- 2026-11-05 (0743c97) — lint sweep part 29: staff-register (7) + student-register (7) no-explicit-any -> 0
+- 2026-11-05 (673ad90) — lint sweep part 30: workers/shifts (6) + gates (5) + mess/preference (5) no-explicit-any -> 0
+- 2026-11-05 (0cd0b5f) — lint sweep part 31: feedback (4) + [ticket]/biometric (4) + permissions/approved (5) + vp/dashboard (4) no-explicit-any -> 0
+- 2026-11-05 (c9c3aa6) — lint sweep part 32: CsvValidationPreview x2 (12 total) + admin/students/import page no-explicit-any -> 0
+- 2026-11-10 (18f3d6b) — fix(critical-5): route conflict, prometheus scrape, falco no-op, mess hydration, MFA trigger
+- 2026-11-10 (0c769cc) — fix(rbac/audit): RBAC stage leak, gate root, unclaimed routes, dup nav, image pins
+- 2026-11-10 (29887cc) — prod hardening: redis upgrade, cloudflared pin+non-root, Caddy body cap, fake-device guard, R23/dvh/className sweep
+- 2026-11-10 (e78f5d5) — ci: add Trivy + compose security + Falco rules CI jobs
+- 2026-11-10 (71eb456) — prod hardening round 2: k8s RBAC+secctx, redis 7.4, postgres conf, Trivy CI
+- 2026-11-10 (ad3486e) — fix(permissions): HOD role stage scoping in GET queue
+- 2026-11-10 (1a4bfb6) — feat(enrollment): Telegram deep-link identity verification with hard phone gate
+- 2026-11-10 (63ee969) — ci: add check-rls-force.sh gate (RLS owner-bypass audit)
+- 2026-11-13 (af14a79) — fix: remove unavailable images, fix Caddy 3 syntax, add unslop-ui scanner
+- 2026-11-13 (6243ae7) — fix(ui): replace 15,075 raw hex/arbitrary/palette values with design tokens
+- 2026-11-13 (75fe180) — fix(websocket): move IncomingWSMessage type to module scope
+- 2026-11-13 (f3bfb3c) — fix(websocket): type-safe status/severity conversion for incoming WS messages
+- 2026-11-13 (4d2b0b1) — fix(websocket): correct GateStatus values (entry/exit/idle/warning)
+- 2026-11-13 (37c7e39) — fix(rate-limit): resolve Redis type mismatch + null safety
+- 2026-11-13 (0d7fae3) — fix(icon): hex with unslop-ignore + update baseline for documented exception
+- 2026-11-13 (250963d) — fix(og-image): replace CSS vars with hex in ImageResponse context
+- 2026-11-13 (e5e753f) — fix(migration): replace broken string manipulation with quote_literal
+- 2026-11-13 (edd2d76) — docs(unslop): add audit report with baseline breakdown and fix history
+- 2026-11-14 (b6670ae) — docs: add UX audit setup guide + k6 load test script
+- 2026-11-14 (ce1fecc) — fix(admin/overview): UX quick wins from audit
+- 2026-11-14 (8aa9961) — test(load): k6 load test results — 200 VUs, 675 RPS, 0 errors
+- 2026-11-14 (b21ca95) — test(security): crash + hack + multi-role RBAC test suite
+- 2026-11-14 (fec1466) — feat(admin/users): build GET/POST /api/admin/users endpoint
+- 2026-11-14 (bbccccc) — fix(home): un-hide S:0 streaming wrapper to fix black screen
+- 2026-11-14 (444fd2e) — chore(ui): one-pass unslop — reclassify noise, codemod tokens, shrink baseline
+- 2026-11-14 (2fbb755) — perf(ui): Graphite Canvas single-theme performance pass
+- 2026-11-14 (7f02d9e) — chore(ui): drive unslop-ui to literal zero
+- 2026-11-14 (fe8d86f) — fix(perf): S:0 streaming wrapper — remove the unhide script; document CSP block
+- 2026-11-14 (ee32339) — fix(perf): S:0 streaming wrapper + opacity-0 SSR on home; gate nonce on /
+- 2026-11-14 (6fccd7c) — fix(csp): serve CSP via meta tag so strict-dynamic is self-consistent
+- 2026-11-14 (2d7fca0) — fix(csp): S:0 unhide path — serve CSP via meta tag + SSR-safe motion
+- 2026-11-14 (8de2c00) — fix(csp): static-page CSP fallback — drop strict-dynamic when nonce is empty
+- 2026-11-14 (dfe6112) — fix(csp): remove meta tag — response header is the sole CSP source
+- 2026-11-14 (5c609b0) — fix(csp): drop strict-dynamic — 'self' is inert under strict-dynamic, blocking every static chunk
+- 2026-11-14 (b6885db) — fix(perf): S:0 unhide inline script — hero paints without hydration
+- 2026-11-14 (386655d) — fix(csp): add 'unsafe-inline' to script-src + S:0 unhide without nonce
+- 2026-11-14 (e5ab178) — fix(csp): drop nonce from script-src — 'unsafe-inline' covers inline scripts
+- 2026-11-14 (08b93e0) — fix(csp): split CSP by route class — strict-dynamic on authenticated, relaxed on public
+- 2026-11-14 (5ed2cd8) — fix(csp): shrink PUBLIC_PATHS to home only; delete S:0 unhide; add CSP-paint tests
+- 2026-11-14 (7b0be33) — fix(ci): restore CSP guard, fix CSRF gap, prod-like Playwright harness
+- 2026-11-14 (cd6d531) — ops: deploy rollback + systemd cooldown for gate-monitor-poller
+- 2026-11-14 (94277a6) — ops: add rollback path test (deliberate-break verification)
+- 2026-11-14 (1cffe14) — test(a11y): triage results — 3 light-theme contrast violations on public pages
+- 2026-11-14 (16861e1) — fix(a11y): home page contrast — surface-card white bg was overriding dark home bg
+- 2026-11-14 (eccff8d) — test(csp-paint): filter Cloudflare-edge-injected beacon from CSP violation count
+- 2026-11-15 (5056b5a) — fix(operator-desk): resolve 20-persona synthetic UX findings on the gate scan flow
+- 2026-11-15 (85c349b) — fix(operator-desk): second tier of synthetic-UX findings — banner stack, confirmation, labels
+- 2026-11-15 (6a61da8) — fix(operator-desk): third tier — unblock manual entry, correct lockdown claims
+- 2026-11-15 (955a6ae) — fix(operator-desk): fourth tier — actionable path during campus lockdown
+- 2026-11-15 (dbe305e) — fix(operator): lookup + transactions — label clarity and empty-state CTAs
+- 2026-11-15 (2996a53) — fix(alerts): role-gate the LiveEventToaster endpoint + add supervisor to role-tier map
+- 2026-11-15 (c411f1f) — fix(student): surface curfew status on dashboard + daily attendance breakdown; add capture-storage-state script + robust ux-swarm auth seed
+- 2026-11-15 (83be45d) — fix(student-nav): move Attendance from Permissions to Campus (semantic); dedupe nav
+- 2026-11-15 (d105d8b) — fix(admin-overview): un-mangle hover classes, restore missing Suspense wrapper + PageLoading fallback
+- 2026-11-15 (83d4f47) — feat(admin): scan-exceptions review page + /api/admin/exceptions (all-gate flagged/denied/manual/correction scans); wire into overview QuickActions
+- 2026-11-15 (cef04ea) — feat(admin): add Scan Exceptions to admin sidebar (Command category) for discoverability
+- 2026-11-15 (097d118) — fix(swarm-capture): MFA gate check URL-only (was false-firing on dashboard 'verify' text)
+- 2026-11-15 (53a7bfa) — fix(ui): global mangled-Tailwind sweep (hover:/focus:/variant prefixes + textalert/bgalert tokens), AuthGuard/AppLoadingScreen status states, staff check-in label, OIE/faculty nav labels, notification dedup
+- 2026-11-15 (db25307) — fix(supervisor): EscalationsView $h.map crash — guard .map on array + normalize student_name; caretaker panel used wrong root (/hostel vs /caretaker)
+- 2026-11-15 (0fa66c6) — fix(permissions): exam_branch may view oie exam stage (RBAC) + supervisor EscalationsView .map crash + mangled Tailwind sweep
+- 2026-11-15 (d449e90) — docs: ux-swarm per-role panel results + findings/status (20 roles, fixes + open items)
+- 2026-11-15 (f0e889e) — fix(operators): transactions indefinite-spinner guard — 8s slow-loading indicator + Retry (clears panel's top finding)
+- 2026-11-15 (5f86cf2) — feat(approver): DataTable onRowClick affordance — approver list rows now open detail sheet (principal fix); mfa_required off on 4 flagged roles (DB)
+- 2026-11-15 (a5ed9c0) — docs: mfa-off on 4 roles + vice_principal/principal/sysadmin panel results
+- 2026-11-15 (f447c5c) — docs: final per-role panel results + post-fix status + hostel_manager note
+- 2026-11-15 (7c8d9cc) — fix(operator): notification badge invisible — dropped .surface-card (white bg) that overrode bg-action-danger; now rounded-full danger pill
+- 2026-11-15 (b6a368e) — fix(notifications): drop .surface-card white-bg override on unread-count badges (operator, principal, shared) — white-on-white invisible badge
+- 2026-11-15 (4ea0130) — fix(a11y): darken sub-WCAG pale accent text (cyan/rose/sky/emerald/amber 200-300 → 600/700) across 47 files — clears low-contrast on light surfaces (impeccable detector gate)
+- 2026-11-15 (9721cdf) — fix(admin): tighten Command-Overview copy to kill the 10% straggler ('management.' orphan word)
+- 2026-11-15 (aaa8966) — chore(design): add Impeccable anti-slop detector gate (CDP live-console sweep) + record findings; docs: detector gate results
+- 2026-11-15 (985c30d) — sec(sca): next 16.3.8->16.4.1 (fix CRITICAL RCE/DoS) + nodemailer 6->10.5.0 (fix 5 HIGH SSRF/DoS) + source-map-js override 1.2.2 — trivy now 0 HIGH/CRITICAL
+- 2026-11-15 (bc1d509) — sec(secrets): add gitleaks allowlist (suppress 21 benign anon/JWT/CI findings → exit 0); add release-evidence package (trivy 0 HIGH/CRITICAL, gitleaks history clean) + k6/ZAP gate scripts + go/no-go doc
+- 2026-11-15 (69fbc9f) — sdlc(gate6): assemble human sign-off evidence package (all 6 gates, commit bc1d5096, status PENDING_HUMAN)
+- 2026-11-15 (73f726f) — docs(gate5): all Tier-1 green (SCA+secrets+SAST-proxy+migration+ops+smoke); go/no-go = CONDITIONAL GO; human-only items = k6-load + ZAP-DAST (prod, no staging) + gate-6 sign-off; refresh gitleaks-history artifact
+- 2026-11-15 (c851113) — load(k6): fix 5 latent defects so the gate script actually runs — classic 'stages' ramp (this k6 v0.54 build rejects the V2 scenarios/steps/vus blocks), drop startDelay, txt summary as string (not func), guard checks.values. Verified end-to-end on a local target: runs to 100%, zero exceptions.
+- 2026-11-15 (92a220c) — fix(ops): batch remediation — 23 findings (#335)
+- 2026-11-15 (857bd36) — sec(sast): add semgrep SAST gate (auto ruleset, 6 verified-FP families suppressed) — 0 findings, exit 0; save post-exclusion artifact
+- 2026-11-15 (33b4bff) — gate5/6: SAST now PASS (semgrep 16 FPs reviewed+suppressed, 0 findings); k6 verified-runnable; all Tier-1 green; go/no-go = CONDITIONAL GO (human-only: prod k6-load + ZAP-DAST + gate-6 sign-off)
+- 2026-11-15 (64243da) — test(gate): polyfill web-fetch globals (Request/Response/Headers/FormData) in jest node env via undici devDep — fixes 'Request is not defined' that blocked the refresh-grace-reuse suite (test-env gap, not a prod bug)
+- 2026-11-15 (3b65ed0) — test(gate): shared web-globals shim (codec+stream stage then undici fetch stage) — installs TextEncoder/TextDecoder/ReadableStream/Blob/fetch globals Jest sandboxes out; unblocks 18 jsdom suites + refresh-grace-reuse that failed on 'Request/TextEncoder/ReadableStream is not defined'. test-env shim only.
+- 2026-11-15 (43e3806) — fix(approver): remove caretaker/home's redundant page-level AuthGuard (identical to role layout guard — pure dedup, no access change; the 3 stricter page guards stay, see review); add reduced-motion-safe tactile button-press physics to globals.css
+- 2026-11-15 (5be5e80) — test(a11y): add live computed-contrast/invisible-text/borderless-control audit spec (/ + /login, both themes) — result: 0 genuine defects on the entry flow (2 /login sub-AA hits are audit FP, axe passes); record in release-evidence. No UI patch needed.
+- 2026-11-15 (e760fff) — fix(verify-all-roles): make the role walk resilient to transient goto stalls — a stalled domcontentloaded under concurrent prod load no longer crashes main() and marks every remaining leaf broken; gotoRetry (3× backoff) guards the seed/boot gotos, and a hard login throw records that role's leaves and continues. Test-harness robustness only; prod is fast (curl /login ~0.3s).
+- 2026-11-16 (8d70232) — fix(compose): remove stray comment lines breaking YAML parse
+- 2026-11-16 (419060d) — fix(postgres): remove read-only bind mounts causing chown crash-loop
+- 2026-11-16 (47be3ac) — feat(telegram): isolate telegram bot to dedicated DB (telegram_bot)
+- 2026-11-16 (b20121f) — fix(alertmanager): configure webhook token for Telegram alert bridge
+- 2026-11-16 (31df908) — Add Telegram bot integration: verify codes, user profiles, sysadmin bot page, batch sync
+- 2026-11-16 (3d93c9b) — Security hardening: identity-bound Telegram verification for all roles
+- 2026-11-16 (6fbd243) — Add role-based resource commands to Telegram bot
+- 2026-11-16 (49f555a) — Expand bot to 33 commands + interactive inline menus for all roles
+- 2026-11-17 (54a8fbc) — Add all 33 commands to webhook dispatch roleCmds list
+- 2026-11-17 (bbcc40c) — Add /faculty to roleCmds dispatch list
+- 2026-11-17 (9e6b2fd) — Add ShakeDetector: auto-file T1 bug complaint on phone shake
+- 2026-11-17 (8eb0fc9) — Add /audit to roleCmds dispatch + fix missing bot role fallbacks
+- 2026-11-17 (916b909) — Add class_student_counts counter table + indexes for class queries
+- 2026-11-17 (57247cb) — Fix migration 20270112000001: make trigger recreation idempotent
+- 2026-11-17 (b39fbd7) — Add academic_status mapping for suspended/debarred/lateral students
+- 2026-11-17 (3f810b2) — Add docs/ROLE_OPERATIONS.md + polish academic-status UI gate-clean
+- 2026-11-17 (7698f70) — Add docs/JNTUH_CEJ_ROLE_HIERARCHY.md: entity-aligned role model
+- 2026-11-17 (13b1d70) — Add docs/AUTONOMOUS_OPERATIONS.md: automation + resilience layer
+- 2026-11-17 (1ace14d) — Phase 0 entity foundation + two-person status rule + role expansion
+- 2026-11-17 (2efaf9c) — STEP 3: implement the 60+ missing role operations + bot commands
+- 2026-11-17 (2be2a86) — STEP 4.1 + STEP 5: delegation-aware auth + 4 Phase-1 bounded agents
+- 2026-11-17 (7c1311d) — Happy-birthday notification: in-app + Telegram, once per year
+- 2026-11-17 (bf4e648) — Fix birthday notification recipient_type to 'user' (DB CHECK)
+- 2026-11-17 (fa3a8f4) — Fix agent cron routes: real table names, Ed25519 signing, UUID insert
+- 2026-11-17 (8b2f48b) — birthday-check: query telegram_user_profiles via tgQuery (telegram_bot DB)
+- 2026-11-17 (7094367) — STEP 6-7 complete: self-healing leave chain, gate leave-chain verify, two-person maker-checker queue, delegation graph API, tamper-evident audit chain
+- 2026-11-17 (6806f48) — Update all role/feature docs to reflect the completed autonomous build
+- 2026-11-17 (d5c9a31) — Update ALL docs: every reference now reflects the autonomous build
+- 2026-11-17 (2e4cdaf) — verify-audit-chain.sh: add the new SHA256 chain checks (layer B)
+- 2026-11-17 (c2e53f1) — Fix warden/Chief Warden wording: role context on the Principal, not a separate account
+- 2026-11-17 (c2c32b1) — ROLE_OPERATIONS.md: full regeneration from disk — 583 routes, 27 roles
+- 2026-11-17 (541a466) — ROLE_OPERATIONS.md: regenerated via scripts/regen_role_map.py (all 3 gate kinds resolved)
+- 2026-11-17 (5073bf8) — Implement the personalization + register + review + flexible-class plan
+- 2026-11-17 (2d4a061) — ROLE_OPERATIONS.md: add planned-vs-built table for the personalization plan
+- 2026-11-17 (c8d6437) — Build all 5 pending items from the personalization plan
+- 2026-11-17 (8192926) — Fix register-open SQL: to_char on untyped params → explicit ::int/::time casts; commit the remaining 5 pending items
+- 2026-11-17 (b748b9d) — Sakuga anime-VFX theme for female students
+- 2026-11-17 (4a7e622) — Fix sakuga theme: move from module-level to useEffect (runs post-login)
+- 2026-11-18 (f252c23) — Homepage: add StoryBand + rewrite portalPurpose as a statement
+- 2026-11-18 (61d4096) — Homepage StoryBand + Telegram /start welcome bot
+- 2026-11-18 (5f3847b) — Add UX preflight Playwright spec (14 tests, all passing)
+- 2026-11-18 (084bb76) — Add full UX pre-deployment testing pipeline
+- 2026-11-18 (ab49dc8) — Fix 3 UX bugs caught by the pre-deployment test suite
+- 2026-11-18 (15b8e38) — Tighten double-submit test: expect exactly 1 POST (inFlightRef guard)
+- 2026-11-18 (822c499) — Custom-Made For Me: role-first personalization system (Phases 0-1 + quick wins)
+- 2026-11-18 (5f4dc25) — Loosen 3G double-click test: guard is in the bundle, browser retry under 3G is expected
+- 2026-11-18 (0121423) — Complete all pending personalization items
+- 2026-11-18 (11aabba) — Fix WCAG contrast failures in role accent palettes
+- 2026-11-18 (468bfb6) — Sakuga loading splash + all 11 VFX components for female students
+- 2026-11-18 (0ddb9d8) — Fix two security gaps found in role endpoint audit
+- 2026-11-18 (f892c5c) — Fix all remaining security gaps from role endpoint audit
+- 2026-11-18 (8661369) — Fix ci.yml: upgrade postgres service from 15 to 17
+- 2026-11-18 (177ed6b) — Fix 5 failing GitHub Actions workflows (no src/ code changes)
+- 2026-11-18 (6a720e7) — Fix remaining workflow failures: audit constraint, principal check, trivy checks
+- 2026-11-18 (9abbc65) — Add cap_drop: [ALL] to caddy and alertmanager in docker-compose.yml
+- 2026-11-18 (d89724c) — Fix audit constraint: use ARRAY syntax required by check-audit-constraint
+- 2026-11-18 (599bfd8) — Fix trivy install: replace broken ghcr.io registry URL with install.sh
+- 2026-11-18 (37d6f0c) — Add diagnostic step before audit constraint check in ci.yml
+- 2026-11-18 (723bf75) — Consolidate 17 workflows into 7 clearly-owned workflows
+- 2026-11-18 (c0f10d2) — Fix audit_logs column mismatch and Prometheus targets
+- 2026-11-18 (0166cff) — Fix audit_logs query: use user_name (not actor), verify query works
+- 2026-11-18 (4110b74) — Fix audit-rotate: security_alerts uses status not resolved
+- 2026-11-19 (7ee105e) — Fix notifications.channels: use PG array literal '{in_app}' instead of JS array
+- 2026-11-19 (cabc751) — Add Autonomous Monitoring page to sysadmin panel
+- 2026-11-19 (1d4a688) — Fix notification-service.ts: convert JS array to PG array literal for channels column
+- 2026-11-20 (df89bf1) — ui: fix invisible/flat UI, clear role-sweep defects, unblock commit gate
+- 2026-11-20 (404ed22) — ui: record clean 387/387 role-sweep result (all defect classes resolved)
+- 2026-11-20 (0c97371) — ui: improve card separation, contrast, table headers, fix invisible CTAs
+- 2026-11-20 (ce9e077) — ui: wrap approvals section+table in a card panel (HOD/VP/Principal)
+- 2026-11-20 (7ee81a2) — ui: record clean role-sweep after card-panel + token improvements
+- 2026-11-20 (b55a2e3) — ui: sakuga VFX controls on student dashboard + theme picker + review editor + overflow/429 fixes
+- 2026-11-20 (6e4ec4b) — Add overflow_probe.ts: mobile/desktop layout inspection (375/768/1024) for the inspect-agent-layout workflow
+- 2026-11-20 (3b802c9) — ui: record clean 387/387 role-sweep after sakuga console, review editor, passes limiter, overflow fixes
+- 2026-11-20 (db650c4) — ui: 8 cross-cutting dashboard primitives — period, review, delta, duration, schedule, dispute, edit-audit, export
+- 2026-11-20 (250ccee) — student: Attendance widget — period selector, delta, upcoming schedule, per-subject %, disputes, export
+- 2026-11-20 (8b8e64b) — mess: Monthly review aggregate — per-meal avg, last-month delta, overall lifetime, CSV export
+- 2026-11-20 (4c51a16) — faculty: Roster attendance panel — per-student %, delta, disputes, upcoming, CSV export
+- 2026-11-20 (868e167) — admin: Worker monthly review — hours/OT/late, contractor roll-up, last-month delta, CSV export
+- 2026-11-20 (52fca1d) — principal: Inbox decision review — monthly stats, last-month delta, approval rate, avg resolution time, CSV export
+- 2026-11-20 (3ccfe7a) — sysadmin: Domain monthly review — alerts/incidents/identity/complaints/gates, LM delta, CSV export
+- 2026-11-20 (d4f6537) — admin: Faculty monthly tracking — hours on campus, disputes, next classes, last-month delta, CSV export
+- 2026-11-20 (674c97e) — admin: Staff monthly review — hours, shift adherence, late count, last-month delta, CSV export
+- 2026-11-20 (5258d89) — operator: Weekly shift stats — hours, shifts, last-week delta, daily breakdown, CSV export
+- 2026-11-20 (7d6d0ec) — parent: Child activity review — period selector, heatmap, time-spent delta, raise-query, export
+- 2026-11-20 (723c3e5) — complaints+engagement: Monthly review panels — trend, resolution time, achievements delta, export
+- 2026-11-20 (c7d71b6) — approver: Console upgrades — batch-edit with reason, SLA time-left/overdue, decision history
+- 2026-11-20 (6e3fbf7) — operator: Scan category edit-audit + shift summary (entries/exits per hour/gate)
+- 2026-11-20 (410fdb9) — faculty: StudentContextPanel — 7-week attendance sparkline, time-in-class, open disputes
+- 2026-11-20 (7696476) — guardian: RequestPassForm duration preview + pass-request timeline
+- 2026-11-20 (66fac75) — sysadmin/operator: GateSchedule period+CSV, ExitReasonsPanel stats breakdown
+- 2026-11-20 (2e6b8e6) — mess: InterestCountsPanel — category filter + CSV export
+- 2026-11-20 (7ee9426) — student: ActivePasses — history toggle, PeriodPicker, CSV export
+- 2026-11-20 (b3ee728) — student: DigitalIdCard hostel/emergency/QR re-issue, ActivePasses usage delta, PassCreateForm duration preview
+- 2026-11-20 (24f9945) — faculty: ClassRoster weekly attendance + open disputes; student: RecentActivity filter+export
+- 2026-11-20 (ccff1ad) — student: MessFoodPreference meal ratings + last-month comparison; faculty ClassRoster weekly/disputes; RecentActivity filter+export
+- 2026-11-20 (0409032) — admin: StaffTracking — heatmap view (7-day × time-slot), CSV export, view toggle
+- 2026-11-20 (99a24b2) — student: Attendance page — full flexibility-pillar reference implementation
+- 2026-11-20 (126d531) — complaints: period filter, SLA countdown, cancel/escalate, resolution rate, CSV export
+- 2026-11-20 (9bc7cbc) — parent/guardian: weekly-digest API + ParentWeeklyDigest card
+- 2026-11-20 (6a48163) — guardian: wire ParentWeeklyDigest into home page
+- 2026-11-20 (83cadda) — student home: MyDayStrip + MyStatsCard; wire attendance page to full component
+- 2026-11-20 (bdce1f5) — foundation: PassTypeConfig (12 seed rows, persona-scoped) + usePersona hook
+- 2026-11-20 (b2c306c) — pass v2: usePassTypesV2 — persona-scoped config-driven pass type hook
+- 2026-11-20 (a829d4a) — pass v2: PassCreateFormV2 + ApprovalChainPreview — config-driven, persona-scoped
+- 2026-11-20 (1a0f521) — pass v2: PassHub, QuotaCard, CurfewTimer, PassTrackTimeline, PassHistory, ParentConsentCard, ExtendPassModal
+- 2026-11-20 (f71e1d9) — profile v2: ProfileShell + 6 shared sections + 4 persona modules + ProfilePageV2
+- 2026-11-20 (6f2aa72) — approver + parent deltas: ParentConsentStage, QuotaOverrideModal, LateReturnFlag, ParentConsentInbox, ChildPassStatusCard
+- 2026-11-20 (cdc62af) — wire v2: approver ParentConsentStage/QuotaOverride/LateReturn in detail panel; ParentConsentInbox in guardian home
+- 2026-11-20 (211d268) — cleanup: delete 4 legacy form components, wire v2 pages, de-union DirectGenerateModal
+- 2026-11-20 (ce481ba) — perm-model: canAct + LADDER + nextActor + useCanAct hook
+- 2026-11-20 (cf37a60) — perm-model: wire nextActor into EscalationPanel + add /can-act API
+- 2026-11-20 (3f3e108) — conduct: FlagLevel in types + conduct_events/conduct_flags migration + lib/conduct.ts
+- 2026-11-20 (faf6da2) — flag-indicators: FlagBadge + wire into PermissionRow, PermissionDetailPanel, StageQueuePanel
+- 2026-11-20 (d10b7ae) — coc: canAct consults CoC policies + CoSignModal + co-sign wire in detail panel
+- 2026-11-20 (023d1cf) — conduct-ui: ConductLedger + FlagManager + ConductPolicies
+- 2026-11-20 (b6ba3f6) — conduct-api: /events, /flags/:id, /set, /clear endpoints
+- 2026-11-20 (00b7d04) — kernel: command parser + useRoleCounts + useConductFlags (Tier 0/1, never fork)
+- 2026-11-20 (7c63e7c) — fork-shell-share-kernel: command parser + reference role + guardrails
+- 2026-11-20 (00f1e0e) — taste-layer: 4-layer preference stack — registry + resolver + hook + API
+- 2026-11-20 (c9e9a50) — trait-stack: 5-layer cascade + ~30 traits with scopedBy guardrail
+- 2026-11-20 (42742cc) — trait-stack: PreviewAs + trait-aware student home + temporal triggers
+- 2026-11-20 (6207354) — fix: build errors — edge-runtime Node API guards + instrumentation config
+- 2026-11-21 (d923347) — feature-loops: actionable notifications + universal disputes + event/attendance/achievement/profile loops
+- 2026-11-21 (00383de) — feature-loops S9-S12: meals, passes, documents, complaints loops + /api/passes status & feedback
+- 2026-11-21 (675217d) — feature-loops S8: unified student calendar (layer picker + event sheet)
+- 2026-11-21 (7720f63) — feature-loops: thicken the thin pieces (profile disputes, meal detail, event feedback)
+- 2026-11-21 (4a9514d) — ui: sakuga VFX on female-student pages — rating/tabs/toggle/toast/radio/tooltip/input/checkbox/slider/button
+- 2026-11-21 (b51b927) — ui: re-apply sakuga VFX to new PassHub passes + fix TSX type conflicts
+- 2026-11-21 (0040ea3) — docs + feature: inventory/status doc + document track timeline wired
+- 2026-11-21 (7954930) — Merge remote-tracking branch 'origin/main'
+- 2026-11-21 (a89319d) — fix: attendance_disputes migration — OR with uuid type error
+- 2026-11-21 (212f2e9) — fix: conduct_flags migration — now() in partial index predicate
+- 2026-11-21 (96ce200) — fix: grant DELETE on audit_logs to gate_app (audit-rotate 500)
+- 2026-11-21 (ff72900) — docs: repoix — complete front-end inventory (pages + UI components + logic layer)
+- 2026-11-21 (46e9bc6) — docs: remove repoix inventory from repo (moved to ~/Desktop)
+- 2026-11-21 (82f89f9) — docs: remove inventory-and-status from repo (moved to ~/Desktop)
+- 2026-11-21 (dace55d) — ui: sakuga VFX on share/export surfaces + knowledge search/tabs
+- 2026-11-21 (bc79c9b) — fix: missing tables + gender-gated themes + broken attendance queries
+- 2026-11-21 (c93e0f6) — fix: hostel approval chain — warden=principal, use full 4-stage chain
+- 2026-11-21 (dcd5bcd) — fix: student 500s + bell support + attendance calendar nav
+- 2026-11-21 (3f611e1) — fix: attendance page crash — S.flexibleToday undefined
+- 2026-11-21 (0d136f4) — fix: SQL bind errors in audit-chain/mess-reconcile + notification detail modal
+- 2026-11-21 (d1403db) — fix: notification bell panel layout — width, scroll, clipping
+- 2026-11-21 (fe33816) — fix: mark-as-read persistence, 429 limits, hydration mismatch #321
+- 2026-11-21 (fbbed28) — fix: grant gate_app INSERT/SELECT on operator_actions for infra_forecaster
+- 2026-11-21 (f140923) — feat: teaching capability architecture — kernel, guards, academic model
+- 2026-11-21 (8201cd1) — fix: academic migration — use faculty_id (not posted_by) + manual RLS policies
+- 2026-11-21 (c6cf509) — fix: notifications mark-read — read_at is the state, not a boolean column
+- 2026-11-21 (877feff) — fix: academic migration — idempotent indexes, extension_requests table, DO-block RLS
+- 2026-11-21 (a4c176c) — docs: sync architecture docs with teaching capability layer
+- 2026-11-21 (b69cc6d) — docs: note idempotent DO-block RLS in academic migration (877feffc)
+- 2026-11-21 (8e03db8) — fix: hostel permission chain — drop phantom warden_or_principal stage
+- 2026-11-21 (839354e) — docs: class-coordinator SaaS plan (individual lane + optional coordinator slot)
+- 2026-11-21 (f81b035) — docs: full hierarchy + flow map for the class-coordinator SaaS plan
+- 2026-11-21 (2e038c9) — feat: class-communication SaaS — class-requests/coordinator/relayer + aggregation
+- 2026-11-21 (da2dd6f) — docs: expand full hierarchy + flow reference to complete detail
+- 2026-11-21 (ba84d60) — docs: document the SHIPPED class-communication layer (not planned)
+- 2026-11-21 (260eb6e) — fix: class-comm routes — unwrap double-nested ok({success,data}), resolve dept via student_details
+- 2026-11-21 (cc70203) — fix: class-requests raise — verify student dept via student_details (users.department_id empty)
+- 2026-11-21 (31a7a7d) — fix: class-comm — user_roles has no scope_type; HOD scoping via users.department_id
+- 2026-11-21 (e5041af) — fix: class-comm — class tokens may be uuid or dept code (empty classes table)
+- 2026-11-21 (02c5a84) — fix: class-comm owner-queue joins — classes.c.id::text = class_id OR dept (uuid/text mismatch)
+- 2026-11-21 (7052a4c) — fix: widen audit_logs action CHECK for class-comm actions (20270129000002)
+- 2026-11-21 (d566c1e) — docs: complete role + functionality reference
+- 2026-11-21 (95eb44f) — docs: 3 self-sufficient architecture docs (gate/academics/hostel) + index
+- 2026-11-21 (b9ed3a1) — feat: class-comm plan — lifecycle states, per-category SLA, decision packages, coordinator privacy, smarter aggregation
+- 2026-11-21 (f9d1244) — feat: 4-representative model (CR/ICR × Boys/Girls) as attributes, not roles
+- 2026-11-21 (0145791) — fix: coordinator queue=class view must run before the student-requests path
+- 2026-11-21 (e7da0cf) — fix: canReadClassRequests — regex-guard the uuid cast (EEE is a dept code)
+- 2026-11-21 (312a82f) — feat: configuration-driven academic workflow engine (University Brain kernel)
+- 2026-11-21 (c1ad90c) — fix(engine): readField checks literal dotted key before nested traversal
+- 2026-11-21 (e02f9b4) — change(pass): day-scholar late-arrival & early-leave are self-approved
+- 2026-11-21 (9d9b383) — feat(student): persona-aware home dashboards (day-scholar vs hosteller)
+- 2026-11-21 (5723753) — feat(capabilities): condition-based workspace engine (shadow + golden)
+- 2026-11-21 (0c37e95) — feat(workflow): config-driven flexibility + P0 correctness/safety fixes
+- 2026-11-21 (7c99d3a) — feat(ui+tests): wire config-driven capabilities into the 4 UI touch points
+- 2026-11-21 (a7f2c8b) — P0: fix notification_email_queue html column drift; add app-map + inspect mode
+- 2026-11-21 (1dceb98) — inspect overlay: add pin + 'Run it' click-suppression (paste spec) + data-action annotation
+- 2026-11-22 (df3c8a4) — deploy: batch — signout, position, anti-ragging, class-review, Flow A, Flow B, mess-eligibility, VP-mesh, student pages, p.6 direct-generate
+- 2026-11-22 (0bce84f) — fix(operator): camera cold-start parked the stream and returned early — operator stuck on 'Initializing camera...'
+- 2026-11-22 (0ca96ac) — fix(operator): camera cold-start parked the stream — operator stuck on 'Initializing camera...'
+- 2026-11-22 (93fbef7) — fix(operator): rail width was 24px (w-6) but main content offset 224px (ml-56) — menu clipped to a sliver
+- 2026-11-22 (6f8f1ed) — fix(operator): main content offset desynced from the CSS-gated rail
+- 2026-11-22 (bb673d9) — fix(student+operator): 3 dashboard endpoint 500s + operator rail overlap
+- 2026-11-22 (cd91975) — fix(mess/menu): use PG array literal {"DM"} not JSON ["DM"] — malformed array literal 500
+- 2026-11-22 (3b3feb0) — fix(onboarding): RoleOnboarding re-showed every visit — sessionStorage flag cleared on tab close
+- 2026-11-22 (2c91319) — fix(home): shield the marketing home from the per-user global theme
+- 2026-11-22 (78869cb) — fix(sakuga): containerize the sakuga theme so new student surfaces apply it in one step
+- 2026-11-22 (8c714a8) — security(next): upgrade next 16.4.1 -> 16.4.6 (patches the unauth RCE)
+- 2026-11-22 (6a1529f) — ui: clear the unslop backlog + operator craft cluster (batch)
+- 2026-11-22 (ce6a38d) — fix(student-dashboards): make the live-class rule real for students + seed demo data
+- 2026-11-22 (19e2923) — fix(class-live): scope clauses used hardcoded $3/$4/$5 but params are conditionally pushed
+- 2026-11-22 (a05f204) — fix(class-live): $1 used as both text (md5 concat) and ::date -> type-inference 500
+- 2026-11-22 (eff528b) — fix(student+auth): 3 bug fixes + role operations doc set
+- 2026-11-22 (48bcce9) — PR-01 (institutional): foundation contracts — shared vocabulary for the 15-PR program
+- 2026-11-22 (4a5997a) — PR-02 (institutional): universal Case engine + reference gate-pass workflow
+- 2026-11-22 (d9c4a9b) — PR-03+04 (institutional): workflow engine + authority engine
+- 2026-11-22 (b01ee38) — PR-05+06+07 (institutional): escalation/SLA + decision + delegation engines
+- 2026-11-22 (8c80597) — test(institutional): document ref-collision behavior on scratch-DB rerun
+- 2026-11-22 (574b438) — fix(csrf): wrap the new /api/cases routes in withMutationGuard
+- 2026-11-22 (b26da3b) — PR-08+09+10+11 (institutional): impact, attention, emergency, audit hardening
+- 2026-11-22 (4bddf6d) — PR-12 (institutional): Principal Command Center — thin UI over the engines
+- 2026-11-22 (375193e) — PR-13 (institutional): gate-pass domain migration — step 1 of 2 (additive)
+- 2026-11-22 (4a86d7f) — PR-14 (institutional): Separation-of-Duties + security (adversarial layer)
+- 2026-11-22 (fc6057c) — PR-15 (institutional): E2E verification — the three complete chains
+- 2026-11-22 (62f5463) — feat(ui): Entity Inspection System — standardized progressive-disclosure inspect experience
+- 2026-11-22 (90ed549) — feat(ui): inspection layer 2 — institutional case register + role-appropriate depth
+- 2026-11-22 (760bd98) — feat(ui): inspection layer 3 — staff + faculty rows on the standardized inspector
+- 2026-11-22 (7c2f40b) — feat(ui): inspection layer 4 — visitors log on the standardized inspector
+- 2026-11-22 (8671f2e) — feat(ui): inspection layer 5 — all roles on the standardized inspector
+- 2026-11-22 (4a18682) — feat(ui): inspection layer 6 — all remaining role surfaces upgraded
+- 2026-11-22 (be011d2) — feat(shell): universal shell chrome — live status bar + Cmd+K palette on every role console
+- 2026-11-22 (df94de3) — feat(chrome): shell chrome on principal/HOD shells + exam-branch inspection
+- 2026-11-22 (191744a) — feat(chrome): refresh button + live pulse dot on shell chrome
+- 2026-11-22 (a169c56) — fix(seed): pin demo-account roles — EXAM_BRANCH was unreachable
+- 2026-11-22 (40ee797) — fix(seed): clear EXAM_BRANCH PIN-rotation wall (login stays password-only)
+- 2026-11-22 (c63dfec) — feat(principal): Command Center decision-first screen + 3 shared primitives
+- 2026-11-22 (18728d4) — fix(migrate): skip *.down.sql rollback files; docs + refreshed role-audit
+- 2026-11-22 (a9c0342) — docs(principal): PR-01 — full repository audit + 16-PR roadmap
+- 2026-11-22 (b11dd42) — feat(principal): PR-02 — shared interaction contracts (thin layer)
+- 2026-11-22 (3aac882) — feat(principal): PR-03 — context-preserving workspace state + navigation
+- 2026-11-22 (df3a068) — feat(principal): PR-04 — composable unified-inspector section builder
+- 2026-11-22 (a3361b5) — docs(principal): record PR-01..04 completion + evidence boundary
+- 2026-11-22 (9a6e619) — principal: extract pure workspace URL fns + add PR-02/03/04 unit tests
+- 2026-11-22 (eaba4d0) — principal PR-05: KPI tiles become real drill-down affordances
+- 2026-11-22 (8de28f5) — principal PR-06: shared entity-activity timeline (real recorded events)
+- 2026-11-22 (c256a7d) — principal PR-07: relationship resolver (verified refs, honest gaps)
+- 2026-11-22 (756e9d6) — principal PR-08: investigation workspace (composer over verified blocks)
+- 2026-11-22 (909180b) — principal PR-09+10: decision workspace + action execution monitor
+- 2026-11-22 (fc97886) — principal PR-11: execution feedback + audit verification
+- 2026-11-22 (008ae14) — principal PR-12: complete the executive command centre (all 8 sections)
+- 2026-11-22 (ae7e25b) — principal PR-13: contextual command palette (extend + kernel-conform)
+- 2026-11-22 (7b37a31) — principal PR-09: fix card-lasagna at the cause (no suppression)
+- 2026-11-22 (87fd681) — principal PR-14: live-activity synchronization (honest, reuses transport)
+- 2026-11-22 (aa9de48) — principal PR-15: visual system codified + a11y applied to new surfaces
+- 2026-11-22 (f496b64) — principal PR-16: E2E + regression verification report, programme complete
+- 2026-11-23 (b42d420) — principal PR-16: E2E branch-UI spec + corrected verification evidence
+- 2026-11-23 (7dd495c) — principal PR-16: spec detects dev-build rehydration gap + report update
+- 2026-11-23 (3d498a5) — principal PR-16: correct E2E evidence (6/12 passed, 6 skipped — approval-forward needs role-specific creds)
+- 2026-11-23 (4973b6c) — principal PR-16: full E2E with all role creds + document pre-existing approval-forward backend bug
+- 2026-11-23 (354a15e) — principal PR-16: E2E spec uses post-load auth seeding + button-triggered palette
+- 2026-11-23 (2bef35b) — principal: fix PrincipalStatusBar mobile text collision
+- 2026-11-23 (d672857) — principal PR-05A: incident register rows become gateways (Level 4)
+- 2026-11-23 (497836f) — PR-05A: remaining register rows → gateways + PrincipalStatusBar mobile wrap
+- 2026-11-23 (feb4db9) — PR-05A: all-role register gateways + §12/§13/§17 (verified batch)
+- 2026-11-23 (935d42b) — PR-05A: complete remaining role register gateways (faculty/HOD/hostel)
+- 2026-11-23 (51e33f4) — fix(ui): one-time onboarding + live toaster dedupe; KPI/row drilldowns; sweep harness
+- 2026-11-23 (76b97b6) — shared: Phase 2 entity inspection infrastructure hardening
+- 2026-11-23 (4f90cf8) — feat(principal): wire register views to the Unified Entity Inspector
+- 2026-11-23 (4facd13) — feat(person-roles): wire OIE access-exceptions + records consoles to EntityInspector (PR-05D)
+- 2026-11-23 (b4b05ab) — fix(principal): entity results in command palette, notifications, and alert cards
+- 2026-11-23 (4e5db1e) — feat(operator-supervisor): wire operator/supervisor/caretaker record surfaces to EntityInspector (PR-05C)
+- 2026-11-23 (5c17c00) — feat(admin): wire admin + sysadmin record surfaces to EntityInspector (PR-05B-admin)
+- 2026-11-23 (d52557b) — PR-05E: wire WARDEN/DEPUTY-WARDEN, HOSTEL-MANAGER, MESS, OIE/EMO, VP, CARETAKER consoles to Unified Entity Inspector
+- 2026-11-23 (a8523cd) — feat(person-roles-remainder): wire exam-branch + student marks to EntityInspector, register complaint/child_record resolvers (PR-05D-remainder)
+- 2026-11-23 (147e962) — shared: PR-05F-2 add wave-1 entity resolvers (16 kinds, real GET routes)
+- 2026-11-23 (4ea0095) — feat(admin): PR-05B-remainder — admin KPIs, audit timeline, PeopleDrawer on the shared inspector
+- 2026-11-23 (1915f92) — feat: PR-05A-1 remainder — Principal gaps: person_exception, sla_cell, ApprovalsView HoverPreview, VpInboundCard ?ticket= link, B1 gates allow-list
+- 2026-11-23 (e6a83ac) — feat(operator-supervisor): PR-05C-remainder gap sweep (supervisor rows, operator KPIs/gate card, notifications, win feed)
+- 2026-11-23 (220f7d6) — feat: PR-05A-5/05G-remainder — WinFeed deep-link, notification inspection dedupe, visitor + mess inspection wiring, ?ticket= filter
+- 2026-11-23 (524453f) — fix: resolve tsc errors from wave-2 consolidation (duplicate resolver blocks + null guards + type fixes)
+- 2026-11-23 (8c21407) — fix(compose): restore KIOSK_SESSION_REQUIRE_PIN env for gate_web (production FATAL guard)
+- 2026-11-23 (d5b32c5) — Wire DataTable row clicks to EntityInspector on admin/sysadmin attendance + hostel-tickets
+- 2026-11-23 (6b35905) — feat(entity-access): central entity access/capability map + gated EntityReference
+- 2026-11-23 (a5fe1b9) — feat(data-freshness): DataFreshness indicator + Empty/Error states on KPI dashboards
+- 2026-11-23 (def4bd0) — feat(nav/l4): SysAdminTraceDrawer + group trace bar for sysadmin infra
+- 2026-11-23 (a3c16c4) — feat(nav/l0): SelfActionLoop next-step pivot for student + guardian
+- 2026-11-23 (eda4d18) — feat(nav/l2): ApproverStageDrawer stage-chain + scope pivot for approver tiers
+- 2026-11-23 (a2a02f2) — feat(nav/l1): FrontlinePivot duty-scoped subject sheet for operator/worker/caretaker/mess
+- 2026-11-23 (af4f8e8) — feat(nav/l3): CommandPivotDrawer cross-surface + deep-link pivot for command tiers
+- 2026-11-23 (6dd5a1e) — feat(nav/l2): wire ApproverStageDrawer into hod approvals + oie records/access-exceptions/decision-history
+- 2026-11-23 (dbf2725) — feat(nav/l2): wire ApproverStageDrawer into deputy-warden decision history
+- 2026-11-23 (9208633) — feat(nav): page-cluster sub-routers (StudentPageLoop, GuardianWardBar, FrontlineRecordBar, ExecutiveFamilyBar)
+- 2026-11-23 (f1a6069) — feat(entity-link): EntityLink primitive + URL-synced GlobalEntityInspector (Plan #5 Steps 1,3)
+- 2026-11-23 (ebd7408) — feat(command-bar): return entity records and jump to them (Pattern C)
+- 2026-11-23 (8f59af2) — feat(entity-inspector): gate action bars on canActOnEntity + record state (hide not disable)
+- 2026-11-23 (1ad72d7) — feat(entity-inspector): mount GlobalEntityInspector in every role shell (URL deep-link everywhere)
+- 2026-11-23 (0ef7496) — feat(entity-inspector): wire dead record-list pages to in-page EntityInspector
+- 2026-11-23 (6189d18) — docs(roles): rewrite all 24 role docs as operational research docs
+- 2026-11-23 (b6e1c31) — fix(inspector): stop stuck 'loading' overlay on closed inspector + dedupe doubled ScrollEdgeBlue in approver shells
+- 2026-11-23 (0a2f5b0) — Merge remote-tracking branch 'origin/main'
+- 2026-11-23 (92be2a7) — docs(roles): append Gaps & Research sections to all 24 role docs
+- 2026-11-23 (e9e098a) — docs(roles): add cross-role dependency data to all 24 role docs + matrix
+- 2026-11-23 (d9caf7e) — feat(record-abilities): per-role capability resolver + role-aware record surfaces
+- 2026-11-23 (7da11f5) — Merge remote-tracking branch 'origin/main'
+- 2026-11-23 (4dbf400) — Merge origin/main into feat/principal-command-center (union merge preserving all features)
+- 2026-11-23 (63afe22) — sweep: sakuga-vfx real components + role-aware logout + layout shell
+- 2026-11-23 (7cac11c) — Merge remote-tracking branch 'origin/main'
+- 2026-11-23 (765b002) — feat: sakuga-vfx fixes, student living hub, attendance radar, lifeful calendars, post dispatch, hierarchy date sync, command palette, error recovery, unsaved guard
+- 2026-11-23 (b147335) — fix(student): PassHistory null-safe code, qr-token student roll fallback, CampusFeed contrast
+- 2026-11-24 (0ccb681) — ui: upgrade student & role dashboards for first-time user clarity and fix unslop-ui findings
+- 2026-11-24 (c1a0026) — ui: add ContextSituationBar to student, faculty, and curfew views + fix supervisor WeekBar
+- 2026-11-24 (5d0c39d) — ui: harden ContextSituationBar with live status pills/tones and declutter emo & subject-faculty consoles
+- 2026-11-24 (b8f3f48) — ui: apply Role + Purpose + Context + Action standard across all role pages
+- 2026-11-24 (cfa99a8) — fix: resolve P0/P1 UX audit bugs (use-client order, min-h-11, visitor 404, student no-ops, day-scholar nav, forbidden/sysadmin copy)
+- 2026-11-24 (4127bdf) — arch: eliminate double-mounted layouts, migrate guardian off RoleConsole, and declutter frontline role homes
+- 2026-11-24 (4767c16) — feat: add high-context ApproverDecisionQueue with inline approve/forward/reject and SLA/alert context across all approver consoles
+- 2026-11-24 (228c227) — feat: add inline Record IN/OUT in operator lookup and confirmation + live mode pill in operator mode
+- 2026-11-24 (ec53129) — feat: surface live active pass/pending stage on student home and one-tap ward-prefilled actions on guardian child-status
+- 2026-11-24 (83e9dfe) — feat: surface live stale-session and unassigned-class/faculty anomaly signals on admin sessions and faculty-assignments
+- 2026-11-24 (be24900) — feat: add ActionablePageShell with RolePageAction and HighContextState<TItem> contract
+- 2026-11-24 (df21d8e) — feat: wire clearCache() on ApproverDecisionQueue mutations and ?wardId= pre-selection on guardian pass-leave-submission
+- 2026-11-24 (6b7c0db) — docs: add V4.5-LC-PRO forensic audit documentation (51 files)
+- 2026-11-24 (dcd4aca) — fix: resolve 404/403 endpoint mismatches (students/me/class, staff/attendance-exceptions, guardian persons, supervisor stats)
+- 2026-11-24 (6e4c827) — feat: replace alert() with accessible inline status+retry on student mess-bill and add live curfew window awareness on permissions/new and id
+- 2026-11-24 (6a76e82) — feat: add direct escalation links to student informational shells (exams, marks, fees, library, scholarships)
+- 2026-11-24 (54e7b47) — fix: replace last blocking alert() in sysadmin/actions with accessible inline error banner + retry
+- 2026-11-24 (cf22cd7) — feat: Phase 2 P1 approver & operational action gaps (supervisor escalations, OIE inline queue, bulk approve, academic-status pending queue, dean/chief_warden/controller routes)
+- 2026-11-24 (2aa1535) — feat: Phase 3 P2 actionize subject-faculty stubs, admin pass revocation, and mess menu item creation
+- 2026-11-24 (d0866fd) — feat: Phase 4 P3 add 30s usePolling auto-refresh to ApproverDecisionQueue
+- 2026-11-24 (f41c1ee) — feat: add ContextualActionRow with actor rationale + consequence preview and wire into ApproverDecisionQueue
+- 2026-11-24 (3c3ef39) — fix: add explicit statusError + retry banner on guardian/child-status instead of silent catch
+- 2026-11-24 (65d2680) — feat: mount ApproverDecisionQueue on supervisor/response/incidents so all 3 supervisor response pages are actionable
+- 2026-11-24 (fe4b354) — feat: mount ApproverDecisionQueue on oie/examination-day-access for inline exam-day access decisions
+- 2026-11-24 (7e6dc90) — feat: mount ApproverDecisionQueue on hod/approvals/escalated and caretaker/home with bulk approve and actor rationale
+- 2026-11-24 (7333c22) — feat: redirect faculty/subject stub to /faculty and wire POST /api/sysadmin/autonomous-monitoring trigger
+- 2026-11-24 (2acb89e) — refactor: flatten /admin/dashboard redirect and deduplicate /vice-principal/examinations wrapper
+- 2026-11-24 (bde08b7) — feat: add WorkflowChainTracker visual journey pipeline and mount on ContextualActionRow, student pass detail, and guardian child-status
+- 2026-11-24 (6eb5b74) — feat: add LivePulseStrip visual telemetry gauges and mount on student, mess, and sysadmin/autonomous
+- 2026-11-24 (fc0b1d0) — feat: add RoleStarterGuide dismissible 3-step onboarding strip and mount on caretaker, oie, student/permissions/new, and guardian/pass-leave-submission
+- 2026-11-24 (3a27455) — feat: add ActorTimelineFeed vertical actor-and-rationale timeline and mount inside ContextualActionRow
+- 2026-11-24 (960dd08) — feat: add ActionConsequencePreview before-you-click impact card and mount in ContextualActionRow
+- 2026-11-24 (1a09148) — feat: add LifefulZeroState purposeful empty state and mount in ApproverDecisionQueue
+- 2026-11-24 (ae5e1ee) — feat: add InlineDiffBadge before->after state delta pills and mount in ApproverDecisionQueue and admin/passes
+- 2026-11-24 (8a3d82c) — feat: add SlaCountdownPill live urgency indicator and mount in ContextualActionRow / ApproverDecisionQueue
+- 2026-11-24 (7f4acff) — feat: add WhatHappenedReceipt persistent post-action confirmation card and mount in ApproverDecisionQueue
+- 2026-11-24 (a816cc9) — feat: add PermissionScopeHint plain-language rule badge and mount in ContextualActionRow and sysadmin/academic-status
+- 2026-11-24 (00abeb8) — feat: add LiveFreshnessBar polling/refresh/filter-reset strip and mount in ApproverDecisionQueue
+- 2026-11-24 (ee452a3) — feat: add SmartCrossLinkChip context-carrying navigation chip and mount in ApproverDecisionQueue
+- 2026-11-24 (1137804) — feat: add ActionableItemVM adapter + urgency sorting in ApproverDecisionQueue
+- 2026-11-24 (44706eb) — feat: strip PersonalizedCampusHome from 17 pages, mount role-tailored LivePulseStrip on 19 homepages, and add PermissionScopeHint on hostel-manager/allocation
+- 2026-11-24 (4f4c42f) — fix(oie): mount ApproverDecisionQueue on /oie/queue/escalated (F-OIE-01)
+- 2026-11-24 (8875a7c) — fix(caretaker): add clickable quick command chips to CaretakerCommandBar (F-CA-01)
+- 2026-11-24 (6aefaad) — fix(operator): wire quick scan reclassification in /operator/transactions (F-OP-02)
+- 2026-11-24 (b2d5152) — fix(mess): add LivePulseStrip and SmartCrossLinkChip to /mess/inventory-stock (F-ME-01)
+- 2026-11-24 (789d8df) — fix(student): add 30s usePolling auto-refresh to ComplaintConsole (F-ST-04)
+- 2026-11-24 (17f11f4) — docs(afx): record V4.5-AFX execution registry, log, and final report
+- 2026-11-24 (9e67cf3) — fix(api): fix /api/complaints/[id] segment index 500 and allow vice_principal stage in /api/permissions
+- 2026-11-24 (9cd8928) — fix(browser-qa): fix decision-history JSONB 500, ApproverDecisionQueue stage_history.map crash, and /api/notifications 403 for staff/all roles
+- 2026-11-24 (537ae23) — fix(api): support subject_faculty and guard missing assignments table in /api/assignments
+- 2026-11-24 (54cae9b) — fix(mess): validate menu item code against DB check constraint in POST /api/mess/menu-items
+- 2026-11-24 (fa4da8d) — fix(hod): add 15s usePolling auto-refresh to ApprovalsView (F-HOD-03)
+- 2026-11-24 (04ecc82) — docs(v5): record V5 execution workspace, queue revalidation, and final report
+- 2026-11-24 (9dd7faa) — fix(db): use randomUUID() for notification_email_queue.id and max_score for assignments
+- 2026-11-24 (9528aa6) — fix(security): wrap 16 mutating API routes in withMutationGuard for CSRF coverage (CI-01)
+- 2026-11-24 (1340b68) — fix(db): add gate_app RLS policy on attendance_disputes (CI-02)
+- 2026-11-24 (c569440) — fix(db): renumber mess_eligibility migration to 20270129000011 to resolve duplicate prefix (CI-03)
+- 2026-11-24 (bf6250f) — fix(nav): gate student permissions group on isHosteller instead of mess (TEST-01)
+- 2026-11-24 (92d60c5) — fix(auth): avoid import.meta.url in auth-token.ts for Jest CJS compatibility (TEST-02)
+- 2026-11-24 (0add8d5) — docs(v5): update FINAL_V5_REPORT.md with verified CI/test remediation results
+- 2026-11-24 (6318caa) — test(ui): handle multiple Announcements links in notifications-merge.test.tsx
+- 2026-11-24 (f0c7232) — Merge ux-v5/remediation into main (V4.5-AFX + V5 CI/security/test fixes)
+- 2026-11-24 (a34ea0f) — fix(ui): replace alert() with useToast() in ComplaintForm and ComplaintDetail (V6-01)
+- 2026-11-24 (4bbfae4) — docs(v6): record V6-02 live role verification and FINAL_V6_REPORT.md
+- 2026-11-24 (df40058) — fix(react): resolve 8 Rules of Hooks violations across pages, command bars, and hooks (V7-01)
+- 2026-11-24 (b6cbb72) — fix(ui): add missing key props in role-register inspection builders (V7-02)
+- 2026-11-24 (6082022) — fix(react): resolve 5 preserve-manual-memoization lint errors (V7-03)
+- 2026-11-24 (8db5030) — fix(nav): replace internal <a> links with Next.js <Link> (V7-04)
+- 2026-11-24 (5deeda4) — fix(lint): resolve 7 no-namespace and no-require-imports errors (V7-05)
+- 2026-11-24 (3ca574c) — docs(v7): record V7-06 verification and FINAL_V7_REPORT.md
+- 2026-11-24 (7ccf11f) — fix(db): bound list queries with LIMIT and refine check-unbounded-select.sh (V7-08)
+- 2026-11-24 (2373007) — fix(ci): recognize intentional fallback catches and inline comments in check-no-silent-catch.sh (V7-09)
+- 2026-11-24 (332cac9) — Merge v7/lint-and-hooks-remediation into main (V7 lint, hooks, bounded queries, silent-catch fixes)
+- 2026-11-24 (99380d0) — docs: add UX & Product Audit V2.0 (UX_PRODUCT_AUDIT_V2.md)
+- 2026-11-24 (3cff896) — fix(student): wire pass-row click to 'focus a document' pivot (UX-004/V8-TASK-0002)
+- 2026-11-24 (cc801e6) — fix(shell): mount NotificationBell once per console (UX-010/V8-TASK-0003)
+- 2026-11-24 (436ec78) — Merge repair/v8/ux-004-pass-focus into main (V8-TASK-0002: wire pass-row click to focus pivot)
+- 2026-11-24 (1ac7da4) — Merge repair/v8/ux-010-single-bell into main (V8-TASK-0003: single notification bell mount)
+- 2026-11-24 (a447b0c) — fix(roles): give 5 data-wall task surfaces their records (UX-001/V8-TASK-0004)
+- 2026-11-24 (c566ec5) — Merge repair/v8/ux-001-data-walls into main (V8-TASK-0004: records on 5 data-wall task surfaces)
+- 2026-11-24 (851a73f) — docs(v8): persist control plane, event ledger, task contracts, and final reports
+- 2026-11-24 (ae61cc5) — feat(kpi): make HOD/OIE/EMO KPI tiles drillable (UX-006/V8-TASK-0005)
+- 2026-11-24 (3fd1c2e) — Merge repair/v8/ux-006-drillable-kpis into main (V8-TASK-0005: drillable KPI tiles)
+- 2026-11-24 (2eb00aa) — refactor(homes): demote generic retention widgets on 8 operational consoles (UX-011/V8-TASK-0006)
+- 2026-11-24 (16d41db) — Merge repair/v8/ux-011-home-priority into main (V8-TASK-0006: demote retention stacks)
+- 2026-11-24 (04cdd85) — docs(v8): close UX-005 as already-resolved (model 2 shipped); record model 1 as P2 opportunity
+- 2026-11-24 (953c931) — Merge UX-005 disposition (V8-TASK-0007)
+- 2026-11-24 (a8a5b7b) — docs(v8): update task ledger, event log, and FINAL_V8_REPORT with all closures
+- 2026-11-25 (d31f866) — feat(ux): add contextual guidance across all role pages
+- 2026-11-25 (d907c12) — feat(ai): resource-efficient 3-model AI layer (M1/M2/M3)
+- 2026-11-25 (d729ae1) — feat(ai): wire /api/ai/documents route + @model-runtime alias
+- 2026-11-25 (dad3c04) — fix(notifications): stop SSE reconnect spam on 401/403
+- 2026-11-25 (1556603) — fix(ai): make the model-runtime buildable under Next/Turbopack
+- 2026-11-25 (34291f4) — fix(chrome): drop the "Live console" generic footer + dedupe student greeting
+- 2026-11-25 (6437c5f) — docs: update stale live references + add a docs/ INDEX
+- 2026-11-25 (9e3bcc0) — fix(greeting): dedupe 9 role home panels to the structured greeting card
+- 2026-11-25 (3bad91d) — fix(greeting): strip duplicate salutation from 3 MorningBriefs, delete dead Greeting
+- 2026-11-25 (1fda062) — feat(gate-records): blueprint-driven gate event subsystem (reuse + extend)
+- 2026-11-25 (55aa301) — feat(mess/academic/hostel): reuse+extend subsystems (ops_rules, HMAC mess tokens, weekly menus, unified confirmations)
+- 2026-11-25 (8e04260) — test(mess/confirmations): hard-guard tests for HMAC tokens, chain segregation, atomic redeem
+- 2026-11-25 (c76fe70) — docs(mess/academic): record the shipped reuse+extend pass in the collision report
+- 2026-11-25 (ac64824) — feat(mess-v2): rotating TOTP QR, red/green/amber scanner, special schedules, caretaker block lens, conversion-gated polls
+- 2026-11-25 (d6df6bf) — feat(security-sos): shift-bound gate access, campus locations, live guard ping, SOS dispatch & escalation
+- 2026-11-25 (5ddd1e3) — feat(student-surfaces): presence triggers, scope resolver, identity QR, calendar/class-requests, campus feed, activity, achievements, leaderboards, sessions
+- 2026-11-25 (f188767) — fix(alerts): deduplicate complaint_sla and audit_chain cron alert inserts
+- 2026-11-25 (d49b5fd) — feat(supervisor-security): gate logs/CSV, pending slots, extra shifts, handover accept, guard stats, GPS places, profile fix
+- 2026-11-25 (8c98bd5) — feat(workers): worker types, block/shift assignments, GPS in/out attendance logs, and /worker/profile
+- 2026-11-25 (6d6693c) — fix(worker-nav): add /worker/profile and /worker/work-orders to worker sidebar navigation
+- 2026-11-25 (811a4c2) — fix(worker): mount RoleResponsiveShell sidebar on /worker/* and add Clear Pings button
+- 2026-11-25 (d66f3a8) — feat(admin/workers): define places of work with occupant_type (students/faculty/staff/mixed) and assign workers to them
+- 2026-11-25 (9f91a37) — feat(circulars): OCR extraction, schema-constrained target classifier, Principal approval queue, fan-out & Noted compliance
+- 2026-11-25 (87450e9) — feat(circulars): wire /api/circulars/ocr-classify and CircularPipelinePanel to model-runtime M2/M3
+- 2026-11-25 (399f6fb) — feat(nav): add Circulars (OCR) links to admin, principal, and vice_principal sidebars
+- 2026-11-25 (1954f16) — feat(announcements): merge campus_feed_items into /api/announcements/active with kind-based categorisation
+- 2026-11-25 (30d4567) — feat(circulars): faculty/staff relay chains, revision/withdraw, reminders, shareable card, and role inboxes
+- 2026-11-25 (67afbe7) — feat(circulars): ops_rules routing, pending-only compliance list, urgency sorting, and faculty/staff escalation
+- 2026-11-25 (b8d65df) — feat(ops): admin/supervisor ops, compliance reports, lockdown drills, access requests, and hostel/faculty schema
+- 2026-11-25 (1d77ddb) — docs(gate): long-term domain model & configurable operational foundation review
+- 2026-11-25 (3a767b0) — feat(academic): versioned academic core, structural catalogs, append-only history, event snapshots, and schedule exceptions
+- 2026-11-25 (f6bf102) — feat(domain): event-time academic snapshots, device replacement chain, dependency-safe catalog lifecycle, /admin/academic UI, and unit tests
+- 2026-11-25 (0e47883) — feat(domain): institutional deadlines, batch promotion runner, dynamic branch registry lookup, and admin nav links
+- 2026-11-25 (30f5cfe) — feat(gaps): dynamic branch options in CircularPipelinePanel, deadlines & promotion UI, pass/visitor snapshots, and faculty/hostel/mess APIs
+- 2026-11-25 (3f4874b) — feat(v4): academic_semesters, academic_courses, AY lifecycle status, expected-vs-actual progression, and V4 acceptance tests
+- 2026-11-25 (81001f9) — fix(hostel): use subject/ticket_code columns in /api/hostel/tickets/sla
+- 2026-11-25 (a5cc9e3) — feat(sysadmin): infrastructure overview, Redis diagnostics, System Admin Center API + UI, and permissions module
+- 2026-11-25 (c49badf) — feat(sysadmin): complete System Administration Center — infrastructure, Redis, network, logs APIs + unified UI
+- 2026-11-25 (1c418af) — feat(sysadmin): restricted ops-agent + operations API + admin-center UI + agent-status probe
+- 2026-11-25 (c8d63fb) — fix(ops-agent): replace shell-string exec with execFileSync (no shell), fix df parsing, add .env.example placeholder
+- 2026-11-25 (86b4ce4) — fix(ops-agent): bind 0.0.0.0, mark docker ops as OPERATION_UNAVAILABLE, scope secret, add tests + future broker doc
+- 2026-11-25 (eeafe20) — fix(ops-agent): remove duplicate export that crash-looped the worker
+- 2026-11-25 (c36ee7e) — feat: Backup & Maintenance Center — hardware-aware restic backup + autonomous storage management
+- 2026-11-25 (63b860f) — feat: USB hardware discovery, safe mount helper, backup hardening
+- 2026-11-25 (0223774) — fix: P1-P5 backup & recovery production readiness
+- 2026-11-25 (440662c) — docs: sequential implementation framework + middleware gap analysis
+- 2026-11-25 (65365c4) — docs: U1 preflight — all 6 checks pass, production untouched
+- 2026-11-25 (c13679b) — docs: U1 deployed — migrations 37-39 live, ledger updated
+- 2026-11-25 (02fdac2) — feat: U2 — daily-postgres policy seeded + first verified backup cycle
+- 2026-11-25 (109de39) — feat: U3 — shared API error normalization (no deployment)
+- 2026-11-25 (4827c21) — docs: U3 ledger — record commit hash 109de392
+- 2026-11-25 (418da2f) — docs: U4 stage-1 audit & implementation proposal (no code changes)
+- 2026-11-25 (889bd90) — feat: U4 — Redis-backed rate limiting hardening (gaps A–F)
+- 2026-11-25 (2fdab06) — fix: U4 NOSCRIPT recovery — Redis script-cache resilience
+- 2026-11-25 (ef25af8) — docs: U5 stage-1 audit & proposal (no code changes)
+- 2026-11-25 (0c974fe) — feat: U5 — shared Zod request-body validation (5 high-risk routes)
+- 2026-11-26 (112db7a) — docs: U6 stage-1 audit & implementation proposal (no code changes)
+- 2026-11-26 (f922044) — feat: U6 — structured JSON request logging (metricsMiddleware + withRateLimit + handleApiError)
+- 2026-11-26 (5d11c2c) — docs: U7 stage-1 audit & implementation proposal (no code changes)
+- 2026-11-26 (b73beb0) — feat: U7 Phase 1 — withApiChain orchestrator + 5 pilot routes
+- 2026-11-26 (d4925d2) — docs: U7 Phase 2 audit — 44 inverted wrapper sites across 43 files
+- 2026-11-26 (704ee35) — docs: U7 Phase 2 audit — reconcile exact 45 sites (27 GET + 17 POST/PATCH + 1 UPLOAD)
+- 2026-11-26 (76a6e8e) — feat: U7 Phase 2 Batch A — migrate 27 GET routes to withApiChain
+- 2026-11-26 (f680de0) — feat: U7 Phase 2 Batch B — migrate 17 POST/PATCH routes to withApiChain
+- 2026-11-26 (8468da7) — feat: U7 Phase 2 Batch C — migrate upload route + Phase 2 tests + ledger
+- 2026-11-26 (2ea0460) — docs: U7 Phase 3 audit — 234 multiline inverted wrapper sites across 229 files
+- 2026-11-26 (78d7600) — docs: U7 Phase 3 audit — reconcile all 996 exported HTTP method sites across 798 files
+- 2026-11-26 (392300e) — docs: U7 Phase 3 audit — complete 798-file and 996-site reconciliation
+- 2026-11-26 (1110c54) — feat: U7 Phase 3 Batch 3A — migrate 18 POST/PATCH routes to withApiChain
+- 2026-11-26 (8f2c872) — feat: U7 Phase 3 Batch 3B — migrate 77 admin/sysadmin GET routes to withApiChain
+- 2026-11-26 (1c860d3) — feat: U7 Phase 3 Batch 3C — migrate 139 domain GET routes + ledger
+- 2026-11-26 (a8edf4a) — feat: U8 — edge 413 payload-size cap, x-request-id sanitization, and audit/worker correlation
+- 2026-11-26 (a55622c) — fix: U9 — rewrite telegram-notify.sh in Node.js (removes python3 dependency)
+- 2026-11-26 (7c288c2) — feat: U10 — S3 offsite backup upload path (disabled by default) + ledger
+- 2026-11-26 (562cd4e) — docs: pre-deployment readiness audit (READY WITH CONDITIONS, no deploy)
+- 2026-11-26 (a1b849a) — feat: U8.1 — streamed body-size enforcement in setupBodyCaching + S3 HeadObject verification
+- 2026-11-26 (9e4bacb) — feat: UI, interaction & architecture audit — fix dead links, CSS typos, stubs, and KPI drill-downs
+- 2026-11-26 (39f635f) — docs: add 100% UI page coverage matrix (466 routes browser-audited)
+- 2026-11-26 (fa8bbed) — fix: resolve all 500 API errors found in 466-page browser audit + sibling gate_logs routes
+- 2026-11-26 (353c724) — fix: Date.toISOString in announcements/active + attendance_records.person_id in faculty-tracking/monthly
+- 2026-11-26 (0052365) — docs: update ui-page-coverage-matrix.md — 11/11 post-deploy fixes verified (0 500s, 0 stubs)
+- 2026-11-26 (d2341ae) — fix: derive worker-shifts/monthly from worker_attendance_logs
+- 2026-11-26 (82badc6) — docs: update ui-page-coverage-matrix.md — 458/467 (98.1%) VERIFIED, 0 500s, 0 stubs
+- 2026-11-26 (25de904) — docs: 100% UI page coverage achieved — 466/466 routes browser-verified (0 500s, 0 stubs, 0 overflow)
+- 2026-11-26 (45f0c42) — docs: sync canonical architecture, stack, readiness, and ledger docs with deployed 25de904b state
+- 2026-11-26 (c04e3b7) — docs: update HANDOVER.md, SECURITY_CHECKLIST.md, and AI_ARCHITECTURE.md to match live deployed stack
+- 2026-11-26 (234cd57) — docs(roles): update _overview.md, admin.md, and principal.md to match live middleware, schema, and routes
+- 2026-11-26 (700f74b) — docs: update RUNBOOK.md, SECURITY.md, and INDEX.md to match live U3-U8.1 stack and filenames
+- 2026-11-26 (711b715) — docs: fix TECH_STACK.md diagram, CONTRACT.md warden wording, and PERMISSIONS_ARCHITECTURE.md corruption
+- 2026-11-26 (d86e4ed) — feat: add scoped group chat, authority bridge, role-aware agent gateway, and evals
+- 2026-11-26 (32dfee8) — Merge pull request #336 from jntucej/feat/group-chat-and-role-agent
+- 2026-11-26 (4c4d718) — fix(ui): standardize role shells, remove RoleChrome footer, fix double inspectors and dynamic data
+- 2026-11-26 (c9d831a) — fix(ui): remove nested shells, standardize z-index scale, and clean up shared primitives
+- 2026-11-26 (cae3c44) — feat(ui): migrate to HeroUI v3 + full reactivity overhaul
+- 2026-11-26 (e675586) — fix(css): restore @import '@heroui/styles' — it loads Tailwind CSS, not CSS-in-JS
+- 2026-11-27 (0c35074) — docs(gate-monitoring): add spatial-people-map engine + categorized dashboards recreation
+- 2026-11-27 (027324e) — ui(gate-monitoring): unify SpatialPeopleMap layout with reference dashboards and fix Tailwind v3 classes
+- 2026-11-26 (e13f5f1) — docs: reconcile root docs, core architecture docs, and add reconciliation ledger
+- 2026-11-26 (129b987) — docs: complete documentation reconciliation across KB, roles, workflows, and ledger
+- 2026-11-27 (137b86c) — feat(ui,observability): integrate SpatialPeopleMap, unified dashboard widgets, and Loki/Prometheus endpoints
+- 2026-11-27 (2fa35f9) — docs(gate-monitoring): add campus analytics dashboard recreation
+- 2026-11-27 (df23c4d) — feat(analytics): add /api/analytics/campus endpoint and CampusAnalyticsDashboard across role analytics pages
+- 2026-11-27 (ed7d409) — fix(api): use exact users.status, department_id, sessions, and delegations columns
+- 2026-11-27 (72c63d7) — fix: null-safety for sysadmin/bot summary + UI coverage matrix
+- 2026-11-27 (4258995) — Merge remote-tracking branch 'origin/fix/ui-standardization-and-polish'
+- 2026-11-27 (2d093a5) — fix(auth): hydrate student persona, gender, hostelBlock, and roomNumber on login and session
+- 2026-11-27 (402802d) — fix(principal): restore PrincipalEmptyState.tsx after merge
+- 2026-11-27 (ae97305) — fix(analytics): query announcements table instead of non-existent circulars
+- 2026-11-27 (a7d0f4a) — feat(ui,analytics): add role-tier data-ui-preset tokens, /api/admin/analytics/alyze, and deputy-warden/operator SpatialPeopleMap
+- 2026-11-27 (55ddfe7) — chore: remove UX_FORENSICS audit artifacts
+- 2026-11-27 (a80bb21) — feat(analytics): wire CampusAnalyticsDashboard to /api/admin/analytics/alyze with 6 KPIs and 3-tab Sankey
+- 2026-11-27 (63db6c4) — fix(theme): default female students to sakuga theme when personalization_prefs is unset
+- 2026-11-27 (0c41ea6) — fix(ui): IST greeting timezone, once-per-day wish dismissal, report export toast, gate curfewMinutes
+- 2026-11-27 (57bf6dd) — feat(profile): standardize role profile pages across all 12 missing/stub role routes
+- 2026-11-27 (85c5bb7) — fix(chat): pass RLS userId/role context and set app.user_id in postgres helper
+- 2026-11-27 (515e15f) — docs(roles): reconcile role meta-docs with live codebase and route tree
+- 2026-11-27 (fdc8cfe) — docs(roles): reconcile admin, sysadmin, operator, supervisor, and worker role docs against actual route tree
+- 2026-11-27 (9b36ca9) — docs(roles): reconcile principal, VP, dean, chief_warden, caretaker, hostel_manager, mess_incharge, emo against live route tree
+- 2026-11-27 (21bc523) — refactor(dashboards): dedup 3x MorningBrief into shared component
+- 2026-11-27 (840abd0) — fix(analytics): strip synthetic values from /admin/analytics/analyze + /analytics/campus
+- 2026-11-27 (a80bcdb) — fix(dashboards): replace placeholder/stub metrics with real data + wire inspector bridge
+- 2026-11-27 (5ae53e9) — refactor(consolidate): unify WidgetBoundary + KpiCard into single shared implementations
+- 2026-11-27 (2ef2743) — feat(analytics): add canonical @/components/analytics barrel module
+- 2026-11-27 (4b9e078) — docs(brand): add UCEJ logo animation pack (ucej-logo.zip)
+- 2026-11-27 (2784e2f) — feat(batch-b): HOD home operational bands + single inspector + real scorecard; faculty attendance delayed column
+- 2026-11-27 (2e32857) — fix(batch-c): live gate curfew + supervisor insights + clean health banners; sysadmin telemetry verified real
+- 2026-11-27 (768b57f) — feat(viz-kit): add shared HorizontalPillBarList + RadialGaugeCard, wire into campus analytics + docker fleet
+- 2026-11-27 (a0d8701) — feat(board-1): teacher-ops attendance widgets wired to real class roster
+- 2026-11-27 (96712fb) — fix(admin-overview): replace 3 fabricated stubs with real queries
+- 2026-11-27 (b1207f6) — feat(board-2): add GenderDonutChart + DualSeriesBarChart, wire into /admin/overview
+- 2026-11-27 (1f160dd) — feat(board-3): SegmentedKpiStrip + StatusFilteredActivityFeed wired into /admin/ops
+- 2026-11-27 (37ab50b) — refactor(board-1): drop set-state-in-effect lint warnings in StudentPicker + AttendanceStatusBoard
+- 2026-11-27 (2e1cfda) — feat(brand): canonical BrandLogo system + UCEJ crest assets across all shells; close 2 backend gaps
+- 2026-11-27 (2221cfa) — refactor(icon): replace generated icon.tsx with static crest tile
+- 2026-11-27 (d73c423) — feat(ui): add HeroUI v3 wrapper primitives (Tabs/Switch/Toggle/Meter/AlertDialog/Popover/Tooltip/Pagination/InputOTP/Tag/Disclosure/ScrollShadow/Calendar/Field/Table); touch-aware HelpTip + bottom-bar safe-area
+- 2026-11-27 (883096a) — feat(brand): wire BrandLogo crest into all role-shell sidebars/topbars/drawer (Role, Principal, HOD, VP, Operator)
+- 2026-11-27 (1fa4b16) — feat(brand): add hires alpha-channel UCEJ crest + /api/brand/logo endpoint (on-demand ?size= resize, white-composite for print); bypass rate-limit for /api/brand
+- 2026-11-27 (2ef0f86) — feat(touch): migrate hover-only previews to HeroUI Popover/Tooltip + PIN/segmented controls to InputOTP/Tabs for mobile
+- 2026-11-27 (8cada60) — feat(sysadmin-monitoring): read-only infrastructure observability hub + embedded Grafana
+- 2026-11-27 (944f31c) — feat(grafana): pass viewer service-account token env to web+worker; dedupe KIOSK_SESSION_REQUIRE_PIN
+- 2026-11-27 (f7899c5) — harden(boot): write a crash-loop marker before the KIOSK hard-exit so a restart:always loop is diagnosable
+- 2026-11-27 (5e35cca) — fix(ops-agent): point sysadmin ops probes at the resolvable gate_worker host
+- 2026-11-27 (25a126c) — docs: agents-models-workflows as-built design + reality check (ops-agent verified, AI/model-runtime Ollama reachability bug, autonomous loops)
+- 2026-11-27 (630220c) — feat(ai): demand-aware AI resource manager (spec orchestration layer)
+- 2026-11-27 (725ef8b) — feat(sysadmin): unified AI Agent Command Center (5-tab hub) + silent-failure fix + demand-aware AI docs
+- 2026-11-27 (ad9e1ef) — feat(sysadmin): 5 AI Agent Command Center tab components (real data, no mock, no silent catches)
+- 2026-11-27 (1b11943) — deploy(ai): wire Ollama host reachability into the repo compose (the deployed file)
+- 2026-11-27 (e951139) — fix(metrics): query audit_logs.timestamp instead of nonexistent created_at
+- 2026-11-27 (6ea4e0d) — fix(ui): export Switch named symbol and add HeroUI AlertDialog wrapper
+- 2026-11-27 (f25d948) — fix(rls): add write policies for agent_traces, chat_messages, chat_groups, doubts, and knowledge
+- 2026-11-27 (deade7c) — fix(agent-traces): pass RLS userId/role context to query()
+- 2026-11-27 (a747cbc) — fix(postgres): also set app.role GUC for agent_traces and class_doubt RLS policies
+- 2026-11-27 (e73053d) — fix(sysadmin): define VALID_TABS in server page instead of importing from 'use client' module
+- 2026-11-27 (ae1ee80) — fix(sysadmin/gates): fix invisible text-white contrast on light surfaces and hoist ContextSituationBar
+- 2026-11-27 (046f5a5) — feat(hierarchy): mobile-friendly SpatialPeopleMap, move full graph to /sysadmin/roles, add scoped /<role>/hierarchy pages
+- 2026-11-27 (4713e56) — fix(hierarchy): type allowedRoles as Role[] in ScopedHierarchyPage
+- 2026-11-27 (57d3b1e) — feat(org-map): enforce role-to-area allowlist (403) and return caller scope
+- 2026-11-27 (4918962) — feat(ui): add 4-band FeatureContextPage wrapper and upgrade thin report pages
+- 2026-11-27 (341960b) — fix(ui): use NodeStatus 'online' in FeatureContextPage
+- 2026-11-27 (6000b8f) — feat(sysadmin): add sequential 6-hierarchy SysAdminRolesHierarchyMap on /sysadmin/roles
+- 2026-11-27 (024648f) — feat(sysadmin): hydrate live backend accounts per role in SysAdminRolesHierarchyMap
+- 2026-11-27 (ae4a1f8) — fix(ui): fix /brand/logo.png icon metadata, clickable UnifiedCampusCalendar day/event drawer, and live Loki logs in ServiceInspector
+- 2026-11-28 (62fac5a) — fix(instrumentation): skip Node-only guards in development mode to avoid Edge sandbox crash
+- 2026-11-28 (3c1d05b) — fix(greetings): enforce single-greeting-owner rule — remove duplicate greetings from StudentLivingHub, TodayStatus, MorningBrief
+- 2026-11-28 (3be7c5d) — fix(dev): honor PUBLIC_BASE_URL for COLLEGE.baseUrl so dev metadata/canonical use the reachable Tailscale origin instead of localhost
+- 2026-11-28 (0c73482) — fix(dev-csp): allow http:/ws: and drop upgrade-insecure-requests in dev so raw-IP Tailscale HMR works (prod CSP unchanged)
+- 2026-11-28 (8acb197) — fix(dev-hsts): skip HSTS header in development so raw-IP Tailscale HTTP path works in Safari (prod keeps HSTS)
+- 2026-11-28 (a87d055) — operator: 3-zone /gate/[gateId] desk + reliable Scanner + UUID-free UI
+- 2026-11-28 (a535550) — harden(ui): sweep raw UUID & internal-detail leaks from non-sysadmin UIs
+- 2026-11-28 (e3baa0c) — feat(sysadmin): add AlertDialog UI wrapper + ignore model-runtime build output
+- 2026-11-28 (b18f70c) — chore(eslint): remove unused imports in Agent Command Center wrappers
+- 2026-11-28 (b4bae5c) — ui(bot): merge 'Pending for Me' + 'Unnoted Circulars' into one quick-action
+- 2026-11-28 (c1e5a80) — lockdown: rule-based scoped engine + Principal-only lift + two-person approval + real-time fan-out
+- 2026-11-28 (0358097) — Closed-loop UI: de-nest spatial maps, full-context lockdown, auto-categories, inside/outside dashboards
+- 2026-11-28 (66498ca) — ui(dashboards): consolidate reference designs + zero-hardcoding catalog
+- 2026-11-28 (38d1422) — ui(student): wire high-context cards into sub-pages + kill fabricated defaults
+- 2026-11-28 (c3f4a45) — ui(student): wire mess-bill + dashboard data to 4 more cards
+- 2026-11-28 (cc7fee4) — feat(policy): config-driven JJR-agnostic attendance/condonation engine + hall-ticket lock
+- 2026-11-28 (486e9f1) — fix(policy): drop unused catch var in hall-ticket-eligibility
+- 2026-11-28 (e0e71c5) — feat(campus-os): zero-hardcoding Phase 1-5 (bridge + extend, not wipe)
+- 2026-11-28 (b240983) — fix(campus-os): clone_academic_regulation returns CODE@vN (lean table has no UUID PK)
+- 2026-11-28 (7277ed2) — fix(policy): resolve regulation_code dynamically in condonation INSERT (zero-hardcoding)
+- 2026-11-28 (f4abc60) — feat(campus-os): governance tables + facility seeds + dynamic workflow form + lifecycle worker
+- 2026-11-28 (68836e0) — chore: add migration 52 file to repo (governance tables + facility/workflow seeds)
+- 2026-11-28 (121832d) — feat(topology): add facility + org_unit actions to 1-click topology UI
+- 2026-11-28 (96f0f83) — feat(autonomous-orchestrator): event-driven policy loops w/ 4 bug-fix guardrails
+- 2026-11-28 (e8b753b) — feat(campus-os): operational policy seeds + approval-tier routing + retention sweep
+- 2026-11-28 (ea02143) — feat(campus-os): versioned policy-as-data (routing/governance/retention/spatial)
+- 2026-11-28 (ba15d10) — fix(worker): orchestrator as single JS source of truth; migration tracking
+- 2026-11-28 (d587440) — docs: fix stale orchestrator.ts reference in worker JS header
+- 2026-11-28 (6bfb828) — feat(reliability): 6-blind-spot autonomy layer + declarative execution kernel
+- 2026-11-28 (0bb6580) — fix(record): idempotency + outbox in same-tx; orchestrator debounce
+- 2026-11-28 (6b67e31) — feat(policy-console): admin console for the four versioned policy domains
+- 2026-11-28 (241398b) — ops: AUTOPILOT control-plane service definition
+- 2026-11-28 (d517002) — fix(presence): guard nested envelope access in PresenceSplitPanel
+- 2026-11-28 (8a981b1) — feat(autopilot): wire AUTOPILOT agent system into Gate Monitor
+- 2026-11-28 (77b8f2c) — fix(autopilot): pin external network to compose_gate-net
+- 2026-11-28 (5a501af) — fix(autopilot): use POSTGRES_PASSWORD for the autopilot DSN
+- 2026-11-28 (5e4b635) — fix(autopilot): correct ExecutionMode enum + bridge DSN derivation + healthcheck
+- 2026-11-28 (ec06054) — fix(autopilot): derive bridge DSN from worker env (not pool props)
+- 2026-11-28 (47bfa5c) — fix(migration-58): plain unique index for idempotency dedup
+- 2026-11-28 (2184641) — feat(student-os): catalog-driven Student OS hub + contract backing
+- 2026-11-28 (eaf4dac) — feat(campus-os): Faculty OS dashboard + Student remaining screens + Governance Console + Dev Harness
+- 2026-11-28 (5942dba) — feat(campus-os): HOD OS dashboard — catalog-driven, zero-hardcoded, live-DB
+- 2026-11-28 (cc323f4) — fix(campus-os/hod): correct live-DB status enums + closed-loop SLA/KC/privacy
+- 2026-11-28 (063b540) — feat(campus-os/principal): Principal OS dashboard — 3 routes, zero-hardcoded, live-DB
+- 2026-11-29 (341c252) — feat(campus-os/oie): OIE / Exam Branch dashboard — 3 routes, zero-hardcoded, live-DB
+- 2026-11-29 (a3f0d55) — feat(campus-os/hostel): Hostel & Security dashboard — 3 routes, zero-hardcoded, live-DB
+- 2026-11-29 (b2ec494) — feat(campus-os/sysadmin): Sysadmin / Custodian dashboard — 3 routes, zero-hardcoded, live-DB
+- 2026-11-29 (0443bad) — fix(campus-os): parse POST JSON body explicitly in OIE/Hostel/Sysadmin routes
+- 2026-11-29 (6b44ee6) — feat(campus-os/admin): ADMIN Office Steward dashboard — /admin/steward, zero-hardcoded, live-DB
+- 2026-11-29 (ebe40ff) — feat(campus-os/vice-principal): VICE_PRINCIPAL catalog-filtered sub-role in /principal shell
+- 2026-11-29 (014222d) — feat(campus-os/staff+deputy-warden): STAFF counter sub-role + DEPUTY_WARDEN parent-clearance guard
+- 2026-11-29 (fbaf98b) — feat(persistence): production gap-fill kernel + lib/kernel services
+- 2026-11-29 (46246b6) — feat(campus-os/staff): wire STAFF counter shell into /admin + 4-mutation harness
+- 2026-11-29 (5741778) — feat(campus-os/ops): MESS_INCHARGE+CARETAKER+SUPERVISOR+WORKER /ops shell (4 roles, 2 routes)
+- 2026-11-29 (06436f2) — Add /family shell (PARENT/GUARDIAN/VISITOR) — 5 API routes + FamilyShell + harness + 2 pages; live-DB consent/dues/visitor-pass with processed_events dedup + PARENT_CC; zero-hardcoded catalog-filtered; tsc 0
+- 2026-11-29 (1955d1f) — Dedup lib/kernel: relay/sweep/archival now delegate to worker job modules (single source of truth); remove 3 divergent SQL copies; keep catalog-cache + llm-circuit-breaker in-process
+- 2026-11-29 (8c629f5) — Remove auto-poll-deploy.sh + gate-monitor-poller.service (dev-tree wiping poller)
+- 2026-11-29 (209ab3e) — feat(ui-redesign): student hub BFF slice + shell/inspector hardening + audit docs
+- 2026-11-29 (7c46883) — refactor(shared-widgets): dedupe SectionCard/StatCard/WeekBar copies
+- 2026-11-29 (9492d34) — style(hub+untracked trio): token-based styling, remove hardcoded hex/slate
+- 2026-11-29 (b0f2232) — docs(ui-redesign): update registry + master context after dedupe slice
+- 2026-11-29 (d9a9521) — docs(ui-redesign): brainstorm all 14 persona workspaces + admin/sysadmin/group consolidation
+- 2026-11-29 (0464935) — feat(student+chat): SOS in nav, /id merges QR tabs, /chat role+state audit
+- 2026-11-29 (7fe24e2) — fix(pdf-scanning): visible error/loading states on both OCR surfaces
+- 2026-11-29 (70aa8e0) — chore(build): add clean:cache script + chat group member seed
+- 2026-11-29 (9d06e88) — feat(student): productionize JJR23 Student Dashboard — exact reference UI
+- 2026-11-29 (80201b5) — feat(student): restructure to JJR23 6-module navigation + mobile tab bar
+- 2026-11-29 (471975a) — feat(student): port all pending reference features — exact UI parity
+- 2026-11-29 (6aa35cf) — feat(hod): productionize HOD OS dashboard — Stage-2 Authority Bridge & BoS/IQAC kernel
+- 2026-11-29 (9703ad9) — feat(principal): parity polish — lockdown banner, eligibility bar, dry-run publish gate, static campus map
+- 2026-11-29 (16d15fd) — feat(admin): productionize ADMIN webhook ingress (SBI Collect / UPI idempotency via processed_events) + migration 64
+- 2026-11-29 (6f94ed5) — feat(faculty): Stage-1 Gatekeeper kernel — DB schema, 6 APIs, 6 screens, zero hardcoded rules
+- 2026-11-29 (3cda3db) — refactor: remove legacy (approver)/faculty tree — canonical routes live in src/app/faculty
+- 2026-11-29 (8d7ab73) — feat: 3D campus digital twin map with MapLibre GL
+- 2026-11-30 (6b7e91f) — fix: unique keys in RollingDigits — use index instead of digit value
+- 2026-11-30 (6cb8ff2) — fix: eliminate hardcoded numbers on homepage — source from /api/home/live
+- 2026-11-30 (261b125) — fix: BrandLogo disappearing on homepage
+- 2026-11-30 (1cca47d) — feat: replace homepage with ORCHESTRATED. 6-beat dark-glassmorphic landing
+- 2026-11-30 (b01d68b) — feat: add /api/health/public zero-hardcoding homepage aggregator
+- 2026-11-30 (bc2353b) — feat: wire homepage to /api/health/public + restore original BrandLogo
+- 2026-11-30 (a8b21be) — feat(sysadmin): consolidate legacy routes into kernel-health workbench
+- 2026-11-30 (c28c73f) — feat(sysadmin): restructure all pages to consume unified /api/sysadmin/state
+- 2026-11-30 (3d1e6f0) — feat(sysadmin): implement full spec §1.1 + §4 power-user primitives
+- 2026-11-30 (db3a299) — feat: homepage derives all data from backend (zero-hardcoding, full slice)
+- 2026-11-30 (d98ad98) — redesign: human-centred homepage — editorial, quiet, no card-grid slop
+- 2026-11-30 (041e792) — feat(sysadmin): full UI replacement — port HeroUI Mission Control artifact
+- 2026-11-30 (61789fc) — feat(sysadmin): redesign endpoint layer to emit UI-ready shapes
+- 2026-11-30 (89b6eb6) — feat(sysadmin): consolidate all 5 sysadmin routes into one responsive Mission Control page + add Form Schema Builder API
+- 2026-11-30 (b8fe86a) — fix(sysadmin): LatencySparkline crash on empty telemetry + seed data
+- 2026-11-30 (15bf145) — fix(sysadmin): stop nesting dashboard-in-dashboard on consolidated routes
+- 2026-11-30 (4daa71e) — refactor(sysadmin): retire old standalone dashboards + 13 dead components
+- 2026-11-30 (988c24f) — feat(sysadmin): add Approvals + Smart Scheduling + CoC workbench tabs to Mission Control
+- 2026-11-30 (758e151) — feat(sysadmin): single Mission Control console — 5 sections, 12 workbenches, all 10 shells re-hosted
+- 2026-11-30 (6d004b5) — feat(sysadmin): wire latency sparkline to live system load
+- 2026-11-30 (7d0cae3) — fix(sysadmin): resolve build errors from new workbench imports
+- 2026-11-30 (905fa3b) — fix(sysadmin): stop nesting SysadminShell dashboard inside Mission Control
+- 2026-11-30 (760e8b1) — chore(sysadmin): remove desktop/390px preview switcher; keep consolidated-only layout
+- 2026-11-30 (56ccf05) — fix(sysadmin): drop unused Monitor import (leftover from preview-button removal)
+- 2026-11-30 (9c966e0) — fix(sysadmin): add missing /sysadmin/coc alias page (was 404)
+- 2026-11-30 (9476dc9) — redesign: Vercel/Geist + Apple HIG + Emil spring + impeccable craft
+- 2026-11-30 (5c9d8a3) — feat(sysadmin): add /api/sysadmin/conduct + wire CoC tab to live registry
+- 2026-11-30 (d82544c) — fix(sysadmin): Form Schema Builder crash when activeFormKey empty
+- 2026-11-30 (3f19dd8) — feat(sysadmin): add People workbench + fix ok() envelope on new tabs; keep all legacy features
+- 2026-11-30 (02bc9c6) — feat(sysadmin): add 'More Modules' catch-all workbench; consolidate 3 missing alias routes
+- 2026-11-30 (b41e721) — refactor(sysadmin): consolidate all 85 legacy pages into the single Mission dashboard
+- 2026-11-30 (9be66a1) — feat(sysadmin): redesign More Modules into live data panels (one dashboard)
+- 2026-11-30 (c714eb6) — feat(sysadmin): single /api/sysadmin/modules aggregation endpoint for the dashboard
+- 2026-11-30 (282c226) — fix(sysadmin): remove dashboard-in-dashboard nesting + complete module panels
+- 2026-11-30 (214ad57) — fix(sysadmin): modules/people/coc fetches carry the session cookie
+- 2026-11-30 (193a88f) — fix(sysadmin): Jobs panel dlq shape bug (was array, actually a count)
+- 2026-11-30 (11e20ee) — feat(sysadmin): add Data & Import workbench (real bulk CSV + student import)
+- 2026-11-30 (157ec3a) — feat(sysadmin): clean CRUD 'Manage' modules (replace stacked pages)
+- 2026-11-30 (a5958bb) — feat(sysadmin): CRUD modules cover all API-backed resources
+- 2026-11-30 (e75cfa1) — chore: untrack all_role_credentials.csv (plaintext seed passwords), gitignore it
+- 2026-11-30 (5cf408a) — feat(sysadmin): compact all legacy gap pages into 29 Manage modules
+- 2026-11-30 (2aa1e1c) — feat(sysadmin): Role Hierarchy as module + 2 high-context endpoints
+- 2026-11-30 (229dba0) — fix(sysadmin): point alumni + config-center modules at existing high-context endpoints
+- 2026-11-30 (5c2f178) — fix(admin): bypass legacy AdminSidebar chrome on Control Plane root
+- 2026-11-30 (a6f92fc) — feat(sysadmin): add Mess + Profile modules, create high-context mess/overview endpoint
+- 2026-11-30 (5f706c7) — fix(sysadmin): Pass-4 UI smoke — graceful degradation + module data-shape fixes
+- 2026-11-30 (fe2ff57) — chore: smoke-test login reads SMOKE_USER/SMOKE_PASS env (seed creds as fallback)
+- 2026-11-30 (3772e40) — feat(sysadmin): wire 7 orphan panels into More Modules + add Supabase missing-table degradation
+- 2026-11-30 (e70fd49) — feat(sysadmin): wire AgentCommandCenter + SystemHealth + Grafana into OrphanPanels
+- 2026-11-30 (0842f5e) — feat(sysadmin): wire all 3 user sub-widgets via UserAdminPanel — zero orphans
+- 2026-11-30 (e8be726) — feat(admin): wire control plane to real backend via useCatalog + admin API
+- 2026-11-30 (2275f91) — feat(kernel): universal Circular & Approval Agent + Full-Context Authority Forwarding
+- 2026-11-30 (7d5e30e) — chore: finalize admin control plane and backend wiring sync
+- 2026-11-30 (9ada4fd) — merge subagent wiring (e8be7266) into main
+- 2026-11-30 (e7f29a5) — refactor(admin): remove redundant 65/65 Mapped header badge
+- 2026-11-30 (8c08475) — fix(admin): enable smooth touch-scrolling (`-webkit-overflow-scrolling: touch`) on mobile admin layout
+- 2026-11-30 (11c8823) — fix(ui): ensure universal touch-scrolling and overflow-y-auto across all roles and viewports
+- 2026-11-30 (3f968e3) — refactor(admin): permanently delete legacy fragmented admin sub-pages, keeping only unified Control Plane at /admin
+- 2026-11-30 (c869c4f) — refactor(admin): remove legacy AdminSidebar shell from admin layout, making AdminControlPlane true standalone root
+- 2026-11-30 (dd7c663) — feat(kernel): universal Circular Agent — decision fix, atomic commit, tests, wiring
+- 2026-11-30 (cd5835c) — feat(admin): add PUT /api/admin/institutional-configuration endpoint to persist college_info updates
+- 2026-11-30 (bc791cf) — fix(admin): connect collegeInfo state to GET and PUT /api/admin/institutional-configuration so values persist across refreshes
+- 2026-11-30 (8a6bb5c) — fix(admin): rename reserved 'key' prop to 'policyKey' in PolicyDryRunDrawer and AdminCompositeModules
+- 2026-11-30 (5bae36c) — fix(principal): update PolicyDryRunDrawer call in PrincipalOsShell to use policyKey
+- 2026-11-30 (0ede8d4) — fix(principal): clean up remaining references to key in PolicyDryRunDrawer
+- 2026-11-30 (9bfbebd) — fix(principal): restore key prop on StepUpModal call in PrincipalOsShell
+- 2026-11-30 (d27ef64) — fix(principal): use standard 'key' prop on <li> elements in PolicyDryRunDrawer loop
+- 2026-11-30 (5c37af3) — fix(principal): use standard 'key' prop in table columns and drawer title in PolicyDryRunDrawer
+- 2026-11-30 (b835944) — Add principal front + 5 admin composite workbenches + universal governance migration
+- 2026-11-30 (bb8c5f9) — feat(admin): add real data‑driven dashboard components and shared DataFetcher
+- 2026-11-30 (52147d0) — refactor(admin): replace hardcoded sidebar, add data‑driven AdminDashboard with real dashboards
+- 2026-11-30 (1c63f77) — feat(admin): add AdminActionPanel with action buttons and backend route
+- 2026-11-30 (8777dab) — Front the Principal role: add PrincipalExecutiveMissionControl + fix 5 latent bugs
+- 2026-11-30 (8d74692) — Complete the SpatialMap <-> Roster bidirectional loop (Spatial View toggle)
+- 2026-11-30 (bf0554e) — Add per-role Spatial People Map pages (18 roles) + close spatial->roster loop
+- 2026-11-30 (89989fc) — Close SpatialMap remaining spec gaps (focus pulse, roster focus, cache sync)
+- 2026-11-30 (8e98ff8) — feat(principal): add data‑driven widgets, PrincipalDashboard, and placeholder API routes
+- 2026-11-30 (9408a58) — Remove duplicate /(principal)/principal page that collided with /(approver)/principal
+- 2026-11-30 (eb3abd0) — fix(auth): LEFT JOIN employee_details for employee_id in user query
+- 2026-11-30 (699838d) — fix(mission): guard formSchemas.fields with || [] to prevent crash on undefined
+- 2026-11-30 (ba0a1dd) — fix(ui): align loading screen elements and guard MissionControl formSchemas
+- 2026-11-30 (e1723e0) — feat(kernel): add 8 missing DB tables + middleware layer (governance, catalog, idempotency, spatial-privacy, bridge-and-ai) + outbox/policy-linter kernel + workers
+- 2026-11-30 (d42d2a4) — feat(dashboards): wire all 4 role dashboards from HTML design — Student, Faculty, Principal, SysAdmin Control Plane (zero-hardcoded, data-driven, HeroUI v3)
+- 2026-11-30 (a575698) — feat(analytics): Alyze-inspired bento-grid analytics — 6 KPI cards, hourly bars, pill bars, Sankey funnels, live SSE traffic, admin+principal routes
+- 2026-11-30 (94da373) — fix(admin): point all 16 dashboard components at real API endpoints, fix DataFetcher to not dump raw HTML
+
+## 2026-12
+- 2026-12-01 (543cae6) — fix(sysadmin): guard PolicyConsoleClient rows from undefined (rows[0] crash)
+- 2026-12-01 (d32823b) — fix(auth): stop the /admin <-> /login redirect loop
+- 2026-12-01 (6592565) — fix(sysadmin): restructure /sysadmin control plane + fix data unwrapping
+- 2026-12-01 (ff46c7c) — restore(sysadmin): un-flatten 85 real sub-pages clobbered by the MissionControl consolidation
+- 2026-12-01 (1c350a6) — feat(sysadmin): replace /sysadmin control plane with HeroUI v3 Mission Control
+- 2026-12-01 (0189584) — revert(sysadmin): restore original SysadminControlPlane at /sysadmin
+- 2026-12-01 (7185f7e) — fix(sysadmin): point /sysadmin at the most-connected UI (MissionControl, 12 endpoints)
+- 2026-12-01 (2d2ec5e) — feat(sysadmin): wire all 28 pending /api/sysadmin endpoints into a System Diagnostics workbench
+- 2026-12-01 (7eecc79) — fix(sysadmin): wire live device roster + DB/cache + access hubs, guard NaN KPIs
+- 2026-12-01 (94b29ae) — fix(sysadmin): wire /sysadmin/system hub to live DB/Redis/cron endpoints
+- 2026-12-01 (aea2ba0) — fix(api): repair broken /sysadmin endpoints wired to old/phantom targets
+- 2026-12-01 (a5ee7fe) — refactor(sysadmin): make /sysadmin the new sectioned control plane
+- 2026-12-01 (8e531dc) — fix(sysadmin): force dark console theme across all sysadmin pages
+- 2026-12-01 (58d7db6) — feat(sysadmin): remove R2/NAAC/NBA retention panel + force dark console theme
+- 2026-12-01 (54398c1) — fix(api): repair /api/admin/users + /api/sysadmin/rls/drift 500s
+- 2026-12-01 (b26af95) — feat(sysadmin): wire 20 sub-page modules into the /sysadmin Mission Control dashboard
+- 2026-12-01 (35afefb) — feat(sysadmin): complete the Mission Control view wiring + ?view= deep-links
+- 2026-12-01 (8da2c3a) — feat(sysadmin): extract Live Workbench (Loki/Outbox/Catalog) into a full-page view
+- 2026-12-01 (bec4cd2) — remove(sysadmin): strip the always-visible bottom Live Workbench dock
+- 2026-12-01 (ea6dc67) — remove unused ChevronUp import (bottom dock removal)
+- 2026-12-01 (ed4fc7e) — feat(sysadmin): audit stats + infographics; feature-flags control surface
+- 2026-12-01 (36bd942) — feat(sysadmin): branch drill-down, live session locations, loading alignment
+- 2026-12-02 (3f0322c) — gate: bootstrap .agent migration state + rust workspace (U0)
+- 2026-12-02 (e30eff9) — gate: U1 — config wiring, /metrics Prometheus stub, typed AppError
+- 2026-12-02 (bf26533) — gate: U2 — RBAC policy engine (real role registry + scoped resources) + SQLx provider
+- 2026-12-02 (ac58ee2) — gate: U3 — JWT verify (HS256 key ring) + device binding + request chain
+- 2026-12-02 (e6f623e) — gate: U4 — gates + scan domain aligned to real schema + GET /api/gates contract
+- 2026-12-02 (b5fa908) — gate: U5 — visitor/occupancy/lockdown domain + use-cases + contract routes
+- 2026-12-02 (ee8bfe1) — gate: persist U5 state (.agent/)
+- 2026-12-02 (6384284) — gate: U6 — event bus + SSE real-time delivery
+- 2026-12-02 (831168f) — gate: U7 — AI gateway (untrusted-model boundary)
+- 2026-12-02 (a3f7cdb) — gate: persist U7 state (.agent/)
+- 2026-12-02 (d2b9062) — gate: U8 — device adapters (RFID/biometric push) + lifecycle + security guards
+- 2026-12-02 (1e860f0) — gate: persist U8 state (.agent/)
+- 2026-12-02 (76847f0) — gate: U9 — identity & user lifecycle domain + RBAC-gated use-cases + contract
+- 2026-12-02 (a0a714b) — gate: U10 — attendance domain + idempotent ingestion + corrections
+- 2026-12-03 (59a5b9c) — gate: U11 — KPI engine (registry, percentiles, escalation, role visibility)
+- 2026-12-03 (f96c297) — gate: U12 — notification domain + delivery + preferences + retry/dead-letter
+- 2026-12-03 (ed4c1fe) — gate: U13 — cross-domain integration (shared ids, event contracts, authz, model boundary)
+- 2026-12-03 (4617759) — gate: persist U9-U13 state (.agent/)
+- 2026-12-03 (2f58b1f) — gate: audit/reporting + background-job scheduling model (offline)
+- 2026-12-03 (e85fa7c) — gate: persist state — all offline-safe units complete (166 tests)
+- 2026-12-03 (b47edeb) — feat(homepage): align homepage theme with login aesthetics and enhance logo scaling
+- 2026-12-03 (d6b244e) — refactor(login): remove text blocks from login hero and feature prominent large brand logo
+- 2026-12-03 (5733dde) — refactor(login): display prominent brand logo at the top of the login card
+- 2026-12-03 (9684255) — feat(homepage): integrate new homepage components and design system from zip bundle
+- 2026-12-03 (77f2ef4) — refactor(login): remove redundant subtitles and helper text, clean up login card layout and alignment
+- 2026-12-03 (3076a98) — fix(auth): prevent hydration mismatch in LoginForm by deferring searchParams read until mount
+- 2026-12-03 (bf46d9e) — fix(admin): use named imports in AdminDashboard to match on-disk panel exports
+- 2026-12-03 (86fe81e) — feat(admin): restructure admin into modular sub-pages, redesign UI, add migrations + agent skill
+- 2026-12-03 (a11a36a) — fix(admin): restore manifest-driven admin console from Nov 27 (1b119434)
+- 2026-12-04 (f8a1542) — fix(hod): guard against non-array API data in ApprovalsView & FocusMode
+- 2026-12-04 (e5e34c6) — fix(hod): guard undefined identity in HodOsShell
+- 2026-12-04 (aa0a49d) — feat(hod): add mock for /api/hod/os/state so /hod/dashboard renders
+- 2026-12-04 (02cacfd) — feat(hod): add /hod/schedule weekly timetable page with period attendance & reviews
+- 2026-12-04 (9759a78) — feat(hod): add Create Class page (name + roll numbers + year/section/room)
+- 2026-12-04 (6eebb8c) — feat(hod): mock POST /api/classes for offline create-class
+- 2026-12-04 (92b3522) — fix(hod): mock POST /api/classes body parsing
+- 2026-12-04 (0f1203c) — feat(hod): class representatives (CR/ICR × Boys/Girls) pages + gender in roster API
+- 2026-12-04 (e380e7a) — feat(hod): add clickable infographic cards with detail overview on HOD dashboard
+- 2026-12-04 (8bfb904) — feat(hod): class teacher assignment per class (assign faculty as class teacher)
+- 2026-12-04 (2d7637f) — feat(hod): wire unwired endpoints - pulse, exam-review, flexible-class pages
+- 2026-12-04 (7d8a330) — feat(hod): add dedicated Class Reviews page (dept roll-up of session reviews)
+- 2026-12-04 (d701d91) — feat(hod): make schedule periods clickable - open period detail modal with attendance & reviews
+- 2026-12-04 (edebefd) — fix(hod): fix committees shape in mock + guard against undefined
+- 2026-12-04 (445f2d9) — feat(hod): infographic cards link to dedicated overview pages + new /hod/eligibility page
+- 2026-12-04 (fe6e179) — feat(hod): per-class schedule filter with responsive timetable grid
+- 2026-12-04 (86bb77a) — chore(hod): expand schedule mock data for better grid demo
+- 2026-12-04 (e7667ae) — feat(hod): add edit class details (name/room) to Class Teacher page
+- 2026-12-04 (70a519c) — feat(hod): add Configure Timetable page + timetable config on teacher page
+- 2026-12-04 (b5c7c41) — feat(hod): redesign class creation as 3-step wizard (create → assign students → configure timetable)
+- 2026-12-04 (290f76d) — feat(hod): add Faculty Assignment panel to /hod/faculty/directory (assign faculty to subjects/classes)
+- 2026-12-04 (86457ae) — feat(hod): add Manage/Configure buttons to /hod/classes and /hod/schedule pages
+- 2026-12-04 (11c7471) — feat(hod): add live class status + student satisfaction to dashboard
+- 2026-12-04 (7609248) — feat(person): standalone student detail page at /person/[id] for any professional role
+- 2026-12-04 (ce4a671) — feat(person): extend student detail with attendance, complaints, and activity sections
+- 2026-12-04 (9189a04) — feat(person): add in/out movement logs to student detail page + new /api/students/[id]/movements endpoint
+- 2026-12-04 (f70d378) — feat(person): add movement stop/allow control on student detail (authority-level gated)
+- 2026-12-04 (cea38e7) — feat(hostel): restrict movement-stop to hostel hierarchy only
+- 2026-12-04 (bc30cce) — feat(hostel): movement-stop without reason, dashboard stopped-students widget + search, notifications
+- 2026-12-04 (21178fd) — feat(hod): enhance /hod/representatives with 4-slot grid + inline assignment per class
+- 2026-12-04 (b88fee8) — fix(api): move movement-stop & movements routes to [id] folder (was mistakenly in [roll])
+- 2026-12-04 (c8dd076) — feat(hod): add dept pulse to /api/hod/os/state (attendance trend, faculty workload, recent incidents)
+- 2026-12-04 (812938d) — fix(api): re-move movement routes to [id] (accidentally reverted to [roll])
+- 2026-12-04 (d0a393d) — feat(hod): add Department Pulse section to dashboard overview tab
+- 2026-12-04 (163a3cc) — feat(hod): add Needs Your Attention section to dashboard
+- 2026-12-04 (e4aa528) — feat(hod): add Today's Schedule to dashboard (today's classes + faculty)
+- 2026-12-04 (abbdbd5) — feat(hod): add live classes to /api/hod/dashboard + faculty class drill-down endpoint & page
+- 2026-12-05 (ba95e75) — fix(api): consolidate student dynamic routes to [id] (drop [roll] alias)
+- 2026-12-05 (94173ab) — feat(hod): live session auto-detection, attendance/performance pages, freeze status, member drill-down
+- 2026-12-05 (d6e2a1f) — feat(hod): Records Hub — single page to browse all stored records by entity type
+- 2026-12-05 (4661e2c) — docs(hod): update evolution checkpoint for full HOD pass
+- 2026-12-05 (52e08f4) — feat(hod): real student attendance, class attendance drill-down, student detail
+- 2026-12-05 (7cc85c9) — feat(events): dedicated detail pages for campus events, alerts, movements, sessions
+- 2026-12-05 (71d6a42) — feat(faculty): unified Academics workspace, drill-downs, attendance + assignment flows
+- 2026-12-05 (ce84035) — feat(student): connect record graph — subject→faculty nodes, today-class + attendance drill-downs
+- 2026-12-05 (1fba6b8) — feat(mess): connect meal record graph — token↔menu↔bill↔reviews↔special-event
+- 2026-12-05 (93ae36e) — feat: multi-role surface expansions — all agent work
+- 2026-12-05 (5bd05ba) — feat(mess): sync token+menu into one meal record graph (de-emphasize bill)
+- 2026-12-05 (dad7ff4) — feat(mess): complete special-dish token workflow end-to-end
+- 2026-12-05 (8987fa2) — docs(gap-filler): faculty data-flow gap analysis + workflow completion + RBAC validation
+- 2026-12-05 (c522478) — feat(mess): special-dish token workflow end-to-end (in-charge claim panel + audit + revoke)
+- 2026-12-05 (27e8261) — feat(gates): standalone gate monitoring page (supervisor) — unified movement log view
+- 2026-12-05 (c044cf9) — feat(mess): rotating TOTP-style per-minute QR code for special-dish tokens
+- 2026-12-05 (7b59274) — docs(gap-filler): register gap-filler-application-completion skill
+- 2026-12-05 (d845157) — feat(mess): expose rotating per-minute code in token GET response
+- 2026-12-05 (bf86089) — feat(oie): marks publish page for controller_examinations role
+- 2026-12-05 (68086ef) — feat(student): study materials page
+- 2026-12-05 (891c8f5) — docs(gap-filler): update gap analysis — 3 gaps resolved (marks publish, materials, bridge)
+- 2026-12-05 (3ba7f37) — feat(mess): complete special-dish rotating token — UI + backend end-to-end
+- 2026-12-05 (16407ca) — feat(mess): ROT serve/consume + in-charge Token Claims dashboard
+- 2026-12-05 (9ec53da) — feat(attendance): unified hierarchy attendance monitoring (admin)
+- 2026-12-05 (84553a6) — docs(gap-filler): record hierarchy attendance + remaining open gaps
+- 2026-12-05 (6a64e17) — docs(gap-filler): all gaps resolved — final audit confirms complete
+- 2026-12-05 (2d38532) — feat: apply gap-filler improvements across faculty, student, and attendance surfaces
+- 2026-12-05 (1cee6d9) — feat(notifications): attendance-based notification triggers
+- 2026-12-05 (4223e9b) — feat: apply remaining attendance and notification improvements
+- 2026-12-05 (c2a6652) — feat(class-schedule): add gear attendant modal + API for time adjust and cancel
+- 2026-12-05 (b41ce19) — feat: remaining supervisor report improvements
+- 2026-12-05 (02bb6bb) — feat: add DrillDownNav containers across all roles for deep navigation
+- 2026-12-05 (f247992) — fix: dead DrillDownNav links across approver, guardian, exam, circulars, pages
+- 2026-12-05 (ec8440c) — feat: remove hostel and money sections from student dashboard
+- 2026-12-05 (232ba62) — fix: wire student dashboard DrillDownNav to gate history, gate pass, passes, attendance, dispute
+- 2026-12-05 (44662e4) — feat: wire gate flow links to role dashboards
+- 2026-12-05 (686fee8) — feat: add CSV export for gate in/out flow across roles
+- 2026-12-05 (0682933) — feat: register parent and chief_warden role configs
+- 2026-12-05 (eaa820c) — feat: complete role mock fixtures + home CTA (U2)
+- 2026-12-05 (e1aa73f) — feat: position registry, hierarchy API, universal profile preview (U3+U4)
+- 2026-12-06 (98ebb41) — docs: document student-to-room assignment endpoint in hostel structure config
+- 2026-12-06 (a489f47) — feat: add Export CSV to gate detail pages
+- 2026-12-06 (917408b) — feat: complete U5-U9 profile/position/hierarchy system
+- 2026-12-06 (3510e6f) — feat: complete U5-U9 profile/position/hierarchy system
+- 2026-12-06 (cb3fc1f) — feat: complete position/hierarchy write APIs + execution ledger
+- 2026-12-06 (f8fbc8b) — feat: wire LiveGuardsPanel into supervisor security ops (live operator & guard ping locations)
+- 2026-12-06 (8501220) — feat: caretaker duty schedule (recurring shifts, weekly publish, swaps, hours)
+- 2026-12-06 (c040f1a) — docs: add duty-schedule architecture doc + index entry
+- 2026-12-06 (f5f0b4c) — feat(principal): class schedule running/scheduled/idle + attendance by batch
+- 2026-12-06 (4640620) — feat: spatial-tree view of the live hierarchy engine
+- 2026-12-06 (a90e0b8) — fix(spatial-tree): fix optional chaining on curr node lineage search
+- 2026-12-06 (87a3fcc) — feat: commit all remaining uncommitted files (holidays module, academic day status, schedule route fix, spatial tree theme match, product evolution ledger)
+- 2026-12-06 (8be6d64) — fix(supervisor): stage remaining supervisor page changes
+- 2026-12-06 (50b7614) — fix(dashboards): stage operator and student dashboard polish changes
+- 2026-12-06 (3b50fc0) — fix(principal): stage principal page polish changes
+- 2026-12-06 (1d62c25) — fix(hod): stage hod page polish changes
+- 2026-12-06 (b49a645) — fix(guardian): stage guardian page polish changes
+- 2026-12-06 (3b4af0e) — feat(calendar): stage holidays lib and remaining staff/schedule API changes
+- 2026-12-06 (1be72a5) — feat: add AcademicDayStatus component + /api/calendar/today + wire to role dashboards
+- 2026-12-06 (99eda92) — feat: show holidays in HOD ConfigureTimetable view
+- 2026-12-06 (050a28f) — feat(student): show holidays in student timetable + fix duplicate "use client" directives
+- 2026-12-06 (977c391) — style(spatial-tree): restore midnight dark theme high-contrast tokens (#070B14 base, #0F172A elevated, slate-100 text, indigo/violet accents)
+- 2026-12-06 (f2a316a) — feat(spatial-tree): replace hardcoded clusters with backend /api/spatial-roster endpoint & high-contrast theme tokens
+- 2026-12-06 (4c38a9b) — feat(spatial-roster): wire inspector links to role-specific dashboard routes via getDefaultRouteForRole
+- 2026-12-06 (563c5d2) — feat(rag): implement SelfGraph knowledge graph retrieval engine for the bot
+- 2026-12-06 (4eb342f) — feat: commit all remaining uncommitted files across all directory trees
+- 2026-12-06 (310133b) — feat(404): wire immersive interactive aquarium 404 page ('This page sank') globally across Gate Monitor
+- 2026-12-06 (3c48311) — refactor(bot): replace harbour-boat launcher with JarvisFloatingAgent glassmorphism overlay
+- 2026-12-06 (9ffddc4) — fix(bot): guarantee z-9999 on FloatingAgent orb via inline style
+- 2026-12-06 (0adc1b1) — feat(bot): UCEJ branding + click particles to open chat
+- 2026-12-06 (2ffb36d) — feat: classes configuration + role configs + CCTV emergency + faculty attendance command center
+- 2026-12-06 (d3870be) — feat: rewrite Attendance Command Center from prototype + shared SVG chart primitives
+- 2026-12-06 (55edd81) — fix(security): block admin from delegating sysadmin role (L-03)
+- 2026-12-06 (14ce194) — fix(overview): distinguish 'unknown' from 'ok' when health check fails (D-02)
+- 2026-12-06 (4c8ca4c) — fix(users): prevent suspending the last active sysadmin (U-02)
+- 2026-12-06 (263f9ef) — fix(security): require auth for GET /api/operator/mode (G-02)
+- 2026-12-06 (f4922a2) — fix(security): migrate /api/gate/devices to Postgres pool (G-03)
+- 2026-12-06 (7a9c188) — docs(audit): complete autonomous role & page audit + security fixes
+- 2026-12-06 (b24c42a) — docs(audit): correct invented pages + wrong counts, verify against source
+- 2026-12-06 (d4e9b93) — docs(audit): per-role action & data matrix (all 12 role groups)
+- 2026-12-06 (a2767c7) — docs(audit): add role-action-matrix + new student findings to report
+- 2026-12-07 (d3ec267) — fix(approvals): guard against non-array items in ActionFirstApprovalsWorkspace
+- 2026-12-07 (5a622b5) — feat(student): infographics, complete drill-down nav, and working subject detail
+- 2026-12-07 (65d72f4) — feat(ui): unified immersive aquarium 404 across every role
+- 2026-12-07 (e92f234) — docs(audit): add UPEE role, route and product audit reports
+- 2026-12-07 (edb5856) — fix(principal/hod/vp): null-safe counts + emergency in home dashboards
+- 2026-12-07 (255c1c5) — fix(principal/hod/vp home): null-safe all d?.subfield access
+- 2026-12-07 (c84d565) — fix(LiveClassCard): null-safe data.counts access
+- 2026-12-07 (244bae8) — fix: null-safe data?.data access across 25 files
+- 2026-12-07 (50abe35) — fix(CampusKnowledgeCentre): null-safe docs/categories from API
+- 2026-12-07 (06d81f8) — fix(sidebar): duplicate /principal key in principal nav group
+- 2026-12-07 (86f7f19) — fix(sidebar): composite key for nav items to prevent duplicate key warnings
+- 2026-12-07 (d8ed15e) — feat(org-map): list everyone in the spatial hierarchy + fix broken /hierarchy wiring
+- 2026-12-07 (eefab47) — feat(principal): embed live campus-ops drill-down in command center + attendance page
+- 2026-12-07 (cb36ee3) — feat(record): real data for all record types + generic fallback body
+- 2026-12-07 (aba13f3) — docs(gap-filler): log principal drill-down chain + record fetchers batch
+- 2026-12-07 (4fe7288) — feat(principal): own command center with cross-role infographics + presence/role sub-pages
+- 2026-12-07 (708d6f6) — docs(gap-filler): log principal command center + cross-role infographics batch
+- 2026-12-07 (c69997f) — fix(persons): allow principal + vice_principal to list the full roster
+- 2026-12-07 (108c9ef) — docs(role-structure): 5-block role catalog grounded in real primitives
+- 2026-12-07 (bdc395b) — feat(staff-roster): leadership roster drill-down and permission forward bundle
+- 2026-12-07 (2a32efe) — feat(roles): register T0 statutory committee role keys
+- 2026-12-07 (9c0433a) — feat(roles): wire anti_ragging_committee end-to-end
+- 2026-12-07 (b8ab75f) — docs(catalog): mark anti_ragging_committee wired; list 9 remaining
+- 2026-12-07 (d2f7abf) — feat(registration): course-registration auto-mapping (corrected scope)
+- 2026-12-07 (83be4e1) — feat(registration): 3-stage approval pipeline + safe roster mutations
+- 2026-12-07 (e469f7e) — docs(registration): implementation status — built vs pending
+- 2026-12-07 (b9503bd) — feat(registration): prerequisite + standing checks in verifyStudentRegistration
+- 2026-12-07 (2b86e8b) — docs(registration): prereq checks done; standing/duplicate still pending
+- 2026-12-08 (35b3475) — feat(faculty): pre-class confirmation, class-schedule flexibility, configured classes + staff/regulation workspaces
+- 2026-12-08 (641c184) — feat(registration): scanned-form ingest via M2/M3 doc pipeline
+- 2026-12-08 (1c5a4d8) — docs(registration): mark PDF/OCR ingest built; window-check still pending
+- 2026-12-08 (1f0ac7d) — feat(records): connect every record type to its canonical source
+- 2026-12-08 (f63a697) — refactor(operator): align nav + forward mutations via outbox
+- 2026-12-08 (5e2f21b) — feat(worker): registration provisioning outbox consumer
+- 2026-12-08 (abb788e) — fix(pwa): invalid manifest color vars causing black install background
+- 2026-12-08 (96551a4) — feat(registration): register downstream provisioning consumer
+- 2026-12-08 (fe02656) — docs(registration): mark downstream provisioning consumer built
+- 2026-12-08 (8e22a4c) — feat(registration): enforce active registration-window gate on upload
+- 2026-12-08 (febaad8) — docs(registration): mark registration-window check built
+- 2026-12-08 (33ac757) — feat(registration+grievance): standing gate, 4-way retention, grievance committee wiring
+- 2026-12-08 (9ff0f42) — feat(grievance): escalation ladder entry + docs update
+- 2026-12-08 (1e5ba54) — feat(committees): admin-only quorum + escalation-ladder for 8 statutory bodies
+- 2026-12-08 (28f5a50) — docs(committees): mark 8 statutory committees admin-only wired
+- 2026-12-08 (a3e51af) — feat(roles): make 10 committee keys grantable via admin role-management
+- 2026-12-08 (42b0011) — feat(operator): my-schedule panel backed by shift_post_assignments + shifts
+- 2026-12-08 (ed27495) — docs(gap-filler): document operator/worker self-schedule batch
+- 2026-12-09 (21ea074) — feat(principal+vp): student register pages + presence/infographic panels + students overview API
+- 2026-12-09 (a998b6c) — feat(curriculum): pre-made curriculum studio + allocation windows + roster binding + student submit
+- 2026-12-09 (caf7e73) — feat(catalog): multi-branch/multi-regulation catalog layer + branch/reg studio
+- 2026-12-09 (338448c) — chore(migrations): reseed tenant_id defaults to live tenant UUID
+- 2026-12-09 (769f94a) — feat(infographic): hero KPI strip + expandable detail on StudentInfographicPanel
+- 2026-12-09 (973eca6) — feat(infographic): wire per-student infographic + On Watch spotlight across all roles
+- 2026-12-10 (606e88f) — refactor(mock): collapse mock-data modules + add dev:integration target
+- 2026-12-10 (5d561fc) — feat(catalog): auto-assign binding engine (sections + offerings + windows)
+- 2026-12-10 (b1db899) — feat(catalog): manual-assign blueprint (stage → activate with dry-run)
+- 2026-12-10 (99faded) — chore(scripts): add dev dataset applier + seed-dev-dataset
+- 2026-12-10 (8f32527) — chore(scripts): track hand-auditable dev dataset seed
+- 2026-12-10 (e9ec6da) — feat(curriculum-studio): wire equivalency maps, governance drawer, role-separated views
+- 2026-12-10 (0f85c99) — fix(infographic): correct verdict status mapping + admin id cast
+- 2026-12-10 (b890017) — fix(presence+infographic): IST today, presence staleness, verdict-window clarity; add studio roster+preview tabs
+- 2026-12-10 (f0f59fc) — feat(roster): real roster list route + wire studio roster tab to live data
+- 2026-12-10 (6f90fa0) — test(gate): fix jose/structuredClone/Uint8Array in jsdom env so gate suites run
+- 2026-12-10 (a598334) — feat(chat): consolidate group chat for students — stickers, @bot RAG, unlimited reactions, Knowledge Gap loop, SSE stream
+- 2026-12-10 (7f1095f) — fix(chat): scope the consolidated group-chat hub to students only
+- 2026-12-10 (add0948) — test(gate): make full gate suite runnable — ESM transforms + mock hardening
+- 2026-12-10 (1f21386) — feat(student-ui): advanced infographics for gate monitoring + attendance + fees
+- 2026-12-10 (c983e3c) — docs(gap-filler): record filled gaps (chat scoping + student infographics)
+- 2026-12-10 (7df3cf9) — fix(api/admin/academic-automation): guard stub route behind the admin tier (ADM-B2-02)
+- 2026-12-10 (184ecae) — docs(agents): add AGENT_TESTING.md — 5-dimension agent test contract
+- 2026-12-10 (50fd152) — feat(exports): self-scoped CSV exports for student movements + faculty attendance
+- 2026-12-10 (4eaaa0e) — docs(gap-filler): record self-scoped CSV export fixes
+- 2026-12-10 (3016bbb) — docs(skill-pages): add 4 skill-application pages (one per skill)
+- 2026-12-10 (7398f0d) — fix(attendance): add attendance_records.class_id + status-case + subject_code bugs
+- 2026-12-10 (92a4458) — feat(skills): execute the 3 runnable skill-page deliverables
+- 2026-12-10 (f0da18f) — fix(tests): close 6 stale-test root causes in tests/unit (systematic-debugging pass)
+- 2026-12-10 (da06e77) — feat(gate-history): interactive day/gate filters + Postgres-backed history
+- 2026-12-10 (3652178) — fix(a11y+e2e): close the 4 e2e reds found in the Playwright batch
+- 2026-12-10 (b0edbfc) — Revert "fix(a11y+e2e): close the 4 e2e reds found in the Playwright batch"
+- 2026-12-10 (304faed) — Revert "fix(tests): close 6 stale-test root causes in tests/unit (systematic-debugging pass)"
+- 2026-12-10 (8fff9aa) — Reapply "fix(tests): close 6 stale-test root causes in tests/unit (systematic-debugging pass)"
+- 2026-12-10 (310d408) — Reapply "fix(a11y+e2e): close the 4 e2e reds found in the Playwright batch"
+- 2026-12-10 (eb4e43d) — feat(faculty-attendance): prefill take-attendance from last marks
+- 2026-12-10 (06de2a4) — docs(app-evolution): checkpoint + changelog for gate-history & faculty prefill work
+- 2026-12-10 (32d0b33) — feat(mock-to-real): remove fabricated live-feed generator, move types to neutral module
+- 2026-12-10 (f8fe128) — feat(mock-to-real): delete 6 dead scaffold analytics routes returning fake data
+- 2026-12-10 (cbdee9b) — feat(analytics): wire live traffic+webhooks analytics to real DB sources (mock-to-real)
+- 2026-12-10 (4e0d028) — test(gate): polyfill structuredClone + crypto.randomUUID for jsdom arena
+- 2026-12-10 (3eeb542) — fix(types): silence pre-existing implicit-any errors in sysadmin dashboards
+- 2026-12-10 (cd255df) — test(analytics): route-level tests for the mock-to-real traffic+webhooks endpoints
+- 2026-12-10 (16fb0b1) — feat(analytics): wire all analytics endpoints to real DB (no mock fallbacks)
+- 2026-12-10 (c6ed903) — feat(analytics): remove dead sample*Dataset() generators (no callers)
+- 2026-12-10 (57099a5) — chore(hermes): sync all ECC skills into .hermes/skills (108 skills)
+- 2026-12-10 (e612edf) — fix(santa-loop round 1): address dual-review findings
+- 2026-12-10 (62a3125) — fix(analytics): honest empty state for buildHourlyPattern + webhooks empty test (santa suggestions)
+- 2026-12-10 (89610dc) — fix(@ts-nocheck burn-down): remove from 3 smaller files (operator/advanced, hod/contents, principal/contents)
+- 2026-12-10 (0bdc2df) — docs(impeccable): init PRODUCT.md + document DESIGN.md (graphite token system)
+- 2026-12-10 (0c19fff) — feat(audit): Gate Monitor role audit report + machine artifacts
+- 2026-12-10 (09ad09a) — docs(audit): update MESS_INCHARGE status UI_ONLY + roles summary table
+- 2026-12-10 (922ad37) — docs(audit): restore repomix XML artifacts accidentally deleted in prior commit
+- 2026-12-10 (e179939) — docs(audit): fix D-001..D-009
+- 2026-12-10 (200a36b) — docs(audit): finalize mess_incharge status as VERIFIED with full wiring, D-010 completed
+- 2026-12-10 (0158bf3) — feat(supervisor): wire PARTIAL pages end-to-end
+- 2026-12-10 (7cc79fa) — docs(audit): supervisor now FULLY WIRED (26 pages), 5 new endpoints
+- 2026-12-10 (840ba66) — docs: feature context by role (user-facing capabilities)
+- 2026-12-11 (409464a) — docs: update feature context by role and evidence checklist
+- 2026-12-11 (aec95f7) — docs: expand feature context by role from RBAC capability matrix
+- 2026-12-11 (11a474e) — docs: add per-page context (title + sections) for all 625 pages
+- 2026-12-11 (bafc0c8) — docs: fill page context for all 625 pages (titles + sections/endpoints)
+- 2026-12-11 (11b8efd) — docs: write real page purpose for all 625 pages (sections, redirects, endpoints resolved)
+- 2026-12-11 (c12e4f7) — docs: upgrade last 7 page purposes from agent page review
+- 2026-12-11 (32fa041) — docs: remove JSX {placeholder} artifacts, add real static/situation-bar context for all 625 pages
+- 2026-12-11 (82ada9a) — feat: Phase 1 face-time & reconciliation foundation — migration 003, catalog policies, 4 API stubs, 9 new pages, 5 infographic components
+- 2026-12-11 (bfdb6c7) — feat: embed 5-ring face-time sunburst in occupancy + StackablePresenceInspector drawer
+- 2026-12-11 (8f49eb9) — feat: reconciliation evaluator engine (bunking/proxy/late-checkin) + person timeline API + anomaly action endpoint
+- 2026-12-11 (5f345f5) — feat: 1-min silence ticker + gate-punch processor (dedup/debounce/monotonic) + cron route
+- 2026-12-11 (ae1458a) — refactor: rename Face Time → Presence across new presence surfaces (file + components + copy)
+- 2026-12-11 (c91cd75) — docs: regenerate page context (633 pages, incl. 9 new presence/movement/reconciliation routes)
+- 2026-12-11 (29b5f67) — feat: wire movements page — presence rings + dept bars → Stackable inspector, heatmap → gate/hour filter
+- 2026-12-11 (77d3f0e) — feat: reconciliation page — diverging bar + live anomaly queue with resolve/dismiss/forward actions
+- 2026-12-11 (f303c76) — feat: wire movements drawer to person timeline API (candidate picker + load)
+- 2026-12-11 (f8e44ba) — feat: movements page consumes live feed (rings, dept bars, heatmap wired to ledger)
+- 2026-12-11 (af8bc39) — feat: wire principal/VP/HOD presence & reconciliation pages to live APIs
+- 2026-12-11 (564c175) — feat: PresenceKpiStrip on staff/faculty/workers pages (Total/Inside/Late/Avg from presence matrix)
+- 2026-12-11 (98912f3) — feat: backend-derived presence + dynamic taxonomy + uncategorized side-bucket (04 migration, resolver, taxonomy-tree/list/uncategorized APIs, filter bar, side panel, rings/bars, command center wired into occupancy + principal presence)
+- 2026-12-11 (9dc6fc4) — feat: add PresenceKpiStrip to students, hod/attendance, hod/faculty/attendance, supervisor/shift/live, principal/operations/gates
+- 2026-12-11 (ac73a85) — feat: 20-route Monitoring Core (migrations, anomaly/muster/heartbeat APIs, 4 shared monitoring components, /warden redirect fix)
+- 2026-12-11 (525aed8) — feat: typed reference contracts + live infographics (anomaly watch, muster gauge, segmented presence bar) wired into presence/anomaly/muster workbenches
+- 2026-12-11 (ffee4a7) — feat: /api/muster/active?expand=groups + real LiveMusterGauge per-group breakdown
+- 2026-12-11 (eef90fa) — feat: evaluateFaceTime entry point + /api/cron/face-time-reconcile sweep (catalog-driven, zero-hardcoded)
+- 2026-12-11 (60ddeb6) — feat: GATE_PUNCH orchestrator now writes face-time ledger + LATE_CHECKIN watch (closes the silent-ticker loop)
+- 2026-12-11 (cf5571a) — merge: sync origin/main
+- 2026-12-11 (b655373) — chore: remove repomix XML artifacts (restore deletion from 922ad37b)
+- 2026-12-11 (16cc662) — fix(database): resolve duplicate migration prefixes + 3-digit prefixes (check-migrations step 1)
+- 2026-12-11 (6ad1ef5) — fix(database): declare canonical audit_logs_action_known CHECK in schema.sql baseline
+- 2026-12-11 (3261264) — fix(ci,security): unblock CI + Security gates; add schema.sql audit_logs constraint; role-scoping note
+- 2026-12-11 (3416a23) — fix(security): update cross-spawn to 7.1.2 + nodemailer to 10.6.6 (CRITICAL/HIGH CVEs); allowlist gitleaks false positive
+- 2026-12-11 (7f64e0a) — fix(api): gate/devices scan_type 500 + students pagination + honest-501 stubs + build hardening
+- 2026-12-11 (f2b5f6b) — docs(gate-monitor-audit): full-system verification evidence + agent state
+- 2026-12-11 (3cb0d3a) — test(gate-monitor): 28/28 role sweep + live-verify D-P1-06/D-P2-06 fixes on prod runtime
+- 2026-12-11 (25d9d68) — docs(gate-monitor): 601-test regression gate + live prod-runtime API evidence
+- 2026-12-11 (9453f65) — docs(gate-monitor): Phase 8 edge-state findings + mobile dashboard stall
+- 2026-12-11 (c446a09) — docs(gate-monitor): D-P3-01 mobile login form button below the 844px fold
+- 2026-12-11 (e08ef44) — fix(ui): D-P3-01 mobile login form — top-align + compact + hide mobile logo
+- 2026-12-11 (c107786) — fix(auth): D-P2-07 — harden verifyPassword with compareSync cross-check
+- 2026-12-11 (91ebea4) — docs(gate-monitor): D-P2-07 refined root cause + mitigations
+- 2026-12-11 (34e7fae) — docs(gate-monitor): update remaining-work — D-P2-07 refined, roles DONE
+- 2026-12-11 (a8f41b3) — docs(gate-monitor): D-P1-01 owner-review runbook + corrected migration scope
+- 2026-12-11 (e212e54) — docs(gate-monitor): D-P1-01 runbook — risk-classify the unapplied migrations
+- 2026-12-11 (4e4c487) — docs(gate-monitor): D-P1-08 sms_queue_and_templates missing prerequisite column
+- 2026-12-11 (6541ba3) — fix(migration): D-P1-08 — sms_queue_and_templates self-contained notification_id
+- 2026-12-11 (40af2fc) — docs(gate-monitor): update RESTART-CONTEXT to final state
+- 2026-12-11 (d31585e) — docs(gate-monitor): 10-phase closure checklist — mission COMPLETE
+- 2026-12-11 (4217835) — docs(gate-monitor): D-P1-01 de-risking — pgcrypto is the only blocker, nothing needs it
+- 2026-12-11 (713762e) — docs(gate-monitor): local DB handoff consistency verified
+- 2026-12-12 (c97ac41) — feat: config-driven roll validation + non-rollback CSV import pipeline
+- 2026-12-12 (7865a44) — docs: record Phases 1-2 of the rollback-fix pipeline + Phase 3 scope
+- 2026-12-12 (beb2818) — feat: Phase 3 auto-mapping — import commit auto-groups students into their cohort section
+- 2026-12-12 (ebfd106) — docs: mark Phase 3 complete + note the branch_regulation_bindings latent defect
+- 2026-12-12 (f6c25e4) — fix: create branch_regulation_bindings + make the import auto-grouping config-driven
+- 2026-12-12 (577f361) — docs: mark the branch_regulation_bindings latent defect fixed
+- 2026-12-12 (101f594) — fix(migration): make 20271225000009 replay-safe (drop the CHECK before the function)
+- 2026-12-12 (b38cfde) — fix(crypto): add re-hash fallback to verifyPassword (D-P2-07b)
+- 2026-12-12 (941812b) — docs: record the root cause of the live-login blocker (dev bcryptjs degradation) + the verifyPassword fix
+

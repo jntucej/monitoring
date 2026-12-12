@@ -1,0 +1,9 @@
+Screenshot ID,Date Captured,Role,Module,Route,Description,Test Result,Related Feature ID
+"SCR-001","2026-12-12","principal","presence","/principal/people/presence","Campus-wide presence matrix with 5-role segmented bar","NOT_CAPTURED","F-PRESENCE-01"
+"SCR-002","2026-12-12","admin","movements","/admin/movements","5-role rings + heatmap + taxonomy bars","NOT_CAPTURED","F-PRESENCE-02"
+"SCR-003","2026-12-12","admin","anomalies","/admin/anomalies","Live anomaly watch + closed-loop queue","NOT_CAPTURED","F-ANOMALY-01"
+"SCR-004","2026-12-12","admin","muster","/admin/muster","Muster command + progress gauge (categorized/uncategorized)","NOT_CAPTURED","F-MUSTER-01"
+"SCR-005","2026-12-12","supervisor","gate","/supervisor/gates/monitoring","Gate IN/OUT feed + terminal heartbeat strip","NOT_CAPTURED","F-GATE-01"
+"SCR-006","2026-12-12","sysadmin","kernel","/sysadmin/kernel","Terminal heartbeats + outbox + audit","NOT_CAPTURED","F-KERNEL-01"
+"SCR-007","2026-12-12","hod","reconciliation","/hod/reconciliation","Department-scoped anomaly queue","NOT_CAPTURED","F-ANOMALY-02"
+"SCR-008","2026-12-12","vice_principal","movements","/vice-principal/movements","VP-scoped movement view","NOT_CAPTURED","F-PRESENCE-03"

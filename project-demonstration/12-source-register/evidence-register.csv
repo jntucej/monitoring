@@ -1,0 +1,11 @@
+Evidence ID,Type,Description,Source,Status,Date
+"E-001","code","Gate punch 300s debounce","src/lib/presence/gate-punch-processor.ts","IMPLEMENTED","2026-12-12"
+"E-002","code","Face-time ledger upsert","worker/autonomous-orchestrator.js GATE_PUNCH case","IMPLEMENTED","2026-12-12"
+"E-003","code","Anomaly closed-loop action","src/app/api/anomalies/[id]/action/route.ts","IMPLEMENTED","2026-12-12"
+"E-004","code","Muster start snapshot","src/app/api/muster/start/route.ts","IMPLEMENTED","2026-12-12"
+"E-005","build","Build exit 0 (4GB heap)","npm run build","TESTED","2026-12-12"
+"E-006","test","tsc clean","npx tsc --noEmit","TESTED","2026-12-12"
+"E-007","git","Commits ac73a85a..60ddeb61","git log","CONFIRMED","2026-12-12"
+"E-008","doc","RBAC 19-role capability matrix","RBAC.md","CONFIRMED","2026-12-12"
+"E-009","doc","Product description","PRODUCT.md","CONFIRMED","2026-12-12"
+"E-010","doc","Design tokens","DESIGN.md","CONFIRMED","2026-12-12"
