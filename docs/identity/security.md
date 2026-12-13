@@ -223,10 +223,17 @@ or matched from an unverified email claim.
 
 - Mutating endpoints use `POST` / `PATCH` / `DELETE` with `Content-Type: application/json`. JSON
   bodies force a CORS preflight cross-origin, which blocks simple form-based cross-site writes.
-- With mock auth there is no cookie, so there is no CSRF surface today. **When cookie sessions
-  arrive**, state-changing requests need `SameSite=Lax` or `Strict` plus an explicit origin check,
-  and a CSRF token for anything that must support cross-site embedding. Do not rely on `SameSite`
-  alone for destructive actions.
+- **State-changing identity routes are CSRF-gated.** `withIamMutation`
+  (`src/lib/identity/authz.ts`) runs, after authN + the IAM capability check, `assertCsrf(req)`
+  on `POST`/`PUT`/`PATCH`/`DELETE` (GET is exempt). It uses the same header-based origin check as
+  the rest of the app (`src/lib/csrf.ts`): a `Sec-Fetch-Site` of `cross-site`/`other` is rejected,
+  and `Origin`/`Host` must match (or be on `ALLOWED_ORIGIN(S)`). So a cross-site forger who does
+  hold a valid session cookie **and** the IAM grant still gets a 403. Read-only routes and the
+  path-exempt `auth/logout` stay on plain `withIamAuth` (no CSRF step).
+- **When real Keycloak/OIDC cookie sessions arrive**, keep `SameSite=Lax` or `Strict` on the
+  session cookie and retain this origin check. For anything that must support cross-site
+  embedding, add an explicit CSRF token on top — do not rely on `SameSite` alone for destructive
+  actions.
 
 ## 10. Rate limiting, lockout, abuse
 
