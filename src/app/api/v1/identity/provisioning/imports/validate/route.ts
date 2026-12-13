@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { importService } from "@/lib/identity/services";
@@ -19,4 +19,4 @@ async function handlePOST(req: NextRequest) {
   return ok(report);
 }
 
-export const POST = withIamAuth("manage_imports", handlePOST);
+export const POST = withIamMutation("manage_imports", handlePOST);

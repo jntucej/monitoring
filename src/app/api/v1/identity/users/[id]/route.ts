@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import type { IamActor } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { UpdateUserSchema } from "@/lib/identity/schemas";
@@ -28,4 +28,4 @@ async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 export const GET = withIamAuth("view_users", handleGET);
-export const PATCH = withIamAuth("manage_users", handlePATCH);
+export const PATCH = withIamMutation("manage_users", handlePATCH);

@@ -53,7 +53,7 @@ import {
   iamPermissionsFor,
   canOpenIdentityPage,
 } from "@/lib/identity/iam-policy";
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import { ROLES } from "@/lib/roles";
 
 const TOKEN = {
@@ -293,5 +293,73 @@ describe("identity route authorization", () => {
     // The mock login endpoint is the way in — it must stay unauthenticated.
     const mod = await import("@/app/api/v1/identity/auth/login/mock/route");
     expect(Object.keys(mod)).toContain("POST");
+  });
+});
+
+describe("withIamMutation (CSRF on state-changing identity routes)", () => {
+  const calls: unknown[][] = [];
+  const handler = vi.fn(async (...args: unknown[]) => {
+    calls.push(args);
+    return new Response(JSON.stringify({ success: true }), { status: 200 });
+  });
+  const lastActor = () => (calls.length ? calls[calls.length - 1][2] : undefined);
+  beforeEach(() => {
+    handler.mockClear();
+    calls.length = 0;
+  });
+
+  function csReq(url: string, token: string, fetchSite: string | null): NextRequest {
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    if (fetchSite) headers.set("sec-fetch-site", fetchSite);
+    return new NextRequest(url, { method: "POST", headers });
+  }
+
+  it("blocks a cross-site POST even when the session + IAM grant are valid", async () => {
+    const guarded = withIamMutation("manage_users", handler as never);
+    const res = await guarded(csReq("http://x/api/v1/identity/users/abc", TOKEN.sysadmin, "cross-site") as never, {
+      params: Promise.resolve({}),
+    });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("FORBIDDEN");
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("still 403s a cross-site POST from a role with no IAM grant (capability check first)", async () => {
+    const guarded = withIamMutation("manage_roles", handler as never);
+    const res = await guarded(csReq("http://x/api/v1/identity/roles", TOKEN.student, "cross-site") as never, {
+      params: Promise.resolve({}),
+    });
+    expect(res.status).toBe(403);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("lets a same-origin POST through to the handler with the resolved actor", async () => {
+    const guarded = withIamMutation("manage_users", handler as never);
+    const res = await guarded(csReq("http://x/api/v1/identity/users/abc", TOKEN.sysadmin, "same-origin") as never, {
+      params: Promise.resolve({}),
+    });
+    expect(res.status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect((lastActor() as { role: string })?.role).toBe("sysadmin");
+  });
+
+  it("lets a no-fetch-site POST through (default-allow, matching the module's session model)", async () => {
+    const guarded = withIamMutation("manage_users", handler as never);
+    const res = await guarded(csReq("http://x/api/v1/identity/users/abc", TOKEN.sysadmin, null) as never, {
+      params: Promise.resolve({}),
+    });
+    expect(res.status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("does NOT apply the CSRF block to GET requests on a mutation-guarded route", async () => {
+    const guarded = withIamMutation("view_users", handler as never);
+    const get = new NextRequest("http://x/api/v1/identity/users", {
+      headers: { authorization: `Bearer ${TOKEN.sysadmin}` },
+    });
+    const res = await guarded(get as never, { params: Promise.resolve({}) });
+    expect(res.status).toBe(200);
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });

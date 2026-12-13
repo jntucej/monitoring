@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import type { IamActor } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { sessionService } from "@/lib/identity/services";
@@ -12,4 +12,4 @@ async function handlePOST(_req: NextRequest, { params }: { params: Promise<{ id:
   return ok({ revoked: count, userId: id });
 }
 
-export const POST = withIamAuth("revoke_sessions", handlePOST);
+export const POST = withIamMutation("revoke_sessions", handlePOST);

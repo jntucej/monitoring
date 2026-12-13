@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import type { IamActor } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { providerService } from "@/lib/identity/services";
@@ -13,4 +13,4 @@ async function handlePOST(_req: NextRequest, { params }: { params: Promise<{ id:
   return ok(p);
 }
 
-export const POST = withIamAuth("manage_sso", handlePOST);
+export const POST = withIamMutation("manage_sso", handlePOST);

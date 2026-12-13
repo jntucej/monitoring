@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import type { IamActor } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { userService } from "@/lib/identity/services";
@@ -14,4 +14,4 @@ async function handleDELETE(_req: NextRequest, { params }: { params: Promise<{ i
   return ok({ removed: roleId, user: u });
 }
 
-export const DELETE = withIamAuth("manage_users", handleDELETE);
+export const DELETE = withIamMutation("manage_users", handleDELETE);

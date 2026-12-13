@@ -4,7 +4,7 @@
 #
 # P2 hardening: a route counts as protected only when it either
 #   * calls a guard factory (withMutationGuard / withAdminMutation /
-#     withMessMutation) that bakes in assertCsrf, or
+#     withMessMutation / withIamMutation / withApiChain) that bakes in assertCsrf, or
 #   * imports assertCsrf/validateCsrf AND actually calls it (import alone
 #     no longer passes — an import that is never invoked was the old
 #     false-negative).
@@ -33,7 +33,7 @@ for f in $(find src/app/api -name "route.ts" | sort); do
   esac
 
   # Wrapped in a guard factory that calls assertCsrf internally.
-  if grep -qE '\b(withMutationGuard|withAdminMutation|withMessMutation)\s*\(' "$f"; then
+  if grep -qE '\b(withMutationGuard|withAdminMutation|withMessMutation|withIamMutation|withApiChain)\s*\(' "$f"; then
     continue
   fi
 

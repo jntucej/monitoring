@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import type { IamActor, IamRouteContext } from "@/lib/identity/authz";
 import { sessionService } from "@/lib/identity/services";
 import { ok } from "@/lib/identity/envelope";
@@ -13,4 +13,4 @@ async function handlePOST(req: Request, _ctx: IamRouteContext<Record<string, nev
   return ok({ revoked: count, userId: body.userId });
 }
 
-export const POST = withIamAuth("revoke_sessions", handlePOST);
+export const POST = withIamMutation("revoke_sessions", handlePOST);

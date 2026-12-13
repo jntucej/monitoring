@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { repos } from "@/lib/identity/services";
@@ -38,4 +38,4 @@ async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 export const GET = withIamAuth("view_users", handleGET);
-export const PATCH = withIamAuth("manage_roles", handlePATCH);
+export const PATCH = withIamMutation("manage_roles", handlePATCH);

@@ -16,6 +16,7 @@
 
 import type { NextRequest } from "next/server";
 import { requireAuthenticatedUser, type AuthContext } from "@/lib/authContext";
+import { assertCsrf } from "@/lib/csrf";
 import { forbidden, unauthorized } from "./envelope";
 import { hasIamPermission, type IamPermission } from "./iam-policy";
 
@@ -35,6 +36,15 @@ export type IamHandler<TParams = Record<string, never>> = (
   actor: IamActor
 ) => Promise<Response> | Response;
 
+export interface IamRouteOptions {
+  /**
+   * Enforce a same-origin CSRF check (`assertCsrf`) on mutating methods
+   * (POST/PUT/PATCH/DELETE) after authentication + the IAM capability check.
+   * Read-only routes leave this off. See `withIamMutation`.
+   */
+  csrf?: boolean;
+}
+
 function bearer(req: NextRequest): string {
   const raw = (req.headers.get("authorization") || "").trim();
   const match = raw.match(/^Bearer\s+(.+)$/i);
@@ -49,15 +59,22 @@ function actorFrom(auth: AuthContext): IamActor {
 }
 
 /**
- * Wrap a route handler with authentication and an IAM permission check.
+ * Wrap a route handler with authentication, an IAM permission check, and
+ * (optionally) a CSRF origin check for mutating methods.
  *
  * `permission: null` means "authenticated institutional user, no IAM grant
  * required" — used only for the caller's own session/logout endpoints.
+ *
+ * `opts.csrf` adds `assertCsrf(req)` after authN + the capability check, so a
+ * cross-site forged POST/PUT/PATCH/DELETE is rejected even when the victim's
+ * session cookie + IAM grant are valid. GET/HEAD/OPTIONS are exempt.
  */
 export function withIamAuth<TParams = Record<string, never>>(
   permission: IamPermission | null,
-  handler: IamHandler<TParams>
+  handler: IamHandler<TParams>,
+  opts: IamRouteOptions = {}
 ): (req: NextRequest, ctx: IamRouteContext<TParams>) => Promise<Response> {
+  const csrf = opts.csrf ?? false;
   return async (req, ctx) => {
     let auth: AuthContext;
     try {
@@ -76,6 +93,30 @@ export function withIamAuth<TParams = Record<string, never>>(
       );
     }
 
+    // CSRF runs after the capability check so a cross-site forger without the
+    // IAM grant already got a 403; this additionally blocks a forger who does
+    // hold a valid session but sends the request cross-site.
+    if (csrf) {
+      const m = req.method.toUpperCase();
+      if (m === "POST" || m === "PUT" || m === "PATCH" || m === "DELETE") {
+        const blocked = assertCsrf(req);
+        if (blocked) return blocked;
+      }
+    }
+
     return handler(req, ctx, actorFrom(auth));
   };
+}
+
+/**
+ * Convenience wrapper for state-changing identity routes: `withIamAuth` with
+ * the CSRF origin check baked in. Use for every POST/PUT/PATCH/DELETE identity
+ * endpoint so a mutation is gated by authN + IAM capability + same-origin.
+ * Read-only (GET) routes keep using plain `withIamAuth`.
+ */
+export function withIamMutation<TParams = Record<string, never>>(
+  permission: IamPermission | null,
+  handler: IamHandler<TParams>
+): (req: NextRequest, ctx: IamRouteContext<TParams>) => Promise<Response> {
+  return withIamAuth(permission, handler, { csrf: true });
 }

@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import type { IamActor, IamRouteContext } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { UserQuerySchema, CreateUserSchema } from "@/lib/identity/schemas";
@@ -35,4 +35,4 @@ async function handlePOST(req: NextRequest, _ctx: IamRouteContext<Record<string,
 }
 
 export const GET = withIamAuth("view_users", handleGET);
-export const POST = withIamAuth("provision_users", handlePOST);
+export const POST = withIamMutation("provision_users", handlePOST);

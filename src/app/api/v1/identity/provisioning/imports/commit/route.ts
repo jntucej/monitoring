@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import type { IamActor, IamRouteContext } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
@@ -24,4 +24,4 @@ async function handlePOST(req: NextRequest, _ctx: IamRouteContext<Record<string,
   return ok(batch);
 }
 
-export const POST = withIamAuth("manage_imports", handlePOST);
+export const POST = withIamMutation("manage_imports", handlePOST);

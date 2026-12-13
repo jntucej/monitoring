@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { repos } from "@/lib/identity/services";
@@ -64,6 +64,6 @@ async function handlePUT(req: NextRequest, { params }: { params: Promise<{ id: s
 }
 
 export const GET = withIamAuth("view_users", handleGET);
-export const POST = withIamAuth("manage_permissions", handlePOST);
-export const DELETE = withIamAuth("manage_permissions", handleDELETE);
-export const PUT = withIamAuth("manage_permissions", handlePUT);
+export const POST = withIamMutation("manage_permissions", handlePOST);
+export const DELETE = withIamMutation("manage_permissions", handleDELETE);
+export const PUT = withIamMutation("manage_permissions", handlePUT);

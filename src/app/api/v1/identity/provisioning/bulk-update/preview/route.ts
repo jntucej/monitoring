@@ -1,4 +1,4 @@
-import { withIamAuth } from "@/lib/identity/authz";
+import { withIamAuth, withIamMutation } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { ok, validationError } from "@/lib/identity/envelope";
@@ -18,4 +18,4 @@ async function handlePOST(req: NextRequest) {
   return ok({ affected: body.userIds.length, patch: body.patch, committed: false });
 }
 
-export const POST = withIamAuth("manage_users", handlePOST);
+export const POST = withIamMutation("manage_users", handlePOST);
