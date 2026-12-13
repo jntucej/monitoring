@@ -499,6 +499,13 @@
           "title": "Navigation",
           "kind": "table",
           "pollMs": 120000
+        },
+        {
+          "id": "control-studio",
+          "route": "control-studio",
+          "title": "Control Studio",
+          "kind": "cockpit",
+          "pollMs": 30000
         }
       ],
       "icon": "Settings"
