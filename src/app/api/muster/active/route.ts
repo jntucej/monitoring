@@ -19,7 +19,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
     `SELECT m.id::text AS id, m.scope_type, m.scope_ref, m.reason, m.status,
             m.total_present_snapshot, m.safe_count, m.needs_assistance_count,
             m.started_at, m.closed_at,
-            COALESCE(u.full_name, u.email) AS initiated_by_name,
+            COALESCE(u.name, u.email) AS initiated_by_name,
             (SELECT COUNT(*) FROM public.muster_roll_entries e
               WHERE e.muster_id = m.id AND e.status = 'SAFE') AS safe_now,
             (SELECT COUNT(*) FROM public.muster_roll_entries e
@@ -50,7 +50,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
      FROM public.muster_roll_entries e
      WHERE e.muster_id = $1::uuid
      GROUP BY 1
-     ORDER BY CASE group_key WHEN 'Uncategorized' THEN 1 ELSE 0 END`,
+     ORDER BY MIN(CASE WHEN e.is_categorized THEN 0 ELSE 1 END)`,
     [active.id],
   );
 

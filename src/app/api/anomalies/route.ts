@@ -36,7 +36,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const r = await query(
     `SELECT f.id::text, f.person_id::text, f.anomaly_type, f.severity, f.status,
             f.assigned_role, f.evidence_json, f.created_at, f.resolved_at,
-            COALESCE(u.full_name, u.email, f.person_id::text) AS person_name
+            COALESCE(u.name, u.email, f.person_id::text) AS person_name
      FROM public.presence_reconciliation_flags f
      LEFT JOIN public.users u ON u.id = f.person_id
      WHERE ${where}
