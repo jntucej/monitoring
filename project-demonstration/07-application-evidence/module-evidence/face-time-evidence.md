@@ -28,3 +28,15 @@
 - Percent values rendered: 0%, 5%, 15%, 30%, 50%, 70%, 85%, 100%
 - 76 SVG elements total (rings + heatmap cells)
 - Click-to-drill: ring → /admin/movements?role=STUDENT
+
+## Focused Viewport Screenshots (SCR-HEAT-*)
+These show exactly what the user sees — no sidebar, no scroll. The actual dashboard content.
+
+| ID | Route | What's Visible |
+|----|-------|---------------|
+| SCR-HEAT-01 | /admin/occupancy | Gate × Role heatmap (4 gates × 10 roles, heat colors, 50 total inside) |
+| SCR-HEAT-02 | /admin/presence | 5-ring presence sunburst + department bars + person list |
+| SCR-HEAT-03 | /admin/movements | 5-role rings + 24h gate velocity heatmap |
+| SCR-HEAT-04 | /admin/attendance/reconciliation | 5 open flags (bunking/proxy/late/short/uncovered) |
+| SCR-HEAT-05 | /admin/anomalies | Anomaly queue with severity badges + action buttons |
+| SCR-HEAT-06 | /admin/muster | Muster gauge: 15 SAFE / 3 NEEDS / 2 UNACCOUNTED |
