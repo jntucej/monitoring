@@ -7,3 +7,7 @@ Screenshot ID,Date Captured,Role,Module,Route,Description,Test Result,Related Fe
 "SCR-006","2026-12-13","sysadmin","kernel","/sysadmin/kernel","Terminal heartbeats + outbox + audit","CAPTURED","F-KERNEL-01"
 "SCR-007","2026-12-13","hod","reconciliation","/hod/reconciliation","Department-scoped anomaly queue","CAPTURED","F-ANOMALY-02"
 "SCR-008","2026-12-13","vice_principal","movements","/vice-principal/movements","VP-scoped movement view","CAPTURED","F-PRESENCE-03"
+"SCR-009","2026-12-13","principal","presence","/principal/people/presence","Principal presence matrix","CAPTURED","F-PRESENCE-04"
+"SCR-010","2026-12-13","principal","anomalies","/principal/anomalies","Principal anomaly oversight","CAPTURED","F-ANOMALY-03"
+"SCR-011","2026-12-13","principal","muster","/principal/muster","Principal muster command (Noted)","CAPTURED","F-MUSTER-02"
+"SCR-012","2026-12-13","operator","terminal","/operator","Operator terminal check-in","CAPTURED","F-GATE-02"
