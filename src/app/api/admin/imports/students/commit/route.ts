@@ -85,6 +85,19 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
         const name = String(payload.name ?? "").trim();
         if (!email) {
           summary.errors.push({ row_no: row.row_no, code: "MISSING_EMAIL", message: "valid row has no email; cannot upsert users" });
+          // Emit a per-row quarantine outbox event so the relay can fan out
+          // exactly which row failed (not just the batch-level count).
+          await tx.query(
+            `INSERT INTO public.domain_outbox (event_type, payload, status)
+             VALUES ($1, $2, 'PENDING')`,
+            ["IMPORT_QUARANTINED",
+             JSON.stringify({
+               batch_id: batchId,
+               row_no: row.row_no,
+               code: "MISSING_EMAIL",
+               message: "valid row has no email; cannot upsert users",
+             })]
+          );
           continue;
         }
         try {
@@ -103,6 +116,19 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
           const userId = up.rows?.[0]?.id;
           if (!userId) {
             summary.skipped_duplicate++;
+            // A duplicate user is quarantined (not an error) but we still emit
+            // a per-row outbox event so the relay + audit trail can trace it.
+            await tx.query(
+              `INSERT INTO public.domain_outbox (event_type, payload, status)
+               VALUES ($1, $2, 'PENDING')`,
+              ["IMPORT_QUARANTINED",
+               JSON.stringify({
+                 batch_id: batchId,
+                 row_no: row.row_no,
+                 code: "DUPLICATE_USER",
+                 email,
+               })]
+            );
             continue; // duplicate user (email) — quarantined, batch continues.
           }
           // 2. student_details upsert by roll (UNIQUE). academic_status is
@@ -236,6 +262,19 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
                 code: "AUTO_GROUP_FAILED",
                 message: g instanceof Error ? g.message : String(g),
               });
+              // The student committed; only the section link failed. Emit a
+              // per-row quarantine event for the auto-group gap.
+              await tx.query(
+                `INSERT INTO public.domain_outbox (event_type, payload, status)
+                 VALUES ($1, $2, 'PENDING')`,
+                ["IMPORT_QUARANTINED",
+                 JSON.stringify({
+                   batch_id: batchId,
+                   row_no: row.row_no,
+                   code: "AUTO_GROUP_FAILED",
+                   message: g instanceof Error ? g.message : String(g),
+                 })]
+              );
             }
           }
         } catch (e) {
@@ -243,6 +282,18 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
           // row — it does NOT abort the batch. Record the exact reason.
           const msg = e instanceof Error ? e.message : String(e);
           summary.errors.push({ row_no: row.row_no, code: "ROW_COMMIT_FAILED", message: msg });
+          // Emit a per-row quarantine outbox event for the constraint failure.
+          await tx.query(
+            `INSERT INTO public.domain_outbox (event_type, payload, status)
+             VALUES ($1, $2, 'PENDING')`,
+            ["IMPORT_QUARANTINED",
+             JSON.stringify({
+               batch_id: batchId,
+               row_no: row.row_no,
+               code: "ROW_COMMIT_FAILED",
+               message: msg,
+             })]
+          );
         }
       }
     },
@@ -255,7 +306,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
         committed: summary.committed,
         section_grouped: summary.sectionGrouped,
         skipped_duplicate: summary.skipped_duplicate,
-        errors: summary.errors.length,
+        quarantined: summary.errors.length,
       },
     }
   );
