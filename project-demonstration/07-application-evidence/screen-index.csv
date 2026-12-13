@@ -11,3 +11,8 @@ Screenshot ID,Date Captured,Role,Module,Route,Description,Test Result,Related Fe
 "SCR-010","2026-12-13","principal","anomalies","/principal/anomalies","Principal anomaly oversight","CAPTURED","F-ANOMALY-03"
 "SCR-011","2026-12-13","principal","muster","/principal/muster","Principal muster command (Noted)","CAPTURED","F-MUSTER-02"
 "SCR-012","2026-12-13","operator","terminal","/operator","Operator terminal check-in","CAPTURED","F-GATE-02"
+"SCR-FACE-01","2026-12-13","admin","face-time","/admin/presence","Presence + face-time KPIs with real data","CAPTURED","F-FACETIME-01"
+"SCR-FACE-02","2026-12-13","admin","face-time","/admin/movements","Movement ledger + heatmap","CAPTURED","F-FACETIME-02"
+"SCR-FACE-03","2026-12-13","admin","reconciliation","/admin/attendance/reconciliation","Bunking/proxy/late flags with real data","CAPTURED","F-RECON-01"
+"SCR-FACE-04","2026-12-13","admin","anomalies","/admin/anomalies","Anomaly queue with 5 open flags","CAPTURED","F-ANOMALY-04"
+"SCR-FACE-05","2026-12-13","admin","muster","/admin/muster","Muster command + 20-person roll","CAPTURED","F-MUSTER-03"
