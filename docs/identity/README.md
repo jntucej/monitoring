@@ -204,6 +204,40 @@ independent subtrees.
 
 Because the seed is deterministic, screenshots and tests are reproducible.
 
+### Dataset sizes
+
+`datasetForSize()` (`src/lib/identity/scenarios.ts`) scales the base 30-record
+seed deterministically to three sizes — **small** (30, the raw seed), **medium**
+(120), and **performance** (400). Scaling replicates + renumbers the type
+blocks, keeps every `id` and `email` unique, and grows import/audit history
+proportionally. No randomness, so a given size always yields the same records.
+
+### Mock scenarios (blueprint §11)
+
+The module ships a controllable, deterministic failure & success simulator —
+`src/lib/identity/scenarios.ts` + `GET /api/v1/identity/scenarios` +
+`/identity/scenarios` (Diagnostics, Security group). Twelve named scenarios:
+
+| # | Scenario | Outcome | Code |
+|---|----------|---------|------|
+| 1 | Successful Google login | success | `OK` |
+| 2 | Unknown Google account | failure | `UNKNOWN_ACCOUNT` |
+| 3 | Inactive institutional account | failure | `ACCOUNT_INACTIVE` |
+| 4 | Suspended account | failure | `ACCOUNT_SUSPENDED` |
+| 5 | Missing email | failure | `MISSING_EMAIL` |
+| 6 | Duplicate institutional email | failure | `DUPLICATE_EMAIL` |
+| 7 | Identity linking conflict | conflict | `IDENTITY_ALREADY_LINKED` |
+| 8 | Successful CSV import | success | `OK` |
+| 9 | Partial import failure | failure | `PARTIAL_REJECTED` |
+| 10 | Bulk user update | success | `OK` |
+| 11 | Session revocation | success | `OK` |
+| 12 | Provider connection failure | failure | `PROVIDER_UNAVAILABLE` |
+
+Each scenario mirrors the guards the real service layer enforces
+(`services.ts`): verified-email match, single-link-per-subject,
+active-status gating. The endpoint is read-only (`view_users`), so it never
+mutates the live directory — it only simulates.
+
 ## 7. Tests
 
 `tests/unit/identity.test.ts` covers event-bus delivery isolation and event shape, correlation ids,
@@ -212,6 +246,9 @@ unknown and inactive accounts, and schema validation.
 `tests/unit/identity-authz.test.ts` covers the permission matrix for every registered role, the
 `withIamAuth` contract (401 / 403 / actor threading / cookie auth / authenticated-only routes), and
 route-level allow/deny for admin and sysadmin.
+`tests/unit/identity-scenarios.test.ts` covers the §11 scenario engine: the 12-scenario catalog,
+deterministic dataset scaling (30 / 120 / 400, unique ids + emails), per-scenario outcome + code
+stability, duplicate-email detection, and full-suite idempotence.
 
 ## 8. Known limitations
 
