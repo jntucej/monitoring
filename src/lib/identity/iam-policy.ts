@@ -128,6 +128,9 @@ export const IAM_PAGE_PERMISSIONS: readonly { prefix: string; permission: IamPer
   { prefix: "/identity/sessions", permission: "view_sessions" },
   { prefix: "/identity/audit", permission: "view_audit" },
   { prefix: "/identity/settings", permission: "manage_settings" },
+  // Read-only deterministic failure simulation. Needs only directory view; no
+  // mutation, so it stays available to admin (not just sysadmin).
+  { prefix: "/identity/scenarios", permission: "view_users" },
 ];
 
 export function identityPagePermission(pathname: string): IamPermission | null {

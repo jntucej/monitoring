@@ -20,7 +20,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, UserPlus, Upload, Shield, KeyRound,
   MonitorSmartphone, FileText, Settings, Menu, X, ChevronRight,
-  ArrowLeft, Link2,
+  ArrowLeft, Link2, FlaskConical,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { hasIamPermission, type IamPermission } from "@/lib/identity/iam-policy";
@@ -96,6 +96,13 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
         href: "/identity/audit",
         icon: FileText,
         permission: "view_audit",
+      },
+      {
+        label: "Mock Scenarios",
+        adminLabel: "Diagnostics",
+        href: "/identity/scenarios",
+        icon: FlaskConical,
+        permission: "view_users",
       },
     ],
   },
