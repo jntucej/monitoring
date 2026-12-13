@@ -1,0 +1,13 @@
+import { NextRequest } from "next/server";
+import { authService } from "@/lib/identity/services";
+import { ok, bad } from "@/lib/identity/envelope";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(_req: NextRequest) {
+  try {
+    return ok(authService.config());
+  } catch (e) {
+    return bad("INTERNAL_ERROR", e instanceof Error ? e.message : "failed", 500);
+  }
+}
