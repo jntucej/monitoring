@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   IdentityPageHeader,
+  IdentityStatCard,
   IdentityStatusBadge,
   IdentityConfirmDialog,
   IdentityEmptyState,
@@ -11,7 +12,7 @@ import {
 import { useIdentityApi } from "@/hooks/useIdentityApi";
 import { bindIdentityEvents } from "@/stores/identityStore";
 import type { InstitutionalUser } from "@/lib/identity/types";
-import { UserPlus, CheckCircle2, AlertTriangle, Clock, Check } from "lucide-react";
+import { UserPlus, CheckCircle2, AlertTriangle, Clock, Check, Users, ShieldCheck } from "lucide-react";
 
 const EMPTY_FORM = {
   institutionalId: "",
@@ -34,6 +35,10 @@ export default function IdentityProvisioningPage() {
 
   const pending = useIdentityApi<{ items: InstitutionalUser[]; total: number }>(
     "/api/v1/identity/users?status=pending_approval&limit=100"
+  );
+  // Whole directory, used only for the lifecycle counters at the top.
+  const all = useIdentityApi<{ items: InstitutionalUser[]; total: number }>(
+    "/api/v1/identity/users?limit=100"
   );
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [queueMessage, setQueueMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -103,6 +108,16 @@ export default function IdentityProvisioningPage() {
   };
 
   const queue = pending.data?.items ?? [];
+  const directory = all.data?.items ?? [];
+  const counts = {
+    total: all.data?.total ?? directory.length,
+    active: directory.filter((u) => u.status === "active").length,
+    pending: directory.filter((u) => u.status === "pending_approval").length,
+    provisioned: directory.filter((u) => u.status === "provisioned").length,
+  };
+  const goTo = (status?: string) => {
+    window.location.href = status ? `/identity/users?status=${status}` : "/identity/users";
+  };
   const toggle = (key: string) => {
     const next = new Set(selected);
     if (next.has(key)) next.delete(key);
@@ -133,36 +148,103 @@ export default function IdentityProvisioningPage() {
         }
       />
 
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <IdentityStatCard
+          label="Directory accounts"
+          value={counts.total}
+          icon={<Users className="w-4 h-4" />}
+          onClick={() => goTo()}
+        />
+        <IdentityStatCard
+          label="Active"
+          value={counts.active}
+          tone="success"
+          icon={<ShieldCheck className="w-4 h-4" />}
+          onClick={() => goTo("active")}
+        />
+        <IdentityStatCard
+          label="Pending approval"
+          value={counts.pending}
+          tone="warn"
+          icon={<Clock className="w-4 h-4" />}
+          onClick={() => setTab("queue")}
+        />
+        <IdentityStatCard
+          label="Provisioned, not active"
+          value={counts.provisioned}
+          tone="info"
+          icon={<UserPlus className="w-4 h-4" />}
+          onClick={() => goTo("provisioned")}
+        />
+      </div>
+
       {tab === "create" ? (
-        <div className="max-w-lg rounded-xl border border-border bg-bg-elevated p-5 space-y-4">
-          <Field label="Institutional ID" value={form.institutionalId} onChange={(v) => set("institutionalId", v)} placeholder="STU-2026-0042" required />
-          <Field label="Email" value={form.email} onChange={(v) => set("email", v)} placeholder="student@jntucej.ac.in" required />
-          <Field label="Full name" value={form.fullName} onChange={(v) => set("fullName", v)} required />
-          <div className="grid grid-cols-2 gap-3">
-            <select value={form.role} onChange={(e) => set("role", e.target.value)} className="rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm">
-              <option value="student">Student</option>
-              <option value="faculty">Faculty</option>
-              <option value="staff">Staff</option>
-              <option value="admin">Admin</option>
-            </select>
-            <input value={form.department} onChange={(e) => set("department", e.target.value)} placeholder="Department" className="rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm" />
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] gap-4 items-start">
+          <div className="rounded-xl border border-border bg-bg-elevated p-5 space-y-4">
+            <Field label="Institutional ID" value={form.institutionalId} onChange={(v) => set("institutionalId", v)} placeholder="STU-2026-0042" required />
+            <Field label="Email" value={form.email} onChange={(v) => set("email", v)} placeholder="student@jntucej.ac.in" required />
+            <Field label="Full name" value={form.fullName} onChange={(v) => set("fullName", v)} required />
+            <div className="grid grid-cols-2 gap-3">
+              <select value={form.role} onChange={(e) => set("role", e.target.value)} className="rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm">
+                <option value="student">Student</option>
+                <option value="faculty">Faculty</option>
+                <option value="staff">Staff</option>
+                <option value="admin">Admin</option>
+              </select>
+              <input value={form.department} onChange={(e) => set("department", e.target.value)} placeholder="Department" className="rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm" />
+            </div>
+            <input value={form.designation} onChange={(e) => set("designation", e.target.value)} placeholder="Designation (optional)" className="w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm" />
+
+            <button
+              onClick={() => setConfirm(true)}
+              disabled={!form.institutionalId || !form.email || !form.fullName}
+              className="inline-flex items-center gap-2 rounded-lg bg-action-primary px-4 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-40"
+            >
+              <UserPlus className="w-4 h-4" /> Provision user
+            </button>
+
+            {result && (
+              <p className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs ${result.kind === "ok" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border-rose-500/30 bg-rose-500/10 text-rose-400"}`}>
+                {result.kind === "ok" ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                {result.text}
+              </p>
+            )}
           </div>
-          <input value={form.designation} onChange={(e) => set("designation", e.target.value)} placeholder="Designation (optional)" className="w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm" />
 
-          <button
-            onClick={() => setConfirm(true)}
-            disabled={!form.institutionalId || !form.email || !form.fullName}
-            className="inline-flex items-center gap-2 rounded-lg bg-action-primary px-4 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-40"
-          >
-            <UserPlus className="w-4 h-4" /> Provision user
-          </button>
-
-          {result && (
-            <p className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs ${result.kind === "ok" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border-rose-500/30 bg-rose-500/10 text-rose-400"}`}>
-              {result.kind === "ok" ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-              {result.text}
+          <section className="rounded-xl border border-border bg-bg-elevated p-5">
+            <h2 className="text-sm font-semibold mb-3 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4" /> Account lifecycle
+            </h2>
+            <ol className="space-y-3 text-sm">
+              {[
+                {
+                  status: "provisioned",
+                  text: "A record exists with the institutional ID and email, but cannot sign in.",
+                },
+                {
+                  status: "pending_approval",
+                  text: "Self-service registrations and import rows that need an administrator decision.",
+                },
+                {
+                  status: "active",
+                  text: "May sign in once an identity provider link is verified.",
+                },
+                {
+                  status: "inactive",
+                  text: "Retained for audit; sessions are revoked and sign-in is refused.",
+                },
+              ].map((step) => (
+                <li key={step.status} className="flex items-start gap-3">
+                  <IdentityStatusBadge status={step.status} />
+                  <span className="text-xs text-text-muted leading-5">{step.text}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 border-t border-border pt-3 text-xs text-text-muted">
+              Accounts are created here or by a CSV import. Nothing in this module creates a password —
+              authentication is delegated to the identity provider once a link is verified.
             </p>
-          )}
+          </section>
         </div>
       ) : (
         <div className="max-w-3xl">

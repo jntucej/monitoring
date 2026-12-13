@@ -163,17 +163,44 @@ function SidebarContent({
 }
 
 export function IdentityBreadcrumbs({ pathname }: { pathname: string }) {
-  const segments = pathname.split("/").filter(Boolean);
-  const last = segments[segments.length - 1];
-  const label =
-    last?.replace(/-/g, " ")?.replace(/\b\w/g, (c) => c.toUpperCase()) ?? "Overview";
+  const segments = pathname.split("/").filter(Boolean).slice(1); // drop "identity"
+  // A trailing record id (usr-…, role-…) is not a readable label on its own,
+  // so detail routes read "Users › Detail" instead of "Usr Stu 001".
+  const isRecordId = (s: string) => /^(usr|role|imp|ext|sess|evt|prov)-/.test(s);
+  const ACRONYMS: Record<string, string> = { sso: "SSO", iam: "IAM", oidc: "OIDC" };
+  const labelFor = (s: string) =>
+    isRecordId(s)
+      ? "Detail"
+      : ACRONYMS[s] ?? s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const crumbs = segments.map((segment, i) => ({
+    href: "/identity/" + segments.slice(0, i + 1).join("/"),
+    label: labelFor(segment),
+    current: i === segments.length - 1,
+  }));
+
   return (
     <div className="flex items-center gap-1.5 text-sm min-w-0">
       <Link href="/identity" className="text-text-secondary hover:text-text-primary">
         Identity
       </Link>
-      <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
-      <span className="font-medium truncate">{label}</span>
+      {crumbs.map((crumb) => (
+        <span key={crumb.href} className="flex items-center gap-1.5 min-w-0">
+          <ChevronRight className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+          {crumb.current ? (
+            <span className="font-medium truncate">{crumb.label}</span>
+          ) : (
+            <Link href={crumb.href} className="text-text-secondary hover:text-text-primary">
+              {crumb.label}
+            </Link>
+          )}
+        </span>
+      ))}
+      {crumbs.length === 0 && (
+        <span className="flex items-center gap-1.5">
+          <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
+          <span className="font-medium">Overview</span>
+        </span>
+      )}
     </div>
   );
 }

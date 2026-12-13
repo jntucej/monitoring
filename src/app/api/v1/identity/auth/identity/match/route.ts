@@ -9,6 +9,9 @@ const BodySchema = z.object({
   externalSubject: z.string().min(1),
   verifiedEmail: z.string().email(),
   provider: z.enum(["google", "keycloak", "oidc"]).default("google"),
+  // Preview the match without creating a link. Used by the SSO configuration
+  // screen so an administrator can check the rules before any account changes.
+  dryRun: z.boolean().optional(),
 });
 
 /**
@@ -44,7 +47,17 @@ export async function POST(req: NextRequest) {
   const existing = await (await import("@/lib/identity/services")).repos.identity
     .listByUser(user.id);
   if (existing.some((i) => i.externalSubject === body.externalSubject && i.linkStatus === "linked")) {
-    return ok({ matched: true, userId: user.id, alreadyLinked: true });
+    return ok({ matched: true, userId: user.id, alreadyLinked: true, dryRun: !!body.dryRun });
+  }
+
+  if (body.dryRun) {
+    return ok({
+      matched: true,
+      userId: user.id,
+      alreadyLinked: false,
+      dryRun: true,
+      wouldLink: { provider: body.provider, externalSubject: body.externalSubject },
+    });
   }
 
   await userService.linkIdentity(user.id, {

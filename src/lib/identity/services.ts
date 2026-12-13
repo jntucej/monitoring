@@ -250,18 +250,19 @@ export const providerService = {
 
 export const dashboardService = {
   async summary() {
-    const users = (await userService.list({ page: 1, limit: 1, q: undefined, sort: "name", order: "asc" })).items;
-    // Use full count via the total
-    const { total, items } = await (async () => {
-      // list with a high limit to count all
-      return repos.user.list({ page: 1, limit: 10000, sort: "name", order: "asc" });
-    })();
-    const allUsers = items as typeof users;
+    const { total, items: allUsers } = await repos.user.list({
+      page: 1,
+      limit: 10000,
+      sort: "name",
+      order: "asc",
+    });
     const active = allUsers.filter((u) => u.status === "active").length;
     const inactive = allUsers.filter((u) => u.status === "inactive").length;
-    const pending = allUsers.filter((u) => u.status === "pending_approval" || u.status === "provisioned").length;
+    const pending = allUsers.filter(
+      (u) => u.status === "pending_approval" || u.status === "provisioned"
+    ).length;
 
-    const identities = await repos.identity.listByUser("any");
+    const identities = await repos.identity.listAll();
     const linked = identities.filter((i) => i.linkStatus === "linked").length;
     const unlinked = identities.filter((i) => i.linkStatus === "unlinked").length;
 

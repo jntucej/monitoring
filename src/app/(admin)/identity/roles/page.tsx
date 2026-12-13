@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useIdentityApi } from "@/hooks/useIdentityApi";
 import {
   IdentityPageHeader,
+  IdentityStatCard,
   IdentityEmptyState,
   IdentityErrorState,
 } from "@/components/identity/identity-primitives";
 import { IdentityDataTable, type Column } from "@/components/identity/IdentityDataTable";
 import type { Role } from "@/lib/identity/types";
-import { Shield, Plus, Check, AlertTriangle } from "lucide-react";
+import { Shield, Plus, Check, AlertTriangle, Users, KeyRound } from "lucide-react";
 
 export default function IdentityRolesPage() {
   const res = useIdentityApi<Role[] | { roles: Role[] }>("/api/v1/identity/roles");
@@ -69,6 +70,10 @@ export default function IdentityRolesPage() {
 
   if (res.error) return <IdentityErrorState message={res.error} onRetry={res.reload} />;
 
+  const permissionTotal = roles.reduce((sum, r) => sum + r.permissionCount, 0);
+  const assignedTotal = roles.reduce((sum, r) => sum + r.assignedUserCount, 0);
+  const unassigned = roles.filter((r) => r.assignedUserCount === 0).length;
+
   return (
     <div>
       <IdentityPageHeader
@@ -83,6 +88,33 @@ export default function IdentityRolesPage() {
           </button>
         }
       />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <IdentityStatCard label="Roles" value={roles.length} icon={<Shield className="w-4 h-4" />} />
+        <IdentityStatCard
+          label="Permission grants"
+          value={permissionTotal}
+          tone="info"
+          icon={<KeyRound className="w-4 h-4" />}
+          onClick={() => {
+            const admin = roles.find((r) => r.roleKey === "admin") ?? roles[0];
+            if (admin) window.location.href = `/identity/roles/${admin.id}`;
+          }}
+        />
+        <IdentityStatCard
+          label="Assigned users"
+          value={assignedTotal}
+          icon={<Users className="w-4 h-4" />}
+          onClick={() => {
+            window.location.href = "/identity/users";
+          }}
+        />
+        <IdentityStatCard
+          label="Roles with no members"
+          value={unassigned}
+          tone={unassigned ? "warn" : "success"}
+        />
+      </div>
 
       {message && (
         <p

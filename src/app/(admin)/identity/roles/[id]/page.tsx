@@ -144,7 +144,7 @@ export default function RoleDetailPage() {
                   <div className="text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1.5">
                     {category}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-1.5">
                     {perms.map((p) => {
                       const on = granted.has(p.id);
                       return (
@@ -152,7 +152,8 @@ export default function RoleDetailPage() {
                           key={p.id}
                           onClick={() => toggle(p.id)}
                           aria-pressed={on}
-                          className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
+                          title={`${p.label} (${p.key})`}
+                          className={`flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
                             on
                               ? "border-action-primary/40 bg-action-primary/10 text-text-primary"
                               : "border-border text-text-muted hover:bg-bg-surface"
@@ -165,8 +166,7 @@ export default function RoleDetailPage() {
                           >
                             {on && <Check className="w-3 h-3" />}
                           </span>
-                          <span className="truncate">{p.label}</span>
-                          <code className="ml-auto text-[10px] text-text-muted">{p.key}</code>
+                          <span className="min-w-0 flex-1 truncate">{p.label}</span>
                         </button>
                       );
                     })}

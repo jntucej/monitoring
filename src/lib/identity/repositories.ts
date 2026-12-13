@@ -29,6 +29,7 @@ export interface UserRepo {
 }
 
 export interface IdentityRepo {
+  listAll(): Promise<ExternalIdentity[]>;
   listByUser(userId: string): Promise<ExternalIdentity[]>;
   findBySubject(provider: string, externalSubject: string): Promise<ExternalIdentity | null>;
   link(id: ExternalIdentity): Promise<ExternalIdentity>;
@@ -85,7 +86,7 @@ export class InMemoryIdentityRepos {
       faculty: ["view_users", "view_audit", "export_audit", "view_sessions", "view_providers"],
       staff: ["view_users", "view_sessions"],
       supervisor: ["view_users", "view_sessions", "revoke_sessions"],
-      student: [],
+      student: ["view_sessions"],
     };
     for (const role of this.seed.roles) {
       const wanted = grants[role.roleKey] ?? [];
@@ -150,6 +151,7 @@ export class InMemoryIdentityRepos {
   };
 
   identity: IdentityRepo = {
+    listAll: async () => [...this.seed.identities],
     listByUser: async (userId) => this.seed.identities.filter((i) => i.userId === userId),
     findBySubject: async (provider, externalSubject) =>
       this.seed.identities.find(

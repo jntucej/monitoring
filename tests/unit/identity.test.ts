@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { publish, subscribe, __resetBus, nextCorrelationId } from "@/lib/identity/events";
-import { userService, importService, authService, repos } from "@/lib/identity/services";
+import { userService, importService, authService, dashboardService, repos } from "@/lib/identity/services";
 import { UserQuerySchema, CreateUserSchema, LinkIdentitySchema } from "@/lib/identity/schemas";
 import type { IdentityEvent } from "@/lib/identity/types";
 
@@ -157,8 +157,47 @@ describe("identity services", () => {
     expect(batch.status).toBe("partial");
   });
 
+  it("summarises the directory with non-zero linked and unlinked identity counts", async () => {
+    const summary = await dashboardService.summary();
+    expect(summary.totalUsers).toBeGreaterThan(0);
+    expect(summary.activeUsers).toBeGreaterThan(0);
+    expect(summary.linkedIdentities).toBeGreaterThan(0);
+    expect(summary.unlinkedAccounts).toBeGreaterThan(0);
+    expect(summary.failedAuthEvents).toBeGreaterThanOrEqual(0);
+  });
+
   it("mock login rejects unknown accounts", async () => {
     await expect(authService.mockLogin("noone@nowhere.com")).rejects.toThrow("USER_NOT_FOUND");
+  });
+
+  it("previews an identity match without linking when dryRun is set", async () => {
+    const { POST: matchIdentity } = await import("@/app/api/v1/identity/auth/identity/match/route");
+    const { NextRequest } = await import("next/server");
+    const req = new NextRequest("http://localhost/api/v1/identity/auth/identity/match", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        verifiedEmail: "stu.001@jntucej.ac.in",
+        externalSubject: "dry-run-subject-1",
+        provider: "google",
+        dryRun: true,
+      }),
+    });
+
+    const res = await matchIdentity(req);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      success: boolean;
+      data: { userId: string; dryRun: boolean };
+    };
+    expect(body.success).toBe(true);
+    expect(body.data.dryRun).toBe(true);
+
+    // The preview must not create a link.
+    const identities = await repos.identity.listByUser(body.data.userId);
+    expect(
+      identities.some((i) => i.externalSubject === "dry-run-subject-1" && i.linkStatus === "linked")
+    ).toBe(false);
   });
 });
 

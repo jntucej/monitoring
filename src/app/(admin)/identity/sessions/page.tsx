@@ -16,6 +16,17 @@ import { MonitorSmartphone, Ban, Users, ShieldCheck } from "lucide-react";
 
 type StatusFilter = "all" | "active" | "revoked" | "expired";
 
+// Compact but unambiguous: every session in the dataset is same-year, so the
+// year is dropped to keep the row on one line at 1440px.
+function fmtWhen(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 interface SessionList {
   items: IdentitySession[];
   total: number;
@@ -78,24 +89,31 @@ export default function IdentitySessionsPage() {
       render: (s) => {
         const u = nameById.get(s.userId);
         return (
-          <a href={`/identity/users/${s.userId}`} className="text-action-primary hover:underline">
+          <a
+            href={`/identity/users/${s.userId}`}
+            className="whitespace-nowrap text-action-primary hover:underline"
+          >
             {u?.fullName ?? s.userId}
           </a>
         );
       },
     },
     { key: "id", header: "Session", render: (s) => <code className="text-xs">{s.sessionIdMasked}</code> },
-    { key: "device", header: "Device", render: (s) => s.device },
-    { key: "browser", header: "Browser", render: (s) => s.browser },
+    { key: "device", header: "Device", render: (s) => <span className="whitespace-nowrap">{s.device}</span> },
+    { key: "browser", header: "Browser", render: (s) => <span className="whitespace-nowrap">{s.browser}</span> },
     {
       key: "last",
       header: "Last activity",
-      render: (s) => <span className="tabular-nums">{new Date(s.lastActivityAt).toLocaleString()}</span>,
+      render: (s) => (
+        <span className="whitespace-nowrap tabular-nums">{fmtWhen(s.lastActivityAt)}</span>
+      ),
     },
     {
       key: "expires",
       header: "Expires",
-      render: (s) => <span className="tabular-nums">{new Date(s.expiresAt).toLocaleString()}</span>,
+      render: (s) => (
+        <span className="whitespace-nowrap tabular-nums">{fmtWhen(s.expiresAt)}</span>
+      ),
     },
     { key: "status", header: "Status", render: (s) => <IdentityStatusBadge status={s.status} /> },
     {

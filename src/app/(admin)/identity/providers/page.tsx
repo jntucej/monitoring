@@ -10,7 +10,7 @@ import {
 import { bindIdentityEvents } from "@/stores/identityStore";
 import { useEffect, useState } from "react";
 import type { IdentityProvider } from "@/lib/identity/types";
-import { KeyRound, CheckCircle2, Plug, Power } from "lucide-react";
+import { KeyRound, Plug, Power, Lock, ArrowRight } from "lucide-react";
 
 export default function IdentityProvidersPage() {
   useEffect(() => bindIdentityEvents(), []);
@@ -72,10 +72,27 @@ export default function IdentityProvidersPage() {
               >
                 <Power className="w-3.5 h-3.5" /> {p.enabled ? "Disable" : "Enable"}
               </button>
-              {p.status !== "unavailable" && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
             </div>
           </section>
         ))}
+
+        <section className="rounded-xl border border-dashed border-border p-5 text-xs text-text-muted">
+          <div className="flex items-center gap-2 mb-2 text-text-secondary">
+            <Lock className="w-4 h-4" />
+            <span className="text-sm font-semibold">Adding another provider</span>
+          </div>
+          <p className="leading-5">
+            Provider registration is disabled in mock mode. When the OIDC flow lands, a provider is added
+            by writing its client id and the <em>name</em> of the environment variable holding the client
+            secret — the secret itself never reaches the database or this screen.
+          </p>
+          <a
+            href="/identity/sso"
+            className="mt-3 inline-flex items-center gap-1 text-action-primary hover:underline"
+          >
+            Open SSO configuration <ArrowRight className="w-3 h-3" />
+          </a>
+        </section>
       </div>
       {!providers.length && <IdentityEmptyState title="No providers configured" />}
     </div>
