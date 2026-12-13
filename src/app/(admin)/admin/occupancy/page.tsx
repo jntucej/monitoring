@@ -9,9 +9,10 @@ import { CampusDigitalTwin } from "@/components/admin/CampusDigitalTwin";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { RolePresenceSunburst, DepartmentPresenceBars } from "@/components/presence/infographics/RolePresenceSunburst";
 import { PresenceCommandCenter } from "@/components/presence/PresenceCommandCenter";
+import { GateMonitorConsole } from "@/components/monitoring/GateMonitorConsole";
 
 export default function OccupancyPage() {
-  const [activeTab, setActiveTab] = useState<"heatmap" | "digital-twin">("heatmap");
+  const [activeTab, setActiveTab] = useState<"console" | "heatmap" | "digital-twin">("console");
 
   return (
     
@@ -29,6 +30,14 @@ export default function OccupancyPage() {
           title="Occupancy & Twin"
           subtitle="Live campus presence and the digital twin view"
         />
+
+        {/* Gate Monitor Console — KPIs + gate×role matrix + scan feed + anomalies */}
+        <section className="rounded-xl border border-border bg-bg-elevated p-4">
+          <h2 className="mb-3 text-sm font-semibold">Gate Monitor Console</h2>
+          <p className="mb-4 text-xs text-text-muted">Live KPIs, gate × role presence matrix, recent scans, and open anomalies. Click any cell to drill down.</p>
+          <GateMonitorConsole role="admin" />
+        </section>
+
         <section className="rounded-xl border border-border bg-bg-elevated p-4">
           <h2 className="mb-3 text-sm font-semibold">People Presence — backend-derived (taxonomy + uncategorized)</h2>
           <p className="mb-3 text-xs text-text-muted">Click any ring/bar/person; uncategorized people appear in the side-rail. Zero hardcoded filters.</p>

@@ -3,6 +3,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
+import { GateMonitorConsole } from "@/components/monitoring/GateMonitorConsole";
 import { GatesView } from "../../_shared/GatesView";
 
 export default function Page() {
@@ -17,6 +18,7 @@ export default function Page() {
         primaryAction={{ label: "Security Incidents", href: "/principal/operations/incidents" }}
         secondaryAction={{ label: "Hostel Oversight", href: "/principal/operations/hostel" }}
       />
+      <GateMonitorConsole role="principal" />
       <PresenceKpiStrip candidateType="OPERATOR" />
       <GatesView />
     <DrillDownNav links={[

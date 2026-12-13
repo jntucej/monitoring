@@ -27,6 +27,7 @@ import { AnalyticsChartCard } from "@/components/admin/shared/analytics/Analytic
 import { EntityInspector, KVPairs, InspectorButton, Timeline } from "@/components/shared/EntityInspector";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { DataFreshness } from "@/components/shared/DataFreshness";
+import { GateMonitorConsole } from "@/components/monitoring/GateMonitorConsole";
 import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -315,6 +316,9 @@ function AdminOverviewInner() {
           </Link>
         </div>
       </div>
+
+      {/* Gate Monitor Console — live KPIs, gate×role matrix, scan feed, anomalies */}
+      <GateMonitorConsole role="admin" />
 
       {/* Conditional alert banner */}
       {data && openAlerts > 0 && (
