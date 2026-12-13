@@ -1,10 +1,11 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { ok } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
 // Settings are config-backed. Unsupported server-side keys are read-only /
 // marked pending in the UI.
-export async function GET() {
+async function handleGET() {
   return ok({
     accountMatching: { strategy: "verified_email_then_institutional_id", autoLink: false },
     registrationPolicy: { selfServe: false, approvalRequired: true },
@@ -16,3 +17,5 @@ export async function GET() {
     pendingServerIntegration: ["loginRestrictions", "auditRetentionDays"],
   });
 }
+
+export const GET = withIamAuth("manage_settings", handleGET);

@@ -43,6 +43,7 @@ import { BrandLogo } from "@/components/shared/BrandLogo";
 import { ProfileMenuButton } from "@/components/shared/ProfileMenuButton";
 import { RoleLogoutButton } from "@/components/shared/RoleLogoutButton";
 import manifest from "../../../packages/sysadmin-console-kit/manifest/ia.json";
+import { useAuthStore } from "@/stores/authStore";
 
 // ── Payload shape ─────────────────────────────────────────────────────────
 export interface OverviewPayload {
@@ -63,7 +64,9 @@ export interface OverviewPayload {
 // ── Manifest shape (subset the Sidebar consumes) ──────────────────────────
 interface ManifestPage {
   id: string;
-  route: string;
+  route?: string;
+  /** Absolute href outside /sysadmin (e.g. "/identity/users"). Wins over route. */
+  href?: string;
   title: string;
   kind?: string;
   pollMs?: number;
@@ -80,6 +83,8 @@ interface ManifestCategory {
   icon: string;
   order: number;
   hidden?: boolean;
+  /** When present, only these roles see the category on this surface. */
+  roles?: string[];
   infographic?: { kind: string; source: string; color?: string };
   pages: ManifestPage[];
 }
@@ -113,6 +118,17 @@ const ICONS: Record<string, LucideIcon> = {
 
 function iconFor(name: string): LucideIcon {
   return ICONS[name] ?? Activity;
+}
+
+/**
+ * Resolve a manifest page to a link target. Pages are relative to /sysadmin by
+ * convention; a page may instead carry an absolute `href` when its surface
+ * lives elsewhere in the app (the IAM console at /identity is one).
+ */
+function navHref(page: { href?: string; route?: string } | undefined): string {
+  if (!page) return "/sysadmin";
+  if (page.href) return page.href;
+  return page.route ? `/sysadmin/${page.route}` : "/sysadmin";
 }
 
 // ── LocalStorage keys ─────────────────────────────────────────────────────
@@ -179,12 +195,14 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
   const pathname = usePathname();
 
   const [showAll, setShowAll] = useState(false);
+  const role = useAuthStore((s) => s.role);
   const categories = useMemo(
     () =>
       [...ia.categories]
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-        .filter((c) => showAll || !c.hidden),
-    [showAll]
+        .filter((c) => showAll || !c.hidden)
+        .filter((c) => !c.roles || (!!role && c.roles.includes(role))),
+    [showAll, role]
   );
 
   // Per-category open map. Hydrate from localStorage on mount, default to
@@ -257,12 +275,12 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
       cat.pages.forEach((p) => {
         if (p.children && p.children.length > 0) {
           const stored = loadGroupOpen(p.id);
-          const pageUrl = p.route ? `/sysadmin/${p.route}` : "/sysadmin";
+          const pageUrl = navHref(p);
           const isUnder =
             pathname === pageUrl ||
             pathname.startsWith(pageUrl + "/") ||
             p.children.some((c) => {
-              const cUrl = c.route ? `/sysadmin/${c.route}` : "/sysadmin";
+              const cUrl = navHref(c);
               return pathname === cUrl || pathname.startsWith(cUrl + "/");
             });
           if (stored !== null) {
@@ -281,12 +299,12 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
     categories.forEach((cat) => {
       cat.pages.forEach((p) => {
         if (p.children && p.children.length > 0) {
-          const pageUrl = p.route ? `/sysadmin/${p.route}` : "/sysadmin";
+          const pageUrl = navHref(p);
           const matches =
             pathname === pageUrl ||
             pathname.startsWith(pageUrl + "/") ||
             p.children.some((c) => {
-              const cUrl = c.route ? `/sysadmin/${c.route}` : "/sysadmin";
+              const cUrl = navHref(c);
               return pathname === cUrl || pathname.startsWith(cUrl + "/");
             });
           if (matches) {
@@ -314,11 +332,11 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
   const containingCatId = useMemo(() => {
     const active = categories.find((c) =>
       c.pages.some((p) => {
-        const url = p.route ? `/sysadmin/${p.route}` : "/sysadmin";
+        const url = navHref(p);
         if (pathname === url || pathname.startsWith(url + "/")) return true;
         if (
           p.children?.some((child) => {
-            const childUrl = child.route ? `/sysadmin/${child.route}` : "/sysadmin";
+            const childUrl = navHref(child);
             return pathname === childUrl || pathname.startsWith(childUrl + "/");
           })
         ) {
@@ -439,7 +457,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
             return (
               <div key={cat.id} className="px-1 py-1">
                 <Link
-                  href={`/sysadmin${cat.pages[0]?.route ? "/" + cat.pages[0].route : ""}`}
+                  href={navHref(cat.pages[0])}
                   aria-label={cat.label}
                   title={cat.label}
                   onClick={() => {
@@ -491,14 +509,12 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
                   {cat.pages.map((page) => {
                     if (page.children && page.children.length > 0) {
                       const isGroupOpen = groupOpen[page.id] ?? false;
-                      const groupUrl = page.route
-                        ? `/sysadmin/${page.route}`
-                        : "/sysadmin";
+                      const groupUrl = navHref(page);
                       const isGroupActive =
                         pathname === groupUrl ||
                         pathname.startsWith(groupUrl + "/") ||
                         page.children.some((c) => {
-                          const cUrl = c.route ? `/sysadmin/${c.route}` : "/sysadmin";
+                          const cUrl = navHref(c);
                           return pathname === cUrl || pathname.startsWith(cUrl + "/");
                         });
 
@@ -527,9 +543,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
                           {isGroupOpen && (
                             <ul className="pl-2.5 space-y-0.5 ml-3 my-0.5">
                               {page.children.map((child) => {
-                                const childHref = child.route
-                                  ? `/sysadmin/${child.route}`
-                                  : "/sysadmin";
+                                const childHref = navHref(child);
                                 const isChildActive =
                                   pathname === childHref || pathname.startsWith(childHref + "/");
                                 const liveCount = overview?.counts?.[child.id];
@@ -572,9 +586,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
                       );
                     }
 
-                    const href = page.route
-                      ? `/sysadmin/${page.route}`
-                      : "/sysadmin";
+                    const href = navHref(page);
                     const isActive =
                       pathname === href || pathname.startsWith(href + "/");
                     const liveCount = overview?.counts?.[page.id];
@@ -622,7 +634,7 @@ export function Sidebar({ overview, forceExpanded, onNavigate }: SidebarProps) {
         {!collapsed && personalRoutes.length > 0 && (
           <div className="mt-2 pt-2 px-1">
             {personalRoutes.map((p) => {
-              const href = p.route ? `/sysadmin/${p.route}` : "/sysadmin";
+              const href = navHref(p);
               const isActive =
                 pathname === href || pathname.startsWith(href + "/");
               return (

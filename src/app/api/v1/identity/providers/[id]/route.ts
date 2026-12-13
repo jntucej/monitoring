@@ -1,3 +1,5 @@
+import { withIamAuth } from "@/lib/identity/authz";
+import type { IamActor } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { ProviderConfigSchema } from "@/lib/identity/schemas";
 import { providerService } from "@/lib/identity/services";
@@ -5,14 +7,14 @@ import { ok, notFound, validationError } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const p = await providerService.get(id);
   if (!p) return notFound("provider not found");
   return ok({ ...p, secrets: "hidden" });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }, actor: IamActor) {
   const { id } = await params;
   let body;
   try {
@@ -20,7 +22,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   } catch (e) {
     return validationError("invalid provider config", (e as { issues?: unknown }).issues);
   }
-  const p = await providerService.update(id, body, "system");
+  const p = await providerService.update(id, body, actor.userId);
   if (!p) return notFound("provider not found");
   return ok({ ...p, secrets: "hidden" });
 }
+
+export const GET = withIamAuth("view_providers", handleGET);
+export const PATCH = withIamAuth("manage_sso", handlePATCH);

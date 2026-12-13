@@ -1,3 +1,5 @@
+import { withIamAuth } from "@/lib/identity/authz";
+import type { IamActor, IamRouteContext } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { userService } from "@/lib/identity/services";
@@ -7,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const BodySchema = z.object({ userIds: z.array(z.string()).min(1), patch: z.record(z.string(), z.string()) });
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest, _ctx: IamRouteContext<Record<string, never>>, actor: IamActor) {
   let body;
   try {
     body = BodySchema.parse(await req.json());
@@ -16,8 +18,10 @@ export async function POST(req: NextRequest) {
   }
   let updated = 0;
   for (const id of body.userIds) {
-    const u = await userService.update(id, body.patch as never, "system");
+    const u = await userService.update(id, body.patch as never, actor.userId);
     if (u) updated++;
   }
   return ok({ affected: body.userIds.length, updated, committed: true });
 }
+
+export const POST = withIamAuth("manage_users", handlePOST);

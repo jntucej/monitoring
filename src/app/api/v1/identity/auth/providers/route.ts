@@ -1,10 +1,11 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { providerService } from "@/lib/identity/services";
 import { ok } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
 // Available identity providers (mock list).
-export async function GET() {
+async function handleGET() {
   const providers = await providerService.list();
   // Never expose secrets — only public configuration fields.
   return ok(
@@ -23,3 +24,5 @@ export async function GET() {
     }))
   );
 }
+
+export const GET = withIamAuth("view_providers", handleGET);

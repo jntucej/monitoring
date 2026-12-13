@@ -1,3 +1,5 @@
+import { withIamAuth } from "@/lib/identity/authz";
+import type { IamActor } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { LinkIdentitySchema } from "@/lib/identity/schemas";
 import { userService } from "@/lib/identity/services";
@@ -11,7 +13,7 @@ export const dynamic = "force-dynamic";
  * The service rejects the link when the verified email does not match the
  * target account or when the subject already belongs to another account.
  */
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(req: NextRequest, { params }: { params: Promise<{ id: string }> }, actor: IamActor) {
   const { id } = await params;
   let body;
   try {
@@ -20,7 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return validationError("invalid link payload", (e as { issues?: unknown }).issues);
   }
   try {
-    const identity = await userService.linkIdentity(id, body, "system");
+    const identity = await userService.linkIdentity(id, body, actor.userId);
     if (!identity) return notFound("user not found");
     return ok(identity);
   } catch (e) {
@@ -36,3 +38,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return bad("INTERNAL_ERROR", "link failed", 500);
   }
 }
+
+export const POST = withIamAuth("manage_users", handlePOST);

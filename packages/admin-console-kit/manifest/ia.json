@@ -178,9 +178,42 @@
       ]
     },
     {
+      "id": "identity",
+      "label": "Identity & Access",
+      "order": 4,
+      "icon": "Shield",
+      "pages": [
+        {
+          "label": "Overview",
+          "href": "/identity",
+          "icon": "LayoutDashboard"
+        },
+        {
+          "label": "User Directory",
+          "href": "/identity/users",
+          "icon": "Users"
+        },
+        {
+          "label": "User Provisioning",
+          "href": "/identity/provisioning",
+          "icon": "UserCog"
+        },
+        {
+          "label": "Import History",
+          "href": "/identity/imports",
+          "icon": "FileSpreadsheet"
+        },
+        {
+          "label": "Audit History",
+          "href": "/identity/audit",
+          "icon": "ScrollText"
+        }
+      ]
+    },
+    {
       "id": "ops",
       "label": "Operations",
-      "order": 4,
+      "order": 5,
       "icon": "MapPin",
       "infographic": {
         "kind": "heat",
@@ -361,7 +394,7 @@
     {
       "id": "platform",
       "label": "Platform",
-      "order": 5,
+      "order": 6,
       "icon": "Settings",
       "infographic": {
         "kind": "drift",

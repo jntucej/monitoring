@@ -1,11 +1,15 @@
+import { withIamAuth } from "@/lib/identity/authz";
+import type { IamActor } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { sessionService } from "@/lib/identity/services";
 import { ok } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }, actor: IamActor) {
   const { id } = await params;
-  const count = await sessionService.revokeAll(id, "system");
+  const count = await sessionService.revokeAll(id, actor.userId);
   return ok({ revoked: count, userId: id });
 }
+
+export const POST = withIamAuth("revoke_sessions", handlePOST);

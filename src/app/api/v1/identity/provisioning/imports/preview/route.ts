@@ -1,3 +1,4 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { importService } from "@/lib/identity/services";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 const BodySchema = z.object({ rows: z.array(z.record(z.string(), z.string())).min(1) });
 
 /** Dry-run preview: what would happen without committing. */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let body;
   try {
     body = BodySchema.parse(await req.json());
@@ -24,3 +25,5 @@ export async function POST(req: NextRequest) {
   }));
   return ok({ summary: report, preview });
 }
+
+export const POST = withIamAuth("manage_imports", handlePOST);

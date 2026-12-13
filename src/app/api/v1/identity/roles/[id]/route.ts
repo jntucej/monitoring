@@ -1,3 +1,4 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { repos } from "@/lib/identity/services";
@@ -5,7 +6,7 @@ import { ok, notFound, validationError } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const role = await repos.role.get(id);
   if (!role) return notFound("role not found");
@@ -23,7 +24,7 @@ const PatchSchema = z.object({
   active: z.boolean().optional(),
 });
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   let body;
   try {
@@ -35,3 +36,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!role) return notFound("role not found");
   return ok(role);
 }
+
+export const GET = withIamAuth("view_users", handleGET);
+export const PATCH = withIamAuth("manage_roles", handlePATCH);

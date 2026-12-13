@@ -1,9 +1,10 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextResponse } from "next/server";
 import { repos } from "@/lib/identity/services";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+async function handleGET() {
   const events = await repos.audit.list();
   const csv = ["id,type,actor,target,occurredAt", ...events.map((e) => `${e.id},${e.type},${e.actorId},${e.targetId},${e.occurredAt}`)].join("\n");
   return new NextResponse(csv, {
@@ -13,3 +14,5 @@ export async function GET() {
     },
   });
 }
+
+export const GET = withIamAuth("export_audit", handleGET);

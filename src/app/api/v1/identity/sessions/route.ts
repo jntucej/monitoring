@@ -1,3 +1,4 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { sessionService } from "@/lib/identity/services";
 import { ok } from "@/lib/identity/envelope";
@@ -13,7 +14,7 @@ const STATUSES: SessionStatus[] = ["active", "revoked", "expired"];
  * Query: `?status=active` (optional) — filter to one session state.
  * Returns masked session ids only; raw tokens are never stored or returned.
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const status = req.nextUrl.searchParams.get("status");
   const all = await sessionService.listAll();
 
@@ -27,3 +28,5 @@ export async function GET(req: NextRequest) {
 
   return ok({ items: sorted, total: all.length, filtered: sorted.length });
 }
+
+export const GET = withIamAuth("view_sessions", handleGET);

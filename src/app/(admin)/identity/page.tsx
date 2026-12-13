@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useIdentityApi } from "@/hooks/useIdentityApi";
+import { useIamAccess } from "@/hooks/useIamAccess";
 import { bindIdentityEvents } from "@/stores/identityStore";
 import {
   IdentityPageHeader,
@@ -30,6 +31,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import type { DashboardSummary, AuditEvent } from "@/lib/identity/types";
+import type { IamPermission } from "@/lib/identity/iam-policy";
 
 interface SecuritySignals {
   loginFailures: number;
@@ -37,20 +39,27 @@ interface SecuritySignals {
   sessionRevocations: number;
 }
 
-const SECTIONS = [
-  { href: "/identity/users", label: "Users", hint: "Directory and lifecycle", icon: Users },
-  { href: "/identity/provisioning", label: "Provisioning", hint: "Create and lifecycle actions", icon: UserCheck },
-  { href: "/identity/imports", label: "Import & Sync", hint: "CSV batches and sync", icon: Upload },
-  { href: "/identity/roles", label: "Roles & Permissions", hint: "Role matrix", icon: Shield },
-  { href: "/identity/providers", label: "Identity Providers", hint: "Google / Keycloak", icon: KeySquare },
-  { href: "/identity/sso", label: "SSO", hint: "Connection and matching", icon: ServerOff },
-  { href: "/identity/sessions", label: "Sessions & Devices", hint: "Active and revoked", icon: Clock },
-  { href: "/identity/audit", label: "Audit & Security", hint: "Append-only log", icon: ScrollText },
-  { href: "/identity/settings", label: "Settings", hint: "Policies and retention", icon: Settings },
-] as const;
+const SECTIONS: ReadonlyArray<{
+  href: string;
+  label: string;
+  hint: string;
+  icon: typeof Users;
+  permission: IamPermission;
+}> = [
+  { href: "/identity/users", label: "Users", hint: "Directory and lifecycle", icon: Users, permission: "view_users" },
+  { href: "/identity/provisioning", label: "Provisioning", hint: "Create and lifecycle actions", icon: UserCheck, permission: "provision_users" },
+  { href: "/identity/imports", label: "Import & Sync", hint: "CSV batches and sync", icon: Upload, permission: "manage_imports" },
+  { href: "/identity/roles", label: "Roles & Permissions", hint: "Role matrix", icon: Shield, permission: "manage_roles" },
+  { href: "/identity/providers", label: "Identity Providers", hint: "Google / Keycloak", icon: KeySquare, permission: "view_providers" },
+  { href: "/identity/sso", label: "SSO", hint: "Connection and matching", icon: ServerOff, permission: "manage_sso" },
+  { href: "/identity/sessions", label: "Sessions & Devices", hint: "Active and revoked", icon: Clock, permission: "view_sessions" },
+  { href: "/identity/audit", label: "Audit & Security", hint: "Append-only log", icon: ScrollText, permission: "view_audit" },
+  { href: "/identity/settings", label: "Settings", hint: "Policies and retention", icon: Settings, permission: "manage_settings" },
+];
 
 export default function IdentityOverviewPage() {
   useEffect(() => bindIdentityEvents(), []);
+  const { can } = useIamAccess();
 
   const summary = useIdentityApi<DashboardSummary>("/api/v1/identity/dashboard/summary");
   const security = useIdentityApi<SecuritySignals>("/api/v1/identity/dashboard/security");
@@ -118,14 +127,18 @@ export default function IdentityOverviewPage() {
             value={s.linkedIdentities}
             tone="success"
             icon={<Link className="w-4 h-4" />}
-            onClick={() => (window.location.href = "/identity/sso")}
+            onClick={() =>
+              (window.location.href = can("manage_sso") ? "/identity/sso" : "/identity/users")
+            }
           />
           <IdentityStatCard
             label="Unlinked accounts"
             value={s.unlinkedAccounts}
             tone="warn"
             icon={<Unlink className="w-4 h-4" />}
-            onClick={() => (window.location.href = "/identity/sso")}
+            onClick={() =>
+              (window.location.href = can("manage_sso") ? "/identity/sso" : "/identity/users")
+            }
           />
           <IdentityStatCard
             label="Failed auth events"
@@ -205,7 +218,7 @@ export default function IdentityOverviewPage() {
       <section>
         <h2 className="text-sm font-semibold mb-3">Identity modules</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {SECTIONS.map(({ href, label, hint, icon: Icon }) => (
+          {SECTIONS.filter((section) => can(section.permission)).map(({ href, label, hint, icon: Icon }) => (
             <a
               key={href}
               href={href}

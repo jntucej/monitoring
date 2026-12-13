@@ -207,9 +207,80 @@
       "icon": "ShieldCheck"
     },
     {
+      "id": "identity",
+      "label": "Identity & Access",
+      "order": 4,
+      "icon": "ShieldCheck",
+      "pages": [
+        {
+          "id": "identity-overview",
+          "href": "/identity",
+          "title": "Identity Overview",
+          "kind": "cockpit"
+        },
+        {
+          "id": "identity-users",
+          "href": "/identity/users",
+          "title": "Users",
+          "kind": "table"
+        },
+        {
+          "id": "identity-provisioning",
+          "href": "/identity/provisioning",
+          "title": "Provisioning",
+          "kind": "tabbed"
+        },
+        {
+          "id": "identity-imports",
+          "href": "/identity/imports",
+          "title": "Import & Sync",
+          "kind": "table"
+        },
+        {
+          "id": "identity-roles",
+          "href": "/identity/roles",
+          "title": "Roles & Permissions",
+          "kind": "tabbed"
+        },
+        {
+          "id": "identity-providers",
+          "href": "/identity/providers",
+          "title": "Identity Providers",
+          "kind": "cards"
+        },
+        {
+          "id": "identity-sso",
+          "href": "/identity/sso",
+          "title": "SSO Configuration",
+          "kind": "form"
+        },
+        {
+          "id": "identity-sessions",
+          "href": "/identity/sessions",
+          "title": "Sessions & Devices",
+          "kind": "table"
+        },
+        {
+          "id": "identity-audit",
+          "href": "/identity/audit",
+          "title": "Audit & Security",
+          "kind": "timeline+table"
+        },
+        {
+          "id": "identity-settings",
+          "href": "/identity/settings",
+          "title": "IAM Settings",
+          "kind": "form"
+        }
+      ],
+      "roles": [
+        "sysadmin"
+      ]
+    },
+    {
       "id": "ops",
       "label": "Ops",
-      "order": 4,
+      "order": 5,
       "pages": [
         {
           "id": "gates",
@@ -378,7 +449,7 @@
     {
       "id": "platform",
       "label": "Platform",
-      "order": 5,
+      "order": 6,
       "pages": [
         {
           "id": "reasons",
@@ -435,7 +506,7 @@
     {
       "id": "governance",
       "label": "Governance",
-      "order": 6,
+      "order": 7,
       "pages": [
         {
           "id": "governance-console",
@@ -486,7 +557,7 @@
       "id": "analytics",
       "label": "Analytics & Reports",
       "icon": "Activity",
-      "order": 7,
+      "order": 8,
       "infographic": {
         "kind": "heat",
         "source": "analytics.traffic7d"

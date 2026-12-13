@@ -1,3 +1,4 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { repos } from "@/lib/identity/services";
@@ -5,7 +6,7 @@ import { ok, notFound, validationError } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const role = await repos.role.get(id);
   if (!role) return notFound("role not found");
@@ -16,7 +17,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 const BodySchema = z.object({ permissionId: z.string().min(1) });
 
 /** Grant a permission to the role. */
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const role = await repos.role.get(id);
   if (!role) return notFound("role not found");
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 /** Revoke a permission from the role. */
-export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handleDELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const role = await repos.role.get(id);
   if (!role) return notFound("role not found");
@@ -48,7 +49,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 }
 
 /** Replace the full permission set for the role (matrix save). */
-export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handlePUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const role = await repos.role.get(id);
   if (!role) return notFound("role not found");
@@ -61,3 +62,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const perms = await repos.role.setPermissions(id, body.permissionIds);
   return ok({ role: await repos.role.get(id), permissions: perms });
 }
+
+export const GET = withIamAuth("view_users", handleGET);
+export const POST = withIamAuth("manage_permissions", handlePOST);
+export const DELETE = withIamAuth("manage_permissions", handleDELETE);
+export const PUT = withIamAuth("manage_permissions", handlePUT);

@@ -8,12 +8,16 @@ to be read before anyone describes `/identity` as an authentication system.
 
 ## 1. Current posture in one paragraph
 
-The module is a **management console over a deterministic in-memory dataset**. There is no real
-login. `GET /api/v1/identity/auth/session` returns a fixed admin identity (`usr-admin-001`),
-`POST /api/v1/identity/auth/login/mock` identifies an account by email address alone, and no
-identity route checks who is calling it. Every screen is therefore a UI shell that is safe to demo
-locally and unsafe to expose on a network. The security work that *is* real — input validation,
-identity-link rules, masked session identifiers, no client secret anywhere — is listed below.
+The module is a **management console over a deterministic in-memory dataset**. The identity
+*dataset* is mock; the authorization around it is real. Every route except mock login and the OIDC
+callback requires a valid Gate Monitor session, and each route then checks an IAM capability against
+the caller's institutional role (`src/lib/identity/iam-policy.ts`, enforced by
+`withIamAuth` in `src/lib/identity/authz.ts`). The identity *login* itself is still a mock:
+`GET /auth/session` returns the session record for `usr-admin-001` and `POST /auth/login/mock`
+identifies an account by email alone. So the module is safe to expose to its two administrative
+roles, and still unsafe to describe as an authentication system. The security work that is real —
+capability authorization, input validation, identity-link rules, masked session identifiers, no
+client secret anywhere — is listed below.
 
 ## 2. Authentication
 
@@ -41,25 +45,112 @@ The `mockSession` value returned to the browser is a label of the form
 guessable, and it should be replaced by an opaque, server-generated identifier (or removed) as soon
 as a real session store exists.
 
-## 3. Authorization — the blocking gap
+## 3. Authorization (implemented)
 
-**No identity route performs an authentication or authorization check.** All 51 handlers under
-`src/app/api/v1/identity/` are reachable by anyone who can reach the server. Services also hardcode
-the actor (`"system"`) rather than deriving it from a session.
+The identity module is a **capability of the existing administrative roles**, not an organizational
+role. No role was added: the permission table is keyed by the strings already registered in
+`src/lib/roles.ts`, and every role not named in the table resolves to an empty grant list.
 
-Before this module is deployed anywhere real, each route needs:
+### 3.1 Enforcement point
 
-1. A session resolution step (HttpOnly cookie → server-side session record).
-2. A capability check against the caller's role — the same role vocabulary the module already
-   uses (`src/lib/roles.ts`), not a second one.
-3. The authenticated `actorId` passed into `services`, so audit events record a person instead of
-   `"system"`.
+`withIamAuth(permission, handler)` in `src/lib/identity/authz.ts` wraps every route handler:
 
-Suggested capability split, matching the existing institutional hierarchy: directory read for
-`staff`+, user lifecycle and role assignment for `admin`, provider and SSO configuration for
-`sysadmin`, session revocation for `supervisor`+ and self, audit read for `admin`, audit export for
-`admin`. Self-service endpoints (a user reading their own profile and revoking their own session)
-must compare against the session's user id, never a client-supplied id.
+1. resolves the caller with `requireAuthenticatedUser()` from the app's own auth context — bearer
+   token or the HttpOnly `access_token` cookie;
+2. returns `401 UNAUTHORIZED` when there is no valid session, `403 FORBIDDEN` when the session is
+   inactive, and `403 FORBIDDEN` when the role lacks the named capability;
+3. passes the resolved `{ userId, role }` to the handler, which forwards it to the services so audit
+   events record the person who acted rather than `"system"`.
+
+The client-side `AuthGuard` and the permission-filtered sidebar are **UX**: they decide what an
+operator sees. They are not the boundary. A caller who skips the UI and hits the endpoint with
+`curl` gets the same 401/403.
+
+### 3.2 Permission matrix
+
+Legend: **F** full, **R** read-only, **—** no access.
+
+| Surface | Capability | Sysadmin | Admin | Everyone else |
+|---|---|---|---|---|
+| Overview / dashboard | `view_users` | F | F | — |
+| User directory | `view_users` | F | F | — |
+| Account lifecycle (create, edit, suspend, activate, link) | `manage_users` | F | F | — |
+| Provisioning | `provision_users` | F | F | — |
+| Imports & sync | `manage_imports` | F | F | — |
+| Roles — read | `view_users` | F | F | — |
+| Roles — create / edit | `manage_roles` | F | — | — |
+| Permissions — edit grants | `manage_permissions` | F | — | — |
+| Providers — read | `view_providers` | F | — | — |
+| SSO / provider configuration | `manage_sso` | F | — | — |
+| Provider diagnostics | `diagnostics` | F | — | — |
+| Sessions — read | `view_sessions` | F | R | — |
+| Sessions — revoke | `revoke_sessions` | F | — | — |
+| Audit — read | `view_audit` | F | R | — |
+| Audit — export | `export_audit` | F | — | — |
+| IAM settings | `manage_settings` | F | — | — |
+
+Admin's restriction is deliberate and narrow: it runs routine account administration and reads the
+audit trail; it cannot author roles or permissions, touch identity providers, revoke sessions, export
+the audit log, or change IAM settings. Admin can still *assign* an existing role to an account,
+because that is an account operation (`manage_users`) rather than role authoring.
+
+Principal, HOD, Faculty, Staff, Student, Operator, Supervisor, Guardian, Parent and every other
+registered role keep exactly the access they had: none, for this module. The policy table asserts
+this explicitly so a future role addition fails a test instead of silently inheriting access.
+
+### 3.3 Permission identifiers — reused vs added
+
+The module already shipped a permission catalogue in `mock-data.ts`. The policy reuses it and adds
+only the capabilities the UI exposes that had no identifier:
+
+- **Reused:** `view_users`, `manage_users`, `provision_users`, `view_providers`, `manage_sso`,
+  `diagnostics`, `view_audit`, `export_audit`, `view_sessions`, `revoke_sessions`.
+- **Added:** `manage_imports`, `manage_roles`, `manage_permissions`, `manage_settings`.
+
+No identifier was renamed and none conflicts with an existing one.
+
+### 3.4 Protected endpoints
+
+All 51 route files under `src/app/api/v1/identity/` are wrapped. The mapping lives in one table
+(`scripts/wrap-identity-routes.mjs` records the original codemod; the grants themselves are declared
+per route in each `route.ts`):
+
+| Route group | Methods | Capability |
+|---|---|---|
+| `dashboard/{summary,activity,security}` | GET | `view_users` |
+| `users`, `users/[id]`, `users/[id]/identities*`, `users/[id]/roles*` | GET | `view_users` |
+| `users`, `users/[id]`, `users/[id]/{activate,deactivate,suspend}`, `users/[id]/identities*`, `users/[id]/roles*` | POST/PATCH/DELETE | `manage_users` |
+| `provisioning/{imports,sync,bulk-update}/**` (previews, validates, commits) | GET/POST | `view_users` (history) / `manage_imports` (commit, validate) |
+| `roles`, `roles/[id]`, `roles/[id]/users` | GET | `view_users` |
+| `roles`, `roles/[id]` | POST/PATCH | `manage_roles` |
+| `roles/[id]/permissions` | POST/PUT/DELETE | `manage_permissions` |
+| `permissions` | GET | `view_users` |
+| `providers`, `providers/[id]` | GET | `view_providers` |
+| `providers/[id]`, `providers/[id]/{enable,disable}` | PATCH/POST | `manage_sso` |
+| `providers/[id]/{validate,test-connection}` | POST | `diagnostics` |
+| `auth/providers` | GET | `view_providers` |
+| `auth/identity/match` | POST | `manage_sso` |
+| `auth/config` | GET | `manage_settings` |
+| `sessions`, `users/[id]/sessions` | GET | `view_sessions` |
+| `sessions/[id]`, `sessions/revoke-all`, `users/[id]/sessions/revoke` | POST | `revoke_sessions` |
+| `audit/events`, `audit/events/[id]` | GET | `view_audit` |
+| `audit/export` | GET | `export_audit` |
+| `settings` | GET | `manage_settings` |
+| `auth/session`, `auth/logout` | GET/POST | authenticated only (no IAM capability) |
+
+**Intentionally unauthenticated:** `POST auth/login/mock` and `GET auth/oidc/callback`. The first is
+the way into the mock console and is closed in production unless `AUTH_MODE=mock`; the second has no
+exchange to perform in mock mode. Everything else requires a session.
+
+### 3.5 What is still not enforced
+
+- **Self-service.** There is no endpoint where a user reads their own IAM record or revokes their
+  own session, so no ownership comparison exists yet. When one is added it must compare the session
+  user id, never a client-supplied id.
+- **Per-department scoping.** Capabilities are role-wide, not scoped to a department or campus. A
+  campus-scoped admin would need a data-level filter, which the mock repositories do not model.
+- **The identity session itself** is still a constant (§2). Authorization trusts the Gate Monitor
+  session, not the mock identity session.
 
 ## 4. Secrets
 
@@ -152,8 +243,8 @@ implementation needs, at minimum:
 
 | Limitation | Consequence | Owner action before real deployment |
 |---|---|---|
-| No route authorization | Any caller can read and mutate the directory | Add session resolution + capability checks |
-| Actor is always `"system"` | Audit cannot attribute actions to a person | Thread the authenticated actor through services |
+| Mock identity login (§2) | The module's own login proves nothing about the caller | Keep it behind the Gate Monitor session (done) and replace with OIDC before real use |
+| Audit actor is the Gate Monitor user id | Audit attributes actions to an app user, not to a federated subject | Map to the federated subject when OIDC lands |
 | Email-only mock login | Anyone who knows an email can "log in" | Replace with the OIDC flow; keep the route dev-only |
 | In-memory state | Data resets on restart; per-process only | Implement `PostgresIdentityRepos` |
 | No live event transport | Other browsers do not see changes | Add SSE or a broadcast channel |

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useIdentityApi } from "@/hooks/useIdentityApi";
+import { useIamAccess } from "@/hooks/useIamAccess";
 import {
   IdentityPageHeader,
   IdentityStatCard,
@@ -16,6 +17,7 @@ const TYPE_FILTERS = ["all", "login_success", "login_failure", "identity_linked"
 const ADMIN_TYPES = new Set(["user_created", "role_changed", "account_suspended", "session_revoked"]);
 
 export default function IdentityAuditPage() {
+  const { can } = useIamAccess();
   const [filter, setFilter] = useState<string>("all");
   const [q, setQ] = useState("");
   // "Admin changes" is a group of four event types, so it is a client-side
@@ -54,9 +56,13 @@ export default function IdentityAuditPage() {
         title="Audit & Security"
         subtitle="Append-only security and administrative event log"
         actions={
-          <a href="/api/v1/identity/audit/export" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-bg-elevated">
-            <Download className="w-3.5 h-3.5" /> Export CSV
-          </a>
+          can("export_audit") ? (
+            <a href="/api/v1/identity/audit/export" className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-bg-elevated">
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </a>
+          ) : (
+            <span className="text-[11px] text-text-muted">Read-only — export requires the sysadmin role</span>
+          )
         }
       />
 

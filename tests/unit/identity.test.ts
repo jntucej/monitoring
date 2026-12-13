@@ -1,8 +1,28 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { publish, subscribe, __resetBus, nextCorrelationId } from "@/lib/identity/events";
 import { userService, importService, authService, dashboardService, repos } from "@/lib/identity/services";
 import { UserQuerySchema, CreateUserSchema, LinkIdentitySchema } from "@/lib/identity/schemas";
 import type { IdentityEvent } from "@/lib/identity/types";
+
+// Route handlers now require a real session; these service-level tests hit the
+// match endpoint directly, so stub the session resolution with a sysadmin.
+vi.mock("@/lib/authContext", () => ({
+  requireAuthenticatedUser: async (token: string) => {
+    if (!token) throw new Error("UNAUTHORIZED: Invalid or expired token");
+    return {
+      authUserId: "usr-admin-001",
+      userId: "usr-admin-001",
+      role: "sysadmin",
+      roles: ["sysadmin"],
+      status: "ACTIVE",
+      email: "admin@jntucej.ac.in",
+      isAuthenticated: true,
+      isActive: true,
+      twoFactorEnabled: false,
+      passwordMustChange: false,
+    };
+  },
+}));
 
 describe("identity event bus", () => {
   beforeEach(() => __resetBus());
@@ -175,7 +195,10 @@ describe("identity services", () => {
     const { NextRequest } = await import("next/server");
     const req = new NextRequest("http://localhost/api/v1/identity/auth/identity/match", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer test-sysadmin",
+      },
       body: JSON.stringify({
         verifiedEmail: "stu.001@jntucej.ac.in",
         externalSubject: "dry-run-subject-1",

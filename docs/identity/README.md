@@ -72,7 +72,10 @@ Note `ok(data, status)` — the second argument is an **HTTP status**, not meta.
 
 ## 3. API surface
 
-All routes are `dynamic = "force-dynamic"` and live under `src/app/api/v1/identity/`.
+All routes are `dynamic = "force-dynamic"` and live under `src/app/api/v1/identity/`. Every route
+except `POST /auth/login/mock` and `POST /auth/oidc/callback` requires a valid Gate Monitor session
+and, except `GET /auth/session` and `POST /auth/logout`, a specific IAM capability. See
+[Authorization](#32-authorization).
 
 | Area | Routes |
 |---|---|
@@ -96,6 +99,48 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   // ...
 }
 ```
+
+### 3.2 Authorization
+
+The IAM module is a **capability of the existing administrative roles**, not a new organizational
+role. No role was added to `src/lib/roles.ts`; the grant table is keyed by the role strings already
+registered there, and every other role resolves to an empty grant list.
+
+| Surface | Capability | Sysadmin | Admin | Everyone else |
+|---|---|---|---|---|
+| Overview, user directory, role/user read | `view_users` | Full | Full | — |
+| Account lifecycle (create, edit, suspend, activate, link) | `manage_users` | Full | Full | — |
+| Provisioning | `provision_users` | Full | Full | — |
+| Imports & sync | `manage_imports` | Full | Full | — |
+| Roles — create / edit | `manage_roles` | Full | — | — |
+| Permission grants | `manage_permissions` | Full | — | — |
+| Providers — read | `view_providers` | Full | — | — |
+| SSO / provider configuration | `manage_sso` | Full | — | — |
+| Provider diagnostics | `diagnostics` | Full | — | — |
+| Sessions — read | `view_sessions` | Full | Read-only | — |
+| Sessions — revoke | `revoke_sessions` | Full | — | — |
+| Audit — read | `view_audit` | Full | Read-only | — |
+| Audit — export | `export_audit` | Full | — | — |
+| IAM settings | `manage_settings` | Full | — | — |
+
+Enforcement is server-side: `withIamAuth(permission, handler)` in `src/lib/identity/authz.ts`
+resolves the app session (`requireAuthenticatedUser`), returns `401 UNAUTHORIZED` without one and
+`403 FORBIDDEN` without the capability, then hands the actor to the handler so audit events record
+the person who acted. The permission-filtered sidebar and the page-level
+`IdentityRouteGuard` are UX only. The sidebar is also filtered on the sysadmin/admin console
+surfaces: sysadmin sees all ten IAM entries, admin sees Overview, User Directory, User
+Provisioning, Import History and Audit History.
+
+Permutations are covered by `tests/unit/identity-authz.test.ts` for every registered role
+(sysadmin, admin, principal, hod, faculty, staff, student, operator, …) — non-privileged roles get
+403 on a representative read and write.
+
+### Permission identifiers
+
+Reused from the existing catalogue in `mock-data.ts`: `view_users`, `manage_users`,
+`provision_users`, `view_providers`, `manage_sso`, `diagnostics`, `view_audit`, `export_audit`,
+`view_sessions`, `revoke_sessions`. Added: `manage_imports`, `manage_roles`, `manage_permissions`,
+`manage_settings`. Nothing was renamed.
 
 ## 4. Data model (mock entities)
 
@@ -161,15 +206,20 @@ Because the seed is deterministic, screenshots and tests are reproducible.
 
 ## 7. Tests
 
-`tests/unit/identity.test.ts` (13 tests) covers event-bus delivery isolation and event shape,
-correlation ids, user listing / filtering, creation, suspension, import commit behaviour,
-mock-login rejection for unknown and inactive accounts, and schema validation. Full suite:
-69 files / 614 passing, 2 skipped.
+`tests/unit/identity.test.ts` covers event-bus delivery isolation and event shape, correlation ids,
+user listing / filtering, creation, suspension, import commit behaviour, mock-login rejection for
+unknown and inactive accounts, and schema validation.
+`tests/unit/identity-authz.test.ts` covers the permission matrix for every registered role, the
+`withIamAuth` contract (401 / 403 / actor threading / cookie auth / authenticated-only routes), and
+route-level allow/deny for admin and sysadmin.
 
 ## 8. Known limitations
 
-- Mock auth only: `GET /auth/session` returns a fixed `usr-admin-001` admin session. This is a
-  development convenience, not authentication. See `security.md`.
+- Mock identity login: `GET /auth/session` returns a fixed `usr-admin-001` record. The module is
+  still gated by the real Gate Monitor session, but its own login is not authentication. See
+  `security.md`.
+- Capabilities are role-wide, not scoped per department or campus; the mock repositories do not
+  model data-level scoping.
 - In-memory repositories: state resets on server restart and is per-process.
 - Role permission grants come from a fixed seed map, not a real grant table.
 - Directory sync (`/provisioning/sync/*`) is an explicit, honest no-op while no IdP is connected.

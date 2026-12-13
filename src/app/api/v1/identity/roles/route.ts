@@ -1,3 +1,4 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { repos } from "@/lib/identity/services";
@@ -5,7 +6,7 @@ import { ok, created, validationError } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+async function handleGET() {
   const roles = await repos.role.list();
   return ok(roles);
 }
@@ -20,7 +21,7 @@ const CreateSchema = z.object({
   description: z.string().max(240).optional(),
 });
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let body;
   try {
     body = CreateSchema.parse(await req.json());
@@ -42,3 +43,6 @@ export async function POST(req: NextRequest) {
   });
   return created(role);
 }
+
+export const GET = withIamAuth("view_users", handleGET);
+export const POST = withIamAuth("manage_roles", handlePOST);

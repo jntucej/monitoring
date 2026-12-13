@@ -1,9 +1,10 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { ok } from "@/lib/identity/envelope";
 
 export const dynamic = "force-dynamic";
 
 // Module index — lists the identity API surface.
-export async function GET() {
+async function handleGET() {
   return ok({
     module: "college-identity",
     version: "v1",
@@ -47,3 +48,5 @@ export async function GET() {
     ],
   });
 }
+
+export const GET = withIamAuth("view_users", handleGET);

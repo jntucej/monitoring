@@ -1,3 +1,4 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { repos } from "@/lib/identity/services";
 import { ok } from "@/lib/identity/envelope";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
  *   ?target=<userId>      filter by target id (per-user history)
  *   ?actor=<userId>       filter by actor id
  */
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const qs = req.nextUrl.searchParams;
   const type = qs.get("type") ?? undefined;
   const target = qs.get("target");
@@ -24,3 +25,5 @@ export async function GET(req: NextRequest) {
 
   return ok(events);
 }
+
+export const GET = withIamAuth("view_audit", handleGET);

@@ -1,3 +1,4 @@
+import { withIamAuth } from "@/lib/identity/authz";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { userService } from "@/lib/identity/services";
@@ -20,7 +21,7 @@ const BodySchema = z.object({
  * IdP (e.g. Google `email` with `email_verified`), never a frontend-supplied
  * string. In mock mode we treat the input as already-verified.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   let body;
   try {
     body = BodySchema.parse(await req.json());
@@ -67,3 +68,5 @@ export async function POST(req: NextRequest) {
   });
   return ok({ matched: true, userId: user.id, alreadyLinked: false });
 }
+
+export const POST = withIamAuth("manage_sso", handlePOST);

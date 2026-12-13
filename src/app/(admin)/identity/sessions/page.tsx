@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useIdentityApi } from "@/hooks/useIdentityApi";
+import { useIamAccess } from "@/hooks/useIamAccess";
 import { bindIdentityEvents } from "@/stores/identityStore";
 import {
   IdentityPageHeader,
@@ -39,6 +40,8 @@ interface UserList {
 }
 
 export default function IdentitySessionsPage() {
+  const { can } = useIamAccess();
+  const canRevoke = can("revoke_sessions");
   useEffect(() => bindIdentityEvents(), []);
 
   const [filter, setFilter] = useState<StatusFilter>("all");
@@ -120,7 +123,7 @@ export default function IdentitySessionsPage() {
       key: "action",
       header: "",
       render: (s) =>
-        s.status === "active" ? (
+        s.status === "active" && canRevoke ? (
           <button
             disabled={revoking === s.id}
             onClick={() => void revoke(s.id)}
