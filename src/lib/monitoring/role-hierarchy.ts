@@ -21,32 +21,51 @@
  *     └── Sysadmin
  *          └── (all infrastructure)
  *
- * 2. SCOPE IS DERIVED FROM ROLE + DEPARTMENT/UNIT, NOT HARDCODED
+ * 2. MATRIX VISIBLE ROLES — PRIORITIZED BY HIERARCHY LEVEL
+ *
+ *     Campus-wide (admin, principal, VP):
+ *       student + faculty + staff + visitor
+ *       (strategic oversight — who's on campus, who's visiting)
+ *
+ *     Department (HOD, faculty):
+ *       student + faculty + staff
+ *       (department scope — their students, their faculty, their lab staff)
+ *
+ *     Gate (supervisor, operator):
+ *       operator + worker + visitor + student
+ *       (operational — who's passing through the gate)
+ *
+ *     Infrastructure (sysadmin):
+ *       student + faculty + staff + worker + operator
+ *       (diagnostics — all technical users, no transient visitors)
+ *
+ *     Own (student, guardian, worker):
+ *       single-row view, no matrix
+ *
+ * 3. SCOPE IS DERIVED FROM ROLE + DEPARTMENT/UNIT, NOT HARDCODED
  *
  *     Each role has a `scope` object:
- *     - candidateType: which person types they can see
+ *     - visibleRoles: which person types appear in the matrix
  *     - departmentFilter: which departments they're scoped to
  *     - gateFilter: which gates they monitor
- *     - canSeeAnomalies: whether the anomaly card is visible
- *     - canStartMuster: whether they can trigger emergency muster
+ *     - showAnomalies / showMuster / showKpis / showMatrix / showScans
  *
- * 3. REACTIVE — CLICK TO DRILL, CLICK TO FILTER, CLICK TO ACT
+ * 4. REACTIVE — CLICK TO DRILL, CLICK TO FILTER, CLICK TO ACT
  *
  *     Every element in the console is a button or link:
  *     - KPI card → navigates to the relevant workbench
- *     - Matrix cell → drills into /admin/movements?role=X&gate=Y
+ *     - Matrix cell → drills into /movements?role=X&gate=Y
  *     - Scan row → opens the person's timeline
  *     - Anomaly row → opens the anomaly queue filtered by type
  *     - Muster card → opens the muster command page
  *
- * 4. ZERO HARDCODED DATA — ALL FROM LIVE APIs
+ * 5. ZERO HARDCODED DATA — ALL FROM LIVE APIs
  *
  *     The console fetches from:
  *     - /api/occupancy/presence-matrix  (gate × role counts)
  *     - /api/movements/feed              (recent punches)
  *     - /api/anomalies?status=OPEN       (flag queue)
  *     - /api/muster/active?expand=groups (muster state)
- *     - /api/presence/list               (face-time ledger)
  *
  *     No mock data. No hardcoded names. No fabricated KPIs.
  * ─────────────────────────────────────────────────────────────────────────
@@ -98,7 +117,8 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
   admin: {
     label: "Institution Admin",
     level: "campus-wide",
-    visibleRoles: ["student", "faculty", "staff", "worker", "operator", "visitor"],
+    // Strategic: student + faculty + staff + visitor. Workers/operators are operational, not strategic.
+    visibleRoles: ["student", "faculty", "staff", "visitor"],
     showAnomalies: true,
     showMuster: true,
     showKpis: true,
@@ -114,7 +134,7 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
   principal: {
     label: "Principal (Top Authority)",
     level: "campus-wide",
-    visibleRoles: ["student", "faculty", "staff", "worker", "operator", "visitor"],
+    visibleRoles: ["student", "faculty", "staff", "visitor"],
     showAnomalies: true,
     showMuster: true,
     showKpis: true,
@@ -130,7 +150,7 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
   vice_principal: {
     label: "Vice-Principal (Escalation)",
     level: "campus-wide",
-    visibleRoles: ["student", "faculty", "staff", "worker", "operator"],
+    visibleRoles: ["student", "faculty", "staff", "visitor"],
     showAnomalies: true,
     showMuster: false,
     showKpis: true,
@@ -145,6 +165,7 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
   hod: {
     label: "HOD (Department Head)",
     level: "department",
+    // Department scope: their students, their faculty, their lab/office staff.
     visibleRoles: ["student", "faculty", "staff"],
     departmentFilter: "CSE", // overridden by live dept lookup
     showAnomalies: true,
@@ -161,7 +182,8 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
   faculty: {
     label: "Faculty (Class & Attendance)",
     level: "department",
-    visibleRoles: ["student"],
+    // Faculty sees their own department's students + other faculty + lab staff.
+    visibleRoles: ["student", "faculty", "staff"],
     showAnomalies: false,
     showMuster: false,
     showKpis: true,
@@ -176,7 +198,8 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
   supervisor: {
     label: "Supervisor (Gate Operations)",
     level: "gate",
-    visibleRoles: ["operator", "worker", "visitor"],
+    // Gate ops: who's passing through — guards, contract staff, visitors, students at curfew.
+    visibleRoles: ["operator", "worker", "visitor", "student"],
     gateFilter: "gate-main", // overridden by live lookup
     showAnomalies: true,
     showMuster: true,
@@ -206,6 +229,7 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
   sysadmin: {
     label: "Sysadmin (Infrastructure)",
     level: "infrastructure",
+    // All technical users for diagnostics. No visitors (transient).
     visibleRoles: ["student", "faculty", "staff", "worker", "operator"],
     showAnomalies: true,
     showMuster: false,
