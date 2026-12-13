@@ -22,3 +22,9 @@
 - [x] Anomaly queue with 5 open flags
 - [x] Muster gauge with categorized/uncategorized groups
 - [x] Terminal heartbeat strip
+
+## Rings Verification (SCR-RINGS.png)
+- 5 donut rings: STUDENT / FACULTY / STAFF / WORKER / OPERATOR
+- Percent values rendered: 0%, 5%, 15%, 30%, 50%, 70%, 85%, 100%
+- 76 SVG elements total (rings + heatmap cells)
+- Click-to-drill: ring → /admin/movements?role=STUDENT

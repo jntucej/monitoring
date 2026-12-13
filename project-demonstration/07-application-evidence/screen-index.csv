@@ -16,3 +16,4 @@ Screenshot ID,Date Captured,Role,Module,Route,Description,Test Result,Related Fe
 "SCR-FACE-03","2026-12-13","admin","reconciliation","/admin/attendance/reconciliation","Bunking/proxy/late flags with real data","CAPTURED","F-RECON-01"
 "SCR-FACE-04","2026-12-13","admin","anomalies","/admin/anomalies","Anomaly queue with 5 open flags","CAPTURED","F-ANOMALY-04"
 "SCR-FACE-05","2026-12-13","admin","muster","/admin/muster","Muster command + 20-person roll","CAPTURED","F-MUSTER-03"
+"SCR-RINGS","2026-12-13","admin","occupancy","/admin/occupancy","5-ring presence sunburst with real data (0-100%)","CAPTURED","F-PRESENCE-RINGS"
