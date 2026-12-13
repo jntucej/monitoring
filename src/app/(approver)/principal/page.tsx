@@ -16,6 +16,7 @@ import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
  */
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { GateMonitorConsole } from "@/components/monitoring/GateMonitorConsole";
 import { useState, useEffect } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useSynchronization } from "@/hooks/useSynchronization";
@@ -185,6 +186,13 @@ export default function PrincipalCommandCenter() {
         primaryAction={{ label: "Attention Queue", href: "/principal/attention" }}
         secondaryAction={{ label: "Decision Ledger", href: "/principal/decisions" }}
       />
+
+      {/* Gate Monitor Console — Principal sees all roles, all gates, muster */}
+      <section className="rounded-xl border border-border bg-bg-elevated p-4">
+        <h2 className="text-sm font-semibold mb-2">Campus Presence & Emergency Muster</h2>
+        <p className="text-xs text-text-muted mb-4">Live gate × role matrix across all checkpoints, recent scans, open anomalies, and active muster events. Click any element to drill down.</p>
+        <GateMonitorConsole role="principal" />
+      </section>
 
       <AcademicDayStatus />
 

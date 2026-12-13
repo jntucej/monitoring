@@ -27,6 +27,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { RoleOnboarding } from "@/components/RoleOnboarding";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
+import { GateMonitorConsole } from "@/components/monitoring/GateMonitorConsole";
 import { KpiCard } from "../_shared/KpiCard";
 import { ExecutiveErpOverview, type ErpKpiItem, type ExamPerformanceBarItem, type UpcomingEventItem, type RecentActivityItem } from "@/components/principal/ExecutiveErpOverview";
 import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
@@ -234,6 +235,13 @@ const user = useAuthStore((s) => s.user);
           secondaryAction={{ label: "Exam Coordination", href: "/vice-principal/examination-coordination" }}
         />
       <LivePulseStrip items={[{ id: "vp-queue", label: "VP Approvals", valueLabel: "Live", tone: "warn", benchmark: "Co-sign HOD-approved & escalated passes" }, { id: "governance", label: "Campus Scope", valueLabel: "All Depts", tone: "info", benchmark: "Academic & hostel oversight" }]} />
+
+      {/* Gate Monitor Console — VP sees campus-wide presence + anomalies */}
+      <section className="rounded-xl border border-border bg-bg-elevated p-4">
+        <h2 className="text-sm font-semibold mb-2">Campus Presence & Anomalies</h2>
+        <p className="text-xs text-text-muted mb-4">Live gate × role matrix, recent scans, and open anomalies across all departments. Click any element to drill down.</p>
+        <GateMonitorConsole role="vice_principal" />
+      </section>
 
         {/* Schola-Pattern Executive ERP Overview Band */}
         <WidgetBoundary name="VpExecutiveErpOverview" title="Vice Principal ERP Overview">

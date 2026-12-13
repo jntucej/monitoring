@@ -30,6 +30,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { RoleOnboarding } from "@/components/RoleOnboarding";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
+import { GateMonitorConsole } from "@/components/monitoring/GateMonitorConsole";
 import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
 import { KVPairs, ActionRow, InspectorButton } from "@/components/shared/EntityInspector";
 
@@ -262,6 +263,13 @@ const user = useAuthStore((s) => s.user);
           ]}
         />
       <LivePulseStrip items={[{ id: "queue", label: "HOD Queue", valueLabel: "Live", tone: "warn", benchmark: "Review pending department requests" }, { id: "sla", label: "SLA Target", valueLabel: "< 2h", tone: "info", benchmark: "Forward approved passes to VP" }]} />
+
+      {/* Gate Monitor Console — HOD sees department-scoped presence + anomalies */}
+      <section className="rounded-xl border border-border bg-bg-elevated p-4">
+        <h2 className="text-sm font-semibold mb-2">Department Presence & Anomalies</h2>
+        <p className="text-xs text-text-muted mb-4">Live gate × role matrix scoped to your department. Click any element to drill into student attendance or anomaly queue.</p>
+        <GateMonitorConsole role="hod" />
+      </section>
         <WidgetBoundary name="HodKpis" title="HOD KPIs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <KpiTile label="Pending approvals" value={counts.pending ?? 0} onInspect={() => inspectQueue("pending")} />
