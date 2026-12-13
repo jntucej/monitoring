@@ -200,6 +200,7 @@ export interface IdentityEvent {
     | "identity.user.role.removed"
     | "identity.external_identity.linked"
     | "identity.external_identity.unlinked"
+    | "identity.external_identity.link_rejected"
     | "identity.authentication.succeeded"
     | "identity.authentication.failed"
     | "identity.session.revoked"

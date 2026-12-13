@@ -1,0 +1,179 @@
+"use client";
+
+/**
+ * IdentityShell — the responsive admin shell for /identity.
+ * Persistent sidebar on desktop, collapsible, mobile drawer, breadcrumbs.
+ * Uses existing design tokens (no new framework).
+ */
+
+import { useState, ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard, Users, UserPlus, Upload, Shield, KeyRound,
+  MonitorSmartphone, FileText, Settings, Menu, X, ChevronRight,
+  ArrowLeft, Link2,
+} from "lucide-react";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: typeof LayoutDashboard;
+}
+
+const NAV: Array<{ group: string; items: NavItem[] }> = [
+  {
+    group: "Overview",
+    items: [{ label: "Identity Overview", href: "/identity", icon: LayoutDashboard }],
+  },
+  {
+    group: "People",
+    items: [
+      { label: "Users", href: "/identity/users", icon: Users },
+      { label: "Provisioning", href: "/identity/provisioning", icon: UserPlus },
+      { label: "Import & Sync", href: "/identity/imports", icon: Upload },
+    ],
+  },
+  {
+    group: "Access",
+    items: [
+      { label: "Roles & Permissions", href: "/identity/roles", icon: Shield },
+      { label: "Providers", href: "/identity/providers", icon: KeyRound },
+      { label: "SSO Configuration", href: "/identity/sso", icon: Link2 },
+    ],
+  },
+  {
+    group: "Security",
+    items: [
+      { label: "Sessions & Devices", href: "/identity/sessions", icon: MonitorSmartphone },
+      { label: "Audit & Security", href: "/identity/audit", icon: FileText },
+    ],
+  },
+  {
+    group: "System",
+    items: [{ label: "Settings", href: "/identity/settings", icon: Settings }],
+  },
+];
+
+export function IdentityShell({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+
+  const isActive = (href: string) =>
+    href === "/identity" ? pathname === "/identity" : pathname.startsWith(href);
+
+  return (
+    <div className="flex min-h-screen bg-bg-base text-text-primary">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex w-64 flex-col border-r border-border bg-bg-surface">
+        <SidebarContent pathname={pathname} isActive={isActive} />
+      </aside>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setOpen(false)}
+          />
+          <aside className="absolute left-0 top-0 h-full w-64 bg-bg-surface border-r border-border">
+            <button
+              type="button"
+              className="absolute right-3 top-3 p-1.5 text-text-muted hover:text-text-primary"
+              onClick={() => setOpen(false)}
+              aria-label="Close menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <SidebarContent pathname={pathname} isActive={isActive} />
+          </aside>
+        </div>
+      )}
+
+      {/* Main column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-bg-base/90 px-4 py-3 backdrop-blur">
+          <button
+            type="button"
+            className="lg:hidden p-1.5 text-text-muted hover:text-text-primary"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <IdentityBreadcrumbs pathname={pathname} />
+        </header>
+        <main className="flex-1 p-4 sm:p-6">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function SidebarContent({
+  pathname,
+  isActive,
+}: {
+  pathname: string;
+  isActive: (href: string) => boolean;
+}) {
+  return (
+    <nav className="flex-1 overflow-y-auto p-3">
+      <Link
+        href="/admin/overview"
+        className="mb-3 flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs text-text-muted hover:bg-bg-elevated hover:text-text-primary"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Gate Monitor
+      </Link>
+      <div className="px-2 py-2 mb-2">
+        <div className="text-sm font-semibold">College IAM</div>
+        <div className="text-[11px] text-text-muted">Identity & Access</div>
+      </div>
+      {NAV.map((section) => (
+        <div key={section.group} className="mb-4">
+          <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">
+            {section.group}
+          </div>
+          {section.items.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                  active
+                    ? "bg-action-primary/12 text-action-primary font-medium"
+                    : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
+                }`}
+              >
+                <item.icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+      <div className="px-2 py-2 mt-4 border-t border-border text-[11px] text-text-muted">
+        AUTH_MODE = <code className="font-mono text-action-primary">mock</code>
+      </div>
+    </nav>
+  );
+}
+
+export function IdentityBreadcrumbs({ pathname }: { pathname: string }) {
+  const segments = pathname.split("/").filter(Boolean);
+  const last = segments[segments.length - 1];
+  const label =
+    last?.replace(/-/g, " ")?.replace(/\b\w/g, (c) => c.toUpperCase()) ?? "Overview";
+  return (
+    <div className="flex items-center gap-1.5 text-sm min-w-0">
+      <Link href="/identity" className="text-text-secondary hover:text-text-primary">
+        Identity
+      </Link>
+      <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
+      <span className="font-medium truncate">{label}</span>
+    </div>
+  );
+}

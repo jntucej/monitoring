@@ -11,9 +11,13 @@ export async function GET() {
 }
 
 const CreateSchema = z.object({
-  name: z.string().min(1),
-  roleKey: z.string().min(1),
-  description: z.string().optional(),
+  name: z.string().min(1).max(80),
+  roleKey: z
+    .string()
+    .min(1)
+    .max(40)
+    .regex(/^[a-z0-9_-]+$/, "roleKey must be lowercase letters, digits, - or _"),
+  description: z.string().max(240).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -23,14 +27,18 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     return validationError("invalid role payload", (e as { issues?: unknown }).issues);
   }
-  const role = {
-    id: `role-${Date.now().toString(36)}`,
+  const existing = await repos.role.list();
+  if (existing.some((r) => r.roleKey === body.roleKey)) {
+    return validationError("roleKey already exists", [{ path: ["roleKey"], message: "duplicate roleKey" }]);
+  }
+  const role = await repos.role.create({
+    id: `role-${body.roleKey}`,
     name: body.name,
     roleKey: body.roleKey,
     description: body.description ?? "",
     permissionCount: 0,
     assignedUserCount: 0,
     active: true,
-  };
+  });
   return created(role);
 }

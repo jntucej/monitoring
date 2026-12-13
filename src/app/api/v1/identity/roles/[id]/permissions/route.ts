@@ -9,12 +9,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const role = await repos.role.get(id);
   if (!role) return notFound("role not found");
-  const perms = await repos.role.permissions();
+  const perms = await repos.role.permissionsFor(id);
   return ok(perms);
 }
 
 const BodySchema = z.object({ permissionId: z.string().min(1) });
 
+/** Grant a permission to the role. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const role = await repos.role.get(id);
@@ -25,6 +26,38 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   } catch (e) {
     return validationError("permissionId required", (e as { issues?: unknown }).issues);
   }
-  role.permissionCount += 1;
-  return ok({ added: body.permissionId, role });
+  const perms = await repos.role.addPermission(id, body.permissionId);
+  if (!perms) return notFound("permission not found");
+  return ok({ role: await repos.role.get(id), permissions: perms });
+}
+
+/** Revoke a permission from the role. */
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const role = await repos.role.get(id);
+  if (!role) return notFound("role not found");
+  let body;
+  try {
+    body = BodySchema.parse(await req.json());
+  } catch (e) {
+    return validationError("permissionId required", (e as { issues?: unknown }).issues);
+  }
+  const perms = await repos.role.removePermission(id, body.permissionId);
+  if (!perms) return notFound("role not found");
+  return ok({ role: await repos.role.get(id), permissions: perms });
+}
+
+/** Replace the full permission set for the role (matrix save). */
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const role = await repos.role.get(id);
+  if (!role) return notFound("role not found");
+  let body;
+  try {
+    body = z.object({ permissionIds: z.array(z.string()) }).parse(await req.json());
+  } catch (e) {
+    return validationError("permissionIds required", (e as { issues?: unknown }).issues);
+  }
+  const perms = await repos.role.setPermissions(id, body.permissionIds);
+  return ok({ role: await repos.role.get(id), permissions: perms });
 }

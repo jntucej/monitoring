@@ -30,11 +30,13 @@ export interface UserRepo {
 
 export interface IdentityRepo {
   listByUser(userId: string): Promise<ExternalIdentity[]>;
+  findBySubject(provider: string, externalSubject: string): Promise<ExternalIdentity | null>;
   link(id: ExternalIdentity): Promise<ExternalIdentity>;
   unlink(id: string): Promise<ExternalIdentity | null>;
 }
 
 export interface SessionRepo {
+  listAll(): Promise<IdentitySession[]>;
   listByUser(userId: string): Promise<IdentitySession[]>;
   revoke(id: string): Promise<IdentitySession | null>;
   revokeAllForUser(userId: string): Promise<number>;
@@ -60,7 +62,13 @@ export interface ProviderRepo {
 export interface RoleRepo {
   list(): Promise<Role[]>;
   get(id: string): Promise<Role | null>;
+  create(role: Role): Promise<Role>;
+  update(id: string, patch: Partial<Role>): Promise<Role | null>;
   permissions(): Promise<Permission[]>;
+  permissionsFor(roleId: string): Promise<Permission[]>;
+  setPermissions(roleId: string, permissionIds: string[]): Promise<Permission[]>;
+  addPermission(roleId: string, permissionId: string): Promise<Permission[] | null>;
+  removePermission(roleId: string, permissionId: string): Promise<Permission[] | null>;
   usersFor(roleId: string): Promise<InstitutionalUser[]>;
 }
 
@@ -68,6 +76,37 @@ export interface RoleRepo {
 
 export class InMemoryIdentityRepos {
   private seed = seedDataset();
+  /** Deterministic role → permission-id join (the mock "grant" table). */
+  private rolePerms = new Map<string, Set<string>>();
+
+  constructor() {
+    const grants: Record<string, string[]> = {
+      admin: ["*"],
+      faculty: ["view_users", "view_audit", "export_audit", "view_sessions", "view_providers"],
+      staff: ["view_users", "view_sessions"],
+      supervisor: ["view_users", "view_sessions", "revoke_sessions"],
+      student: [],
+    };
+    for (const role of this.seed.roles) {
+      const wanted = grants[role.roleKey] ?? [];
+      const ids = wanted.includes("*")
+        ? this.seed.permissions.map((p) => p.id)
+        : this.seed.permissions.filter((p) => wanted.includes(p.key)).map((p) => p.id);
+      this.rolePerms.set(role.id, new Set(ids));
+    }
+  }
+
+  private countUsersForRole(roleKey: string): number {
+    return this.seed.users.filter((u) => u.role === roleKey).length;
+  }
+
+  private withCounts(role: Role): Role {
+    return {
+      ...role,
+      permissionCount: this.rolePerms.get(role.id)?.size ?? 0,
+      assignedUserCount: this.countUsersForRole(role.roleKey),
+    };
+  }
 
   user: UserRepo = {
     list: async (q) => {
@@ -112,6 +151,13 @@ export class InMemoryIdentityRepos {
 
   identity: IdentityRepo = {
     listByUser: async (userId) => this.seed.identities.filter((i) => i.userId === userId),
+    findBySubject: async (provider, externalSubject) =>
+      this.seed.identities.find(
+        (i) =>
+          i.provider === provider &&
+          i.externalSubject === externalSubject &&
+          i.linkStatus !== "unlinked"
+      ) ?? null,
     link: async (id) => {
       const existing = this.seed.identities.find((i) => i.id === id.id);
       if (existing) {
@@ -131,6 +177,7 @@ export class InMemoryIdentityRepos {
   };
 
   session: SessionRepo = {
+    listAll: async () => [...this.seed.sessions],
     listByUser: async (userId) => this.seed.sessions.filter((s) => s.userId === userId),
     revoke: async (id) => {
       const s = this.seed.sessions.find((x) => x.id === id);
@@ -180,9 +227,55 @@ export class InMemoryIdentityRepos {
   };
 
   role: RoleRepo = {
-    list: async () => [...this.seed.roles],
-    get: async (id) => this.seed.roles.find((r) => r.id === id) ?? null,
+    list: async () => this.seed.roles.map((r) => this.withCounts(r)),
+    get: async (id) => {
+      const role = this.seed.roles.find((r) => r.id === id);
+      return role ? this.withCounts(role) : null;
+    },
+    create: async (role) => {
+      this.seed.roles.push(role);
+      this.rolePerms.set(role.id, new Set());
+      return this.withCounts(role);
+    },
+    update: async (id, patch) => {
+      const role = this.seed.roles.find((r) => r.id === id);
+      if (!role) return null;
+      Object.assign(role, patch);
+      return this.withCounts(role);
+    },
     permissions: async () => [...this.seed.permissions],
-    usersFor: async (roleId) => this.seed.users.filter((u) => u.role === this.seed.roles.find((r) => r.id === roleId)?.roleKey),
+    permissionsFor: async (roleId) => {
+      const ids = this.rolePerms.get(roleId) ?? new Set<string>();
+      return this.seed.permissions.filter((p) => ids.has(p.id));
+    },
+    setPermissions: async (roleId, permissionIds) => {
+      const valid = new Set(this.seed.permissions.map((p) => p.id));
+      this.rolePerms.set(roleId, new Set(permissionIds.filter((id) => valid.has(id))));
+      const role = this.seed.roles.find((r) => r.id === roleId);
+      if (role) role.permissionCount = this.rolePerms.get(roleId)!.size;
+      return this.role.permissionsFor(roleId);
+    },
+    addPermission: async (roleId, permissionId) => {
+      if (!this.seed.roles.some((r) => r.id === roleId)) return null;
+      if (!this.seed.permissions.some((p) => p.id === permissionId)) return null;
+      const set = this.rolePerms.get(roleId) ?? new Set<string>();
+      set.add(permissionId);
+      this.rolePerms.set(roleId, set);
+      const role = this.seed.roles.find((r) => r.id === roleId);
+      if (role) role.permissionCount = set.size;
+      return this.role.permissionsFor(roleId);
+    },
+    removePermission: async (roleId, permissionId) => {
+      if (!this.seed.roles.some((r) => r.id === roleId)) return null;
+      const set = this.rolePerms.get(roleId);
+      if (set) set.delete(permissionId);
+      const role = this.seed.roles.find((r) => r.id === roleId);
+      if (role) role.permissionCount = set?.size ?? 0;
+      return this.role.permissionsFor(roleId);
+    },
+    usersFor: async (roleId) => {
+      const roleKey = this.seed.roles.find((r) => r.id === roleId)?.roleKey;
+      return this.seed.users.filter((u) => u.role === roleKey);
+    },
   };
 }

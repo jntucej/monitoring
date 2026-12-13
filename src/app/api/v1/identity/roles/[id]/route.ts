@@ -9,16 +9,17 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const role = await repos.role.get(id);
   if (!role) return notFound("role not found");
-  const [permissions, users] = await Promise.all([
+  const [permissions, allPermissions, users] = await Promise.all([
+    repos.role.permissionsFor(id),
     repos.role.permissions(),
     repos.role.usersFor(id),
   ]);
-  return ok({ role, permissions, users });
+  return ok({ role, permissions, allPermissions, users });
 }
 
 const PatchSchema = z.object({
-  name: z.string().min(1).optional(),
-  description: z.string().optional(),
+  name: z.string().min(1).max(80).optional(),
+  description: z.string().max(240).optional(),
   active: z.boolean().optional(),
 });
 
@@ -30,8 +31,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   } catch (e) {
     return validationError("invalid patch", (e as { issues?: unknown }).issues);
   }
-  const role = await repos.role.get(id);
+  const role = await repos.role.update(id, body);
   if (!role) return notFound("role not found");
-  Object.assign(role, body);
   return ok(role);
 }

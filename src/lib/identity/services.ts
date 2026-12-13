@@ -15,6 +15,19 @@ import type { CreateUserInput, UpdateUserInput, UserQuery } from "./schemas";
 
 const repos = new InMemoryIdentityRepos();
 
+// ── Id generation ────────────────────────────────────────────────────
+
+/**
+ * Millisecond timestamps alone collide when two records are created in the same
+ * tick (bulk provisioning, import commit, a double submit). A process-local
+ * sequence makes every generated id unique within the running process.
+ */
+let idSequence = 0;
+function makeId(prefix: string): string {
+  idSequence += 1;
+  return `${prefix}-${Date.now().toString(36)}-${idSequence.toString(36)}`;
+}
+
 // ── Event helper ─────────────────────────────────────────────────────
 
 function emit(
@@ -24,7 +37,7 @@ function emit(
   payload: Record<string, unknown>
 ) {
   publish({
-    eventId: `evt-${Date.now().toString(36)}`,
+    eventId: makeId("evt"),
     eventType,
     timestamp: new Date().toISOString(),
     actorId,
@@ -37,7 +50,7 @@ function emit(
 
 function audit(type: AuditEvent["type"], actorId: string, targetId: string, detail: Record<string, unknown>) {
   repos.audit.append({
-    id: `aud-${Date.now().toString(36)}`,
+    id: makeId("aud"),
     type,
     actorId,
     targetId,
@@ -66,9 +79,14 @@ export const userService = {
 
   async create(input: CreateUserInput, actorId = "system") {
     const user = {
-      id: `usr-${input.user_type}-${Date.now().toString(36)}`,
       ...input,
-      status: "provisioned" as const,
+      id: makeId(`usr-${input.user_type}`),
+      department: input.department ?? null,
+      designation: input.designation ?? null,
+      academicYear: input.academicYear ?? null,
+      phone: input.phone ?? null,
+      externalReference: input.externalReference ?? null,
+      status: input.status ?? ("provisioned" as const),
       lastLoginAt: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -121,8 +139,32 @@ export const userService = {
   },
 
   async linkIdentity(id: string, input: { provider: "google" | "keycloak" | "oidc"; externalSubject: string; verifiedEmail: string }, actorId = "system") {
+    const user = await repos.user.get(id);
+    if (!user) return null;
+
+    // The external identity's verified email must be the institutional address it
+    // is being attached to. Without this check, any caller who can reach the link
+    // endpoint could claim another account's Google subject.
+    if (user.email.toLowerCase() !== input.verifiedEmail.toLowerCase()) {
+      emit("identity.external_identity.link_rejected", actorId, id, {
+        provider: input.provider,
+        reason: "verified_email_mismatch",
+      });
+      throw new Error("VERIFIED_EMAIL_MISMATCH");
+    }
+
+    // A subject may be linked to at most one institutional account per provider.
+    const already = await repos.identity.findBySubject(input.provider, input.externalSubject);
+    if (already && already.userId !== id) {
+      emit("identity.external_identity.link_rejected", actorId, id, {
+        provider: input.provider,
+        reason: "subject_already_linked",
+      });
+      throw new Error("IDENTITY_ALREADY_LINKED");
+    }
+
     const identity = {
-      id: `ext-${input.provider}-${Date.now().toString(36)}`,
+      id: makeId(`ext-${input.provider}`),
       userId: id,
       provider: input.provider,
       externalSubject: input.externalSubject,
@@ -150,6 +192,10 @@ export const userService = {
 // ── Session service ──────────────────────────────────────────────────
 
 export const sessionService = {
+  async listAll() {
+    return repos.session.listAll();
+  },
+
   async listByUser(userId: string) {
     return repos.session.listByUser(userId);
   },
@@ -269,12 +315,15 @@ export const importService = {
     return { total: rows.length, valid, invalid: errors.length, errors: errors.slice(0, 50) };
   },
 
-  /** Commit an import batch (mock). Publishes import.completed. */
+  /** Commit an import batch (mock). Publishes import.started then completed/failed. */
   async commit(fileName: string, rows: Array<Record<string, unknown>>, actorId = "system") {
     const str = (v: unknown) => (typeof v === "string" ? v : "");
-    const valid = rows.filter((r) => str(r.institutionalId) && str(r.email) && str(r.fullName));
+    const emailRe = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+    const isGood = (r: Record<string, unknown>) =>
+      str(r.institutionalId) && emailRe.test(str(r.email)) && str(r.fullName);
+    const valid = rows.filter(isGood);
     const batch = {
-      id: `imp-${Date.now().toString(36)}`,
+      id: makeId("imp"),
       fileName,
       totalRows: rows.length,
       created: valid.length,
@@ -287,6 +336,7 @@ export const importService = {
       executedAt: new Date().toISOString(),
       errors: [] as Array<{ row: number; field: string; reason: string }>,
     };
+    emit("identity.import.started", actorId, batch.id, { fileName, rows: rows.length });
     await repos.import.upsert(batch);
     audit("import_executed", actorId, batch.id, { rows: rows.length });
     emit(batch.status === "completed" ? "identity.import.completed" : "identity.import.failed", actorId, batch.id, { created: batch.created });

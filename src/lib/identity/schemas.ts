@@ -34,13 +34,13 @@ export const CreateUserSchema = z.object({
   email: z.string().email().max(254),
   fullName: z.string().min(1).max(160),
   role: z.string().min(1),
-  department: z.string().max(120).nullable(),
-  designation: z.string().max(160).nullable(),
+  department: z.string().max(120).nullable().optional(),
+  designation: z.string().max(160).nullable().optional(),
   user_type: z.enum(["student", "faculty", "staff", "admin", "other"]),
   status: AccountStatusSchema.default("provisioned"),
-  academicYear: z.string().max(16).nullable(),
-  phone: z.string().max(32).nullable(),
-  externalReference: z.string().max(128).nullable(),
+  academicYear: z.string().max(16).nullable().optional(),
+  phone: z.string().max(32).nullable().optional(),
+  externalReference: z.string().max(128).nullable().optional(),
 });
 
 export const UpdateUserSchema = z

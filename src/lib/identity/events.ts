@@ -13,17 +13,26 @@ import type { IdentityEvent } from "./types";
 type Listener = (event: IdentityEvent) => void;
 
 const listeners = new Map<string, Set<Listener>>();
+const allListeners = new Set<Listener>();
 const correlationCounter = new Map<string, number>();
 
 /** Publish a domain event to all subscribers of that event type. */
 export function publish(event: IdentityEvent): void {
   const set = listeners.get(event.eventType);
-  if (!set || set.size === 0) return;
-  for (const fn of set) {
+  if (set && set.size > 0) {
+    for (const fn of set) {
+      try {
+        fn(event);
+      } catch {
+        // A subscriber error must never block other subscribers or the caller.
+      }
+    }
+  }
+  for (const fn of allListeners) {
     try {
       fn(event);
     } catch {
-      // A subscriber error must never block other subscribers or the caller.
+      // Same isolation for wildcard subscribers.
     }
   }
 }
@@ -37,13 +46,12 @@ export function subscribe(eventType: IdentityEvent["eventType"], fn: Listener): 
   };
 }
 
-/** Subscribe to all identity events (wildcard). */
-export function subscribeAll(fn: (event: IdentityEvent) => void): () => void {
-  const unsubscribes = Array.from(
-    Object.values(listeners.keys())
-  ).map((t) => subscribe(t as IdentityEvent["eventType"], fn));
-  // Also catch future event types by re-subscribing on demand:
-  return () => unsubscribes.forEach((u) => u());
+/** Subscribe to every identity event, including types registered later. */
+export function subscribeAll(fn: Listener): () => void {
+  allListeners.add(fn);
+  return () => {
+    allListeners.delete(fn);
+  };
 }
 
 /** Generate a stable correlation id for a logical operation. */
@@ -56,5 +64,6 @@ export function nextCorrelationId(prefix: string): string {
 /** Reset the bus (tests only). */
 export function __resetBus(): void {
   listeners.clear();
+  allListeners.clear();
   correlationCounter.clear();
 }
