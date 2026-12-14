@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
@@ -98,6 +99,10 @@ export const GET = withAuthorization(handleGet, {
 export const POST = withAuthorization(handlePost, {
   requiredRole: ["worker", "supervisor", "hostel_manager", "principal", "admin", "sysadmin"],
 });
-export const DELETE = withAuthorization(handleDelete, {
+// DELETE clears the worker's check-in location. It never called assertCsrf
+// (only POST did, inline), so a cross-site request could clear a worker's
+// attendance state. Uses the mutation guard instead of a bare
+// withAuthorization so the CSRF + rate-limit + trusted-header checks apply.
+export const DELETE = withMutationGuard(handleDelete, {
   requiredRole: ["worker"],
 });

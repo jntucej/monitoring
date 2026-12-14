@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
+import { withAdminMutation } from "@/server/http/mutation-guard";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import type { AuthContext } from "@/lib/authContext";
 
 async function implGet(req: NextRequest) {
   const hours = Number(req.nextUrl.searchParams.get("hours") ?? 24);
@@ -43,7 +45,17 @@ export const GET = withApiChain(implGet, {
   rateLimit: { keyPrefix: "admin_analytics", maxRequests: 60 },
 });
 
-export async function POST(req: NextRequest) {
+async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   const body = await req.json().catch(() => ({}));
-  return ok({ id: "res-" + Date.now(), ...body, status: "created" });
+  return ok({
+    id: "res-" + Date.now(),
+    ...body,
+    status: "created",
+    actor: { userId: ctx.auth.userId, role: ctx.auth.role },
+  });
 }
+
+// The GET above is admin-only, which made this file look protected to the
+// file-level CSRF scan while its POST was a raw unauthenticated echo. Gate the
+// write the same way as the read.
+export const POST = withAdminMutation(implPost);
