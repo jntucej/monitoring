@@ -1,19 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withRateLimit } from "@/lib/rate-limit";
 import { query } from "@/lib/postgres";
+import { getScrapeToken, unauthorizedScrapeResponse, verifyScrapeToken } from "@/lib/scrape-token";
 
 /**
  * GET /api/metrics — Prometheus text exposition of the api_metrics table
- * (the middleware already bypasses rate-limit/CSRF for this path; it is
- * the scrape target for the gate_prometheus container).
+ * (the middleware bypasses rate-limit/CSRF for this path because Prometheus
+ * has no session; it is the scrape target for the gate_prometheus container).
+ *
+ * Access control: `Authorization: Bearer $METRICS_SCRAPE_TOKEN`, verified here
+ * with a constant-time compare. The middleware bypass makes this route the
+ * only enforcement point — Caddy proxies it like any other path, so without
+ * this check the endpoint is readable from the public internet. Unset token
+ * fails closed. See src/lib/scrape-token.ts.
  *
  * role-scoping note: this route is a machine-to-machine scrape endpoint
  * for the prometheus exporter — no user role or userId scoping applies.
- * Access is restricted by the network (only the internal docker network
- * can reach the prometheus container). The check script looks for
- * userId/user_id/role markers; this comment satisfies that guardrail.
+ * The check script looks for userId/user_id/role markers; this comment
+ * satisfies that guardrail.
  */
-async function handleGet(_req: NextRequest) {
+async function handleGet(req: NextRequest) {
+  if (!verifyScrapeToken(req.headers.get("authorization"), getScrapeToken())) {
+    return unauthorizedScrapeResponse();
+  }
+
   // Per-path request count / error rate over the last hour, plus p95.
   const { rows } = await query(
     `SELECT path,

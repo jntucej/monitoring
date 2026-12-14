@@ -20,17 +20,52 @@ scrape_configs:
       - targets: ['gate_cadvisor:8080']
     metrics_path: '/metrics'
 
-
-
+  # Host metrics (node_filesystem_*, CPU, memory). The target MUST be the
+  # compose service name `node-exporter` — it was previously `node_exporter`
+  # (underscore), which never resolved, so every node_* alert was dead.
   - job_name: 'node'
     static_configs:
-      - targets: ['node_exporter:9100']
+      - targets: ['node-exporter:9100']
 
-  # The Next.js web app's Prometheus text exposition (api_metrics table):
-  # api_requests_total / api_errors_total / api_response_time_p95_ms.
-  # Backs the DevOps fleet.http_* named queries (throughput + p95 latency).
+  # Both web scrape endpoints require `Authorization: Bearer <token>`. The
+  # token is the same value the app reads from METRICS_SCRAPE_TOKEN and is
+  # written to .metrics.token by scripts/02-prepare.sh, then bind-mounted
+  # read-only at /etc/prometheus/metrics.token (see docker-compose.yml).
+  # Prometheus trims trailing whitespace from credentials_file.
+  #
+  # The Next.js web app's DB-backed Prometheus text exposition (api_metrics
+  # table): api_requests_total / api_errors_total / api_response_time_p95_ms
+  # plus refresh_reuse_detected_total. Backs the DevOps fleet.http_* named
+  # queries (throughput + p95 latency) and the RefreshReuseDetected alert.
   - job_name: 'gate_web'
     static_configs:
       - targets: ['gate_web:3000']
     metrics_path: '/api/metrics'
     scrape_interval: 30s
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics.token
+
+  # The in-process registry (http_requests_total, request latency histogram,
+  # active_sessions, gate_scan_total). Separate job and path from gate_web
+  # because one scrape can only hit one URL; http_requests_total feeds the
+  # web_5xx_rate alert.
+  - job_name: 'gate_web_registry'
+    static_configs:
+      - targets: ['gate_web:3000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics.token
+
+  # The worker's queue-depth exposition (gate_notification_queue_depth).
+  # Internal-only (gate-net), so no token. Without this job the
+  # worker_http_health_down alert (`up{job="gate_worker"} == 0`) could never
+  # fire — the metric was simply absent.
+  - job_name: 'gate_worker'
+    static_configs:
+      - targets: ['gate_worker:3001']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+

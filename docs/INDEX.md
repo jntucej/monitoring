@@ -21,6 +21,8 @@ truth; update them when architecture changes.
 | :--- | :--- |
 | `CONTRACT.md` | System contract: auth, RBAC, permission engine, action envelope, teaching capability addendum. |
 | `TECH_STACK.md` | Full stack + infra map; now includes the **AI model layer** section (M1/M2/M3). |
+| `PRODUCTION-STACK.md` | **Complete production stack in one place:** hardware, request path, all 13 services, data layer, build/release model, deploy pipeline, observability, scheduled work, security controls, backups, capacity, and the gap list to production-grade. |
+| `env.production.example` | Production environment template — every variable grouped by blocking/runtime/feature/must-be-unset, with generation commands. Companion to `PRODUCTION-STACK.md`. |
 | `SERVER_ARCHITECTURE.md` | Container topology (web, worker, postgres, redis, caddy, cloudflared, llm-proxy, monitoring) + how they talk. |
 | `RUNBOOK.md` | Operator runbook: restart, backup/restore, env, systemd services, cutover. |
 | `BASE-SETUP.md` | First-time server setup (DB, env, .env sync). |
@@ -43,7 +45,7 @@ truth; update them when architecture changes.
 | `ui-page-coverage-matrix.md` | 100% page-by-page live Playwright browser verification matrix (466/466 VERIFIED). |
 | `u10-s3-offsite-setup.md` | S3 offsite backup configuration & `HeadObjectCommand` verification guide (disabled by default). |
 | `pre-deployment-readiness-audit.md` | Pre/post-deployment readiness & rollback record (`:pre-u7-u10-deploy` + `pre-u7-u10-deploy.dump`). |
-| `repo-hygiene/skill-bundles.md` | Inventory of the 177 committed `SKILL.md` files (`.hermes/`, `.github/skills/`, `.agents/`, `.opencode/`) — what they are, the evidence they are not wired into app code, size cost, and the removal checklist. Nothing deleted. |
+| `repo-hygiene/skill-bundles.md` | Record of the 177 committed `SKILL.md` files (`.hermes/`, `.github/skills/`, `.agents/`, `.opencode/`) that were **purged from history on 2026-12-14** (217 M → 57 M), plus the force-push/protection handling and the `.gitignore` guard against re-adding them. |
 
 ### Roles (live)
 `docs/roles/` — one file per role (`_overview.md` is the map). **Note:** the
