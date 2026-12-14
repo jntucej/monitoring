@@ -1,30 +1,46 @@
+// src/app/api/admin/actions/route.ts
+//
+// Operator-invoked admin maintenance actions. Context-aware: the handler runs
+// only after the caller is authenticated as admin/sysadmin AND has passed a
+// fresh password step-up, and it echoes the resolved auth context back so the
+// action is attributable to a specific admin session.
+import { NextRequest, NextResponse } from "next/server";
+import { runMigrationReplay } from "@/lib/admin/maintenance";
+import { withAdminMutation } from "@/server/http/mutation-guard";
+import type { AuthContext } from "@/lib/authContext";
 
-import { NextResponse } from 'next/server';
-import { runMigrationReplay } from '@/lib/admin/maintenance'; // placeholder utility
+type Ctx = { auth: AuthContext };
 
-export async function POST(req: Request) {
-  const { action } = await req.json();
-  let message = 'unknown action';
+async function implPost(req: NextRequest, ctx: Ctx) {
+  const { action } = await req.json().catch(() => ({ action: undefined as string | undefined }));
+  let message = "unknown action";
   switch (action) {
-    case 'refreshCache':
+    case "refreshCache":
       // simplistic cache bust – in real app invalidate relevant keys
-      // Here we just respond
-      message = 'Cache refreshed';
+      message = "Cache refreshed";
       break;
-    case 'runMigrationReplay':
+    case "runMigrationReplay":
       try {
         await runMigrationReplay();
-        message = 'Migration replay started';
+        message = "Migration replay started";
       } catch (e) {
-        message = 'Migration replay failed: ' + (e as any).message;
+        message = "Migration replay failed: " + (e as Error).message;
       }
       break;
-    case 'generateReport':
-      // placeholder for report generation
-      message = 'Report generation queued';
+    case "generateReport":
+      message = "Report generation queued";
       break;
     default:
-      message = 'Invalid action';
+      message = "Invalid action";
   }
-  return NextResponse.json({ success: true, message });
+  return NextResponse.json({
+    success: true,
+    message,
+    actor: { userId: ctx.auth.userId, role: ctx.auth.role },
+  });
 }
+
+// Migration replay and cache busts are destructive, privileged operations:
+// require an admin/sysadmin session plus a fresh step-up so a stolen cookie
+// alone cannot trigger them.
+export const POST = withAdminMutation(implPost, { requiresStepUp: true });

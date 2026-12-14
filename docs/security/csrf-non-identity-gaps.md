@@ -49,6 +49,9 @@ All 64 are **pre-existing** — none were touched by the identity-module work in
 this session (verified against the commit graph). They split into two very
 different populations, and the right treatment for each is different.
 
+> This table is the **pre-fix snapshot**. All 64 are now closed; see §6 for the
+> final gate output and §7 for the three routes whose classification was wrong.
+
 ---
 
 ## 3. Group A — 32 mock stubs (low real risk, mostly dead surface)
@@ -120,27 +123,28 @@ This is the population worth fixing.
 | `gate/events` | POST | `withAuthorization` + `withActiveShift` | record a gate event (real write) |
 | `hierarchy/relationships` | POST | `withAuthorization` | create a relationship |
 | `hierarchy/relationships/[id]` | PATCH/DELETE | `withAuthorization` | update/delete a relationship |
-| `hod/contents` | POST | `withAuthorization` (hod/faculty) | HOD content write |
+| `hod/contents` | POST | **raw, unauthenticated** (corrected — see §7) | HOD content write |
 | `hod/schedule` | POST | `withAuthorization` (hod/faculty/admin/sysadmin) | HOD schedule write |
 | `hostel-structure` | POST | `withAuthorization` | hostel structure write |
 | `muster/start` | POST | `withAuthorization` | activate an emergency muster / lockdown |
 | `muster/[id]/checkin` | POST | `withAuthorization` | field check-off for one person |
 | `muster/[id]/close` | POST | `withAuthorization` | finalize a muster + compliance report |
-| `operator/advanced` | POST | raw | operator advanced action |
+| `operator/advanced` | POST | **raw, unauthenticated**, canned response (corrected — see §7) | operator advanced action |
 | `operator/location` | POST | `withAuthorization` (operator) | operator location write |
 | `positions/[id]/occupants` | POST | `withAuthorization` | set occupants for a position |
 | `presence/uncategorized/[id]/categorize` | POST | `withAuthorization` | categorize an uncategorized presence |
-| `principal/contents` | POST | `withAuthorization` (principal) | principal content write |
+| `principal/contents` | POST | **raw, unauthenticated** (corrected — see §7) | principal content write |
 | `reconciliation/anomalies/[id]/action` | POST | `withAuthorization` | reconciliation anomaly action |
 | `student/security-presence` | POST | `withAuthorization` (student) | student security-presence write |
 | `supervisor/feedback` | POST | `withAuthorization` (supervisor/admin/sysadmin/principal) | supervisor feedback write |
 | `supervisor/guard-posts` | POST/PATCH/DELETE | `withAuthorization` (supervisor/admin/sysadmin) | guard-post CRUD |
-| `admin/actions` | POST | raw (echo) | admin action echo (mock-style, no DB) |
+| `admin/actions` | POST | **raw, unauthenticated** (corrected — see §7) | admin maintenance actions, incl. `runMigrationReplay()` |
 | `admin/generic` | POST | raw (echo) | generic echo stub (Group A overlap) |
 
-> `admin/actions` and `admin/generic` are mock-style echo stubs (no DB) but
-> were not caught by the "Primary Record" signature, so they sit here; treat
-> them as Group A for cleanup and drop them from the CSRF-fix list.
+> `admin/generic` is a mock-style echo stub (no DB) but was not caught by the
+> "Primary Record" signature, so it sits here; treat it as Group A for cleanup
+> and drop it from the CSRF-fix list. `admin/actions` looks like an echo stub
+> but actually invokes `runMigrationReplay()` — it belongs in Group B.
 
 **Note on `muster/*`:** activating an emergency muster/lockdown or closing one
 is exactly the kind of high-impact mutation the `loop-design` / governance
@@ -182,14 +186,56 @@ adding CSRF to them.
 
 ## 6. Status
 
-- **Identity module:** fully CSRF-gated (28 routes → `withIamMutation`, commit
-  `fce4ea38`). Gate is clean for all `/api/v1/identity/*`.
-- **Group B (32 real routes):** open — the genuine leftovers. Highest risk:
-  `muster/*`, `gate/events`, `anomalies/*`, `agent/circular-workflow`.
-- **Group A (32 mock stubs):** open — scaffolding, low CSRF risk, high
-  "ships as live" risk. Candidate for deletion or `withAdminMutation` wrap.
-- `check-csrf-coverage.sh` is correctly flagging all 64; it will stay red until
-  these are wrapped or the stubs are removed.
+**Closed.** `bash scripts/check-csrf-coverage.sh` now reports:
+
+```
+Scanned 651 mutation routes, skipped pre-auth/webhook exemptions.
+OK — every state-changing route is CSRF-protected (or an accepted exemption).
+```
+
+- **Identity module:** CSRF-gated (28 routes → `withIamMutation`, commit
+  `fce4ea38`).
+- **Group B (32 real routes):** closed. Each mutating verb was moved from
+  `withAuthorization` to `withMutationGuard` / `withAdminMutation` /
+  `withMessMutation`, so authN + role are preserved and `assertCsrf` +
+  rate-limit + trusted-header checks are added. `faculty/attendance/take`
+  keeps its pre-existing rate-limit wrapper and calls `assertCsrf(req)`
+  inline instead (no double limiting). Dirty/hereditary verbs on
+  `muster/*`, `anomalies/*` and `agent/circular-workflow` also gained
+  `requiresStepUp` where the action is destructive.
+- **Group A (32 mock stubs):** closed by making them **context-aware** rather
+  than by deleting them. Every `admin/*` scaffolding route now exposes a
+  `GET` behind `withAuthorization(…, { requiredRole: TIER.ADMIN })` and a
+  `POST` behind `withAdminMutation`, and both handlers echo
+  `actor: { userId, role }` resolved from the guard's `AuthContext`. The
+  previously anonymous `operator/advanced` route is guarded with
+  `TIER.OPERATOR`. No route returns unattributed placeholder data any more.
+
+## 7. Post-fix findings (scope corrections)
+
+Wiring the routes surfaced three cases the original audit classified
+incorrectly. All three were worse than "missing CSRF" and are now fixed:
+
+| Route | Audit said | Reality | Fix |
+|---|---|---|---|
+| `hod/contents` POST | `withAuthorization` (hod/faculty) | **raw `export async function POST`, no auth at all** — unauthenticated `INSERT INTO department_contents` | `withMutationGuard` + `requiredRole: ["hod","faculty","admin","sysadmin"]` |
+| `principal/contents` POST | `withAuthorization` (principal) | **raw, unauthenticated** `INSERT INTO campus_contents` | `withMutationGuard` + `requiredRole: ["principal","admin","sysadmin"]` |
+| `admin/actions` POST | echo stub, no DB | **raw, unauthenticated**, and it calls `runMigrationReplay()` | `withAdminMutation({ requiresStepUp: true })` |
+
+Two further corrections:
+
+- `auth/heartbeat` was on `withRateLimit` (token-verified, idempotent session
+  keep-alive). It is now on `withMutationGuard` with the same 40 req/min budget,
+  so it gets the same-origin + trusted-header checks without losing its limit.
+- `operator/advanced` is a canned-response stub (it never wrote to the DB), so
+  it was Group A in substance even though it has no "Primary Record" signature.
+  It is now `withAuthorization(…, TIER.OPERATOR)` for reads and
+  `withMutationGuard(…, TIER.OPERATOR)` for writes.
+
+High-frequency exception worth remembering: `gate/events` POST is a gate scan,
+so its converted guard uses `rateLimit: { maxRequests: 600, windowMs: 60_000 }`
+instead of the 60/min default. Any future conversion of a per-scan endpoint
+must do the same or legitimate scanning gets throttled.
 
 This document is an audit snapshot. Re-run `bash scripts/check-csrf-coverage.sh`
 after any change to regenerate the live list.
