@@ -22,6 +22,14 @@
 - `.github/skills/impeccable/**` (46 files — third-party impeccable skill)
 - `.hermes/skills/impeccable/**` (47 files — third-party impeccable skill)
 
+> **Removed 2026-12-14.** Both trees, plus `.hermes/skills/` (170 skills),
+> `.agents/skills/` (5) and `.opencode/skills/` (1), were purged from the
+> working tree **and repository history** (`git filter-repo`). Rows in the
+> processing table below that name those paths remain as historical records.
+> The surviving `.github/agents/impeccable-*.md` prompts reference the removed
+> skill and are tracked for a separate decision; see
+> `docs/repo-hygiene/skill-bundles.md`.
+
 ## Document Processing Table
 
 | # | Document | Priority | Status | Evidence collected | Updated | Verified |

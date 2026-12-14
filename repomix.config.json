@@ -79,7 +79,6 @@
           "src/middleware/**",
           "src/contracts/**",
           "src/metrics/**",
-          ".hermes/**",
           ".github/**",
           "team/**",
           "release-evidence/**",

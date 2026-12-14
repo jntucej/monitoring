@@ -63,8 +63,6 @@ jobs:
               '''^release-evidence/''',
               '''^\.swarm/''',
               '''^\.swarm-parallel/''',
-              '''^\.hermes/''',
-              '''^\.github/skills/''',
               '''^tests/gate/coverage/'''
           ]
           regexes = [

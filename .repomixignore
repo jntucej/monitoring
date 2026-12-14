@@ -7,9 +7,6 @@ release-evidence/**
 .swarm-parallel/**
 test-workflow.txt
 
-# AI tooling / agent configs (not part of the app)
-.hermes/**
-
 # Build artifacts & caches
 .next/**
 out/**

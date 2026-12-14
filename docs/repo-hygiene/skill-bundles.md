@@ -1,8 +1,11 @@
 # Skill bundles committed to the repo (inventory, not app code)
 
-> Recorded 2026-12-14. Scope: every `SKILL.md` under the repository root
-> (excluding `node_modules/` and `.next/`). This is an inventory only —
-> nothing was deleted. See **§7 Decision** for why they are still here.
+> Recorded 2026-12-14, **executed the same day**: all four roots below were
+> purged from the working tree and from repository history with
+> `git filter-repo`, then force-pushed. This page is now the removal record —
+> the inventory in §4 is the pre-removal snapshot, kept so the decision and
+> its scope stay auditable. Repo size went from 217 M to 57 M (`.git`).
+> See **§6** for what was done and **§7** for the decision.
 
 ## 1. Summary
 
@@ -13,8 +16,9 @@
 | `.hermes/skills/` | 170 | 229 | 27 M |
 | `.opencode/skills/` | 1 | 1 | 16 K |
 
-**Total: 177 `SKILL.md` files in 4 roots.** All of
-them are committed to `main`; none are untracked local leftovers.
+**Total: 177 `SKILL.md` files in 4 roots.** All of them were committed to
+`main`; none were untracked local leftovers. 2928 commits remain after the
+rewrite (three commits became empty once the paths were gone and were pruned).
 
 ## 2. What each root is
 
@@ -148,41 +152,61 @@ special-cased by tooling that had to work around them:
 
 `agent-introspection-debugging`, `agent-self-evaluation`, `agent-sort`, `ai-regression-testing`, `api-design`, `architecture-decision-records`, `article-writing`, `backend-patterns`, `benchmark-methodology`, `brand-discovery`, `brand-voice`, `brownfield-retrospective`, `browser-qa`, `bun-runtime`, `change-impact`, `ck`, `click-path-audit`, `code-tour`, `codebase-onboarding`, `codehealth-mcp`, `coding-standards`, `competitive-platform-analysis`, `competitive-report-structure`, `config-gc`, `configure-ecc`, `content-engine`, `context-and-decisions`, `context-budget`, `continuous-learning`, `continuous-learning-v2`, `conventional-commit-review`, `council`, `council-multi-model`, `crosspost`, `deep-research`, `deepseek-harness-setup`, `delivery-gate`, `dev-team`, `dmux-workflows`, `docs-governance`, `documentation-lookup`, `e2e-testing`, `ecc-conventions`, `ecc-guide`, `ecc-recipes`, `error-handling`, `eval-harness`, `exa-search`, `fal-ai-media`, `frontend-patterns`, `frontend-slides`, `gate-server`, `git-workflow`, `growth-log`, `hookify-rules`, `impeccable`, `inherit-legacy-style`, `intent-driven-development`, `investor-materials`, `investor-outreach`, `iterative-retrieval`, `living-docs-governance`, `loop-design-check`, `market-research`, `mcp-dependency-review`, `mcp-server-patterns`, `mle-workflow`, `module-governance`, `module-regression`, `nextjs-turbopack`, `plan-canvas`, `plankton-code-quality`, `product-capability`, `product-lens`, `production-audit`, `production-contract-preservation`, `repo-scan`, `repomix`, `rules-distill`, `santa-method`, `security-review`, `server-log-validation`, `skill-comply`, `skill-host-compat`, `skill-scout`, `skill-stocktake`, `story-lifecycle`, `strategic-compact`, `tdd-workflow`, `test-collaboration`, `unified-memory`, `verification-loop`, `video-editing`, `windows-desktop-e2e`, `x-api`
 
-## 5. Size cost
+## 5. Size cost (pre-removal)
 
 - Working tree: 248 K (`.agents`) + 25 M (`.github/skills`) + 27 M (`.hermes`) + 16 K (`.opencode`).
 - Clone cost for every contributor and every CI runner.
-- The 23,549,200-byte binary under `.github/skills/impeccable/scripts/bin/` is
+- The 23,549,200-byte binary under `.github/skills/impeccable/scripts/bin/` was
   the single largest tracked file in the repo (next largest: ~1.1 M
-  `public/brand/logo-hires.png`). Because the same blob is committed under
-  `.hermes/` too, git stores it once but every checkout materialises two
+  `public/brand/logo-hires.png`). Because the same blob was committed under
+  `.hermes/` too, git stored it once but every checkout materialised two
   copies.
-- Deleting the files in a normal commit removes them from the working tree
-  and future clones' *checkout*, but the blobs stay in history. Real size
-  recovery needs a history rewrite (`git filter-repo`) — a separate,
-  explicitly approved operation, never run as part of routine hygiene.
+- Measured effect of the rewrite: `.git` went from **217 M to 57 M**;
+  `git ls-files` is unchanged apart from the removed paths (verified by diffing
+  the tracked-file list before and after: 0 differences outside the purge).
 
-## 6. If these are ever removed
+## 6. What was done (2026-12-14)
 
-Order matters, because the tooling workarounds reference the paths:
+1. Backed up every ref to a bundle outside the repo
+   (`--all` bundle, 66 M) and recorded the tracked-file list for verification.
+2. Deleted the stale local branches whose tips were already ancestors of
+   `main` (`fix/ui-standardization-and-polish`, `hermes-subagent/…`), and
+   created local refs for the remote-only branches so they were rewritten too.
+3. `git filter-repo --invert-paths --path .hermes --path .agents/skills
+   --path .opencode --path .github/skills` — rewrote all branches, 2928
+   commits remain.
+4. Pruned the tooling workarounds that pointed at the removed paths:
+   - `.github/workflows/security.yml` — dropped the `^\.hermes/` and
+     `^\.github/skills/` gitleaks allowlists;
+   - `.repomixignore` and `repomix.config.json` — dropped `.hermes/**`;
+   - `.github/hooks/impeccable.json` — deleted; its only action ran a binary
+     under the removed `.github/skills/impeccable/` tree (the `[ ! -f ]` guard
+     made it a permanent no-op).
+5. Re-added `origin`, force-pushed all rewritten branches.
 
-1. Delete the four roots.
-2. Drop the `.hermes/**` entries from `.repomixignore` and
-   `repomix.config.json`.
-3. Drop the `^\.hermes/` and `^\.github/skills/` allowlist entries from
-   `.github/workflows/security.yml` so gitleaks scans those paths if they
-   ever come back.
-4. Re-run `npm run test:ci` (the paths are not referenced by any gate, so a
-   green run is the expected outcome).
+Still referencing the removed skill, left in place deliberately:
+`.github/agents/impeccable-*.md` (4 agent prompts). They are prose prompts, not
+executables, and they point at `reference/craft-floor.md` inside the deleted
+skill — so they are dead if invoked. Removing them is a separate decision.
 
-## 7. Decision
+## 7. Decision and consequences
 
-Kept in place on 2026-12-14. The requested outcome was to **document** the
-inventory rather than delete committed files: removing 177 files, including a
-25 M vendored binary, is a repository-content decision with history
-implications, so it stays reversible and visible here instead of happening
-as an incidental cleanup during unrelated work.
+Executed on 2026-12-14 at the repository owner's request: purge the skill trees
+from history, not merely from the working tree.
 
-To revisit: confirm whether anyone actually loads these (Copilot skills for
-`.github/skills`, an OpenCode/Hermes profile for the rest), then delete or
-keep per §6.
+Consequences to keep in mind:
+
+- **Every SHA changed.** The pre-rewrite `main` tip was `5aa73176`; the
+  rewritten history has entirely new hashes (see `git log`). Any existing local
+  clone, open PR, or CI cache pinned to an old SHA no longer matches. Re-clone
+  or `git fetch --all && git reset --hard origin/<branch>`.
+- **Force-push required.** GitHub keeps unreachable objects until it garbage
+  collects; the repository's reported size may lag for a while. The old blobs
+  are no longer reachable from any branch, but they are not a secret-erasure
+  tool — anything that was committed is still recoverable until GitHub GCs.
+- **Backup exists** outside the working tree (pre-rewrite bundle with all
+  refs). Do not delete it until the remote is confirmed healthy.
+
+To revisit: whether the surviving `.github/agents/impeccable-*.md` prompts are
+wanted, and whether the OpenCode/Hermes harnesses that consumed these skills
+should be repointed at a user-level install instead of a committed copy.
