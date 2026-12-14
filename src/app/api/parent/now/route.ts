@@ -73,12 +73,18 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
         : null;
 
       // 3. Mess bill
-      const { rows: billRows } = await query<{ amount: string }>(
-        `SELECT SUM(amount)::text AS amount FROM public.fee_items
-          WHERE user_id = $1 AND type = 'mess' AND status = 'due'`,
+      // Live-schema guard: fee_items keys the person as student_id (not user_id),
+      // the fee kind as fee_type (not type), and status values are UPPERCASE
+      // ('DUE'/'PARTIAL'/'PAID'). A null total (no mess items) is fine.
+      const { rows: billRows } = await query<{ amount: string | null }>(
+        `SELECT COALESCE(SUM(amount - paid), 0)::text AS amount
+           FROM public.fee_items
+          WHERE student_id = $1 AND fee_type = 'mess' AND status = 'DUE'`,
         [child.id],
       );
-      const messDue = billRows[0]?.amount ? `Mess due: Rs ${billRows[0].amount}` : null;
+      const messDue = billRows[0]?.amount && billRows[0].amount !== "0"
+        ? `Mess due: Rs ${billRows[0].amount}`
+        : null;
 
       // 4. Academic status
       const { rows: statusRows } = await query<{ status: string | null }>(
