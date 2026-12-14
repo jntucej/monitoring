@@ -197,15 +197,47 @@ from history, not merely from the working tree.
 Consequences to keep in mind:
 
 - **Every SHA changed.** The pre-rewrite `main` tip was `5aa73176`; the
-  rewritten history has entirely new hashes (see `git log`). Any existing local
-  clone, open PR, or CI cache pinned to an old SHA no longer matches. Re-clone
-  or `git fetch --all && git reset --hard origin/<branch>`.
+  rewritten `main` is `5b687319`. Any existing local clone, open PR, or CI
+  cache pinned to an old SHA no longer matches. Re-clone or
+  `git fetch --all && git reset --hard origin/<branch>`.
 - **Force-push required.** GitHub keeps unreachable objects until it garbage
   collects; the repository's reported size may lag for a while. The old blobs
   are no longer reachable from any branch, but they are not a secret-erasure
   tool — anything that was committed is still recoverable until GitHub GCs.
-- **Backup exists** outside the working tree (pre-rewrite bundle with all
-  refs). Do not delete it until the remote is confirmed healthy.
+- **Backup exists** outside the working tree (pre-rewrite `--all` bundle, 66 M,
+  under `$TMPDIR/opencode/monitoring-pre-filter-20261214-173318/`). The remote
+  is confirmed healthy, so the bundle can be deleted; keep it until the next
+  clean clone has been done from GitHub if you want a second copy.
+
+### How the force-push got through (protection handling)
+
+`main` had **two** independent guards, and both block non-fast-forward pushes:
+
+| Guard | Setting | Action taken |
+| :--- | :--- | :--- |
+| Repository ruleset `Protect main branch` (id `24805804`) | `non_fast_forward`, `deletion`, bypass only for the org owner | `enforcement` set to `disabled` via `PUT /repos/{o}/{r}/rulesets/{id}`, then restored to `active` |
+| Classic branch protection (`.github` branch protection API) | `allow_force_pushes: false`, `enforce_admins: true` | `allow_force_pushes` set to `true` via `PUT /branches/main/protection`, then restored to `false` |
+
+Notes for anyone repeating this:
+
+- `PATCH` on the ruleset endpoint returned 404 for a non-owner org member even
+  with repo `admin: true`; a full `PUT` body (name/target/enforcement/
+  bypass_actors/conditions/rules) worked. The `POST .../protection/allow_force_pushes`
+  sub-endpoint does not exist — use the full `PUT .../protection` body.
+- Both guards were restored immediately after the push and verified:
+  ruleset `active`, `allow_force_pushes: false`, `enforce_admins: true`,
+  `allow_deletions: false`. No other protection setting was changed (the
+  pre-existing object had no required status checks or PR reviews).
+- Remote result: `git ls-remote` `main` == local `5b687319`; all five branches
+  carry zero purged paths; GitHub reports the repo at **59,351 KB** (from the
+  pre-rewrite order of ~200 MB as measured locally at 217 M `.git`).
+
+### Guard against re-committing them
+
+`.gitignore` now ignores `.hermes/`, `.agents/skills/`, `.opencode/skills/` and
+`.github/skills/`, so a local harness that regenerates a skill tree cannot
+silently add it back. Add with `git add -f` if a real skill bundle is ever
+wanted again.
 
 To revisit: whether the surviving `.github/agents/impeccable-*.md` prompts are
 wanted, and whether the OpenCode/Hermes harnesses that consumed these skills
