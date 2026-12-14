@@ -308,6 +308,11 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   worker:
     image: monitoring-worker:latest
@@ -389,6 +394,8 @@ services:
     image: caddy:2-alpine
     container_name: gate_caddy
     restart: always
+    cpu_shares: 192
+    mem_limit: 128m
     cap_drop: [ALL]
     ports:
       - "127.0.0.1:80:80"
@@ -401,6 +408,11 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:80/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - gate-net
 
