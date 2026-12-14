@@ -189,9 +189,15 @@ adding CSRF to them.
 **Closed.** `bash scripts/check-csrf-coverage.sh` now reports:
 
 ```
-Scanned 651 mutation routes, skipped pre-auth/webhook exemptions.
-OK — every state-changing route is CSRF-protected (or an accepted exemption).
+Scanned 651 mutation routes (717 state-changing verbs), skipped pre-auth/webhook exemptions.
+OK — every state-changing verb is CSRF-protected (or an accepted exemption).
 ```
+
+The gate is now **per-verb** (`scripts/check-csrf-coverage.mjs`, wrapped by the
+`.sh` entry point `test:ci` calls). It resolves each exported verb's statement
+plus the local handler functions it references, so a guarded `GET` can no
+longer vouch for a raw sibling `POST`. That file-level blind spot hid the last
+three routes — see §8.
 
 - **Identity module:** CSRF-gated (28 routes → `withIamMutation`, commit
   `fce4ea38`).
@@ -239,3 +245,21 @@ must do the same or legitimate scanning gets throttled.
 
 This document is an audit snapshot. Re-run `bash scripts/check-csrf-coverage.sh`
 after any change to regenerate the live list.
+
+## 8. Residual per-verb gaps (closed after §6)
+
+The first pass was audited per verb rather than per file, which surfaced three
+routes where **only the read was guarded**. Each is now fixed and pinned by
+`tests/unit/csrf-coverage-gate.test.ts`:
+
+| Route | Bug | Fix |
+|---|---|---|
+| `admin/analytics` POST | raw `export async function POST` — unauthenticated echo write next to an admin-only `GET` | `withAdminMutation(implPost)`, echoes `actor` |
+| `notifications/preferences` POST | `withRateLimit(PUT, …)` wrapped the **already-built** `PUT`, so the guard chain (authN + CSRF) was skipped and the handler ran without its `AuthContext` | `withMutationGuard(handlePut, …)` directly |
+| `workers/attendance` DELETE | inline `assertCsrf` covered `POST` only; `DELETE` (clears check-in location) sat on bare `withAuthorization` | `withMutationGuard(handleDelete, { requiredRole: ["worker"] })` |
+
+Anti-pattern this establishes: **never wrap an already-exported handler**
+(`withRateLimit(GuardedPUT)`). Wrap the implementation and export it once. The
+gate now also reports an explicit `csrf: false` on a mutating verb (only the two
+exempt auth routes use it).
+
