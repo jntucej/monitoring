@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { NextRequest } from "next/server";
 import { ok, fail } from "@/server/http/response";
