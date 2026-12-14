@@ -12,10 +12,33 @@ CREATE TABLE IF NOT EXISTS public.tenants (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Seed default JNTUHCEJ tenant
-INSERT INTO public.tenants (code, name, domain, settings)
-VALUES ('jntuhcej', 'JNTUH University College of Engineering Jagtial', 'jntuhcej.ac.in', '{"timezone": "Asia/Kolkata", "regulations": ["JJR23", "JJR27"]}'::jsonb)
-ON CONFLICT (code) DO NOTHING;
+-- Seed default JNTUHCEJ tenant.
+-- Idempotency + drift guard: on this live install the `tenants` table was
+-- created by a LATER migration (20270204000061_persistence_gap_fill) in a
+-- single-tenant shape that has `active_regulation_id` but NOT the
+-- `domain`/`settings` columns this spec-shape migration declares. The
+-- `CREATE TABLE IF NOT EXISTS` above is therefore a no-op and a bare
+-- INSERT (code,name,domain,settings) would fail with
+-- "column domain does not exist". Only seed when the columns are actually
+-- present; otherwise the single-tenant row already exists via the gap-fill
+-- migration and the seed is obsolete.
+DO $$
+BEGIN
+  IF to_regclass('public.tenants') IS NOT NULL
+     AND EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema='public' AND table_name='tenants' AND column_name='domain')
+     AND EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_schema='public' AND table_name='tenants' AND column_name='settings')
+  THEN
+    INSERT INTO public.tenants (code, name, domain, settings)
+    VALUES ('jntuhcej', 'JNTUH University College of Engineering Jagtial',
+            'jntuhcej.ac.in', '{"timezone": "Asia/Kolkata", "regulations": ["JJR23", "JJR27"]}'::jsonb)
+    ON CONFLICT (code) DO NOTHING;
+  ELSE
+    RAISE NOTICE 'tenants seed skipped: table lacks domain/settings (single-tenant gap-fill shape)';
+  END IF;
+END
+$$;
 
 CREATE TABLE IF NOT EXISTS public.processed_events (
     id BIGSERIAL PRIMARY KEY,
