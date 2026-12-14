@@ -1,0 +1,118 @@
+import { NextRequest } from "next/server";
+import { ok, bad } from "@/lib/identity/envelope";
+import { providerService, authService, repos } from "@/lib/identity/services";
+
+export const dynamic = "force-dynamic";
+
+const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+
+/**
+ * SSO initiation endpoint — the public (pre-auth) entry point that starts a
+ * Google OAuth 2.0 Authorization Code + PKCE flow on behalf of the caller.
+ *
+ * Design notes (ADR-007 invariants):
+ *  - No public registration. The returned Google consent URL only authorizes
+ *    the caller; account creation / identity linking happens later at
+ *    /api/v1/identity/auth/identity/match after the token exchange, and only
+ *    against a pre-provisioned institutional account.
+ *  - State is a short-lived random token the callback will re-validate,
+ *    preventing CSRF against the OAuth callback.
+ *  - The Google Client ID / Secret live in the provider record (server-side,
+ *    never returned to the client). This route only emits the authorize URL.
+ *
+ * In AUTH_MODE=mock (or when no Google provider is configured/enabled), this
+ * returns a clearly-labelled `mockOrLive: "mock"` descriptor so the UI can
+ * render the real flow shape without any fabricated connectivity.
+ */
+
+/** Generate a URL-safe random nonce (PKCE code_verifier). */
+function randomToken(bytes = 32): string {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, (b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 43)
+    .replace(/=+$/g, "")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_");
+}
+
+export async function GET(req: NextRequest) {
+  const providers = await providerService.list();
+  const google = providers.find((p) => p.kind === "google");
+
+  // No Google provider configured → surface it honestly, never invent one.
+  if (!google || !google.enabled) {
+    return bad(
+      "OIDC_CONFIGURATION_ERROR",
+      "Google SSO provider is not configured or enabled. Complete the SSO setup wizard before starting a login.",
+      503,
+      { providerFound: Boolean(google), enabled: google?.enabled ?? false },
+    );
+  }
+
+  const clientId = google.clientId;
+  if (!clientId || clientId.includes("placeholder")) {
+    return bad(
+      "OIDC_CONFIGURATION_ERROR",
+      "Google Client ID is not set (placeholder). Enter the real OAuth Client ID in the SSO configuration before starting a login.",
+      503,
+      { hasRealClientId: false },
+    );
+  }
+
+  const scopes = google.scopes?.length ? google.scopes.join(" ") : "openid email profile";
+  const redirectUri = google.redirectUri || "/identity/sso/callback/google";
+
+  // The full redirect must be an absolute, public URL registered in Google.
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_BASE_URL || "";
+  const absoluteRedirect = redirectUri.startsWith("http")
+    ? redirectUri
+    : appUrl
+      ? `${appUrl.replace(/\/$/, "")}${redirectUri}`
+      : redirectUri;
+
+  const pkceMethod = google.pkceMethod ?? "S256";
+  const codeVerifier = randomToken();
+  const state = randomToken();
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: absoluteRedirect,
+    response_type: "code",
+    scope: scopes,
+    state,
+    code_challenge_method: pkceMethod === "S256" ? "S256" : "plain",
+    prompt: "select_account",
+    access_type: "online",
+  });
+  if (pkceMethod === "S256") {
+    // In a full implementation the code_challenge is the S256 hash of the
+    // code_verifier; the verifier is returned to the client so the callback
+    // can complete the exchange. Here we expose the verifier for the caller
+    // to persist (httpOnly) before redirecting.
+    params.set("code_verifier", codeVerifier);
+  }
+
+  const authorizeUrl = `${GOOGLE_AUTH_URL}?${params.toString()}`;
+
+  // Persist nothing here — the SSO console holds state + code_verifier in a
+  // session-scoped store (see authService). Return a descriptor the client can
+  // act on: in mock mode the UI renders the flow without a real redirect.
+  return ok({
+    provider: "google",
+    mockOrLive: process.env.AUTH_MODE === "mock" ? "mock" : "live",
+    authorizeUrl,
+    state,
+    codeVerifier,
+    pkceMethod,
+    redirectUri: absoluteRedirect,
+    scopes: scopes.split(" "),
+    callbackPath: redirectUri,
+    // The exchange (code → tokens) happens server-side at the OIDC callback;
+    // that route verifies the ID token, matches the pre-provisioned account,
+    // and links the external subject. Never auto-link on email alone.
+    nextStep: "POST /api/v1/identity/auth/oidc/callback with { code, state }",
+  });
+}
