@@ -1,6 +1,6 @@
 # QA Consolidated Improvement Report — 2026-10-30
 
-Production audit of `https://monitor.ucej.in` (5-container stack on Tailscale 100.122.7.62).
+Production audit of `https://campus.ucej.in` (5-container stack on Tailscale 100.122.7.62).
 Executed by 3 parallel QA agents (browser-driven, read-only) covering:
 - **ADMIN** full admin console + API sweep → `2026-10-30-qa-admin.md`
 - **Mixed-role flows** (OPERATOR, STUDENT, GUARDIAN, FACULTY, SYSADMIN, PRINCIPAL, WARDEN) → `2026-10-30-qa-mixed-roles.md`

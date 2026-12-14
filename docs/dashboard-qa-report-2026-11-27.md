@@ -1,8 +1,8 @@
-# Dashboard QA Report — monitor.ucej.in
+# Dashboard QA Report — campus.ucej.in
 
 **Date:** 2026-11-27
 **Tester:** Hermes Agent (browser automation)
-**Target:** https://monitor.ucej.in (live)
+**Target:** https://campus.ucej.in (live)
 
 ## Method
 

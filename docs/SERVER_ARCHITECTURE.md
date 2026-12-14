@@ -41,6 +41,40 @@ INTERNET / CAMPUS CLIENTS (Port 80 / 443)
 └──────────────┘
 ```
 
+### 2.1 Rust coexistence core (2026-12)
+
+`gate_web`'s three-target mode switch (`mock` / `integration` / `production`)
+can point individual routes at the Rust core (`rust/` cargo workspace —
+gate-domain / gate-rbac / gate-application / gate-infrastructure / gate-events /
+gate-interfaces / gate-ai). The Rust side reproduces the frozen 10-step
+middleware chain of `withApiChain` (see `rust/contracts/SECURITY_CHAIN.md`)
+and reads the same `gate_monitor` Postgres, so the frontend is unchanged.
+Auxiliary sidecars: `services/presence-gateway` (Rust presence adapters —
+ZKTeco + generic HTTP) and `autopilot/` crates. Both run on `gate-net` and
+share the same Postgres/Redis; they never replace production services until
+per-route contract tests pass (migration compatibility rule 19).
+
+### 2.2 Host power / RTC policy (2026-12)
+
+The host runs 24/7. The legacy scheduled-poweroff automations
+(`daily-poweroff.{service,timer}`, `daily-rtc-wake.{service,timer}`,
+`/usr/local/bin/rtc-wake-5am.sh`) were **removed**: both units are
+uninstalled and inert, the RTC wake alarm is cleared
+(`/sys/class/rtc/rtc0/wakealarm` empty), and `rtcwake` is in `noalrm` mode —
+so no timer can shut the appliance down on its own.
+
+```
+                    ┌─────────────────────────────────┐
+   Caddy ────────►  │  gate_web (Next.js, 3-target    │
+                    │  mode switch per route)         │
+                    └─────┬─────────────────┬─────────┘
+                          │ production      │ integration
+                          ▼                 ▼
+                    gate_worker/PG      Rust gate-* crates
+                                         + presence-gateway
+                                         (Axum, reads same PG/Redis)
+```
+
 ## 3. Component Breakdown
 
 | Service | Container Name | Image | Function | Internal Port |

@@ -1,6 +1,6 @@
 # QA Test Report: Role Matrix, Endpoint Verification & UX Sweep
 
-**Target System:** `https://monitor.ucej.in` (also `http://localhost:80`)  
+**Target System:** `https://campus.ucej.in` (also `http://localhost:80`)  
 **Scope:** 14 Remaining Roles, 20-Route Unauthed/Authed API Matrix, Error States, UX & Accessibility  
 **Date:** October 30, 2026  
 **Session:** `qa-matrix`  

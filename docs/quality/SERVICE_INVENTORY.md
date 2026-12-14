@@ -51,7 +51,7 @@ All `unless-stopped`, 2-3 days uptime at survey.
 | `cloudflare-ddns` (project, `/root/cloudflare-ddns`) | running | `favonia/cloudflare-ddns:latest`; keeps `home.ucej.in` pointed at the host; token in a ro volume |
 | Tailscale | active | Grafana pin `100.122.7.62` = tailscale IP; the only *user-facing* port out of the monitoring stack |
 
-App public URL: `monitor.ucej.in` (per `docs/quality/BASELINE.md`), via CF tunnel → Caddy → web:3000.
+App public URL: `campus.ucej.in` (per `docs/quality/BASELINE.md`), via CF tunnel → Caddy → web:3000.
 
 ## 4. systemd: `cej-bot`
 

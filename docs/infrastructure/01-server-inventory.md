@@ -114,7 +114,7 @@ AutoPilot is deployed as `gate_autopilot` container (debian:bookworm-slim, runs 
 
 | Component | Status |
 |---|---|
-| Hostname | monitor.ucej.in, hooks.ucej.in |
+| Hostname | campus.ucej.in, hooks.ucej.in |
 | Tunnel | Host-mode cloudflared (systemd service) |
 | DDNS | `cloudflare-ddns` container (home.ucej.in → 117.240.234.38) |
 | TLS | Cloudflare → Caddy (:443) |

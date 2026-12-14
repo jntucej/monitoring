@@ -60,7 +60,7 @@ Boundary verdict:
   Cloudflare (TLS)  │              Host (cejtest)                 │
         │           │  cloudflared (systemd) ──► 127.0.0.1:80/443 │
         ▼           │        │                                   │
-   monitor.ucej.in  │   ingress-net (host-only, no bridge)        │
+   campus.ucej.in  │   ingress-net (host-only, no bridge)        │
                     │        │                                   │
                     │  ┌─────┴─────┐                              │
                     │  │  Caddy    │  (publishes 127.0.0.1 only)  │
@@ -88,6 +88,33 @@ Rules (all enforced in compose today except where flagged):
 2. App containers reach data via `data-net`; monitoring reaches data via `mon-net` exporter sidecars only.
 3. No host networking anywhere — **verified** (none in use).
 4. LLM proxy isolated on `llm-net`; only web + worker attach.
+
+### 3.2b Public endpoints (single source of truth)
+
+The campus gate system is served on one public host. All public URLs, docs,
+and the app's `NEXT_PUBLIC_APP_URL` / `ALLOWED_ORIGIN` / `PUBLIC_BASE_URL`
+reference **`campus.ucej.in`**. The older `monitor.ucej.in` host is **retired**
+(it has no Cloudflare DNS record and the active cloudflared ingress no longer
+routes to it) and has been removed from all docs (commit: domain sweep).
+
+| URL | Purpose | Notes |
+|---|---|---|
+| `https://campus.ucej.in/` | Home / public landing | Cloudflare → cloudflared → Caddy :80 → gate_web |
+| `https://campus.ucej.in/terms` | Terms of Service | Legal page (commit `dcf04edcf`), linked from /about, /help |
+| `https://campus.ucej.in/privacy` | Privacy Policy (DPDP) | Legal page (commit `dcf04edcf`) |
+| `https://campus.ucej.in/about` | About (links ToS + Privacy) | |
+| `https://campus.ucej.in/help` | Help / support | |
+
+- **TLS**: terminated at Cloudflare (Always-Use-HTTPS → 301 for http). Origin
+  cert is a valid Let's Encrypt `CN=ucej.in` wildcard (auto-renewing, current
+  window Dec 2026 – Mar 2027). No local/ACME cert is needed for public TLS;
+  the "unsecured" flag in browsers is the Cloudflare TLS settings, not our cert.
+- **Routing**: host-mode `cloudflared` (systemd) with a **remote** tunnel
+  registered for `campus.ucej.in`. DNS record `campus.ucej.in` points to the
+  Cloudflare edge (`104.21.85.108` / `172.67.204.161`), not the host.
+- **Separate subdomains (do not conflate):** `home.ucej.in` (DDNS → 117.240.234.38,
+  residential), `hooks.ucej.in` (webhook target), `omniroute.ucej.in` (RAG LLM/embeddings).
+
 
 ### 3.3 Port inventory (target)
 

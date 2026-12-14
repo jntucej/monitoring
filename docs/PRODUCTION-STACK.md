@@ -30,7 +30,7 @@ production environment template. Deeper references are linked at the end.
 | Supervisors | `gate-stack.service`, `cloudflared-gate-monitor.service`, `gate-monitor-heal.service` | `systemd/` |
 | Repo checkout | `/opt/monitoring/compose` | `.github/workflows/deploy.yml` |
 | Environment files | `compose/.env` and `/opt/monitoring/env/production.env` (same secrets) | `docs/RUNBOOK.md` |
-| Public hostname | `https://monitor.ucej.in` | `deploy.yml` environment URL |
+| Public hostname | `https://campus.ucej.in` | `deploy.yml` environment URL |
 
 **Sizing note.** Declared container memory caps total ≈ 5.3 GB
 (`postgres 2g + redis/web/worker/falco 512m each + prometheus 512m +
@@ -247,7 +247,7 @@ Three different layers enforce configuration:
 > an already-built bundle.
 
 > ⚠️ `.env.example` ships `WEBAUTHN_RP_ID=monitor.cej.in` while the deploy
-> target is `monitor.ucej.in`. Set the real hostname in production; a mismatched
+> target is `campus.ucej.in`. Set the real hostname in production; a mismatched
 > RP ID breaks WebAuthn/MFA enrollment.
 
 ---

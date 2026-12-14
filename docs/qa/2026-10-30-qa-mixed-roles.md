@@ -1,5 +1,5 @@
 # QA Test Report: Mixed-Role User Flows & Screen Audit
-**Target Environment:** https://monitor.ucej.in (http://localhost:80 behind Caddy reverse proxy)  
+**Target Environment:** https://campus.ucej.in (http://localhost:80 behind Caddy reverse proxy)  
 **Date of Execution:** October 30, 2026  
 **Test Harness:** Headless Browser via Playwright/CDP (`browser_exec`, session `qa-mixed`) & Direct HTTP API probes  
 

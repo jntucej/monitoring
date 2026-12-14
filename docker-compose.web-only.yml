@@ -1,0 +1,95 @@
+name: monitoring
+networks:
+  gate-net:
+    driver: bridge
+  llm-net:
+    driver: bridge
+  monitoring-net:
+    driver: bridge
+services:
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-}
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: gate_web
+    environment:
+    - NODE_ENV=production
+    - REDIS_HOST=redis
+    - REDIS_PORT=6379
+    - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
+    - PORT=3000
+    - NEXT_TELEMETRY_DISABLED=1
+    - KIOSK_SESSION_REQUIRE_PIN=${KIOSK_SESSION_REQUIRE_PIN:-true}
+    - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+    - MONITORING_PROM_URL=${MONITORING_PROM_URL:-http://prometheus:9090}
+    - MONITORING_LOKI_URL=${MONITORING_LOKI_URL:-}
+    - MONITORING_GRAFANA_URL=${MONITORING_GRAFANA_URL:-}
+    - MONITORING_GRAFANA_TOKEN=${MONITORING_GRAFANA_TOKEN:-}
+    - MONITORING_GRAFANA_USER=${MONITORING_GRAFANA_USER:-}
+    - MONITORING_GRAFANA_PASS=${MONITORING_GRAFANA_PASS:-}
+    - AI_M1_URL=${AI_M1_URL:-http://192.168.1.146:11434}
+    - AI_M3_URL=${AI_M3_URL:-http://192.168.1.146:11434}
+    - ALERTMANAGER_WEBHOOK_TOKEN=${ALERTMANAGER_WEBHOOK_TOKEN:-}
+    - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+    - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+    - TELEGRAM_CRITICAL_CHAT_ID=${TELEGRAM_CRITICAL_CHAT_ID:-}
+    - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME:-}
+    - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET:-}
+    - TELEGRAM_DATABASE_URL=${TELEGRAM_DATABASE_URL:-}
+    - RAG_LLM_API_URL=${RAG_LLM_API_URL:-http://llm-proxy:8080/v1}
+    - RAG_LLM_API_KEY=${RAG_LLM_API_KEY:-}
+    - RAG_LLM_MODEL=${RAG_LLM_MODEL:-agnes-3.0-flash}
+    - RAG_EMBEDDING_API_URL=${RAG_EMBEDDING_API_URL:-http://llm-proxy:8080/v1}
+    - RAG_EMBEDDING_API_KEY=${RAG_EMBEDDING_API_KEY:-}
+    - CRON_SECRET=${CRON_SECRET:?CRON_SECRET must be set for web}
+    - DRILL_MODE=${DRILL_MODE:-}
+    - DRILL_SECRET=${DRILL_SECRET:-}
+    - DRILL_EVIDENCE_DIR=${DRILL_EVIDENCE_DIR:-/opt/monitoring/drills/evidence}
+    - SYSADMIN_INTERNAL_TOKEN=${SYSADMIN_INTERNAL_TOKEN:-}
+    - INTERNAL_BASE_URL=${INTERNAL_BASE_URL:-http://localhost:3000}
+    - POSTGRES_HOST=gate_postgres
+    - GATE_APP_PASSWORD=ci_dummy_pw_123
+    - DATABASE_URL=postgres://gate_app:ci_dummy_pw_123@gate_postgres:5432/gate_monitor
+    - POSTGRES_PASSWORD=ci_dum..._123
+    - AUTH_JWT_SECRET=619c9e499b56125f52d3938ad5cf3143596767df33e7a60bc1c1e7f283258612
+    - QR_TOKEN_SECRET=10212735d4ed7b8595ad51c2b8e5df0beff9d421132855d18c9295e49013b84f
+    - MOBILE_TOKEN_SECRET=d0a1fc6767a0a59dd915cd331133b74152c09211d0a8f1ce3ed57de445c42d4a
+    - INTERNAL_MW_SECRET=3f4cc1fb035644873fff97f686598a77c7f1e14aba36cc3d74d243d23b419c1d
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    healthcheck:
+      interval: 10s
+      retries: 5
+      start_period: 20s
+      test:
+      - CMD-SHELL
+      - wget -q -O- http://127.0.0.1:3000/api/health > /dev/null || exit 1
+      timeout: 5s
+    image: monitoring-web:latest
+    mem_limit: 1g
+    mem_reservation: 256m
+    networks:
+      gate-net:
+        aliases:
+        - web
+        - gate_web
+      llm-net: null
+      monitoring-net: null
+    restart: always
+    volumes:
+    - uploads_data:/app/data/uploads
+    - ${DRILL_EVIDENCE_DIR:-/opt/monitoring/drills/evidence}:/opt/monitoring/drills/evidence:ro
+    - /root/.hermes/skills/production-error-hunter/data:/opt/hermes-data:ro
+volumes:
+  alertmanager_data: null
+  caddy_config: null
+  caddy_data: null
+  pgdata: null
+  prometheus_data: null
+  redisdata: null
+  status_data: null
+  uploads_data: null

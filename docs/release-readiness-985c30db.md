@@ -1,7 +1,7 @@
 # Release Readiness Gate — Go/No-Go Sign-off
 
 **Release commit:** `985c30db` (main) · **Date:** 2026-11-15 · **App:** JNTUH UCEJ Gate Monitor
-**Target:** https://monitor.ucej.in (production; **no staging environment exists**)
+**Target:** https://campus.ucej.in (production; **no staging environment exists**)
 
 This is the aggregated go/no-go from the one-go full-build validation. Tier-1
 failures are hard blocks; Tier-2 may pass or carry a documented WARN.

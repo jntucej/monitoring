@@ -5,7 +5,7 @@ The sysadmin gates page's "Gate-Claim Codes" panel calls
 `/api/supervisor/claim-codes`, which reads/writes the `public.gate_claim_codes`
 table. That table is created by migration
 `database/migrations/20261226000001_gate_claim_codes.sql`, but on
-monitor.ucej.in the migration was never applied to the live database.
+campus.ucej.in the migration was never applied to the live database.
 `/sysadmin/gates` is otherwise fine — the 500 is purely a missing table.
 
 ## Verification
@@ -22,7 +22,7 @@ SELECT COUNT(*) FROM information_schema.tables
 ## Fix
 1. **Fresh deploys** — the table DDL is now also in `database/schema.sql`
    (added in this fix), so `db-bootstrap.sh` (fresh DB) creates it.
-2. **Live monitor.ucej.in** — apply the unapplied migration with the
+2. **Live campus.ucej.in** — apply the unapplied migration with the
    project's own runner (advisory-lock protected, records into
    `schema_migrations`, skips already-applied files):
    ```

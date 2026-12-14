@@ -2,7 +2,7 @@
 
 **Audit Date:** 2026-11-25
 **Repository:** `/Users/akarsh/monitoring` (`mycampus`, Next.js 16 App Router, Tailwind v4)
-**Live Target:** `https://monitor.ucej.in`
+**Live Target:** `https://campus.ucej.in`
 **Mode:** Audit-only (zero source files modified)
 
 ---
@@ -13,7 +13,7 @@
 2. **Total routes inspected:**
    - **Live browser (unauthenticated):** Public shell (`/`), `/login`, and unauthenticated redirect behavior for `/admin`, `/sysadmin`, `/operator`, `/staff`, `/hod`, `/oie`, `/caretaker`, `/worker`, `/exam-branch` across **8 viewports** (320, 375, 430, 768, 1024, 1280, 1440, 1920px).
    - **Code + static + existing UX-swarm evidence:** Shared design system (`globals.css`, `ui/button.tsx`, `ui/input.tsx`, `ui/modal.tsx`, `shell/RoleResponsiveShell.tsx`, `shell/RoleSidebar.tsx`), `sysadmin/backup-maintenance` (page + `BackupMaintenanceCenter.tsx`), `operator/GateModeBanner.tsx`, `guardian/*`, `sysadmin/roles`, `sysadmin/devices`, `sysadmin/reasons`, `operator/manual-entry`, `gate/[gateId]`, plus the 23-role `docs/ux-panel-results.md` ledger.
-3. **Routes not inspected live (and reason):** **~455 authenticated role leaves** could not be rendered live in the browser because `https://monitor.ucej.in` enforces client-side `AuthGuard` + server session cookies and `smoke-creds.json` lives only on the production host (`/root/monitoring/scripts/smoke-creds.json`). **None of these uninspected live states are marked as passed.**
+3. **Routes not inspected live (and reason):** **~455 authenticated role leaves** could not be rendered live in the browser because `https://campus.ucej.in` enforces client-side `AuthGuard` + server session cookies and `smoke-creds.json` lives only on the production host (`/root/monitoring/scripts/smoke-creds.json`). **None of these uninspected live states are marked as passed.**
 4. **Total issues identified:** **18** distinct findings (plus 10 open role-console items carried from `docs/ux-panel-results.md` and verified against current code).
 5. **Issues grouped by severity:**
    - **P0 (Critical):** 2
@@ -93,7 +93,7 @@ However, **three systemic defects** undermine reliability, accessibility, and vi
 | **UX-09** | `BackupMaintenanceCenter.tsx` (L161–165) | Light-mode contrast failure on status text | `text-emerald-400`, `text-red-400`, `text-amber-400` on `#FFFFFF` (~1.8–2.5:1 contrast) | Use `text-action-success` (`#15803D`), `text-action-danger` (`#B91C1C`), `text-action-warning` (`#B45309`) | `BackupMaintenanceCenter.tsx:161-165,201` | **P2** | Replace `-400` classes with semantic action tokens | XS |
 | **UX-10** | `button.tsx` (L46), `input.tsx` (L44) | `<sakuga-button>` / `<sakuga-input>` drop a11y & props | Custom elements omit `aria-invalid`, `aria-describedby`, `ref`, `loading`, `size`, `danger` | Forward all ARIA/ref/variant props or render standard elements | `src/components/ui/button.tsx:46`, `input.tsx:44` | **P2** | Pass ARIA/ref/variant props or remove custom-element fork | M |
 | **UX-11** | `sysadmin/roles`, `guardian/*` (8 hits) | Mangled Tailwind `focus:disabled:opacity-50` & `min-w23` | Invalid classes; disabled inputs don't dim and `min-w23` is ignored | `disabled:opacity-50` and valid `min-w-[...]` | `sysadmin/roles/page.tsx:577`, `guardian/contact-info/page.tsx:191` | **P2** | Fix class typos | XS |
-| **UX-12** | `/` and `/login` | Multiple `<h1>` elements (`h1Count: 2`) | Live DOM check found 2 `<h1>` tags on both `/` and `/login` | Exactly one `<h1>` per page; secondary headings use `<h2>` | Live browser check on `https://monitor.ucej.in/` & `/login` | **P2** | Demote secondary `<h1>` to `<h2>` | XS |
+| **UX-12** | `/` and `/login` | Multiple `<h1>` elements (`h1Count: 2`) | Live DOM check found 2 `<h1>` tags on both `/` and `/login` | Exactly one `<h1>` per page; secondary headings use `<h2>` | Live browser check on `https://campus.ucej.in/` & `/login` | **P2** | Demote secondary `<h1>` to `<h2>` | XS |
 | **UX-13** | `/`, `/login`, `button.tsx` (`icon`) | Sub-44px touch targets | `icon` button is `size-6` (24×24px); `/` has 4–5 and `/login` has 12–13 targets <44px | Minimum 44×44px hit area on interactive controls | `button.tsx:19`, live browser check | **P2** | Increase `icon` to `size-11` (or `min-h-11 min-w-11`) | S |
 | **UX-14** | `/login?next=...` | No session-expiry or redirect context | Redirecting from `/admin` to `/login?next=%2Fadmin` shows generic login with no explanation | Show contextual banner ("Sign in to continue to /admin") | Live browser check on `/admin` → `/login?next=%2Fadmin` | **P2** | Read `next` param and render info banner | XS |
 | **UX-15** | `role-inventory.json` | 12 unclaimed routes | `/permissions`, `/person`, `/profile`, `/settings`, `/exam/permissions/*`, `/hostel/permissions` have no owning role nav | Assign to role manifests or remove/redirect | `scripts/role-inventory.json` (`unclaimed`) | **P2** | Map or deprecate unclaimed routes | M |
@@ -105,7 +105,7 @@ However, **three systemic defects** undermine reliability, accessibility, and vi
 
 ## D. Responsive Audit (Live 8-Viewport Check)
 
-Tested live on `https://monitor.ucej.in/` and `/login`:
+Tested live on `https://campus.ucej.in/` and `/login`:
 
 | Viewport | `/` Overflow | `/` Small Targets (<44px) | `/login` Overflow | `/login` Small Targets (<44px) | Notes |
 |---|---|---|---|---|---|

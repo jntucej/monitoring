@@ -22,7 +22,7 @@
 | web | running | Up 25m (healthy) |
 | worker | running | Up 59m (healthy) |
 
-All 5 containers up + healthy at baseline. Caddy owns 80/443 (TLS); `monitor.ucej.in` is the public app URL.
+All 5 containers up + healthy at baseline. Caddy owns 80/443 (TLS); `campus.ucej.in` is the public app URL.
 
 ## Known-recently-fixed defects (context for regression focus)
 - `DATABASE_URL`/`POSTGRES_PASSWORD` wiring into `gate_web` (was literal `$$`-escaped → empty-PW 500s).
