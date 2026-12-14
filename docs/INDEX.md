@@ -43,6 +43,7 @@ truth; update them when architecture changes.
 | `ui-page-coverage-matrix.md` | 100% page-by-page live Playwright browser verification matrix (466/466 VERIFIED). |
 | `u10-s3-offsite-setup.md` | S3 offsite backup configuration & `HeadObjectCommand` verification guide (disabled by default). |
 | `pre-deployment-readiness-audit.md` | Pre/post-deployment readiness & rollback record (`:pre-u7-u10-deploy` + `pre-u7-u10-deploy.dump`). |
+| `repo-hygiene/skill-bundles.md` | Inventory of the 177 committed `SKILL.md` files (`.hermes/`, `.github/skills/`, `.agents/`, `.opencode/`) — what they are, the evidence they are not wired into app code, size cost, and the removal checklist. Nothing deleted. |
 
 ### Roles (live)
 `docs/roles/` — one file per role (`_overview.md` is the map). **Note:** the
