@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { ok } from "@/server/http/response";
+import { requireCronAuth } from "@/server/http/cron-auth";
 import { evaluateFaceTime, type FaceTimePolicy } from "@/lib/presence/reconciliation-engine";
 import { query } from "@/lib/postgres";
 
@@ -13,10 +14,8 @@ import { query } from "@/lib/postgres";
  * Protected by CRON_SECRET when set.
  */
 export async function GET(req: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("x-cron-secret") !== secret) {
-    return ok({ skipped: true, reason: "unauthorized" }, 401);
-  }
+  const unauthorized = requireCronAuth(req);
+  if (unauthorized) return unauthorized;
 
   const today = new Date().toISOString().slice(0, 10);
 

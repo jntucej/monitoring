@@ -30,7 +30,7 @@ services:
       timeout: 5s
       retries: 5
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - gate-net
 
@@ -56,7 +56,7 @@ services:
       timeout: 5s
       retries: 3
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - gate-net
 
@@ -477,7 +477,7 @@ services:
   # compilation. Alerts POST to the worker's falco-webhook listener
   # (worker/webhooks/falco_receiver.js — see L8b).
   falco:
-    image: falcosecurity/falco-no-driver:aarch64-0.39.2
+    image: falcosecurity/falco-no-driver:latest
     container_name: gate_falco
     restart: always
     cpu_shares: 768

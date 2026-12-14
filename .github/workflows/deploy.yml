@@ -46,6 +46,7 @@ jobs:
           else
             echo "SSH Connectivity: FAILED"
             echo "SSH_STATUS=failed" >> $GITHUB_OUTPUT
+            exit 1
           fi
 
       - name: Deploy to server
@@ -67,22 +68,62 @@ jobs:
             rsync -av --delete \
               --exclude='.git' \
               database/migrations/ /opt/monitoring/compose/database/migrations/
-            docker compose build web --no-cache
+
+            # Build BOTH web and worker so they ship together
+            docker compose build web worker --no-cache
+
+            # Recreate services (worker is now included)
             docker compose up -d --remove-orphans
-            for i in $(seq 1 20); do
+
+            # Wait for gate_web health — FAIL if not healthy in 120s
+            WEB_HEALTHY=0
+            for i in $(seq 1 24); do
               STATUS=$(docker inspect --format="{{.State.Health.Status}}" gate_web 2>/dev/null || echo "missing")
               if [ "$STATUS" = "healthy" ]; then
-                echo "Container is healthy!"
+                WEB_HEALTHY=1
+                echo "gate_web is healthy"
                 break
               fi
-              echo "Waiting... ($i/20)"
+              echo "Waiting for gate_web... ($i/24, status=$STATUS)"
               sleep 5
             done
-            docker logs gate_web --tail 10
+            if [ "$WEB_HEALTHY" -ne 1 ]; then
+              echo "gate_web NOT healthy after 120s — logs:"
+              docker logs gate_web --tail 20
+              exit 1
+            fi
+
+            # Wait for gate_worker health
+            WORKER_HEALTHY=0
+            for i in $(seq 1 24); do
+              STATUS=$(docker inspect --format="{{.State.Health.Status}}" gate_worker 2>/dev/null || echo "missing")
+              if [ "$STATUS" = "healthy" ]; then
+                WORKER_HEALTHY=1
+                echo "gate_worker is healthy"
+                break
+              fi
+              echo "Waiting for gate_worker... ($i/24, status=$STATUS)"
+              sleep 5
+            done
+            if [ "$WORKER_HEALTHY" -ne 1 ]; then
+              echo "gate_worker NOT healthy after 120s — logs:"
+              docker logs gate_worker --tail 20
+              exit 1
+            fi
+
+            # Post-deploy smoke: login + audit chain
+            LOGIN_RESP=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:80/api/health 2>/dev/null || echo "000")
+            if [ "$LOGIN_RESP" != "200" ]; then
+              echo "Smoke: /api/health returned $LOGIN_RESP (expected 200)"
+              exit 1
+            fi
+            echo "Smoke: /api/health = 200"
+            docker logs gate_web --tail 5
+            docker logs gate_worker --tail 5
 
       - name: Post-deploy verification
         if: success()
-        run: echo "Deployment complete"
+        run: echo "Deployment ${{ github.sha }} complete"
 
       - name: Notify
         if: always()

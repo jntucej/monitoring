@@ -52,6 +52,13 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Blocking: build (catches build regressions before they reach deploy)
+      - name: Build (Next.js)
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          SKIP_ENV_VALIDATION: "1"
+
       # Advisory: lint (reported, non-blocking - pre-existing react-hooks debt).
       # Cap the summary at 900k so the step never aborts on $GITHUB_STEP_SUMMARY
       # upload (1024k hard limit) even when the full lint log is large.

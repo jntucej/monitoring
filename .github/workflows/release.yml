@@ -66,14 +66,28 @@ jobs:
           tags: ghcr.io/${{ github.repository }}/web:${{ github.sha }}
           provenance: true
 
+      - name: Build and push worker
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          target: worker
+          push: true
+          tags: ghcr.io/${{ github.repository }}/worker:${{ github.sha }}
+          provenance: true
+
       - name: Install cosign
         uses: sigstore/cosign-installer@v3
 
       - name: Sign image
-        run: cosign sign --yes ghcr.io/${{ github.repository }}/web:${{ github.sha }}
+        run: |
+          cosign sign --yes ghcr.io/${{ github.repository }}/web:${{ github.sha }}
+          cosign sign --yes ghcr.io/${{ github.repository }}/worker:${{ github.sha }}
 
       - name: Attach SBOM to image
         run: |
           cosign attach sbom --sbom sbom.cdx.json ghcr.io/${{ github.repository }}/web:${{ github.sha }}
           cosign attest --yes --predicate sbom.cdx.json --type cyclonedx \
             ghcr.io/${{ github.repository }}/web:${{ github.sha }}
+          cosign attach sbom --sbom sbom.cdx.json ghcr.io/${{ github.repository }}/worker:${{ github.sha }}
+          cosign attest --yes --predicate sbom.cdx.json --type cyclonedx \
+            ghcr.io/${{ github.repository }}/worker:${{ github.sha }}
