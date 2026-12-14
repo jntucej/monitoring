@@ -73,9 +73,17 @@ CREATE TABLE IF NOT EXISTS public.policy_versions (
     UNIQUE(tenant_id, policy_name, version)
 );
 
+-- agent_registry / autopilot_tasks: the spec-shape `tenant_id UUID
+-- REFERENCES tenants(id)` is incompatible with the live single-tenant
+-- tenants table (PK = code, no UUID `id`). Later applied migrations
+-- (20271230000002_autopilot_agent_manifests) FK autopilot_steps/waves to
+-- autopilot_tasks(id), so these tables MUST exist with an `id` UUID PK.
+-- Keep the `id` PKs; relax `tenant_id` to a nullable text column with no FK
+-- (single-tenant: no tenant scoping in play) so the FK target does not need
+-- to resolve to a non-existent tenants(id).
 CREATE TABLE IF NOT EXISTS public.agent_registry (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID REFERENCES public.tenants(id),
+    tenant_id TEXT,
     agent_key VARCHAR(128) NOT NULL,
     name VARCHAR(255) NOT NULL,
     version VARCHAR(32) NOT NULL DEFAULT '1.0.0',
@@ -87,7 +95,7 @@ CREATE TABLE IF NOT EXISTS public.agent_registry (
 
 CREATE TABLE IF NOT EXISTS public.autopilot_tasks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id UUID REFERENCES public.tenants(id),
+    tenant_id TEXT,
     agent_key VARCHAR(128) NOT NULL,
     task_type VARCHAR(128) NOT NULL,
     status VARCHAR(32) NOT NULL DEFAULT 'QUEUED',
