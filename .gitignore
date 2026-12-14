@@ -152,3 +152,8 @@ rust/target/
 .agents/skills/
 .opencode/skills/
 .github/skills/
+
+# Never commit live credential/secret files
+.principal_bootstrap_creds.txt
+*.creds
+parked_legacy_*/
