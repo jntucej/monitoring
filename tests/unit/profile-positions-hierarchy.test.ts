@@ -37,6 +37,19 @@ vi.mock("@/middleware/authorization", () => {
     (req: NextRequest) => handler(req, mockAuthContext as never);
   return { withAuthorization: passThrough };
 });
+// These routes now gate their mutating verbs with withMutationGuard (authN +
+// role + CSRF). Mock it the same way as withAuthorization so the tests
+// exercise the handlers, not the guard's trusted-header / rate-limit chain.
+vi.mock("@/server/http/mutation-guard", () => {
+  const mutationPassThrough =
+    (handler: (req: NextRequest, ctx: typeof mockAuthContext) => Promise<Response>) =>
+    (req: NextRequest) => handler(req, mockAuthContext as never);
+  return {
+    withMutationGuard: mutationPassThrough,
+    withAdminMutation: mutationPassThrough,
+    withMessMutation: mutationPassThrough,
+  };
+});
 
 import { GET as getProfile } from "@/app/api/profiles/[userId]/route";
 import { GET as getPositions } from "@/app/api/positions/route";

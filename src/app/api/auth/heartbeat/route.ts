@@ -11,12 +11,13 @@
 // admin Active Sessions console has coordinates ready without blocking the
 // heartbeat response.
 
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 
 import { verifyAccessToken } from "@/lib/auth-token";
 import { query } from "@/lib/postgres";
-import { extractClientIp, withRateLimit } from "@/lib/rate-limit";
+import { extractClientIp } from "@/lib/rate-limit";
 import { isPrivateIp, resolveIpLocation } from "@/lib/session-geo";
 
 const UNKNOWN_IP = "unknown";
@@ -113,8 +114,12 @@ async function handleHeartbeat(req: NextRequest) {
   });
 }
 
-export const POST = withRateLimit(handleHeartbeat, {
-  windowMs: 60 * 1000,
-  maxRequests: 40,
-  keyPrefix: "auth_heartbeat",
+// A token-verified, idempotent session keep-alive. withMutationGuard adds the
+// same-origin check + trusted-headers on top of the per-user rate limit that
+// withRateLimit previously provided.
+export const POST = withMutationGuard(handleHeartbeat, {
+  rateLimit: {
+    windowMs: 60 * 1000,
+    maxRequests: 40,
+  },
 });

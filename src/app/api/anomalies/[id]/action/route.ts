@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
@@ -71,4 +71,4 @@ async function reclassify(anomalyId: string) {
   }
 }
 
-export const POST = withAuthorization(handlePost, {});
+export const POST = withMutationGuard(handlePost, {});

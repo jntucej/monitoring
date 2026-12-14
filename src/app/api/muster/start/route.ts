@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
@@ -68,4 +68,6 @@ async function handleStart(req: NextRequest, ctx: { auth: AuthContext }) {
   }, { status: 201 });
 }
 
-export const POST = withAuthorization(handleStart, {});
+// Activating an emergency muster/lockdown is destructive + high-impact: require
+// a fresh password step-up so a stolen session cookie alone can't trigger it.
+export const POST = withMutationGuard(handleStart, { requiresStepUp: true });

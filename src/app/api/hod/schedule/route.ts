@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { getHolidays, holidaysAffectingClass } from "@/lib/holidays";
@@ -172,6 +173,6 @@ export const GET = withAuthorization(handleGet, {
   requiredRole: ["hod", "faculty", "admin", "sysadmin"],
 });
 
-export const POST = withAuthorization(handlePost, {
+export const POST = withMutationGuard(handlePost, {
   requiredRole: ["hod", "admin", "sysadmin"],
 });

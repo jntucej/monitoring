@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -76,4 +76,4 @@ async function handlePost(
   return ok({ created: true }, 201);
 }
 
-export const POST = withAuthorization(handlePost);
+export const POST = withMutationGuard(handlePost);

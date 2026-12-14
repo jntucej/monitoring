@@ -32,7 +32,7 @@
 import { NextRequest } from "next/server";
 import { ok, fail } from "@/server/http/response";
 import { query, withTransaction } from "@/lib/postgres";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { bumpCatalogCache } from "@/app/api/config/catalog/route";
 import {
   resolveAuthority,
@@ -338,6 +338,6 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
 // Universal: any authenticated university role may invoke. Authority is
 // re-derived per-request from governance_matrix (never assumed admin-only).
-export const POST = withAuthorization(implPost, {
+export const POST = withMutationGuard(implPost, {
   requiredRole: [...UNIVERSAL_ROLES, ...COMMITTEE_VIEWS] as never,
 });

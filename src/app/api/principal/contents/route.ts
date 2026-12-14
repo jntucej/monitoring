@@ -1,3 +1,4 @@
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { NextRequest } from "next/server";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
@@ -67,7 +68,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+async function implPost(req: NextRequest) {
   try {
     const body = await req.json();
     const { title, category, priority, content, author_name } = body;
@@ -102,3 +103,9 @@ export async function POST(req: NextRequest) {
     return fail("INTERNAL_ERROR", err.message || "Failed to publish content");
   }
 }
+
+// Publishing institutional content is a privileged write: gate it behind
+// authentication + the principal/admin roles and a same-origin check.
+export const POST = withMutationGuard(implPost, {
+  requiredRole: ["principal", "admin", "sysadmin"],
+});

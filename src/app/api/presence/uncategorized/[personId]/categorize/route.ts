@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
 import { resolvePersonTaxonomy } from "@/lib/presence/taxonomy-resolver";
@@ -58,4 +58,4 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
   return ok({ person_id: params.personId, categorized: resolved.isCategorized, missingFields: resolved.missingFields, taxonomy: resolved.resolvedPath });
 }
 
-export const POST = withAuthorization(handlePost, {});
+export const POST = withMutationGuard(handlePost, {});

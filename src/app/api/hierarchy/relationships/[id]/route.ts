@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -58,7 +58,7 @@ async function handlePatch(
   return ok({ updated: true });
 }
 
-export const PATCH = withAuthorization(handlePatch);
+export const PATCH = withMutationGuard(handlePatch);
 
 // ── DELETE /api/hierarchy/relationships/:id — hard-remove (admin/sysadmin) ──
 async function handleDelete(
@@ -85,4 +85,4 @@ async function handleDelete(
   return ok({ deleted: true });
 }
 
-export const DELETE = withAuthorization(handleDelete);
+export const DELETE = withMutationGuard(handleDelete);

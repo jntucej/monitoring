@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
 import type { AuthContext } from "@/lib/authContext";
@@ -63,4 +63,4 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
   return ok(result);
 }
 
-export const POST = withAuthorization(handlePost, {});
+export const POST = withMutationGuard(handlePost, {});

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { AuthContext } from "@/lib/authContext";
 import { errMsg } from "@/lib/err-msg";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { withActiveShift } from "@/middleware/activeShift";
 import { getBlueprint, getRefCategories, type GateEventType, type GateContext } from "@/lib/gate/blueprints";
 import { recordGateEvent, GateValidationError } from "@/lib/gate/events";
@@ -122,7 +123,7 @@ export const GET = withAuthorization(handleGet, {
   ],
 });
 
-export const POST = withAuthorization(
+export const POST = withMutationGuard(
   withActiveShift(handlePost, {
     need: "gate_scan",
     gateFrom: "body",
@@ -138,5 +139,8 @@ export const POST = withAuthorization(
       "admin",
       "sysadmin",
     ],
+    // Gate scans are high-frequency; don't throttle legitimate operators with the
+    // 60/min default that withMutationGuard otherwise applies.
+    rateLimit: { keyPrefix: "gate-events", maxRequests: 600, windowMs: 60_000 },
   },
 );

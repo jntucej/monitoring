@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { ok } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
@@ -39,4 +39,4 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   return ok({ ok: true, request_id: inserted[0].id, assigned_guard: guard });
 }
 
-export const POST = withAuthorization(handlePost, { requiredRole: ["student"] });
+export const POST = withMutationGuard(handlePost, { requiredRole: ["student"] });

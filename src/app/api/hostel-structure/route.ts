@@ -8,6 +8,7 @@
 
 import { NextRequest } from "next/server";
 import { withAuthorization, type AuthContext } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import { logAuditEvent } from "@/lib/audit";
@@ -204,4 +205,4 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
 }
 
 export const GET = withAuthorization(implGet, { requiredRole: READ_ROLES });
-export const POST = withAuthorization(implPost, { requiredRole: WRITE_ROLES });
+export const POST = withMutationGuard(implPost, { requiredRole: WRITE_ROLES });

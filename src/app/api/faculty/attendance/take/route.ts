@@ -14,6 +14,7 @@
 
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { assertCsrf } from "@/lib/csrf";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
@@ -22,6 +23,8 @@ import type { AuthContext } from "@/lib/authContext";
 const VALID_STATUS = new Set(["present", "absent", "late"]);
 
 async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
+  const csrfBlocked = assertCsrf(req);
+  if (csrfBlocked) return csrfBlocked;
   const body = (await req.json().catch(() => null)) as {
     classId?: string;
     records?: Array<{ personId?: string; status?: string }>;

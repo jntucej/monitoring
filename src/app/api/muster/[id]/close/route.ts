@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
 import type { AuthContext } from "@/lib/authContext";
@@ -44,4 +44,6 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
   return ok(result);
 }
 
-export const POST = withAuthorization(handlePost, {});
+// Finalizing a muster + compliance report is a closing, audited action; require
+// a fresh step-up so a stolen cookie can't close the muster on its own.
+export const POST = withMutationGuard(handlePost, { requiresStepUp: true });

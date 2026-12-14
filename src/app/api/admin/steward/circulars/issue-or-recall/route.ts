@@ -7,13 +7,13 @@
 // auth: ['admin'] only.
 
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
-export const POST = withAuthorization(async (req: NextRequest, { auth }: { auth: AuthContext }) => {
+export const POST = withMutationGuard(async (req: NextRequest, { auth }: { auth: AuthContext }) => {
   if (!["admin"].includes(auth.role)) {
     return fail("FORBIDDEN", "ADMIN only", 403);
   }
