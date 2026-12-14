@@ -15,6 +15,7 @@ const ALLOWED_PATH_PREFIXES = [
   '/v1/chat/completions',
   '/v1/embeddings',
   '/v1/models',
+  '/healthz',
 ];
 
 function isPathAllowed(urlPath) {
@@ -35,6 +36,12 @@ const UNSAFE_INBOUND_HEADERS = new Set([
 ]);
 
 const server = http.createServer((req, res) => {
+    // /healthz is a local liveness endpoint — answer directly, never proxy.
+    if (req.url === '/healthz' || req.url.startsWith('/healthz?')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, target: `${BACKEND_HOST}:${BACKEND_PORT}` }));
+      return;
+    }
   // L6a: reject requests with unsafe client-supplied forwarding headers.
   // A client that sets X-Forwarded-For is attempting to spoof its origin —
   // the proxy must not forward that to the backend.
