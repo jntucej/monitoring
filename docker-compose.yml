@@ -479,11 +479,19 @@ services:
   falco:
     image: falcosecurity/falco-no-driver:latest
     container_name: gate_falco
-    restart: always
+    # BLOCKED 2026-12-14: host kernel (Debian 6.12 hardening) rejects
+    # BPF_MAP_TYPE_RINGBUF for the eBPF probe — "libpman: ring buffer map
+    # type is not supported (errno: 1)". perf_event_paranoid=0,
+    # unprivileged_bpf_disabled=0, apparmor=unconfined all tried.
+    # Kernel module build not possible on this hardening kernel.
+    # restart: "no" so the failure is visible instead of a silent restart loop.
+    restart: "no"
     cpu_shares: 768
     mem_limit: 512m
     privileged: true
     pid: host
+    security_opt:
+      - apparmor=unconfined
     volumes:
       - /var/run/docker.sock:/host/var/run/docker.sock:ro
       - /proc:/host/proc:ro
@@ -491,12 +499,17 @@ services:
       - ./compose/security/falco-rules.yaml:/etc/falco/rules.d/gate.yaml:ro
     command:
       - /usr/bin/falco
-      - -K /host/boot
-      - -m eBPF
-      - --rules-file /etc/falco/rules.d/gate.yaml
-      - --output-stdout
-      - --json
-      - --webhook.url http://worker:3001/falco-webhook
+      - -o
+      - driver_policy=ebpf
+      - -r
+      - /etc/falco/rules.d/gate.yaml
+      - -A
+      - -o
+      - output.stdout=true
+      - -o
+      - json_output=true
+      - -o
+      - output.webhook.url=http://worker:3001/falco-webhook
     environment:
       HOST_ROOT: /host
     networks: [gate-net]
