@@ -22,6 +22,27 @@ services:
       # Dedicated credential for the gate_app role (used by web/worker + healthcheck).
       # Falls back to POSTGRES_PASSWORD when unset. Rotate via scripts/rotate-db-creds.sh.
       GATE_APP_PASSWORD: ${GATE_APP_PASSWORD:-${POSTGRES_PASSWORD}}
+    # Postgres tuning: shared_buffers=1g, effective_cache_size=4g, work_mem=8mb,
+    # max_connections=200, slow-query logging on. Set via command args to
+    # override image defaults without a custom postgresql.conf.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=4GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - wal_buffers=16MB
+      - -c
+      - max_connections=200
+      - -c
+      - log_min_duration_statement=500ms
+      - -c
+      - autovacuum=on
+      - -c
+      - autovacuum_analyze_scale_factor=0.05
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -47,7 +68,7 @@ services:
     env_file:
       - path: .env
         required: false
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in production or .env}"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in production or .env}", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", "60 1000"]
     volumes:
       - redisdata:/data
     healthcheck:
