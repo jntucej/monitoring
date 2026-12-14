@@ -25,10 +25,11 @@ export function buildCspHeader({ nonce, isDev, public: isPublic = false }: CspOp
     // 'unsafe-inline' so the page's own inline scripts (S:0 unhide, RSC
     // payload) run and 'self' covers external chunks.
     //
-    // /login, /about, /help are DYNAMIC: they have no force-static
-    // export, so Next.js SSR reads x-nonce and stamps it on script
-    // tags — strict-dynamic works. They keep the strict posture and
-    // must NOT be moved into PUBLIC_PATHS.
+    // PUBLIC_PATHS in middleware.ts is currently ['/'] — the force-static
+    // home page only. /login, /about, /help, /terms, and /privacy are
+    // DYNAMIC: they have no force-static export, so Next.js SSR reads x-nonce
+    // and stamps it on script tags — strict-dynamic works. They keep the
+    // strict posture and must NOT be moved into PUBLIC_PATHS.
     //
     // The middleware picks the policy per route (PUBLIC_PATHS in
     // middleware.ts). Do NOT apply the public policy to authenticated

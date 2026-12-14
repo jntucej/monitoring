@@ -195,6 +195,19 @@ export default function AboutPage() {
           page.
         </p>
       </div>
+
+      <div className="surface-card mt-4 bg-bg-surface p-5 text-sm">
+        <strong className="block">Legal &amp; policy</strong>
+        <p className="mt-1 text-text-secondary">
+          <Link href="/terms" className="text-action-primary underline">
+            Terms of Service
+          </Link>{" "}
+          ·{" "}
+          <Link href="/privacy" className="text-action-primary underline">
+            Privacy Policy
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }

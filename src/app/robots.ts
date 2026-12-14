@@ -15,6 +15,8 @@ export default function robots(): MetadataRoute.Robots {
   const allow = [
     "/$",
     "/about",
+    "/terms",
+    "/privacy",
     "/help",
     "/support",
     "/login",

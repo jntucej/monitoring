@@ -113,8 +113,8 @@ export async function proxy(req: NextRequest) {
   // and stamps it on script tags, so strict-dynamic works and they keep
   // the strict posture. Shrinking PUBLIC_PATHS to '/' closes the
   // regression that made all four routes unsafe.
-  const PUBLIC_PATHS = ['/'];
-  const isPublic = pathname === '/';
+  const PUBLIC_PATHS = ["/", "/terms", "/privacy"];
+  const isPublic = PUBLIC_PATHS.includes(pathname);
   const csp = buildCspHeader({ nonce, isDev, public: isPublic });
 
   // Home landing page: redirect authenticated visitors to their role
