@@ -103,3 +103,36 @@ resolves through the tunnel, deterministic suite green, and the owner
 approves. Rollback: disable provider row / AUTH_MODE=mock; `docker compose
 stop keycloak keycloak-postgres` (isolated; gate stack untouched); optionally
 DROP TABLE keycloak_user_index (owner decision).
+
+## 8. Addendum 2026-12-15 (post-bootstrap verification)
+
+Supersedes stale §1/§4 statements above (realm/IdP now exist):
+
+- KC isolated stack RUNNING ~3h: `gate_keycloak` 26.3 (digest c1397bb9…,
+  loopback 127.0.0.1:8081) + `gate_keycloak_postgres` (healthy,
+  127.0.0.1:5433), own volumes `compose_keycloak_data`/`compose_keycloak_pgdata`,
+  network `compose_gate-net`. Separate from `gate_postgres` — untouched.
+- Realm `college`: enabled, registration OFF.
+- Client `college-monitoring`: confidential (secret configured, never
+  printed), standard flow only, PKCE S256, direct/implicit OFF,
+  redirectUris=`https://campus.ucej.in/api/v1/identity/auth/oidc/callback`
+  (callback B only — prior localhost test redirect removed),
+  webOrigins=`https://campus.ucej.in`.
+- Google IdP `google`: enabled, trustEmail=true, clientId+secret configured
+  in KC (masked by API; secret value never verified in plaintext here).
+  BLOCKER: secret pasted in chat must be rotated by owner server-side;
+  server client ID differs from pasted one — reconcile before any live test.
+- Discovery issuer is still `http://127.0.0.1:8081/realms/college`;
+  `auth.ucej.in` has NO DNS. Callback A
+  (`https://AUTH_HOST/realms/college/broker/google/endpoint`) cannot be
+  registered until owner creates public auth host + tunnel ingress + KC_HOSTNAME.
+- KC users: 0. Provisioning dry-run: 1,583 would-create, 0 dup/missing
+  (script `scripts/provision-keycloak-users.mjs`, default dry-run).
+- Gate intact: AUTH_MODE=mock, sso_providers 0 rows, kc_linked 0,
+  keycloak_user_index inert 0 rows (owner decision pending: leave vs drop).
+- Deployed gate_web still lacks B routes (initiate 404) — tree reconcile
+  plan: `docs/identity/keycloak-tree-reconciliation-plan.md`. No rebuild done.
+
+Rollback (unchanged): keep AUTH_MODE=mock + no provider row; if KC must be
+stopped, `docker compose stop keycloak keycloak-postgres` in
+/opt/monitoring/compose (isolated; gate stack untouched).
