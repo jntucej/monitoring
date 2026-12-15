@@ -12,7 +12,8 @@ import type { AuthContext } from "@/lib/authContext";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
-import { query } from "@/lib/postgres";
+import { query, withTransaction } from "@/lib/postgres";
+import { generateClassesForDepartment } from "@/lib/department-chain";
 
 export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthContext }): Promise<Response> => {
   try {
@@ -88,6 +89,7 @@ async function createDept(req: NextRequest, ctx: { auth: AuthContext }) {
     code?: string;
     numeric_code?: string;
     short_name?: string;
+    generateClasses?: boolean;
   };
   const name = body.name?.trim();
   const code = body.code?.trim().toUpperCase();
@@ -101,7 +103,22 @@ async function createDept(req: NextRequest, ctx: { auth: AuthContext }) {
        RETURNING id`,
       [name, code, body.numeric_code?.trim() || null, body.short_name?.trim() || null],
     );
-    return ok({ id: rows[0]?.id, name, code }, 201);
+    const id = rows[0]?.id;
+    // Auto-generate classes from any students already imported under this
+    // code (idempotent; no-op for a brand-new empty department).
+    let classesCreated = 0;
+    if (body.generateClasses !== false) {
+      try {
+        const gen = await withTransaction(
+          (client) => generateClassesForDepartment(client, { code, name }),
+          { currentUserId: ctx.auth.userId, currentRole: ctx.auth.role },
+        );
+        classesCreated = gen.generated.filter((g) => g.created).length;
+      } catch (genErr) {
+        console.error("departments POST class generation skipped:", genErr);
+      }
+    }
+    return ok({ id, name, code, classesCreated }, 201);
   } catch (err: unknown) {
     const code2 = (err as { code?: string })?.code;
     if (code2 === "23505") return fail("DUPLICATE", "A department with that code already exists.", 409);

@@ -163,13 +163,12 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
               u.name AS student_name, u.unique_id AS student_roll,
               ar.status
          FROM public.classes c
-         JOIN public.users u
-           ON u.role = 'student'
-          AND u.department_id = c.department_id
          JOIN public.student_details sd
-           ON sd.user_id = u.id
+           ON sd.department = c.department_id
           AND sd.year = c.year
-          AND sd.section = c.section
+          AND coalesce(NULLIF(trim(sd.section), ''), 'A') = c.section
+         JOIN public.users u
+           ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
          JOIN public.attendance_records ar
            ON ar.person_id = u.id
           AND ar.date >= CURRENT_DATE - ($1 || ' days')::interval

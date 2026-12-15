@@ -82,13 +82,12 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             COALESCE(SUM(CASE WHEN ar.status = 'absent' THEN 1 ELSE 0 END), 0)::text AS absent,
             COALESCE(SUM(CASE WHEN ar.status IS NULL OR ar.status = 'unmarked' THEN 1 ELSE 0 END), 0)::text AS unmarked
        FROM public.classes c
-       JOIN public.users u
-         ON u.role = 'student'
-        AND u.department_id = c.department_id
        JOIN public.student_details sd
-         ON sd.user_id = u.id
+         ON sd.department = c.department_id
         AND sd.year = c.year
-        AND sd.section = c.section
+        AND coalesce(NULLIF(trim(sd.section), ''), 'A') = c.section
+       JOIN public.users u
+         ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
        LEFT JOIN public.attendance_records ar
          ON ar.person_id = u.id AND ar.class_id = c.id
         AND ar.date >= $2::date AND ar.date <= $3::date

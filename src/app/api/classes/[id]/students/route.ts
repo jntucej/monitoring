@@ -118,13 +118,13 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
                 sd.section AS section,
                 sd.gender AS gender
            FROM public.classes c
-           JOIN public.users u
-             ON u.role = 'student'
-            AND u.department_id = c.department_id
-           JOIN public.student_details sd ON sd.user_id = u.id
-          WHERE c.id = $1
+           JOIN public.student_details sd
+             ON sd.department = c.department_id
             AND sd.year = c.year
-            AND sd.section = c.section
+            AND coalesce(NULLIF(trim(sd.section), ''), 'A') = c.section
+           JOIN public.users u
+             ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
+          WHERE c.id = $1
           ORDER BY sd.roll`,
         [classId]
       );
