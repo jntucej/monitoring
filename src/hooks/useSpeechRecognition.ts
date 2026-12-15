@@ -65,6 +65,7 @@ export function useSpeechRecognition({
   const finalRef = useRef("");
   const silenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const watchdogTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const onFinalRef = useRef(onFinal);
   const onPartialRef = useRef(onPartial);
@@ -74,6 +75,7 @@ export function useSpeechRecognition({
   const clearTimers = useCallback(() => {
     if (silenceTimer.current) { clearTimeout(silenceTimer.current); silenceTimer.current = null; }
     if (hardTimer.current) { clearTimeout(hardTimer.current); hardTimer.current = null; }
+    if (watchdogTimer.current) { clearTimeout(watchdogTimer.current); watchdogTimer.current = null; }
     if (countdownTimer.current) { clearInterval(countdownTimer.current); countdownTimer.current = null; }
     setRemainingSeconds(null);
   }, []);
@@ -102,7 +104,15 @@ export function useSpeechRecognition({
     setInterim("");
     setError(null);
 
-    rec.onstart = () => setListening(true);
+    rec.onstart = () => {
+      setListening(true);
+      // Disarm the watchdog now that the recognizer has actually started —
+      // onend/onerror will own the terminate path from here on.
+      if (watchdogTimer.current) {
+        clearTimeout(watchdogTimer.current);
+        watchdogTimer.current = null;
+      }
+    };
 
     rec.onresult = (e) => {
       armSilence();
@@ -119,11 +129,18 @@ export function useSpeechRecognition({
 
     rec.onerror = (e) => {
       const err = e?.error;
-      if (err === "no-speech" || err === "aborted") return;
-      if (err === "not-allowed" || err === "service-not-allowed") {
-        setError("permission"); return;
+      if (err !== "no-speech" && err !== "aborted") {
+        if (err === "not-allowed" || err === "service-not-allowed") setError("permission");
+        else setError(err || "error");
       }
-      setError(err || "error");
+      // Terminate regardless of browser onend reliability. Browsers (notably
+      // WebKit/Safari and backgrounded tabs) sometimes swallow the stop,
+      // leaving onend — and therefore setListening(false) — from firing.
+      // Resetting state here guarantees the mic stream and the LISTENING
+      // indicator always close; onend will run (or not) without harm.
+      clearTimers();
+      setListening(false);
+      setInterim("");
     };
 
     rec.onend = () => {
@@ -141,6 +158,16 @@ export function useSpeechRecognition({
       hardTimer.current = setTimeout(() => {
         try { recRef.current?.stop(); } catch {}
       }, maxDurationMs);
+      // Watchdog: if rec.start() succeeded but onstart/onend never fire
+      // (browser swallowed the recognizer), force-close the listening state
+      // so the mic stream and LISTENING indicator cannot hang indefinitely.
+      // 4s comfortably exceeds a normal onstart while still bounding the
+      // stuck-mic window. Idempotent with onend/onerror (both set false).
+      watchdogTimer.current = setTimeout(() => {
+        setListening(false);
+        setInterim("");
+        try { recRef.current?.abort(); } catch {}
+      }, 4000);
       // Countdown: show the last 5 seconds (or the whole window if under
       // 5s) so a silent cutoff is never silent.
       const COUNTDOWN_FROM = Math.min(5000, maxDurationMs);

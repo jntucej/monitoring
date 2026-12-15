@@ -38,7 +38,7 @@ const BotPanel = dynamic(() => import("./BotPanel").then((m) => m.BotPanel), {
   ),
 });
 
-type Mode = "LISTENING" | "THINKING" | "SPEAKING";
+type Mode = "LISTENING" | "THINKING" | "SPEAKING" | "IDLE";
 
 /* ---------------------------------------------------------------------------
  * 3D Particle Engine — ported from jarvis_floating_agent_react_app.tsx
@@ -120,6 +120,9 @@ function JarvisParticleCanvas({
       THINKING: modeRef.current === "THINKING" ? 1 : 0,
       SPEAKING: modeRef.current === "SPEAKING" ? 1 : 0,
     };
+    // IDLE: all three weights decay to 0 → particles settle into a dim,
+    // static resting state (no active geometry), which is the visual cue
+    // that the recognizer has stopped.
 
     let smoothedAudio = 0.2;
     let animId = 0;
@@ -563,6 +566,8 @@ const AMBIENT_RADIAL: Record<Mode, string> = {
     "radial-gradient(circle at 50% 45%, rgba(167, 139, 250, 0.19) 0%, rgba(7, 11, 20, 0) 64%)",
   SPEAKING:
     "radial-gradient(circle at 50% 45%, rgba(192, 108, 155, 0.19) 0%, rgba(7, 11, 20, 0) 64%)",
+  IDLE:
+    "radial-gradient(circle at 50% 45%, rgba(7, 11, 20, 0) 0%, rgba(7, 11, 20, 0) 64%)",
 };
 
 const PILL_STYLES: Record<Mode, string> = {
@@ -572,6 +577,8 @@ const PILL_STYLES: Record<Mode, string> = {
     "border-violet-400/75 bg-violet-500/15 text-violet-200 shadow-[0_0_24px_rgba(167,139,250,0.4)]",
   SPEAKING:
     "border-pink-400/75 bg-pink-500/15 text-pink-200 shadow-[0_0_24px_rgba(192,108,155,0.4)]",
+  IDLE:
+    "border-slate-500/50 bg-slate-500/10 text-slate-400 shadow-[0_0_18px_rgba(100,116,139,0.25)]",
 };
 
 export function FloatingAgent() {
@@ -582,7 +589,7 @@ export function FloatingAgent() {
   const messages = useBotStore((s) => s.messages);
 
   const [isOpen, setIsOpen] = useState(false);
-  const [mode, setMode] = useState<Mode>("LISTENING");
+  const [mode, setMode] = useState<Mode>("IDLE");
   const [view, setView] = useState<"voice" | "chat">("voice");
 
   // STT — real mic transcript + listening flag
@@ -608,7 +615,7 @@ export function FloatingAgent() {
     if (stt.listening) setMode("LISTENING");
     else if (ttsSpeaking) setMode("SPEAKING");
     else if (streaming) setMode("THINKING");
-    else if (isOpen) setMode("LISTENING");
+    else setMode("IDLE");
   }, [stt.listening, ttsSpeaking, streaming, isOpen]);
 
   // Auto-start listening when the overlay opens
@@ -817,7 +824,7 @@ export function FloatingAgent() {
 
           {view === "voice" && (
             <div className="inline-flex items-center gap-2 sm:gap-3 p-1.5 rounded-full bg-[#0F172A]/80 border border-white/[0.08] backdrop-blur-xl shadow-xl">
-              {(["LISTENING", "THINKING", "SPEAKING"] as const).map((pillMode) => {
+              {(["LISTENING", "THINKING", "SPEAKING", "IDLE"] as const).map((pillMode) => {
               const active = mode === pillMode;
               const activeStyle = active ? PILL_STYLES[pillMode] : "border-transparent text-slate-400 hover:text-slate-200";
               return (
