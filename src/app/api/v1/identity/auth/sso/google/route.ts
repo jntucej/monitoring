@@ -76,6 +76,21 @@ export async function GET(req: NextRequest) {
   const pkceMethod = google.pkceMethod ?? "S256";
   const codeVerifier = randomToken();
   const state = randomToken();
+  // S256 code challenge (RFC 7636): base64url(sha256(code_verifier)).
+  // The challenge goes in the authorize URL; the verifier stays server-side
+  // (sso_nonce_store) and is consumed at the OIDC callback for the token
+  // exchange. Never put code_verifier in the URL — Google rejects
+  // invalid_request ("Parameter not allowed: code_verifier").
+  const { createHash } = await import("node:crypto");
+  const codeChallenge =
+    pkceMethod === "S256"
+      ? createHash("sha256")
+          .update(codeVerifier)
+          .digest("base64")
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=+$/, "")
+      : codeVerifier;
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -83,17 +98,11 @@ export async function GET(req: NextRequest) {
     response_type: "code",
     scope: scopes,
     state,
+    code_challenge: codeChallenge,
     code_challenge_method: pkceMethod === "S256" ? "S256" : "plain",
     prompt: "select_account",
     access_type: "online",
   });
-  if (pkceMethod === "S256") {
-    // In a full implementation the code_challenge is the S256 hash of the
-    // code_verifier; the verifier is returned to the client so the callback
-    // can complete the exchange. Here we expose the verifier for the caller
-    // to persist (httpOnly) before redirecting.
-    params.set("code_verifier", codeVerifier);
-  }
 
   const authorizeUrl = `${GOOGLE_AUTH_URL}?${params.toString()}`;
 
