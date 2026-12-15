@@ -193,7 +193,18 @@ async function handler(
           send("token", { delta });
         }
       } catch (err) {
-        send("error", { message: err instanceof Error ? err.message : "llm_error" });
+        // Graceful fallback: if the LLM stream fails (5xx/timeout/upstream
+        // outage), still emit a helpful message + citations so the user gets
+        // something instead of a bare "error" event and a hard-stop.
+        const errText = err instanceof Error ? err.message : "llm_error";
+        const fallbackReply =
+          "I'm unable to reach my language model right now, but here's what I found in the " +
+          "knowledge base — it may already answer your question:\n\n" +
+          (citations.length
+            ? citations.map((c) => `• ${c.title ?? c.source ?? c.documentId ?? "KB entry"}`).join("\n")
+            : "(no matching knowledge-base entries)");
+        send("token", { delta: fallbackReply });
+        send("error", { message: errText, retried: false });
       } finally {
         // L5: sanitize accumulated LLM output before persisting — strips
         // remote image-markdown (exfiltration vector) and long base64 blobs.

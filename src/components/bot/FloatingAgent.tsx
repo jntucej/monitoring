@@ -168,6 +168,8 @@ function JarvisParticleCanvas({
           targetAmp = 0.14 + Math.sin(time * 2.3) * 0.06 + Math.sin(time * 5.4) * 0.04;
         } else if (activeMode === "THINKING") {
           targetAmp = 0.32 + Math.sin(time * 3.6) * 0.14;
+        } else if (activeMode === "IDLE") {
+          targetAmp = 0.04;
         } else {
           const syllable = Math.max(0, Math.sin(time * 9.2) * Math.cos(time * 4.1));
           targetAmp = 0.24 + syllable * 0.66;
@@ -902,6 +904,7 @@ export function FloatingAgent() {
               {mode === "LISTENING" && "Acoustic Field · Listening for Voice"}
               {mode === "THINKING" && "Neural Synthesis · Processing Context"}
               {mode === "SPEAKING" && "Vocal Harmonic Resonance"}
+              {mode === "IDLE" && "Standing By · Tap to Start"}
             </span>
             </div>
             </>
