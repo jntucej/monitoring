@@ -19,7 +19,7 @@ type UserPage = {
   total_pages: number;
 };
 
-export default function IdentityUsersPage() {
+export default function InstitutionalUsersPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [role, setRole] = useState("");

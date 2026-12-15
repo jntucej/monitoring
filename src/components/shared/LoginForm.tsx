@@ -11,11 +11,25 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
+  Loader2,
 } from "lucide-react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { useAuthStore } from "@/stores/authStore";
 import type { Role } from "@/lib/types";
 import { getDefaultRouteForRole } from "@/lib/route-helpers";
+
+/** Google "G" logo mark (inline, no external asset / no new dependency). */
+function GoogleMark({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path fill="#EA4335" d="M44.5 20.5H44v-4H24v8h12.8C34.4 30.9 30 34 24 34c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 2.9l5.7-5.7C34.5 4.2 29.5 2 24 2 12.9 2 4 10.9 4 22s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.4-.5-3.5z"/>
+      <path fill="#4285F4" d="M44 22c0-1.2-.1-2.4-.5-3.5H24v8h12.8C34.4 30.9 30 34 24 34c-6.6 0-12-5.4-12-12h-8v8c0 6.6 5.4 12 12 12s20-8.9 20-20z"/>
+      <path fill="#34A853" d="M43.5 20.5H44V22c0 1.1-.1 2.1-.3 3.1C43.3 24.2 43.5 22.4 43.5 20.5z"/>
+      <path fill="#FBBC05" d="M24 4c3.1 0 5.9 1.1 8.1 2.9l5.7-5.7C34.5 1.3 29.5 0 24 0L12.9 10.1C15.4 4.4 19.3 0 24 0z"/>
+      <path fill="#4285F4" d="M12.9 37.9L6.5 31.5C4.5 34.5 4 38 4 42c0 4 .5 7.5 2.5 10.5z"/>
+    </svg>
+  );
+}
 
 interface LoginFormProps {
   title: string;
@@ -189,6 +203,56 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
   }, [resetEmail]);
 
   const disabled = submitting || !loginIdentifier.trim() || !password;
+
+  // ── Google SSO (OAuth 2.0 authorization-code + PKCE, pre-auth entry) ────
+  // Calls the public /api/v1/identity/auth/sso/google endpoint, which returns
+  // the Google authorize URL. We redirect the browser there with the returned
+  // `state`/`code_verifier` stashed (in-memory) so the OIDC callback can
+  // complete the exchange. If the provider is not configured, the endpoint
+  // returns a structured 503 — we surface that as a friendly notice instead of
+  // a dead redirect. This is the "Sign in with Google" button on the page.
+  const [ssoBusy, setSsoBusy] = useState(false);
+  const [ssoNote, setSsoNote] = useState<string | null>(null);
+  const ssoStateRef = useRef<{ state: string; codeVerifier: string } | null>(null);
+
+  const handleGoogleSso = useCallback(async () => {
+    setSsoNote(null);
+    setSsoBusy(true);
+    try {
+      const res = await fetch("/api/v1/identity/auth/sso/google", {
+        headers: { Accept: "application/json" },
+      });
+      const body = (await res.json().catch(() => null)) as
+        | {
+            success?: boolean;
+            data?: { authorizeUrl?: string; state?: string; codeVerifier?: string };
+            error?: { code?: string; message?: string };
+          }
+        | null;
+
+      // Not configured / disabled → surface the honest message, no dead link.
+      if (!res.ok || !body?.success || !body.data?.authorizeUrl) {
+        const msg =
+          body?.error?.message ??
+          "Google sign-in is not enabled yet. An administrator must configure the Google SSO provider before you can sign in with Google.";
+        setSsoNote(msg);
+        return;
+      }
+
+      // Persist state + PKCE verifier so /api/v1/identity/auth/oidc/callback
+      // can verify + complete the token exchange (see that route).
+      ssoStateRef.current = {
+        state: body.data.state ?? "",
+        codeVerifier: body.data.codeVerifier ?? "",
+      };
+      // Hand the user to Google's consent screen.
+      window.location.assign(body.data.authorizeUrl);
+    } catch {
+      setSsoNote("Could not reach the Google sign-in service. Check your connection and try again.");
+    } finally {
+      setSsoBusy(false);
+    }
+  }, []);
 
   // ── Reset-flow subview ────────────────────────────────────────────────────
   if (showResetFlow) {
@@ -408,6 +472,23 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
             )}
           </button>
         </div>
+
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-[11px] uppercase tracking-wide text-text-muted">or</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void handleGoogleSso()}
+          disabled={ssoBusy}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition-all hover:bg-bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <GoogleMark className="h-4 w-4" />
+          {ssoBusy ? "Opening Google…" : "Sign in with Google"}
+        </button>
+        {ssoNote && <p className="text-xs text-amber-400">{ssoNote}</p>}
       </form>
 
       {/* New account? */}

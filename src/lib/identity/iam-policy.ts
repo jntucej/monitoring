@@ -131,6 +131,22 @@ export const IAM_PAGE_PERMISSIONS: readonly { prefix: string; permission: IamPer
   // Read-only deterministic failure simulation. Needs only directory view; no
   // mutation, so it stays available to admin (not just sysadmin).
   { prefix: "/identity/scenarios", permission: "view_users" },
+  // ── Identity Operations Center (addendum) routes ─────────────────────
+  // Order matters: more-specific prefixes first (a "/identity/providers/google"
+  // match must not fall through to the bare "/identity/providers" grant).
+  { prefix: "/identity/providers/google", permission: "view_providers" },
+  { prefix: "/identity/authentication", permission: "manage_sso" },
+  { prefix: "/identity/keycloak", permission: "manage_sso" },
+  { prefix: "/identity/oidc", permission: "view_providers" },
+  { prefix: "/identity/redirects", permission: "manage_sso" },
+  { prefix: "/identity/policies", permission: "manage_roles" },
+  { prefix: "/identity/onboarding", permission: "provision_users" },
+  { prefix: "/identity/identity-links", permission: "view_users" },
+  { prefix: "/identity/conflicts", permission: "manage_sso" },
+  { prefix: "/identity/access-requests", permission: "manage_roles" },
+  { prefix: "/identity/recovery", permission: "view_audit" },
+  { prefix: "/identity/diagnostics", permission: "view_sessions" },
+  { prefix: "/identity/configuration-history", permission: "view_audit" },
 ];
 
 export function identityPagePermission(pathname: string): IamPermission | null {

@@ -61,7 +61,7 @@ interface AuditRow {
 
 type Lifecycle = "activate" | "deactivate" | "suspend";
 
-export default function IdentityUserDetailPage() {
+export default function InstitutionalUserDetailPage() {
   const pathname = usePathname();
   const id = pathname.split("/").filter(Boolean).pop() ?? "";
 

@@ -21,6 +21,8 @@ import {
   LayoutDashboard, Users, UserPlus, Upload, Shield, KeyRound,
   MonitorSmartphone, FileText, Settings, Menu, X, ChevronRight,
   ArrowLeft, Link2, FlaskConical,
+  Fingerprint, Cloud, Network, RotateCw, Link as LinkIcon, GitBranch,
+  LifeBuoy, Activity, History, UserCheck, ShieldAlert, ArrowRightLeft,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { hasIamPermission, type IamPermission } from "@/lib/identity/iam-policy";
@@ -41,7 +43,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       {
         label: "Identity Overview",
         adminLabel: "Overview",
-        href: "/identity",
+        href: "/identity/overview",
         icon: LayoutDashboard,
         permission: "view_users",
       },
@@ -78,7 +80,13 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
     items: [
       { label: "Roles & Permissions", href: "/identity/roles", icon: Shield, permission: "manage_roles" },
       { label: "Providers", href: "/identity/providers", icon: KeyRound, permission: "view_providers" },
+      { label: "Google SSO", href: "/identity/providers/google", icon: Fingerprint, permission: "view_providers" },
+      { label: "Google Setup Wizard", href: "/identity/providers/google/setup", icon: GitBranch, permission: "manage_sso" },
+      { label: "Keycloak", href: "/identity/keycloak", icon: Cloud, permission: "manage_sso" },
+      { label: "OIDC Discovery", href: "/identity/oidc", icon: Network, permission: "view_providers" },
+      { label: "Redirect URIs", href: "/identity/redirects", icon: LinkIcon, permission: "manage_sso" },
       { label: "SSO Configuration", href: "/identity/sso", icon: Link2, permission: "manage_sso" },
+      { label: "Authentication", href: "/identity/authentication", icon: Fingerprint, permission: "manage_sso" },
     ],
   },
   {
@@ -104,6 +112,24 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
         icon: FlaskConical,
         permission: "view_users",
       },
+    ],
+  },
+  {
+    group: "Lifecycle",
+    items: [
+      { label: "Identity Links", href: "/identity/identity-links", icon: LinkIcon, permission: "view_users" },
+      { label: "Conflicts", href: "/identity/conflicts", icon: ShieldAlert, permission: "manage_sso" },
+      { label: "Access Requests", href: "/identity/access-requests", icon: UserCheck, permission: "manage_roles" },
+      { label: "Onboarding", href: "/identity/onboarding", icon: UserPlus, permission: "provision_users" },
+      { label: "Policies", href: "/identity/policies", icon: Shield, permission: "manage_roles" },
+    ],
+  },
+  {
+    group: "Operations",
+    items: [
+      { label: "Diagnostics", href: "/identity/diagnostics", icon: Activity, permission: "view_sessions" },
+      { label: "Recovery", href: "/identity/recovery", icon: LifeBuoy, permission: "view_audit" },
+      { label: "Configuration History", href: "/identity/configuration-history", icon: History, permission: "view_audit" },
     ],
   },
   {
