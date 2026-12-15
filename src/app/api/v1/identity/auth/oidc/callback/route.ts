@@ -7,7 +7,7 @@ import {
   verifyKeycloakIdToken,
 } from "@/lib/identity/keycloak-oidc";
 import { consumeSsoNonce } from "@/lib/identity/repositories-postgres";
-import { resolveKeycloakIdentity } from "@/lib/identity/keycloak-resolver";
+import { resolveIdpIdentity } from "@/lib/identity/keycloak-resolver";
 import { query } from "@/lib/postgres";
 import { signAccessToken, signRefreshToken } from "@/lib/auth-token";
 import { secureCookieOptions } from "@/lib/cookies";
@@ -229,14 +229,34 @@ async function handleGET(req: NextRequest) {
     return NextResponse.redirect(`${base}/login?ssoError=${map[outcome.code] ?? "sso_failed"}`, 302);
   }
   if (outcome.provider !== "keycloak") {
-    // Direct-Google success still resolves through the same live resolver
-    // under provider='google' would need a separate path; architecture B
-    // requires Keycloak subjects. Fail closed to the login notice rather
-    // than linking a Google sub as if it were a KC sub.
-    return NextResponse.redirect(`${base}/login?ssoError=sso_failed`, 302);
+    // Direct-Google success: resolve under provider='google' — the IdP sub is
+    // namespaced per-provider in external_identities, so a Google sub and a
+    // Keycloak sub for the same account never collide.
+    const gResolved = await resolveIdpIdentity({
+      idpSubject: outcome.sub,
+      verifiedEmail: outcome.email,
+      provider: "google",
+    });
+    if (gResolved.kind === "denied") {
+      const gCodeMap = {
+        unknown_subject_and_email: "account_not_found",
+        inactive_account: "account_inactive",
+        subject_conflict: "identity_conflict",
+        email_conflict: "identity_conflict",
+      } as const;
+      return NextResponse.redirect(`${base}/login?ssoError=${gCodeMap[gResolved.reason]}`, 302);
+    }
+    const gNext = safeNext(req) ?? getDefaultRouteForRole(gResolved.account.role);
+    const gRes = NextResponse.redirect(`${base}${gNext.startsWith("/") ? gNext : `/${gNext}`}`, 302);
+    await issueAppSession(req, gRes, gResolved.account);
+    return gRes;
   }
 
-  const resolved = await resolveKeycloakIdentity({ kcSubject: outcome.sub, verifiedEmail: outcome.email });
+  const resolved = await resolveIdpIdentity({
+    idpSubject: outcome.sub,
+    verifiedEmail: outcome.email,
+    provider: "keycloak",
+  });
   if (resolved.kind === "denied") {
     const codeMap = {
       unknown_subject_and_email: "account_not_found",
@@ -282,13 +302,24 @@ async function handlePOST(req: NextRequest) {
     return bad("OIDC_CONFIGURATION_ERROR", "Direct Google callback is disabled; use Keycloak (architecture B)", 503);
   }
 
-  const resolved = await resolveKeycloakIdentity({ kcSubject: outcome.sub, verifiedEmail: outcome.email });
+  const resolved =
+    outcome.provider === "keycloak"
+      ? await resolveIdpIdentity({
+          idpSubject: outcome.sub,
+          verifiedEmail: outcome.email,
+          provider: "keycloak",
+        })
+      : await resolveIdpIdentity({
+          idpSubject: outcome.sub,
+          verifiedEmail: outcome.email,
+          provider: "google",
+        });
   if (resolved.kind === "denied") {
     return bad("IDENTITY_DENIED", `Identity resolution denied: ${resolved.reason}`, 403, { reason: resolved.reason });
   }
 
   const res = ok({
-    provider: "keycloak",
+    provider: outcome.provider,
     mockOrLive: "live",
     authenticated: true,
     linked: resolved.kind === "first_link",

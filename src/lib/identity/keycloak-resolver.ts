@@ -2,16 +2,18 @@
  * Keycloak-backed identity resolution (architecture B) — live gate_monitor.
  *
  * Source of truth stays Postgres `users`. This module maps a VERIFIED
- * Keycloak ID token to an institutional account:
+ * IdP ID token to an institutional account:
  *
- *   1. Lookup by KC subject in external_identities
- *      (provider='keycloak', provider_subject=<Keycloak sub>).
+ *   1. Lookup by provider subject in external_identities
+ *      (provider='keycloak' | 'google', provider_subject=<IdP sub>).
  *   2. First login: match by lower(users.email) == verified email, require
  *      users.status='ACTIVE', then link INSERT ... ON CONFLICT DO NOTHING
  *      (idempotent; UNIQUE(provider, provider_subject) is the guard).
  *   3. Roles always come from users.role / user_roles — never from claims.
  *
- * Google's upstream subject is never stored here; Keycloak owns brokering.
+ * The generic resolver is provider-agnostic: the IdP sub is stored exactly
+ * as returned by that IdP. Keycloak and Google subjects live in separate
+ * namespaces (per-row provider column), so no cross-provider collision.
  * No keycloak_user_index table is used (owner decision 2026-12-15 #4):
  * users.unique_id is the stable institutional username in Keycloak.
  */
@@ -35,6 +37,21 @@ export type ResolveResult =
   | { kind: "returning"; account: InstitutionalAccount }
   | { kind: "first_link"; account: InstitutionalAccount }
   | { kind: "denied"; reason: "unknown_subject_and_email" | "inactive_account" | "subject_conflict" | "email_conflict" };
+
+/**
+ * @deprecated Use resolveIdpIdentity with provider='keycloak' instead.
+ * Kept for existing callers; delegates to the provider-agnostic resolver.
+ */
+export async function resolveKeycloakIdentity(opts: {
+  kcSubject: string;
+  verifiedEmail: string;
+}): Promise<ResolveResult> {
+  return resolveIdpIdentity({
+    idpSubject: opts.kcSubject,
+    verifiedEmail: opts.verifiedEmail,
+    provider: "keycloak",
+  });
+}
 
 const ACCOUNT_COLS = `u.id, u.unique_id, u.email, u.name, u.role, u.status, u.onboarded_at, u.session_version`;
 
@@ -66,21 +83,24 @@ async function loadAccount(userId: string): Promise<InstitutionalAccount | null>
 }
 
 /**
- * Resolve + link-on-first-login. `kcSubject` is the Keycloak ID-token `sub`;
+ * Resolve + link-on-first-login. `idpSubject` is the IdP ID-token `sub`;
  * `verifiedEmail` must already be asserted `email_verified=true` upstream.
+ * `provider` namespaces the stored subject ('keycloak' | 'google').
  * Idempotent: a repeat call for the same subject returns "returning".
  */
-export async function resolveKeycloakIdentity(opts: {
-  kcSubject: string;
+export async function resolveIdpIdentity(opts: {
+  idpSubject: string;
   verifiedEmail: string;
+  provider?: "keycloak" | "google";
 }): Promise<ResolveResult> {
+  const provider = opts.provider ?? "keycloak";
   const email = opts.verifiedEmail.trim().toLowerCase();
 
-  // Returning user: subject already linked.
+  // Returning user: subject already linked under this provider.
   const bySubject = await query<{ user_id: string }>(
     `SELECT user_id FROM external_identities
-     WHERE provider = 'keycloak' AND provider_subject = $1 AND status = 'linked' LIMIT 1`,
-    [opts.kcSubject],
+     WHERE provider = $3 AND provider_subject = $1 AND status = 'linked' LIMIT 1`,
+    [opts.idpSubject, email, provider],
   );
   if (bySubject.rows[0]) {
     const account = await loadAccount(bySubject.rows[0].user_id);
@@ -102,32 +122,32 @@ export async function resolveKeycloakIdentity(opts: {
   if (account.status !== "ACTIVE") return { kind: "denied", reason: "inactive_account" };
 
   // Same subject linked to a DIFFERENT account (race) or this account
-  // already linked to a DIFFERENT KC subject for that email -> conflict,
-  // never silent re-link. UNIQUE constraints are the backstop.
+  // already linked to a DIFFERENT IdP subject for that email/provider ->
+  // conflict, never silent re-link. UNIQUE constraints are the backstop.
   const existingForUser = await query<{ provider_subject: string }>(
     `SELECT provider_subject FROM external_identities
-     WHERE user_id = $1 AND provider = 'keycloak' AND status = 'linked' LIMIT 1`,
-    [account.id],
+     WHERE user_id = $1 AND provider = $2 AND status = 'linked' LIMIT 1`,
+    [account.id, provider],
   );
-  if (existingForUser.rows[0] && existingForUser.rows[0].provider_subject !== opts.kcSubject) {
+  if (existingForUser.rows[0] && existingForUser.rows[0].provider_subject !== opts.idpSubject) {
     return { kind: "denied", reason: "email_conflict" };
   }
 
   const inserted = await query<{ user_id: string }>(
     `INSERT INTO external_identities
        (id, user_id, provider, provider_subject, provider_email, email_verified, status, linked_at)
-     VALUES ($1, $2, 'keycloak', $3, $4, true, 'linked', now())
+     VALUES ($1, $2, $3, $4, $5, true, 'linked', now())
      ON CONFLICT (provider, provider_subject) DO NOTHING
      RETURNING user_id`,
-    [randomUUID(), account.id, opts.kcSubject, email],
+    [randomUUID(), account.id, provider, opts.idpSubject, email],
   );
 
   if (!inserted.rows[0]) {
     // Lost the race: re-read the winner and decide.
     const winner = await query<{ user_id: string }>(
       `SELECT user_id FROM external_identities
-       WHERE provider = 'keycloak' AND provider_subject = $1 LIMIT 1`,
-      [opts.kcSubject],
+       WHERE provider = $3 AND provider_subject = $1 LIMIT 1`,
+      [opts.idpSubject, email, provider],
     );
     if (winner.rows[0]?.user_id === account.id) return { kind: "returning", account };
     return { kind: "denied", reason: "subject_conflict" };

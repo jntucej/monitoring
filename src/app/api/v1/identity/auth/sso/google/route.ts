@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { ok, bad } from "@/lib/identity/envelope";
 import { providerService, authService, repos } from "@/lib/identity/services";
+import { storeSsoNonce } from "@/lib/identity/repositories-postgres";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,11 @@ export async function GET(req: NextRequest) {
   });
 
   const authorizeUrl = `${GOOGLE_AUTH_URL}?${params.toString()}`;
+
+  // Persist the PKCE verifier under the state so the OIDC callback can
+  // complete the code->token exchange (single-use; 10-minute TTL).
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  await storeSsoNonce({ state, codeVerifier, userEmailHint: null, expiresAt });
 
   // Persist nothing here — the SSO console holds state + code_verifier in a
   // session-scoped store (see authService). Return a descriptor the client can
