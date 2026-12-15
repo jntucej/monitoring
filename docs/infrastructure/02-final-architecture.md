@@ -113,7 +113,7 @@ routes to it) and has been removed from all docs (commit: domain sweep).
   registered for `campus.ucej.in`. DNS record `campus.ucej.in` points to the
   Cloudflare edge (`104.21.85.108` / `172.67.204.161`), not the host.
 - **Separate subdomains (do not conflate):** `home.ucej.in` (DDNS → 117.240.234.38,
-  residential), `hooks.ucej.in` (webhook target), `omniroute.ucej.in` (RAG LLM/embeddings).
+  residential), `hooks.ucej.in` (webhook target). The external `omniroute.ucej.in` LLM gateway was decommissioned (2026-12-15); RAG LLM/embeddings now route to the local Ollama daemon.
 
 
 ### 3.3 Port inventory (target)
@@ -129,7 +129,7 @@ routes to it) and has been removed from all docs (commit: domain sweep).
 | 9093 | 127.0.0.1 | alertmanager | host-local only |
 | 3000 (mon) | 127.0.0.1 | mon_grafana | host-local / tailscale |
 | 8401 | 127.0.0.1 | gate_autopilot | host-local only |
-| 20128 | 127.0.0.1 | host LLM gateway | host-local only |
+| 11434 | 100.122.7.62 (Tailscale) | host Ollama (OpenAI-compatible `/v1` at 100.122.7.62:11434) | host-local only (Tailscale bind) |
 
 ## 4. Docker standards audit (Phase 3)
 

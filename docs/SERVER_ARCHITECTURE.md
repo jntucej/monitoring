@@ -84,7 +84,7 @@ so no timer can shut the appliance down on its own.
 | **Worker** | `gate_worker` | `monitoring-worker:latest` | Scheduled cron jobs (backfill, pass cleanup, `backup-maintenance` 30m, S3 offsite) | N/A |
 | **Postgres** | `gate_postgres` | `supabase/postgres:17.6.1.136` | Primary transactional relational database (`gate_monitor`) | 5432 (Internal) |
 | **Redis** | `gate_redis` | `redis:7-alpine` | In-memory cache, Lua EVALSHA distributed rate limiting | 6379 (Internal) |
-| **LLM Proxy** | `gate_llm_proxy` | `node:20-alpine` | Cloud AI proxy (OmniRoute) for M1/M2/M3 model runtime | Internal |
+| **LLM Proxy** | `gate_llm_proxy` | `node:20-alpine` | Local Ollama bridge (`100.122.7.62:11434`, OpenAI-compatible `/v1`) for M1/M3 model runtime | Internal |
 | **Prometheus** | `gate_prometheus` | `prom/prometheus:v3.1.0` | App & container metrics scraping | 9090 (Internal) |
 | **Alertmanager** | `gate_alertmanager` | `prom/alertmanager:v0.28.1` | Alert routing & Telegram webhook dispatch | 9093 (Internal) |
 | **cAdvisor** | `gate_cadvisor` | `gcr.io/cadvisor/cadvisor:v0.51.0` | Container CPU/memory/network metrics | 8080 (Internal) |

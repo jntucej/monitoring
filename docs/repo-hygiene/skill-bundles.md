@@ -110,7 +110,7 @@ special-cased by tooling that had to work around them:
 
 **`devops/`** (2)
 
-`omniroute-gateway-ops`, `sdlc-review`
+`sdlc-review`
 
 **`email/`** (2)
 

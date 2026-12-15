@@ -104,7 +104,7 @@ also needs ~4 GB of heap. The current box (≈16 GB / 20 threads) fits, but a
 | `cadvisor` | `gcr.io/cadvisor/cadvisor:v0.51.0` | Container-level metrics | — | 256m | `/healthz` |
 | `node-exporter` | `prom/node-exporter:v1.8.2` | Host metrics | — | 64m | — |
 | `falco` | `falcosecurity/falco-no-driver:aarch64-0.39.2` | Runtime threat detection → worker webhook | — | 512m | — |
-| `llm-proxy` | `node:20-alpine` | Bridges `llm-net` → host LLM gateway (`:20128`) | `127.0.0.1:8080` | 256m | — |
+| `llm-proxy` | `node:20-alpine` | Bridges `llm-net` → host Ollama (`:11434`, OpenAI-compatible `/v1`) | `127.0.0.1:8080` | 256m | — |
 
 **Data volumes** (named): `pgdata`, `redisdata`, `caddy_data`, `caddy_config`,
 `uploads_data`, `status_data`, `prometheus_data`, `alertmanager_data`.

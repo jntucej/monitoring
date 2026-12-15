@@ -150,7 +150,7 @@
 | 114 | `UX_FORENSICS_V8/FINDINGS/UX-005.md` | LOW | COMPLETED | Verified historical UX_FORENSICS point-in-time audit/execution artifact (preserved as-is) | No | Yes |
 | 115 | `UX_PRODUCT_AUDIT_V2.md` | LOW | COMPLETED | Verified point-in-time UX & Product Audit V2.0 report | No | Yes |
 | 116 | `compose/security/README.md` | HIGH | COMPLETED | Verified title, scope, and project-owned status | No | Yes |
-| 117 | `docs/AI_ARCHITECTURE.md` | CRITICAL | COMPLETED | Verified 3-model AI layer + OmniRoute production runtime note | No | Yes |
+| 117 | `docs/AI_ARCHITECTURE.md` | CRITICAL | COMPLETED | Verified 3-model AI layer + local Ollama production runtime note (external gateway decommissioned 2026-12-15) | No | Yes |
 | 118 | `docs/AI_MODEL_COMPATIBILITY.md` | HIGH | COMPLETED | Verified hardware/model compatibility report (i7-12700, 15 GiB RAM, Tesseract 5, qwen3:1.7b, qwen2.5:3b) | No | Yes |
 | 119 | `docs/AUTONOMOUS_OPERATIONS.md` | CRITICAL | COMPLETED | Verified autonomous operations playbook and threat model | No | Yes |
 | 120 | `docs/AUTO_DEPLOY.md` | CRITICAL | COMPLETED | Fixed .env path (/root/monitoring/.env -> /opt/monitoring/env/production.env) and removed trailing # test deploy | Yes | Yes |

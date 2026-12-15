@@ -20,7 +20,7 @@
 | Tesseract | **v5.5.0 now installed** (was absent; added as the M2 OCR engine via `apt-get install tesseract-ocr tesseract-ocr-eng`) | `command -v tesseract` / `tesseract --version` |
 | PyMuPDF | **2.1 now installed** (pip `--break-system-packages`); renders PDF pages to images for OCR | `python3 -c "import pymupdf"` |
 | PaddleOCR / RapidOCR / onnxruntime / torch / transformers | **Not installed** (Python probe returned False for all) | `importlib.util.find_spec` |
-| Existing LLM gateway | `omniroute` (cloud-backed, OpenAI-compatible) on 127.0.0.1:20128, reached by the web container through the `llm-proxy` sidecar at `http://llm-proxy:8080/v1` | `curl :20128/v1/models` → `Authentication required` (up is up) |
+| Existing LLM gateway | Removed (2026-12-15): the external `omniroute` gateway on 127.0.0.1:20128 is no longer used; inference is served by the local Ollama daemon (OpenAI-compatible `/v1` at `http://100.122.7.62:11434`, the host's Tailscale address — `127.0.0.1:11434` is not reachable). | `curl http://100.122.7.62:11434/api/tags` |
 | Existing AI surface | RAG campus assistant (`src/lib/rag/*`, `/api/bot/chat`) + complaint triage cron; OpenAI-compatible LLM + embeddings via `RAG_LLM_*` / `RAG_EMBEDDING_*` env | repo inspection |
 | Auth/RBAC | `withAuthorization`, `withRateLimit`, `assertCsrf` middleware; role tiers in `src/lib/rag/roles.ts`; DB-backed kill-switch `automation_controls.auto_llm_enabled` | repo inspection |
 | Queues | No BullMQ/ioredis queue. Background jobs run via `node-cron` in the `worker` container with DB `worker_job_heartbeats`; notification work is a Postgres table + polling. Redis is used for cache/limits only. | `worker/index.mjs` |

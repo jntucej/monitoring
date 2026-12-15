@@ -1795,7 +1795,7 @@ export default function App() {
                 onClick={() =>
                   setFieldDetail({
                     label: "LLM Circuit-Breaker & Autopilot Status",
-                    value: core.llmCircuitOpen ? "OPEN (Deterministic KB Lookup)" : "CLOSED (OmniRoute Healthy)",
+                    value: core.llmCircuitOpen ? "OPEN (Deterministic KB Lookup)" : "CLOSED (Local Ollama Healthy)",
                     lockType: "HARDWARE_GUARD",
                     lockBadge: "Autopilot Guard",
                     steward: "SYSADMIN",
@@ -1806,7 +1806,7 @@ export default function App() {
                     scopeFilter: "tenant = JNTUHCEJ · @agent & Authority Bridge",
                     rollbackPointer: "rp-llm-default-01",
                     impactSummary: core.llmCircuitOpen
-                      ? "OmniRoute probe failed >60s; @agent serving verified confirmed_knowledge templates."
+                      ? "Local Ollama probe failed >60s; @agent serving verified confirmed_knowledge templates."
                       : "Full semantic RAG + 3-abstention Knowledge Gap clustering operational.",
                     outboxEvent: core.llmCircuitOpen ? "LLM_CIRCUIT_OPENED" : "LLM_CIRCUIT_CLOSED",
                     actionLabel: "Toggle Circuit in Harness",

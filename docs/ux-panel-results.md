@@ -1,4 +1,4 @@
-# UX Panel Test Results (ux-swarm, local OmniRoute/Agnes vision LLM)
+# UX Panel Test Results (ux-swarm, local Agnes vision LLM)
 
 Panel of sighted + screen-reader synthetic agents, one task per role console.
 ~80% accurate vs real users. A low score can mean the *app is in an operational

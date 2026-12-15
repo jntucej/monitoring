@@ -4,7 +4,7 @@ This document describes the **intended** architecture implemented by
 `model-runtime/`. It is the contract the benchmark and tests verify. See
 `docs/AI_MODEL_COMPATIBILITY.md` for the hardware-grounded model selection.
 
-> **Production Runtime Note (2026-11-26):** In live production, `gate_llm_proxy` (`node:20-alpine`) routes AI inference to the cloud OmniRoute endpoint (`http://localhost:20128/v1` / `omniroute.ucej.in`) rather than running a local Ollama container.
+> **Production Runtime Note (2026-12-15):** The external `omniroute` LLM gateway (previously `127.0.0.1:20128`) has been removed. `gate_llm_proxy` routes AI inference to the local Ollama daemon (OpenAI-compatible `/v1` at `http://100.122.7.62:11434`, the host's Tailscale address — Ollama binds only that interface, so `127.0.0.1`/`host.docker.internal` are not reachable). The campus-assistant RAG/bot chat surface (`RAG_LLM_API_URL`) uses the same local backend. No confidential institutional data leaves the host.
 
 ## 1. Roles (the three workers)
 

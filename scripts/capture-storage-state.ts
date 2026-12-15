@@ -110,7 +110,7 @@ const loginPath =
   console.log("wrote", outFile);
   console.log("origins:", storageState.origins?.map((o: any) => ({ origin: o.origin, ls: (o.localStorage ?? []).length, ss: (o.sessionStorage ?? []).length })));
 
-  // Mirror the operator config (same local OmniRoute Agnes model + JCode key).
+  // Mirror the operator config (same local Ollama Agnes model + JCode key).
   const cfg = path.join(dir, "config.json");
   const opCfg = fs.existsSync(".swarm-parallel/operator/.swarm/config.json")
     ? JSON.parse(fs.readFileSync(".swarm-parallel/operator/.swarm/config.json", "utf8"))

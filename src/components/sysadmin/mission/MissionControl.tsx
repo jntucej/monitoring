@@ -177,7 +177,7 @@ const INITIAL_LOGS = [] as Record<string, unknown>[];
 const SAMPLE_STUDENTS = [] as Record<string, unknown>[];
 const RUNBOOKS = [
   { id: "rb-1", title: "RB-01: Recover Outbox DEAD_LETTER Storm", summary: "Verify upstream 503/429 health, inspect payload JSON, and replay via FOR UPDATE SKIP LOCKED." },
-  { id: "rb-2", title: "RB-02: LLM Circuit Breaker Fallback Mode", summary: "Confirm deterministic verified-KB responses and run Force Half-Open Probe after OmniRoute recovers." },
+  { id: "rb-2", title: "RB-02: LLM Circuit Breaker Fallback Mode", summary: "Confirm deterministic verified-KB responses and run Force Half-Open Probe after local Ollama recovers." },
   { id: "rb-3", title: "RB-03: H0201 Offline Catch-Up Reconciliation", summary: "Verify monotonic punch_at >= last_gate_at guard and reconcile non-blocking UNMATCHED_EXIT tags." },
 ];
 // Base RPS/p95 time-shape for the latency sparkline. The LatencySparkline
@@ -1129,7 +1129,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
           appendLog("nextjs-campus-web", next ? "WARN" : "INFO", `[HARNESS] llm_circuit_open -> ${next ? "OPEN (Fast-Lookup)" : "CLOSED"}`);
           pushToast(
             next ? "Harness: LLM Circuit OPEN" : "Harness: LLM Circuit CLOSED",
-            next ? "Deterministic KB fallback active · 30s probe timer started." : "OmniRoute recovered cleanly.",
+            next ? "Deterministic KB fallback active · 30s probe timer started." : "Local Ollama recovered cleanly.",
             next ? "warning" : "success"
           );
           return next;
@@ -1540,7 +1540,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                 {llmCircuitOpen ? `${probeCountdown}s` : "99.8%"}
               </span>
               <span className="text-[11px] font-mono text-zinc-500">
-                {llmCircuitOpen ? "Half-Open Probe" : "OmniRoute SLA"}
+                {llmCircuitOpen ? "Half-Open Probe" : "Local Ollama SLA"}
               </span>
             </div>
           </div>
@@ -2242,7 +2242,7 @@ export function MissionControl({ view: viewProp, onNavigate }: { view?: string; 
                             setProbeCountdown(30);
                             setLlmCircuitOpen(false);
                             appendLog("nextjs-campus-web", "INFO", "Forced Half-Open Probe succeeded -> llm_circuit_open CLOSED");
-                            pushToast("Half-Open Probe Succeeded", "OmniRoute healthy · Circuit CLOSED.", "success");
+                            pushToast("Half-Open Probe Succeeded", "Local Ollama healthy · Circuit CLOSED.", "success");
                           }}
                           className="px-3 min-h-[40px] rounded-xl border border-zinc-500/25 text-xs font-medium hover:bg-zinc-500/10"
                         >

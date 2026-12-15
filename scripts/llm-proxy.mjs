@@ -1,10 +1,11 @@
-// Minimal LLM proxy: forwards /v1/* to the host's omniroute on 127.0.0.1:20128
+// Minimal LLM proxy: forwards /v1/* to the host's local Ollama daemon
+// (OpenAI-compatible endpoint at 100.122.7.62:11434, Tailscale bind).
 // Run with: node llm-proxy.mjs
 // LISTEN_ADDR env controls the bind address (default 0.0.0.0:8080)
 import http from 'node:http';
 
 const BACKEND_HOST = process.env.LLM_PROXY_BACKEND_HOST || '127.0.0.1';
-const BACKEND_PORT = Number(process.env.LLM_PROXY_BACKEND_PORT || 20128);
+const BACKEND_PORT = Number(process.env.LLM_PROXY_BACKEND_PORT || 11434);
 const LISTEN = process.env.LLM_PROXY_LISTEN || '0.0.0.0:8080';
 
 const [host, port] = LISTEN.split(':');

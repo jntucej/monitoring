@@ -79,7 +79,7 @@ silent spin. The security guard is kept; only diagnosability was added.
 - **Bug (open — needs host/config authorization, §5):** Ollama listens on
   **`127.0.0.1:11434` only** (loopback). The model runtime defaults to
   `http://ollama:11434`, which is **not a resolvable docker service**
-  (`ENOTFOUND` from both web and worker). `host.docker.internal:11434` is
+  (`ENOTFOUND` from both web and worker). `100.122.7.62:11434` is
   also unreachable from the worker (the worker has no `extra_hosts` mapping;
   only `web` + `llm-proxy` do). **Result: every AI feature is silently
   broken** — document extraction + circular OCR-classify time out.
@@ -156,7 +156,7 @@ host or compose change.
 - `tsc` clean; `next build` green.
 - `gate_worker:3002/health` → `healthy`, 7 ops (the ops-agent is up).
 - Ollama present + running; `127.0.0.1:11434` loopback-only; containers cannot
-  reach it (`ollama:11434` ENOTFOUND, worker `host.docker.internal:11434` ENOTFOUND).
+  reach it (`ollama:11434` ENOTFOUND, worker `100.122.7.62:11434` ENOTFOUND).
 - Restart policies + healthchecks + Telegram alert chain confirmed live.
 
 ## 8. Built this session (post-audit)
@@ -213,7 +213,7 @@ ready-to-apply script is at the scratch path
 (`fix-ollama-reachability.sh`): bind Ollama to the Tailscale IP
 (`OLLAMA_HOST=100.122.7.62:11434` — Tailscale-only, never public 0.0.0.0),
 add `extra_hosts: host.docker.internal:host-gateway` to the worker service,
-set `AI_M1_URL`/`AI_M3_URL=http://host.docker.internal:11434`. Until applied,
+set `AI_M1_URL`/`AI_M3_URL=http://100.122.7.62:11434`. Until applied,
 the model-runtime degrades safely (the resource manager assumes "ample"
 pressure and refuses nothing, but model calls time out → the AI features report
 unavailable rather than fabricate results).

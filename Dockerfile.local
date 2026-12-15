@@ -22,5 +22,9 @@ COPY database ./database
 RUN mkdir -p /app/.cache /app/.config /app/data/uploads && chown -R nextjs:nodejs /app
 USER nextjs
 ENV HOME=/app
+# Standalone server.js defaults hostname to container hostname (IP-only bind:
+# compose healthcheck (127.0.0.1) and Caddy upstream then get refused. The
+# main Dockerfile runner sets this too — keep parity.
+ENV HOSTNAME=0.0.0.0
 EXPOSE 3000
 CMD ["node", "server.js"]

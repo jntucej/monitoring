@@ -44,7 +44,7 @@
   condition: >
     container.name = "gate_web" and
     fd.rip != "127.0.0.1" and
-    not fd.rport in (5432, 6379, 8080, 3000, 20128, 443, 80)
+    not fd.rport in (5432, 6379, 8080, 3000, 11434, 443, 80)
   output: "WARNING: Outbound from gate_web (dest=%fd.rip:%fd.rport proc=%proc.name user=%user.name)"
   priority: WARNING
   tags: [network, mitre_command_and_control, gate_monitor]

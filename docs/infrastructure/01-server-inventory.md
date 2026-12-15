@@ -48,7 +48,7 @@
 | gate_worker | monitoring-worker:latest | Cron + webhook (:3001) |
 | gate_migrate | monitoring-web:latest | One-shot migrations |
 | gate_caddy | caddy:2-alpine | Reverse proxy (:80/:443) |
-| gate_llm_proxy | node:20-alpine | LLM gateway (:20128) |
+| gate_llm_proxy | node:20-alpine | LLM bridge to host Ollama (:11434) |
 | gate_falco | falcosecurity/falco-no-driver:latest | Security scanner (restart loop) |
 | gate_prometheus | prom/prometheus:v3.1.0 | Metrics |
 | gate_alertmanager | prom/alertmanager:v0.28.1 | Alerts |

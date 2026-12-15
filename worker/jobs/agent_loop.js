@@ -8,7 +8,7 @@
  *    stage_1_role. Once answered + approved, the answer is promoted to
  *    confirmed_knowledge and the cluster is closed.
  *
- * 2. LLM circuit-breaker: tracks OmniRoute health. After 60s of consecutive
+ * 2. LLM circuit-breaker: tracks the local Ollama LLM health. After 60s of consecutive
  *    failures (read from runtime_profiles.llm_circuit_fail_sec), flips
  *    llm_circuit_state.circuit_open = true, alerts sysadmin, and routes
  *    @agent queries to deterministic SQL + full-text/template responses.
@@ -122,7 +122,7 @@ export async function runAgentLoop() {
         state.half_open_probe_at &&
         new Date(state.half_open_probe_at).getTime() <= Date.now();
       if (probeDue) {
-        // In a real deployment this would call the OmniRoute health endpoint.
+        // In a real deployment this would call the Ollama health endpoint.
         // For now, mark the probe as attempted; a successful probe flips
         // circuit_open back to false.
         await pool.query(
@@ -153,7 +153,7 @@ export async function runAgentLoop() {
             [
               "llm.circuit_open",
               "LLM circuit-breaker OPEN",
-              `OmniRoute LLM has been failing for ${config.circuitFailSec}s. Agent queries are now routed to deterministic KB templates.`,
+              `Local Ollama LLM has been failing for ${config.circuitFailSec}s. Agent queries are now routed to deterministic KB templates.`,
             ],
           ).catch(() => {});
           circuitFlipped = true;

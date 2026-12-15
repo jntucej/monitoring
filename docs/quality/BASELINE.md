@@ -32,7 +32,7 @@ All 5 containers up + healthy at baseline. Caddy owns 80/443 (TLS); `campus.ucej
 - Principal stage gating: sees `warden_or_principal` hostel + `principal`-stage exam/memo/staff-leave.
 - Exam/permissions page: `minTier=80` removed so `oie` (tier 75) can open it (PR #299).
 - `/api/students?scope=active`: `checked_out_at` column + `.or()` filter fixed (PR #297).
-- Harbor RAG: `RAG_LLM_API_KEY`/`RAG_EMBEDDING_*` now set in compose `.env` (OmniRoute endpoint).
+- Harbor RAG: `RAG_LLM_API_KEY`/`RAG_EMBEDDING_*` now set in compose `.env` (local Ollama endpoint at 100.122.7.62:11434/v1).
 
 ## Baseline test inventory
 - No dedicated test framework found at baseline (jest/vitest/playwright not present in scripts).

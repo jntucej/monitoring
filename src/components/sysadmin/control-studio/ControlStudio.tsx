@@ -113,7 +113,7 @@ const PLANES = [
   {
     key: "control",
     name: "Control Plane",
-    detail: "Central tenant registry, 1 reusable AUTOPILOT orchestrator, 48 logical agent manifests, OmniRoute model gateway.",
+    detail: "Central tenant registry, 1 reusable AUTOPILOT orchestrator, 48 logical agent manifests, local Ollama model gateway.",
     color: "#3b82f6",
   },
   {
