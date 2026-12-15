@@ -18,11 +18,6 @@ export default function CinematicLoginPage() {
 
         {/* Left Column: Perfectly Centered Hero Logo & Branding */}
         <div className="surface-card hidden lg:flex lg:col-span-7 flex-col justify-between p-8 xl:p-12 relative z-10">
-          <div className="flex items-center gap-3">
-            <BrandLogo variant="mark" size="sm" motion="cinematic" status="idle" />
-            <span className="font-semibold tracking-wide text-text-muted">JNTUH UCEJ Gate Monitor</span>
-          </div>
-
           <div className="flex flex-col items-center justify-center text-center my-auto py-8 px-4">
             <div className="w-56 h-56 sm:w-72 sm:h-72 md:w-80 md:h-80 flex items-center justify-center mx-auto transform hover:scale-105 transition-transform duration-500">
               <BrandLogo variant="mark" size="hero" motion="cinematic" status="idle" className="w-full h-full object-contain" />
