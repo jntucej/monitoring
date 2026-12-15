@@ -253,7 +253,19 @@ export async function verifyAuthToken(_t: string): Promise<AuthTokenClaims | nul
 
 // ── Password hashing / verification ─────────────────────────────────────
 // Canonical implementations live in @/server/lib/crypto to keep bcryptjs in
-// the server layer.  Re-export here so existing callers don't break.
-export { hashPassword, verifyPassword } from "@/server/lib/crypto";
+// the server layer. Loaded lazily (dynamic import) so this module stays
+// edge-safe: a static re-export drags bcryptjs + node:module createRequire
+// into every Edge/client chunk that imports verifyAccessToken (via
+// middleware/authorization.ts and postgres.ts), which hangs the webpack
+// production build. Server callers keep the same async API.
+export async function hashPassword(password: string): Promise<string> {
+  const { hashPassword: impl } = await import("@/server/lib/crypto");
+  return impl(password);
+}
+
+export async function verifyPassword(password: string, hash: string): Promise<boolean> {
+  const { verifyPassword: impl } = await import("@/server/lib/crypto");
+  return impl(password, hash);
+}
 
 
