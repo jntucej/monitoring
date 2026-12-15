@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS student_details (
   roll               VARCHAR(20) UNIQUE NOT NULL,
   year               INTEGER,
   section            VARCHAR(5),
+  class_id           UUID REFERENCES public.classes(id) ON DELETE SET NULL,
   batch              VARCHAR(10),
   guardian_id        UUID REFERENCES users(id) ON DELETE SET NULL,
   student_type       VARCHAR(5) CHECK (student_type IN ('HM','HF','DM','DF')),

@@ -287,8 +287,8 @@ export async function autoGroupRegistration(
   } = input;
 
   // 1. Resolve the target section (preferred first, then any with room).
-  const sectionPick = await tx.query<{ section_id: string }>(
-    `SELECT cs.section_id::text
+  const sectionPick = await tx.query<{ section_id: string; section_name: string }>(
+    `SELECT cs.section_id::text, cs.section_name::text
        FROM public.class_sections cs
       WHERE cs.tenant_id = $1::uuid
         AND cs.academic_year = $2
@@ -322,6 +322,29 @@ export async function autoGroupRegistration(
     );
   }
   const sectionId = sectionPick.rows[0].section_id;
+  const sectionName = sectionPick.rows[0].section_name;
+  // Resolve class_id from department (branch_code), year, and section_name
+  const { rows: classRows } = await tx.query<{ id: string }>(
+    `SELECT c.id
+       FROM public.class_sections cs
+       JOIN public.classes c ON c.department_id = cs.branch_code
+      WHERE cs.section_id = $1::uuid
+        AND c.year = $2::int
+        AND c.section = $3::text
+        AND c.is_active
+        AND c.class_teacher_id IS NOT NULL
+       ORDER BY c.id
+       LIMIT 1`,
+    [sectionId, yearOfStudy, sectionName]
+  );
+  if (classRows.length > 0) {
+    await tx.query(
+      `UPDATE public.student_details
+         SET class_id = $1::uuid
+       WHERE user_id = $2::uuid`,
+      [classRows[0].id, studentId]
+    );
+  }
 
   // 2. Section membership (upsert by the unique (section_id, student_id)).
   await tx.query(

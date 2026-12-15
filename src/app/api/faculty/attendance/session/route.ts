@@ -41,6 +41,7 @@ async function persistClosedSession(session: {
   periodNo: number;
   openedAt: string;
   roster: AttendanceRosterEntry[];
+  facultyId: string | null;
 }): Promise<number> {
   const dateKey = new Date(session.openedAt).toISOString().slice(0, 10);
   const rows = session.roster.filter((r) => isUuid(r.studentId));
@@ -82,6 +83,23 @@ async function persistClosedSession(session: {
            updated_at = NOW()`,
     params,
   );
+  // Faculty mismatch check: ensure the closed session's facultyId matches the
+  // class_periods.faculty_id for this class/period/date.
+  if (session.facultyId) {
+    const { rows } = await query<{ faculty_id: string }>(
+      `SELECT faculty_id FROM public.class_periods 
+       WHERE class_id = $1::uuid 
+         AND period_no = $2 
+         AND date = $3::date
+       ORDER BY period_no LIMIT 1`,
+      [session.classId, session.periodNo, new Date(session.openedAt).toISOString().slice(0, 10)]
+    );
+    if (rows.length > 0 && rows[0].faculty_id !== session.facultyId) {
+      console.warn(
+        `[attendance/session] faculty mismatch: session ${session.id} facultyId=${session.facultyId} vs class_periods faculty_id=${rows[0].faculty_id}`
+      );
+    }
+  }
   return rowCount ?? 0;
 }
 

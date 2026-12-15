@@ -71,16 +71,22 @@ export async function classSessionsForDate(
     end_time: string;
     faculty_id: string | null;
     hall: string | null;
+    subject_code: string | null;
   }>(
-    `SELECT period_no, start_time, end_time, faculty_id, hall
-       FROM public.class_periods
-      WHERE class_id = $1::uuid AND day_of_week = $2
-      ORDER BY period_no`,
+    `SELECT cp.period_no, cp.start_time, cp.end_time, cp.faculty_id, cp.hall,
+            (SELECT fa.subject_code
+               FROM public.faculty_assignments fa
+              WHERE fa.class_id = cp.class_id
+                AND fa.faculty_id = cp.faculty_id
+              LIMIT 1) AS subject_code
+       FROM public.class_periods cp
+      WHERE cp.class_id = $1::uuid AND cp.day_of_week = $2
+      ORDER BY cp.period_no`,
     [classId, dow],
   );
 
   return rows.map((r) => {
-    const subjectCode = r.hall ?? null; // hall doubles as the subject/room label
+    const subjectCode = r.subject_code ?? null;
     const id = sessionIdFor(classId, subjectCode, dateIST, r.period_no);
     const start = `${dateIST}T${fmtTime(r.start_time)}`;
     const end = `${dateIST}T${fmtTime(r.end_time)}`;
@@ -146,15 +152,21 @@ export async function classSessionsForDateAll(
     end_time: string;
     faculty_id: string | null;
     hall: string | null;
+    subject_code: string | null;
   }>(
-    `SELECT class_id, period_no, start_time, end_time, faculty_id, hall
-       FROM public.class_periods
-      WHERE day_of_week = $1
-      ORDER BY class_id, period_no`,
+    `SELECT cp.class_id, cp.period_no, cp.start_time, cp.end_time, cp.faculty_id, cp.hall,
+            (SELECT fa.subject_code
+               FROM public.faculty_assignments fa
+              WHERE fa.class_id = cp.class_id
+                AND fa.faculty_id = cp.faculty_id
+              LIMIT 1) AS subject_code
+       FROM public.class_periods cp
+      WHERE cp.day_of_week = $1
+      ORDER BY cp.class_id, cp.period_no`,
     [dow],
   );
   return rows.map((r) => {
-    const subjectCode = r.hall ?? null;
+    const subjectCode = r.subject_code ?? null;
     const id = sessionIdFor(r.class_id, subjectCode, dateIST, r.period_no);
     const start = `${dateIST}T${fmtTime(r.start_time)}`;
     const end = `${dateIST}T${fmtTime(r.end_time)}`;

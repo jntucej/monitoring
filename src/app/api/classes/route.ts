@@ -21,6 +21,8 @@ interface ClassesDbRow {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  created_by: string | null;
+  last_modified_by: string | null;
 
   // ── Rich academic configuration ──
   program: string | null;
@@ -54,6 +56,8 @@ function toClassRow(r: ClassesDbRow): ClassRow {
     isActive: r.is_active,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    createdBy: r.created_by,
+    lastModifiedBy: r.last_modified_by,
 
     program: r.program,
     regulation: r.regulation,
@@ -85,6 +89,7 @@ export const GET = withApiChain(async (_req: NextRequest, { auth }) => {
         const res = await query<ClassesDbRow>(
           `SELECT id, department_id, year, section, name, class_teacher_id,
                   room_number, capacity, is_active, created_at, updated_at,
+                  created_by, last_modified_by,
                   program, regulation, academic_year, semester, instructional_days,
                   min_students, max_students, min_attendance_pct, condonation_pct,
                   ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
@@ -101,6 +106,7 @@ export const GET = withApiChain(async (_req: NextRequest, { auth }) => {
         const res = await query<ClassesDbRow>(
           `SELECT id, department_id, year, section, name, class_teacher_id,
                   room_number, capacity, is_active, created_at, updated_at,
+                  created_by, last_modified_by,
                   program, regulation, academic_year, semester, instructional_days,
                   min_students, max_students, min_attendance_pct, condonation_pct,
                   ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
@@ -206,19 +212,20 @@ export const POST = withMutationGuard(
       setOpt(input.credits, "credits");
       setOpt(input.classInchargeId, "class_incharge_id");
 
-      const colList = ["id", "department_id", "year", "section", "name", "room_number", "capacity", ...optionalCols];
-      const valList = ["gen_random_uuid()", "$1", "$2", "$3", "$4", "$5", "$6", ...optionalParams.map((_, i) => `$${7 + i}`)];
+      const colList = ["id", "department_id", "year", "section", "name", "room_number", "capacity", "created_by", "last_modified_by", ...optionalCols];
+      const valList = ["gen_random_uuid()", "$1", "$2", "$3", "$4", "$5", "$6", "$7", "$8", ...optionalParams.map((_, i) => `$${9 + i}`)];
 
       const { rows } = await query<ClassesDbRow>(
         `INSERT INTO public.classes (${colList.join(", ")})
          VALUES (${valList.join(", ")})
          RETURNING id, department_id, year, section, name, class_teacher_id,
                    room_number, capacity, is_active, created_at, updated_at,
+                   created_by, last_modified_by,
                    program, regulation, academic_year, semester, instructional_days,
                    min_students, max_students, min_attendance_pct, condonation_pct,
                    ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
                    credits, class_incharge_id`,
-        [departmentId, input.year, section, name, roomNumber, capacity, ...optionalParams]
+        [departmentId, input.year, section, name, roomNumber, capacity, auth.userId, auth.userId, ...optionalParams]
       ).catch((err: any) => {
         // 23505 = unique_violation (department_id, year, section).
         if (err?.code === "23505") {

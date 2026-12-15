@@ -25,6 +25,8 @@ export interface ClassRow {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  createdBy?: string | null;
+  lastModifiedBy?: string | null;
 
   // ── Rich academic configuration ──
   program?: string | null;
