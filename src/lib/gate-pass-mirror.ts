@@ -55,15 +55,23 @@ export async function mirrorApprovedGatePass(input: GatePassMirrorInput): Promis
   }
   const canonicalReason = normalizeExitReason(input.reason);
   const ticket = gatePassTicketNumber(input.passId);
+  // hostel workflow requires hostel_scope boys|girls (derived like the
+  // permissions API: student_details.gender male→boys, female→girls).
+  const { rows: scopeRows } = await query<{ gender: string | null }>(
+    `SELECT gender FROM public.student_details WHERE user_id = $1::uuid LIMIT 1`,
+    [input.userId],
+  );
+  const scopeGender = scopeRows[0]?.gender;
+  const hostelScope = scopeGender === "male" ? "boys" : scopeGender === "female" ? "girls" : null;
   try {
     const { rows } = await query<{ id: string; ticket_number: string }>(
       `INSERT INTO public.permissions (
          ticket_number, workflow_type, requester_user_id, student_user_id,
          current_stage, status, priority, stage_history, reason, description,
-         from_date, to_date, routed_to_role
+         from_date, to_date, routed_to_role, hostel_scope
        ) VALUES (
-         $1, 'hostel', $2::uuid, $2::uuid, 'completed', 'APPROVED', 'normal',
-         $3::jsonb, $4, $5, $6, $7, 'completed'
+         $1, 'hostel', $2::uuid, $2::uuid, 'completed', 'APPROVED', 'medium',
+         $3::jsonb, $4, $5, $6, $7, 'completed', $8
        )
        RETURNING id, ticket_number`,
       [
@@ -76,6 +84,7 @@ export async function mirrorApprovedGatePass(input: GatePassMirrorInput): Promis
         `${input.description ?? ""} gate_pass:${input.passId}`.trim(),
         input.fromDatetime,
         input.toDatetime,
+        hostelScope,
       ],
     );
     const row = rows[0];

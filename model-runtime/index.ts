@@ -20,6 +20,23 @@ import { log } from "./logger";
 
 const logger = log("ai-runtime");
 
+/**
+ * On-demand residency (OLLAMA_KEEP_ALIVE=0 on the host): a model stays
+ * resident ONLY for the active lease window. Every inference request under a
+ * lease carries a finite keep_alive so multi-request jobs do not re-cold-start
+ * between calls; when the lease ends (or the job errors/cancels) the manager's
+ * idle-stop / explicit stop issues a keep_alive:0 no-op generate that evicts
+ * the model. Default lease window: 120s (M1), 180s (M3) — an abandoned lease
+ * therefore self-releases within the window with no live process.
+ */
+function leaseKeepAliveSec(model: "m1" | "m3"): number {
+  const key = model === "m1" ? "AI_M1_LEASE_KEEP_ALIVE_S" : "AI_M3_LEASE_KEEP_ALIVE_S";
+  const dflt = model === "m1" ? 120 : 180;
+  const v = process.env[key];
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : dflt;
+}
+
 export class OllamaBackend implements WorkerBackend {
   constructor(private cfg: AiConfig) {}
   private modelFor(n: WorkerName): string {
@@ -31,14 +48,18 @@ export class OllamaBackend implements WorkerBackend {
 
   async start(n: WorkerName): Promise<number> {
     const t0 = Date.now();
-    // Ollama has no explicit "load"; hitting /api/generate with keep_alive warms
-    // the model into memory. We record the wall time as the start metric.
+    // Ollama has no explicit "load"; hitting /api/generate with keep_alive:0
+    // does a health probe + cold start (loads weights into RAM) but does NOT
+    // pin the model past the next request — residency is controlled by the
+    // per-request keep_alive in the actual inference calls (see
+    // leaseKeepAliveSec), so a warm-up request alone never leaves a model
+    // resident. We record the wall time as the start metric.
     await fetch(`${this.urlFor(n)}/api/tags`); // health probe
     if (n === "m1" || n === "m3") {
       await fetch(`${this.urlFor(n)}/api/generate`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ model: this.modelFor(n), prompt: "", keep_alive: true, stream: false }),
+        body: JSON.stringify({ model: this.modelFor(n), prompt: "", keep_alive: 0, stream: false }),
       }).catch(() => {});
     }
     return Date.now() - t0;
@@ -48,10 +69,14 @@ export class OllamaBackend implements WorkerBackend {
     // Release resident memory: unload the model. OCR (m2) is a per-burst
     // process — nothing to unload; the child is already killed after the batch.
     if (n === "m2") return;
-    await fetch(`${this.urlFor(n)}/api/unload`, {
+    // Ollama >= 0.35 removed /api/unload. The supported way to force an
+    // immediate unload is a no-op generate with keep_alive: 0 — the model is
+    // evicted as soon as that request completes. We send an empty prompt so
+    // no tokens are generated (fast, no cost), just enough to pin+release.
+    await fetch(`${this.urlFor(n)}/api/generate`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ model: this.modelFor(n) }),
+      body: JSON.stringify({ model: this.modelFor(n), prompt: "", keep_alive: 0, stream: false }),
     }).catch(() => {});
   }
 

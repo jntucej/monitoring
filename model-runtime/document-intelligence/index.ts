@@ -18,7 +18,7 @@ export interface DocIntelRequest {
 export class DocumentIntelligenceWorker {
   constructor(private cfg: AiConfig) {}
 
-  async extract(req: DocIntelRequest, timeoutMs: number): Promise<DocumentExtraction> {
+  async extract(req: DocIntelRequest, timeoutMs: number, keepAliveSec?: number): Promise<DocumentExtraction> {
     const system = docIntelSystemPrompt(req.schemaFields);
     const user = userBlock(req);
     const signal = AbortSignal.timeout(timeoutMs);
@@ -26,7 +26,7 @@ export class DocumentIntelligenceWorker {
     const raw = await this.chat([
       { role: "system", content: system },
       { role: "user", content: user },
-    ], signal);
+    ], signal, keepAliveSec);
 
     try {
       return parseDocumentExtraction(raw, extractM1Json);
@@ -41,6 +41,7 @@ export class DocumentIntelligenceWorker {
           { role: "user", content: "Not valid against the schema. Return ONLY the JSON object." },
         ],
         retrySignal,
+        keepAliveSec,
       );
       return parseDocumentExtraction(retry, extractM1Json);
     }
@@ -49,19 +50,25 @@ export class DocumentIntelligenceWorker {
   private async chat(
     messages: { role: "system" | "user" | "assistant"; content: string }[],
     signal: AbortSignal,
+    keepAliveSec?: number,
   ): Promise<string> {
+    const body: Record<string, unknown> = {
+      model: this.cfg.m3.model,
+      num_ctx: this.cfg.m3.ctx,
+      temperature: 0.1,
+      format: "json",
+      stream: false,
+      messages,
+    };
+    // On-demand residency: with OLLAMA_KEEP_ALIVE=0 an explicit finite
+    // keep_alive pins the model only for the active lease window; idle-stop
+    // releases it via the keep_alive:0 no-op generate in OllamaBackend.stop.
+    if (keepAliveSec !== undefined) body.keep_alive = keepAliveSec;
     const res = await fetch(`${this.cfg.m3.url}/v1/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       signal,
-      body: JSON.stringify({
-        model: this.cfg.m3.model,
-        num_ctx: this.cfg.m3.ctx,
-        temperature: 0.1,
-        format: "json",
-        stream: false,
-        messages,
-      }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) {
       const t = await res.text().catch(() => "");

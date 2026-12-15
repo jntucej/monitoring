@@ -12,7 +12,7 @@ export interface ConversationRequest {
 }
 
 export interface OllamaClient {
-  chat(endpoint: AiConfig["m1"], messages: ConversationRequest["messages"], signal: AbortSignal): Promise<string>;
+  chat(endpoint: AiConfig["m1"], messages: ConversationRequest["messages"], signal: AbortSignal, keepAliveSec?: number): Promise<string>;
 }
 
 /**
@@ -20,8 +20,8 @@ export interface OllamaClient {
  * with ONLY a JSON object matching the M1 schema when tools are available.
  */
 export class OllamaConversationClient implements OllamaClient {
-  async chat(endpoint: AiConfig["m1"], messages: ConversationRequest["messages"], signal: AbortSignal): Promise<string> {
-    const body = {
+  async chat(endpoint: AiConfig["m1"], messages: ConversationRequest["messages"], signal: AbortSignal, keepAliveSec?: number): Promise<string> {
+    const body: Record<string, unknown> = {
       model: endpoint.model,
       num_ctx: endpoint.ctx,
       temperature: 0.2,
@@ -29,6 +29,12 @@ export class OllamaConversationClient implements OllamaClient {
       stream: false,
       messages,
     };
+    // On-demand residency: with OLLAMA_KEEP_ALIVE=0 the model unloads after
+    // every request unless the request explicitly pins it. Under an active
+    // lease we pin for a finite window (default 120s) so a multi-request job
+    // does not re-cold-start between calls; an idle worker's idle-stop
+    // releases it via the keep_alive:0 no-op generate in OllamaBackend.stop.
+    if (keepAliveSec !== undefined) body.keep_alive = keepAliveSec;
     const res = await fetch(`${endpoint.url}/v1/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -56,14 +62,14 @@ export class ConversationWorker {
     this.client = client ?? new OllamaConversationClient();
   }
 
-  async route(req: ConversationRequest, timeoutMs: number): Promise<ToolAction | { reply: string }> {
+  async route(req: ConversationRequest, timeoutMs: number, keepAliveSec?: number): Promise<ToolAction | { reply: string }> {
     const withTools =
       req.tools && req.tools.length
         ? [{ role: "system" as const, content: toolSystemPrompt(req.tools) }, ...req.messages]
         : req.messages;
 
     const signal = AbortSignal.timeout(timeoutMs);
-    let raw = await this.client.chat(this.cfg.m1, withTools, signal);
+    let raw = await this.client.chat(this.cfg.m1, withTools, signal, keepAliveSec);
     try {
       if (req.tools?.length) return parseToolAction(raw);
       const obj = JSON.parse(raw);
