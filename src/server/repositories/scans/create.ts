@@ -1,4 +1,5 @@
 import { query } from "@/lib/postgres";
+import type { PoolClient } from "pg";
 
 export interface CreateScanInput {
   scanId: string;
@@ -19,10 +20,20 @@ export interface CreateScanResult {
   isDuplicate: boolean;
 }
 
-export async function createScan(input: CreateScanInput): Promise<CreateScanResult> {
+export async function createScan(input: CreateScanInput, client?: PoolClient): Promise<CreateScanResult> {
   // The Postgres process_gate_scan is SECURITY DEFINER and re-derives the
   // caller from the app.current_user_id GUC; it must equal operator_id.
-  const { rows } = await query<{ inserted_log: Record<string, unknown>; is_duplicate: boolean }>(
+  // When called inside withSameDirectionGuard's transaction, the RPC MUST
+  // run on that same client: the guard holds FOR UPDATE on the occupancy
+  // row, and the RPC's occupancy trigger waits on that lock. Running the
+  // RPC on a second pool connection deadlocked until
+  // idle_in_transaction_session_timeout (10s) killed the guard tx — the
+  // movement row committed via the other connection but consumption/audit
+  // after the guard never ran. Same client = same tx = lock already held.
+  const run = client
+    ? (sql: string, params: unknown[]) => client.query(sql, params as never[])
+    : (sql: string, params: unknown[]) => query(sql, params, { currentUserId: input.operatorId });
+  const { rows } = await run(
     `SELECT inserted_log, is_duplicate
        FROM process_gate_scan($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [
@@ -38,8 +49,7 @@ export async function createScan(input: CreateScanInput): Promise<CreateScanResu
       input.isManual,
       input.dupWindowMinutes ?? 5,
     ],
-    { currentUserId: input.operatorId },
-  );
+  ) as { rows: Array<{ inserted_log: Record<string, unknown>; is_duplicate: boolean }> };
   const row = rows[0];
   return {
     log: row?.inserted_log ?? null,

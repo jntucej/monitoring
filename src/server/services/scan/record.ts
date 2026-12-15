@@ -562,7 +562,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
     OVERRIDING_ROLES,
     input.operatorRole,
     input.operatorId,
-    async () =>
+    async (txClient) =>
       createScan({
         scanId,
         userId: person.id,
@@ -579,7 +579,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
         // (idx_movement_logs_dedup) plus the occupancy FOR UPDATE
         // guard above are the same-direction race defenses.
         dupWindowMinutes: 0,
-      }),
+      }, txClient),
   );
 
   // If duplicate, the RPC returned the pre-existing row, not the one we sent.

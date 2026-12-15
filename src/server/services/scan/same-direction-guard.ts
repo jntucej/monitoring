@@ -4,6 +4,7 @@
 // holding a row-level lock on the occupancy row so the guard is atomic.
 
 import { withTransaction } from "@/lib/postgres";
+import type { PoolClient } from "pg";
 import { ConflictError } from "@/server/http/errors";
 import type { CreateScanResult } from "@/server/repositories/scans/create";
 
@@ -33,7 +34,7 @@ export async function withSameDirectionGuard(
   overrideRoles: ReadonlySet<string>,
   operatorRole: string,
   currentUserId: string,
-  insert: () => Promise<CreateScanResult>,
+  insert: (client: PoolClient) => Promise<CreateScanResult>,
 ): Promise<CreateScanResult> {
   return withTransaction(
     async (client) => {
@@ -69,8 +70,10 @@ export async function withSameDirectionGuard(
       }
 
       // The check passed while we hold the lock. Insert the movement log
-      // (which also updates the occupancy row via trigger / service code).
-      return await insert();
+      // (which also updates the occupancy row via trigger / service code)
+      // ON THIS CLIENT — see createScan: a pool-side RPC deadlocks on the
+      // lock this tx already holds.
+      return await insert(client);
     },
     { currentUserId },
   );

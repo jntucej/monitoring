@@ -103,7 +103,9 @@ def _ocr_image_paddle(image: bytes, lang: str) -> str:
 
     try:
         script = (
-            "import sys, warnings; warnings.filterwarnings('ignore')\n"
+            "import os, sys, warnings; warnings.filterwarnings('ignore')\n"
+            "# PaddlePaddle 3.3 PIR executor has a oneDNN bug with PP-OCRv6; disable PIR.\n"
+            "os.environ.setdefault('PADDLE_ENABLE_PIR_API', '0')\n"
             "from paddleocr import PaddleOCR\n"
             "ocr = PaddleOCR(\n"
             "    use_doc_orientation_classify=False,\n"
