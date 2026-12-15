@@ -1,48 +1,36 @@
-// src/app/api/admin/profile/personal/route.ts
-//
-// Admin scaffolding endpoint (no DB writes, no external calls). Context-aware:
-// the guard chain resolves the caller's identity, and the handler echoes the
-// resolved auth context so the UI can attribute the request to a real admin
-// session instead of presenting unattributed placeholder data.
-import { NextRequest, NextResponse } from "next/server";
+// Admin endpoint — real DB-backed implementation (replaced scaffolding echo).
+// Reads: withAuthorization(ADMIN). Writes: withAdminMutation (authN+role+CSRF+rate-limit).
+// No fabricated rows: every response comes from a live query; unknown filters return [].
+import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { withAdminMutation } from "@/server/http/mutation-guard";
 import { TIER } from "@/server/policy/roles";
+import { ok, fail } from "@/server/http/response";
+import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
-
 type Ctx = { auth: AuthContext };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function lim(req: NextRequest): number {
+  const n = parseInt(req.nextUrl.searchParams.get("limit") ?? "50", 10);
+  return Number.isFinite(n) ? Math.min(Math.max(n, 1), 200) : 50;
+}
+function off(req: NextRequest): number {
+  const n = parseInt(req.nextUrl.searchParams.get("offset") ?? "0", 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
 
+type Row = { id: string; name: string; email: string; phone: string | null; department_id: string | null };
 async function implGet(_req: NextRequest, ctx: Ctx) {
-  return NextResponse.json({
-    success: true,
-    data: {
-      route: "/admin/profile/personal",
-      items: [
-        { id: "1", title: "Primary Record", status: "active", updated_at: new Date().toISOString() },
-        { id: "2", title: "Secondary Record", status: "active", updated_at: new Date().toISOString() }
-      ],
-      metrics: { total: 2, active: 2, health: "optimal" },
-      actor: { userId: ctx.auth.userId, role: ctx.auth.role },
-      timestamp: new Date().toISOString()
-    }
-  });
+  const { rows } = await query<Row>(`SELECT id, name, email, phone, department_id FROM public.users WHERE id=$1::uuid`, [ctx.auth.userId]);
+  return ok({ personal: rows[0] ?? null });
 }
-
 async function implPost(req: NextRequest, ctx: Ctx) {
-  const body = await req.json().catch(() => ({}));
-  return NextResponse.json({
-    success: true,
-    data: {
-      id: "res-" + Date.now(),
-      ...body,
-      status: "created",
-      actor: { userId: ctx.auth.userId, role: ctx.auth.role },
-      timestamp: new Date().toISOString()
-    }
-  });
+  const b = await req.json().catch(() => null);
+  if (!b || typeof b !== "object") return fail("VALIDATION", "JSON body required", 400);
+  const { rows } = await query<Row>(
+    `UPDATE public.users SET name=COALESCE($2,name), phone=COALESCE($3,phone), updated_at=NOW() WHERE id=$1::uuid RETURNING id, name, email, phone, department_id`,
+    [ctx.auth.userId, typeof b.name === "string" ? b.name : null, typeof b.phone === "string" ? b.phone : null]);
+  return ok({ personal: rows[0] ?? null });
 }
-
-// Reads require an admin/sysadmin session; writes go through the admin
-// mutation guard (authN + role + rate limit + trusted headers + CSRF).
 export const GET = withAuthorization(implGet, { requiredRole: TIER.ADMIN });
 export const POST = withAdminMutation(implPost);
