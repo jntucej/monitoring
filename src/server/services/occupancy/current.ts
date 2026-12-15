@@ -1,8 +1,23 @@
 import { findZones, countInsideByRole } from "@/server/repositories/occupancy/findZones";
+import { query } from "@/lib/postgres";
 import type { OccupancyStats } from "@/lib/analytics-types";
 
 export async function getCurrentOccupancy(): Promise<OccupancyStats> {
-  const [zones, byRole] = await Promise.all([findZones(), countInsideByRole()]);
+  const [zones, byRole, deptRows] = await Promise.all([
+    findZones(),
+    countInsideByRole(),
+    query<{ code: string; name: string; ins: number }>(
+      `SELECT d.code AS code, d.name AS name, COALESCE(cnt.cnt, 0)::int AS ins
+         FROM public.departments d
+         LEFT JOIN LATERAL (
+           SELECT count(*) AS cnt
+             FROM public.campus_occupancy co
+             JOIN public.users u ON u.id = co.user_id
+            WHERE co.current_status = 'IN'
+              AND u.department_id = d.code
+         ) cnt ON true`,
+    ),
+  ]);
 
   const roleToType = (r: string): keyof OccupancyStats["byType"] | null => {
     if (r === "student") return "student";
@@ -25,10 +40,15 @@ export async function getCurrentOccupancy(): Promise<OccupancyStats> {
 
   const capacity = zones.reduce((sum, z) => sum + z.capacity, 0);
 
+  const byDepartment: Record<string, number> = {};
+  for (const r of deptRows.rows) {
+    byDepartment[r.code] = Number(r.ins ?? 0);
+  }
+
   return {
     total,
     byType,
-    byDepartment: {}, 
+    byDepartment,
     lastUpdated: new Date().toISOString(),
     zones,
     capacity,

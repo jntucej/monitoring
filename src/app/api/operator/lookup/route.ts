@@ -30,12 +30,17 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       );
     }
 
-    const rawId = req.nextUrl.searchParams.get("id")?.trim() || "";
+    // Accept `?roll=` as an alias for `?id=` (operator UIs variously call it
+    // one or the other; findPersonByUniqueId resolves UUID or unique_id).
+    const rawId =
+      req.nextUrl.searchParams.get("id")?.trim() ||
+      req.nextUrl.searchParams.get("roll")?.trim() ||
+      "";
     if (!rawId) {
       return NextResponse.json(
         {
           success: false,
-          error: { code: "BAD_REQUEST", message: "Query param ?id is required." },
+          error: { code: "BAD_REQUEST", message: "Query param ?id (or ?roll) is required." },
         },
         { status: 400 }
       );

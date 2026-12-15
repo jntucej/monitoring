@@ -17,7 +17,7 @@ import { useIsSakuga } from "@/components/student/useIsSakuga";
 
 function expiryLabel(to: string, status: string): string {
   if (status === "REJECTED") return "Rejected";
-  if (status === "PENDING" || status === "APPROVED_PARENT" || status === "APPROVED_ADMIN") return "Awaiting approval";
+  if (status === "PENDING" || status === "APPROVED_PARENT" || status === "APPROVED_ADMIN" || status === "APPROVED") return "Awaiting approval";
   const ms = new Date(to).getTime() - Date.now();
   if (ms <= 0) return "Expired";
   const hours = Math.floor(ms / 3_600_000);
