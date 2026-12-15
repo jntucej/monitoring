@@ -17,10 +17,7 @@ import { useAuthStore } from "@/stores/authStore";
 import type { Role } from "@/lib/types";
 import { getDefaultRouteForRole } from "@/lib/route-helpers";
 
-interface LoginFormProps {
-  title: string;
-  subtitle?: string;
-}
+interface LoginFormProps {}
 
 function formatLoginError(code?: string, defaultMsg?: string): string {
   switch (code) {
@@ -42,7 +39,7 @@ function formatLoginError(code?: string, defaultMsg?: string): string {
   }
 }
 
-export function LoginForm({ title, subtitle }: LoginFormProps) {
+export function LoginForm() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -280,10 +277,6 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
 
   return (
     <div className="w-full max-w-sm space-y-4 sm:space-y-5">
-      <div>
-        <h1 className="text-lg sm:text-xl font-bold text-text-primary">{title}</h1>
-      </div>
-
       {error && (
         <div
           role="alert"
