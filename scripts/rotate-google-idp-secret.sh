@@ -27,8 +27,13 @@ if [[ ! -r "$ENV_FILE" ]]; then
   echo "protected env not readable: $ENV_FILE" >&2; exit 2
 fi
 
-# shellcheck disable=SC1090
-set -a; source "$ENV_FILE"; set +a
+# Safe .env load: values like "JNTUCEJ Gate Monitor" and "Gate: ..." break
+# shell `source`, so parse KEY=VALUE lines instead (no execution).
+while IFS='=' read -r _k _v; do
+  [[ -z "$_k" || "$_k" == \#* ]] && continue
+  case "$_k" in (*[!A-Za-z0-9_]*) continue;; esac
+  printf -v "$_k" '%s' "$_v"; export "$_k"
+done < "$ENV_FILE" 
 
 if [[ -z "${GOOGLE_CLIENT_ID:-}" ]]; then
   read -rsp "Google OAuth client ID: " GOOGLE_CLIENT_ID; echo

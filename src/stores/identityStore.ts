@@ -9,6 +9,7 @@
 
 import { create } from "zustand";
 import { subscribe } from "@/lib/identity/events";
+import { getAuthHeaders } from "@/lib/utils";
 import type {
   InstitutionalUser,
   DashboardSummary,
@@ -76,9 +77,19 @@ export function bindIdentityEvents(): () => void {
   const auditBump = () => {
     bump();
     // Pull the latest audit entry into the store (append-only view).
-    import("@/lib/identity/services").then(({ repos }) => {
-      repos.audit.list().then((events) => useIdentityStore.getState().setAudit(events));
-    });
+    // Client-safe path: never import server services (repos/auth/crypto)
+    // into this bundle. The audit route enforces view_audit server-side.
+    void fetch("/api/v1/identity/audit/events", {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { success?: boolean; data?: AuditEvent[] } | null) => {
+        if (body?.success && Array.isArray(body.data)) {
+          useIdentityStore.getState().setAudit(body.data);
+        }
+      })
+      .catch(() => undefined);
   };
 
   const userEvents = [

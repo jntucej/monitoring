@@ -35,7 +35,9 @@ ENV DOCKER_BUILD=true
 # a stable, smaller-heap build. Override with --build-arg NODE_MAX_HEAP_MB=...
 ARG NODE_MAX_HEAP_MB=4096
 ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_HEAP_MB}
-RUN npx tsx scripts/build-app-map.ts && npm run build
+# Next 16 Turbopack pulls Node pg into Edge instrumentation and fails
+# (Can't resolve dns/fs/net/tls). Webpack build is the production path.
+RUN npx tsx scripts/build-app-map.ts && npx next build --webpack
 
 FROM node:20-alpine AS runner
 WORKDIR /app

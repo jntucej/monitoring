@@ -612,16 +612,11 @@ services:
       KC_DB_URL: "jdbc:postgresql://keycloak-postgres:5432/keycloak"
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
-      # Public hostname is intentionally UNSET until the owner creates a real
-      # auth host + tunnel ingress (e.g. auth.ucej.in). With hostname-strict
-      # off, issuer URLs follow the request Host; do NOT hardcode 127.0.0.1.
-      KC_HOSTNAME_STRICT: "false"
-      # KC_HOSTNAME / KC_HOSTNAME_STRICT_BACKCHANNEL stay unset until the
-      # owner creates a public auth host (e.g. auth.ucej.in) with tunnel
-      # ingress. Setting a hostname now would bake a wrong issuer into every
-      # token. When the host exists, set:
-      #   KC_HOSTNAME=https://auth.ucej.in KC_HOSTNAME_STRICT=true
-      #   KC_HOSTNAME_STRICT_BACKCHANNEL=true  (if backchannel differs)
+      # Public auth host live 2026-12-15: auth.ucej.in via Cloudflare tunnel
+      # (DNS CNAME + Public Hostname rule -> 127.0.0.1:8081). Strict hostname
+      # pins issuer to https://auth.ucej.in/realms/college everywhere.
+      KC_HOSTNAME: "${KC_HOSTNAME:-https://auth.ucej.in}"
+      KC_HOSTNAME_STRICT: "${KC_HOSTNAME_STRICT:-true}"
     ports:
       # Loopback only: the admin console is never publicly exposed. Browser
       # traffic arrives via Cloudflare tunnel -> Caddy -> this port, and
