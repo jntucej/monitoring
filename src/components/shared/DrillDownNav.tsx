@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuthStore } from "@/stores/authStore";
 
 interface DrillDownLink {
   href: string;
@@ -21,8 +22,18 @@ interface DrillDownNavProps {
  * Renders a grid of clickable cards that link to related pages, creating
  * connected navigation paths with visual depth. Each card is a real
  * container (not just a text link) that navigates to the related record.
+ *
+ * Visibility: authenticated users only. Public / marketing / legal /
+ * kiosk / pre-auth pages (home, about, help, support, login, bootstrap,
+ * terms, privacy, gate kiosks, record views, circular shares) must not
+ * render this widget — it belongs to the in-app role consoles. The check
+ * reads the auth store; when `authenticated` is false (or the store has
+ * not hydrated yet, so the user is on a public surface) the component
+ * returns null.
  */
 export function DrillDownNav({ links, title = "Related Pages" }: DrillDownNavProps) {
+  const authenticated = useAuthStore((s) => s.authenticated);
+  if (!authenticated) return null;
   if (!links || links.length === 0) return null;
   return (
     <div className="space-y-2">
