@@ -1,59 +1,92 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { ok, bad } from "@/lib/identity/envelope";
-import { providerService } from "@/lib/identity/services";
 import {
   buildKeycloakAuthorizeUrl,
-  fetchKeycloakDiscovery,
   type KeycloakProviderConfig,
 } from "@/lib/identity/keycloak-oidc";
-import { storeSsoNonce, consumeSsoNonce } from "@/lib/identity/repositories-postgres";
+import { storeSsoNonce } from "@/lib/identity/repositories-postgres";
+import { query } from "@/lib/postgres";
 import { randomBytes } from "node:crypto";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Keycloak SSO initiation (architecture B).
+ * Keycloak SSO initiation (architecture B, owner decisions 2026-12-15).
  *
- * The app authenticates against Keycloak (realm "college", client
- * "college-monitoring") — Google is an *upstream* IdP inside Keycloak and the
- * app never talks to Google directly. This route builds the Keycloak authorize
- * URL (PKCE S256) and persists state + code_verifier in `sso_nonce_store` so
- * the callback can re-validate. No provider row is required for the URL to be
- * buildable in mock mode; in live mode it reads the real `keycloak` provider
- * config.
+ * GET (browser navigation) builds the authorize URL and 302s directly.
+ * GET with `Accept: application/json` returns the descriptor instead.
+ *
+ * Contract:
+ * - state + PKCE code_verifier + nonce persist server-side ONLY
+ *   (sso_nonce_store, 10-min TTL). The verifier is NEVER returned to the
+ *   client (the previous implementation leaked it in the JSON body).
+ * - nonce is a fresh random value, distinct from state, and the callback
+ *   asserts the ID token echoes it.
+ * - In mock mode (AUTH_MODE=mock, the pre-live gate) or without an issuer
+ *   we return a clearly-labelled descriptor and perform NO redirect.
+ * - Live provider row: when AUTH_MODE=live the sso_providers `keycloak`
+ *   row MUST exist and be enabled; otherwise 503. No silent fallback to
+ *   env values, so a half-configured deployment fails closed.
  */
 
 function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");
 }
 
-export async function GET(_req: NextRequest) {
-  const providers = await providerService.list();
-  const kc = providers.find((p) => p.kind === "keycloak");
+interface ProviderRow {
+  client_id: string | null;
+  issuer_url: string | null;
+  redirect_uri: string | null;
+  scopes: string[] | null;
+  enabled: boolean;
+}
 
+export async function GET(req: NextRequest) {
   const authMode = process.env.AUTH_MODE === "mock" ? "mock" : "live";
-  const issuer =
-    kc?.issuerUrl ?? process.env.KEYCLOAK_ISSUER ?? "";
-  const clientId =
-    kc?.clientId ?? process.env.KEYCLOAK_CLIENT_ID ?? "college-monitoring";
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.PUBLIC_BASE_URL ||
+    ""
+  ).replace(/\/$/, "");
+  const wantsJson = (req.headers.get("accept") || "").includes("application/json");
 
-  // The redirect (callback B) is the app's own OIDC callback, absolute.
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
-  const redirectUri = kc?.redirectUri && kc.redirectUri.startsWith("http")
-    ? kc.redirectUri
-    : `${appUrl}/api/v1/identity/auth/oidc/callback`;
+  let clientId = process.env.KEYCLOAK_CLIENT_ID || "college-monitoring";
+  let issuer = process.env.KEYCLOAK_ISSUER || "";
+  let redirectUri = appUrl
+    ? `${appUrl}/api/v1/identity/auth/oidc/callback`
+    : "/api/v1/identity/auth/oidc/callback";
+  let scopes: string[] = ["openid", "email", "profile"];
+
+  if (authMode === "live") {
+    const res = await query<ProviderRow>(
+      `SELECT client_id, issuer_url, redirect_uri, scopes, enabled
+       FROM sso_providers WHERE kind = 'keycloak' LIMIT 1`,
+    );
+    const row = res.rows[0];
+    if (!row || !row.enabled) {
+      return bad(
+        "OIDC_CONFIGURATION_ERROR",
+        "Keycloak provider is not configured or not enabled. Complete the SSO setup before starting a login.",
+        503,
+        { providerFound: Boolean(row), enabled: row?.enabled ?? false },
+      );
+    }
+    clientId = row.client_id || clientId;
+    issuer = row.issuer_url || issuer;
+    if (row.redirect_uri) redirectUri = row.redirect_uri;
+    if (row.scopes?.length) scopes = row.scopes;
+    if (!issuer) {
+      return bad("OIDC_CONFIGURATION_ERROR", "Keycloak issuer not configured", 503);
+    }
+  }
 
   const state = randomToken();
+  const nonce = randomToken();
   const codeVerifier = randomToken(48);
-  // 10-minute TTL for the PKCE exchange.
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  await storeSsoNonce({ state, codeVerifier, userEmailHint: nonce, expiresAt });
 
-  // Persist the nonce so the callback can verify + consume it (replay-safe).
-  await storeSsoNonce({ state, codeVerifier, userEmailHint: null, expiresAt });
-
-  // In mock mode we do not fetch a live discovery doc (no fabricated
-  // connectivity) — we return a clearly-labelled descriptor. In live mode we
-  // build the real authorize URL from the realm's discovery document.
+  // Mock / unconfigured: descriptor only, no live redirect, no verifier leak.
   if (authMode === "mock" || !issuer) {
     return ok({
       provider: "keycloak",
@@ -61,37 +94,34 @@ export async function GET(_req: NextRequest) {
       clientId,
       issuer: issuer || "(KEYCLOAK_ISSUER not set)",
       state,
-      codeVerifier,
       redirectUri,
       authorizeUrl: "",
-      message:
-        issuer
-          ? "Keycloak SSO configured but AUTH_MODE=mock — no live redirect performed."
-          : "Keycloak issuer not set. Configure KEYCLOAK_ISSUER (realm 'college') before starting a live login.",
-      nextStep: "The browser is redirected to the Keycloak authorize URL; on return, POST /api/v1/identity/auth/oidc/callback with { code, state }.",
+      message: issuer
+        ? "Keycloak SSO configured but AUTH_MODE=mock — no live redirect performed."
+        : "Keycloak issuer not set. Configure KEYCLOAK_ISSUER (realm 'college') before starting a live login.",
+      nextStep:
+        "The browser is redirected to the Keycloak authorize URL; on return the callback completes the exchange server-side.",
     });
   }
 
-  const config: KeycloakProviderConfig = {
-    issuer,
-    clientId,
-    redirectUri,
-    scopes: kc?.scopes?.length ? kc.scopes : ["openid", "email", "profile"],
-  };
-  const built = await buildKeycloakAuthorizeUrl({ config, codeVerifier, state });
-  return ok({
-    provider: "keycloak",
-    mockOrLive: "live",
-    authorizeUrl: built.authorizeUrl,
-    state: built.state,
-    codeVerifier: built.codeVerifier,
-    redirectUri,
-    callbackPath: redirectUri,
-    nextStep: `GET ${built.authorizeUrl} → return to ${redirectUri}`,
-  });
-}
+  const config: KeycloakProviderConfig = { issuer, clientId, redirectUri, scopes };
+  let built: { authorizeUrl: string };
+  try {
+    built = await buildKeycloakAuthorizeUrl({ config, codeVerifier, state, nonce });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "discovery failed";
+    return bad("OIDC_CONFIGURATION_ERROR", `Keycloak discovery failed: ${msg}`, 503);
+  }
 
-// Re-export the discovery helper so a diagnostics endpoint can surface the
-// realm's endpoints without duplicating the fetch.
-export { fetchKeycloakDiscovery };
-export { consumeSsoNonce };
+  if (wantsJson) {
+    return ok({
+      provider: "keycloak",
+      mockOrLive: "live",
+      authorizeUrl: built.authorizeUrl,
+      state,
+      redirectUri,
+      callbackPath: redirectUri,
+    });
+  }
+  return NextResponse.redirect(built.authorizeUrl, 302);
+}

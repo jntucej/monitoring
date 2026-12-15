@@ -70,6 +70,8 @@ export async function fetchKeycloakDiscovery(issuer: string): Promise<KeycloakDi
 export async function keycloakTokenExchange(opts: {
   discovery: KeycloakDiscovery;
   code: string;
+  /** PKCE verifier persisted at initiation; MUST be sent or KC rejects. */
+  codeVerifier: string;
   redirectUri: string;
   clientId: string;
   clientSecret: string;
@@ -80,6 +82,7 @@ export async function keycloakTokenExchange(opts: {
     body: new URLSearchParams({
       grant_type: "authorization_code",
       code: opts.code,
+      code_verifier: opts.codeVerifier,
       redirect_uri: opts.redirectUri,
       client_id: opts.clientId,
       client_secret: opts.clientSecret,
@@ -104,12 +107,24 @@ export async function verifyKeycloakIdToken(opts: {
   clientId: string;
   jwksUri: string;
   requireEmailVerified?: boolean;
+  /**
+   * Expected OIDC `nonce` claim. When the initiate route sent a nonce,
+   * the callback MUST assert the ID token echoes it verbatim — otherwise
+   * a captured token from another flow could be replayed here. jose's
+   * jwtVerify does not check `nonce` for us, so we compare manually.
+   */
+  expectedNonce?: string;
 }): Promise<JWTPayload> {
   const jwks = createRemoteJWKSet(new URL(opts.jwksUri));
   const { payload } = await jwtVerify(opts.idToken, jwks, {
     issuer: opts.issuer,
     audience: opts.clientId,
   });
+  if (opts.expectedNonce) {
+    if (payload.nonce !== opts.expectedNonce) {
+      throw new Error("Keycloak ID token nonce mismatch");
+    }
+  }
   if (opts.requireEmailVerified) {
     const verified = payload.email_verified;
     if (verified !== true) throw new Error("Keycloak ID token email_verified is not true");

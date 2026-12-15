@@ -214,12 +214,27 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
   const [ssoBusy, setSsoBusy] = useState(false);
   const [ssoNote, setSsoNote] = useState<string | null>(null);
   const ssoStateRef = useRef<{ state: string; codeVerifier: string } | null>(null);
+  const ssoError = searchParams?.get("ssoError");
+  const SSO_ERROR_COPY: Record<string, string> = {
+    invalid_state: "Sign-in link expired or invalid. Please try again.",
+    sso_unavailable: "Single sign-on is not available right now. Please sign in with your password.",
+    sso_failed: "Single sign-on failed. Please sign in with your password.",
+    provider_error: "The sign-in provider reported an error. Please try again.",
+    email_not_verified: "Your Google email could not be verified. Use your institutional account email.",
+    account_not_found: "No institutional account matches that Google email. Contact your administrator.",
+    account_inactive: "This account is not active. Contact your administrator.",
+    identity_conflict: "That identity is already linked to another account. Contact your administrator.",
+  };
 
   const handleGoogleSso = useCallback(async () => {
     setSsoNote(null);
     setSsoBusy(true);
     try {
-      const res = await fetch("/api/v1/identity/auth/sso/google", {
+      // Architecture B: authenticate against Keycloak (Google brokers
+      // inside Keycloak). The initiate route 302s browsers directly; we
+      // ask for JSON so a mock/unconfigured deployment surfaces its
+      // notice inline instead of bouncing the user to a dead page.
+      const res = await fetch("/api/v1/identity/auth/sso/keycloak", {
         headers: { Accept: "application/json" },
       });
       const body = (await res.json().catch(() => null)) as
@@ -239,13 +254,9 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
         return;
       }
 
-      // Persist state + PKCE verifier so /api/v1/identity/auth/oidc/callback
-      // can verify + complete the token exchange (see that route).
-      ssoStateRef.current = {
-        state: body.data.state ?? "",
-        codeVerifier: body.data.codeVerifier ?? "",
-      };
-      // Hand the user to Google's consent screen.
+      // State stays server-side (sso_nonce_store); the browser only
+      // follows the authorize URL. Keycloak brokers Google upstream.
+      ssoStateRef.current = { state: body.data.state ?? "", codeVerifier: "" };
       window.location.assign(body.data.authorizeUrl);
     } catch {
       setSsoNote("Could not reach the Google sign-in service. Check your connection and try again.");
@@ -486,9 +497,12 @@ export function LoginForm({ title, subtitle }: LoginFormProps) {
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition-all hover:bg-bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
         >
           <GoogleMark className="h-4 w-4" />
-          {ssoBusy ? "Opening Google…" : "Sign in with Google"}
+          {ssoBusy ? "Opening sign-in…" : "Sign in with Google"}
         </button>
         {ssoNote && <p className="text-xs text-amber-400">{ssoNote}</p>}
+        {ssoError && SSO_ERROR_COPY[ssoError] && (
+          <p role="alert" className="text-xs text-action-danger">{SSO_ERROR_COPY[ssoError]}</p>
+        )}
       </form>
 
       {/* New account? */}

@@ -232,6 +232,11 @@ export class PostgresIdentityRepo implements IdentityRepo {
 export interface SsoNonce {
   state: string;
   codeVerifier: string;
+  /**
+   * OIDC nonce persisted alongside the PKCE verifier. Stored in the
+   * existing `user_email_hint` column (unused by any caller) to avoid a
+   * schema migration; the callback asserts the ID token echoes it.
+   */
   userEmailHint: string | null;
   expiresAt: string;
 }
