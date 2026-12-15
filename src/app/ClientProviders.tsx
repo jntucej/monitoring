@@ -124,11 +124,29 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
   const effectivePath =
     pathname ??
     (typeof window !== "undefined" ? window.location.pathname : "/");
-  // The home page is a marketing surface: the floating bot widget and the
-  // floating theme cycler both add corner UI that overlaps the hero CTA and
+  // The home page and all public (unauthenticated marketing + legal + pre-auth
+  // + share + record-view) pages are non-app surfaces: the floating bot widget
+  // and the floating theme cycler add corner UI that overlaps page content and
   // mount extra listeners/canvases for no functional benefit. Guarded/role
-  // consoles keep both.
-  const isMarketing = effectivePath === "/" || effectivePath === "";
+  // consoles keep both. The exact list mirrors the PUBLIC_PAGES set used for
+  // Suspense-boundary skipping below, plus the pre-auth / share / record-view
+  // prefixes that are reachable without a session.
+  const PUBLIC_PAGES = ["/", "/about", "/help", "/support", "/login", "/bootstrap", "/terms", "/privacy"];
+  const PRE_AUTH_PREFIXES = [
+    "/login",
+    "/bootstrap",
+    "/reset-password",
+    "/lock",
+    "/record/",
+    "/circulars/share/",
+    "/visitor/",
+    "/exam-branch/",
+    "/exam/superintendent",
+  ];
+  const isMarketing =
+    PUBLIC_PAGES.includes(effectivePath) ||
+    effectivePath === "" ||
+    PRE_AUTH_PREFIXES.some((p) => effectivePath?.startsWith(p));
   // The gate scanning kiosk (/gate/*) is a hands-free, zero-chrome surface:
   // the circular floating bot button sits on top of the IN/OUT / Manual
   // entry action bar and collides with the "Manual Entry" label — it
@@ -174,12 +192,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
   // everything inside it stays invisible until React hydration completes,
   // which delays LCP on every cold load. Role consoles keep the wrapper
   // because their data-fetching components need a real Suspense boundary.
-  const isPublicPage =
-    effectivePath === "/" ||
-    effectivePath === "" ||
-    effectivePath?.startsWith("/login") ||
-    effectivePath === "/about" ||
-    effectivePath === "/help";
+  const isPublicPage = isMarketing;
 
   return (
     <ErrorBoundary>
