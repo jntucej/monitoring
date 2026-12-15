@@ -1,5 +1,7 @@
 node_modules
-.next
+.next/**
+!.next/standalone/**
+!.next/static/**
 .git
 .env*
 README.md
