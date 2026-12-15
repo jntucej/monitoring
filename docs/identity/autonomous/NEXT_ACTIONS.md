@@ -1,37 +1,40 @@
 # Next Actions (ordered)
 
-All coding work for the Institutional-DB → Google SSO → Student-Identity
-integration is **complete and verified**. The remaining items are external
-decisions / owner-supplied data / a deferred deploy. No further autonomous
-coding is queued.
+Architecture B (Keycloak) coding is **complete and verified** (initiate route,
+JWKS-verified callback, secure-session logout, `keycloak_user_index` migration
+applied live, 4 Keycloak unit tests + 22 SSO-matching + 34 authz all green,
+tsc clean). Google OAuth client secret is stored server-side in the live `.env`
+(never committed; `.env*` is gitignored). Remaining items are owner-only.
 
-1. **[Owner] D5 decision:** direct-app Google OIDC vs. deploy Keycloak on the
-   host. (DB model is identical for both; only the provider record differs.)
-2. **[Owner] Supply Google Cloud client id + secret** via the Identity
-   Operations Center wizard (`PATCH /providers/[id]`) or `sso_providers`;
-   set `AUTH_MODE=live`. Until then the SSO endpoint returns a structured
-   503 `PROVIDER_NOT_CONFIGURED` by design.
-3. ~~**[Deploy] Apply the 3 SSO tables to live `gate_monitor`**~~ — **DONE**
-   (applied via `psql` + `schema_migrations` ledger stamp, chk `96af6780…`).
-   No image rebuild / restart was needed; `users`/`student_details` untouched.
-   The future `migrate` run skips it via the ledger.
-4. **[Owner] Re-capture Identity Operations Center screenshots** (addendum-H):
-   the production server on :3000 was started then found dead; restart the
-   Next server and re-shoot the 19 `/identity/*` routes.
-5. **[Future milestone] Postgres-back the user/session/role/audit repos** in
-   `src/lib/identity` (today only the SSO-critical stores moved; the rest stay
-   in-memory as the test foundation).
-6. **[Future] Staff SSO readiness:** 14/14 faculty missing `employee_id` +
-   empty `staff_profiles`; populate before enabling staff sign-in.
+1. **[Owner] Deploy Keycloak.** The isolated `keycloak` + `keycloak-postgres`
+   services are defined in `docker-compose.yml` (own DB port 5433, host UI
+   8081) but will not start until the owner sets `KEYCLOAK_ADMIN_PASSWORD`
+   + `KEYCLOAK_DB_PASSWORD` in `.env` (the `:?` guards are deliberate). Then:
+   `docker compose up -d keycloak-postgres keycloak` (starts only these two;
+   the gate stack is untouched).
+2. **[Owner] Create in Keycloak (realm `college`):**
+   - Realm `college`, client `college-monitoring` (confidential,
+     authorization-code + PKCE S256, redirect
+     `https://campus.ucej.in/api/v1/identity/auth/oidc/callback`).
+   - Google **identity provider** in the realm: client id
+     `78558850875-nljnl73h5dqn67uonmkofr0qmc7mpul4.apps.googleusercontent.com`
+     + the secret (already in `.env`), scopes `openid email profile`, and the
+     Google "Authorized redirect URI" = the Keycloak broker endpoint
+     `https://<KEYCLOAK_HOST>/auth/realms/college/broker/google/endpoint`.
+   - Set `KEYCLOAK_ISSUER=https://<KEYCLOAK_HOST>/realms/college` and
+     `KEYCLOAK_CLIENT_SECRET` in `.env`.
+3. **[Owner] Google console:** confirm the right OAuth client (the pasted
+   secret is for `…nljnl73h5dqn67uonmkofr0qmc7mpul4`, which differs from the
+   earlier `…292ng8j5um7t3g62t82ped96d3gnf59h`), add the Keycloak broker
+   redirect URI + `https://campus.ucej.in` JS origin.
+4. **[Then I] Build + test the flow, then set `AUTH_MODE=live`** and wire
+   `gate_web` env. No provider row is enabled before the flow passes its
+   tests (per the decision's §7).
+5. **[Owner] Wire Cloudflare tunnel ingress** for `campus.ucej.in` (404 until
+   then) + "Always Use HTTPS".
 
-## Rollback (if the live migration is ever reverted)
-```
-docker compose exec -T postgres psql -U postgres -d gate_monitor -c \
-  "DROP TABLE IF EXISTS sso_nonce_store, sso_providers, external_identities;
-   DELETE FROM schema_migrations WHERE name LIKE '%20271230000007%';"
-```
-No existing table is dropped; `users`, `student_details`, RBAC are untouched.
-
-## No-push / no-redeploy rule
-All of the above stays in local `main` commits. Nothing is pushed to `origin`.
-The live migration + redeploy run only on the owner's explicit go.
+## Rollback
+- `keycloak_user_index` → `DROP TABLE keycloak_user_index` (reversible).
+- Keycloak services → `docker compose down keycloak keycloak-postgres`
+  (isolated; gate stack untouched).
+- No `users`/`student_details`/RBAC change anywhere.
