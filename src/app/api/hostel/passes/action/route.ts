@@ -147,6 +147,14 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
           `UPDATE public.gate_passes SET final_status = 'APPROVED', used_at = NOW(), verification_method = 'BIOMETRIC_H0201' WHERE id = $1`,
           [passId],
         ).catch(() => {});
+        // Mark permissions as consumed so scan won't re-allow this pass.
+        await syncGatePassPermissions({
+          passId, requesterUserId: pass.user_id, status: 'COMPLETED', currentStage: 'completed',
+          reason: pass.reason ?? null, description: pass.description ?? null,
+          fromDate: pass.from_datetime ? new Date(pass.from_datetime as unknown as string).toISOString() : null,
+          toDate: pass.to_datetime ? new Date(pass.to_datetime as unknown as string).toISOString() : null,
+          branch: pass.department ?? null, routedToRole: 'completed',
+        }).catch(() => {});
       }
       return ok({ gateOut: true, watchOpened: true, note: "GATE_OUT verified — CURFEW_RETURN watch opened." });
     }

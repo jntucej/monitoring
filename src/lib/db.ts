@@ -571,7 +571,7 @@ export async function escalatePass(passId: string, actorId: string, actorRole: s
 export async function syncGatePassPermissions(input: {
   passId: string;
   requesterUserId: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
   currentStage: string;
   reason: string | null;
   description: string | null;
