@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { syncGatePassPermissions } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -43,11 +44,15 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
   if (!action || !passId) return fail("MISSING_BODY", "action + passId required.", 400);
 
   const p = await query<{
-    id: string; guardian_status: string; admin_status: string; final_status: string; roll: string;
+    id: string; user_id: string; reason: string | null; description: string | null;
+    from_datetime: string | Date | null; to_datetime: string | Date | null; department: string | null;
+    guardian_status: string; admin_status: string; final_status: string;
   }>(
-    `SELECT id::text, guardian_status, admin_status, final_status, roll FROM public.gate_passes WHERE id = $1 LIMIT 1`,
+    `SELECT id::text, user_id::text, reason, description, from_datetime, to_datetime,
+            department, guardian_status, admin_status, final_status
+     FROM public.gate_passes WHERE id = $1 LIMIT 1`,
     [passId],
-  ).catch(() => ({ rows: [] as { id: string; guardian_status: string; admin_status: string; final_status: string; roll: string }[] }));
+  ).catch(() => ({ rows: [] as any[] }));
   const pass = p.rows[0];
   if (!pass) return fail("PASS_NOT_FOUND", "Gate pass not found.", 404);
 
@@ -80,6 +85,15 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
         `UPDATE public.gate_passes SET admin_status = $1, final_status = $2, admin_approver_id = $3, updated_at = NOW() WHERE id = $4`,
         [target, target, auth.userId, passId],
       ).catch(() => {});
+      // Mirror Deputy endorsement into `permissions` so the gate scan service
+      // sees PENDING (awaiting Chief Warden sign-off) instead of NO_GATE_PASS.
+      await syncGatePassPermissions({
+        passId, requesterUserId: pass.user_id, status: 'PENDING', currentStage: 'chief_warden',
+        reason: pass.reason ?? null, description: pass.description ?? null,
+        fromDate: pass.from_datetime ? new Date(pass.from_datetime as unknown as string).toISOString() : null,
+        toDate: pass.to_datetime ? new Date(pass.to_datetime as unknown as string).toISOString() : null,
+        branch: pass.department ?? null, routedToRole: 'chief_warden',
+      }).catch(() => {});
       return ok({ advanced: true, step: "DEPUTY_APPROVE", finalStatus: target, oneClick: Boolean(oneClick), parentCleared: true, note: "Pass endorsed by Deputy Warden (parent clearance confirmed). Forward to Chief Warden sign-off." });
     }
     case "CHIEF_WARDEN_SIGN": {
@@ -89,6 +103,15 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
         `UPDATE public.gate_passes SET admin_status = $1, final_status = $2, admin_approver_id = $3, updated_at = NOW() WHERE id = $4`,
         [target, target, auth.userId, passId],
       ).catch(() => {});
+      // Chief sign-off is the terminal approval for a hostel pass → mirror as
+      // APPROVED at main_gate so the gate scan consumes it (was NO_GATE_PASS).
+      await syncGatePassPermissions({
+        passId, requesterUserId: pass.user_id, status: 'APPROVED', currentStage: 'main_gate',
+        reason: pass.reason ?? null, description: pass.description ?? null,
+        fromDate: pass.from_datetime ? new Date(pass.from_datetime as unknown as string).toISOString() : null,
+        toDate: pass.to_datetime ? new Date(pass.to_datetime as unknown as string).toISOString() : null,
+        branch: pass.department ?? null, routedToRole: 'main_gate',
+      }).catch(() => {});
       return ok({ advanced: true, step: action, finalStatus: target, oneClick: Boolean(oneClick), note: "Pass approved." });
     }
     case "REJECT": {
@@ -96,6 +119,13 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
         `UPDATE public.gate_passes SET guardian_status = 'REJECTED', admin_status = 'REJECTED', final_status = 'REJECTED', updated_at = NOW() WHERE id = $1`,
         [passId],
       ).catch(() => {});
+      await syncGatePassPermissions({
+        passId, requesterUserId: pass.user_id, status: 'REJECTED', currentStage: 'completed',
+        reason: pass.reason ?? null, description: pass.description ?? null,
+        fromDate: pass.from_datetime ? new Date(pass.from_datetime as unknown as string).toISOString() : null,
+        toDate: pass.to_datetime ? new Date(pass.to_datetime as unknown as string).toISOString() : null,
+        branch: pass.department ?? null, routedToRole: 'completed',
+      }).catch(() => {});
       return ok({ rejected: true, note: "Pass rejected." });
     }
     case "GATE_OUT": {

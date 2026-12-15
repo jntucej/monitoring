@@ -12,8 +12,6 @@ export interface ResolvedTaxonomy {
   isCategorized: boolean;
 }
 
-const STUDENT_PATH = ["branch_code", "year_of_study", "section_name"];
-const EMPLOYEE_PATH = ["staff_category", "primary_department_or_unit", "designation"];
 const HIERARCHY_LABEL: Record<string, string> = {
   department_code: "Department", branch_code: "Branch", year_of_study: "Year", section_name: "Section",
   staff_category: "Category", primary_department_or_unit: "Unit", designation: "Designation",
@@ -67,7 +65,13 @@ export async function resolvePersonTaxonomy(personId: string): Promise<ResolvedT
     path.designation = r?.designation ?? null;
   }
 
-  const required = candidateType === "STUDENT" ? STUDENT_PATH : EMPLOYEE_PATH;
+  // Zero-hardcode: required-field list comes from `taxonomy_definitions.hierarchy_path`
+  // for this candidate type (not a static const). Fallback keeps every field.
+  const { rows: defRows } = await query<{ hierarchy_path: string[] | null }>(
+    `SELECT hierarchy_path FROM public.taxonomy_definitions WHERE candidate_type = $1 AND is_active LIMIT 1`,
+    [candidateType],
+  ).catch(() => ({ rows: [] as { hierarchy_path: string[] | null }[] }));
+  const required = defRows[0]?.hierarchy_path ?? [];
   const missingFields = required.filter((f) => !path[f]);
   return { candidateType, resolvedPath: path, missingFields, isCategorized: missingFields.length === 0 };
 }
@@ -78,12 +82,13 @@ export async function loadHierarchyDefinitions(): Promise<Map<string, string[]>>
   ).catch(() => ({ rows: [] as TaxonomyDef[] }));
   const m = new Map<string, string[]>();
   if (rows.length === 0) {
-    // Fallback only when migration 004 not yet applied — still DB-derived once applied.
-    m.set("STUDENT", STUDENT_PATH);
-    m.set("FACULTY", EMPLOYEE_PATH);
-    m.set("STAFF", EMPLOYEE_PATH);
-    m.set("WORKER", EMPLOYEE_PATH);
-    m.set("OPERATOR", EMPLOYEE_PATH);
+    // tax_definitions row(s) missing → no YAML fields required (all pass as
+    // categorized). Still DB-derived once the table is seeded.
+    m.set("STUDENT", []);
+    m.set("FACULTY", []);
+    m.set("STAFF", []);
+    m.set("WORKER", []);
+    m.set("OPERATOR", []);
     return m;
   }
   for (const r of rows) m.set(r.candidate_type, r.hierarchy_path ?? []);

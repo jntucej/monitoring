@@ -77,10 +77,11 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT spa.status, spa.notes,
             sp.code AS post_code, sp.name AS post_name, sp.kind AS post_kind,
             sh.shift_date::text AS shift_date, sh.starts_at, sh.ends_at,
-            sh.status AS shift_status, sh.template_name
+            sh.status AS shift_status, st.name AS template_name
        FROM public.shift_post_assignments spa
        JOIN public.security_posts sp ON sp.id = spa.post_id
        JOIN public.security_shifts sh ON sh.id = spa.shift_id
+       LEFT JOIN public.security_shift_templates st ON st.id = sh.template_id
       WHERE spa.operator_id = $1::uuid
         AND sh.status IN ('published', 'active')
         AND sh.ends_at > NOW()
@@ -114,10 +115,11 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT spa.id, spa.status, spa.notes,
             sp.code AS post_code, sp.name AS post_name, sp.kind AS post_kind,
             sh.shift_date::text AS shift_date, sh.starts_at, sh.ends_at,
-            sh.status AS shift_status, sh.template_name
+            sh.status AS shift_status, st.name AS template_name
        FROM public.shift_post_assignments spa
        JOIN public.security_posts sp ON sp.id = spa.post_id
        JOIN public.security_shifts sh ON sh.id = spa.shift_id
+       LEFT JOIN public.security_shift_templates st ON st.id = sh.template_id
       WHERE spa.operator_id = $1::uuid
         AND sh.status IN ('published', 'active')
         AND sh.ends_at > NOW()

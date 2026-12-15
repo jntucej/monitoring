@@ -409,6 +409,21 @@ export async function approvePass(passId: string, role: string, comment: string 
     return false;
   }
 
+  // Sync the approval into `permissions` (ticket_number = gate_passes.id)
+  // so the gate scan service sees status/current_stage flips.
+  try {
+    const permStage = finalStatus === 'APPROVED' ? 'main_gate' : finalStatus === 'REJECTED' ? 'completed' : 'admin';
+    const permStatus = finalStatus === 'APPROVED' ? 'APPROVED' : finalStatus === 'REJECTED' ? 'REJECTED' : 'PENDING';
+    await query(
+      `UPDATE public.permissions
+          SET status = $1, current_stage = $2, updated_at = NOW()
+        WHERE ticket_number = $3 AND used_at IS NULL`,
+      [permStatus, permStage, passId],
+    );
+  } catch (e) {
+    console.error('[approvePass] permissions sync failed (non-fatal):', e);
+  }
+
   if (approverId) {
     const { data: user } = await getDbClient().from('users').select('name').eq('id', approverId).single();
     // Canonical action only — `GATE_PASS_APPROVED_<ROLE>` is not in the
@@ -464,6 +479,17 @@ export async function rejectPass(passId: string, role: string, comment: string =
   if (error) {
     console.error('Error rejecting pass:', error);
     return false;
+  }
+
+  try {
+    await query(
+      `UPDATE public.permissions
+          SET status = 'REJECTED', current_stage = 'completed', updated_at = NOW()
+        WHERE ticket_number = $1 AND used_at IS NULL`,
+      [passId],
+    );
+  } catch (e) {
+    console.error('[rejectPass] permissions sync failed (non-fatal):', e);
   }
 
   if (approverId) {
@@ -535,6 +561,46 @@ export async function escalatePass(passId: string, actorId: string, actorRole: s
     details: { gatePassId: passId, comment, level: escalations.length },
   });
   return true;
+}
+
+/** Mirror a gate_passes lifecycle step into `permissions`
+ *  (ticket_number = gate_passes.id) so the gate scan service — which reads
+ *  ONLY from `permissions` — sees every approval chain. Upsert: passes
+ *  created outside createGatePass (hostel 5-step chain) have no row yet.
+ *  Fail-soft: never throws into the calling workflow. */
+export async function syncGatePassPermissions(input: {
+  passId: string;
+  requesterUserId: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  currentStage: string;
+  reason: string | null;
+  description: string | null;
+  fromDate: string | null;
+  toDate: string | null;
+  branch: string | null;
+  routedToRole: string;
+}): Promise<void> {
+  try {
+    await query(
+      `INSERT INTO public.permissions (
+         ticket_number, workflow_type, requester_user_id,
+         current_stage, status, priority, stage_history, document_required,
+         reason, description, from_date, to_date, branch, routed_to_role
+       ) VALUES ($1, 'hostel', $2::uuid, $3, $4, 'medium', '[]'::jsonb, false,
+         $5, $6, $7::timestamptz, $8::timestamptz, $9, $10)
+       ON CONFLICT (ticket_number) DO UPDATE SET
+         status = EXCLUDED.status,
+         current_stage = EXCLUDED.current_stage,
+         routed_to_role = EXCLUDED.routed_to_role,
+         updated_at = NOW()
+       WHERE public.permissions.used_at IS NULL`,
+      [input.passId, input.requesterUserId, input.currentStage, input.status,
+       input.reason, input.description, input.fromDate, input.toDate,
+       input.branch, input.routedToRole],
+    );
+  } catch (e) {
+    console.error('[syncGatePassPermissions] failed (non-fatal):', e);
+  }
 }
 
 export async function createGatePass(passData: {
@@ -642,6 +708,41 @@ export async function createGatePass(passData: {
   if (error || !data) {
     console.error('Error creating gate pass:', error);
     return null;
+  }
+
+  // Mirror the new pass into `permissions` — the gate scan service
+  // (src/server/services/scan/record.ts) reads from `permissions`, NOT
+  // from `gate_passes`, so without this dual-write an approved pass would
+  // be invisible at the gate. `ticket_number` = gate_passes.id gives
+  // approvePass/rejectPass a stable join key to flip status/current_stage.
+  const mirrorUserId: string | null = verifiedUserId ?? null;
+  if (mirrorUserId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mirrorUserId)) {
+    try {
+      const mirrorStage = passData.isParentRequest ? 'main_gate' : 'admin';
+      const mirrorStatus = passData.isParentRequest ? 'APPROVED' : 'PENDING';
+      await query(
+        `INSERT INTO public.permissions (
+           ticket_number, workflow_type, requester_user_id,
+           current_stage, status, priority, stage_history, document_required,
+           reason, description, from_date, to_date, branch, routed_to_role
+         ) VALUES ($1, 'hostel', $2::uuid, $3, $4, 'medium', '[]'::jsonb, false,
+           $5, $6, $7::timestamptz, $8::timestamptz, $9, $3)
+         ON CONFLICT (ticket_number) DO NOTHING`,
+        [
+          String(data.id),
+          mirrorUserId,
+          mirrorStage,
+          mirrorStatus,
+          passData.reason,
+          passData.description ?? null,
+          passData.from,
+          passData.to,
+          person.department || null,
+        ],
+      );
+    } catch (e) {
+      console.error('[createGatePass] permissions mirror failed (non-fatal):', e);
+    }
   }
 
   return mPass(data);

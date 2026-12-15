@@ -589,6 +589,34 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
     finalLog = await findScanById(String((log as { id: string }).id));
   }
 
+  // 10a. Presence ledger ingestion (Phase 2): feed the raw punch into the
+  //      dynamic taxonomy/presence engine. Fire-and-forget — ledger
+  //      failures must not block the scan response; the reconciliation
+  //      ticker backfills. `processed_events` dedup in processPunch makes
+  //      this idempotent with the movement RPC above.
+  if (!isDuplicate && finalLog) {
+    try {
+      const { processPunch } = await import("@/lib/presence/gate-punch-processor");
+      const roleUpper = String(person.role ?? "").toUpperCase();
+      const candidateType = (roleUpper === "STUDENT" ? "STUDENT"
+        : roleUpper === "FACULTY" ? "FACULTY"
+        : roleUpper === "WORKER" ? "WORKER"
+        : (roleUpper === "OPERATOR" || roleUpper === "GUARD") ? "OPERATOR"
+        : "STAFF") as "STUDENT" | "FACULTY" | "STAFF" | "WORKER" | "OPERATOR";
+      await processPunch({
+        personId: person.id,
+        candidateType,
+        gateId: gate.id,
+        direction: input.direction === "IN" ? "GATE_IN" : "GATE_OUT",
+        punchAt: (finalLog as { timestamp?: string }).timestamp ?? new Date().toISOString(),
+        deviceId: input.deviceId ?? "manual",
+        cardUid: person.id,
+      });
+    } catch (e) {
+      console.error("[scan] processPunch ingestion failed (non-fatal):", e);
+    }
+  }
+
   // 10b. Consume the linked modern permission pass on a successful OUT scan.
   //      This prevents the same approved pass from being reused.
   const normReason = normalizeExitReason(input.reason);
