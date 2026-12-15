@@ -9,14 +9,14 @@ export const RAG = {
   embedding: {
     url:   process.env.RAG_EMBEDDING_API_URL || process.env.HERMES_API_BASE || "https://api.openai.com/v1",
     key:   process.env.RAG_EMBEDDING_API_KEY || process.env.HERMES_API_KEY || "",
-    model: process.env.RAG_EMBEDDING_MODEL || "agnes/agnes-3.0-flash",
-    dim:   Number(process.env.RAG_EMBEDDING_DIM || 1536),
+    model: process.env.RAG_EMBEDDING_MODEL || "qwen2.5:3b",
+    dim:   Number(process.env.RAG_EMBEDDING_DIM || 2048),
   },
   llm: {
     url:   process.env.RAG_LLM_API_URL || process.env.HERMES_API_BASE || "https://api.openai.com/v1",
     key:   process.env.RAG_LLM_API_KEY || process.env.HERMES_API_KEY || "",
-    model: process.env.RAG_LLM_MODEL || "agnes/agnes-3.0-flash",
-    translateModel: process.env.RAG_TRANSLATE_MODEL || "agnes/agnes-3.0-flash",
+    model: process.env.RAG_LLM_MODEL || "qwen2.5:3b",
+    translateModel: process.env.RAG_TRANSLATE_MODEL || "qwen2.5:3b",
   },
   topK:     Number(process.env.RAG_TOP_K || 6),
   minScore: Number(process.env.RAG_MIN_SCORE || 0.25),
