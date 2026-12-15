@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findPass, approvePass, rejectPass } from "@/lib/db";
+import { findPass, approvePass, rejectPass, escalatePass } from "@/lib/db";
 import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
  * POST /api/passes/[id]/action
- * Body: { action: "approve" | "reject", comment?: string }
- * Allowed roles: admin, sysadmin, principal, supervisor.
+ * Body: { action: "approve" | "reject" | "escalate", comment?: string }
+ * Allowed roles: admin, sysadmin, principal, supervisor (escalate also caretaker via guard).
  * Principal actions are scoped to their assigned hostel block.
  */
 
@@ -40,9 +40,9 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     const action: string = body?.action;
     const comment: string = String(body?.comment ?? "");
 
-    if (action !== "approve" && action !== "reject") {
+    if (action !== "approve" && action !== "reject" && action !== "escalate") {
       return NextResponse.json(
-        { success: false, error: { code: "INVALID_ACTION", message: "Action must be 'approve' or 'reject'." } },
+        { success: false, error: { code: "INVALID_ACTION", message: "Action must be 'approve', 'reject', or 'escalate'." } },
         { status: 400 }
       );
     }
@@ -97,13 +97,22 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     const result =
       action === "approve"
         ? await approvePass(passId, authRole, comment, authUserId)
-        : await rejectPass(passId, authRole, comment, authUserId);
+        : action === "escalate"
+          ? await escalatePass(passId, authUserId, authRole, comment)
+          : await rejectPass(passId, authRole, comment, authUserId);
 
     if (!result) {
       return NextResponse.json(
-        { success: false, error: { code: "INTERNAL_ERROR", message: "Failed to update pass status." } },
-        { status: 500 }
+        { success: false, error: { code: action === "escalate" ? "NOT_ESCALATABLE" : "INTERNAL_ERROR", message: action === "escalate" ? "Pass cannot be escalated (already decided) or update failed." : "Failed to update pass status." } },
+        { status: action === "escalate" ? 409 : 500 }
       );
+    }
+
+    if (action === "escalate") {
+      return NextResponse.json({
+        success: true,
+        data: { ...pass, escalated: true, finalStatus: pass.finalStatus },
+      });
     }
 
     return NextResponse.json({

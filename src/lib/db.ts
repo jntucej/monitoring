@@ -411,13 +411,36 @@ export async function approvePass(passId: string, role: string, comment: string 
 
   if (approverId) {
     const { data: user } = await getDbClient().from('users').select('name').eq('id', approverId).single();
+    // Canonical action only — `GATE_PASS_APPROVED_<ROLE>` is not in the
+    // audit_logs allowlist and the insert failed silently (approval stood,
+    // audit vanished). Role is carried in details instead.
     await addAudit({
-      action: `GATE_PASS_APPROVED_${role.toUpperCase()}`,
+      action: 'GATE_PASS_APPROVED',
       userId: approverId,
       userName: user?.name ?? 'Unknown',
       role: role as any,
-      details: `Approved gate pass ${passId} — ${comment}`,
+      details: { passId, approverRole: role, finalStatus, comment },
     });
+  }
+
+  // Mirror fully-approved passes into `permissions` so the gate scan can
+  // consume them exactly once and the expiry cron can sweep them. Best-
+  // effort: a mirror failure must not undo a recorded approval, but it is
+  // logged loudly (the scan fallback still honors existing approvals).
+  if (finalStatus === 'APPROVED') {
+    try {
+      const { mirrorApprovedGatePass } = await import('./gate-pass-mirror');
+      await mirrorApprovedGatePass({
+        passId,
+        userId: pass.user_id,
+        reason: pass.reason,
+        fromDatetime: pass.from_datetime,
+        toDatetime: pass.to_datetime,
+        description: pass.description,
+      });
+    } catch (mirrorErr) {
+      console.error('[approvePass] gate-pass mirror failed (approval stands):', mirrorErr);
+    }
   }
 
   return true;
@@ -446,14 +469,71 @@ export async function rejectPass(passId: string, role: string, comment: string =
   if (approverId) {
     const { data: user } = await getDbClient().from('users').select('name').eq('id', approverId).single();
     await addAudit({
-      action: `GATE_PASS_REJECTED_${role.toUpperCase()}`,
+      action: 'GATE_PASS_REJECTED',
       userId: approverId,
       userName: user?.name ?? 'Unknown',
       role: role as any,
-      details: `Rejected gate pass ${passId} — ${comment}`,
+      details: { passId, approverRole: role, comment },
     });
   }
 
+  try {
+    const { cancelGatePassMirror } = await import('./gate-pass-mirror');
+    await cancelGatePassMirror(passId);
+  } catch (mirrorErr) {
+    console.error('[rejectPass] gate-pass mirror cancel failed:', mirrorErr);
+  }
+
+  return true;
+}
+
+/**
+ * Escalate a pending gate pass to the next authority tier. Gate passes
+ * previously had no escalation path — an unapproved pass sat forever.
+ * Escalation keeps final_status pending-family (APPROVED stays untouched),
+ * records the escalation in payload + audit (canonical GATE_PASS_CREATED
+ * family action is wrong here, so use PASS_CREATED? No — see audit allowlist:
+ * escalations on permissions use PERMISSION_REQUEST_ESCALATED; gate passes
+ * reuse that canonical action with gatePassId in details.
+ */
+export async function escalatePass(passId: string, actorId: string, actorRole: string, comment = ""): Promise<boolean> {
+  const { data: pass, error: readErr } = await supabase
+    .from('gate_passes')
+    .select('*')
+    .eq('id', passId)
+    .single();
+  if (readErr || !pass) {
+    console.error('Error reading pass for escalation:', readErr);
+    return false;
+  }
+  if (pass.final_status === 'APPROVED' || pass.final_status === 'REJECTED') {
+    return false;
+  }
+  const payload = (pass.payload && typeof pass.payload === 'object' ? pass.payload : {}) as Record<string, any>;
+  const escalations = Array.isArray(payload.escalations) ? payload.escalations : [];
+  escalations.push({
+    at: new Date().toISOString(),
+    by: actorId,
+    role: actorRole,
+    comment,
+    fromStatus: pass.final_status,
+  });
+  const { error } = await supabase
+    .from('gate_passes')
+    .update({ payload: { ...payload, escalations, escalated: true } })
+    .eq('id', passId);
+  if (error) {
+    console.error('Error escalating pass:', error);
+    return false;
+  }
+  const { data: user } = await getDbClient().from('users').select('name').eq('id', actorId).single();
+  await addAudit({
+    action: 'PERMISSION_REQUEST_ESCALATED',
+    userId: actorId,
+    userName: user?.name ?? 'Unknown',
+    role: actorRole as any,
+    details: { gatePassId: passId, comment, level: escalations.length },
+  });
   return true;
 }
 

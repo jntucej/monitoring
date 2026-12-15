@@ -43,6 +43,32 @@ export async function POST(req: NextRequest) {
         RETURNING p.id, p.ticket_number`,
     );
 
+    // 3. Expire gate_passes (legacy store) past to_datetime + grace and sync
+    //    the mirror. Approved gate_passes previously never expired anywhere.
+    const expiredGatePasses = await query<{ id: string; roll: string | null }>(
+      `UPDATE public.gate_passes gp
+          SET final_status = 'EXPIRED',
+              payload = COALESCE(gp.payload, '{}'::jsonb) || jsonb_build_object(
+                'expiredAt', NOW(), 'expiredBy', 'cron/expire-passes')
+        WHERE gp.final_status IN ('APPROVED','APPROVED_PARENT','APPROVED_ADMIN')
+          AND gp.used_at IS NULL
+          AND gp.to_datetime IS NOT NULL
+          AND gp.to_datetime < NOW() - INTERVAL '60 minutes'
+        RETURNING gp.id, gp.roll`,
+    ).catch((e) => { console.error('[cron/expire-passes] gate_passes sweep failed:', e); return { rows: [] as Array<{id:string; roll:string|null}>, rowCount: 0 }; });
+
+    // Keep mirrors in sync for consumed passes (scan stamps permissions;
+    // gate_passes.used_at is the passes-API view of the same fact).
+    try {
+      const { syncGatePassConsumption } = await import('@/lib/gate-pass-mirror');
+      const { rows: approvedPasses } = await query<{ id: string }>(
+        `SELECT id FROM public.gate_passes WHERE final_status = 'APPROVED' AND used_at IS NULL LIMIT 200`,
+      );
+      for (const p of approvedPasses) await syncGatePassConsumption(p.id);
+    } catch (e) {
+      console.error('[cron/expire-passes] gate-pass consumption sync failed:', e);
+    }
+
     const systemUser = "00000000-0000-0000-0000-000000000000";
     for (const r of [...cancelled.rows, ...expired.rows]) {
       await addAudit({
@@ -51,14 +77,23 @@ export async function POST(req: NextRequest) {
         details: { ticketNumber: r.ticket_number },
       });
     }
+    for (const r of expiredGatePasses.rows) {
+      await addAudit({
+        action: "PASS_AUTO_EXPIRED",
+        userId: systemUser,
+        details: { gatePassId: r.id, roll: r.roll },
+      });
+    }
 
     return NextResponse.json({
       success: true,
       data: {
         cancelled: cancelled.rowCount ?? 0,
         expired: expired.rowCount ?? 0,
+        expiredGatePasses: expiredGatePasses.rowCount ?? 0,
         cancelledTickets: cancelled.rows.map((r) => r.ticket_number),
         expiredTickets: expired.rows.map((r) => r.ticket_number),
+        expiredGatePassIds: expiredGatePasses.rows.map((r) => r.id),
       },
     });
   } catch (err) {

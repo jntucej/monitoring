@@ -9,8 +9,8 @@ export const RAG = {
   embedding: {
     url:   process.env.RAG_EMBEDDING_API_URL || process.env.HERMES_API_BASE || "https://api.openai.com/v1",
     key:   process.env.RAG_EMBEDDING_API_KEY || process.env.HERMES_API_KEY || "",
-    model: process.env.RAG_EMBEDDING_MODEL || "qwen2.5:3b",
-    dim:   Number(process.env.RAG_EMBEDDING_DIM || 1536),
+    model: process.env.RAG_EMBEDDING_MODEL || "bge-m3",
+    dim:   Number(process.env.RAG_EMBEDDING_DIM || 1024),
   },
   llm: {
     url:   process.env.RAG_LLM_API_URL || process.env.HERMES_API_BASE || "https://api.openai.com/v1",
