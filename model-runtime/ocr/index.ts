@@ -1,8 +1,8 @@
 // model-runtime/ocr/index.ts
 // M2 OCR worker. Text layer first, OCR only when the PDF is scanned.
-// OCR is a *dedicated* engine (PaddleOCR via the Python sidecar, Tesseract
-// fallback) — never a general-purpose LLM. The sidecar is launched per burst
-// and stopped afterwards so it holds no resident memory.
+// OCR is a *dedicated* engine (PaddleOCR PP-OCRv6 Tiny in an isolated venv,
+// Tesseract fallback) — never a general-purpose LLM. The sidecar is launched
+// per burst and stopped afterwards so it holds no resident memory.
 
 import { spawn } from "node:child_process";
 import type { AiConfig } from "../config";
@@ -15,12 +15,18 @@ export interface OcrResult {
   engine: "paddle" | "tesseract";
   pages: number;
   perPageMs: number;
+  /** Peak RSS of the sidecar process in MB, when measurable. */
+  peakRssMb?: number;
+  /** Wall-clock CPU time of the sidecar process in seconds. */
+  cpuTimeS?: number;
+  /** The OCR engine's self-reported backend (used for telemetry/fallback). */
+  usedFallback?: boolean;
 }
 
 export interface OcrInput {
   /** Raw PDF bytes (a scanned document, no usable text layer). */
   pdf: Buffer;
-  /** Language hint for the OCR engine, default "eng". */
+  /** OCR language tag, default "eng". */
   lang?: string;
   timeoutMs?: number;
 }
@@ -28,8 +34,11 @@ export interface OcrInput {
 /**
  * Run OCR over a scanned PDF by invoking the documented launcher
  * (`AI_OCR_CMD`, default `python3 -m model_runtime.ocr`). The launcher writes
- * JSON to stdout: { text, engine, pages }. This module is the Node boundary —
- * the Python sidecar is the only process that actually runs the OCR model.
+ * JSON to stdout: { text, engine, pages, perPageMs }. This module is the Node
+ * boundary — the Python sidecar is the only process that actually runs the OCR
+ * model. A `usedFallback` field in the result flags that the preferred backend
+ * (Paddle) was unavailable and the fallback (Tesseract) was used instead —
+ * useful for backend-failure telemetry.
  */
 export function runOcr(cfg: AiConfig, input: OcrInput): Promise<OcrResult> {
   const timeoutMs = input.timeoutMs ?? 120_000;
@@ -57,7 +66,17 @@ export function runOcr(cfg: AiConfig, input: OcrInput): Promise<OcrResult> {
       }
       try {
         const parsed = JSON.parse(stdout) as OcrResult;
-        logger.info({ engine: parsed.engine, pages: parsed.pages, perPageMs: parsed.perPageMs }, "ocr complete");
+        logger.info(
+          {
+            engine: parsed.engine,
+            pages: parsed.pages,
+            perPageMs: parsed.perPageMs,
+            peakRssMb: parsed.peakRssMb,
+            cpuTimeS: parsed.cpuTimeS,
+            usedFallback: parsed.usedFallback ?? false,
+          },
+          "ocr complete",
+        );
         resolve(parsed);
       } catch (e) {
         reject(new Error("OCR sidecar produced invalid JSON: " + (e as Error).message));

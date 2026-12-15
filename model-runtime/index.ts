@@ -151,7 +151,15 @@ export function createAiRuntime(env: NodeJS.ProcessEnv = process.env): AiRuntime
     config: cfg,
     resource,
     async routeConversation(messages, tools, priority = "P1") {
-      return manager.use("m1", () => convo.route({ messages, tools }, cfg.requestTimeoutMs), priority);
+      // Under an active lease every M1 call pins the model for a finite
+      // window so a multi-request job does not re-cold-start between calls;
+      // the manager's idle-stop / explicit stop releases it (keep_alive:0).
+      const ka = leaseKeepAliveSec("m1");
+      return manager.use(
+        "m1",
+        () => convo.route({ messages, tools }, cfg.requestTimeoutMs, ka),
+        priority,
+      );
     },
     async runDocumentPipeline(input, priority = "P2") {
       // §16/§17: take an exclusive lease on the heavy workers; if host RAM is
@@ -162,23 +170,39 @@ export function createAiRuntime(env: NodeJS.ProcessEnv = process.env): AiRuntime
       }
       const leaseM2 = resource.acquire("m2", "doc-pipeline", priority);
       const usedOcr = !hasUsableTextLayer(input.textLayer);
-      const ocrOut = usedOcr
-        ? await manager.use("m2", () => runOcr(cfg, { pdf: input.pdf, timeoutMs: cfg.requestTimeoutMs }), priority)
-        : null;
-      resource.release("m2", leaseM2.holder);
-      const text = input.textLayer ?? (ocrOut as { text?: string })?.text ?? "";
+      let ocrOut: Awaited<ReturnType<typeof runOcr>> | null = null;
+      try {
+        ocrOut = usedOcr
+          ? await manager.use("m2", () => runOcr(cfg, { pdf: input.pdf, timeoutMs: cfg.requestTimeoutMs }), priority)
+          : null;
+      } finally {
+        // Release the M2 lease even on OCR failure / cancellation so it is
+        // never held by an abandoned job.
+        resource.release("m2", leaseM2.holder);
+      }
+      const text = input.textLayer ?? (ocrOut as { text?: string } | null)?.text ?? "";
       logger.info({ usedOcr, textLen: text.length, priority }, "doc pipeline");
       const leaseM3 = resource.acquire("m3", "doc-pipeline", priority);
-      const doc = await manager.use("m3", () =>
-        docIntel.extract(
-          { text, metadata: input.metadata, schemaFields: input.schemaFields ?? [] },
-          cfg.requestTimeoutMs,
-        ),
-      );
-      resource.release("m3", leaseM3.holder);
-      // Release M3 after the pipeline completes so it isn't resident on a
-      // document-heavy service that mostly runs M1.
-      await manager.stopWorker("m3");
+      let doc: DocumentExtraction;
+      // Under the active M3 lease pin the model for a finite window so
+      // multi-page / multi-retry jobs do not re-cold-start; released below.
+      const ka = leaseKeepAliveSec("m3");
+      try {
+        doc = await manager.use("m3", () =>
+          docIntel.extract(
+            { text, metadata: input.metadata, schemaFields: input.schemaFields ?? [] },
+            cfg.requestTimeoutMs,
+            ka,
+          ),
+        );
+      } finally {
+        // Release the M3 lease and evict the model on completion AND on
+        // failure / cancellation, so no abandoned job leaves it resident.
+        resource.release("m3", leaseM3.holder);
+        // Release M3 after the pipeline completes so it isn't resident on a
+        // document-heavy service that mostly runs M1.
+        await manager.stopWorker("m3").catch(() => {});
+      }
       return { ocr: ocrOut, doc, usedOcr };
     },
     health: () => manager.health(),
