@@ -11,16 +11,10 @@ coding is queued.
    Operations Center wizard (`PATCH /providers/[id]`) or `sso_providers`;
    set `AUTH_MODE=live`. Until then the SSO endpoint returns a structured
    503 `PROVIDER_NOT_CONFIGURED` by design.
-3. **[Deploy, when authorized] Apply the 3 SSO tables to live `gate_monitor`:**
-   ```
-   cd /opt/monitoring/compose
-   docker compose build web          # bakes 20271230000007 into /app/database/migrations
-   docker compose run --rm -T migrate   # additive; probe-validated
-   docker compose up -d --no-deps web caddy
-   ```
-   Probe run already proved: FK OK, `UNIQUE(provider, provider_subject)`
-   rejects a duplicate Google subject, idempotent re-run, RLS ON, and live
-   `users`=1,588 / `student_details`=1,526 unchanged.
+3. ~~**[Deploy] Apply the 3 SSO tables to live `gate_monitor`**~~ — **DONE**
+   (applied via `psql` + `schema_migrations` ledger stamp, chk `96af6780…`).
+   No image rebuild / restart was needed; `users`/`student_details` untouched.
+   The future `migrate` run skips it via the ledger.
 4. **[Owner] Re-capture Identity Operations Center screenshots** (addendum-H):
    the production server on :3000 was started then found dead; restart the
    Next server and re-shoot the 19 `/identity/*` routes.

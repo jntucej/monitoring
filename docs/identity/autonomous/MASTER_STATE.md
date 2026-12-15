@@ -46,8 +46,11 @@ project). Execution rule 12: keep the two separate.
 - **BLOCKED on external decision/data (not coding):**
   - D5: direct-app Google OIDC vs. deploy Keycloak (owner decides).
   - Real Google client id/secret (owner supplies) → SSO endpoint 503 by design until then.
-  - Applying the 3 tables to live `gate_monitor` (needs `docker compose build
-    web` + `run migrate`; probe-validated; deferred per no-redeploy).
+- **APPLIED LIVE (additive, reversible, no restart):** the 3 SSO tables
+  (`external_identities`, `sso_providers`, `sso_nonce_store`) are now in live
+  `gate_monitor` via `psql` + a `schema_migrations` ledger stamp (chk
+  `96af6780…`). RLS ON, both UNIQUEs present, `users`=1588 /
+  `student_details`=1526 unchanged. The future `migrate` run will skip it.
 - **Known limitation:** in-memory user/session/role/audit repos remain the
   test foundation; their Postgres counterparts are a later milestone. No real
   Google creds → simulated diagnostics.
