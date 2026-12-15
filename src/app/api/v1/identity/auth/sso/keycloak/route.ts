@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
   const wantsJson = (req.headers.get("accept") || "").includes("application/json");
 
   let clientId = process.env.KEYCLOAK_CLIENT_ID || "college-monitoring";
-  let issuer = process.env.KEYCLOAK_ISSUER || "";
+  let issuer = process.env.KEYCLOAK_ISSUER || "https://auth.ucej.in/realms/college";
   let redirectUri = appUrl
     ? `${appUrl}/api/v1/identity/auth/oidc/callback`
     : "/api/v1/identity/auth/oidc/callback";
@@ -80,25 +80,27 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  // Live SSO requires a working provider row; if the row is missing/disabled
+  // we already returned 503 above. When live but row present, always build a
+  // real authorize URL (never a mock descriptor).
+
   const state = randomToken();
   const nonce = randomToken();
   const codeVerifier = randomToken(48);
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   await storeSsoNonce({ state, codeVerifier, userEmailHint: nonce, expiresAt });
 
-  // Mock / unconfigured: descriptor only, no live redirect, no verifier leak.
-  if (authMode === "mock" || !issuer) {
+  // Mock mode: descriptor only, no live redirect, no verifier leak.
+  if (authMode === "mock") {
     return ok({
       provider: "keycloak",
       mockOrLive: "mock",
       clientId,
-      issuer: issuer || "(KEYCLOAK_ISSUER not set)",
+      issuer,
       state,
       redirectUri,
       authorizeUrl: "",
-      message: issuer
-        ? "Keycloak SSO configured but AUTH_MODE=mock — no live redirect performed."
-        : "Keycloak issuer not set. Configure KEYCLOAK_ISSUER (realm 'college') before starting a live login.",
+      message: "Keycloak SSO configured but AUTH_MODE=mock — no live redirect performed.",
       nextStep:
         "The browser is redirected to the Keycloak authorize URL; on return the callback completes the exchange server-side.",
     });
