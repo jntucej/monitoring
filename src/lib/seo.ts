@@ -7,14 +7,25 @@ export interface PageSeoInput {
   path?: string;
   noindex?: boolean;
   image?: string;
+  /**
+   * Emit the given title verbatim instead of appending the brand suffix.
+   *
+   * Needed when the caller already authored a complete title (the home page)
+   * or when the suffix would be duplicated by the root layout's
+   * `title.template`. Uses Next's `{ absolute }` form so the template is
+   * bypassed too.
+   */
+  absoluteTitle?: boolean;
 }
 
 export function buildPageMetadata(input: PageSeoInput): Metadata {
   const canonical = collegeCanonical(input.path ?? "/");
   const image = input.image ?? `${COLLEGE.baseUrl}/opengraph-image`;
-  const title = `${input.title} | ${COLLEGE.shortName}`;
+  const title = input.absoluteTitle
+    ? input.title
+    : `${input.title} | ${COLLEGE.shortName}`;
   return {
-    title,
+    title: input.absoluteTitle ? { absolute: input.title } : title,
     description: input.description,
     alternates: { canonical },
     robots: input.noindex

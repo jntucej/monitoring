@@ -1,69 +1,91 @@
-"use client";
+import Link from "next/link";
+import { ArrowUpRight, Lock, ScrollText, Server, UserCheck } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-import { motion } from "framer-motion";
-import { useNoMotion } from "../hooks/useNoMotion";
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--home-bg-base)]";
 
-/**
- * TrustBand — deliberately quiet. No gloss, no tilt. Simple fade-in on
- * view. This is the visual rest between the two glossy neighbours
- * (Modules above, NumbersBand below).
- *
- * Content: uptime, immutable audit log, session invalidation, RBAC, data
- * residency.
- */
-
-const PILLARS = [
+const GUARANTEES: readonly { icon: LucideIcon; title: string; body: string }[] = [
   {
-    title: "Immutable audit log",
-    copy: "Every state change is an append-only event with actor, timestamp and diff.",
+    icon: UserCheck,
+    title: "Role-scoped by default",
+    body: "Row-level security is enforced in the database, not just the interface. You read your own records and nothing else.",
   },
   {
-    title: "Session invalidation",
-    copy: "One click bumps a per-user session version — every token goes stale instantly.",
+    icon: ScrollText,
+    title: "Audit that stays put",
+    body: "Scans, approvals and edits are appended and attributed. Nothing is silently rewritten after the fact.",
   },
   {
-    title: "Row-level security",
-    copy: "Hostel, department and branch scoping enforced in Postgres, not just the UI.",
+    icon: Lock,
+    title: "Location used narrowly",
+    body: "Precise location is requested only to verify a gate scan, and only within the accuracy bound this deployment publishes.",
   },
   {
-    title: "Data residency",
-    copy: "All data stays on your infrastructure — no third-party analytics by default.",
+    icon: Server,
+    title: "Self-hosted infrastructure",
+    body: "Records live on institutional servers. There is no third-party SaaS in the path of campus data.",
   },
 ];
 
 export function TrustBand() {
-  const reduced = useNoMotion();
   return (
     <section
-      aria-label="Trust and security"
-      className="mx-auto w-full max-w-6xl px-6 py-16"
+      id="trust"
+      aria-labelledby="trust-title"
+      className="scroll-mt-8 py-20 sm:py-24 lg:py-28"
     >
-      <div className="text-center">
-        <h2 className="text-3xl font-bold md:text-4xl">
-          Built for institutions, not demos
-        </h2>
-        <p className="mt-2 text-[var(--home-text-secondary,var(--text-muted))]">
-          The guarantees that keep a campus honest.
-        </p>
-      </div>
-      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {PILLARS.map((p, i) => (
-          <motion.div
-            key={p.title}
-            initial={reduced ? false : { opacity: 0, y: 12 }}
-            whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.5, delay: i * 0.05 }}
-            className="border-l-2 border-[var(--home-accent-steel,var(--action-info))] pl-5"
+      <div className="mx-auto grid w-full max-w-[1240px] gap-12 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--home-accent-gold)]">
+            Trust & privacy
+          </p>
+          <h2
+            id="trust-title"
+            className="mt-4 text-[clamp(1.85rem,3.4vw,2.8rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[var(--home-text-primary)] text-balance"
           >
-            <h3 className="font-semibold text-[var(--home-text-primary,var(--bg-surface))]">
-              {p.title}
-            </h3>
-            <p className="mt-1 text-sm text-[var(--home-text-muted,var(--text-muted))]">
-              {p.copy}
-            </p>
-          </motion.div>
-        ))}
+            Built for accountability, not just convenience.
+          </h2>
+          <p className="mt-5 text-[15px] leading-relaxed text-[var(--home-text-muted)]">
+            A campus record is evidence. It has to survive a dispute, a review
+            and a change of staff, so the defaults are deliberately strict.
+          </p>
+
+          <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
+            <Link
+              href="/privacy"
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+            >
+              Privacy notice
+              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+            <Link
+              href="/terms"
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+            >
+              Terms of use
+              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          {GUARANTEES.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li key={item.title}>
+                <Icon
+                  aria-hidden="true"
+                  className="h-[18px] w-[18px] text-[var(--home-accent-mint)]"
+                />
+                <h3 className="mt-3.5 text-[15.5px] font-semibold text-[var(--home-text-primary)]">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--home-text-muted)]">{item.body}</p>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

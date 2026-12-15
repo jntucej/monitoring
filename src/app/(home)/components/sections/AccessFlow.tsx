@@ -1,119 +1,69 @@
-"use client";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
-import { useRef } from "react";
-import {
-  motion,
-  useScroll,
-  useTransform,
-} from "framer-motion";
-import { useNoMotion } from "../hooks/useNoMotion";
-import { useFocusPull } from "../../motion/useFocusPull";
-
-/**
- * AccessFlow — a horizontal SVG pipeline (A): Request → Approve → Scan →
- * Verify → Audit.
- *
- * Two overlapping <path> elements share the same `d`:
- *   1. a static grey "track" path
- *   2. a motion.path whose pathLength is scroll-linked 0 → 1
- *
- * The container's scroll progress drives pathLength, so the line "draws"
- * as the user scrolls the section into view. Step labels fade in,
- * staggered. The section title uses useFocusPull (E).
- *
- * Reduced motion / low tier: the path is rendered at pathLength 1 (full)
- * with no scroll link.
- */
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--home-bg-elev-1)]";
 
 const STEPS = [
-  { label: "Request", body: "Student raises a pass in one tap." },
-  { label: "Approve", body: "Warden or principal signs digitally." },
-  { label: "Scan", body: "Operator scans at the gate." },
-  { label: "Verify", body: "Identity + permission checked in real time." },
-  { label: "Audit", body: "Every move is logged, immutable." },
-];
-
-// A gentle 5-segment wavy path across the full width.
-const PATH_D =
-  "M 20 60 C 120 20, 220 100, 320 60 S 520 20, 620 60";
+  {
+    title: "Get your credentials",
+    body: "Student, faculty and staff accounts are created by the department office. Hostel and mess staff are provisioned by the caretaker's desk. Nobody signs up on this page.",
+  },
+  {
+    title: "Sign in to your console",
+    body: "You land on the console for your role — not a shared dashboard with hidden tabs. Students see their own records; guardians see their dependent's.",
+  },
+  {
+    title: "Every action keeps its trail",
+    body: "Approvals, scans and edits are attributed, timestamped and immutable. That is what makes a disputed attendance entry resolvable in one sitting.",
+  },
+] as const;
 
 export function AccessFlow() {
-  const reduced = useNoMotion();
-  const containerRef = useRef<HTMLElement | null>(null);
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-  const { letterSpacing, filter } = useFocusPull(titleRef);
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start 0.75", "end 0.6"],
-  });
-  const pathLength = useTransform(scrollYProgress, [0, 1], [0, 1]);
-
   return (
     <section
-      ref={containerRef}
-      id="home-access-flow"
-      aria-label="Access flow"
-      className="mx-auto w-full max-w-5xl px-6 py-16"
+      id="access"
+      aria-labelledby="access-title"
+      className="scroll-mt-8 border-y border-[var(--home-border-soft)] bg-[var(--home-bg-elev-1)] py-20 sm:py-24"
     >
-      <h2
-        ref={titleRef}
-        className="text-center text-3xl font-bold md:text-4xl"
-        style={
-          reduced
-            ? undefined
-            : { letterSpacing, filter, transition: "letter-spacing 500ms ease, filter 500ms ease" }
-        }
-      >
-        How a pass moves through the campus
-      </h2>
-
-      <div className="relative mt-12">
-        <svg
-          viewBox="0 0 640 120"
-          className="mx-auto w-full"
-          role="img"
-          aria-label="Access flow pipeline"
-        >
-          {/* 1. Static grey track */}
-          <path
-            d={PATH_D}
-            fill="none"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth={4}
-            strokeLinecap="round"
-          />
-          {/* 2. Scroll-linked draw path */}
-          <motion.path
-            d={PATH_D}
-            fill="none"
-            stroke="var(--home-accent-indigo,var(--action-primary))"
-            strokeWidth={4}
-            strokeLinecap="round"
-            style={reduced ? { pathLength: 1 } : { pathLength }}
-          />
-        </svg>
-
-        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-5">
-          {STEPS.map((s, i) => (
-            <motion.div
-              key={s.label}
-              initial={reduced ? false : { opacity: 0, y: 10 }}
-              whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-              className="text-center"
+      <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--home-accent-gold)]">
+              How access works
+            </p>
+            <h2
+              id="access-title"
+              className="mt-4 text-[clamp(1.85rem,3.4vw,2.8rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[var(--home-text-primary)] text-balance"
             >
-              <div className="mx-auto flex size-6 items-center justify-center rounded-full border border-[var(--home-border-hard,rgba(255,255,255,0.18))] bg-[var(--home-bg-elev-1,var(--bg-base))] text-sm font-bold text-[var(--home-accent-indigo,var(--action-primary))]">
-                {i + 1}
-              </div>
-              <h3 className="mt-3 text-base font-semibold text-[var(--home-text-primary,var(--bg-surface))]">
-                {s.label}
-              </h3>
-              <p className="mt-1 text-xs text-[var(--home-text-muted,var(--text-muted))]">{s.body}</p>
-            </motion.div>
-          ))}
+              Three steps, and no queue at the counter.
+            </h2>
+          </div>
+          <Link
+            href="/help"
+            className={`inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+          >
+            Account help
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
         </div>
+
+        <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-[var(--home-border-soft)] bg-[var(--home-border-soft)] md:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <li key={step.title} className="bg-[var(--home-bg-elev-1)] p-6 sm:p-7">
+              <span
+                aria-hidden="true"
+                className="block text-[11px] font-semibold tabular-nums tracking-[0.2em] text-[var(--home-accent-gold)]"
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-[var(--home-text-primary)]">
+                {step.title}
+              </h3>
+              <p className="mt-2.5 text-[13.5px] leading-relaxed text-[var(--home-text-muted)]">{step.body}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

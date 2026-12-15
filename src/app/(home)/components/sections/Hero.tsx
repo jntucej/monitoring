@@ -1,140 +1,161 @@
-"use client";
-
-import { useRef } from "react";
-import { useRouter } from "next/navigation";
-import {
-  motion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
-import { useNoMotion } from "../hooks/useNoMotion";
-import { LogIn, ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { COLLEGE } from "@/lib/college-config";
-import { BrandLogo } from "@/components/shared/BrandLogo";
-import { MagneticButton } from "../ui/MagneticButton";
-import { useGradientHeadline } from "../../motion/useGradientHeadline";
+
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--home-bg-base)]";
 
 /**
- * Hero — the LCP-bearing first section.
- *
- * HARD RULES:
- *   - The h1 MUST paint at full opacity on the first frame. No opacity
- *     animation, no blur, no display:none. Only `transform` motion
- *     (y / scale) is applied, and only to the wrapper so the h1 text
- *     itself is server-painted.
- *   - No `backdrop-filter` in this section. The depth glass pane starts
- *     in the LiveCountsStrip below.
- *   - Scroll recede is transform + opacity on the section wrapper (not
- *     the h1 text) so the LCP element is never scaled down as the user
- *     scrolls.
- *   - Low tier: the CSS in home.css nullifies `.home-hero-recede` via
- *     `transform: none !important`, so the recede is a no-op there.
- *   - Reduced motion: all motion is disabled.
+ * The four audiences the portal actually provisions accounts for. Each row
+ * links to the same real `/login` route — we do not deep-link `?role=` because
+ * LoginForm resolves the console from the authenticated session, not a query
+ * hint, and a fake pre-selection is worse than none.
  */
+const AUDIENCES = [
+  {
+    title: "Students",
+    body: "Attendance, marks, fees, outpass and SOS.",
+  },
+  {
+    title: "Parents & guardians",
+    body: "Your dependent's attendance, fees and leave.",
+  },
+  {
+    title: "Faculty & staff",
+    body: "Marking, approvals, timetable and department tasks.",
+  },
+  {
+    title: "Wardens & administration",
+    body: "Hostel blocks, gates, policy and escalation.",
+  },
+] as const;
 
-const HEADLINE = COLLEGE.shortName; // "JNTUH UCEJ"
+/**
+ * The facts row shows the headline clause of `COLLEGE.accreditation`
+ * ("NAAC A+ (CGPA 3.29, 2022)") rather than a hand-copied "NAAC A+", so a
+ * change to the configured accreditation cannot leave the landing page stale.
+ */
+const ACCREDITATION_HEADLINE = COLLEGE.accreditation.split(";")[0].trim();
 
 export function Hero() {
-  const router = useRouter();
-  // No-motion on the server and first client paint; motion opts in after
-  // mount unless the user prefers reduced motion. This keeps the SSR HTML
-  // fully opaque — the first paint must not depend on JS executing.
-  const reduced = useNoMotion();
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const headRef = useRef<HTMLSpanElement | null>(null);
-
-  // Scroll recede on the section wrapper.
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
-  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.94]);
-  const opacity = useTransform(scrollYProgress, [0, 0.6], [1, 0.6]);
-  const y = useTransform(scrollYProgress, [0, 1], [0, 20]);
-  const springScale = useSpring(scale, { stiffness: 120, damping: 20 });
-  const springY = useSpring(y, { stiffness: 120, damping: 20 });
-
-  // Gradient headline (C). Driven by scroll through the section.
-  const gradientBgPos = useGradientHeadline(headRef);
-
-  const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  };
-
   return (
-    <motion.section
-      ref={sectionRef}
-      id="home-hero"
-      aria-label="Campus portal hero"
-      className="home-hero home-hero-recede relative flex min-h-[88svh] flex-col items-center justify-center px-6 py-16 text-center"
-      style={reduced ? undefined : { scale: springScale, opacity, y: springY }}
-      initial={reduced ? false : { scale: 1.02, y: 12 }}
-      animate={reduced ? undefined : { scale: 1, y: 0 }}
-      transition={{ type: "spring", stiffness: 120, damping: 20 }}
-    >
-      {/* Brand crest + wordmark. Above the LCP h1 but painted at full
-          opacity on frame 1 (no opacity gate on the crest image itself) so
-          it never stalls first paint. Cinematic reveal only when motion is
-          allowed. No backdrop-filter in this section (see LCP rule). */}
-      <div className="mb-6 flex items-center justify-center" style={{ opacity: 1 }}>
-        <BrandLogo variant="lockup" size="hero" motion={reduced ? "static" : "cinematic"} />
+    <section aria-labelledby="hero-title" className="relative overflow-hidden">
+      {/* Single decorative layer: two soft radial washes. No blur filters, no
+          glass panes — the depth comes from luminance, not translucency. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            "radial-gradient(760px 380px at 10% -10%, rgba(251,191,36,0.10), transparent 72%), radial-gradient(620px 340px at 92% 2%, rgba(16,185,129,0.07), transparent 70%)",
+        }}
+      />
+
+      <div className="relative mx-auto grid w-full max-w-[1240px] gap-14 px-5 pb-16 pt-14 sm:px-8 sm:pb-20 sm:pt-16 lg:grid-cols-[1.06fr_0.94fr] lg:items-center lg:gap-20 lg:pb-28 lg:pt-24">
+        <div>
+          <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--home-text-muted)]">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--home-accent-gold)]"
+            />
+            {COLLEGE.officialName}
+          </p>
+
+          <h1
+            id="hero-title"
+            className="mt-6 text-[clamp(2.6rem,6.4vw,4.6rem)] font-semibold leading-[0.98] tracking-[-0.035em] text-[var(--home-text-primary)] text-balance"
+          >
+            The whole campus,{" "}
+            <span className="block text-[var(--home-accent-gold)]">on one system.</span>
+          </h1>
+
+          <p className="mt-7 max-w-xl text-[16px] leading-relaxed text-[var(--home-text-secondary)] sm:text-[17px]">
+            Campus operations run on one database, one permission model and one
+            audit trail. Students see their own records, parents see their
+            child&apos;s, and every gate scan is logged for good.
+          </p>
+
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Link
+              href="/login"
+              className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--home-accent-gold)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-bg-base)] transition-colors hover:bg-[#FCD34D] ${FOCUS}`}
+            >
+              {COLLEGE.primaryCTA}
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
+            <Link
+              href="#capabilities"
+              className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--home-border-hard)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+            >
+              See what&apos;s inside
+            </Link>
+          </div>
+
+          <dl className="mt-10 flex flex-wrap items-baseline gap-x-8 gap-y-4 border-t border-[var(--home-border-soft)] pt-6">
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--home-text-muted)]">
+                Established
+              </dt>
+              <dd className="mt-1 text-[15px] font-semibold text-[var(--home-text-primary)]">
+                {COLLEGE.establishedYear}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--home-text-muted)]">
+                Status
+              </dt>
+              <dd className="mt-1 text-[15px] font-semibold text-[var(--home-text-primary)]">
+                Autonomous · JNTUH
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--home-text-muted)]">
+                Accreditation
+              </dt>
+              <dd className="mt-1 text-[15px] font-semibold text-[var(--home-text-primary)]">
+                {ACCREDITATION_HEADLINE}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <aside aria-label="Sign-in entry points" className="relative">
+          <div className="rounded-3xl border border-[var(--home-border-soft)] bg-[var(--home-bg-elev-1)] p-3">
+            <p className="px-3 pb-2 pt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--home-text-muted)]">
+              Choose your console
+            </p>
+
+            <ul className="flex flex-col">
+              {AUDIENCES.map((audience) => (
+                <li key={audience.title}>
+                  <Link
+                    href="/login"
+                    className={`group flex items-start justify-between gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-white/[0.04] ${FOCUS}`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[14.5px] font-semibold text-[var(--home-text-primary)]">
+                        {audience.title}
+                      </span>
+                      <span className="mt-0.5 block text-[12.5px] leading-relaxed text-[var(--home-text-muted)]">
+                        {audience.body}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="mt-1 h-4 w-4 shrink-0 text-[var(--home-text-muted)] transition-colors group-hover:text-[var(--home-accent-gold)]"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-1 rounded-2xl bg-[var(--home-bg-base)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--home-text-muted)]">
+              Visitors and contractors get a day pass from the gate office — no
+              account needed.
+            </p>
+          </div>
+        </aside>
       </div>
-      {/* Eyebrow. This is NOT the LCP element; a small blur-reveal is
-          allowed here. The h1 below is the LCP and stays clean. */}
-      <motion.p
-        className="mb-3 text-sm uppercase tracking-[0.35em] text-[var(--home-accent-indigo,var(--action-primary))]"
-        initial={reduced ? false : { opacity: 0, filter: "blur(8px)", y: 6 }}
-        animate={reduced ? undefined : { opacity: 1, filter: "blur(0px)", y: 0 }}
-        transition={{ duration: 0.5, delay: 0.05 }}
-      >
-        {COLLEGE.shortName} · Campus Access
-      </motion.p>
-
-      {/* LCP: the h1. Full opacity on the first frame. Transform-only
-          wrapper motion. No blur, no opacity animation on the text. */}
-      <motion.h1
-        className="home-headline-gradient text-6xl font-semibold tracking-tight md:text-8xl"
-        style={{ lineHeight: 1, ...(reduced ? {} : { backgroundPosition: gradientBgPos }) }}
-        initial={reduced ? false : { y: 8, scale: 1.01 }}
-        animate={reduced ? undefined : { y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 120, damping: 20 }}
-      >
-        <span ref={headRef}>{HEADLINE}</span>
-      </motion.h1>
-
-      {/* Sub-headline — blur-reveal is fine here (not the LCP element). */}
-      <motion.p
-        className="mt-6 max-w-2xl text-lg text-[var(--home-text-secondary,var(--text-muted))] md:text-xl"
-        initial={reduced ? false : { opacity: 0, filter: "blur(8px)", y: 6 }}
-        animate={reduced ? undefined : { opacity: 1, filter: "blur(0px)", y: 0 }}
-        transition={{ duration: 0.6, delay: 0.12 }}
-      >
-        {COLLEGE.portalPurpose}
-      </motion.p>
-
-      {/* CTA row */}
-      <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-        <MagneticButton
-          onClick={() => router.push("/login")}
-          strength={0.05}
-          radius={80}
-          className="surface-card inline-flex items-center gap-2 bg-[var(--home-accent-indigo,var(--action-primary))] px-6 py-3 font-semibold text-white hover:opacity-95"
-        >
-          <LogIn className="h-4 w-4" />
-          {COLLEGE.primaryCTA}
-        </MagneticButton>
-        <button
-          type="button"
-          onClick={() => scrollTo("home-access-flow")}
-          className="surface-card inline-flex items-center gap-2 border border-[var(--home-border-hard,rgba(255,255,255,0.18))] px-6 py-3 font-semibold text-[var(--home-text-primary,var(--bg-surface))] hover:bg-white/5"
-          style={{ background: "rgba(255,255,255,0.05)" }}
-        >
-          How it works
-          <ArrowRight className="h-4 w-4" />
-        </button>
-      </div>
-    </motion.section>
+    </section>
   );
 }

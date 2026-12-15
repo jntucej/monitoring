@@ -594,6 +594,16 @@ p, li, .text-body { color: var(--color-text-secondary); }
   --action-info:    var(--home-accent-indigo, #FBBF24);
 }
 
+/* Document canvas follows the home palette while `/` is mounted. The app shell
+   paints `bg-bg-base` on an ancestor of [data-home], so it resolves to the
+   light/dark app canvas — invisible behind the page, but visible as a light
+   band during rubber-band overscroll at the top of the page. Keying off the
+   mounted wrapper (rather than /'s route) keeps console pages untouched. */
+html:has([data-home]),
+html:has([data-home]) body {
+  background-color: #0A1128;
+}
+
 /* Home section surfaces (flat, no backdrop-filter) */
 [data-home] .home-glass-pane {
   background: rgba(15, 23, 42, 0.72);

@@ -84,8 +84,20 @@ export function SafeAreaAppShell({ children }: SafeAreaAppShellProps) {
 
   const showNav = _hasHydrated && authenticated && !isStandaloneConsole && !isHome;
 
+  // Full-bleed surfaces own their entire width: standalone consoles (manifest
+  // sidebars) and the public home page. Home is an edge-to-edge Archway
+  // surface — the padded max-w-7xl box would leave a themed band around it and
+  // force the page to fight the shell with negative margins.
+  const isFullBleed = isStandaloneConsole || isHome;
+
   return (
-    <div className="relative min-h-[100dvh] flex flex-col bg-bg-base text-text-primary antialiased selection:bg-action-primary selection:text-white pt-safe pb-safe pl-safe pr-safe">
+    <div
+      className={`relative min-h-[100dvh] flex flex-col text-text-primary antialiased selection:bg-action-primary selection:text-white pt-safe pb-safe pl-safe pr-safe ${
+        // Home paints its own navy canvas; the themed `bg-bg-base` would show
+        // through at the scroll container's edges and during overscroll.
+        isHome ? "bg-[#0A1128]" : "bg-bg-base"
+      }`}
+    >
       {/* Global loading overlay — covers the entire shell until auth hydrates.
           Suppressed on the home page so / lands on content, not a loader. */}
       {!isHome && !isLogin && <AppLoadingScreen />}
@@ -111,7 +123,7 @@ export function SafeAreaAppShell({ children }: SafeAreaAppShellProps) {
             id="main-content"
             tabIndex={-1}
             className={
-              isStandaloneConsole
+              isFullBleed
                 ? "flex-1 w-full min-w-0"
                 : "flex-1 p-3 sm:p-5 md:p-6 pb-24 md:pb-6 max-w-7xl mx-auto w-full min-w-0"
             }
