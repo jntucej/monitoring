@@ -22,6 +22,7 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
       const { rows } = await query<ClassRow>(
         `SELECT id, department_id, year, section, name, class_teacher_id,
                 room_number, capacity, is_active, created_at, updated_at,
+                created_by, last_modified_by,
                 program, regulation, academic_year, semester, instructional_days,
                 min_students, max_students, min_attendance_pct, condonation_pct,
                 ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
@@ -93,6 +94,8 @@ function rowToClassRow(row: any): ClassRow {
     isActive: Boolean(row.is_active),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    createdBy: row.created_by ?? null,
+    lastModifiedBy: row.last_modified_by ?? null,
 
     program: row.program ?? null,
     regulation: row.regulation ?? null,
@@ -205,6 +208,11 @@ export const PATCH = withMutationGuard(
         params.push(input.classInchargeId);
         setClause.push(`class_incharge_id = $${params.length}::uuid`);
       }
+      // Always record who last modified the class.
+      if (setClause.length > 0) {
+        params.push(auth.userId);
+        setClause.push(`last_modified_by = $${params.length}::uuid`);
+      }
 
       const { rows } = setClause.length > 0
         ? await query<ClassRow>(
@@ -216,7 +224,7 @@ export const PATCH = withMutationGuard(
                        program, regulation, academic_year, semester, instructional_days,
                        min_students, max_students, min_attendance_pct, condonation_pct,
                        ci_pct, see_pct, pass_threshold_pct, see_pass_threshold_pct,
-                       credits, class_incharge_id`,
+                       credits, class_incharge_id, last_modified_by`,
             [classId]
           )
         : await query<ClassRow>(

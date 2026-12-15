@@ -332,7 +332,6 @@ export async function autoGroupRegistration(
         AND c.year = $2::int
         AND c.section = $3::text
         AND c.is_active
-        AND c.class_teacher_id IS NOT NULL
        ORDER BY c.id
        LIMIT 1`,
     [sectionId, yearOfStudy, sectionName]
