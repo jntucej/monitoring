@@ -61,7 +61,7 @@ async function isPortOpen(host: string, port: number): Promise<boolean> {
 // Setup connection parameters for container or host
 async function setupDatabaseConnection() {
   const localOpen = await isPortOpen("127.0.0.1", 5432);
-  const targetHost = process.env.POSTGRES_HOST || (localOpen ? "127.0.0.1" : "172.19.0.3");
+  const targetHost = process.env.POSTGRES_HOST || (localOpen ? "127.0.0.1" : "postgres");
   
   const user = process.env.POSTGRES_USER || "postgres";
   const pass = process.env.POSTGRES_PASSWORD || "postgres";
