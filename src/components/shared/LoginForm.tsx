@@ -231,7 +231,7 @@ export function LoginForm() {
       // inside Keycloak). The initiate route 302s browsers directly; we
       // ask for JSON so a mock/unconfigured deployment surfaces its
       // notice inline instead of bouncing the user to a dead page.
-      const res = await fetch("/api/v1/identity/auth/sso/keycloak", {
+      const res = await fetch("/api/v1/identity/auth/sso/google", {
         headers: { Accept: "application/json" },
       });
       const body = (await res.json().catch(() => null)) as
