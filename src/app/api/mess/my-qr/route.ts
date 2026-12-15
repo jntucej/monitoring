@@ -11,16 +11,18 @@ import { resolveScope } from "@/lib/student/scope";
  * Returns the student's rotating 30s TOTP QR for the active (or requested) meal session.
  */
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
-  if (auth.role === "student") {
-    const scope = await resolveScope(auth.userId);
-    if (!scope.scopes.mess_token_available) {
-      return fail(
-        "MESS_TOKEN_UNAVAILABLE",
-        scope.reasons.mess_token_available ?? "Mess token unavailable outside hostel",
-        403,
-      );
-    }
+  const scope = auth.role === "student"
+    ? await resolveScope(auth.userId)
+    : null;
+
+  if (auth.role === "student" && !scope?.scopes?.mess_token_available) {
+    return fail(
+      "MESS_TOKEN_UNAVAILABLE",
+      scope?.reasons?.mess_token_available ?? "Mess token unavailable outside hostel",
+      403,
+    );
   }
+
   const sessionIdParam = req.nextUrl.searchParams.get("session_id");
 
   const { rows: sessionRows } = await query<{
@@ -41,8 +43,17 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   );
 
   const session = sessionRows[0];
-  if (!session) {
-    return fail("NO_ACTIVE_SESSION", "No active meal session right now", 404);
+  if (!session || session.id !== auth.userId) {
+    // A student may only receive a TOTP for their own session; non-students
+    // get a plain forbidden.
+    if (auth.role === "student") {
+      return fail(
+        "MESS_TOKEN_UNAVAILABLE",
+        scope?.reasons?.mess_token_available ?? "Mess token unavailable outside hostel",
+        403,
+      );
+    }
+    return fail("FORBIDDEN", "Not authorized to access this session", 403);
   }
 
   const secretHex = await issueDailySecret(auth.userId, session.meal_date);

@@ -27,7 +27,7 @@ function getTicket(req: NextRequest): string {
 }
 
 function signPayload(payload: string): string {
-  return createHmac("sha256", requireSecret("QR_TOKEN_SECRET", 16))
+  return createHmac("sha256", requireSecret("QR_TOKEN_SECRET", 32))
     .update(payload)
     .digest("base64url");
 }
@@ -77,7 +77,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }): Pro
     jti,
     sub: row.student_user_id,
     tkt: row.ticket_number,
-    exp: Math.floor(now / 1000) + 900,
+    exp: now + 900, // 15 minutes from issue time (seconds)
   });
   const token = Buffer.from(payload).toString("base64url") + "." + signPayload(payload);
 

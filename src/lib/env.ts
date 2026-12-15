@@ -19,6 +19,7 @@ const DEV_FALLBACKS: Record<string, string> = {
   AUTH_JWT_SECRET: "dev-only-insecure-secret-change-me-32bytes-min",
   MOBILE_TOKEN_SECRET: "dev-only-insecure-mobile-secret-32bytes-min",
   QR_TOKEN_SECRET: "dev-only-insecure-qr-secret-32bytes-min",
+  MESS_TOKEN_SECRET: "dev-only-insecure-mess-secret-32bytes-min",
   MFA_ENROLL_SECRET: "dev-only-insecure-mfa-secret-32bytes-min",
 };
 
@@ -66,7 +67,7 @@ export function getEnv(): EnvConfig {
   const allowedOrigin = process.env.ALLOWED_ORIGIN;
 
   // Critical Boot Check
-  const REQUIRED_SECRETS = ['QR_TOKEN_SECRET', 'AUTH_JWT_SECRET', 'MOBILE_TOKEN_SECRET'];
+  const REQUIRED_SECRETS = ['QR_TOKEN_SECRET', 'AUTH_JWT_SECRET', 'MOBILE_TOKEN_SECRET', 'MESS_TOKEN_SECRET'];
   if (process.env.NODE_ENV === 'production') {
     for (const key of REQUIRED_SECRETS) {
       const v = process.env[key];

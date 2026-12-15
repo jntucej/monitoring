@@ -20,7 +20,18 @@ import { query } from "@/lib/postgres";
 
 // Loaded from env, never sent to the client. A KMS-backed secret is the
 // production path; the env var is the self-hosted equivalent.
-const secret = (): string => process.env.MESS_TOKEN_SECRET ?? "";
+// Falls back to AUTH_JWT_SECRET when unset, matching totp.ts behaviour.
+// Throws if neither is configured — silent empty-key HMAC is a forgery risk.
+const secret = (): string => {
+  const envSecret = process.env.MESS_TOKEN_SECRET;
+  if (envSecret && envSecret.length >= 32) return envSecret;
+  const authSecret = process.env.AUTH_JWT_SECRET;
+  if (authSecret && authSecret.length >= 32) return authSecret;
+  throw new Error(
+    'MESS_TOKEN_SECRET (or AUTH_JWT_SECRET) must be set and at least 32 characters. ' +
+    'Generate with: openssl rand -hex 32',
+  );
+};
 
 /** QR payload tuple: studentId|messDayId|mealType|nonce|hmac. */
 export interface IssuedToken {

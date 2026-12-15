@@ -161,7 +161,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
 }
 
 function verifySignature(payload: string, sig: string): boolean {
-  const expected = createHmac("sha256", requireSecret("QR_TOKEN_SECRET", 16))
+  const expected = createHmac("sha256", requireSecret("QR_TOKEN_SECRET", 32))
     .update(payload)
     .digest("base64url");
   const a = Buffer.from(sig);
