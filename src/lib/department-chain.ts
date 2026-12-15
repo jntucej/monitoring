@@ -168,7 +168,7 @@ export async function generateClassesForDepartment(
     }>(
       `WITH ins AS (
          INSERT INTO public.classes (department_id, year, section, name, capacity)
-         SELECT $1, $2, $3, $4, $5
+         SELECT $1::text, $2::int, $3::text, $4::text, $5::int
           WHERE NOT EXISTS (
             SELECT 1 FROM public.classes
              WHERE department_id = $1 AND year = $2 AND section = $3)
@@ -177,8 +177,7 @@ export async function generateClassesForDepartment(
               $5::int AS student_count, coalesce(i.is_new, false) AS created
          FROM public.classes c
          LEFT JOIN ins i ON i.id = c.id
-        WHERE trim(c.id::text) <> ''
-          AND c.department_id = $1 AND c.year = $2 AND c.section = $3
+        WHERE c.department_id = $1::text AND c.year = $2::int AND c.section = $3::text
         LIMIT 1`,
       [dept.code, year, section, `${dept.code} ${year}${section}`, Number(c.n)],
     );
