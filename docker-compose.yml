@@ -43,6 +43,14 @@ services:
       - autovacuum=on
       - -c
       - autovacuum_analyze_scale_factor=0.05
+      # pgaudit extension + its ddl_command_end/sql_drop event triggers are
+      # already installed in the DB (migration 20261231000012). Those triggers
+      # are C-language handlers in $libdir/pgaudit and REQUIRE the library to
+      # be preloaded, otherwise every DDL statement fails with
+      # "pgaudit must be loaded via shared_preload_libraries" — which blocks
+      # the one-shot migrate runner that web/worker/caddy depend on.
+      - -c
+      - shared_preload_libraries=pgaudit
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -571,6 +579,61 @@ services:
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
     networks: [monitoring-net]
 
+  # ── Keycloak (architecture B: institutional identity broker) ─────────
+  # Isolated service with its OWN database (host port 5433) and its OWN
+  # port (host 8081 -> container 8080). Adding this does NOT restart or
+  # touch the pre-existing gate_postgres / gate_web / gate_caddy services.
+  # Realm "college" + client "college-monitoring" are created in the admin
+  # console (or via a kcadm bootstrap) once the service is healthy.
+  # Google is configured as the upstream identity provider IN KEYCLOAK;
+  # the app never talks to Google directly (architecture B).
+  keycloak:
+    image: quay.io/keycloak/keycloak:24
+    container_name: gate_keycloak
+    restart: always
+    command:
+      - "start-optimized"
+      - "--features=openid-connect"
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_HTTP_PORT: "8080"
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_HOST: "0.0.0.0"
+      # Keycloak uses its own Postgres via the JDBC env vars below.
+      KC_DB: postgres
+      KC_DB_URL: "jdbc:postgresql://keycloak-postgres:5432/keycloak"
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      keycloak-postgres:
+        condition: service_healthy
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    networks: [gate-net]
+
+  # Isolated Postgres for Keycloak only (separate from gate_postgres).
+  keycloak-postgres:
+    image: postgres:16-alpine
+    container_name: gate_keycloak_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - keycloak_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [gate-net]
+
 volumes:
   pgdata:
   redisdata:
@@ -584,6 +647,9 @@ volumes:
   prometheus_data:
   # Batch I1: Alertmanager durable state (firing/resolved alert groups).
   alertmanager_data:
+  # Keycloak (architecture B) isolated volumes — separate from the gate stack.
+  keycloak_data:
+  keycloak_pgdata:
 
 networks:
   gate-net:
