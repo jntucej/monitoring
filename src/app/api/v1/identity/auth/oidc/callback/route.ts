@@ -1,6 +1,13 @@
 import { NextRequest } from "next/server";
 import { ok, bad } from "@/lib/identity/envelope";
 import { providerService, authService, repos } from "@/lib/identity/services";
+import {
+  fetchKeycloakDiscovery,
+  keycloakTokenExchange,
+  verifyKeycloakIdToken,
+} from "@/lib/identity/keycloak-oidc";
+import { consumeSsoNonce } from "@/lib/identity/repositories-postgres";
+import type { JWTPayload } from "jose";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +56,68 @@ async function handleExchange(code: string, state: string, providerId = "prov-go
   }
 
   // Live: token endpoint exchange. The client secret is server-side only.
+  const authModeLive = authMode === "live";
+
+  // Keycloak (architecture B): verify the PKCE state, exchange at the realm
+  // token endpoint, and verify the ID token against the realm JWKS + issuer +
+  // audience + email_verified. Google is upstream of Keycloak; the app never
+  // calls Google directly in this flow.
+  if (provider.kind === "keycloak" && authModeLive) {
+    const nonce = await consumeSsoNonce(state);
+    if (!nonce) {
+      return bad("INVALID_STATE", "Unknown or expired PKCE state", 400);
+    }
+    const issuer =
+      provider.issuerUrl ??
+      process.env.KEYCLOAK_ISSUER ??
+      "";
+    if (!issuer) {
+      return bad("OIDC_CONFIGURATION_ERROR", "Keycloak issuer not configured", 503);
+    }
+    const doc = await fetchKeycloakDiscovery(issuer).catch(
+      () =>
+        ({
+          issuer,
+          authorizationEndpoint: issuer + "/protocol/openid-connect/auth",
+          tokenEndpoint: issuer + "/protocol/openid-connect/token",
+          userInfoEndpoint: issuer + "/protocol/openid-connect/userinfo",
+          endSessionEndpoint: issuer + "/protocol/openid-connect/logout",
+          jwksUri: issuer + "/protocol/openid-connect/certs",
+        }) as import("@/lib/identity/keycloak-oidc").KeycloakDiscovery,
+    );
+    const redirectUri = provider.redirectUri || "/api/v1/identity/auth/oidc/callback";
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
+    const absoluteRedirect = redirectUri.startsWith("http") ? redirectUri : `${appUrl}${redirectUri}`;
+    const clientSecret = process.env.KEYCLOAK_CLIENT_SECRET ?? "";
+    let claims: JWTPayload;
+    try {
+      const { idToken } = await keycloakTokenExchange({
+        discovery: doc,
+        code,
+        redirectUri: absoluteRedirect,
+        clientId: provider.clientId ?? "college-monitoring",
+        clientSecret,
+      });
+      claims = await verifyKeycloakIdToken({
+        idToken,
+        issuer: doc.issuer,
+        clientId: provider.clientId ?? "college-monitoring",
+        jwksUri: doc.jwksUri,
+        requireEmailVerified: true,
+      });
+    } catch (e) {
+      return bad("OIDC_CONFIGURATION_ERROR", `Keycloak token verification failed: ${(e as Error).message}`, 401);
+    }
+    return ok({
+      provider: "keycloak",
+      mockOrLive: "live",
+      authenticated: true,
+      externalSubject: claims.sub,
+      verifiedEmail: claims.email,
+      nextStep: "POST /api/v1/identity/auth/identity/match with { externalSubject, verifiedEmail } to link the pre-provisioned account",
+    });
+  }
+
   const tokenEndpoint =
     provider.kind === "google"
       ? "https://oauth2.googleapis.com/token"
