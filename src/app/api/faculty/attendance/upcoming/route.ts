@@ -161,10 +161,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
 
   const subjectCodes = Array.from(
     new Set(
-      sessionRows
-        .map(({ row }) => row.hall)
-        .filter((x): x is string => Boolean(x))
-        .concat(Array.from(subjectByClassFaculty.values())),
+      Array.from(subjectByClassFaculty.values()),
     ),
   );
   const offerings = subjectCodes.length
@@ -228,8 +225,11 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
   for (const r of atRisk) atRiskByClass.set(r.class_id, r.at_risk);
 
   // ── 3. Confirmation state per (session, faculty) ──────────────────────────
+  // Subject code from faculty_assignments matches class-session.ts — NOT row.hall.
+  const subjectForRow = (row: TimetableRow): string | null =>
+    row.faculty_id ? subjectByClassFaculty.get(`${row.class_id}:${row.faculty_id}`) ?? null : null;
   const sessionIds = sessionRows.map(({ date, row }) =>
-    sessionIdFor(row.class_id, row.hall, date, row.period_no),
+    sessionIdFor(row.class_id, subjectForRow(row), date, row.period_no),
   );
   const confirmations = facultyIds.length
     ? await safeQuery<{ session_id: string; faculty_id: string; status: string }>(
@@ -261,7 +261,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
     `SELECT class_id::text AS class_id, session_date::text AS session_date, type
        FROM public.class_flexible
       WHERE session_date = ANY($1::date[])
-        AND approval_state = 'APPROVED'
+        AND approval_state IN ('approved', 'auto_approved')
         AND (type ILIKE '%SKIP%' OR type ILIKE '%CANCEL%')`,
     [dates],
   );
@@ -269,15 +269,13 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
 
   // ── 5. Build candidates and classify with the strict predicate ────────────
   const candidates: UpcomingSession[] = sessionRows.map(({ date, row }) => {
-    const sessionId = sessionIdFor(row.class_id, row.hall, date, row.period_no);
-    // The timetable's subject label lives in `hall` (the same convention
-    // class-session.ts uses for the session id). faculty_assignments is only
-    // a fallback when the slot has no label.
-    const subjectCode =
-      row.hall ??
-      (row.faculty_id
-        ? subjectByClassFaculty.get(`${row.class_id}:${row.faculty_id}`) ?? null
-        : null);
+    // Subject code comes from faculty_assignments (matching class-session.ts),
+    // never from `hall` (which is the room, not the subject).
+    const assignmentSubject = row.faculty_id
+      ? subjectByClassFaculty.get(`${row.class_id}:${row.faculty_id}`) ?? null
+      : null;
+    const subjectCode = assignmentSubject;
+    const sessionId = sessionIdFor(row.class_id, subjectCode, date, row.period_no);
     const confirmationState = row.faculty_id
       ? confirmationByKey.get(`${sessionId}:${row.faculty_id}`) ?? "NOT_SCHEDULED"
       : "NOT_SCHEDULED";

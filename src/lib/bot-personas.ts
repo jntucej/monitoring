@@ -495,10 +495,41 @@ export async function cmdClassAdd(ctx: BotContext, text?: string): Promise<strin
     return "Type: extra · reschedule · substitute — /classes-add <type> <class> <day> <period> [hall] [note]";
   }
   const classCode = parts[2];
-  const day = parts[3];
+  const dayStr = (parts[3] ?? "").toLowerCase();
   const period = parseInt(parts[4] ?? "0", 10);
   const hall = parts[5] ?? "";
   const note = parts.slice(6).join(" ") || null;
+
+  // Resolve day_of_week (1=Mon..7=Sun) from text or numeric input.
+  const dayMap: Record<string, number> = {
+    mon: 1, monday: 1,
+    tue: 2, tues: 2, tuesday: 2,
+    wed: 3, wednesday: 3,
+    thu: 4, thur: 4, thursday: 4,
+    fri: 5, friday: 5,
+    sat: 6, saturday: 6,
+    sun: 7, sunday: 7,
+  };
+  let dayOfWeek = dayMap[dayStr];
+  if (dayOfWeek === undefined) {
+    const n = parseInt(dayStr, 10);
+    if (n >= 1 && n <= 7) dayOfWeek = n;
+  }
+  if (dayOfWeek === undefined) {
+    // Default to today if day not supplied / unparsable.
+    const today = new Date();
+    dayOfWeek = ((today.getDay() + 6) % 7) + 1;
+  }
+
+  // Compute the session date: next occurrence of dayOfWeek from today.
+  const todayDate = new Date();
+  todayDate.setHours(0, 0, 0, 0);
+  const targetDow = ((dayOfWeek + 6) % 7); // JS: 0=Sun..6=Sat
+  const todayDow = todayDate.getDay();
+  const daysAhead = (targetDow - todayDow + 7) % 7;
+  const sessionDate = new Date(todayDate);
+  sessionDate.setDate(sessionDate.getDate() + daysAhead);
+  const sessionDateStr = sessionDate.toISOString().slice(0, 10);
 
   const { rows: cRows } = await ctx.client.query<{ id: string }>(
     `SELECT id FROM public.classes WHERE name = $1 LIMIT 1`,
@@ -506,13 +537,23 @@ export async function cmdClassAdd(ctx: BotContext, text?: string): Promise<strin
   );
   if (!cRows.length) return `Class "${classCode}" not found. /classes to see your classes.`;
 
+  // Look up the period's actual start/end times from the timetable.
+  const { rows: periodRows } = await ctx.client.query<{ start_time: string; end_time: string }>(
+    `SELECT start_time, end_time FROM public.class_periods
+      WHERE class_id = $1::uuid AND day_of_week = $2 AND period_no = $3
+      LIMIT 1`,
+    [cRows[0].id, dayOfWeek, period],
+  );
+  const startTime = periodRows[0]?.start_time ?? "09:00";
+  const endTime = periodRows[0]?.end_time ?? "09:50";
+
   const state = type === "extra" ? "auto_approved" : "pending";
   const { rows: insRows } = await ctx.client.query<{ id: string }>(
     `INSERT INTO public.class_flexible
        (type, class_id, session_date, period_no, start_time, end_time, hall, created_by, approval_state, note)
-     VALUES ($1, $2, CURRENT_DATE, $3, '10:00', '10:50', $4, $5, $6, $7)
+     VALUES ($1, $2, $3::date, $4, $5::time, $6::time, $7, $8, $9, $10)
      RETURNING id`,
-    [type, cRows[0].id, period, hall, ctx.userId, state, note],
+    [type, cRows[0].id, sessionDateStr, period, startTime, endTime, hall, ctx.userId, state, note],
   );
   void recordMutationAudit({
     actorId: ctx.userId,
