@@ -63,14 +63,14 @@ export function SuccessFlash({ onClick, onDismiss, autoDismissMs = 500, children
       onClick={handleTap}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
-      className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-action-primary text-black select-none cursor-pointer"
+      className="absolute inset-0 z-30 flex cursor-pointer select-none flex-col items-center justify-center bg-action-primary text-white"
     >
       <motion.div
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.1 }}
       >
-        <CheckCircle className="w-24 h-24 text-black" aria-hidden="true" />
+        <CheckCircle className="size-24" aria-hidden="true" />
       </motion.div>
       {children || (
         <>
@@ -86,7 +86,7 @@ export function SuccessFlash({ onClick, onDismiss, autoDismissMs = 500, children
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.8 }}
             transition={{ delay: 0.3 }}
-            className="mt-2 text-xs font-semibold uppercase tracking-wider bg-bg-elevated/10 px-3 py-1 rounded-full text-text-primary"
+            className="mt-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white"
           >
             {reason ? `${reason} · ` : ""}Next scan ready
           </motion.p>

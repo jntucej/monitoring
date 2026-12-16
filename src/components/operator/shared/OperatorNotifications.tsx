@@ -352,7 +352,7 @@ export function OperatorNotifications({
                                 : "border-border bg-bg-elevated hover:bg-bg-surface"
                             }`}
                           >
-                            <div className="min-w-3 flex-1">
+                            <div className="min-w-0 flex-1">
                               <p className="text-xs font-medium text-text-primary truncate">
                                 {item.title}
                               </p>

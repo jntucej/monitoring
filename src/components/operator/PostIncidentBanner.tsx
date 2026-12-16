@@ -33,10 +33,10 @@ export function PostIncidentBanner({
         return (
           <div
             key={inc.id}
-            className={`surface-card p-3.5 sm:p-4 space-y-2.5 ${
+            className={`surface-card min-w-0 space-y-2.5 p-3.5 sm:p-4 ${
               isDistress
-                ? "bg-rose-500/10"
-                : "bg-amber-500/10"
+                ? "border-action-danger/30 bg-action-danger/10"
+                : "border-action-warning/30 bg-action-warning/10"
             }`}
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -47,8 +47,8 @@ export function PostIncidentBanner({
                     {isDistress ? "Student Safety Alert" : "Location Complaint"} •{" "}
                     {inc.ticketCode}
                   </span>
-                  <span className="surface-card inline-flex items-center gap-1 bg-bg-surface px-2 py-0.5 text-[11px] font-medium text-text-primary">
-                    <MapPin className="h-3 w-3 text-action-primary" />
+                  <span className="inline-flex items-center gap-1 rounded-md border border-border bg-bg-surface px-2 py-0.5 text-[11px] font-medium text-text-primary">
+                    <MapPin className="size-3 text-action-primary" aria-hidden />
                     {inc.postName}
                     {inc.exactSpot ? ` (${inc.exactSpot})` : ""}
                   </span>
@@ -66,7 +66,7 @@ export function PostIncidentBanner({
                 </p>
               </div>
 
-              <span className="surface-card bg-bg-surface px-2.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
+              <span className="rounded-md border border-border bg-bg-surface px-2.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
                 {inc.status}
               </span>
             </div>
@@ -75,9 +75,9 @@ export function PostIncidentBanner({
               {inc.studentPhone && (
                 <a
                   href={`tel:${inc.studentPhone}`}
-                  className="surface-card inline-flex items-center gap-1.5 bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-action-success px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
-                  <PhoneCall className="h-3.5 w-3.5" />
+                  <PhoneCall className="size-3.5" aria-hidden />
                   <span>Call Student Now</span>
                 </a>
               )}
@@ -86,9 +86,9 @@ export function PostIncidentBanner({
                 <button
                   type="button"
                   onClick={() => onAcknowledge(inc.id)}
-                  className="surface-card inline-flex items-center gap-1.5 bg-action-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-action-primary px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
-                  <Navigation className="h-3.5 w-3.5" />
+                  <Navigation className="size-3.5" aria-hidden />
                   <span>Acknowledge &amp; Go There</span>
                 </button>
               )}
@@ -96,9 +96,9 @@ export function PostIncidentBanner({
               <button
                 type="button"
                 onClick={() => onResolve(inc.id)}
-                className="surface-card inline-flex items-center gap-1.5 bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-primary transition hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <CheckCircle2 className="h-3.5 w-3.5 text-action-success" />
+                <CheckCircle2 className="size-3.5 text-action-success" aria-hidden />
                 <span>Mark Resolved &amp; Back on Post</span>
               </button>
             </div>

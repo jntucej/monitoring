@@ -32,25 +32,25 @@ export function ScanViewfinder({ onScanQr, onScanBarcode, onManualEntry }: ScanV
       <button
         type="button"
         onClick={() => void onScanQr()}
-        className="surface-card flex items-center justify-center gap-2 bg-action-primary text-black font-semibold text-sm py-3"
+        className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action-primary py-3 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <QrCode className="w-4 h-4" />
+        <QrCode className="size-4" aria-hidden />
         Scan QR
       </button>
       <button
         type="button"
         onClick={() => void onScanBarcode()}
-        className="surface-card flex items-center justify-center gap-2 bg-bg-elevated text-text-secondary font-semibold text-sm py-3"
+        className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated py-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <ScanLine className="w-4 h-4" />
+        <ScanLine className="size-4" aria-hidden />
         Scan Barcode
       </button>
       <button
         type="button"
         onClick={onManualEntry}
-        className="surface-card flex items-center justify-center gap-2 bg-bg-elevated text-text-muted font-medium text-xs py-2.5"
+        className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated py-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
-        <KeyRound className="w-3.5 h-3.5" />
+        <KeyRound className="size-3.5" aria-hidden />
         Manual Entry
       </button>
     </div>

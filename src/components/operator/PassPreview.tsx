@@ -31,11 +31,11 @@ const STATUS_STYLE: Record<
   string,
   { chip: string; label: string; icon: "ok" | "bad" | "clock" }
 > = {
-  VALID: { chip: "bg-emerald-500/15 text-action-success border-emerald-500/40", label: "Valid", icon: "ok" },
-  EXPIRED: { chip: "bg-rose-500/15 text-action-danger border-rose-500/40", label: "Expired", icon: "bad" },
-  USED: { chip: "bg-zinc-500/15 text-zinc-400 border-zinc-500/40", label: "Used", icon: "bad" },
+  VALID: { chip: "border-action-success/40 bg-action-success/10 text-action-success", label: "Valid", icon: "ok" },
+  EXPIRED: { chip: "border-action-danger/40 bg-action-danger/10 text-action-danger", label: "Expired", icon: "bad" },
+  USED: { chip: "border-border bg-bg-elevated text-text-muted", label: "Used", icon: "bad" },
   PENDING: {
-    chip: "bg-amber-500/15 text-action-warning border-amber-500/40",
+    chip: "border-action-warning/40 bg-action-warning/10 text-action-warning",
     label: "Pending approval",
     icon: "clock",
   },
@@ -45,7 +45,7 @@ function statusMeta(status: string | undefined) {
   const key = status ? String(status).toUpperCase() : "";
   return (
     STATUS_STYLE[key] ?? {
-      chip: "bg-amber-500/15 text-action-warning border-amber-500/40",
+      chip: "border-action-warning/40 bg-action-warning/10 text-action-warning",
       label: status || "Unknown",
       icon: "clock" as const,
     }
@@ -58,8 +58,8 @@ export function PassPreview({ pass, reason }: PassPreviewProps) {
 
   return (
     <div
-      className={`rounded-xl border p-3 bg-bg-surface ${
-        meta.icon === "bad" ? "border-rose-500/40" : "border-border"
+      className={`rounded-xl border bg-bg-surface p-3 ${
+        meta.icon === "bad" ? "border-action-danger/40" : "border-border"
       }`}
       aria-label="Pass preview"
     >

@@ -112,7 +112,7 @@ export function RecentScansSheet({ scans, gateName }: RecentScansSheetProps) {
             className="absolute inset-x-0 bottom-0 max-h-[70dvh] rounded-t-2xl bg-bg-surface border-t border-border shadow-2xl flex flex-col"
             style={{ maxHeight: "70dvh" }}
           >
-            <div className="surface-card flex items-center justify-between px-4 py-3">
+            <div className="flex items-center justify-between border-b border-border px-4 py-1">
               <div className="flex items-center gap-2">
                 <ScanLine className="h-4 w-4 text-text-muted" aria-hidden />
                 <h2 className="text-sm font-bold text-text-primary">
@@ -125,7 +125,7 @@ export function RecentScansSheet({ scans, gateName }: RecentScansSheetProps) {
                   setOpen(false);
                   setDetailScan(null);
                 }}
-                className="text-xs text-text-muted hover:text-text-primary"
+                className="min-h-11 rounded-lg px-3 text-xs font-semibold text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 Close
               </button>
@@ -141,18 +141,18 @@ export function RecentScansSheet({ scans, gateName }: RecentScansSheetProps) {
                     key={scan.id}
                     type="button"
                     onClick={() => setDetailScan(scan)}
-                    className="surface-card w-full flex items-center gap-3 bg-bg-base p-3 text-left hover: transition-colors"
+                    className="surface-card flex min-h-14 w-full items-center gap-3 bg-bg-base p-3 text-left transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     <div
-                      className={`size-5 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                      className={`flex size-10 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
                         scan.direction === "IN"
-                          ? "bg-emerald-500/15 text-action-success"
-                          : "bg-amber-500/15 text-action-warning"
+                          ? "bg-action-success/15 text-action-success"
+                          : "bg-action-warning/15 text-action-warning"
                       }`}
                     >
                       {scan.direction === "IN" ? "IN" : "OUT"}
                     </div>
-                    <div className="min-w-4 flex-1">
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-text-primary truncate">
                         {scan.name || scan.roll || "Unknown"}
                       </p>
@@ -193,7 +193,7 @@ function ScanDetailPanel({ scan, onClose }: { scan: RecentScan; onClose: () => v
           <h3 className="text-sm font-bold text-text-primary">
             {scan.name || scan.roll} · {scan.direction}
           </h3>
-          <button type="button" onClick={onClose} className="text-xs text-text-muted">Close</button>
+          <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-3 text-xs font-semibold text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">Close</button>
         </div>
         <p className="text-xs text-text-secondary">
           {scan.roll}{scan.gateName ? ` · ${scan.gateName}` : ""}

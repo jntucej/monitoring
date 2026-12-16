@@ -438,7 +438,7 @@ export function OperatorCamera({
       />
 
       {cameraState === "active" && mode === "barcode" && !barcodeApiAvailable && (
-        <div className="surface-card absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 text-xs font-semibold text-action-warning bg-amber-950/80 px-3 py-1.5 pointer-events-none">
+        <div className="surface-card pointer-events-none absolute left-1/2 top-2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 border-action-warning/40 bg-action-warning/10 px-3 py-1.5 text-xs font-semibold text-action-warning">
           <span>No native barcode decoder — switch to QR</span>
         </div>
       )}
@@ -446,7 +446,7 @@ export function OperatorCamera({
       {cameraState === "active" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none gap-3">
           <div className="w-6 h-6 rounded-2xl border border-white/15" />
-          <p className="surface-card text-xs font-semibold text-white/90 bg-bg-elevated/70 px-3 py-1">
+          <p className="rounded-full border border-white/15 bg-black/60 px-3 py-1 text-xs font-semibold text-white">
             {mode === "qr" ? "Point at a QR code" : "Point at a barcode"}
           </p>
         </div>
@@ -463,8 +463,8 @@ export function OperatorCamera({
 
       {cameraState === "error" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-bg-elevated/95 text-center p-6">
-          <div className="size-6 rounded-full bg-rose-500/20 text-action-danger flex items-center justify-center mb-3">
-            <Camera className="w-6 h-6" />
+          <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-action-danger/30 bg-action-danger/10 text-action-danger">
+            <Camera className="size-5" aria-hidden />
           </div>
           <h3 className="text-sm font-bold text-action-danger">Camera Unavailable</h3>
           <p className="text-xs text-text-muted mt-1">{errorMessage}</p>
@@ -475,10 +475,10 @@ export function OperatorCamera({
       <button
         type="button"
         onClick={() => setSoundEnabled(!soundEnabled)}
-        className="absolute top-3 right-3 size-6 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70"
+        className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         title={soundEnabled ? "Mute" : "Unmute"}
       >
-        {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+        {soundEnabled ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
       </button>
     </div>
   );

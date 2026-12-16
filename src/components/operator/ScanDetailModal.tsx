@@ -141,7 +141,7 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm" role="presentation" onClick={onClose}>
       <div
-        className="surface-card bg-bg-surface sm: w-full max-w-md max-h-[85dvh] overflow-y-auto p-5 space-y-4"
+        className="surface-card max-h-[85dvh] w-full max-w-md overflow-y-auto bg-bg-surface p-5 space-y-4 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -158,8 +158,13 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
               ) : null}
             </p>
           </div>
-          <button onClick={onClose} className="surface-card p-1.5 hover:bg-bg-base">
-            <X className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            aria-label="Close scan details"
+          >
+            <X className="size-4" aria-hidden />
           </button>
         </div>
 
@@ -168,11 +173,11 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
             <Loader2 className="w-4 h-4 animate-spin" /> Loading overview…
           </div>
         ) : error ? (
-          <div className="surface-card text-xs text-action-warning bg-amber-400/10 p-3">{error}</div>
+          <div className="rounded-lg border border-action-warning/30 bg-action-warning/10 p-3 text-xs text-action-warning">{error}</div>
         ) : null}
 
         {/* This scan */}
-        <div className={`rounded-xl p-4 space-y-2 border ${scan.direction === "IN" ? "border-emerald-500/30 bg-emerald-500/5" : "border-red-500/30 bg-red-500/5"}`}>
+        <div className={`space-y-2 rounded-xl border p-4 ${scan.direction === "IN" ? "border-action-success/30 bg-action-success/5" : "border-action-danger/30 bg-action-danger/5"}`}>
           <p className="text-xs uppercase font-bold tracking-wider text-text-muted">This Record</p>
           <div className="flex items-center gap-3">
             {scan.direction === "IN" ? (
@@ -216,10 +221,10 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
           </div>
 
           <p className="text-xs text-text-secondary inline-flex items-center gap-1.5 pt-1 flex-wrap">
-            <ShieldCheck className="w-3.5 h-3.5 textfocus-ring" />
+            <ShieldCheck className="size-3.5 text-text-muted" aria-hidden />
             Processed by operator: <span className="font-bold text-text-primary">{scan.operatorName || "—"}</span>
-            {scan.isManual ? <span className="surface-card px-1.5 py-0.5 bg-amber-400/15 text-action-warning text-xs font-bold">MANUAL</span> : null}
-            {scan.isCorrection ? <span className="surface-card px-1.5 py-0.5 bg-sky-400/15 text-action-info text-xs font-bold">CORRECTION</span> : null}
+            {scan.isManual ? <span className="rounded border border-action-warning/30 bg-action-warning/10 px-1.5 py-0.5 text-xs font-bold text-action-warning">MANUAL</span> : null}
+            {scan.isCorrection ? <span className="rounded border border-action-info/30 bg-action-info/10 px-1.5 py-0.5 text-xs font-bold text-action-info">CORRECTION</span> : null}
           </p>
         </div>
 
@@ -239,9 +244,9 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
 
         {/* Dispute / edit trail */}
         {edits.length > 0 && (
-          <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-2">
-            <p className="text-xs uppercase font-bold tracking-wider text-text-muted inline-flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Category edit trail
+          <div className="space-y-2 rounded-xl border border-action-warning/20 bg-action-warning/5 p-3">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-muted">
+              <AlertTriangle className="size-3.5 text-action-warning" aria-hidden /> Category edit trail
             </p>
             <div className="space-y-1.5">
               {edits.map((e, i) => (
@@ -268,7 +273,7 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
             ]
               .filter((pair) => !!pair[1])
               .map(([k, v]) => (
-                <div key={k} className="surface-card bg-bg-base px-3 py-2">
+                <div key={k} className="rounded-lg border border-border bg-bg-base px-3 py-2">
                   <p className="text-xs uppercase font-bold text-text-muted">{k}</p>
                   <p className="font-semibold truncate">{v}</p>
                 </div>
@@ -284,7 +289,7 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
             </p>
             <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
               {payload.history.slice(0, 12).map((h) => (
-                <div key={h.id} className="surface-card flex items-center justify-between text-xs px-2 py-1.5 bg-bg-base">
+                <div key={h.id} className="flex items-center justify-between rounded-lg border border-border bg-bg-base px-2 py-1.5 text-xs">
                   <span className={`inline-flex items-center gap-1 font-bold ${h.direction === "IN" ? "text-action-success" : "text-action-danger"}`}>
                     {h.direction === "IN" ? <ArrowDownLeft className="size-3.5" /> : <ArrowUpRight className="size-3.5" />}
                     {h.direction === "IN" ? "Entry" : "Exit"}

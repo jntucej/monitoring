@@ -74,29 +74,29 @@ export function ManualEntrySheet({ isOpen, onClose, onScan, gateId: _gateId, wor
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="surface-card fixed inset-x-0 bottom-0 z-50 bg-bg-surface p-4"
+            className="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-border bg-bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-label="Manual entry"
           >
             {/* Handle bar */}
             <div className="flex justify-center pt-1 pb-3">
-              <div className="w-12 h-1.5 rounded-full bgborder" />
+              <div className="h-1.5 w-12 rounded-full bg-border" />
             </div>
 
             {/* Header */}
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-5 h-5 text-action-primary" />
+                <KeyRound className="size-5 text-action-primary" aria-hidden />
                 <h2 className="text-sm font-bold text-text-primary">Manual Entry</h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="size-6 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-elevated"
+                className="flex size-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label="Close"
               >
-                <X className="w-5 h-5" />
+                <X className="size-5" aria-hidden />
               </button>
             </div>
 
@@ -119,14 +119,14 @@ export function ManualEntrySheet({ isOpen, onClose, onScan, gateId: _gateId, wor
                   }}
                   onKeyDown={handleKeyDown}
                   placeholder="e.g. 24JJ1A0501 or >24JJ1A0501"
-                  className="surface-card w-full px-4 py-3 bg-bg-base text-base font-mono font-bold tracking-wider text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
+                  className="min-h-12 w-full rounded-xl border border-border bg-bg-elevated px-4 py-3 font-mono text-base font-bold uppercase tracking-wider text-text-primary outline-none placeholder:text-text-muted focus:ring-2 focus:ring-focus-ring"
                   autoFocus
                 />
               </div>
 
               {error && (
                 <p className="text-xs text-action-danger flex items-center gap-1.5">
-                  <span className="size-3.5 rounded-full bg-rose-400/20 flex items-center justify-center text-xs">!</span>
+                  <span className="flex size-4 items-center justify-center rounded-full bg-action-danger/15 text-[10px] font-bold" aria-hidden>!</span>
                   {error}
                 </p>
               )}
@@ -154,7 +154,7 @@ export function ManualEntrySheet({ isOpen, onClose, onScan, gateId: _gateId, wor
                 type="button"
                 onClick={handleSubmit}
                 disabled={!rollInput.trim()}
-                className="surface-card w-full py-3 bg-action-primary text-black font-bold text-sm hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.99]"
+                className="min-h-12 w-full rounded-xl bg-action-primary py-3 text-sm font-bold text-white transition-all hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 Verify Roll Number
               </button>

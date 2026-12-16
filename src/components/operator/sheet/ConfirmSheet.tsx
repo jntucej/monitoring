@@ -66,8 +66,8 @@ export function ConfirmSheet({
 
   // Flag banner.
   const flagBanner = student.flagStatus ? (
-    <div className="surface-card flex items-start gap-3 px-4 py-3 bg-rose-500/10 text-action-danger">
-      <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-action-danger" />
+    <div className="flex items-start gap-3 rounded-lg border border-action-danger/30 bg-action-danger/10 px-4 py-3 text-action-danger">
+      <ShieldAlert className="size-5 shrink-0 mt-0.5" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="font-extrabold text-xs uppercase tracking-wider">{student.flagStatus}</span>
@@ -106,26 +106,26 @@ export function ConfirmSheet({
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed inset-x-0 bottom-0 z-50 bg-bg-surface border-t border-border rounded-t-2xl shadow-2xl max-h-[85dvh] flex flex-col"
+            className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl border-t border-border bg-bg-surface shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-label="Scan confirmation"
           >
             {/* Handle bar */}
             <div className="flex justify-center pt-3 pb-2">
-              <div className="w-12 h-1.5 rounded-full bgborder" />
+              <div className="h-1.5 w-12 rounded-full bg-border" />
             </div>
 
             {/* Header */}
-            <div className="surface-card flex items-center justify-between px-4 py-3">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <h2 className="text-sm font-bold text-text-primary">Confirm Scan</h2>
               <button
                 type="button"
                 onClick={onCancel}
-                className="size-6 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-elevated"
+                className="flex size-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label="Cancel"
               >
-                <X className="w-5 h-5" />
+                <X className="size-5" aria-hidden />
               </button>
             </div>
 
@@ -139,8 +139,8 @@ export function ConfirmSheet({
                   MUST verify before recording; the scan is routed to the
                   supervisor exception queue, not recorded as-is. */}
               {recommendation?.reconciliationRequired && (
-                <div className="surface-card flex items-start gap-3 px-4 py-3 bg-amber-500/10 border-l-2 border-action-warning">
-                  <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-action-warning" />
+                <div className="flex items-start gap-3 rounded-lg border border-action-warning/30 border-l-2 border-l-action-warning bg-action-warning/10 px-4 py-3">
+                  <AlertTriangle className="size-5 shrink-0 mt-0.5 text-action-warning" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <span className="font-extrabold text-xs uppercase tracking-wider text-action-warning">
                       Needs Review
@@ -156,7 +156,7 @@ export function ConfirmSheet({
 
               {/* Student info */}
               <div className="flex items-center gap-3">
-                <div className="size-6 rounded-full bg-action-primary/20 text-action-primary flex items-center justify-center text-lg font-bold">
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-action-primary/10 text-lg font-bold text-action-primary">
                   {student.name?.charAt(0) || "?"}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -184,12 +184,13 @@ export function ConfirmSheet({
                         <button
                           key={dir}
                           type="button"
+                          aria-pressed={selectedDirection === dir}
                           onClick={() => setSelectedDirection(dir)}
                           className={cn(
-                            "py-2.5 rounded-xl border text-sm font-bold transition-all",
+                            "min-h-12 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                             selectedDirection === dir
-                              ? "bg-action-primary border-action-primary text-black"
-                              : "border-border bg-bg-base text-text-primary hover:border-border"
+                              ? "border-action-primary bg-action-primary text-white"
+                              : "border-border bg-bg-elevated text-text-primary hover:bg-bg-base"
                           )}
                         >
                           {dir === "IN" ? "Entry (IN)" : "Exit (OUT)"}
@@ -210,11 +211,12 @@ export function ConfirmSheet({
                             key={type}
                             type="button"
                             onClick={() => setSelectedEntryType(type)}
+                            aria-pressed={selectedEntryType === type}
                             className={cn(
-                              "py-2 px-3 rounded-lg border text-xs font-medium transition-colors",
+                              "min-h-11 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                               selectedEntryType === type
                                 ? "border-action-primary bg-action-primary/10 text-action-primary"
-                                : "border-border bg-bg-base text-text-primary hover:border-border"
+                                : "border-border bg-bg-elevated text-text-primary hover:bg-bg-base"
                             )}
                           >
                             {type === "hosteller" ? "Hosteller" : "Day Scholar"}
@@ -233,7 +235,7 @@ export function ConfirmSheet({
                       <select
                         value={selectedReason || ""}
                         onChange={(e) => setSelectedReason(e.target.value as ExitReason)}
-                        className="surface-card w-full px-3 py-2.5 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ring-focus-ring outline-none"
+                        className="min-h-11 w-full rounded-lg border border-border bg-bg-elevated px-3 py-2.5 text-sm text-text-primary outline-none focus:ring-2 focus:ring-focus-ring"
                       >
                         <option value="">Select reason...</option>
                         <option value="daily_outing">Daily Outing</option>
@@ -250,10 +252,10 @@ export function ConfirmSheet({
             </div>
 
             {/* Footer */}
-            <div className="surface-card p-4 space-y-2">
+            <div className="space-y-2 border-t border-border p-4">
               {autoConfirmMs && autoConfirmMs > 0 && countdown !== null && (
                 <div className="flex items-center justify-center gap-2 text-xs text-text-muted">
-                  <Clock className="w-3.5 h-3.5 animate-pulse" />
+                  <Clock className="size-3.5 animate-pulse" aria-hidden />
                   Auto-confirming in {countdown}ms...
                 </div>
               )}
@@ -261,14 +263,14 @@ export function ConfirmSheet({
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="surface-card py-3 text-sm font-semibold text-text-secondary hover:bg-bg-elevated transition-colors"
+                  className="min-h-12 rounded-xl border border-border bg-bg-elevated py-3 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirm}
-                  className="surface-card py-3 bg-action-primary text-black font-bold text-sm hover:brightness-110 transition-all active:scale-[0.99]"
+                  className="min-h-12 rounded-xl bg-action-primary py-3 text-sm font-bold text-white transition-all hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   Confirm
                 </button>

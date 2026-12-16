@@ -88,7 +88,7 @@ export function ScanConfirmation({
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.16 }}
-      className="surface-card pointer-events-auto w-full max-w-md mx-auto bg-bg-surface p-4 space-y-3"
+      className="surface-card pointer-events-auto mx-auto w-full max-w-md min-w-0 bg-bg-surface p-4 space-y-3"
     >
       <div className="flex items-center gap-3">
         <img
@@ -96,9 +96,9 @@ export function ScanConfirmation({
           alt={student.name || "Student"}
           width={56}
           height={56}
-          className="size-5 rounded-xl object-cover shrink-0 border border-border"
+          className="size-14 shrink-0 rounded-xl border border-border object-cover"
         />
-        <div className="min-w-4 flex-1">
+        <div className="min-w-0 flex-1">
           <p className="font-bold text-sm text-text-primary truncate">
             {student.name || student.roll || student.uniqueId}
           </p>
@@ -108,8 +108,8 @@ export function ScanConfirmation({
           <span
             className={`inline-block text-xs font-bold px-2 py-0.5 rounded-full border mt-1 ${
               entryTypeToUse === "day_scholar"
-                ? "bg-sky-500/15 text-action-info border-sky-500/30"
-                : "bg-emerald-500/15 text-action-success border-emerald-500/30"
+                ? "border-action-info/30 bg-action-info/10 text-action-info"
+                : "border-action-success/30 bg-action-success/10 text-action-success"
             }`}
           >
             {entryBadge}
@@ -119,8 +119,8 @@ export function ScanConfirmation({
           <span
             className={`text-xs font-bold px-2 py-1 rounded-full border ${
               campusStatus === "IN"
-                ? "bg-emerald-500/15 text-action-success border-emerald-500/30"
-                : "bg-amber-500/15 text-action-warning border-amber-500/30"
+                ? "border-action-success/30 bg-action-success/10 text-action-success"
+                : "border-action-warning/30 bg-action-warning/10 text-action-warning"
             }`}
           >
             {campusStatus === "IN" ? "On campus" : "Out"}
@@ -155,7 +155,7 @@ export function ScanConfirmation({
               primaryButtonId ?? undefined
             )
           }
-          className="w-full min-h13 rounded-xl bg-action-primary text-black font-extrabold text-base flex items-center justify-center gap-2 active:scale-[0.99] transition-transform disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-action-primary text-base font-extrabold text-white transition-transform hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           {recommendation?.direction === "OUT" ? (
             <LogOut className="w-5 h-5" />
@@ -178,7 +178,7 @@ export function ScanConfirmation({
                 alt.payload.buttonId ?? undefined
               )
             }
-            className="w-full min-h-11 rounded-xl bg-bg-elevated border border-border text-text-secondary font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-transform disabled:opacity-40"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated text-sm font-semibold text-text-primary transition-transform active:scale-[0.99] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <Check className="w-4 h-4" />
             {alt.label}
@@ -188,7 +188,7 @@ export function ScanConfirmation({
         <button
           type="button"
           onClick={onCancel}
-          className="w-full min-h10 rounded-xl text-xs font-semibold text-text-muted hover:text-text-primary transition-colors"
+          className="min-h-11 w-full rounded-xl text-xs font-semibold text-text-muted transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           Cancel & resume scanning
         </button>

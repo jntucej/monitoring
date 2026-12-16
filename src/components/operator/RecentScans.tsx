@@ -29,10 +29,10 @@ const Row = memo(function Row({
     <button
       type="button"
       onClick={() => onSelect?.(scan)}
-      className="surface-card w-full flex items-center justify-between text-xs py-3 px-2 last: hover:bg-bg-base transition-colors text-left min-h-11"
+      className="surface-card flex min-h-11 w-full items-center justify-between px-2 py-3 text-left text-xs transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       <div className="flex items-center gap-3 min-w-0">
-        <div className={`size-6 rounded-xl flex items-center justify-center shrink-0 ${scan.direction === "IN" ? "bg-emerald-500/10 text-action-success" : "bg-action-danger/10 text-action-danger"}`}>
+        <div className={`size-6 rounded-xl flex items-center justify-center shrink-0 ${scan.direction === "IN" ? "bg-action-success/10 text-action-success" : "bg-action-danger/10 text-action-danger"}`}>
           <User className="size-4" />
         </div>
         <div className="min-w-0">
@@ -104,14 +104,14 @@ export function RecentScans({ scans, onSelect }: RecentScansProps) {
                 key={tab}
                 type="button"
                 onClick={() => setFilter(tab)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold tracking-wider transition-all ${
+                className={`min-h-11 rounded-lg px-3 py-1 text-xs font-bold tracking-wider transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                   isActive
                     ? tab === "IN"
-                      ? "bg-emerald-500/20 text-action-success border border-emerald-500/30"
+                      ? "border border-action-success/30 bg-action-success/15 text-action-success"
                       : tab === "OUT"
-                      ? "bg-rose-500/20 text-action-danger border border-rose-500/30"
+                      ? "border border-action-danger/30 bg-action-danger/15 text-action-danger"
                       : tab === "FLAGGED"
-                      ? "bg-amber-500/20 text-action-warning border border-amber-500/30"
+                      ? "border border-action-warning/30 bg-action-warning/15 text-action-warning"
                       : "bg-action-primary text-white"
                     : "text-text-muted hover:text-text-primary"
                 }`}

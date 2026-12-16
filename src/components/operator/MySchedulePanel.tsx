@@ -117,7 +117,7 @@ export function MySchedulePanel() {
   usePolling(load, { intervalMs: 60_000, enabled: !!user });
 
   return (
-      <div className="surface-card bg-bg-elevated/40 p-4 sm:p-5 space-y-4">
+      <div className="surface-card min-w-0 space-y-4 bg-bg-surface p-4 sm:p-5">
         {loading && !data ? (
           <div className="h-24 animate-pulse rounded bg-bg-elevated/20" />
         ) : !data ? (
@@ -133,17 +133,17 @@ export function MySchedulePanel() {
                 <div
                   className={`rounded-lg border p-3 flex items-start gap-3 ${
                     data.next_assignment.source === "auto_default"
-                      ? "border-indigo-500/30 bg-indigo-500/10"
-                      : "border-emerald-500/30 bg-emerald-500/10"
+                      ? "border-action-info/30 bg-action-info/10"
+                      : "border-action-success/30 bg-action-success/10"
                   }`}
                 >
-                  <MapPin className={`w-4 h-4 mt-0.5 shrink-0 ${data.next_assignment.source === "auto_default" ? "text-indigo-400" : "text-emerald-400"}`} />
+                  <MapPin className={`mt-0.5 size-4 shrink-0 ${data.next_assignment.source === "auto_default" ? "text-action-info" : "text-action-success"}`} aria-hidden />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold text-text-primary flex items-center gap-2 flex-wrap">
                       {data.next_assignment.post_name}{" "}
                       <span className="text-text-muted font-normal">({data.next_assignment.post_code})</span>
                       {data.next_assignment.source === "auto_default" && (
-                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300">
+                        <span className="rounded bg-action-info/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-action-info">
                           Auto-allocated · default post
                         </span>
                       )}

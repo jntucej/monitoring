@@ -66,11 +66,11 @@ const { addToast } = useUIStore();
       <div className="surface-card bg-bg-surface p-6 relative overflow-hidden">
         <div className="flex flex-col items-center text-center space-y-4">
           <div className="relative">
-            <div className="w-6 h-6 rounded-full bg-action-primary/10 text-action-primary border-2 border-action-primary/30 flex items-center justify-center text-3xl font-extrabold shadow-inner">
+            <div className="flex size-20 items-center justify-center rounded-full border-2 border-action-primary/30 bg-action-primary/10 text-3xl font-extrabold text-action-primary">
               {user.name ? user.name.charAt(0).toUpperCase() : (role?.charAt(0).toUpperCase() || "U")}
             </div>
-            <div className="surface-card absolute -bottom-1 -right-1 bg-action-success text-black p-1" title="Account Active">
-              <CheckCircle className="w-4 h-4 text-emerald-950 fill-emerald-400" />
+            <div className="absolute -bottom-1 -right-1 rounded-full border border-bg-surface bg-action-success p-1 text-white" title="Account Active">
+              <CheckCircle className="size-4" aria-hidden />
             </div>
           </div>
 
@@ -99,7 +99,7 @@ const { addToast } = useUIStore();
                 <Mail className="w-4 h-4 text-text-muted" />
                 <span>Email Address</span>
               </div>
-              <span className="text-xs font-medium text-text-primary max-w50 truncate">{user.email}</span>
+              <span className="max-w-50 truncate text-xs font-medium text-text-primary">{user.email}</span>
             </div>
           )}
 
@@ -117,9 +117,9 @@ const { addToast } = useUIStore();
       <div className="surface-card bg-bg-surface p-4 space-y-3">
         <button
           onClick={handleLogout}
-          className="surface-card w-full flex items-center gap-3 p-3 hover:bg-rose-500/10 text-action-danger hover: active:scale-[0.99] transition-all text-xs font-semibold text-left"
+          className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-action-danger/30 bg-action-danger/5 p-3 text-left text-xs font-semibold text-action-danger transition-colors hover:bg-action-danger/10 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <LogOut className="w-4 h-4 text-action-danger" />
+          <LogOut className="size-4" aria-hidden />
           <span>Sign Out of Device</span>
         </button>
       </div>
@@ -128,9 +128,9 @@ const { addToast } = useUIStore();
         <div className="pt-2">
           <Link
             href="/student/profile/privacy"
-            className="surface-card inline-flex items-center gap-2 px-4 py-2 text-sm hover: transition-colors bg-[var(--bg-elevated,var(--bg-surface))] text-text-primary"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-bg-elevated px-4 py-2 text-sm text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
-            <ShieldCheck className="w-4 h-4 text-action-success" />
+            <ShieldCheck className="size-4 text-action-success" aria-hidden />
             Privacy & Access Matrix
           </Link>
         </div>

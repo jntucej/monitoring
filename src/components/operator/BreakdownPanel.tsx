@@ -15,15 +15,15 @@ const META: Array<{ key: PersonCategoryKey; label: string; icon: ComponentType<{
   { key: "dayscholars", label: "Dayscholars", icon: Backpack, color: "text-unit-c" },
   { key: "facultyStaff", label: "Faculty & Staff", icon: Briefcase, color: "text-action-warning" },
   { key: "authorities", label: "Authorities", icon: ShieldCheck, color: "text-action-success" },
-  { key: "visitors", label: "Visitors", icon: UserRound, color: "text-pink-400" },
+  { key: "visitors", label: "Visitors", icon: UserRound, color: "text-text-primary" },
   { key: "others", label: "Others", icon: Users, color: "text-text-secondary" },
 ];
 
 export function BreakdownPanel({ breakdown }: BreakdownPanelProps) {
   return (
     <div className="space-y-2">
-      <h3 className="font-bold text-sm flex items-center gap-2 px-1">
-        <Users className="w-4 h-4 textfocus-ring" />
+      <h3 className="font-bold text-sm flex items-center gap-2 px-1 text-text-primary text-text-primary">
+        <Users className="size-4 text-text-muted" aria-hidden />
         Inside Campus — by Category
       </h3>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

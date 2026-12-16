@@ -153,8 +153,8 @@ export function ExitReasonsPanel() {
 
         {/* Error */}
         {error && !loading && (
-          <div className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-600">
-            <AlertTriangle className="h-4 w-4 inline mr-1" /> {error}
+          <div className="rounded-xl border border-action-danger/30 bg-action-danger/10 p-4 text-sm text-action-danger">
+            <AlertTriangle className="mr-1 inline size-4" aria-hidden /> {error}
             <button type="button" onClick={() => void load()} className="ml-2 underline">Retry</button>
           </div>
         )}
@@ -191,7 +191,7 @@ export function ExitReasonsPanel() {
                     <div className="h-1.5 rounded-full bg-bg-surface overflow-hidden">
                       <div
                         style={{ width: `${(r.pct / maxPct) * 100}%` }}
-                        className="h-full rounded-full bg-rose-500/70"
+                        className="h-full rounded-full bg-action-danger/70"
                       />
                     </div>
                   </div>

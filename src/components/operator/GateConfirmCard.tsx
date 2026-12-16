@@ -49,7 +49,7 @@ export function GateConfirmCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       transition={{ duration: 0.16 }}
-      className="surface-card pointer-events-auto w-full max-w-md mx-auto bg-bg-surface p-4 space-y-3"
+      className="surface-card pointer-events-auto mx-auto w-full max-w-md min-w-0 bg-bg-surface p-4 space-y-3"
     >
       <div className="flex items-center gap-3">
         <img
@@ -57,18 +57,18 @@ export function GateConfirmCard({
           alt={student.name || "Student"}
           width={56}
           height={56}
-          className="size-5 rounded-xl object-cover shrink-0 border border-border"
+          className="size-14 shrink-0 rounded-xl border border-border object-cover"
         />
-        <div className="min-w-4 flex-1">
+        <div className="min-w-0 flex-1">
           <p className="font-bold text-sm text-text-primary truncate">{student.name || student.roll}</p>
           <p className="text-xs font-mono text-text-muted truncate">{student.roll}</p>
         </div>
         {campusStatus && (
           <span
-            className={`text-xs font-bold px-2 py-1 rounded-full border ${
+            className={`shrink-0 rounded-full border px-2 py-1 text-xs font-bold ${
               campusStatus === "IN"
-                ? "bg-emerald-500/15 text-action-success border-emerald-500/30"
-                : "bg-amber-500/15 text-action-warning border-amber-500/30"
+                ? "border-action-success/30 bg-action-success/10 text-action-success"
+                : "border-action-warning/30 bg-action-warning/10 text-action-warning"
             }`}
           >
             {campusStatus === "IN" ? "On campus" : "Out"}
@@ -77,8 +77,8 @@ export function GateConfirmCard({
       </div>
 
       {flagged && (
-        <div className="surface-card flex items-start gap-2 px-3 py-2 bg-rose-500/15 text-action-danger">
-          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 rounded-lg border border-action-danger/30 bg-action-danger/10 px-3 py-2 text-action-danger">
+          <ShieldAlert className="size-4 shrink-0 mt-0.5" aria-hidden />
           <p className="text-xs leading-snug">
             <span className="font-extrabold uppercase tracking-wide">{student.flagStatus}</span>
             <span className="opacity-80"> — verify before releasing.</span>
@@ -95,16 +95,16 @@ export function GateConfirmCard({
         <button
           type="button"
           onClick={() => onConfirm("IN")}
-          className="min-h14 rounded-xl bg-action-primary text-black font-extrabold text-base flex items-center justify-center gap-2 active:scale-[0.99] transition-transform"
+          className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-action-success text-base font-extrabold text-white transition-transform hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <LogIn className="w-5 h-5" /> IN
+          <LogIn className="size-5" aria-hidden /> IN
         </button>
         <button
           type="button"
           onClick={() => onConfirm("OUT")}
-          className="min-h14 rounded-xl bg-action-danger text-white font-extrabold text-base flex items-center justify-center gap-2 active:scale-[0.99] transition-transform"
+          className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-action-warning text-base font-extrabold text-white transition-transform hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <LogOut className="w-5 h-5" /> OUT
+          <LogOut className="size-5" aria-hidden /> OUT
         </button>
       </div>
 
@@ -112,16 +112,16 @@ export function GateConfirmCard({
         <button
           type="button"
           onClick={onManualEntry}
-          className="surface-card inline-flex items-center gap-1.5 px-2 py-1 hover:text-text-primary transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <KeyRound className="w-3.5 h-3.5" /> Manual entry
+          <KeyRound className="size-3.5" aria-hidden /> Manual entry
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="surface-card inline-flex items-center gap-1.5 px-2 py-1 hover:text-text-primary transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs text-text-secondary transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <X className="w-3.5 h-3.5" /> Cancel
+          <X className="size-3.5" aria-hidden /> Cancel
         </button>
       </div>
     </motion.div>

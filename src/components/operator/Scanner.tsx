@@ -717,36 +717,38 @@ export function Scanner({
           className="relative w-full h-full flex flex-col overflow-hidden"
         >
           {/* Header — one compact status line. No decoration. */}
-          <div className="surface-card flex items-center justify-between px-4 py-2.5 bg-neutral-900/90 z-10">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="size-6 bg-neutral-800 text-neutral-300 flex items-center justify-center border border-neutral-700">
-                <Camera className="w-4 h-4" />
+          <div className="surface-card z-10 flex items-center justify-between gap-2 bg-bg-surface/95 px-3 py-2 sm:px-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary">
+                <Camera className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm font-bold text-white truncate">
+                <h2 className="truncate text-sm font-bold text-text-primary">
                   {/* Internal UUIDs are sysadmin-only — the operator surface
                       shows the gate name (in the Zone-1 HUD), never the raw
                       gateId. Keep gateId strictly internal. */}
                   "Scanner"
                 </h2>
-                <p className="text-xs text-neutral-400">Auto-detecting · no re-prompt</p>
+                <p className="truncate text-xs text-text-muted">Auto-detecting · no re-prompt</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSoundEnabled(!soundEnabled)}
-                className="size-6 rounded-full bg-bg-elevated text-text-muted hover:text-white flex items-center justify-center transition-colors"
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary transition-colors hover:bg-bg-base hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 title={soundEnabled ? "Mute" : "Unmute"}
+                aria-label={soundEnabled ? "Mute scanner sounds" : "Unmute scanner sounds"}
               >
-                {soundEnabled ? <Volume2 className="w-4 h-4 text-text-secondary" /> : <VolumeX className="w-4 h-4 text-text-muted" />}
+                {soundEnabled ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
               </button>
               <button
+                type="button"
                 onClick={() => { stopCamera(); onClose(); }}
-                className="size-6 rounded-full bg-bg-elevated text-text-muted hover:text-white flex items-center justify-center transition-colors"
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary transition-colors hover:bg-bg-base hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label="Close"
               >
-                <X className="w-4 h-4" />
+                <X className="size-4" aria-hidden />
               </button>
             </div>
           </div>
@@ -763,8 +765,8 @@ export function Scanner({
             {/* Warn when the phone's browser can't decode 1D/2D barcodes
                 natively so the operator knows live auto-detect is QR-only. */}
             {cameraState === "active" && mode === "all" && !barcodeApiAvailable && (
-              <div className="surface-card absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 text-xs font-semibold text-action-warning bg-amber-950/80 px-3 py-1.5 pointer-events-none">
-                <AlertTriangle className="size-3.5" />
+              <div className="pointer-events-none absolute left-1/2 top-2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 rounded-lg border border-action-warning/40 bg-action-warning/10 px-3 py-1.5 text-xs font-semibold text-action-warning">
+                <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
                 <span>No native barcode decoder in this browser — QR only · Use Upload below</span>
               </div>
             )}
@@ -772,7 +774,7 @@ export function Scanner({
             {cameraState === "active" && (
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none gap-3">
                 <div className="w-6 h-6 border border-white/15" />
-                <p className="surface-card text-xs font-semibold text-white/90 bg-bg-elevated/70 px-3 py-1">
+                <p className="rounded-full border border-white/15 bg-black/60 px-3 py-1 text-xs font-semibold text-white">
                   {mode === "qr"
                     ? "Point at a QR code — auto-detecting"
                     : "Point at a barcode (1D/2D) — auto-detecting"}
@@ -780,16 +782,16 @@ export function Scanner({
               </div>
             )}
             {cameraState === "requesting" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-bg-elevated text-white space-y-3 p-4 text-center">
-                <RefreshCw className="size-6 text-text-muted animate-spin" />
-                <p className="text-xs text-text-secondary font-medium">Initializing camera...</p>
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-bg-elevated space-y-3 p-4 text-center">
+                <RefreshCw className="size-6 animate-spin text-text-muted" aria-hidden />
+                <p className="text-xs font-medium text-text-secondary">Initializing camera...</p>
               </div>
             )}
 
             {cameraState === "error" && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-bg-elevated/95 text-center p-6 space-y-3">
-                <div className="size-6 bg-amber-500/20 text-action-warning flex items-center justify-center border border-amber-500/30">
-                  <AlertTriangle className="w-6 h-6" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center space-y-3 overflow-y-auto bg-bg-surface/95 p-6 text-center">
+                <div className="flex size-11 items-center justify-center rounded-xl border border-action-warning/30 bg-action-warning/10 text-action-warning">
+                  <AlertTriangle className="size-5" aria-hidden />
                 </div>
                 <h3 className="text-sm font-bold text-action-warning">Camera Unavailable</h3>
                 <p className="text-xs text-text-secondary max-w-xs">{errorMessage}</p>
@@ -805,17 +807,17 @@ export function Scanner({
                 <button
                   type="button"
                   onClick={() => startCamera()}
-                  className="surface-card mt-1 min-h-[48px] w-full px-4 py-2 bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                  className="mt-1 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-action-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" /> Retry Camera
+                  <RefreshCw className="size-3.5" aria-hidden /> Retry Camera
                 </button>
                 {onManualEntryClick && (
                   <button
                     type="button"
                     onClick={onManualEntryClick}
-                    className="surface-card min-h-[48px] w-full px-4 py-2 bg-neutral-800 border border-neutral-700 text-neutral-100 text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                    className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-bg-elevated px-4 py-2 text-xs font-semibold text-text-primary transition hover:bg-bg-base active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
-                    <KeyRound className="w-3.5 h-3.5" /> Enter Roll Manually
+                    <KeyRound className="size-3.5" aria-hidden /> Enter Roll Manually
                   </button>
                 )}
               </div>
@@ -824,7 +826,7 @@ export function Scanner({
 
           {/* Actions — a clearly-separated "if the camera can't read it" row,
               distinct from the page's IN/OUT decision bar. */}
-          <div className="surface-card p-4 pt-3 bg-bg-surface">
+          <div className="surface-card border-t border-border bg-bg-surface p-4 pt-3">
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-text-muted">
               Can&#39;t see the code?
             </p>
@@ -840,18 +842,18 @@ export function Scanner({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="surface-card w-full sm:flex-1 py-2.5 bg-bg-elevated hover:bg-bg-elevated text-text-secondary font-semibold text-xs transition-all flex items-center justify-center gap-2"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-xs font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:flex-1"
                 >
-                  <Upload className="w-4 h-4 text-text-muted shrink-0" />
+                  <Upload className="size-4 shrink-0 text-text-muted" aria-hidden />
                   <span className="truncate">Upload QR Image</span>
                 </button>
                 {onManualEntryClick && (
                   <button
                     type="button"
                     onClick={() => { stopCamera(); onManualEntryClick(); }}
-                    className="surface-card w-full sm:flex-1 py-2.5 bg-bg-elevated hover:bg-bg-elevated text-text-secondary font-semibold text-xs transition-all flex items-center justify-center gap-2"
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-xs font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:flex-1"
                   >
-                    <KeyRound className="w-4 h-4 text-text-muted shrink-0" />
+                    <KeyRound className="size-4 shrink-0 text-text-muted" aria-hidden />
                     <span className="truncate">Enter Roll Manually</span>
                   </button>
                 )}

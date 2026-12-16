@@ -64,17 +64,21 @@ export function LocationQrPinger() {
   return (
     <div className="rounded-2xl border border-border bg-bg-surface p-4 space-y-2">
       <div className="flex items-center gap-2">
-        <MapPin className="h-4 w-4 text-action-primary" />
-        <h3 className="text-sm font-semibold">Scan location QR to ping</h3>
+        <MapPin className="size-4 text-action-primary" aria-hidden />
+        <h3 className="text-sm font-semibold text-text-primary">Scan location QR to ping</h3>
       </div>
-      <button onClick={startScan} className="flex items-center gap-1 rounded-md border px-3 py-1.5 text-sm">
-        <ScanLine className="h-4 w-4" /> Scan
+      <button
+        type="button"
+        onClick={startScan}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-bg-elevated px-3 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      >
+        <ScanLine className="size-4" aria-hidden /> Scan
       </button>
       {status && <p className="text-xs text-text-muted">{status}</p>}
       {scanning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
           <video ref={videoRef} className="max-h-[70vh] rounded-lg" playsInline muted />
-          <button onClick={stopScan} className="absolute top-4 right-4 rounded-md bg-white px-3 py-1.5 text-sm text-black">Stop</button>
+          <button type="button" onClick={stopScan} className="absolute right-4 top-4 inline-flex min-h-11 items-center rounded-lg bg-bg-surface px-3 py-2 text-sm font-semibold text-text-primary shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">Stop</button>
         </div>
       )}
     </div>

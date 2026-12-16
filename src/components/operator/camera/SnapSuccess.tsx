@@ -49,7 +49,7 @@ export function SnapSuccess({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-emerald-500 text-black select-none"
+        className="fixed inset-0 z-50 flex select-none flex-col items-center justify-center bg-action-success text-white"
         aria-live="polite"
       >
         <motion.div
@@ -57,7 +57,7 @@ export function SnapSuccess({
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.05 }}
         >
-          <CheckCircle className="w-24 h-24" />
+          <CheckCircle className="size-24" aria-hidden />
         </motion.div>
         <motion.p
           initial={{ opacity: 0, y: 10 }}
@@ -72,7 +72,7 @@ export function SnapSuccess({
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.8 }}
             transition={{ delay: 0.2 }}
-            className="mt-2 text-sm font-semibold uppercase tracking-wider bg-elevated/10 px-3 py-1 rounded-full"
+            className="mt-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold uppercase tracking-wider text-white"
           >
             {reason}
           </motion.p>
