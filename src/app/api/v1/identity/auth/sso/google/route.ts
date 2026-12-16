@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
   // the same slot Keycloak uses — so the callback's existing assertion
   // path works for both providers.
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-  await storeSsoNonce({ state, codeVerifier, userEmailHint: nonce, expiresAt });
+  await storeSsoNonce({ state, codeVerifier, userEmailHint: nonce, expiresAt, provider: "google" });
 
   // The verifier stays server-side in sso_nonce_store — never returned to
   // the client (mirrors the Keycloak initiate route contract).

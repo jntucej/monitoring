@@ -238,24 +238,31 @@ export interface SsoNonce {
    * schema migration; the callback asserts the ID token echoes it.
    */
   userEmailHint: string | null;
+  /**
+   * Which IdP initiated the flow ('keycloak' | 'google'). The callback reads
+   * this to route the code-verifier lookup to the correct exchange path,
+   * so a direct-Google initiate never hits a Keycloak-enabled callback.
+   */
+  provider: "keycloak" | "google";
   expiresAt: string;
 }
 
 export async function storeSsoNonce(n: SsoNonce): Promise<void> {
   await query(
-    `INSERT INTO sso_nonce_store (id, code_verifier, user_email_hint, expires_at)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO sso_nonce_store (id, code_verifier, user_email_hint, expires_at, provider)
+     VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (id) DO UPDATE SET code_verifier = EXCLUDED.code_verifier,
-       user_email_hint = EXCLUDED.user_email_hint, expires_at = EXCLUDED.expires_at`,
-    [n.state, n.codeVerifier, n.userEmailHint ?? null, n.expiresAt],
+       user_email_hint = EXCLUDED.user_email_hint, expires_at = EXCLUDED.expires_at,
+       provider = EXCLUDED.provider`,
+    [n.state, n.codeVerifier, n.userEmailHint ?? null, n.expiresAt, n.provider],
   );
 }
 
 export async function consumeSsoNonce(state: string): Promise<SsoNonce | null> {
-  type NonceRow = { state: string; codeVerifier: string; userEmailHint: string | null; expiresAt: string };
+  type NonceRow = { state: string; codeVerifier: string; userEmailHint: string | null; provider: "keycloak" | "google"; expiresAt: string };
   const res = await query<NonceRow>(
     `SELECT id AS state, code_verifier AS "codeVerifier", user_email_hint AS "userEmailHint",
-            expires_at AS "expiresAt"
+            provider, expires_at AS "expiresAt"
      FROM sso_nonce_store WHERE id = $1 AND expires_at > now() FOR UPDATE`,
     [state],
   );

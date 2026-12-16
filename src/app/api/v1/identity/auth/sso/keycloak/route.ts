@@ -91,7 +91,7 @@ export async function GET(req: NextRequest) {
   const nonce = randomToken();
   const codeVerifier = randomToken(48);
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-  await storeSsoNonce({ state, codeVerifier, userEmailHint: nonce, expiresAt });
+  await storeSsoNonce({ state, codeVerifier, userEmailHint: nonce, expiresAt, provider: "keycloak" });
 
   // Mock mode: descriptor only, no live redirect, no verifier leak.
   if (authMode === "mock") {

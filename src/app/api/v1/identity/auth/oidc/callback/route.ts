@@ -43,6 +43,14 @@ interface ProviderRow {
   enabled: boolean;
 }
 
+interface NonceRow {
+  state: string;
+  codeVerifier: string;
+  userEmailHint: string | null;
+  provider: "keycloak" | "google";
+  expiresAt: string;
+}
+
 function appBase(req: NextRequest): string {
   const env = (process.env.NEXT_PUBLIC_APP_URL || process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
   if (env) return env;
@@ -117,13 +125,17 @@ async function exchangeAndVerify(
   code: string,
   state: string,
   providerKind: "keycloak" | "google",
+  nonceRow?: NonceRow,
 ): Promise<CallbackOutcome> {
-  const provider = await loadProvider(providerKind);
+  if (!nonceRow) {
+    return { ok: false, code: "INVALID_STATE", message: "Unknown or expired PKCE state", status: 400 };
+  }
+  const routedProvider = nonceRow.provider ?? providerKind;
+  const provider = await loadProvider(routedProvider);
   if (!provider || !provider.enabled) {
     return { ok: false, code: "OIDC_CONFIGURATION_ERROR", message: "Identity provider is not configured or not enabled", status: 503 };
   }
 
-  const nonceRow = await consumeSsoNonce(state);
   if (!nonceRow) {
     return { ok: false, code: "INVALID_STATE", message: "Unknown or expired PKCE state", status: 400 };
   }
@@ -132,10 +144,10 @@ async function exchangeAndVerify(
   const redirectUri = provider.redirect_uri?.startsWith("http")
     ? provider.redirect_uri
     : `${base}/api/v1/identity/auth/oidc/callback`;
-  const clientId = provider.client_id || (providerKind === "keycloak" ? "college-monitoring" : "");
+  const clientId = provider.client_id || (routedProvider === "keycloak" ? "college-monitoring" : "");
 
   try {
-    if (providerKind === "keycloak") {
+    if (routedProvider === "keycloak") {
       const issuer = provider.issuer_url || process.env.KEYCLOAK_ISSUER || "";
       if (!issuer) return { ok: false, code: "OIDC_CONFIGURATION_ERROR", message: "Keycloak issuer not configured", status: 503 };
       const doc = await fetchKeycloakDiscovery(issuer);
@@ -223,11 +235,16 @@ async function handleGET(req: NextRequest) {
     return ok({ provider: "keycloak", mockOrLive: "mock", authenticated: false, message: "Mock exchange — no IdP round-trip performed." });
   }
 
-  // Architecture B is the primary path. The initiate route always targets
-  // Keycloak; try it first, fall back to google only if no KC provider row.
+  // Architecture B is the primary path. Read the nonce row first: its
+  // `provider` field records which IdP initiated the flow, so a direct-
+  // Google initiate never hits a Keycloak-enabled callback.
+  const nonceRow = await consumeSsoNonce(state).catch(() => null);
+  if (!nonceRow) {
+    return NextResponse.redirect(`${base}/login?ssoError=invalid_state`, 302);
+  }
   const kcProvider = await loadProvider("keycloak").catch(() => null);
-  const kind = kcProvider?.enabled ? "keycloak" : "google";
-  const outcome = await exchangeAndVerify(req, code, state, kind);
+  const kind = nonceRow.provider ?? (kcProvider?.enabled ? "keycloak" : "google");
+  const outcome = await exchangeAndVerify(req, code, state, kind, nonceRow);
   if (!outcome.ok) {
     const map: Record<string, string> = {
       INVALID_STATE: "invalid_state",
@@ -303,9 +320,10 @@ async function handlePOST(req: NextRequest) {
     });
   }
 
+  const nonceRow = await consumeSsoNonce(state).catch(() => null);
   const kcProvider = await loadProvider("keycloak").catch(() => null);
-  const kind = kcProvider?.enabled ? "keycloak" : "google";
-  const outcome = await exchangeAndVerify(req, body.code, state, kind);
+  const kind = nonceRow?.provider ?? (kcProvider?.enabled ? "keycloak" : "google");
+  const outcome = await exchangeAndVerify(req, body.code, state, kind, nonceRow ?? undefined);
   if (!outcome.ok) return bad(outcome.code, outcome.message, outcome.status);
   if (outcome.provider !== "keycloak") {
     return bad("OIDC_CONFIGURATION_ERROR", "Direct Google callback is disabled; use Keycloak (architecture B)", 503);
