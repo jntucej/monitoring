@@ -25,8 +25,9 @@ import {
 
 const MissionStatusSchema: MissionStatus[] = [
   "created", "queued", "context_assembly", "planning", "policy_check",
-  "executing", "waiting_approval", "retrying", "blocked", "validating",
-  "completed", "failed", "cancelled", "expired",
+  "executing", "waiting_approval", "retrying", "retry_scheduled", "validating",
+  "paused", "suspended", "cancel_requested",
+  "blocked", "completed", "failed", "cancelled", "expired",
 ];
 
 // ── GET ?action=... ─────────────────────────────────────────────────────

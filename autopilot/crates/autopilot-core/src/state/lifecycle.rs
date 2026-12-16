@@ -19,6 +19,11 @@ pub enum MissionEventTypes {
     Approved,
     Rejected,
     Validating,
+    Paused,
+    Resumed,
+    Suspended,
+    CancelRequested,
+    RetryScheduled,
     Completed,
     Failed,
     Cancelled,
@@ -44,6 +49,11 @@ impl MissionEventTypes {
             Self::Approved => "mission.approved",
             Self::Rejected => "mission.rejected",
             Self::Validating => "mission.validating",
+            Self::Paused => "mission.paused",
+            Self::Resumed => "mission.resumed",
+            Self::Suspended => "mission.suspended",
+            Self::CancelRequested => "mission.cancel_requested",
+            Self::RetryScheduled => "mission.retry_scheduled",
             Self::Completed => "mission.completed",
             Self::Failed => "mission.failed",
             Self::Cancelled => "mission.cancelled",
@@ -54,17 +64,34 @@ impl MissionEventTypes {
 
 pub fn validate_transition(from: &crate::MissionStatus, to: &crate::MissionStatus) -> bool {
     use crate::MissionStatus::*;
+
+    // Terminal states can never leave their state.
+    if matches!(from, Completed | Failed | Cancelled | Expired) {
+        return false;
+    }
+
     match (from, to) {
         (Created, Queued) => true,
-        (Queued, ContextAssembly) => true,
-        (ContextAssembly, Planning) => true,
-        (Planning, PolicyCheck) => true,
-        (PolicyCheck, Executing) | (PolicyCheck, WaitingApproval) => true,
-        (WaitingApproval, Executing) | (WaitingApproval, Cancelled) | (WaitingApproval, Failed) => true,
-        (Executing, Retrying) | (Executing, Validating) | (Executing, Failed) | (Executing, Blocked) => true,
-        (Retrying, Executing) | (Retrying, Failed) => true,
-        (Validating, Completed) | (Validating, Failed) => true,
-        _ if to == &Cancelled || to == &Expired => true,
+        (Queued, ContextAssembly) | (Queued, Paused) | (Queued, CancelRequested) | (Queued, Suspended) => true,
+        (ContextAssembly, Planning) | (ContextAssembly, Paused) | (ContextAssembly, CancelRequested) => true,
+        (Planning, PolicyCheck) | (Planning, Paused) | (Planning, CancelRequested) => true,
+        (PolicyCheck, Executing) | (PolicyCheck, WaitingApproval) | (PolicyCheck, Paused) | (PolicyCheck, CancelRequested) => true,
+        (WaitingApproval, Executing) | (WaitingApproval, Cancelled) | (WaitingApproval, Failed)
+        | (WaitingApproval, Paused) | (WaitingApproval, CancelRequested) | (WaitingApproval, Suspended) => true,
+        (Executing, Retrying) | (Executing, RetryScheduled) | (Executing, Validating) | (Executing, Failed)
+        | (Executing, Blocked) | (Executing, Paused) | (Executing, CancelRequested) | (Executing, Suspended) => true,
+        (Retrying, Executing) | (Retrying, RetryScheduled) | (Retrying, Failed)
+        | (Retrying, Paused) | (Retrying, CancelRequested) | (Retrying, Suspended) => true,
+        (RetryScheduled, Executing) | (RetryScheduled, Retrying) | (RetryScheduled, Failed)
+        | (RetryScheduled, Paused) | (RetryScheduled, CancelRequested) => true,
+        (Validating, Completed) | (Validating, Failed) | (Validating, Paused) | (Validating, CancelRequested) => true,
+        (Paused, Queued) | (Paused, Executing) | (Paused, Cancelled) | (Paused, CancelRequested)
+        | (Paused, Suspended) | (Paused, Failed) => true,
+        (Suspended, Paused) | (Suspended, Queued) | (Suspended, Cancelled)
+        | (Suspended, CancelRequested) | (Suspended, Failed) | (Suspended, Executing) => true,
+        (CancelRequested, Cancelled) | (CancelRequested, Failed) => true,
+        (Blocked, Queued) | (Blocked, Paused) | (Blocked, CancelRequested) | (Blocked, Cancelled) | (Blocked, Failed) => true,
+        (_, Expired) => true,
         _ => false,
     }
 }
@@ -89,5 +116,29 @@ mod tests {
     fn test_invalid_transitions() {
         assert!(!validate_transition(&MissionStatus::Created, &MissionStatus::Completed));
         assert!(!validate_transition(&MissionStatus::Completed, &MissionStatus::Executing));
+        assert!(!validate_transition(&MissionStatus::Cancelled, &MissionStatus::Queued));
+        assert!(!validate_transition(&MissionStatus::Failed, &MissionStatus::Paused));
+    }
+
+    #[test]
+    fn test_pause_resume_cancel_request_suspend_retry_schedule() {
+        assert!(validate_transition(&MissionStatus::Executing, &MissionStatus::Paused));
+        assert!(validate_transition(&MissionStatus::Paused, &MissionStatus::Executing));
+        assert!(validate_transition(&MissionStatus::Executing, &MissionStatus::CancelRequested));
+        assert!(validate_transition(&MissionStatus::CancelRequested, &MissionStatus::Cancelled));
+        assert!(!validate_transition(&MissionStatus::CancelRequested, &MissionStatus::Executing));
+        assert!(validate_transition(&MissionStatus::Executing, &MissionStatus::Suspended));
+        assert!(validate_transition(&MissionStatus::Suspended, &MissionStatus::Paused));
+        assert!(validate_transition(&MissionStatus::Executing, &MissionStatus::RetryScheduled));
+        assert!(validate_transition(&MissionStatus::RetryScheduled, &MissionStatus::Executing));
+        assert!(!validate_transition(&MissionStatus::Created, &MissionStatus::Paused));
+    }
+
+    #[test]
+    fn test_new_event_type_strings() {
+        assert_eq!(MissionEventTypes::Paused.as_str(), "mission.paused");
+        assert_eq!(MissionEventTypes::CancelRequested.as_str(), "mission.cancel_requested");
+        assert_eq!(MissionEventTypes::Suspended.as_str(), "mission.suspended");
+        assert_eq!(MissionEventTypes::RetryScheduled.as_str(), "mission.retry_scheduled");
     }
 }
