@@ -1,8 +1,8 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense } from "react";
 import { FacultyDashboardShell } from "@/components/faculty/FacultyDashboardShell";
+import { FacultyInlineLoading } from "@/components/faculty/shared/FacultyUI";
 
 /**
  * /faculty — Faculty Ops Workbench entry.
@@ -14,18 +14,11 @@ export default function FacultyPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-dvh items-center justify-center text-sm text-text-secondary">
-          Loading faculty workbench…
+        <div className="flex min-h-64 items-center justify-center">
+          <FacultyInlineLoading label="Loading faculty workbench…" />
         </div>
       }
     >
-      <DrillDownNav links={ [
-  { href: "/faculty/academics", label: "Academics" },
-  { href: "/faculty/attendance", label: "Attendance" },
-  { href: "/faculty/marks", label: "Marks" },
-  { href: "/faculty/assignments", label: "Assignments" },
-  { href: "/faculty/materials", label: "Materials" },
-] } />
       <FacultyDashboardShell />
     </Suspense>
   );

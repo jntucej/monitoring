@@ -3,24 +3,19 @@
 /**
  * FacultyDashboardShell — the catalog-driven, zero-hardcoded faculty hub.
  *
- * Rendered at /faculty/dashboard:
+ * Rendered at /faculty:
  *   1. Identity + regulation chip
- *   2. Command strip: Today · SLA Queue · Knowledge Gaps · At-Risk Mentees
- *   3. Today's periods + weekly schedule
- *   4. SLA queue (open escalations)
- *   5. Knowledge gap cards (3+ clustered abstentions)
- *   6. At-risk mentees (hall-ticket locked via the SAME policy engine)
- *   7. Private vault (sensitive doubt categories)
+ *   2. Class/subject focus switcher
+ *   3. Command strip (Today · SLA Queue · Knowledge Gaps · At-Risk Mentees)
+ *   4. Stacked workbench sections: Today's periods, My Focus, SLA queue,
+ *      Knowledge gap cards, At-risk mentees, Private vault, Weekly schedule
  *
  * No institutional rule is hardcoded — thresholds come from the catalog +
- * resolveAttendanceVerdict (identical to the student dashboard).
+ * resolveAttendanceVerdict (identical to the student dashboard). Section
+ * navigation is anchor-based, not tab-state based.
  */
-import { useState } from "react";
 import Link from "next/link";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, type Column } from "@/components/ui/table";
-import { Tabs } from "@/components/ui/tabs";
 import {
   CalendarClock,
   BrainCircuit,
@@ -32,6 +27,8 @@ import {
   Lock,
   Sparkles,
   ChevronRight,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { useFacultyState } from "@/hooks/useFacultyState";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -41,361 +38,474 @@ import { ClassFocusSwitcher } from "./ClassFocusSwitcher";
 import { NextTopicCard } from "./NextTopicCard";
 import { StudentInterestsCard } from "./StudentInterestsCard";
 import { StudyMaterialsCard } from "./StudyMaterialsCard";
+import {
+  FACULTY_PAGE_CLASS,
+  FACULTY_TABLE_WRAPPER,
+  FACULTY_TH_CLASS,
+  FACULTY_TD_CLASS,
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  facultyButtonClass,
+} from "./shared/FacultyUI";
 
-type TabValue = "today" | "sla" | "gaps" | "mentees" | "vault" | "schedule" | "focus";
+const SECTION_LINKS = [
+  { id: "today", label: "Today", icon: CalendarClock },
+  { id: "focus", label: "My Focus", icon: Sparkles },
+  { id: "sla", label: "SLA Queue", icon: Clock },
+  { id: "gaps", label: "Knowledge Gaps", icon: BrainCircuit },
+  { id: "mentees", label: "Mentees", icon: Users },
+  { id: "vault", label: "Private Vault", icon: Lock },
+  { id: "schedule", label: "Schedule", icon: DoorOpen },
+] as const;
+
+function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 export function FacultyDashboardShell() {
-  const { state, loading, error } = useFacultyState();
+  const { state, loading, error, refresh } = useFacultyState();
   const { catalog } = useCatalog();
   const { focusOptions, subjectCodes } = useMyClassesFocus();
-  const [tab, setTab] = useState<TabValue>("today");
 
-  if (loading) {
+  if (loading && !state) {
     return (
-      <div className="flex min-h-64 items-center justify-center text-sm text-text-secondary">
-        Loading your faculty state…
+      <div className={FACULTY_PAGE_CLASS}>
+        <FacultyCard>
+          <FacultyInlineLoading label="Loading your faculty state…" />
+        </FacultyCard>
       </div>
     );
   }
+
   if (!state || error) {
     return (
-      <div className="flex min-h-64 items-center justify-center text-sm text-text-secondary">
-        No faculty state available ({error ?? "not loaded"}).
+      <div className={FACULTY_PAGE_CLASS}>
+        <FacultyAlert
+          tone="danger"
+          action={
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className={facultyButtonClass("secondary", "sm")}
+            >
+              <RefreshCw className="size-3.5" aria-hidden="true" />
+              Retry
+            </button>
+          }
+        >
+          No faculty state available{error ? ` (${error})` : ""}.
+        </FacultyAlert>
       </div>
     );
   }
 
-  const { identity, scope, commandStrip, today, slaQueue, knowledgeGaps, mentees, privateVault, schedule } = state;
-
-  const menteeCols: Column<(typeof mentees)[number]>[] = [
-    { key: "roll", header: "Roll" },
-    { key: "name", header: "Student" },
-    { key: "sectionLabel", header: "Section" },
-    {
-      key: "hallTicketStatus",
-      header: "Hall Ticket",
-      render: (m) =>
-        m.hallTicketStatus ? (
-          <Badge variant={m.atRisk ? "error" : "success"} dot={false}>
-            {m.hallTicketStatus}
-          </Badge>
-        ) : (
-          <span className="text-xs text-text-secondary">No data</span>
-        ),
-    },
-    {
-      key: "aggregatePct",
-      header: "Att %",
-      render: (m) => (m.aggregatePct != null ? `${m.aggregatePct}%` : "—"),
-    },
-  ];
-
-  const slaCols: Column<(typeof slaQueue)[number]>[] = [
-    { key: "topic", header: "Topic" },
-    { key: "targetRole", header: "Routed to" },
-    {
-      key: "status",
-      header: "Status",
-      render: (s) => <Badge variant="leave" dot={false}>{s.status}</Badge>,
-    },
-    {
-      key: "dueAt",
-      header: "SLA Due",
-      render: (s) => (s.dueAt ? new Date(s.dueAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"),
-    },
-  ];
-
-  const gapCols: Column<(typeof knowledgeGaps)[number]>[] = [
-    { key: "question", header: "Clustered Question" },
-    {
-      key: "abstentionCount",
-      header: "Abstentions",
-      render: (g) => <Badge variant="entry" dot={false}>{g.abstentionCount}+</Badge>,
-    },
-    { key: "groupSlug", header: "Cohort" },
-  ];
-
-  const vaultCols: Column<(typeof privateVault)[number]>[] = [
-    { key: "topic", header: "Topic" },
-    { key: "targetRole", header: "Escalated to" },
-    { key: "status", header: "Status" },
-    {
-      key: "dueAt",
-      header: "SLA Due",
-      render: (v) => (v.dueAt ? new Date(v.dueAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"),
-    },
-  ];
+  const {
+    identity,
+    scope,
+    commandStrip,
+    today,
+    slaQueue,
+    knowledgeGaps,
+    mentees,
+    privateVault,
+    schedule,
+  } = state;
 
   const scheduleDays = schedule.filter((d) => d.periods.length > 0);
+  const scopeLabel = scope.hasScope
+    ? scope.classes
+        .map((c) => c.name || `${c.year} ${c.section}`)
+        .join(", ")
+    : "";
+
+  const commandCards = [
+    {
+      id: "today",
+      label: "Today",
+      value: commandStrip.todayPeriods,
+      helper: "periods scheduled · view",
+      icon: CalendarClock,
+      tone: "text-text-primary",
+    },
+    {
+      id: "sla",
+      label: "SLA Queue",
+      value: commandStrip.slaOpen,
+      helper: "open escalations · view",
+      icon: Clock,
+      tone: commandStrip.slaOpen > 0 ? "text-action-warning" : "text-text-primary",
+    },
+    {
+      id: "gaps",
+      label: "Knowledge Gaps",
+      value: commandStrip.knowledgeGapCards,
+      helper: "clustered cards · view",
+      icon: BrainCircuit,
+      tone: "text-text-primary",
+    },
+    {
+      id: "mentees",
+      label: "At-Risk Mentees",
+      value: commandStrip.atRiskMentees,
+      helper: "hall ticket locked · view",
+      icon: AlertTriangle,
+      tone:
+        commandStrip.atRiskMentees > 0 ? "text-action-danger" : "text-action-success",
+    },
+  ];
 
   return (
     <FacultyFocusProvider focusOptions={focusOptions} subjectCodes={subjectCodes}>
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6">
-      {/* ── Identity ─────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold text-text-primary">
-          {identity.name ?? "Faculty"}
-        </h1>
-        <Badge variant="entry" dot={false}>
-          {identity.role}
-          {scope.hasScope ? ` · ${scope.classes.map((c) => c.name || `${c.year} ${c.section}`).join(", ")}` : ""}
-        </Badge>
-        <Link
-          href="/faculty/profile"
-          className="ml-auto inline-flex items-center gap-1 rounded-full border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
-        >
-          <User className="h-3.5 w-3.5" />
-          My profile
-        </Link>
-      </div>
-
-      {/* ── Class/Subject focus switcher ─────────────────────────── */}
-      <ClassFocusSwitcher />
-
-      {/* ── Command strip ────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("today")}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <CalendarClock className="h-4 w-4 text-text-secondary" />
-              Today
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <span className="text-2xl font-semibold text-text-primary">{commandStrip.todayPeriods}</span>
-            <p className="text-xs text-text-secondary">periods scheduled · view</p>
-          </CardContent>
-        </Card>
-        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("sla")}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Clock className="h-4 w-4 text-text-secondary" />
-              SLA Queue
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <span className="text-2xl font-semibold text-text-primary">{commandStrip.slaOpen}</span>
-            <p className="text-xs text-text-secondary">open escalations · view</p>
-          </CardContent>
-        </Card>
-        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("gaps")}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <BrainCircuit className="h-4 w-4 text-text-secondary" />
-              Knowledge Gaps
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <span className="text-2xl font-semibold text-text-primary">{commandStrip.knowledgeGapCards}</span>
-            <p className="text-xs text-text-secondary">clustered cards · view</p>
-          </CardContent>
-        </Card>
-        <Card className="cursor-pointer transition hover:shadow-md" onClick={() => setTab("mentees")}>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="h-4 w-4 text-text-secondary" />
-              At-Risk Mentees
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <span className={`text-2xl font-semibold ${commandStrip.atRiskMentees > 0 ? "text-rose-600" : "text-emerald-600"}`}>
-              {commandStrip.atRiskMentees}
-            </span>
-            <p className="text-xs text-text-secondary">hall ticket locked · view</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Tabs ─────────────────────────────────────────────────── */}
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabValue)}>
-        <div className="flex flex-wrap gap-1.5">
-          {([
-            ["today", "Today", CalendarClock],
-            ["focus", "My Focus", Sparkles],
-            ["sla", "SLA Queue", Clock],
-            ["gaps", "Knowledge Gaps", BrainCircuit],
-            ["mentees", "Mentees", Users],
-            ["vault", "Private Vault", Lock],
-            ["schedule", "Schedule", DoorOpen],
-          ] as const).map(([val, label, Icon]) => (
-            <button
-              key={val}
-              onClick={() => setTab(val as TabValue)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                tab === val
-                  ? "bg-sky-600 text-white"
-                  : "bg-bg-elevated text-text-secondary hover:text-text-primary"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Today */}
-        {tab === "today" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Today&apos;s periods</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {today.length === 0 ? (
-                <p className="text-sm text-text-secondary">No periods scheduled today.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {today.map((p, i) => (
-                    <li key={i}>
-                      <Link
-                        href={`/faculty/periods/${p.periodNo}?classId=${encodeURIComponent(p.classId)}`}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm transition-colors hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
-                      >
-                        <span className="text-text-primary">
-                          {p.start}–{p.end} · {p.className}
-                        </span>
-                        <span className="flex items-center gap-2">
-                          <Badge variant="entry" dot={false}>
-                            Period {p.periodNo}
-                            {p.hall ? ` · ${p.hall}` : ""}
-                          </Badge>
-                          <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* My Focus — the multi-class/multi-subject teaching context */}
-        {tab === "focus" && (
-          <div className="flex flex-col gap-3">
-            <p className="text-xs text-text-secondary">
-              Focused view of what you&rsquo;ll teach next, what your students care about, and the materials you&rsquo;re
-              managing — for the class and subject selected above.
-            </p>
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-              <NextTopicCard />
-              <StudentInterestsCard />
-              <StudyMaterialsCard />
+      <div className={FACULTY_PAGE_CLASS}>
+        {/* ── Identity ─────────────────────────────────────────────── */}
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+              {identity.name ?? "Faculty"}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="entry" dot={false}>
+                {identity.role}
+                {scopeLabel ? ` · ${scopeLabel}` : ""}
+              </Badge>
             </div>
           </div>
-        )}
+          <Link
+            href="/faculty/profile"
+            className={facultyButtonClass("secondary", "md", "shrink-0 self-start")}
+          >
+            <User className="size-4" aria-hidden="true" />
+            My profile
+          </Link>
+        </header>
 
-        {/* SLA Queue */}
-        {tab === "sla" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Open escalations (SLA)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {slaQueue.length === 0 ? (
-                <p className="text-sm text-text-secondary">No open escalations.</p>
-              ) : (
-                <Table columns={slaCols} data={slaQueue} rowKey={(r) => r.id} emptyMessage="No open escalations." />
-              )}
-            </CardContent>
-          </Card>
-        )}
+        {/* ── Class/Subject focus switcher ─────────────────────────── */}
+        <ClassFocusSwitcher />
 
-        {/* Knowledge Gaps */}
-        {tab === "gaps" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                Knowledge Gap Cards
-                {catalog?.routingPolicies?.length ? " (threshold from routing policies)" : ""}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {knowledgeGaps.length === 0 ? (
-                <p className="text-sm text-text-secondary">
-                  No clustered abstentions yet. When 3+ students ask the same unanswered question, it appears here.
-                </p>
-              ) : (
-                <Table columns={gapCols} data={knowledgeGaps} rowKey={(r) => r.clusterId} emptyMessage="No knowledge gaps." />
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Mentees */}
-        {tab === "mentees" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Mentees ({mentees.length} in your sections)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {mentees.length === 0 ? (
-                <p className="text-sm text-text-secondary">No mentees assigned.</p>
-              ) : (
-                <Table
-                  columns={menteeCols}
-                  data={mentees.slice(0, 50)}
-                  rowKey={(r) => r.studentId}
-                  pagination={{ page: 1, limit: 50, total: mentees.length }}
-                  emptyMessage="No mentees."
-                />
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Private Vault */}
-        {tab === "vault" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Lock className="h-4 w-4" />
-                Private Vault — sensitive disputes
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {privateVault.length === 0 ? (
-                <p className="text-sm text-text-secondary">No private disputes pending.</p>
-              ) : (
-                <Table columns={vaultCols} data={privateVault} rowKey={(r) => r.id} emptyMessage="No private disputes." />
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Schedule */}
-        {tab === "schedule" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Weekly schedule</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {scheduleDays.length === 0 ? (
-                <p className="text-sm text-text-secondary">No scheduled periods this week.</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  {scheduleDays.map((d) => (
-                    <div key={d.day} className="rounded-lg border border-border p-3">
-                      <h4 className="mb-2 text-sm font-medium text-text-primary">
-                        {d.day >= 1 && d.day <= 7 ? new Date(2024, 0, d.day).toLocaleDateString("en", { weekday: "short" }) : `Day ${d.day}`}
-                      </h4>
-                      <ul className="flex flex-col gap-1.5">
-                        {d.periods.map((p, i) => (
-                          <li key={i} className="text-xs text-text-secondary">
-                            {p.start}–{p.end}
-                            <Badge variant="entry" dot={false} className="ml-1">P{p.periodNo}</Badge>
-                            <span className="ml-1">{p.className}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+        {/* ── Command strip ────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {commandCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <a
+                key={card.id}
+                href={`#${card.id}`}
+                className="surface-card flex min-w-0 flex-col bg-bg-surface p-4 transition-colors hover:border-action-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary">
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                    {card.label}
+                  </p>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-      </Tabs>
-    </div>
+                <p className={`mt-3 text-2xl font-bold tabular-nums ${card.tone}`}>
+                  {card.value}
+                </p>
+                <p className="mt-1 text-xs text-text-muted">{card.helper}</p>
+              </a>
+            );
+          })}
+        </div>
+
+        {/* ── Section jump nav ─────────────────────────────────────── */}
+        <nav aria-label="Workbench sections" className="flex flex-wrap gap-1.5">
+          {SECTION_LINKS.map((section) => {
+            const Icon = section.icon;
+            return (
+              <a
+                key={section.id}
+                href={`#${section.id}`}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <Icon className="size-3.5" aria-hidden="true" />
+                {section.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        {/* ── Today ────────────────────────────────────────────────── */}
+        <div id="today" className="scroll-mt-20">
+          <FacultyCard title="Today's periods" icon={CalendarClock}>
+            {today.length === 0 ? (
+              <p className="text-sm text-text-secondary">No periods scheduled today.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {today.map((p, i) => (
+                  <li key={i}>
+                    <Link
+                      href={`/faculty/periods/${p.periodNo}?classId=${encodeURIComponent(p.classId)}`}
+                      className="flex flex-col gap-2 rounded-xl border border-border p-3 text-sm transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <span className="min-w-0 break-words text-text-primary">
+                        {p.start}–{p.end} · {p.className}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <Badge variant="entry" dot={false}>
+                          Period {p.periodNo}
+                          {p.hall ? ` · ${p.hall}` : ""}
+                        </Badge>
+                        <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </FacultyCard>
+        </div>
+
+        {/* ── My Focus ─────────────────────────────────────────────── */}
+        <div id="focus" className="scroll-mt-20 space-y-3">
+          <div>
+            <h2 className="text-base font-semibold text-text-primary">My Focus</h2>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              Focused view of what you&rsquo;ll teach next, what your students care about, and
+              the materials you&rsquo;re managing — for the class and subject selected above.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <NextTopicCard />
+            <StudentInterestsCard />
+            <StudyMaterialsCard />
+          </div>
+        </div>
+
+        {/* ── SLA Queue ────────────────────────────────────────────── */}
+        <div id="sla" className="scroll-mt-20">
+          <FacultyCard title="Open escalations (SLA)" icon={Clock} flush>
+            {slaQueue.length === 0 ? (
+              <p className="p-4 text-sm text-text-secondary sm:p-5">No open escalations.</p>
+            ) : (
+              <div className={FACULTY_TABLE_WRAPPER}>
+                <table className="w-full min-w-[560px] text-left">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className={FACULTY_TH_CLASS}>Topic</th>
+                      <th className={FACULTY_TH_CLASS}>Routed to</th>
+                      <th className={FACULTY_TH_CLASS}>Status</th>
+                      <th className={FACULTY_TH_CLASS}>SLA Due</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {slaQueue.map((s) => (
+                      <tr key={s.id}>
+                        <td className={FACULTY_TD_CLASS}>{s.topic}</td>
+                        <td className={FACULTY_TD_CLASS}>{s.targetRole}</td>
+                        <td className={FACULTY_TD_CLASS}>
+                          <Badge variant="leave" dot={false}>
+                            {s.status}
+                          </Badge>
+                        </td>
+                        <td className={`${FACULTY_TD_CLASS} whitespace-nowrap`}>
+                          {formatDateTime(s.dueAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FacultyCard>
+        </div>
+
+        {/* ── Knowledge Gaps ───────────────────────────────────────── */}
+        <div id="gaps" className="scroll-mt-20">
+          <FacultyCard
+            title="Knowledge Gap Cards"
+            description={
+              catalog?.routingPolicies?.length
+                ? "Threshold from routing policies"
+                : undefined
+            }
+            icon={BrainCircuit}
+            flush
+          >
+            {knowledgeGaps.length === 0 ? (
+              <p className="p-4 text-sm text-text-secondary sm:p-5">
+                No clustered abstentions yet. When 3+ students ask the same unanswered
+                question, it appears here.
+              </p>
+            ) : (
+              <div className={FACULTY_TABLE_WRAPPER}>
+                <table className="w-full min-w-[560px] text-left">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className={FACULTY_TH_CLASS}>Clustered Question</th>
+                      <th className={FACULTY_TH_CLASS}>Abstentions</th>
+                      <th className={FACULTY_TH_CLASS}>Cohort</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {knowledgeGaps.map((g) => (
+                      <tr key={g.clusterId}>
+                        <td className={FACULTY_TD_CLASS}>{g.question}</td>
+                        <td className={FACULTY_TD_CLASS}>
+                          <Badge variant="entry" dot={false}>
+                            {g.abstentionCount}+
+                          </Badge>
+                        </td>
+                        <td className={FACULTY_TD_CLASS}>{g.groupSlug}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FacultyCard>
+        </div>
+
+        {/* ── Mentees ──────────────────────────────────────────────── */}
+        <div id="mentees" className="scroll-mt-20">
+          <FacultyCard
+            title={`Mentees (${mentees.length} in your sections)`}
+            icon={Users}
+            flush
+          >
+            {mentees.length === 0 ? (
+              <p className="p-4 text-sm text-text-secondary sm:p-5">
+                No mentees assigned.
+              </p>
+            ) : (
+              <div className={FACULTY_TABLE_WRAPPER}>
+                <table className="w-full min-w-[620px] text-left">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className={FACULTY_TH_CLASS}>Roll</th>
+                      <th className={FACULTY_TH_CLASS}>Student</th>
+                      <th className={FACULTY_TH_CLASS}>Section</th>
+                      <th className={FACULTY_TH_CLASS}>Hall Ticket</th>
+                      <th className={FACULTY_TH_CLASS}>Att %</th>
+                      <th className={FACULTY_TH_CLASS}>
+                        <span className="sr-only">Open</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {mentees.slice(0, 50).map((m) => (
+                      <tr key={m.studentId}>
+                        <td className={`${FACULTY_TD_CLASS} whitespace-nowrap font-mono text-xs`}>
+                          {m.roll ?? "—"}
+                        </td>
+                        <td className={FACULTY_TD_CLASS}>{m.name}</td>
+                        <td className={FACULTY_TD_CLASS}>{m.sectionLabel ?? "—"}</td>
+                        <td className={FACULTY_TD_CLASS}>
+                          {m.hallTicketStatus ? (
+                            <Badge variant={m.atRisk ? "error" : "success"} dot={false}>
+                              {m.hallTicketStatus}
+                            </Badge>
+                          ) : (
+                            <span className="text-xs text-text-muted">No data</span>
+                          )}
+                        </td>
+                        <td className={`${FACULTY_TD_CLASS} tabular-nums`}>
+                          {m.aggregatePct != null ? `${m.aggregatePct}%` : "—"}
+                        </td>
+                        <td className={`${FACULTY_TD_CLASS} text-right`}>
+                          <Link
+                            href={`/faculty/mentees/${m.studentId}`}
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-action-primary hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                          >
+                            View
+                            <ChevronRight className="size-3.5" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FacultyCard>
+        </div>
+
+        {/* ── Private Vault ────────────────────────────────────────── */}
+        <div id="vault" className="scroll-mt-20">
+          <FacultyCard
+            title="Private Vault — sensitive disputes"
+            icon={Lock}
+            flush
+          >
+            {privateVault.length === 0 ? (
+              <p className="p-4 text-sm text-text-secondary sm:p-5">
+                No private disputes pending.
+              </p>
+            ) : (
+              <div className={FACULTY_TABLE_WRAPPER}>
+                <table className="w-full min-w-[620px] text-left">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className={FACULTY_TH_CLASS}>Topic</th>
+                      <th className={FACULTY_TH_CLASS}>Escalated to</th>
+                      <th className={FACULTY_TH_CLASS}>Status</th>
+                      <th className={FACULTY_TH_CLASS}>SLA Due</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {privateVault.map((v) => (
+                      <tr key={v.id}>
+                        <td className={FACULTY_TD_CLASS}>{v.topic}</td>
+                        <td className={FACULTY_TD_CLASS}>{v.targetRole}</td>
+                        <td className={FACULTY_TD_CLASS}>{v.status}</td>
+                        <td className={`${FACULTY_TD_CLASS} whitespace-nowrap`}>
+                          {formatDateTime(v.dueAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FacultyCard>
+        </div>
+
+        {/* ── Schedule ─────────────────────────────────────────────── */}
+        <div id="schedule" className="scroll-mt-20">
+          <FacultyCard title="Weekly schedule" icon={DoorOpen}>
+            {scheduleDays.length === 0 ? (
+              <p className="text-sm text-text-secondary">
+                No scheduled periods this week.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {scheduleDays.map((d) => (
+                  <div key={d.day} className="min-w-0 rounded-xl border border-border p-3">
+                    <h4 className="mb-2 text-sm font-semibold text-text-primary">
+                      {d.day >= 1 && d.day <= 7
+                        ? new Date(2024, 0, d.day).toLocaleDateString("en", {
+                            weekday: "short",
+                          })
+                        : `Day ${d.day}`}
+                    </h4>
+                    <ul className="flex flex-col gap-1.5">
+                      {d.periods.map((p, i) => (
+                        <li key={i} className="text-xs text-text-secondary">
+                          <span className="tabular-nums">
+                            {p.start}–{p.end}
+                          </span>
+                          <Badge variant="entry" dot={false} className="ml-1">
+                            P{p.periodNo}
+                          </Badge>
+                          <span className="ml-1 break-words">{p.className}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </FacultyCard>
+        </div>
+      </div>
     </FacultyFocusProvider>
   );
 }

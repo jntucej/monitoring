@@ -1,63 +1,42 @@
 // src/components/faculty/FacultyShell.tsx
 //
-// The Faculty Stage-1 Gatekeeper app shell.
+// The Faculty Stage-1 Gatekeeper app shell — mobile-first responsive.
 //
-// Desktop (md+): collapsible left nav rail driven by catalog
-// facultyGatekeeper.nav (policy-as-data, never hardcoded), department +
-// Faculty Advisor badge, active Leave Delegate pill, @cej_server_bot
-// Telegram sync badge, light/dark toggle, persistent Faculty Grievance
-// trigger in the top utility bar.
+// Desktop (md+): fixed left rail grouped into Teaching / Classroom /
+// Planning / Account, backed by catalog facultyGatekeeper.nav merged with
+// the code registry. Mobile (<md): sticky top bar, fixed bottom nav, and a
+// slide-over drawer covering the full grouped nav.
 //
-// Mobile (<md): compact top bar + fixed bottom tab bar from the same
-// catalog nav items.
-//
-// Semantic color discipline: neutral slate/zinc surfaces; success/warning/
-// danger reserved strictly for operational states (ELIGIBLE / CONDONATION /
-// DETAINED, SLA countdowns, circuit-open).
+// Graphite tokens only; success/warning/danger reserved for operational
+// states (circuit breaker, alerts). Identity and department badges remain
+// live from the faculty profile/state endpoints.
 
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, MoreHorizontal, MessageSquareWarning, User } from "lucide-react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useFacultyState } from "@/hooks/useFacultyState";
 import { useFacultyProfile } from "@/hooks/useFacultyProfile";
 import { invalidateApiCache } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
 import { cn } from "@/lib/utils";
-import {
-  LayoutDashboard,
-  ClipboardCheck,
-  ListChecks,
-  Users,
-  ShieldCheck,
-  CalendarDays,
-  BookOpen,
-  Moon,
-  Sun,
-  MessageSquareWarning,
-  Bot,
-  UserCog,
-  PanelLeft,
-  PanelLeftClose,
-} from "lucide-react";
 import type { FacultyGKNav } from "@/lib/faculty-gatekeeper-types";
 import { mergeFacultyNav } from "@/lib/faculty-nav";
-
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  gauge: LayoutDashboard,
-  clipboard: ClipboardCheck,
-  list: ListChecks,
-  users: Users,
-  shield: ShieldCheck,
-  calendar: CalendarDays,
-  user: UserCog,
-  book: BookOpen,
-};
+import { FacultyDrawer } from "./FacultyDrawer";
+import {
+  FACULTY_BOTTOM_NAV,
+  buildFacultyNavGroups,
+  getFacultyPageLabel,
+  isFacultyNavActive,
+} from "./nav-config";
+import {
+  FacultyAlert,
+  facultyButtonClass,
+} from "./shared/FacultyUI";
 
 async function submitGrievance(title: string, description: string) {
   const res = await fetch("/api/faculty/forms/submit", {
@@ -72,234 +51,290 @@ async function submitGrievance(title: string, description: string) {
   if (res.ok) invalidateApiCache("/api/faculty/state/gatekeeper");
 }
 
-function GrievanceTrigger({ compact = false }: { compact?: boolean }) {
-  const [open, setOpen] = useState(false);
+function GrievanceModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
   const [title, setTitle] = React.useState("");
   const [desc, setDesc] = React.useState("");
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   const submit = async () => {
-    if (!title.trim()) return;
+    if (!title.trim() || sending) return;
     setSending(true);
-    await submitGrievance(title.trim(), desc.trim());
-    setSending(false);
-    setTitle("");
-    setDesc("");
-    setOpen(false);
+    setError(null);
+    try {
+      await submitGrievance(title.trim(), desc.trim());
+      setTitle("");
+      setDesc("");
+      onClose();
+    } catch {
+      setError("Could not relay the grievance. Please try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
+  if (!open) return null;
+
   return (
-    <>
-      <Button
-        variant="secondary"
-        size="sm"
-        className={cn("gap-1.5", compact ? "px-2 py-1 text-xs" : "h-8")}
-        onClick={() => setOpen((v) => !v)}
-        aria-label="Faculty Grievance"
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Faculty Grievance"
+      onClick={onClose}
+    >
+      <div
+        className="surface-card w-full max-w-md bg-bg-surface p-4 sm:p-5"
+        onClick={(e) => e.stopPropagation()}
       >
-        <MessageSquareWarning className="h-3.5 w-3.5 text-amber-600" />
-        {!compact && <span className="hidden sm:inline">Grievance</span>}
-      </Button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setOpen(false)}>
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center gap-2">
-              <MessageSquareWarning className="h-4 w-4 text-amber-600" />
-              <h3 className="text-sm font-semibold">Faculty Grievance</h3>
-            </div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Title</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-              placeholder="What needs escalation?"
-            />
-            <label className="mb-1 block text-xs font-medium text-slate-600">Details</label>
-            <textarea
-              value={desc}
-              onChange={(e) => setDesc(e.target.value)}
-              rows={3}
-              className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-              placeholder="Context, impact, requested action…"
-            />
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button size="sm" onClick={submit} disabled={sending || !title.trim()}>
-                {sending ? "Relaying…" : "Relay to OIE"}
-              </Button>
-            </div>
-          </div>
+        <div className="mb-3 flex items-center gap-2">
+          <MessageSquareWarning className="size-4 text-action-warning" aria-hidden="true" />
+          <h3 className="text-sm font-semibold text-text-primary">Faculty Grievance</h3>
         </div>
-      )}
-    </>
-  );
-}
-
-function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  const toggle = () => {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-  };
-  return (
-    <Button variant="ghost" size="sm" onClick={toggle} aria-label="Toggle theme" className="h-8 w-8">
-      {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-    </Button>
+        {error && (
+          <FacultyAlert tone="danger" className="mb-3">
+            {error}
+          </FacultyAlert>
+        )}
+        <label
+          htmlFor="grievance-title"
+          className="mb-1 block text-xs font-medium text-text-secondary"
+        >
+          Title
+        </label>
+        <input
+          id="grievance-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="mb-3 min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          placeholder="What needs escalation?"
+        />
+        <label
+          htmlFor="grievance-details"
+          className="mb-1 block text-xs font-medium text-text-secondary"
+        >
+          Details
+        </label>
+        <textarea
+          id="grievance-details"
+          value={desc}
+          onChange={(e) => setDesc(e.target.value)}
+          rows={3}
+          className="mb-3 w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          placeholder="Context, impact, requested action…"
+        />
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className={facultyButtonClass("ghost", "md")}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={sending || !title.trim()}
+            className={facultyButtonClass("primary", "md")}
+          >
+            {sending ? "Relaying…" : "Relay to OIE"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { catalog, loading } = useCatalog(true);
-  const [railOpen, setRailOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [grievanceOpen, setGrievanceOpen] = useState(false);
 
   const nav: FacultyGKNav[] = useMemo(
     () => mergeFacultyNav(catalog?.facultyGatekeeper?.nav),
     [catalog?.facultyGatekeeper?.nav],
   );
+  const groups = useMemo(() => buildFacultyNavGroups(nav), [nav]);
+
   // identity + department come from the live state/profile endpoints — never hardcoded.
   const { state: facultyState } = useFacultyState();
   const { profile } = useFacultyProfile();
   const identityName = profile?.identity?.name ?? facultyState?.identity?.name ?? "Faculty";
   const deptBadge =
-    (profile?.identity?.department ? `${profile.identity.department} · ${profile.identity.role}` : null) ??
+    (profile?.identity?.department
+      ? `${profile.identity.department} · ${profile.identity.role}`
+      : null) ??
     (facultyState?.scope?.classes?.length
-      ? `${facultyState.scope.classes.map((c) => c.name || `${c.year} ${c.section}`).slice(0, 2).join(", ")} · ${facultyState.identity.role}`
+      ? `${facultyState.scope.classes
+          .map((c) => c.name || `${c.year} ${c.section}`)
+          .slice(0, 2)
+          .join(", ")} · ${facultyState.identity.role}`
       : facultyState?.identity?.role ?? "Faculty");
 
-  const activeKey = useMemo(() => {
-    if (pathname === "/faculty") return "overview";
-    const seg = pathname.replace(/^\/faculty(\/|$)/, "/").split("/")[0];
-    return seg || "overview";
-  }, [pathname]);
+  const circuitOpen = Boolean(catalog?.facultyGatekeeper?.llmCircuitOpen);
+  const pageLabel = getFacultyPageLabel(pathname);
+  const moreActive =
+    !FACULTY_BOTTOM_NAV.some((item) => isFacultyNavActive(pathname, item.href));
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      {/* ── Desktop rail (md+) ─────────────────────────────────────────── */}
-      <aside
-        className={cn(
-          "hidden md:flex fixed inset-y-0 left-0 z-30 flex-col border-r border-slate-200 bg-white transition-all duration-200 dark:border-slate-800 dark:bg-slate-900",
-          railOpen ? "w-60" : "w-16",
-        )}
+    <div className="min-h-dvh bg-bg-base">
+      <a
+        href="#faculty-main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-action-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
-        <div className={cn("flex h-14 items-center gap-2 border-b border-slate-200 px-3 dark:border-slate-800", railOpen ? "justify-between" : "justify-center")}>
-          {railOpen && (
-            <div className="flex items-center gap-2 overflow-hidden">
-              <span className="truncate text-sm font-semibold">{deptBadge}</span>
-            </div>
-          )}
-          <Button variant="icon" className="h-7 w-7 shrink-0" onClick={() => setRailOpen((v) => !v)} aria-label="Toggle rail">
-            {railOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeft className="h-4 w-4" />}
-          </Button>
+        Skip to content
+      </a>
+
+      {/* Desktop / tablet rail */}
+      <FacultyDrawer
+        open={true}
+        onClose={() => {}}
+        isRail={true}
+        groups={groups}
+        navLoading={loading}
+        identityName={identityName}
+        deptBadge={deptBadge}
+        circuitOpen={circuitOpen}
+        onOpenGrievance={() => setGrievanceOpen(true)}
+      />
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 border-b border-border bg-bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+        <div className="flex h-14 items-center gap-2 px-2">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open navigation menu"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <Menu className="size-5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+              Faculty Console
+            </p>
+            <p className="truncate text-sm font-bold text-text-primary">{pageLabel}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setGrievanceOpen(true)}
+            aria-label="Faculty Grievance"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <MessageSquareWarning
+              className={cn("size-5", circuitOpen && "text-action-warning")}
+              aria-hidden="true"
+            />
+          </button>
+          <Link
+            href="/faculty/profile"
+            aria-label="Faculty profile"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <span className="flex size-8 items-center justify-center rounded-full bg-action-primary text-xs font-bold text-white">
+              {identityName.charAt(0).toUpperCase() || <User className="size-4" />}
+            </span>
+          </Link>
         </div>
-
-        <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3">
-          {loading && nav.length === 0 && (
-            <div className="px-3 py-2 text-xs text-slate-400">Loading nav…</div>
-          )}
-          {nav.map((item) => {
-            const Icon = ICONS[item.icon] ?? LayoutDashboard;
-            const active = item.key === activeKey;
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition",
-                  active
-                    ? "bg-slate-900 font-medium text-white dark:bg-slate-100 dark:text-slate-900"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {railOpen && <span className="truncate">{item.label}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-slate-200 p-2 dark:border-slate-800">
-          {railOpen && (
-            <div className="mb-2 space-y-1.5 rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-              <div className="flex items-center gap-2">
-                <UserCog className="h-3.5 w-3.5 text-slate-400" />
-                <span className="truncate text-xs font-medium">{identityName}</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                <Bot className="h-3 w-3" />
-                @cej_server_bot synced
-              </div>
-            </div>
-          )}
-        </div>
-      </aside>
-
-      {/* ── Top utility bar ────────────────────────────────────────────── */}
-      <header
-        className={cn(
-          "sticky top-0 z-20 hidden h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur transition-[margin] dark:border-slate-800 dark:bg-slate-900/95 md:flex",
-          railOpen ? "md:ml-60" : "md:ml-16",
-          "md:pl-4",
+        {circuitOpen && (
+          <div className="border-t border-action-warning/25 bg-action-warning/10 px-3 py-1.5 text-[11px] font-medium text-action-warning">
+            @agent Circuit Breaker Open — Fast-Lookup Mode
+          </div>
         )}
-      >
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold">Faculty</span>
-          {catalog?.facultyGatekeeper?.llmCircuitOpen && (
-            <Badge variant="dayout" className="text-[10px] font-semibold px-1.5">
-              @agent Circuit Breaker Open — Fast-Lookup Mode
-            </Badge>
-          )}
-          {/* Leave Delegate pill (live from state — see overview page) */}
-        </div>
-        <div className="flex items-center gap-2">
-          <GrievanceTrigger compact />
-          <ThemeToggle />
-        </div>
       </header>
 
-      {/* ── Mobile top bar (<md) ──────────────────────────────────────── */}
-      <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-slate-200 bg-white px-3 dark:border-slate-800 dark:bg-slate-900 md:hidden">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold">{deptBadge}</span>
-          {catalog?.facultyGatekeeper?.llmCircuitOpen && <Badge variant="dayout" className="text-[9px] px-1.5 h-4">Circuit Open</Badge>}
-        </div>
-        <div className="flex items-center gap-1.5">
-          <GrievanceTrigger compact />
-          <ThemeToggle />
-        </div>
-      </header>
+      {/* Main content */}
+      <div className="md:pl-64">
+        <main
+          id="faculty-main-content"
+          tabIndex={-1}
+          className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none md:pb-0"
+        >
+          {children}
+        </main>
+      </div>
 
-      {/* ── Main content ─────────────────────────────────────────────── */}
-      <main
-        className={cn(
-          "pb-16 pt-4 md:pb-6 md:pt-6 transition-[margin]",
-          railOpen ? "md:ml-60" : "md:ml-16",
-        )}
+      {/* Mobile bottom navigation */}
+      <nav
+        aria-label="Primary"
+        className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-border bg-bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {children}
-      </main>
-
-      {/* ── Mobile bottom tab bar (<md) ───────────────────────────────── */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex h-14 items-stretch overflow-x-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 md:hidden" aria-label="Faculty mobile navigation">
-        {nav.map((item) => {
-          const Icon = ICONS[item.icon] ?? LayoutDashboard;
-          const active = item.key === activeKey;
+        {FACULTY_BOTTOM_NAV.map((item) => {
+          const active = isFacultyNavActive(pathname, item.href);
+          const Icon = item.icon;
           return (
             <Link
-              key={item.key}
+              key={item.href}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-w-[68px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[9px]",
-                active ? "font-semibold text-slate-900 dark:text-slate-100" : "text-slate-400",
+                "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold transition-colors",
+                active ? "text-text-primary" : "text-text-muted hover:text-text-secondary",
               )}
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate max-w-full px-1">{item.label}</span>
+              <span
+                className={cn(
+                  "flex items-center justify-center rounded-lg px-2.5 py-1 transition-colors",
+                  active && "bg-action-primary/10 text-action-primary",
+                )}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              {item.label}
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open all navigation"
+          aria-current={moreActive ? "page" : undefined}
+          className={cn(
+            "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold transition-colors",
+            moreActive ? "text-text-primary" : "text-text-muted hover:text-text-secondary",
+          )}
+        >
+          <span
+            className={cn(
+              "flex items-center justify-center rounded-lg px-2.5 py-1 transition-colors",
+              moreActive && "bg-action-primary/10 text-action-primary",
+            )}
+          >
+            <MoreHorizontal className="size-5" aria-hidden="true" />
+          </span>
+          More
+        </button>
       </nav>
+
+      {/* Mobile slide-over drawer */}
+      <FacultyDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        groups={groups}
+        navLoading={loading}
+        identityName={identityName}
+        deptBadge={deptBadge}
+        circuitOpen={circuitOpen}
+        onOpenGrievance={() => setGrievanceOpen(true)}
+      />
+
+      <GrievanceModal open={grievanceOpen} onClose={() => setGrievanceOpen(false)} />
     </div>
   );
 }
