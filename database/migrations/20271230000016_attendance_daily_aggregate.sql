@@ -37,9 +37,8 @@ BEGIN
 
   SELECT COUNT(*) INTO v_enrolled
     FROM public.student_details sd
-    WHERE sd.department_id = (SELECT c.department_id FROM public.classes c WHERE c.id = p_class_id)
-      AND sd.year = (SELECT c.year FROM public.classes c WHERE c.id = p_class_id)
-      AND sd.section = (SELECT c.section FROM public.classes c WHERE c.id = p_class_id);
+    WHERE LOWER(sd.year::text) = (SELECT c.year::text FROM public.classes c WHERE c.id = p_class_id)
+      AND LOWER(sd.section) = LOWER((SELECT c.section FROM public.classes c WHERE c.id = p_class_id));
 
   INSERT INTO public.attendance_daily (class_id, date, enrolled, present, absent, late)
     VALUES (p_class_id, p_date, v_enrolled, v_present, v_absent, v_late)

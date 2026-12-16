@@ -37,7 +37,7 @@ CREATE POLICY "service_role_all_hod_alert_prefs"
 DROP POLICY IF EXISTS "user_own_hod_alert_prefs" ON public.hod_alert_prefs;
 CREATE POLICY "user_own_hod_alert_prefs"
   ON public.hod_alert_prefs
-  FOR SELECT, UPDATE, INSERT
+  FOR ALL
   TO authenticated
   USING (user_id = current_setting('app.current_user_id', true)::uuid)
   WITH CHECK (user_id = current_setting('app.current_user_id', true)::uuid);
