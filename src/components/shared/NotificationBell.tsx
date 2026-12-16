@@ -35,6 +35,7 @@ const PRIORITY_COLORS = {
 const BELL_SUPPORTED_ROLES = new Set([
   'admin', 'sysadmin', 'operator', 'supervisor',
   'vice_principal', 'principal', 'hod', 'staff', 'faculty', 'student',
+  'parent', 'guardian', 'caretaker', 'deputy_warden', 'hostel_manager',
 ]);
 
 export function NotificationBell() {

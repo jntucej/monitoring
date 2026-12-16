@@ -80,6 +80,7 @@ export function AdminAuditLogViewer({ canViewAll }: { canViewAll?: boolean }) {
   const [error, setError] = useState<string | null>(null);
 
   const [actionFilter, setActionFilter] = useState("");
+  const [searchFilter, setSearchFilter] = useState("");
   const [userIdFilter, setUserIdFilter] = useState("");
   const [fromFilter, setFromFilter] = useState("");
   const [toFilter, setToFilter] = useState("");
@@ -99,6 +100,7 @@ export function AdminAuditLogViewer({ canViewAll }: { canViewAll?: boolean }) {
         const params = new URLSearchParams();
         params.set("scope", s);
         if (actionFilter) params.set("action", actionFilter);
+        if (searchFilter.trim().length >= 3) params.set("search", searchFilter.trim());
         if (userIdFilter) params.set("userId", userIdFilter);
         if (fromFilter) params.set("from", new Date(fromFilter).toISOString());
         if (toFilter) params.set("to", new Date(toFilter).toISOString());
@@ -132,7 +134,7 @@ export function AdminAuditLogViewer({ canViewAll }: { canViewAll?: boolean }) {
         if (gen === reqGen.current) setLoading(false);
       }
     },
-    [actionFilter, userIdFilter, fromFilter, toFilter]
+    [actionFilter, searchFilter, userIdFilter, fromFilter, toFilter]
   );
 
   useEffect(() => {
@@ -141,6 +143,29 @@ export function AdminAuditLogViewer({ canViewAll }: { canViewAll?: boolean }) {
 
   const handleExport = async () => {
     if (items.length === 0) return;
+    // Prefer the server-side export (up to 50k rows, audited as ADMIN_EXPORT)
+    // over the client page slice; fall back to the visible page on failure.
+    try {
+      const params = new URLSearchParams({ scope });
+      if (actionFilter) params.set("action", actionFilter);
+      if (fromFilter) params.set("from", fromFilter);
+      if (toFilter) params.set("to", toFilter);
+      const res = await fetch(`/api/admin/audit/export?${params.toString()}`);
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `audit_logs_${scope}_${new Date().toISOString().slice(0, 10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        return;
+      }
+    } catch {
+      // fall through to visible-page export
+    }
     const exportData = items.map((l) => ({
       Timestamp: l.timestamp ? new Date(l.timestamp).toLocaleString("en-IN") : "",
       Action: l.action,
@@ -233,8 +258,15 @@ export function AdminAuditLogViewer({ canViewAll }: { canViewAll?: boolean }) {
         <input
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
-          placeholder="Action (e.g. GATE_ONLINE)"
+          placeholder="Action (exact) or prefix DUTY_"
           aria-label="Filter by action"
+          className="surface-card px-3 py-2 text-sm bg-bg-surface text-text-primary"
+        />
+        <input
+          value={searchFilter}
+          onChange={(e) => setSearchFilter(e.target.value)}
+          placeholder="Search details (min 3 chars)"
+          aria-label="Search audit details"
           className="surface-card px-3 py-2 text-sm bg-bg-surface text-text-primary"
         />
         <input

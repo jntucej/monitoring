@@ -15,6 +15,7 @@ import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import { logAuditEvent } from "@/lib/audit";
+import { publishNotification } from "@/lib/notifications/bus";
 import type { Role } from "@/lib/roles";
 
 const READ_ROLES: Role[] = ["admin", "sysadmin", "caretaker", "deputy_warden", "hostel_manager", "principal", "vice_principal"];
@@ -22,6 +23,40 @@ const WRITE_ROLES: Role[] = ["admin", "sysadmin"];
 
 function isAdmin(auth: AuthContext): boolean {
   return WRITE_ROLES.includes(auth.role);
+}
+
+async function userNameOf(userId: string): Promise<string> {
+  try {
+    const { rows } = await query<{ name: string }>(
+      `SELECT name FROM public.users WHERE id = $1 LIMIT 1`,
+      [userId],
+    );
+    return rows[0]?.name ?? userId;
+  } catch {
+    return userId;
+  }
+}
+
+async function notifyDutyUser(
+  userId: string,
+  title: string,
+  message: string,
+  auth: AuthContext,
+): Promise<void> {
+  try {
+    await publishNotification({
+      eventType: "duty.schedule.changed",
+      scope: `user:${userId}`,
+      payload: { userId },
+      channels: ["in_app"],
+      title,
+      message,
+      actorRole: auth.role,
+      actorId: auth.userId,
+    });
+  } catch (e) {
+    console.error("[duty] notify failed", userId, e instanceof Error ? e.message : e);
+  }
 }
 
 /**
@@ -193,8 +228,8 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
   const kind = body.kind as string;
 
-  // Caretaker / warden roles may only do "complete".
-  if (!isAdmin(auth) && kind !== "complete") {
+  // Caretaker / warden roles may only do "complete" / "checkin" / "checkout".
+  if (!isAdmin(auth) && kind !== "complete" && kind !== "checkin" && kind !== "checkout") {
     return fail("FORBIDDEN", "Only admin/sysadmin can create, publish, or swap duty", 403);
   }
 
@@ -229,9 +264,9 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
       await logAuditEvent({
         action: "DUTY_SHIFT_UPDATED",
         userId: auth.userId,
-        userName: "",
+        userName: await userNameOf(auth.userId),
         userRole: auth.role,
-        details: { shiftId: body.id, userId, buildingCode, weekday },
+        details: { shiftId: body.id, userId, buildingCode, weekday, shiftType, startTime, endTime, enabled },
       });
     } else {
       await query(
@@ -242,7 +277,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
       await logAuditEvent({
         action: "DUTY_SHIFT_CREATED",
         userId: auth.userId,
-        userName: "",
+        userName: await userNameOf(auth.userId),
         userRole: auth.role,
         details: { userId, buildingCode, weekday, shiftType },
       });
@@ -278,10 +313,14 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     await logAuditEvent({
       action: "DUTY_INSTANCE_CREATED",
       userId: auth.userId,
-      userName: "",
+      userName: await userNameOf(auth.userId),
       userRole: auth.role,
-      details: { userId, buildingCode, shiftDate, shiftType },
+      details: { userId, buildingCode, shiftDate, shiftType, startsAt, endsAt },
     });
+    await notifyDutyUser(userId,
+      "Duty shift assigned",
+      `You have been assigned a ${shiftType} shift at ${buildingCode} on ${shiftDate}.`,
+      auth);
     return ok({ userId, buildingCode, shiftDate });
   }
 
@@ -338,10 +377,27 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     await logAuditEvent({
       action: "DUTY_SCHEDULE_PUBLISHED",
       userId: auth.userId,
-      userName: "",
+      userName: await userNameOf(auth.userId),
       userRole: auth.role,
       details: { buildingCode: buildingCode ?? "ALL", from, to, created },
     });
+    // Notify each distinct assignee who received a new instance in this range.
+    try {
+      const { rows: assignees } = await query<{ user_id: string }>(
+        `SELECT DISTINCT user_id FROM public.duty_instances
+          WHERE shift_date BETWEEN $1 AND $2 ${buildingCode ? "AND building_id = (SELECT id FROM public.hostel_buildings WHERE code = $3)" : ""}
+          ORDER BY user_id`,
+        buildingCode ? [from, to, buildingCode] : [from, to],
+      );
+      for (const a of assignees) {
+        await notifyDutyUser(a.user_id,
+          "Duty roster published",
+          `Your duty roster for ${from} to ${to} has been published.`,
+          auth);
+      }
+    } catch (e) {
+      console.error("[duty] publish notify failed", e instanceof Error ? e.message : e);
+    }
     return ok({ created });
   }
 
@@ -368,11 +424,62 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     await logAuditEvent({
       action: "DUTY_INSTANCE_SWAPPED",
       userId: auth.userId,
-      userName: "",
+      userName: await userNameOf(auth.userId),
       userRole: auth.role,
       details: { instanceId, fromUser: inst[0].user_id, toUser: newUser },
     });
+    await notifyDutyUser(inst[0].user_id,
+      "Duty shift swapped away",
+      `Your shift on ${inst[0].shift_date} has been reassigned to another caretaker.`,
+      auth);
+    await notifyDutyUser(newUser,
+      "Duty shift assigned (swap)",
+      `A shift on ${inst[0].shift_date} has been swapped to you.`,
+      auth);
     return ok({ instanceId, fromUser: inst[0].user_id, toUser: newUser });
+  }
+
+  if (kind === "checkin" || kind === "checkout") {
+    // Record ACTUAL attendance on shift (migration 20271230000014).
+    const instanceId = body.instance_id as string;
+    if (!instanceId) return fail("BAD_INPUT", "instance_id required");
+    const column = kind === "checkin" ? "checked_in_at" : "checked_out_at";
+    const newStatus = kind === "checkin" ? "in_progress" : "completed";
+
+    // Caretakers may only mark their OWN instances (building scope was the
+    // old integrity check; ownership is stricter and correct here).
+    const { rows: inst } = await query<{ user_id: string; checked_in_at: string | null; checked_out_at: string | null }>(
+      `SELECT user_id, checked_in_at, checked_out_at FROM public.duty_instances WHERE id = $1`,
+      [instanceId],
+    );
+    if (!inst[0]) return fail("NOT_FOUND", "Instance not found", 404);
+    if (!isAdmin(auth) && inst[0].user_id !== auth.userId) {
+      return fail("FORBIDDEN", "You can only check in/out your own duty", 403);
+    }
+    if (kind === "checkin" && inst[0].checked_in_at) {
+      return fail("CONFLICT", "Already checked in", 409);
+    }
+    if (kind === "checkout" && inst[0].checked_out_at) {
+      return fail("CONFLICT", "Already checked out", 409);
+    }
+    if (kind === "checkout" && !inst[0].checked_in_at) {
+      return fail("BAD_INPUT", "Check in before checking out", 400);
+    }
+
+    await query(
+      `UPDATE public.duty_instances
+          SET ${column} = NOW(), status = $2, updated_at = NOW()
+        WHERE id = $1`,
+      [instanceId, newStatus],
+    );
+    await logAuditEvent({
+      action: kind === "checkin" ? "DUTY_CHECKED_IN" : "DUTY_CHECKED_OUT",
+      userId: auth.userId,
+      userName: await userNameOf(auth.userId),
+      userRole: auth.role,
+      details: { instanceId, at: "NOW()" },
+    });
+    return ok({ instanceId, kind });
   }
 
   if (kind === "complete") {
@@ -408,7 +515,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     await logAuditEvent({
       action: "DUTY_INSTANCE_STATUS",
       userId: auth.userId,
-      userName: "",
+      userName: await userNameOf(auth.userId),
       userRole: auth.role,
       details: { instanceId, status },
     });

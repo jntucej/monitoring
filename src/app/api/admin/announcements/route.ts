@@ -51,6 +51,34 @@ export const GET = withApiChain(handleGet, {
   rateLimit: { keyPrefix: "admin_announcements", ...RATE_LIMITS.read },
 });
 
+// ── announcement fan-out ────────────────────────────────────────────────────
+// Legacy announcements previously audited publish but notified nobody.
+// Audience grammar (AnnouncementsManager): all|operator|faculty|student|staff.
+// Map to bus scopes; 'all' stays a single global row (store fans it out).
+async function fanOutAnnouncement(row: {
+  id: string; title: string; message: string; audience?: string | null;
+  priority?: string | null;
+}, actor: import("@/lib/authContext").AuthContext): Promise<void> {
+  try {
+    const { publishNotification } = await import("@/lib/notifications/bus");
+    const audience = (row.audience || "all").toLowerCase();
+    const scope = audience === "all" ? "global" : `role:${audience}`;
+    await publishNotification({
+      eventType: "announcement.published",
+      scope,
+      payload: { announcementId: row.id, title: row.title, body: row.message },
+      channels: ["in_app"],
+      title: row.title,
+      message: row.message,
+      priority: row.priority === "high" || row.priority === "urgent" ? "high" : "normal",
+      actorRole: actor.role,
+      actorId: actor.userId,
+    });
+  } catch (e) {
+    console.error("[announcements] fan-out failed", e instanceof Error ? e.message : e);
+  }
+}
+
 async function handlePost(
   _req: NextRequest,
   { auth, body: payload }: { auth: AuthContext; body: { title: string; message?: string; body?: string; audience?: string; priority?: string; publishNow?: boolean; publishAt?: string | null } },
@@ -111,6 +139,8 @@ async function handlePost(
   if (!inserted) return fail("DB_ERROR", "Announcement write returned no row", 500);
 
   const action = scheduledAt ? "ANNOUNCEMENT_SCHEDULED" : "ANNOUNCEMENT_CREATED";
+  if (isPublished) await fanOutAnnouncement(row, auth);
+
   try {
     await addAudit({
       action,

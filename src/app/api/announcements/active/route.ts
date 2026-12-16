@@ -34,6 +34,21 @@ async function handleGet(req: NextRequest) {
     const actorRole = req.headers.get("x-user-role") || "student";
     const supabase = getSupabaseServiceClient();
 
+    // Self-healing scheduled publish: flip due scheduled announcements so
+    // they surface without waiting for a cron (fan-out happens on the
+    // PATCH publish path; scheduled rows flip here for visibility).
+    try {
+      await query(
+        `UPDATE public.announcements
+            SET is_published = true, scheduled_at = NULL, updated_at = NOW()
+          WHERE is_published = false
+            AND scheduled_at IS NOT NULL
+            AND scheduled_at <= NOW()`,
+      );
+    } catch (e) {
+      console.error("[announcements] scheduled publish flip failed", errMsg(e));
+    }
+
     // --- Source 1: legacy announcements table ---
     const { data: announcements, error: ancErr } = await supabase
       .from("announcements")

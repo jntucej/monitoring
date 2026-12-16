@@ -107,8 +107,20 @@ async function handleGet(
   }
 
   if (action) {
-    values.push(action);
-    where.push(`action = $${values.length}`);
+    // Prefix match when the filter ends with "_" (e.g. "DUTY_"), else exact.
+    if (action.endsWith("_") || action.endsWith("*")) {
+      const prefix = action.replace(/\*$/, "");
+      values.push(prefix);
+      where.push(`action LIKE $${values.length} || '%'`);
+    } else {
+      values.push(action);
+      where.push(`action = $${values.length}`);
+    }
+  }
+  const search = params.get("search") || undefined;
+  if (search && search.trim().length >= 3) {
+    values.push(`%${search.trim()}%`);
+    where.push(`details::text ILIKE $${values.length}`);
   }
   if (from) {
     values.push(from);

@@ -62,7 +62,11 @@ interface AlertsResponse {
  * the component derives its content from /api/permissions (pending +
  * overdue) and /api/alerts instead.
  */
-const NOTIF_ROUTE_ROLES = new Set(["admin", "sysadmin", "parent", "student"]);
+const NOTIF_ROUTE_ROLES = new Set([
+  "admin", "sysadmin", "parent", "student", "guardian",
+  "operator", "supervisor", "vice_principal", "principal", "hod",
+  "staff", "faculty", "caretaker", "deputy_warden", "hostel_manager",
+]);
 
 export interface NotificationCenterProps {
   /** Optional embedded view (no wrapper card). Default: wrapped in a card. */

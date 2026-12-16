@@ -22,6 +22,7 @@ import {
   generateClassesForAllDepartments,
   resolveDepartment,
 } from "@/lib/department-chain";
+import { logAuditEvent } from "@/lib/audit";
 
 export const POST = withMutationGuard(
   async (req: NextRequest, ctx: { auth: AuthContext }) => {
@@ -88,7 +89,14 @@ export const POST = withMutationGuard(
         }),
         { total: 0, created: 0, skipped: 0 },
       );
-      return ok({ ...totals, departments: result.departments });
+      await logAuditEvent({
+      action: "CLASSES_GENERATED",
+      userId: auth.userId,
+      userName: auth.userId,
+      userRole: auth.role,
+      details: { ...totals, departmentId: ref ?? auth.departmentId ?? "ALL", departmentCount: result.departments.length },
+    });
+    return ok({ ...totals, departments: result.departments });
     } catch (err) {
       console.error("classes/generate POST error:", err);
       return fail("INTERNAL_ERROR", "Failed to generate classes.", 500);

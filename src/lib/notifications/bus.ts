@@ -42,6 +42,16 @@ interface ScopeMember {
  * already fans 'all' to everyone).
  */
 export async function resolveScopeMembers(scope: string): Promise<ScopeMember[]> {
+  // role:<role> — every active user holding that role (announcement audiences).
+  if (scope.startsWith("role:")) {
+    const role = scope.slice("role:".length);
+    const { rows } = await query<{ user_id: string }>(
+      `SELECT id AS user_id FROM public.users WHERE active = true AND role = $1`,
+      [role]
+    );
+    return rows.map((r) => ({ userId: r.user_id, recipientType: "person" as const }));
+  }
+
   switch (scope) {
     case "global":
       return [{ userId: "all", recipientType: "all" }];
