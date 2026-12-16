@@ -35,6 +35,7 @@ interface RosterStudent {
   attendanceRate: number | null;
   todayStatus: "present" | "absent" | "late" | "none";
   riskLevel: "ok" | "warn" | "critical";
+  leaveCovered?: boolean;
 }
 
 interface Summary {
@@ -45,6 +46,7 @@ interface Summary {
   notMarked: number;
   atRisk: number;
   averageRate: number | null;
+  leaveCoveredToday?: number;
 }
 
 interface Response {
@@ -162,6 +164,14 @@ export function ClassAttendanceOverview({ classId }: { classId: string }) {
             {summary?.averageRate != null ? `${summary.averageRate}%` : "—"}
           </div>
         </Card>
+        {summary && (summary.leaveCoveredToday ?? 0) > 0 && (
+          <Card className="p-3">
+            <div className="text-xs text-text-muted flex items-center gap-1">
+              <AlertTriangle className="h-3 w-3 text-amber-600" /> Absences covered by approved hostel leave
+            </div>
+            <div className="text-2xl font-bold text-amber-600">{summary.leaveCoveredToday ?? 0}</div>
+          </Card>
+        )}
         <Card className="p-3">
           <div className="text-xs text-text-muted flex items-center gap-1">
             <AlertTriangle className="h-3 w-3 text-rose-600" /> At risk (&lt;75%)

@@ -39,6 +39,14 @@ interface RosterRow {
   today_status: string | null;
 }
 
+interface LeaveRow {
+  user_id: string;
+  from_ts: string;
+  to_ts: string;
+  status: string;
+  reason: string;
+}
+
 function getClassId(req: NextRequest): string {
   const segments = new URL(req.url).pathname.split("/").filter(Boolean);
   // .../classes/<id>/attendance → <id>
@@ -138,6 +146,7 @@ async function implGet(
     totalClasses: r.total_classes,
     attendanceRate: r.attendance_rate,
     todayStatus: normalizeToday(r.today_status),
+    leaveCovered: false,
     riskLevel:
       r.attendance_rate == null
         ? "ok"
@@ -147,12 +156,41 @@ async function implGet(
             ? "warn"
             : "ok",
   }));
+  // leaveCovered is attached per-student below (leave-aware flag).
+
+  // Leave-aware absences: today's "absent" rows whose student holds an
+  // in-window hostel-leave request (GATE_ISSUED or PARENT_ACKNOWLEDGED,
+  // warden-approved) are flagged so the HOD knows who is legitimately out
+  // (hostel student not at class, leave approved) vs. no-show.
+  let leaveCoveredToday = 0;
+  try {
+    const activeToday = new Date().toISOString().slice(0, 10);
+    const { rows: leaves } = await query<LeaveRow>(
+      `SELECT user_id, to_char(from_ts, 'YYYY-MM-DD') AS from_ts,
+              to_char(to_ts, 'YYYY-MM-DD') AS to_ts, status, reason
+         FROM public.leave_requests
+        WHERE status IN ('GATE_ISSUED','PARENT_ACKNOWLEDGED','WARDEN_APPROVED')
+          AND to_ts >= $1::date AND from_ts <= $1::date
+        LIMIT 200`,
+      [activeToday],
+    );
+    const leaveUserIds = new Set(leaves.map((lv) => lv.user_id));
+    for (const s of students) {
+      if (leaveUserIds.has(s.id) && s.todayStatus === "absent") {
+        leaveCoveredToday++;
+        s.leaveCovered = true;
+      }
+    }
+  } catch (e) {
+    console.error("[hod-class-attendance] leave-aware flag failed", e instanceof Error ? e.message : e);
+  }
 
   const marked = students.filter((s) => s.todayStatus !== "none").length;
   const summary = {
     total: students.length,
     present: students.filter((s) => s.todayStatus === "present").length,
     absent: students.filter((s) => s.todayStatus === "absent").length,
+    leaveCoveredToday,
     late: students.filter((s) => s.todayStatus === "late").length,
     notMarked: students.length - marked,
     atRisk: students.filter((s) => s.riskLevel !== "ok").length,

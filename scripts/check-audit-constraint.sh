@@ -17,7 +17,7 @@ set -euo pipefail
 CONTAINER="${CONTAINER:-gate_postgres}"
 DB="${DB:-gate_monitor}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OWNER_MIG="$ROOT_DIR/database/migrations/20270101000014_audit_action_canonical_owner.sql"
+OWNER_MIG="$ROOT_DIR/database/migrations/20271207000004_course_registration_membership_audit.sql"
 
 # Helper: run psql, preferring DATABASE_URL (CI) over docker exec (local).
 # NOTE: on the host DATABASE_URL points at the compose-service host

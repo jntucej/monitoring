@@ -45,6 +45,7 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
           { href: "/hod/students", label: "Students", icon: "GraduationCap" },
           { href: "/hod/classes", label: "Classes", icon: "BookOpen" },
           { href: "/hod/reports", label: "Reports", icon: "FileBarChart" },
+          { href: "/hod/leaves", label: "Hostel Leaves", icon: "Clock" },
         ],
       },
     ];

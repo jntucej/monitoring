@@ -166,6 +166,17 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     }
   }
 
+  try {
+    await import("@/lib/audit").then(({ logAuditEvent }) =>
+      logAuditEvent({
+        action: "CLASS_SCHEDULE_REWRITTEN",
+        userId: auth.userId,
+        userName: auth.userId,
+        userRole: auth.role,
+        details: { classId, periods: periods.length },
+      })
+    );
+  } catch { /* audit is best-effort */ }
   return NextResponse.json({ success: true, data: { inserted: periods.length } });
 }
 
@@ -173,6 +184,24 @@ export const GET = withAuthorization(handleGet, {
   requiredRole: ["hod", "faculty", "admin", "sysadmin"],
 });
 
-export const POST = withMutationGuard(handlePost, {
+export const POST = withMutationGuard(async (req, ctx) => {
+  const b = await req.json().catch(() => ({}));
+  const classId = b?.classId;
+  if (!classId) return NextResponse.json({ success: false, error: { code: "VALIDATION_ERROR", message: "classId required" } }, { status: 400 });
+  // HOD scope: only classes owned by their department (admin/sysadmin unrestricted).
+  if (ctx.auth.role === "hod") {
+    const { rows } = await query(
+      `SELECT 1 FROM public.classes c WHERE c.id::text = $1 AND c.department_id = $2 LIMIT 1`,
+      [classId, ctx.auth.departmentId ?? ""],
+    );
+    if (!rows[0]) {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN", message: "HOD can only reschedule classes in their own department" } },
+        { status: 403 },
+      );
+    }
+  }
+  return handlePost(req, ctx);
+}, {
   requiredRole: ["hod", "admin", "sysadmin"],
 });

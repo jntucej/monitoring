@@ -29,12 +29,23 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
 async function implPost(req: NextRequest, ctx: Ctx) {
   const b = await req.json().catch(() => null);
   if (!b || !b.department_id || b.year == null || !b.section) return fail("VALIDATION", "department_id, year, section are required", 400);
+  const deptId = String(b.department_id);
+  const year = Number(b.year);
+  const section = String(b.section);
+  if (!Number.isInteger(year) || year < 1 || year > 10) return fail("VALIDATION", "year must be 1-10", 400);
+  if (!section.match(/^[A-Za-z0-9]{1,5}$/)) return fail("VALIDATION", "section must be 1-5 alphanumerics", 400);
+  // Department must exist (classes.department_id is a code, not a UUID FK).
+  const { rows: deptRows } = await query<{ code: string }>(
+    `SELECT code FROM public.departments WHERE code = $1 LIMIT 1`,
+    [deptId],
+  );
+  if (!deptRows[0]) return fail("VALIDATION", `Unknown department code '${deptId}'`, 400);
   const { rows } = await query<Row>(
     `INSERT INTO public.classes (department_id, year, section, name, room_number, capacity, created_by, last_modified_by)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$7)
      ON CONFLICT (department_id, year, section) DO UPDATE SET is_active = TRUE, updated_at = NOW()
      RETURNING id, department_id, year, section, name, room_number, capacity, is_active, created_at`,
-    [String(b.department_id), Number(b.year), String(b.section), b.name ?? null, b.room_number ?? null, b.capacity ?? null, ctx.auth.userId]);
+    [deptId, year, section, b.name ?? null, b.room_number ?? null, b.capacity ?? null, ctx.auth.userId]);
   return ok({ cls: rows[0] ?? null }, 201);
 }
 export const GET = withAuthorization(implGet, { requiredRole: TIER.ADMIN });
