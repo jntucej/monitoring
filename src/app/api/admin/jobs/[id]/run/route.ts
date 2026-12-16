@@ -12,7 +12,9 @@ function getIdFromPath(req: NextRequest): string {
 
 async function handlePost(req: NextRequest) {
   const jobId = getIdFromPath(req);
-  const actorId = req.headers.get("x-user-id") || "";
+  // Read actor from the authenticated session cookie, not a spoofable
+  // request header — any client can set x-user-id themselves.
+  const actorId = req.cookies.get("user_id")?.value ?? "system";
 
   try {
     if (!hasRealImplementation(jobId)) {

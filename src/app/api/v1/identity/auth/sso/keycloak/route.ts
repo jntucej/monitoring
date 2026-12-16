@@ -42,7 +42,10 @@ interface ProviderRow {
 }
 
 export async function GET(req: NextRequest) {
-  const authMode = process.env.AUTH_MODE === "mock" ? "mock" : "live";
+  // Live mode when AUTH_MODE=live explicitly OR when DATABASE_URL is set
+  // (the deployment default). Mock only when AUTH_MODE=mock is explicit.
+  const isMock = process.env.AUTH_MODE === "mock";
+  const authMode = isMock ? "mock" : "live";
   const appUrl = (
     process.env.NEXT_PUBLIC_APP_URL ||
     process.env.PUBLIC_BASE_URL ||

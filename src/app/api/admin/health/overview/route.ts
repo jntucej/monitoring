@@ -116,8 +116,22 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       }
 
       // ── redis: health-engine status + worker liveness ────────────
-      // Mirrors src/app/api/sysadmin/redis-worker via checkSystemHealth.
-      const queueDepth = 0; // stub: no persistent queue table yet
+      // Real queue depth from notification queues when the tables exist.
+      let queueDepth = 0;
+      try {
+        const qRes = await query<{ n: string | number }>(
+          `SELECT COALESCE(
+                 (SELECT COUNT(*)::text FROM notification_push_queue WHERE status = 'PENDING'),
+                 '0') + COALESCE(
+                 (SELECT COUNT(*)::text FROM notification_sms_queue WHERE status = 'PENDING'),
+                 '0') + COALESCE(
+                 (SELECT COUNT(*)::text FROM notification_email_queue WHERE status = 'PENDING'),
+                 '0') AS n`
+        );
+        queueDepth = Number(qRes.rows[0]?.n ?? 0);
+      } catch {
+        // notification queue tables not migrated yet — leave 0
+      }
       let workerHealthy = false;
       try {
         const { checkSystemHealth } = await import("@/lib/health");

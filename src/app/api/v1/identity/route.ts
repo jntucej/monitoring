@@ -1,5 +1,6 @@
 import { withIamAuth } from "@/lib/identity/authz";
 import { ok } from "@/lib/identity/envelope";
+import { AUTH_MODE_EFFECTIVE } from "@/lib/identity/services";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ async function handleGET() {
   return ok({
     module: "college-identity",
     version: "v1",
-    authMode: "mock",
+    authMode: AUTH_MODE_EFFECTIVE,
     endpoints: [
       "GET /auth/config",
       "GET /auth/session",
