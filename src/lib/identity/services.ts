@@ -15,12 +15,14 @@ import type { IdentityEvent, IdentitySession, AuditEvent } from "./types";
 import type { CreateUserInput, UpdateUserInput, UserQuery } from "./schemas";
 
 // In-memory repos are the deterministic test foundation (AUTH_MODE=mock).
-// When the deployment runs against Postgres (AUTH_MODE=live), the provider
-// + external-identity repos are swapped to the persistence-backed
-// implementations so SSO configuration + identity links survive restart.
-// All repos have Postgres counterparts; in live mode every store persists.
+// When AUTH_MODE=live OR DATABASE_URL is set (deployment with Postgres), the
+// persistence-backed repos are used so SSO config, identity links, user
+// records, sessions, roles, imports and audit survive restart.
+// Explicit AUTH_MODE=mock is required to force the in-memory test path.
+const isMock = process.env.AUTH_MODE === "mock";
+const isLive = process.env.AUTH_MODE === "live" || (process.env.DATABASE_URL && !isMock);
 const repos = new InMemoryIdentityRepos();
-if (process.env.AUTH_MODE === "live") {
+if (isLive) {
   repos.provider = new PostgresProviderRepo();
   repos.identity = new PostgresIdentityRepo();
   repos.user = new PostgresUserRepo();
@@ -29,6 +31,7 @@ if (process.env.AUTH_MODE === "live") {
   repos.import = new PostgresImportRepo();
   repos.audit = new PostgresAuditRepo();
 }
+export const AUTH_MODE_EFFECTIVE: "mock" | "live" = isLive ? "live" : "mock";
 
 // ── Id generation ────────────────────────────────────────────────────
 
@@ -360,16 +363,19 @@ export const importService = {
   },
 };
 
-// ── Auth service (mock) ──────────────────────────────────────────────
+// ── Auth service ────────────────────────────────────────────────────
 
 export const authService = {
   config() {
+    const providers = AUTH_MODE_EFFECTIVE === "live"
+      ? (repos.provider instanceof PostgresProviderRepo ? ["keycloak", "google"] : ["keycloak"])
+      : ["google"];
     return {
-      auth_mode: "mock" as const,
-      providerAvailability: ["google"],
-      loginMethods: ["mock"],
-      configuredRedirectUris: ["/identity/sso/callback/google"],
-      mockOrLive: "mock" as const,
+      auth_mode: AUTH_MODE_EFFECTIVE,
+      providerAvailability: providers,
+      loginMethods: AUTH_MODE_EFFECTIVE === "live" ? ["password", "sso"] : ["mock"],
+      configuredRedirectUris: ["/identity/sso/callback/google", "/api/v1/identity/auth/oidc/callback"],
+      mockOrLive: AUTH_MODE_EFFECTIVE,
     };
   },
 
