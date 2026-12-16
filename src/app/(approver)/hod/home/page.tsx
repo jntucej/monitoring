@@ -27,6 +27,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { CustomRoleGreeting } from "@/components/nav/CustomRoleGreeting";
 import { useAuthStore } from "@/stores/authStore";
+import { PreferencesCard } from "@/components/hod/PreferencesCard";
 import { RoleOnboarding } from "@/components/RoleOnboarding";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
@@ -262,6 +263,9 @@ const user = useAuthStore((s) => s.user);
             { label: "Department Reports", href: "/hod/reports" },
           ]}
         />
+      {/* HOD preference: absence-with-leave alerts (self-opt-in, off by default) */}
+      <PreferencesCard />
+
       <LivePulseStrip items={[{ id: "queue", label: "HOD Queue", valueLabel: "Live", tone: "warn", benchmark: "Review pending department requests" }, { id: "sla", label: "SLA Target", valueLabel: "< 2h", tone: "info", benchmark: "Forward approved passes to VP" }]} />
 
       {/* Gate Monitor Console — HOD sees department-scoped presence + anomalies */}

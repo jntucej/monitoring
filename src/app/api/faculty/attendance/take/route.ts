@@ -152,12 +152,16 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
         );
 
         if (hodAlertEnabled && deptId) {
-          const { rows: hodRows } = await query<{ user_id: string }>(
-            `SELECT id AS user_id FROM public.users
-              WHERE department_id = $1::text AND role = 'hod' AND status = 'ACTIVE' LIMIT 1`,
+          const { rows: hodRows } = await query<{ user_id: string; prefs: boolean | null }>(
+            `SELECT u.id AS user_id, p.leave_alerts AS prefs
+               FROM public.users u
+               LEFT JOIN public.hod_alert_prefs p ON p.user_id = u.id
+              WHERE u.department_id = $1::text AND u.role = 'hod' AND u.status = 'ACTIVE'
+              LIMIT 1`,
             [deptId],
           );
-          if (hodRows[0]) {
+          // HOD opt-in (default off): only alert if the HOD has explicitly opted in.
+          if (hodRows[0] && hodRows[0].prefs === true) {
             const { publishNotification } = await import("@/lib/notifications/bus");
             for (const [studentId, leaveIds] of leaveByStudent) {
               await publishNotification({
