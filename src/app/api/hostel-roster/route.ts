@@ -72,11 +72,11 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     let studentFilter = "sd.hostel_block = $1";  // building.code
     const studentParams: unknown[] = [building.code];
     if (gender && (gender === "male" || gender === "female")) {
-      studentFilter += ` AND u.gender = $2`;
+      studentFilter += ` AND sd.gender = $2`;
       studentParams.push(gender);
     }
     const { rows: students } = await query<StudentRow>(
-      `SELECT u.name, sd.roll AS roll, sd.student_type, sd.room_number, sd.hostel_block, u.gender
+      `SELECT u.name, sd.roll AS roll, sd.student_type, sd.room_number, sd.hostel_block, sd.gender AS gender
        FROM public.student_details sd JOIN public.users u ON u.id = sd.user_id
        WHERE ${studentFilter} AND u.deleted_at IS NULL
        ORDER BY sd.room_number, u.name`,
