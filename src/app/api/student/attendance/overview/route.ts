@@ -115,6 +115,9 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       summary: { present: 0, absent: 0, unmarked: 0, total: 0, pct: 0 },
       prev: { present: 0, absent: 0, unmarked: 0, total: 0, pct: 0 },
       delta: 0,
+      leave: { requests: 0, active: 0 },
+      condonation: null,
+      openDisputes: 0,
       daily: [],
       nextClasses: [],
     });
@@ -218,12 +221,52 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     [classIds]
   );
 
+  // Active leave requests this month (hostel leave chain)
+  const leaveR = await query<{ n: number; active: number }>(
+    `SELECT
+       COUNT(*)::int AS n,
+       COUNT(*) FILTER (
+         WHERE status IN ('WARDEN_APPROVED','PARENT_ACKNOWLEDGED','GATE_ISSUED')
+       )::int AS active
+     FROM public.leave_requests
+     WHERE student_id = $1::uuid
+       AND to_ts >= $2::date
+       AND from_ts <= $3::date`,
+    [auth.userId, from, to],
+  );
+  const leaveCount = leaveR.rows[0]?.n ?? 0;
+  const activeLeaveCount = leaveR.rows[0]?.active ?? 0;
+
+  // Most recent condonation application status (if any)
+  const condR = await query<{ status: string; grounds_category: string; aggregate_pct: string }>(
+    `SELECT status, grounds_category, aggregate_pct::text AS aggregate_pct
+       FROM public.attendance_condonations
+      WHERE student_id = $1::uuid
+      ORDER BY created_at DESC NULLS LAST
+      LIMIT 1`,
+    [auth.userId],
+  );
+  const condonation = condR.rows[0]
+    ? { status: condR.rows[0].status, grounds: condR.rows[0].grounds_category, submittedPct: Number(condR.rows[0].aggregate_pct) }
+    : null;
+
+  // Open disputes count
+  const dispR = await query<{ n: number }>(
+    `SELECT COUNT(*)::int AS n FROM public.attendance_disputes
+      WHERE person_id = $1::uuid AND status = 'OPEN'`,
+    [auth.userId],
+  );
+  const openDisputes = dispR.rows[0]?.n ?? 0;
+
   return ok({
     period: label,
     range: { from, to },
     summary: { present: curPresent, absent: curAbsent, unmarked: curUnmarked, total: curTotal, pct: curPct },
     prev: { present: prevPresent, absent: prevAbsent, total: prevTotal, pct: prevPct },
     delta: curPct - prevPct,
+    leave: { requests: leaveCount, active: activeLeaveCount },
+    condonation,
+    openDisputes,
     daily,
     nextClasses: nextR.rows.map((r) => ({
       periodNo: Number(r.period_no),

@@ -186,6 +186,48 @@ async function loadAttendance(userId: string) {
       [userId, getIstDateString()]
     );
 
+    // Active hostel leave chain (best-effort; table may not exist on fresh installs)
+    let activeLeave: { count: number; statuses: Record<string, number> } | null = null;
+    try {
+      const lvR = await query<{ status: string; n: string }>(
+        `SELECT status, COUNT(*)::text AS n
+           FROM leave_requests
+          WHERE student_id = $1
+            AND status IN ('WARDEN_APPROVED','PARENT_ACKNOWLEDGED','GATE_ISSUED')
+            AND to_ts >= NOW()
+          GROUP BY status`,
+        [userId]
+      );
+      const statuses: Record<string, number> = {};
+      let total = 0;
+      for (const r of lvR.rows) {
+        const n = Number(r.n ?? 0);
+        statuses[r.status] = n;
+        total += n;
+      }
+      activeLeave = { count: total, statuses };
+    } catch { /* table not migrated yet */ }
+
+    // Most recent condonation status (best-effort)
+    let condonation: { status: string; grounds: string; submittedPct: number } | null = null;
+    try {
+      const cdR = await query<{ status: string; grounds_category: string; aggregate_pct: string }>(
+        `SELECT status, grounds_category, aggregate_pct::text AS aggregate_pct
+           FROM attendance_condonations
+          WHERE student_id = $1
+          ORDER BY created_at DESC NULLS LAST
+          LIMIT 1`,
+        [userId]
+      );
+      if (cdR.rows[0]) {
+        condonation = {
+          status: cdR.rows[0].status,
+          grounds: cdR.rows[0].grounds_category,
+          submittedPct: Number(cdR.rows[0].aggregate_pct),
+        };
+      }
+    } catch { /* table not migrated yet */ }
+
     return {
       pct, total, present, absent, unmarked,
       lastMonthPct: lmPct,
@@ -195,11 +237,16 @@ async function loadAttendance(userId: string) {
         faculty: u.faculty ?? "TBA",
         timeIn: u.time_in, timeOut: u.time_out,
       })),
+      // Leave/condonation state (best-effort; null when tables are absent)
+      activeLeave: activeLeave,
+      condonation: condonation,
     };
   } catch {
     return {
       pct: 0, total: 0, present: 0, absent: 0, unmarked: 0,
       lastMonthPct: null, delta: null, upcoming: [],
+      activeLeave: null,
+      condonation: null,
     };
   }
 }

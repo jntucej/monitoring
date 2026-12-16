@@ -156,6 +156,9 @@ interface OverviewPayload {
   summary: { present: number; absent: number; unmarked: number; total: number; pct: number };
   prev: { present: number; absent: number; total: number; pct: number };
   delta: number;
+  leave: { requests: number; active: number };
+  condonation: { status: string; grounds: string; submittedPct: number } | null;
+  openDisputes: number;
   daily: Array<{ date: string; status: string | null }>;
   nextClasses: Array<{
     periodNo: number;
@@ -193,6 +196,14 @@ export function StudentAttendancePage() {
   const [disputeDate, setDisputeDate] = useState("");
   const [disputeReason, setDisputeReason] = useState("");
   const [submittingDispute, setSubmittingDispute] = useState(false);
+
+  // Leave submission form
+  const [showLeave, setShowLeave] = useState(false);
+  const [leaveFrom, setLeaveFrom] = useState("");
+  const [leaveTo, setLeaveTo] = useState("");
+  const [leaveReason, setLeaveReason] = useState("");
+  const [leaveType, setLeaveType] = useState("PERSONAL");
+  const [submittingLeave, setSubmittingLeave] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -271,6 +282,37 @@ export function StudentAttendancePage() {
       addToast({ variant: "error", title: "Dispute failed", message: "Network error — please try again." });
     } finally {
       setSubmittingDispute(false);
+    }
+  };
+
+  const handleLeave = async () => {
+    if (!leaveFrom || !leaveTo || leaveReason.length < 5) {
+      addToast({ variant: "warning", title: "Missing fields", message: "Set dates and enter a reason (min 5 chars)." });
+      return;
+    }
+    setSubmittingLeave(true);
+    try {
+      const res = await fetch("/api/student/leave", {
+        method: "POST",
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ fromTs: leaveFrom, toTs: leaveTo, reason: leaveReason, reasonType: leaveType }),
+      });
+      const body = await res.json().catch(() => null);
+      if (res.ok) {
+        addToast({ variant: "success", title: "Leave submitted", message: "Sent to your warden for approval." });
+        setShowLeave(false);
+        setLeaveFrom("");
+        setLeaveTo("");
+        setLeaveReason("");
+        setLeaveType("PERSONAL");
+        void load(); // refresh leave counts
+      } else {
+        addToast({ variant: "error", title: "Leave failed", message: body?.error?.message ?? "Could not submit leave request." });
+      }
+    } catch {
+      addToast({ variant: "error", title: "Leave failed", message: "Network error — please try again." });
+    } finally {
+      setSubmittingLeave(false);
     }
   };
 
@@ -422,6 +464,72 @@ export function StudentAttendancePage() {
             {/* 75% threshold cushion meter (real present/total) */}
             <div className="rounded-xl border border-border bg-bg-elevated p-4">
               <AttendanceThresholdMeter attended={s.present} total={s.total} targetPct={75} />
+            </div>
+
+            {/* Leave / Condonation / Disputes status strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Active leave */}
+              <div className="rounded-xl border border-border bg-bg-elevated p-4">
+                <p className="text-xs text-text-muted uppercase tracking-wide">Leave requests</p>
+                <div className="mt-1">
+                  <span
+                    className={`text-3xl font-bold tabular-nums ${
+                      (data.leave?.active ?? 0) > 0 ? "text-action-warning" : "text-text-primary"
+                    }`}
+                  >
+                    {data.leave?.active ?? 0}
+                  </span>
+                  <span className="text-xs text-text-muted ml-2">active</span>
+                </div>
+                <p className="text-xs text-text-muted mt-1">
+                  {data.leave?.requests ?? 0} total this period
+                  {(data.leave?.active ?? 0) > 0 && " · awaiting warden/parent approval"}
+                </p>
+              </div>
+
+              {/* Condonation status */}
+              <div className="rounded-xl border border-border bg-bg-elevated p-4">
+                <p className="text-xs text-text-muted uppercase tracking-wide">Condonation</p>
+                {data.condonation ? (
+                  <div className="mt-1">
+                    <span
+                      className={`text-lg font-semibold ${
+                        data.condonation.status === "APPROVED"
+                          ? "text-action-success"
+                          : data.condonation.status === "REJECTED"
+                            ? "text-action-danger"
+                            : "text-action-warning"
+                      }`}
+                    >
+                      {data.condonation.status.replace(/_/g, " ")}
+                    </span>
+                    <p className="text-xs text-text-muted mt-1">
+                      {data.condonation.grounds.toLowerCase()} · {data.condonation.submittedPct}%
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-text-muted mt-2">No condonation filed</p>
+                )}
+              </div>
+
+              {/* Open disputes */}
+              <div className="rounded-xl border border-border bg-bg-elevated p-4">
+                <p className="text-xs text-text-muted uppercase tracking-wide">Open disputes</p>
+                <div className="mt-1">
+                  <span
+                    className={`text-3xl font-bold tabular-nums ${
+                      (data.openDisputes ?? 0) > 0 ? "text-action-warning" : "text-text-primary"
+                    }`}
+                  >
+                    {data.openDisputes ?? 0}
+                  </span>
+                </div>
+                <p className="text-xs text-text-muted mt-1">
+                  {(data.openDisputes ?? 0) > 0
+                    ? "Awaiting faculty review"
+                    : "No open disputes"}
+                </p>
+              </div>
             </div>
 
             {/* 30-day heatmap */}
@@ -579,6 +687,81 @@ export function StudentAttendancePage() {
                     className="w-full rounded-lg bg-action-primary px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                   >
                     {submittingDispute ? "Filing…" : "File dispute → Faculty inbox"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* New leave request */}
+            <div className="rounded-xl border border-border bg-bg-elevated p-4">
+              <button
+                type="button"
+                onClick={() => setShowLeave((v) => !v)}
+                className="flex items-center gap-2 text-sm font-medium text-text-primary hover:text-action-primary"
+              >
+                <AlertTriangle className="h-4 w-4 text-action-warning" />
+                {showLeave ? "Hide" : "Apply for leave (sick / home / personal)"}
+              </button>
+
+              {showLeave && (
+                <div className="mt-3 space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs text-text-muted block mb-1">From</label>
+                      <input
+                        type="datetime-local"
+                        value={leaveFrom}
+                        onChange={(e) => setLeaveFrom(e.target.value)}
+                        className="surface-card w-full bg-bg-base px-3 py-2 text-xs text-text-primary focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs text-text-muted block mb-1">To</label>
+                      <input
+                        type="datetime-local"
+                        value={leaveTo}
+                        onChange={(e) => setLeaveTo(e.target.value)}
+                        className="surface-card w-full bg-bg-base px-3 py-2 text-xs text-text-primary focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-text-muted block mb-1">Leave type</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["MEDICAL", "HOME", "PERSONAL", "INSTITUTIONAL", "EMERGENCY"].map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setLeaveType(t)}
+                          className={cn(
+                            "rounded-full px-2.5 py-1 text-xs font-medium border transition",
+                            leaveType === t
+                              ? "bg-action-primary text-white border-action-primary"
+                              : "bg-bg-elevated text-text-muted border-border hover:border-action-primary"
+                          )}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-text-muted block mb-1">Reason (min 5 chars)</label>
+                    <textarea
+                      value={leaveReason}
+                      onChange={(e) => setLeaveReason(e.target.value.slice(0, 500))}
+                      placeholder="e.g. Hospital admission — doctor's certificate attached"
+                      rows={2}
+                      className="surface-card w-full bg-bg-base px-3 py-2 text-xs text-text-primary focus:outline-none resize-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleLeave()}
+                    disabled={submittingLeave}
+                    className="w-full rounded-lg bg-action-warning/90 px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                  >
+                    {submittingLeave ? "Submitting…" : "Submit leave request → Warden"}
                   </button>
                 </div>
               )}

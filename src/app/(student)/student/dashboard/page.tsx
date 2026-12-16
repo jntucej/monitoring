@@ -106,6 +106,8 @@ interface DashboardData {
       timeIn: string;
       timeOut: string;
     }[];
+    activeLeave: { count: number; statuses: Record<string, number> } | null;
+    condonation: { status: string; grounds: string; submittedPct: number } | null;
   };
 }
 
@@ -290,6 +292,34 @@ function DashboardBody() {
             ? `${attPresent}/${attTotal} sessions`
             : "No attendance sessions recorded yet",
       tone: attRisk === "risk" ? "critical" : "ok",
+      group: "academics",
+    },
+    {
+      key: "active-leave",
+      label: "Active leave",
+      value: dash?.attendance?.activeLeave?.count ? `${dash.attendance.activeLeave.count}` : "0",
+      sub: dash?.attendance?.activeLeave?.count
+        ? Object.entries(dash.attendance.activeLeave.statuses)
+            .map(([k, v]) => `${k.replace(/_/g, " ").toLowerCase()}: ${v}`)
+            .join(" · ")
+        : "No pending hostel leave",
+      tone: dash?.attendance?.activeLeave?.count ? "warn" : "muted",
+      group: "campus",
+    },
+    {
+      key: "condonation",
+      label: "Condonation",
+      value: dash?.attendance?.condonation ? dash.attendance.condonation.status.replace(/_/g, " ") : "None",
+      sub: dash?.attendance?.condonation
+        ? `${dash.attendance.condonation.grounds.toLowerCase()} · ${dash.attendance.condonation.submittedPct}%`
+        : "No condonation filed",
+      tone: dash?.attendance?.condonation
+        ? dash.attendance.condonation.status === "APPROVED"
+          ? "ok"
+          : dash.attendance.condonation.status === "REJECTED"
+            ? "critical"
+            : "warn"
+        : "muted",
       group: "academics",
     },
     {
