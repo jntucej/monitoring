@@ -30,9 +30,14 @@ async function callerBuilding(auth: AuthContext): Promise<{ building: string | n
 async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!READ_ROLES.includes(auth.role)) return fail("FORBIDDEN", "Role has no hostel structure visibility", 403);
   const { building, isAdmin } = await callerBuilding(auth);
+  const gender = req.nextUrl.searchParams.get("gender");  // "male" | "female"
 
-  const where = isAdmin ? "TRUE" : `b.code = $1`;
+  let where = isAdmin ? "TRUE" : `b.code = $1`;
   const params: unknown[] = isAdmin ? [] : [building ?? ""];
+  if (gender && (gender === "male" || gender === "female")) {
+    where += isAdmin ? ` AND b.gender = $1` : ` AND b.gender = $2`;
+    params.push(gender);
+  }
 
   const { rows } = await query<{
     id: string;

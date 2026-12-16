@@ -22,6 +22,7 @@ const ALL_BUILDING_ROLES: Role[] = ["admin", "sysadmin", "principal", "vice_prin
 interface StudentRow {
   name: string; roll: string; student_type: string | null;
   room_number: string | null; hostel_block: string | null;
+  gender?: string | null;
 }
 interface RoomRow {
   room_number: string; floor_number: number; bed_capacity: number;
@@ -41,6 +42,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     }
 
     const requested = req.nextUrl.searchParams.get("building");
+    const gender = req.nextUrl.searchParams.get("gender");  // "male" | "female"
     const buildingCode = requested ?? buildingFilter;
 
     const { rows: buildings } = buildingCode
@@ -50,7 +52,12 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       : await query<{ code: string; name: string; gender: string }>(
           `SELECT code, name, gender FROM public.hostel_buildings WHERE status = 'active' ORDER BY code`);
 
-    const building = buildings[0] ?? null;
+    // Filter buildings by gender if specified
+    const filteredBuildings = gender && (gender === "male" || gender === "female")
+      ? buildings.filter((b: { gender: string }) => b.gender === gender)
+      : buildings;
+
+    const building = filteredBuildings[0] ?? null;
     if (!building) {
       return ok({ building: null, blocks: [], unassigned_students: [], summary: null });
     }
@@ -62,12 +69,18 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
        ORDER BY COALESCE(block_label, ''), floor_number, room_number`,
       [building.code]);
 
+    let studentFilter = "sd.hostel_block = $1";  // building.code
+    const studentParams: unknown[] = [building.code];
+    if (gender && (gender === "male" || gender === "female")) {
+      studentFilter += ` AND u.gender = $2`;
+      studentParams.push(gender);
+    }
     const { rows: students } = await query<StudentRow>(
-      `SELECT u.name, sd.roll AS roll, sd.student_type, sd.room_number, sd.hostel_block
+      `SELECT u.name, sd.roll AS roll, sd.student_type, sd.room_number, sd.hostel_block, u.gender
        FROM public.student_details sd JOIN public.users u ON u.id = sd.user_id
-       WHERE sd.hostel_block = $1 AND u.deleted_at IS NULL
+       WHERE ${studentFilter} AND u.deleted_at IS NULL
        ORDER BY sd.room_number, u.name`,
-      [building.code]);
+      studentParams);
 
     // Group students by room_number.
     const byRoom = new Map<string, StudentRow[]>();

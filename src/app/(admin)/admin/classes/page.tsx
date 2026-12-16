@@ -15,6 +15,7 @@ interface Dept {
   id: string;
   code: string;
   name: string;
+  hod?: string | null;
 }
 
 interface ClassRow {
@@ -154,6 +155,13 @@ function AdminClassesInner() {
   const [editorTab, setEditorTab] = useState("basic");
 
   const deptName = (id: string) => depts.find((d) => d.id === id)?.name ?? id;
+
+  const deptHodStatus = (id: string): { assigned: boolean; hodName: string } => {
+    const dept = depts.find((d) => d.id === id);
+    if (!dept) return { assigned: false, hodName: "Unknown" };
+    if (!dept.hod || dept.hod === "Not Assigned") return { assigned: false, hodName: "Not Assigned" };
+    return { assigned: true, hodName: dept.hod };
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -330,6 +338,7 @@ function AdminClassesInner() {
               <KVPairs
                 items={[
                   { label: "Department", value: deptName(active.departmentId) },
+                  { label: "HOD Status", value: (() => { const { assigned, hodName } = deptHodStatus(active.departmentId); return assigned ? hodName : "Not Assigned"; })() },
                   { label: "Program / Regulation", value: `${active.program ?? "—"} · ${active.regulation ?? "—"}` },
                   { label: "Year / Section", value: `${active.year} · ${active.section}` },
                   { label: "Academic Year", value: active.academicYear ?? "—" },
@@ -417,6 +426,20 @@ function AdminClassesInner() {
               <option value="">Select</option>
               {depts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
+            {draft.departmentId && (() => {
+              const { assigned, hodName } = deptHodStatus(draft.departmentId);
+              if (!assigned) {
+                return <p className="text-[10px] text-amber-500 mt-1">⚠ This department has no HOD assigned ({hodName}).</p>;
+              }
+              return null;
+            })()}
+            {draft.departmentId && (() => {
+              const { assigned, hodName } = deptHodStatus(draft.departmentId);
+              if (!assigned) {
+                return <p className="text-[10px] text-amber-500 mt-1">⚠ This department has no HOD assigned ({hodName}).</p>;
+              }
+              return null;
+            })()}
           </label>
           <label>
             <span className="text-xs font-semibold text-text-secondary block mb-1">Year</span>
@@ -505,7 +528,16 @@ function AdminClassesInner() {
                     onClick={() => setActive(r)}
                     className="hover:bg-bg-elevated/40 cursor-pointer"
                   >
-                    <td className="p-3 text-text-primary">{deptName(r.departmentId)}</td>
+                    <td className="p-3 text-text-primary">
+                      <span>{deptName(r.departmentId)}</span>
+                      {(() => {
+                        const { assigned, hodName } = deptHodStatus(r.departmentId);
+                        if (!assigned) {
+                          return <span className="ml-1 text-[10px] font-semibold uppercase px-1 py-0.5 rounded bg-amber-500/15 text-amber-500">HOD Not Assigned</span>;
+                        }
+                        return <span className="ml-1 text-[10px] font-semibold uppercase px-1 py-0.5 rounded bg-emerald-500/15 text-action-success">HOD: {hodName}</span>;
+                      })()}
+                    </td>
                     <td className="p-3 tabular-nums">{r.year}</td>
                     <td className="p-3 font-medium">{r.section}</td>
                     <td className="p-3 text-text-muted">{r.name ?? "—"}</td>

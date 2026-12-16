@@ -315,8 +315,11 @@ function RoomForm({
 /* ── main page ────────────────────────────────────────────────────────── */
 
 function HostelStructureInner() {
+  const [genderFilter, setGenderFilter] = useState<"" | "male" | "female">("");
+  const queryParams = new URLSearchParams({ include: "categorization" });
+  if (genderFilter) queryParams.set("gender", genderFilter);
   const { data, loading, error } = useApiResource<StructureResponse>(
-    "/api/hostel-structure?include=categorization",
+    `/api/hostel-structure?${queryParams.toString()}`,
     { enabled: true }
   );
   const buildings = data?.buildings ?? [];
@@ -344,13 +347,40 @@ function HostelStructureInner() {
           </div>
         )}
 
+        {/* Gender filter */}
+        <div className="surface-card p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs font-semibold text-text-secondary">Filter by gender:</span>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setGenderFilter("")}
+              className={`px-3 py-1 text-xs rounded ${genderFilter === "" ? "bg-action-primary text-white" : "bg-bg-elevated text-text-secondary"}`}
+            >
+              All hostels
+            </button>
+            <button
+              onClick={() => setGenderFilter("male")}
+              className={`px-3 py-1 text-xs rounded ${genderFilter === "male" ? "bg-action-primary text-white" : "bg-bg-elevated text-text-secondary"}`}
+            >
+              🧑 Male hostels
+            </button>
+            <button
+              onClick={() => setGenderFilter("female")}
+              className={`px-3 py-1 text-xs rounded ${genderFilter === "female" ? "bg-action-primary text-white" : "bg-bg-elevated text-text-secondary"}`}
+            >
+              👩 Female hostels
+            </button>
+          </div>
+        </div>
+
         {loading && !data && <TableSkeleton rows={4} />}
 
         {showBuildingForm && (
           <BuildingForm
             onDone={() => {
               setShowBuildingForm(false);
-              invalidateApiCache("/api/hostel-structure");
+              invalidateApiCache(genderFilter ? `/api/hostel-structure?gender=${genderFilter}` : "/api/hostel-structure");
             }}
             onCancel={() => setShowBuildingForm(false)}
           />
@@ -363,7 +393,7 @@ function HostelStructureInner() {
             maxFloor={buildings.find((b) => b.id === roomFormFor)?.total_floors ?? 1}
             onDone={() => {
               setRoomFormFor(null);
-              invalidateApiCache("/api/hostel-structure");
+              invalidateApiCache(genderFilter ? `/api/hostel-structure?gender=${genderFilter}` : "/api/hostel-structure");
             }}
             onCancel={() => setRoomFormFor(null)}
           />

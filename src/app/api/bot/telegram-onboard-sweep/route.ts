@@ -16,6 +16,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { sendTelegramMessage } from "@/lib/telegram";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -108,6 +109,8 @@ async function handlePost(
 // via a separate rate-limit wrapper — a second concurrent call finds the
 // rows already flipped and returns 0 processed.
 
-export const POST = withAuthorization(handlePost, {
-  requiredRole: ["sysadmin", "admin"],
-});
+export const POST = withMutationGuard(
+  withAuthorization(handlePost, {
+    requiredRole: ["sysadmin", "admin"],
+  }),
+);
