@@ -42,6 +42,8 @@ interface DutyInstance {
   status: string;
   duty_hours: string | number;
   swapped_from: string | null;
+  checked_in_at?: string | null;
+  checked_out_at?: string | null;
 }
 
 interface Stats {
@@ -131,6 +133,22 @@ function CaretakerDutyInner() {
     refresh();
   }
 
+  async function checkInOut(id: string, kind: "checkin" | "checkout") {
+    const res = await fetch("/api/duty-schedule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, instance_id: id }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.success === false) {
+      addToast({ message: json.error?.message ?? `Could not ${kind}`, variant: "error" });
+      return;
+    }
+    addToast({ message: kind === "checkin" ? "Checked in" : "Checked out", variant: "success" });
+    invalidateApiCache("/api/duty-schedule");
+    refresh();
+  }
+
   return (
     <WidgetBoundary title="My Duty">
       <div className="mx-auto max-w-4xl space-y-4 px-4 py-6 min-w-0">
@@ -214,6 +232,24 @@ function CaretakerDutyInner() {
                           : i.status === "missed" ? "text-action-danger"
                           : "text-text-muted"
                         }`}>{i.status}</span>
+                        {!i.checked_in_at && i.status !== "completed" && i.status !== "missed" && (
+                          <button
+                            type="button"
+                            onClick={() => checkInOut(i.id, "checkin")}
+                            className="text-[11px] text-action-primary hover:underline flex items-center gap-0.5"
+                          >
+                            <Check className="w-3 h-3" /> check in
+                          </button>
+                        )}
+                        {i.checked_in_at && !i.checked_out_at && (
+                          <button
+                            type="button"
+                            onClick={() => checkInOut(i.id, "checkout")}
+                            className="text-[11px] text-action-primary hover:underline flex items-center gap-0.5"
+                          >
+                            <Check className="w-3 h-3" /> check out
+                          </button>
+                        )}
                         {i.status !== "completed" && (
                           <button
                             type="button"

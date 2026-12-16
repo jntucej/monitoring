@@ -139,7 +139,8 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             b.code AS building_code, b.name AS building_name,
             di.shift_date::text AS shift_date, di.shift_type,
             di.starts_at::text AS starts_at, di.ends_at::text AS ends_at,
-            di.status, di.duty_hours, di.swapped_from::text AS swapped_from
+            di.status, di.duty_hours, di.swapped_from::text AS swapped_from,
+            di.checked_in_at::text AS checked_in_at, di.checked_out_at::text AS checked_out_at
        FROM public.duty_instances di
        JOIN users u ON u.id = di.user_id
        JOIN hostel_buildings b ON b.id = di.building_id

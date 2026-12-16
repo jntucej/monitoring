@@ -50,6 +50,7 @@ function AdminStudentDetail() {
   const [saving, setSaving] = useState(false);
   const [editYear, setEditYear] = useState("");
   const [editSection, setEditSection] = useState("");
+  const [assignError, setAssignError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -82,11 +83,13 @@ function AdminStudentDetail() {
   const startEdit = () => {
     setEditYear(person?.year != null ? String(person.year) : "");
     setEditSection(person?.section ?? "");
+    setAssignError(null);
     setEditing(true);
   };
 
   const handleSaveAssign = async () => {
     setSaving(true);
+    setAssignError(null);
     try {
       const body: Record<string, unknown> = {};
       if (editYear.trim()) body.year = Number(editYear);
@@ -96,6 +99,11 @@ function AdminStudentDetail() {
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify(body),
       });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        setAssignError(errBody?.error?.message ?? `Save failed (${res.status}). Check the class exists and allotment rules.`);
+        return;
+      }
       if (res.ok) {
         setEditing(false);
         // reload
@@ -203,6 +211,11 @@ function AdminStudentDetail() {
                       />
                     </div>
                   </div>
+                  {assignError && (
+                    <div className="text-xs px-2 py-1.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-600">
+                      {assignError}
+                    </div>
+                  )}
                   <div className="flex gap-2">
                     <button
                       type="button"

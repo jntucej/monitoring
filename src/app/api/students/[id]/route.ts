@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { NextRequest, NextResponse } from "next/server";
 import { err } from "@/lib/api-response";
 import { findStudentByRoll, getStudentHistory, getStudentStatus, withTransaction } from "@/lib/db";
+import { query } from "@/lib/postgres";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
@@ -82,6 +83,71 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
 
     const body = await req.json().catch(() => ({}));
     const supabase = getSupabaseServiceClient();
+
+    // ── Domain validation (gender allotment + class existence) ────────────
+    // Silent acceptance of mismatched hostel blocks caused production data
+    // errors ("girls in KTAC boys' plot"). Validate before any write:
+    //  1. Gender: effective student gender must match the target building's
+    //     configured gender (male/female/mixed). Authority: student_details.
+    //  2. Class: (department, year, section) must resolve to a real class row.
+    {
+      const genderChecks: Array<{ genderValue: unknown; hostelBlock: unknown }> = [
+        { genderValue: body.gender, hostelBlock: body.hostelBlock },
+      ];
+      // Existing stored gender when body doesn't carry one.
+      let effectiveGender: string | null =
+        typeof body.gender === "string" && body.gender ? body.gender.toLowerCase() : null;
+      if (!effectiveGender) {
+        const { rows: gRows } = await query<{ gender: string | null }>(
+          `SELECT gender FROM public.student_details WHERE user_id = $1 LIMIT 1`,
+          [student.id],
+        );
+        effectiveGender = gRows[0]?.gender?.toLowerCase() ?? null;
+      }
+      for (const chk of genderChecks) {
+        const block = typeof chk.hostelBlock === "string" ? chk.hostelBlock : null;
+        if (block && effectiveGender && ["male", "female"].includes(effectiveGender)) {
+          const { rows: bRows } = await query<{ gender: string }>(
+            `SELECT gender FROM public.hostel_buildings WHERE code = $1 AND status = 'active' LIMIT 1`,
+            [block],
+          );
+          const buildingGender = bRows[0]?.gender?.toLowerCase();
+          if (buildingGender && buildingGender !== "mixed" && buildingGender !== effectiveGender) {
+            return NextResponse.json(
+              { success: false, error: { code: "GENDER_HOSTEL_MISMATCH", message: `A ${effectiveGender} student cannot be allotted to ${buildingGender} hostel ${block}.` } },
+              { status: 422 },
+            );
+          }
+        }
+      }
+
+      // Class existence: when year or section changes, the triple must exist.
+      const wantsClass =
+        body.year !== undefined || body.section !== undefined || body.department !== undefined;
+      if (wantsClass) {
+        const { rows: sRows } = await query<{ department_id: string | null; year: number | null; section: string | null }>(
+          `SELECT department_id, year, section FROM public.student_details WHERE user_id = $1 LIMIT 1`,
+          [student.id],
+        );
+        const cur = sRows[0] ?? {};
+        const effDept = body.department ?? cur.department_id;
+        const effYear = body.year ?? cur.year;
+        const effSection = body.section ?? cur.section;
+        if (effDept && effYear != null && effSection) {
+          const { rows: cRows } = await query<{ id: string }>(
+            `SELECT id FROM public.classes
+              WHERE department_id = $1 AND year = $2 AND section = $3 LIMIT 1`,
+            [effDept, effYear, effSection],
+          );
+          if (!cRows[0]) {
+            return NextResponse.json(
+              { success: false, error: { code: "CLASS_NOT_FOUND", message: `No class exists for department ${effDept}, year ${effYear}, section ${effSection}. Create the class first.` } },
+              { status: 422 },
+            );
+          }
+        }
+      }
+    }
 
     // 1. Update users profile
     const userUpdates: Record<string, any> = {};
