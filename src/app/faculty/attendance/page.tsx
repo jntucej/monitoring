@@ -12,13 +12,9 @@
 //     emits ATTENDANCE_LOCKED (AMENDMENT) so eligible Hall Tickets unlock.
 
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
@@ -33,8 +29,19 @@ import {
   Loader2,
   CheckCircle2,
   Percent,
+  Download,
+  Radio,
+  PlusCircle,
 } from "lucide-react";
 import type { FacultyGKRegisterLock, FacultyGKPrivateVault } from "@/lib/faculty-gatekeeper-types";
+import {
+  FACULTY_PAGE_CLASS,
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 function slaCountdown(vault: FacultyGKPrivateVault): string | null {
   if (!vault.slaHours) return null;
@@ -50,8 +57,10 @@ function hallTicketVerdict(pct: number | null, minCiePct: number | null, condona
   return { label: "DETAINED", tone: "danger" as const };
 }
 
+type FeedbackTone = "success" | "danger" | "warning";
+
 export default function FacultyAttendancePage() {
-  const { state, catalog, loading } = useFacultyGatekeeper(true);
+  const { state, catalog, loading, refresh } = useFacultyGatekeeper(true);
   const { focusOptions } = useMyClassesFocus();
   const locks = state?.registerLocks ?? [];
   const [activeLockId, setActiveLockId] = useState<string | null>(null);
@@ -61,7 +70,9 @@ export default function FacultyAttendancePage() {
   const [amendStudent, setAmendStudent] = useState<{ id: string; roll: string } | null>(null);
   const [midTermBonus, setMidTermBonus] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [rowBusy, setRowBusy] = useState<string | null>(null);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
+  const [resultTone, setResultTone] = useState<FeedbackTone>("success");
   const [exporting, setExporting] = useState(false);
 
   // Self-scoped CSV export: the faculty's own classes + their recent attendance
@@ -69,6 +80,7 @@ export default function FacultyAttendancePage() {
   // caller's classes only; a faculty with no classes gets an empty export).
   const exportMyAttendance = async () => {
     setExporting(true);
+    setResultMsg(null);
     try {
       const activeClass = activeLockId ?? focusOptions[0]?.classId ?? null;
       const params = new URLSearchParams({ days: "30" });
@@ -85,6 +97,7 @@ export default function FacultyAttendancePage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
+      setResultTone("danger");
       setResultMsg("Export failed — try again.");
     } finally {
       setExporting(false);
@@ -135,315 +148,477 @@ export default function FacultyAttendancePage() {
     if (!activeLock) return;
     setBusy(true);
     setResultMsg(null);
-    const res = await fetch("/api/faculty/attendance/lock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-      credentials: "include",
-      body: JSON.stringify({
-        classId: activeLock.classId,
-        periodLabel: activeLock.periodLabel,
-        totalPeriods: activeLock.totalPeriods + (midTermBonus ? bonusPeriods : 0),
-        midTermBonusApplied: midTermBonus,
-      }),
-    });
-    setBusy(false);
-    setShowLockModal(false);
-    if (res.ok) {
-      setResultMsg("ATTENDANCE_LOCKED — register sealed, outbox relayed.");
+    try {
+      const res = await fetch("/api/faculty/attendance/lock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        credentials: "include",
+        body: JSON.stringify({
+          classId: activeLock.classId,
+          periodLabel: activeLock.periodLabel,
+          totalPeriods: activeLock.totalPeriods + (midTermBonus ? bonusPeriods : 0),
+          midTermBonusApplied: midTermBonus,
+        }),
+      });
+      setShowLockModal(false);
+      if (res.ok) {
+        setResultTone("success");
+        setResultMsg("ATTENDANCE_LOCKED — register sealed, outbox relayed.");
+        invalidateApiCache("/api/faculty/state/gatekeeper");
+        await refresh();
+      } else {
+        const j = await res.json().catch(() => ({}));
+        setResultTone("danger");
+        setResultMsg(
+          (j.error?.message as string | undefined) ??
+            (j.message as string | undefined) ??
+            `Lock failed (${res.status}).`,
+        );
+      }
+    } catch {
+      setShowLockModal(false);
+      setResultTone("danger");
+      setResultMsg("Lock failed — try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const markStudent = async (studentId: string, field: "present" | "absent") => {
+    if (!activeLock) return;
+    const key = `${studentId}:${field}`;
+    setRowBusy(key);
+    setResultMsg(null);
+    try {
+      const res = await fetch(
+        `/api/faculty/attendance/roster/${encodeURIComponent(studentId)}`,
+        {
+          method: "PATCH",
+          headers: {
+            ...getAuthHeaders(),
+            "Content-Type": "application/json",
+            "x-csrf-token": "csrf",
+          },
+          body: JSON.stringify({ field, classId: activeLock.classId }),
+        },
+      );
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(
+          (j.error?.message as string | undefined) ??
+            (j.message as string | undefined) ??
+            `HTTP ${res.status}`,
+        );
+      }
       invalidateApiCache("/api/faculty/state/gatekeeper");
-    } else {
-      const j = await res.json().catch(() => ({}));
-      setResultMsg(j.message ?? `Lock failed (${res.status}).`);
+      await refresh();
+    } catch (e) {
+      setResultTone("danger");
+      setResultMsg(e instanceof Error ? e.message : "Could not update attendance.");
+    } finally {
+      setRowBusy(null);
     }
   };
 
   if (loading && !state) {
     return (
-      <div className="flex items-center gap-2 py-20 text-sm text-slate-400">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading registers…
+      <div className={FACULTY_PAGE_CLASS}>
+        <FacultyCard>
+          <FacultyInlineLoading label="Loading registers…" />
+        </FacultyCard>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4">
-      <Breadcrumbs
-        items={[
-          { label: "Workbench", href: "/faculty" },
-          { label: "Attendance" },
-        ]}
+    <div className={FACULTY_PAGE_CLASS}>
+      <FacultyPageHeader
+        title="Attendance"
+        subtitle="Take attendance, run a live room session, lock the fortnight register, and export your class history."
+        icon={ClipboardCheck}
+        actions={
+          <>
+            <Link
+              href="/faculty/attendance/take"
+              className={facultyButtonClass("secondary", "md")}
+            >
+              <PlusCircle className="size-4" aria-hidden="true" />
+              Take attendance
+            </Link>
+            <Link
+              href="/faculty/attendance/live"
+              className={facultyButtonClass("primary", "md")}
+            >
+              <Radio className="size-4" aria-hidden="true" />
+              Live session
+            </Link>
+            <button
+              type="button"
+              onClick={() => void exportMyAttendance()}
+              disabled={exporting}
+              className={facultyButtonClass("secondary", "md")}
+            >
+              {exporting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="size-4" aria-hidden="true" />
+              )}
+              {exporting ? "Exporting…" : "Export CSV"}
+            </button>
+          </>
+        }
       />
-      {/* Live session entry point */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-surface px-4 py-3">
-        <div>
-          <p className="text-sm font-semibold text-text-primary">Live attendance session</p>
-          <p className="text-xs text-text-secondary">
-            Open a session so students can confirm presence, count the room, add
-            offline students, and finalize exact in/out records.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/faculty/attendance/take"
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-semibold text-text-primary hover:bg-surface-2"
-          >
-            Take attendance
-          </Link>
-          <Link
-            href="/faculty/attendance/live"
-            className="inline-flex items-center gap-1.5 rounded-md bg-action-primary px-3 py-2 text-xs font-semibold text-white hover:opacity-95"
-          >
-            Open live session →
-          </Link>
-          <button
-            type="button"
-            onClick={() => void exportMyAttendance()}
-            disabled={exporting}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-xs font-semibold text-text-primary hover:bg-surface-2 disabled:opacity-50"
-          >
-            {exporting ? "Exporting…" : "Export classes + attendance (CSV)"}
-          </button>
-        </div>
-      </div>
+
+      <FacultyAlert tone="info">
+        Live attendance sessions let students confirm presence, then reconcile the room
+        count against the roster before finalizing exact in/out records.
+      </FacultyAlert>
 
       {/* Section switcher */}
-      <div className="flex flex-wrap items-center gap-2">
-        {locks.length === 0 && <div className="text-xs text-slate-400">No assigned registers.</div>}
-        {locks.map((l) => (
-          <button
-            key={l.classId + l.periodLabel}
-            onClick={() => {
-              setActiveLockId(l.classId);
-              setSubjectFilter(null);
-            }}
-            className={cn(
-              "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition",
-              activeLock?.classId === l.classId
-                ? "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
-                : "border-slate-200 bg-white text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
-            )}
-          >
-            <span>{l.classLabel}</span>
-            <Badge variant={l.lockStatus === "LOCKED" ? "success" : "dayout"} className="h-4 text-[9px] px-1">
-              {l.lockStatus === "LOCKED" ? "LOCKED" : "OPEN"}
-            </Badge>
-          </button>
-        ))}
-      </div>
-
-      {activeLock && (
-        <Card>
-          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-sm font-semibold">
-              {activeLock.classLabel} · {activeLock.periodLabel}
-              {activeLock.amendmentCount > 0 && (
-                <span className="ml-2 text-[11px] font-normal text-slate-400">{activeLock.amendmentCount} amendment(s)</span>
-              )}
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              {activeLock.lockStatus === "OPEN" ? (
-                <Button size="sm" variant="primary" onClick={() => setShowLockModal(true)}>
-                  <Lock className="h-3.5 w-3.5" /> Lock Fortnight Register
-                </Button>
-              ) : (
-                <Button size="sm" variant="secondary" onClick={() => setShowAmendDrawer(true)}>
-                  <Pencil className="h-3.5 w-3.5" /> Amend Locked Record
-                </Button>
-              )}
-            </div>
-          </CardHeader>
-
-          {/* Subject scope for this register (multiple subjects × multiple classes) */}
-          {activeSubjects.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-2 dark:border-slate-800">
-              <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400">Grading in</span>
-              <button
-                type="button"
-                onClick={() => setSubjectFilter(null)}
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-[11px] font-medium transition",
-                  subjectFilter === null
-                    ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                    : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400",
-                )}
-              >
-                All subjects
-              </button>
-              {activeSubjects.map((s) => (
+      <section aria-label="Assigned registers" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-text-primary">Registers</h2>
+          {locks.length > 0 && (
+            <span className="text-xs text-text-muted">
+              {locks.length} assigned register{locks.length === 1 ? "" : "s"}
+            </span>
+          )}
+        </div>
+        {locks.length === 0 ? (
+          <FacultyAlert tone="info">No assigned registers.</FacultyAlert>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {locks.map((l) => {
+              const active = activeLock?.classId === l.classId;
+              return (
                 <button
-                  key={s}
+                  key={l.classId + l.periodLabel}
                   type="button"
-                  onClick={() => setSubjectFilter(s)}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setActiveLockId(l.classId);
+                    setSubjectFilter(null);
+                  }}
                   className={cn(
-                    "rounded-full px-2.5 py-1 text-[11px] font-mono font-medium transition",
-                    subjectFilter === s
-                      ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400",
+                    "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
+                    active
+                      ? "border-action-primary bg-action-primary text-white"
+                      : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                   )}
                 >
-                  {s}
+                  <span>{l.classLabel}</span>
+                  <Badge
+                    variant={l.lockStatus === "LOCKED" ? "success" : "dayout"}
+                    dot={false}
+                    className={cn(
+                      "px-1.5 text-[10px]",
+                      active && "bg-white/15 text-white",
+                    )}
+                  >
+                    {l.lockStatus === "LOCKED" ? "LOCKED" : "OPEN"}
+                  </Badge>
                 </button>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-          <CardContent className="space-y-3">
+      {activeLock && (
+        <FacultyCard
+          title={`${activeLock.classLabel} · ${activeLock.periodLabel}`}
+          description={
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={activeLock.lockStatus === "LOCKED" ? "success" : "dayout"}
+                dot={false}
+              >
+                {activeLock.lockStatus === "LOCKED" ? "LOCKED" : "OPEN"}
+              </Badge>
+              {activeLock.amendmentCount > 0 && (
+                <span>{activeLock.amendmentCount} amendment(s)</span>
+              )}
+            </span>
+          }
+          icon={ClipboardCheck}
+          action={
+            activeLock.lockStatus === "OPEN" ? (
+              <button
+                type="button"
+                onClick={() => setShowLockModal(true)}
+                className={facultyButtonClass("primary", "md")}
+              >
+                <Lock className="size-4" aria-hidden="true" />
+                Lock Fortnight Register
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAmendDrawer(true)}
+                className={facultyButtonClass("secondary", "md")}
+              >
+                <Pencil className="size-4" aria-hidden="true" />
+                Amend Locked Record
+              </button>
+            )
+          }
+        >
+          <div className="space-y-4">
             {resultMsg && (
-              <div className={cn("rounded-lg px-3 py-2 text-xs font-medium", resultMsg.includes("failed") ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700")}>
-                {resultMsg}
+              <FacultyAlert tone={resultTone}>{resultMsg}</FacultyAlert>
+            )}
+
+            {/* Subject scope for this register (multiple subjects × multiple classes) */}
+            {activeSubjects.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-bg-elevated p-2">
+                <span className="px-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                  Grading in
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={subjectFilter === null}
+                  onClick={() => setSubjectFilter(null)}
+                  className={cn(
+                    "min-h-11 rounded-full px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
+                    subjectFilter === null
+                      ? "bg-action-primary text-white"
+                      : "border border-border bg-bg-surface text-text-secondary hover:bg-bg-surface/80",
+                  )}
+                >
+                  All subjects
+                </button>
+                {activeSubjects.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={subjectFilter === s}
+                    onClick={() => setSubjectFilter(s)}
+                    className={cn(
+                      "min-h-11 rounded-full px-3 font-mono text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
+                      subjectFilter === s
+                        ? "bg-action-primary text-white"
+                        : "border border-border bg-bg-surface text-text-secondary hover:bg-bg-surface/80",
+                    )}
+                  >
+                    {s}
+                  </button>
+                ))}
               </div>
             )}
 
             {/* Mid-Term +N Periods switch (catalog-driven) */}
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800">
-              <div className="text-xs">
-                <div className="font-medium">Mid-Term +{bonusPeriods} Periods Credit</div>
-                <div className="text-[10px] text-slate-500">catalog.attendance_policy.mid_term_bonus_periods = {bonusPeriods}</div>
+            <div className="flex flex-col gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 text-xs">
+                <div className="font-semibold text-text-primary">
+                  Mid-Term +{bonusPeriods} Periods Credit
+                </div>
+                <div className="mt-0.5 break-words text-[11px] text-text-muted">
+                  catalog.attendance_policy.mid_term_bonus_periods = {bonusPeriods}
+                </div>
               </div>
               <button
+                type="button"
                 role="switch"
                 aria-checked={midTermBonus}
+                aria-label="Apply mid-term bonus periods"
                 onClick={() => setMidTermBonus((v) => !v)}
-                className={cn(
-                  "relative h-5 w-9 rounded-full transition",
-                  midTermBonus ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600",
-                )}
+                className="inline-flex min-h-11 shrink-0 items-center self-start rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 sm:self-auto"
               >
                 <span
                   className={cn(
-                    "absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all",
-                    midTermBonus ? "translate-x-4" : "translate-x-0",
+                    "relative inline-flex h-7 w-12 items-center rounded-full transition-colors",
+                    midTermBonus ? "bg-action-success" : "bg-border-strong",
                   )}
-                  style={{ left: 2 }}
-                />
+                >
+                  <span
+                    className={cn(
+                      "absolute left-1 size-5 rounded-full bg-white shadow-sm transition-transform",
+                      midTermBonus && "translate-x-5",
+                    )}
+                  />
+                </span>
               </button>
             </div>
 
             {/* Roster grid */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {visibleRoster.map((s) => {
                 const v = hallTicketVerdict(s.pct, minCiePct, condonationPct);
+                const presentBusy = rowBusy === `${s.studentId}:present`;
+                const absentBusy = rowBusy === `${s.studentId}:absent`;
                 return (
-                  <div key={s.studentId} className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 dark:border-slate-800">
-                    <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-medium">{s.roll} · {s.name}</div>
-                      {s.pct != null && (
-                        <div className="mt-0.5 flex items-center gap-1">
-                          <Percent className="h-3 w-3 text-slate-400" />
-                          <div className="h-1 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                            <div
-                              className={cn("h-full rounded-full", v.tone === "success" ? "bg-emerald-500" : v.tone === "warning" ? "bg-amber-500" : "bg-rose-500")}
-                              style={{ width: `${Math.min(100, s.pct)}%` }}
-                            />
+                  <div
+                    key={s.studentId}
+                    className="flex flex-col gap-3 rounded-xl border border-border bg-bg-surface p-3 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                      <ClipboardCheck
+                        className="mt-0.5 size-4 shrink-0 text-text-muted"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="break-words text-sm font-semibold text-text-primary">
+                          {s.roll} · {s.name}
+                        </div>
+                        {s.pct != null && (
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <Percent className="size-3 shrink-0 text-text-muted" aria-hidden="true" />
+                            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-bg-elevated">
+                              <div
+                                className={cn(
+                                  "h-full rounded-full",
+                                  v.tone === "success"
+                                    ? "bg-action-success"
+                                    : v.tone === "warning"
+                                      ? "bg-action-warning"
+                                      : "bg-action-danger",
+                                )}
+                                style={{ width: `${Math.min(100, s.pct)}%` }}
+                              />
+                            </div>
+                            <span className="text-[11px] tabular-nums text-text-muted">
+                              {s.pct}%
+                            </span>
                           </div>
-                          <span className="text-[10px] text-slate-500">{s.pct}%</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <Badge
+                        variant={
+                          v.tone === "success"
+                            ? "success"
+                            : v.tone === "warning"
+                              ? "dayout"
+                              : "error"
+                        }
+                        dot={false}
+                        className="text-[10px]"
+                      >
+                        {s.absent ? "ABSENT" : v.label}
+                      </Badge>
+                      {activeLock.lockStatus === "LOCKED" ? (
+                        <button
+                          type="button"
+                          className={facultyButtonClass(
+                            "secondary",
+                            "md",
+                            "min-h-11 px-3",
+                          )}
+                          onClick={() => {
+                            setAmendStudent({ id: s.studentId, roll: s.roll ?? "" });
+                            setShowAmendDrawer(true);
+                          }}
+                        >
+                          <Pencil className="size-3.5" aria-hidden="true" />
+                          Amend
+                        </button>
+                      ) : (
+                        <div className="flex shrink-0 gap-1.5">
+                          <button
+                            type="button"
+                            disabled={rowBusy !== null}
+                            onClick={() => void markStudent(s.studentId, "present")}
+                            className={facultyButtonClass(
+                              "success",
+                              "md",
+                              "min-h-11 min-w-11 px-3",
+                            )}
+                            aria-label={`Mark ${s.name} present`}
+                            title="Mark present"
+                          >
+                            {presentBusy ? (
+                              <Loader2
+                                className="size-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              "P"
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rowBusy !== null}
+                            onClick={() => void markStudent(s.studentId, "absent")}
+                            className={facultyButtonClass(
+                              "danger",
+                              "md",
+                              "min-h-11 min-w-11 px-3",
+                            )}
+                            aria-label={`Mark ${s.name} absent`}
+                            title="Mark absent"
+                          >
+                            {absentBusy ? (
+                              <Loader2
+                                className="size-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              "A"
+                            )}
+                          </button>
                         </div>
                       )}
                     </div>
-                    <Badge
-                      variant={v.tone === "success" ? "success" : v.tone === "warning" ? "dayout" : "error"}
-                      className="shrink-0 text-[9px]"
-                    >
-                      {s.absent ? "ABSENT" : v.label}
-                    </Badge>
-                    {activeLock.lockStatus === "LOCKED" ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 px-1.5 text-[10px]"
-                        onClick={() => {
-                          setAmendStudent({ id: s.studentId, roll: s.roll ?? "" });
-                          setShowAmendDrawer(true);
-                        }}
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </Button>
-                    ) : (
-                      <div className="flex shrink-0 gap-1">
-                        <button
-                          onClick={async () => {
-                            try {
-                              const res = await fetch(`/api/faculty/attendance/roster/${s.studentId}`, {
-                                method: "PATCH",
-                                headers: {
-                                  ...getAuthHeaders(),
-                                  "Content-Type": "application/json",
-                                  "x-csrf-token": "csrf",
-                                },
-                                body: JSON.stringify({ field: "present", classId: activeLock.classId }),
-                              });
-                              if (res.ok) {
-                                invalidateApiCache("/api/faculty/state/gatekeeper");
-                                // force a re-render or reload
-                                window.location.reload();
-                              }
-                            } catch (e) {
-                              console.error("Failed to mark present", e);
-                            }
-                          }}
-                          className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500 text-[10px] font-bold text-white hover:bg-emerald-600"
-                          aria-label="Present"
-                        >
-                          P
-                        </button>
-                        <button
-                          onClick={async () => {
-                            try {
-                              const res = await fetch(`/api/faculty/attendance/roster/${s.studentId}`, {
-                                method: "PATCH",
-                                headers: {
-                                  ...getAuthHeaders(),
-                                  "Content-Type": "application/json",
-                                  "x-csrf-token": "csrf",
-                                },
-                                body: JSON.stringify({ field: "absent", classId: activeLock.classId }),
-                              });
-                              if (res.ok) {
-                                invalidateApiCache("/api/faculty/state/gatekeeper");
-                                window.location.reload();
-                              }
-                            } catch (e) {
-                              console.error("Failed to mark absent", e);
-                            }
-                          }}
-                          className="flex h-6 w-6 items-center justify-center rounded-md bg-rose-500 text-[10px] font-bold text-white hover:bg-rose-600"
-                          aria-label="Absent"
-                        >
-                          A
-                        </button>
-                      </div>
-                    )}
                   </div>
                 );
               })}
               {visibleRoster.length === 0 && (
-                <div className="py-6 text-center text-xs text-slate-400">No roster data yet for this register.</div>
+                <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-text-secondary">
+                  No roster data yet for this register.
+                </div>
               )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </FacultyCard>
       )}
 
       {/* Lock confirmation modal */}
-      <Modal isOpen={showLockModal} onClose={() => setShowLockModal(false)} title="Lock Fortnight Register" size="sm">
-        <div className="space-y-3 p-1">
-          <div className="text-xs text-slate-600 dark:text-slate-300">
-            Sealing <strong>{activeLock?.classLabel} · {activeLock?.periodLabel}</strong> emits{" "}
-            <code className="font-mono">ATTENDANCE_LOCKED</code> to the domain outbox.
+      <Modal
+        isOpen={showLockModal}
+        onClose={() => setShowLockModal(false)}
+        title="Lock Fortnight Register"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-text-secondary">
+            Sealing{" "}
+            <strong className="text-text-primary">
+              {activeLock?.classLabel} · {activeLock?.periodLabel}
+            </strong>{" "}
+            emits <code className="font-mono text-xs">ATTENDANCE_LOCKED</code> to the
+            domain outbox.
             {midTermBonus && bonusPeriods > 0 && (
-              <span className="ml-1 text-amber-600 dark:text-amber-400">
+              <span className="mt-1 block font-medium text-action-warning">
                 +{bonusPeriods} Mid-Term periods will be credited.
               </span>
             )}
+          </p>
+          <p className="text-xs text-text-muted">
             Locked registers only accept self-healing amendments.
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setShowLockModal(false)}>Cancel</Button>
-            <Button size="sm" onClick={confirmLock} disabled={busy}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setShowLockModal(false)}
+              className={facultyButtonClass("ghost", "md")}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void confirmLock()}
+              disabled={busy}
+              className={facultyButtonClass("primary", "md")}
+            >
+              {busy ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+              )}
               Confirm Lock
-            </Button>
+            </button>
           </div>
         </div>
       </Modal>
@@ -457,7 +632,16 @@ export default function FacultyAttendancePage() {
         }}
         formKey="attendance_amendment"
         onSubmitted={() => invalidateApiCache("/api/faculty/state/gatekeeper")}
-        initial={amendStudent ? { lockId: activeLock?.classId ?? "", studentId: amendStudent.id, periodsCredited: String(bonusPeriods || 2), basis: `Post-lock amendment for ${amendStudent.roll}` } : {}}
+        initial={
+          amendStudent
+            ? {
+                lockId: activeLock?.classId ?? "",
+                studentId: amendStudent.id,
+                periodsCredited: String(bonusPeriods || 2),
+                basis: `Post-lock amendment for ${amendStudent.roll}`,
+              }
+            : {}
+        }
       />
 
       {/* Self-healing spot disputes — private vault items that are
@@ -465,57 +649,53 @@ export default function FacultyAttendancePage() {
           the mark to Present and re-emits ATTENDANCE_LOCKED (AMENDMENT) so
           eligible Hall Tickets auto-unlock. Never leaked to the public feed. */}
       {(state?.privateVault ?? []).some((v) => v.amendmentReady) && (
-        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
-            <Pencil className="h-3.5 w-3.5" /> Self-healing spot disputes
-          </div>
-          <ul className="space-y-2">
-            {(state?.privateVault ?? []).filter((v) => v.amendmentReady).map((v) => {
-              const cd = slaCountdown(v);
-              return (
-                <li key={v.disputeId} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-white/60 p-2 dark:bg-slate-900/40">
-                  <div className="min-w-0 text-xs">
-                    <span className="font-medium text-text-primary">{v.roll} · {v.name}</span>
-                    <span className="ml-2 text-slate-500 dark:text-slate-400">{v.category}</span>
-                    {cd && (
-                      <span className="ml-2 inline-block rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">
-                        {cd}
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAmendStudent({ id: v.disputeId, roll: v.roll });
-                      setShowAmendDrawer(true);
-                    }}
-                    className="rounded-md border border-amber-300 px-2 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-900/40"
+        <FacultyCard
+          title="Self-healing spot disputes"
+          icon={Pencil}
+          className="border-action-warning/40"
+          flush
+        >
+          <ul className="divide-y divide-border">
+            {(state?.privateVault ?? [])
+              .filter((v) => v.amendmentReady)
+              .map((v) => {
+                const cd = slaCountdown(v);
+                return (
+                  <li
+                    key={v.disputeId}
+                    className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4"
                   >
-                    Approve → Present
-                  </button>
-                </li>
-              );
-            })}
+                    <div className="min-w-0 text-xs">
+                      <span className="font-semibold text-text-primary">
+                        {v.roll} · {v.name}
+                      </span>
+                      <span className="ml-2 text-text-muted">{v.category}</span>
+                      {cd && (
+                        <span className="ml-2 inline-block rounded bg-action-danger/10 px-1.5 py-0.5 font-mono text-[10px] text-action-danger">
+                          {cd}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAmendStudent({ id: v.disputeId, roll: v.roll });
+                        setShowAmendDrawer(true);
+                      }}
+                      className={facultyButtonClass(
+                        "secondary",
+                        "md",
+                        "min-h-11 shrink-0 self-start sm:self-auto",
+                      )}
+                    >
+                      Approve → Present
+                    </button>
+                  </li>
+                );
+              })}
           </ul>
-        </div>
+        </FacultyCard>
       )}
-
-      {/* Drill-down navigation */}
-      <div className="flex flex-wrap gap-2 pt-2">
-        <Link href="/faculty/academics" className="text-xs text-action-primary underline">Academics →</Link>
-        <Link href="/faculty/attendance" className="text-xs text-action-primary underline">Attendance →</Link>
-        <Link href="/faculty/marks" className="text-xs text-action-primary underline">Marks →</Link>
-        <Link href="/faculty/assignments" className="text-xs text-action-primary underline">Assignments →</Link>
-        <Link href="/faculty/materials" className="text-xs text-action-primary underline">Materials →</Link>
-      </div>      <DrillDownNav links={ [
-  { href: "/faculty/academics", label: "Academics" },
-  { href: "/faculty/attendance", label: "Attendance" },
-  { href: "/faculty/marks", label: "Marks" },
-  { href: "/faculty/assignments", label: "Assignments" },
-  { href: "/faculty/materials", label: "Materials" },
-] } />
-
     </div>
   );
 }
-

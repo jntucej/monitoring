@@ -1,5 +1,4 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/attendance/take — the simple "take attendance" dashboard.
@@ -21,15 +20,28 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { useFacultyState } from "@/hooks/useFacultyState";
 import { useUrlState } from "@/hooks/useUrlState";
-import { getAuthHeaders } from "@/lib/utils";
-import { CalendarClock, CheckCircle2, Clock, Loader2, Users } from "lucide-react";
+import { getAuthHeaders, cn } from "@/lib/utils";
+import {
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  ListChecks,
+  Loader2,
+  RotateCcw,
+  Users,
+} from "lucide-react";
+import {
+  FACULTY_PAGE_CLASS,
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 type Mark = "present" | "absent" | "late";
 
@@ -43,11 +55,26 @@ interface MyClassResp {
   };
 }
 
-const MARKS: { value: Mark; label: string; variant: "success" | "error" | "dayout" }[] = [
-  { value: "present", label: "Present", variant: "success" },
-  { value: "late", label: "Late", variant: "dayout" },
-  { value: "absent", label: "Absent", variant: "error" },
+const MARKS: { value: Mark; label: string; selectedClass: string }[] = [
+  {
+    value: "present",
+    label: "Present",
+    selectedClass: "border-action-success bg-action-success text-white",
+  },
+  {
+    value: "late",
+    label: "Late",
+    selectedClass: "border-action-warning bg-action-warning text-white",
+  },
+  {
+    value: "absent",
+    label: "Absent",
+    selectedClass: "border-action-danger bg-action-danger text-white",
+  },
 ];
+
+const SELECT_CLASS =
+  "mt-1 min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50";
 
 function TakeAttendance() {
   const { focusOptions, loading: classesLoading } = useMyClassesFocus();
@@ -158,42 +185,41 @@ function TakeAttendance() {
   const canSave = students.length > 0 && counts.unmarked === 0;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-      <Breadcrumbs
-        items={[
-          { label: "Workbench", href: "/faculty" },
-          { label: "Attendance", href: "/faculty/attendance" },
-          { label: "Take attendance" },
-        ]}
+    <div className={FACULTY_PAGE_CLASS}>
+      <FacultyPageHeader
+        title="Take attendance"
+        subtitle="Pick a class and period. The time window fills from the timetable — mark who's in, then save."
+        icon={ListChecks}
+        actions={
+          <>
+            <Link
+              href="/faculty/attendance"
+              className={facultyButtonClass("secondary", "md")}
+            >
+              Attendance overview
+            </Link>
+            <Link
+              href="/faculty/attendance/live"
+              className={facultyButtonClass("secondary", "md")}
+            >
+              Live session
+            </Link>
+          </>
+        }
       />
 
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold text-text-primary">Take attendance</h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Pick a class and period. The time window fills from the timetable — mark
-            who&rsquo;s in, then save.
-          </p>
-        </div>
-        <Link href="/faculty/attendance" className="text-sm text-sky-600 hover:underline">
-          Attendance overview →
-        </Link>
-      </header>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Class &amp; period</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <FacultyCard title="Class & period" icon={CalendarClock}>
+        <div className="space-y-3">
           {classesLoading ? (
-            <p className="text-sm text-text-secondary">Loading your classes…</p>
+            <FacultyInlineLoading label="Loading your classes…" />
           ) : focusOptions.length === 0 ? (
-            <p className="text-sm text-text-secondary">
-              No classes are assigned to you yet.
-            </p>
+            <FacultyAlert tone="info">
+              No classes are assigned to you yet. Ask your department admin to map your
+              classes before taking attendance.
+            </FacultyAlert>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs text-text-secondary">
+              <label className="block text-xs font-semibold text-text-secondary">
                 Class
                 <select
                   value={classId}
@@ -201,23 +227,27 @@ function TakeAttendance() {
                     setClassId(e.target.value);
                     setPeriodNo("");
                     setMarks({});
+                    setError(null);
+                    setMessage(null);
                   }}
-                  className="mt-1 w-full rounded-md border border-border bg-bg-surface px-2.5 py-2 text-sm text-text-primary"
+                  className={SELECT_CLASS}
                 >
                   <option value="">Select a class…</option>
                   {focusOptions.map((o) => (
-                    <option key={o.classId} value={o.classId}>{o.className}</option>
+                    <option key={o.classId} value={o.classId}>
+                      {o.className}
+                    </option>
                   ))}
                 </select>
               </label>
 
-              <label className="text-xs text-text-secondary">
+              <label className="block text-xs font-semibold text-text-secondary">
                 Period
                 <select
                   value={periodNo}
                   onChange={(e) => setPeriodNo(e.target.value ? Number(e.target.value) : "")}
                   disabled={periods.length === 0}
-                  className="mt-1 w-full rounded-md border border-border bg-bg-surface px-2.5 py-2 text-sm text-text-primary disabled:opacity-50"
+                  className={SELECT_CLASS}
                 >
                   <option value="">
                     {periods.length === 0 ? "No periods scheduled" : "Select a period…"}
@@ -234,133 +264,188 @@ function TakeAttendance() {
           )}
 
           {period && (
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-sm">
               <span className="flex items-center gap-1.5 text-text-secondary">
-                <Clock className="h-4 w-4" />
+                <Clock className="size-4" aria-hidden="true" />
                 {period.start}–{period.end}
               </span>
               {period.hall && (
                 <span className="flex items-center gap-1.5 text-text-secondary">
-                  <CalendarClock className="h-4 w-4" /> {period.hall}
+                  <CalendarClock className="size-4" aria-hidden="true" /> {period.hall}
                 </span>
               )}
-              <Badge variant="entry">Period {period.periodNo}</Badge>
+              <Badge variant="entry" dot={false}>
+                Period {period.periodNo}
+              </Badge>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </FacultyCard>
 
       {classId && (
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Users className="h-4 w-4" /> Roster ({students.length})
-            </CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setForAll("present")}
-                className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300"
-              >
-                All present
-              </button>
-              <button
-                type="button"
-                onClick={() => setForAll("absent")}
-                className="rounded-full bg-rose-100 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-200 dark:bg-rose-900/40 dark:text-rose-300"
-              >
-                All absent
-              </button>
-              <div className="flex items-center gap-2 text-xs text-text-secondary">
+        <FacultyCard
+          title={`Roster (${students.length})`}
+          icon={Users}
+          action={
+            students.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setForAll("present")}
+                  className={facultyButtonClass("success", "md")}
+                >
+                  All present
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForAll("absent")}
+                  className={facultyButtonClass("danger", "md")}
+                >
+                  All absent
+                </button>
+              </div>
+            ) : undefined
+          }
+          flush
+        >
+          <div className="space-y-3 p-4 sm:p-5">
+            {students.length > 0 && (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-text-secondary">
+                  <span>
+                    <span className="font-bold tabular-nums text-action-success">
+                      {counts.present}
+                    </span>{" "}
+                    Present
+                  </span>
+                  <span>
+                    <span className="font-bold tabular-nums text-action-warning">
+                      {counts.late}
+                    </span>{" "}
+                    Late
+                  </span>
+                  <span>
+                    <span className="font-bold tabular-nums text-action-danger">
+                      {counts.absent}
+                    </span>{" "}
+                    Absent
+                  </span>
+                  {counts.unmarked > 0 && (
+                    <span>
+                      <span className="font-bold tabular-nums text-text-muted">
+                        {counts.unmarked}
+                      </span>{" "}
+                      Unmarked
+                    </span>
+                  )}
+                </div>
                 {prefilled && (
-                  <>
-                    <span className="text-emerald-700 dark:text-emerald-300">Prefilled from last marks</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-text-success">
+                      Prefilled from last marks
+                    </span>
                     <button
                       type="button"
                       onClick={() => setMarks({})}
-                      className="rounded border border-slate-300 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
+                      className={facultyButtonClass("ghost", "md", "min-h-11 px-3")}
                       title="Clear prefilled marks and start from blank"
                     >
+                      <RotateCcw className="size-3.5" aria-hidden="true" />
                       Clear
                     </button>
-                  </>
+                  </div>
                 )}
-                <span>{counts.present} P</span>
-                <span>{counts.late} L</span>
-                <span>{counts.absent} A</span>
-                {counts.unmarked > 0 && <span className="text-amber-600">{counts.unmarked} ?</span>}
               </div>
-              <Button size="sm" onClick={save} disabled={!canSave || busy}>
-                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-                Take attendance
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {message && (
-              <p className="mb-2 flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="h-4 w-4" /> {message}
-              </p>
             )}
-            {error && <p className="mb-2 text-sm text-rose-600">{error}</p>}
+
+            {message && <FacultyAlert tone="success">{message}</FacultyAlert>}
+            {error && <FacultyAlert tone="danger">{error}</FacultyAlert>}
 
             {roster.loading ? (
-              <p className="py-4 text-center text-sm text-text-secondary">Loading roster…</p>
+              <FacultyInlineLoading label="Loading roster…" />
             ) : roster.error ? (
-              <p className="py-4 text-center text-sm text-amber-700">
+              <FacultyAlert tone="warning">
                 Roster unavailable ({roster.error}).
-              </p>
+              </FacultyAlert>
             ) : students.length === 0 ? (
-              <p className="py-4 text-center text-sm text-text-secondary">
+              <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-text-secondary">
                 No students are on this class roster yet.
-              </p>
+              </div>
             ) : (
               <ul className="divide-y divide-border">
                 {students.map((s) => {
                   const current = marks[s.id];
                   return (
-                    <li key={s.id} className="flex flex-wrap items-center gap-3 py-2">
-                      <span className="w-24 shrink-0 font-mono text-xs text-text-secondary">
-                        {s.roll ?? "—"}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
-                        {s.name}
-                      </span>
-                      <div className="flex gap-1">
-                        {MARKS.map((m) => (
-                          <button
-                            key={m.value}
-                            type="button"
-                            aria-pressed={current === m.value}
-                            onClick={() =>
-                              setMarks((prev) => ({ ...prev, [s.id]: m.value }))
-                            }
-                            className={
-                              "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors " +
-                              (current === m.value
-                                ? m.variant === "success"
-                                  ? "border-emerald-500 bg-emerald-500 text-white"
-                                  : m.variant === "error"
-                                    ? "border-rose-500 bg-rose-500 text-white"
-                                    : "border-amber-500 bg-amber-500 text-white"
-                                : "border-border text-text-secondary hover:bg-surface-2")
-                            }
-                          >
-                            {m.label}
-                          </button>
-                        ))}
+                    <li
+                      key={s.id}
+                      className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-4"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span className="w-20 shrink-0 font-mono text-xs text-text-muted sm:w-24">
+                          {s.roll ?? "—"}
+                        </span>
+                        <span className="min-w-0 flex-1 break-words text-sm font-medium text-text-primary">
+                          {s.name}
+                        </span>
+                      </div>
+                      <div
+                        className="grid grid-cols-3 gap-1.5 sm:flex sm:shrink-0 sm:gap-1.5"
+                        role="group"
+                        aria-label={`Attendance for ${s.name}`}
+                      >
+                        {MARKS.map((m) => {
+                          const selected = current === m.value;
+                          return (
+                            <button
+                              key={m.value}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() =>
+                                setMarks((prev) => ({ ...prev, [s.id]: m.value }))
+                              }
+                              className={cn(
+                                "inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
+                                selected
+                                  ? m.selectedClass
+                                  : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated",
+                              )}
+                            >
+                              {m.label}
+                            </button>
+                          );
+                        })}
                       </div>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </CardContent>
-        </Card>
-      )}      <DrillDownNav links={ [
-  { href: "/faculty", label: "Home" },
-] } />
 
+            {students.length > 0 && (
+              <div className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-text-muted">
+                  {counts.unmarked > 0
+                    ? `Mark all ${counts.unmarked} remaining student${counts.unmarked === 1 ? "" : "s"} to save.`
+                    : "Every student has a mark. Ready to save."}
+                </p>
+                <button
+                  type="button"
+                  onClick={save}
+                  disabled={!canSave || busy}
+                  className={facultyButtonClass("primary", "md", "w-full sm:w-auto")}
+                >
+                  {busy ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CheckCircle2 className="size-4" aria-hidden="true" />
+                  )}
+                  {busy ? "Saving…" : "Take attendance"}
+                </button>
+              </div>
+            )}
+          </div>
+        </FacultyCard>
+      )}
     </div>
   );
 }
@@ -369,8 +454,10 @@ export default function TakeAttendancePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-text-secondary">
-          Loading…
+        <div className={FACULTY_PAGE_CLASS}>
+          <FacultyCard>
+            <FacultyInlineLoading label="Loading take attendance…" />
+          </FacultyCard>
         </div>
       }
     >
