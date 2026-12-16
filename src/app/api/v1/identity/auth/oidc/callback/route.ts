@@ -191,6 +191,15 @@ async function exchangeAndVerify(
     if (payload.email_verified !== true) {
       return { ok: false, code: "EMAIL_NOT_VERIFIED", message: "Google returned an unverified email claim", status: 400 };
     }
+    // Assert the OIDC nonce echo: the initiate route persists a fresh
+    // nonce in sso_nonce_store.user_email_hint and sends it in the
+    // authorize URL. Google echoes it in the ID token. A captured token
+    // from another flow fails here. When no nonce was persisted (legacy
+    // row), we skip the assertion — the PKCE state still protects.
+    const expectedNonce = nonceRow.userEmailHint ?? undefined;
+    if (expectedNonce !== undefined && payload.nonce !== expectedNonce) {
+      return { ok: false, code: "INVALID_NONCE", message: "Nonce mismatch or missing — possible token replay", status: 401 };
+    }
     const email = typeof payload.email === "string" ? payload.email : "";
     const sub = typeof payload.sub === "string" ? payload.sub : "";
     if (!sub || !email) return { ok: false, code: "OIDC_CONFIGURATION_ERROR", message: "ID token missing sub/email", status: 401 };

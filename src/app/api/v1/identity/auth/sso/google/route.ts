@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
+import { randomBytes } from "node:crypto";
 import { ok, bad } from "@/lib/identity/envelope";
-import { providerService, authService, repos } from "@/lib/identity/services";
+import { providerService } from "@/lib/identity/services";
 import { storeSsoNonce } from "@/lib/identity/repositories-postgres";
 
 export const dynamic = "force-dynamic";
@@ -26,16 +27,10 @@ const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
  * render the real flow shape without any fabricated connectivity.
  */
 
-/** Generate a URL-safe random nonce (PKCE code_verifier). */
-function randomToken(bytes = 32): string {
-  const arr = new Uint8Array(bytes);
-  crypto.getRandomValues(arr);
-  return Array.from(arr, (b) => b.toString(16).padStart(2, "0"))
-    .join("")
-    .slice(0, 43)
-    .replace(/=+$/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
+/** Generate a URL-safe random token (PKCE code_verifier / state / nonce).
+ *  RFC 7636 requires 43–128 chars; base64url of 48 random bytes = 64 chars. */
+function randomToken(bytes = 48): string {
+  return randomBytes(bytes).toString("base64url");
 }
 
 export async function GET(req: NextRequest) {
@@ -77,6 +72,9 @@ export async function GET(req: NextRequest) {
   const pkceMethod = google.pkceMethod ?? "S256";
   const codeVerifier = randomToken();
   const state = randomToken();
+  // OIDC nonce: persisted server-side, echoed back in the ID token so a
+  // captured token from another flow cannot be replayed at the callback.
+  const nonce = randomToken(16);
   // S256 code challenge (RFC 7636): base64url(sha256(code_verifier)).
   // The challenge goes in the authorize URL; the verifier stays server-side
   // (sso_nonce_store) and is consumed at the OIDC callback for the token
@@ -99,6 +97,7 @@ export async function GET(req: NextRequest) {
     response_type: "code",
     scope: scopes,
     state,
+    nonce,
     code_challenge: codeChallenge,
     code_challenge_method: pkceMethod === "S256" ? "S256" : "plain",
     prompt: "select_account",
@@ -107,10 +106,13 @@ export async function GET(req: NextRequest) {
 
   const authorizeUrl = `${GOOGLE_AUTH_URL}?${params.toString()}`;
 
-  // Persist the PKCE verifier under the state so the OIDC callback can
-  // complete the code->token exchange (single-use; 10-minute TTL).
+  // Persist the PKCE verifier + nonce under the state so the OIDC callback
+  // can complete the code->token exchange and assert the nonce echo
+  // (single-use; 10-minute TTL). The nonce is stored in userEmailHint —
+  // the same slot Keycloak uses — so the callback's existing assertion
+  // path works for both providers.
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-  await storeSsoNonce({ state, codeVerifier, userEmailHint: null, expiresAt });
+  await storeSsoNonce({ state, codeVerifier, userEmailHint: nonce, expiresAt });
 
   // The verifier stays server-side in sso_nonce_store — never returned to
   // the client (mirrors the Keycloak initiate route contract).
