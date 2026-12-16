@@ -108,14 +108,14 @@ export function RecentScansShiftSummary() {
               type="button"
               onClick={handleExport}
               disabled={!data}
-              className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-action-primary disabled:opacity-40"
+              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-bg-surface px-2 text-xs text-text-secondary hover:bg-bg-elevated disabled:opacity-40"
             >
               <FileDown className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => void load()}
-              className="surface-card inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-text-secondary hover:bg-bg-surface"
+              className="surface-card inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-text-secondary hover:bg-bg-elevated"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
@@ -135,7 +135,7 @@ export function RecentScansShiftSummary() {
               key={key}
               value={key}
               className={cn(
-                "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                "min-h-9 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                 period === key ? "bg-action-primary text-white" : "text-text-secondary hover:bg-bg-elevated"
               )}
             >
@@ -147,7 +147,7 @@ export function RecentScansShiftSummary() {
         {/* Loading */}
         {loading && !data && (
           <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
                 <Skeleton key={i} className="h-14 rounded-xl" />
               ))}
@@ -158,7 +158,7 @@ export function RecentScansShiftSummary() {
 
         {/* Error */}
         {error && !loading && (
-          <div className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-600">
+          <div className="rounded-xl border border-action-danger/25 bg-action-danger/10 p-4 text-sm text-action-danger">
             <AlertTriangle className="h-4 w-4 inline mr-1" /> {error}
             <button type="button" onClick={() => void load()} className="ml-2 underline">Retry</button>
           </div>
@@ -168,18 +168,18 @@ export function RecentScansShiftSummary() {
         {s && !loading && (
           <>
             {/* KPI */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
+              <div className="rounded-xl border border-action-success/20 bg-action-success/5 p-4">
                 <div className="flex items-center gap-1 text-xs text-text-muted">
-                  <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-500" /> Entries
+                  <ArrowDownLeft className="h-3.5 w-3.5 text-action-success" /> Entries
                 </div>
-                <p className="text-2xl font-bold text-emerald-500 tabular-nums mt-1">{s.entries}</p>
+                <p className="text-2xl font-bold text-action-success tabular-nums mt-1">{s.entries}</p>
               </div>
-              <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4">
+              <div className="rounded-xl border border-action-danger/20 bg-action-danger/5 p-4">
                 <div className="flex items-center gap-1 text-xs text-text-muted">
-                  <ArrowUpRight className="h-3.5 w-3.5 text-rose-500" /> Exits
+                  <ArrowUpRight className="h-3.5 w-3.5 text-action-danger" /> Exits
                 </div>
-                <p className="text-2xl font-bold text-rose-500 tabular-nums mt-1">{s.exits}</p>
+                <p className="text-2xl font-bold text-action-danger tabular-nums mt-1">{s.exits}</p>
               </div>
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
                 <p className="text-xs text-text-muted">Total</p>
@@ -201,8 +201,8 @@ export function RecentScansShiftSummary() {
                     return (
                       <div key={h.hour} className="flex-1 flex flex-col items-center gap-0.5 min-w-0" title={`${h.hour}:00 — ${h.entries} in, ${h.exits} out`}>
                         <div className="w-full flex flex-col justify-end h-20 rounded-t-sm overflow-hidden bg-bg-surface">
-                          <div style={{ height: `${(h.exits / maxHourly) * 100}%` }} className="bg-rose-500/70 w-full" />
-                          <div style={{ height: `${(h.entries / maxHourly) * 100}%` }} className="bg-emerald-500/70 w-full" />
+                          <div style={{ height: `${(h.exits / maxHourly) * 100}%` }} className="bg-action-danger/70 w-full" />
+                          <div style={{ height: `${(h.entries / maxHourly) * 100}%` }} className="bg-action-success/70 w-full" />
                         </div>
                         <span className="text-[9px] text-text-muted tabular-nums">{h.hour}</span>
                       </div>
@@ -210,8 +210,8 @@ export function RecentScansShiftSummary() {
                   })}
                 </div>
                 <div className="flex items-center gap-3 mt-2 text-xs">
-                  <span className="inline-flex items-center gap-1 text-emerald-500"><span className="size-2 rounded-full bg-emerald-500/70" /> In</span>
-                  <span className="inline-flex items-center gap-1 text-rose-500"><span className="size-2 rounded-full bg-rose-500/70" /> Out</span>
+                  <span className="inline-flex items-center gap-1 text-action-success"><span className="size-2 rounded-full bg-action-success/70" /> In</span>
+                  <span className="inline-flex items-center gap-1 text-action-danger"><span className="size-2 rounded-full bg-action-danger/70" /> Out</span>
                 </div>
               </div>
             )}
@@ -228,8 +228,8 @@ export function RecentScansShiftSummary() {
                     >
                       <span className="font-medium text-text-primary">{g.gate}</span>
                       <div className="flex items-center gap-3 tabular-nums">
-                        <span className="text-emerald-500">{g.entries} in</span>
-                        <span className="text-rose-500">{g.exits} out</span>
+                        <span className="text-action-success">{g.entries} in</span>
+                        <span className="text-action-danger">{g.exits} out</span>
                         <span className="font-semibold text-text-primary">{g.total}</span>
                       </div>
                     </div>

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { getAuthHeaders } from "@/lib/utils";
+import { RefreshCw } from "lucide-react";
+import { getAuthHeaders, cn } from "@/lib/utils";
 
 interface HbRow {
   device_id: string;
@@ -18,6 +19,7 @@ export function TerminalHeartbeatStrip() {
   const [rows, setRows] = useState<HbRow[]>([]);
   const [summary, setSummary] = useState<HbSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
@@ -29,6 +31,8 @@ export function TerminalHeartbeatStrip() {
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "load failed");
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -38,37 +42,75 @@ export function TerminalHeartbeatStrip() {
     return () => window.clearInterval(t);
   }, [load]);
 
+  if (loading && !summary) {
+    return <div className="text-xs text-text-muted">Loading terminal heartbeats…</div>;
+  }
   if (error) {
-    return <div className="text-xs text-action-danger">Heartbeats unavailable: {error}</div>;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-action-danger/25 bg-action-danger/10 px-3 py-2 text-xs text-action-danger">
+        <span>Heartbeats unavailable: {error}</span>
+        <button type="button" onClick={() => void load()} className="font-semibold underline">
+          Retry
+        </button>
+      </div>
+    );
   }
   if (!summary || summary.total === 0) {
     return <div className="text-xs text-text-muted">No terminal heartbeats reported yet.</div>;
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-emerald-400">ONLINE {summary.online}</span>
-        <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-amber-400">DEGRADED {summary.degraded}</span>
-        <span className="rounded-md bg-rose-500/20 px-2 py-0.5 text-rose-400">OFFLINE {summary.offline}</span>
-        <button type="button" onClick={() => void load()} className="ml-auto rounded-md border px-2 py-0.5">Refresh</button>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-md border border-action-success/20 bg-action-success/10 px-2 py-1 font-semibold text-action-success">
+          ONLINE {summary.online}
+        </span>
+        <span className="rounded-md border border-action-warning/20 bg-action-warning/10 px-2 py-1 font-semibold text-action-warning">
+          DEGRADED {summary.degraded}
+        </span>
+        <span className="rounded-md border border-action-danger/20 bg-action-danger/10 px-2 py-1 font-semibold text-action-danger">
+          OFFLINE {summary.offline}
+        </span>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-2.5 py-1 text-xs font-medium text-text-secondary hover:bg-bg-elevated"
+        >
+          <RefreshCw className="size-3.5" aria-hidden="true" />
+          Refresh
+        </button>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {rows.slice(0, 24).map((t) => (
           <div
             key={t.device_id}
-            className={`rounded-md border p-2 text-xs ${
-              t.is_offline ? "border-rose-400/40 bg-rose-500/10" : "border-border bg-bg-elevated"
-            }`}
+            className={cn(
+              "min-w-0 rounded-lg border p-2.5 text-xs",
+              t.is_offline
+                ? "border-action-danger/30 bg-action-danger/10"
+                : "border-border bg-bg-elevated"
+            )}
           >
-            <div className="font-mono text-[11px]">{t.device_id}</div>
-            <div className="mt-1 flex items-center gap-1">
-              <span className={`h-2 w-2 rounded-full ${
-                t.status === "ONLINE" ? "bg-emerald-400" : t.status === "DEGRADED" ? "bg-amber-400" : "bg-rose-400"
-              }`} aria-hidden />
-              <span>{t.status}</span>
+            <div className="truncate font-mono text-[11px] font-semibold text-text-primary">
+              {t.device_id}
             </div>
-            <div className="mt-1 text-text-muted">{t.age_minutes}m ago · buf {t.offline_buffer_depth}</div>
+            <div className="mt-1 flex items-center gap-1.5">
+              <span
+                className={cn(
+                  "size-2 shrink-0 rounded-full",
+                  t.status === "ONLINE"
+                    ? "bg-action-success"
+                    : t.status === "DEGRADED"
+                      ? "bg-action-warning"
+                      : "bg-action-danger"
+                )}
+                aria-hidden="true"
+              />
+              <span className="truncate font-medium text-text-secondary">{t.status}</span>
+            </div>
+            <div className="mt-1 truncate text-text-muted">
+              {t.age_minutes}m ago · buf {t.offline_buffer_depth}
+            </div>
           </div>
         ))}
       </div>

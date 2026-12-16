@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import { CountUp } from "@/components/shared/CountUp";
-import { GlossyFloatingContainer } from "@/components/shared/GlossyFloatingContainer";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Users } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface OperatorStatsProps {
   entries: number;
@@ -12,72 +12,86 @@ interface OperatorStatsProps {
   onCampus: number;
 }
 
+interface StatCard {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  value: number;
+  tone: string;
+  iconTone: string;
+  href: string;
+}
+
 export function OperatorStats({ entries, exits, onCampus }: OperatorStatsProps) {
   const router = useRouter();
 
-  const cards = [
+  const cards: StatCard[] = [
     {
       id: "ENTRIES",
-      label: "ENTRIES",
-      emoji: "📥",
+      label: "Entries",
+      icon: ArrowDownLeft,
       value: entries,
-      color: "text-action-primary",
-      glow: "shadow-emerald-500/10",
-      href: `/operator/transactions`,
+      tone: "text-action-success",
+      iconTone: "bg-action-success/10 text-action-success border-action-success/20",
+      href: "/operator/transactions",
     },
     {
       id: "EXITS",
-      label: "EXITS",
-      emoji: "📤",
+      label: "Exits",
+      icon: ArrowUpRight,
       value: exits,
-      color: "text-action-danger",
-      glow: "shadow-red-500/10",
-      href: `/operator/transactions`,
+      tone: "text-action-danger",
+      iconTone: "bg-action-danger/10 text-action-danger border-action-danger/20",
+      href: "/operator/transactions",
     },
     {
       id: "ON CAMPUS",
-      label: "ON CAMPUS",
-      emoji: "🏕",
+      label: "On Campus",
+      icon: Users,
       value: onCampus,
-      color: "textfocus-ring",
-      glow: "shadow-sky-500/10",
-      href: `/operator/transactions`,
+      tone: "text-action-info",
+      iconTone: "bg-action-info/10 text-action-info border-action-info/20",
+      href: "/operator/transactions",
     },
   ];
 
   return (
     <>
-      {cards.map((card, i) => (
-        <GlossyFloatingContainer key={card.label} floatDelay={i * 0.3} floatDistance={-7}>
-          <motion.div
-            role="button"
-            tabIndex={0}
+      {cards.map((card) => {
+        const Icon = card.icon;
+        return (
+          <button
+            key={card.id}
+            type="button"
             aria-label={`View full ${card.label} page`}
-            whileHover={{ scale: 1.03, y: -4 }}
-            whileTap={{ scale: 0.97 }}
             onClick={() => router.push(card.href)}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); router.push(card.href); } }}
-            className={`bg-bg-surface border border-border hover:border-indigo-500/40 rounded-xl p-4 text-center cursor-pointer transition-all duration-300 group shadow-sm ${card.glow} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent,var(--action-primary))]`}
+            className="surface-card group min-h-24 min-w-0 rounded-xl bg-bg-surface p-4 text-left transition-colors hover:border-action-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <p className="text-xs font-semibold text-text-muted uppercase truncate">
-                <span className="sm:hidden">{card.emoji || "📊"}</span>
-                <span className="hidden sm:inline">{card.emoji || "📊"} {card.label}</span>
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                {card.label}
               </p>
-              <ArrowUpRight className="w-3.5 h-3.5 text-text-muted opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg border",
+                  card.iconTone
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
             </div>
-            <p className={`kpi-number text-fluid-2xl font-extrabold ${card.color}`}>
+            <p className={cn("kpi-number mt-2 text-2xl font-bold tabular-nums", card.tone)}>
               <CountUp value={card.value} />
             </p>
-            <p className="text-xs text-text-muted mt-1 font-mono hidden sm:block">Open Full Page</p>
-          </motion.div>
-        </GlossyFloatingContainer>
-      ))}
+            <p className="mt-1 hidden items-center gap-1 text-xs text-text-muted group-hover:text-text-secondary sm:flex">
+              View transactions
+              <ArrowUpRight className="size-3" aria-hidden="true" />
+            </p>
+          </button>
+        );
+      })}
     </>
   );
 }
 
 export default OperatorStats;
-
-
-

@@ -100,14 +100,14 @@ export function OperatorWeeklyStats() {
               type="button"
               onClick={handleExport}
               disabled={!data}
-              className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-action-primary disabled:opacity-40"
+              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-bg-surface px-2 text-xs text-text-secondary hover:bg-bg-elevated disabled:opacity-40"
             >
               <FileDown className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => void load()}
-              className="surface-card inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-text-secondary hover:bg-bg-surface"
+              className="surface-card inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-text-secondary hover:bg-bg-elevated"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
@@ -127,7 +127,7 @@ export function OperatorWeeklyStats() {
               key={w}
               value={w}
               className={cn(
-                "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                "min-h-9 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                 week === w ? "bg-action-primary text-white" : "text-text-secondary hover:bg-bg-elevated"
               )}
             >
@@ -146,7 +146,7 @@ export function OperatorWeeklyStats() {
 
         {/* Error */}
         {error && !loading && (
-          <div className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-600">
+          <div className="rounded-xl border border-action-danger/25 bg-action-danger/10 p-4 text-sm text-action-danger">
             <AlertTriangle className="h-4 w-4 inline mr-1" /> {error}
             <button type="button" onClick={() => void load()} className="ml-2 underline">Retry</button>
           </div>
@@ -156,7 +156,7 @@ export function OperatorWeeklyStats() {
         {data && !loading && (
           <>
             {/* KPI row */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
               <div className="rounded-xl border border-border bg-bg-elevated p-4">
                 <p className="text-xs text-text-muted">Hours on shift</p>
                 <div className="flex items-center gap-1.5 mt-1">
@@ -195,7 +195,7 @@ export function OperatorWeeklyStats() {
                           tone={d.hours > 8 ? "warn" : "info"}
                         />
                       </div>
-                      <span className={cn("text-xs font-medium tabular-nums w-10 text-right", d.hours > 10 ? "text-amber-500" : "text-text-primary")}>
+                      <span className={cn("text-xs font-medium tabular-nums w-10 text-right", d.hours > 10 ? "text-action-warning" : "text-text-primary")}>
                         {d.hours}h
                       </span>
                     </div>
