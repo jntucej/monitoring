@@ -137,7 +137,7 @@ export const useBotStore = create<BotStore>((set) => ({
   clearVoicePrompt: () => set({ voicePrompt: false }),
   langPromptPending: false,
   setLangPromptPending: (v) => set({ langPromptPending: v }),
-  requestVoiceMode: () => set({ open: true, voiceMode: true, voiceReplies: true }),
+  requestVoiceMode: () => set({ open: true, voiceMode: true, voiceReplies: typeof window !== "undefined" && "speechSynthesis" in window }),
   clearVoiceMode: () => set({ voiceMode: false }),
 
   setOpen: (v) => set({ open: v }),

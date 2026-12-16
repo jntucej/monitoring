@@ -493,6 +493,17 @@ export async function POST(req: NextRequest): Promise<Response> {
       );
     }).catch(() => undefined);
 
+    // Mark the one-time first onboarding message as delivered on Telegram.
+    // This row now has a verified chat to message; the outreach sweep will
+    // skip this user because first_onboard_message_sent is no longer NULL.
+    await query(
+      `UPDATE public.users
+          SET first_onboard_message_sent = NOW()
+        WHERE unique_id = $1
+          AND first_onboard_message_sent IS NULL`,
+      [candidateUniqueId],
+    ).catch(() => undefined);
+
     // Log the verification in the isolated telegram DB.
     await tgQuery(
       `INSERT INTO public.telegram_verification_log
@@ -562,11 +573,12 @@ export async function POST(req: NextRequest): Promise<Response> {
       flag_status: string | null;
       onboarded_at: string | null;
       telegram_verified_at: string | null;
+      first_onboard_message_sent: string | null;
       academic_status: string | null;
       effective_year: number | null;
     }>(
       `SELECT u.unique_id, u.name, u.role, u.status, u.flag_status,
-              u.onboarded_at, u.telegram_verified_at,
+              u.onboarded_at, u.telegram_verified_at, u.first_onboard_message_sent,
               sd.academic_status,
               COALESCE(sd.year_override, sd.year) AS effective_year
          FROM public.users u
@@ -591,6 +603,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     const verifiedStr = u.telegram_verified_at
       ? `Verified on ${new Date(u.telegram_verified_at).toLocaleString()}`
       : "Not verified";
+    const welcomeStr = u.first_onboard_message_sent
+      ? `Sent on ${new Date(u.first_onboard_message_sent).toLocaleString()}`
+      : "Not sent";
     const roleLabel = u.role.toUpperCase().replace("_", " ");
 
     let statusMsg =
@@ -601,6 +616,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       `• Account: ${u.status}\n` +
       `• Onboarding: ${onboardedStr}\n` +
       `• Telegram: ${verifiedStr}\n` +
+      `• Welcome message: ${welcomeStr}\n` +
       (u.academic_status ? `• Academic: ${u.academic_status.replace(/_/g, " ")} — Year ${u.effective_year}\n` : "") +
       (u.flag_status ? `• Flag: ${u.flag_status}\n` : "") +
       `\nType /help for available commands.`;
@@ -722,6 +738,17 @@ export async function POST(req: NextRequest): Promise<Response> {
         [telegramChatId, telegramUserId, verifiedRoll],
       );
     });
+
+    // Mark the one-time first onboarding message as delivered.
+    // Idempotent: only NULL rows are updated; already-delivered users are
+    // never re-targeted by the outreach sweep.
+    await query(
+      `UPDATE public.users
+          SET first_onboard_message_sent = NOW()
+        WHERE UPPER(unique_id) = $1
+          AND first_onboard_message_sent IS NULL`,
+      [verifiedRoll],
+    ).catch(() => undefined);
 
     // Update telegram_user_profiles
     await tgQuery(

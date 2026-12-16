@@ -799,6 +799,9 @@ async function processSingleRow(
         password_must_change: true,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
+        // Newly imported users have not yet received a first onboarding
+        // message — leave first_onboard_message_sent NULL so the outreach
+        // sweep can target them exactly once.
       };
 
       const { error: insErr } = await supabase.from("users").insert(insertUser);

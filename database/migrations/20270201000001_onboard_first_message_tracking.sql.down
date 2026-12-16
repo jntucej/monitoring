@@ -1,0 +1,8 @@
+-- Rollback for 20270201000001_onboard_first_message_tracking.sql
+
+BEGIN;
+
+DROP INDEX IF EXISTS idx_users_first_onboard_pending;
+ALTER TABLE public.users DROP COLUMN IF EXISTS first_onboard_message_sent;
+
+COMMIT;

@@ -350,8 +350,10 @@ async function cmdStatus(ctx: BotContext): Promise<string> {
   const { rows } = await ctx.client.query<{
     unique_id: string; name: string; role: string; status: string;
     onboarded_at: string | null; telegram_verified_at: string | null;
+    first_onboard_message_sent: string | null;
   }>(
-    `SELECT unique_id, name, role, status, onboarded_at, telegram_verified_at
+    `SELECT unique_id, name, role, status, onboarded_at, telegram_verified_at,
+            first_onboard_message_sent
        FROM public.users WHERE id = $1 LIMIT 1`,
     [ctx.userId],
   );
@@ -363,7 +365,8 @@ async function cmdStatus(ctx: BotContext): Promise<string> {
     `• ${u.unique_id} — ${u.name}\n` +
     `• Status: ${u.status}\n` +
     `• Onboarding: ${u.onboarded_at ? "Done" : "Pending"}\n` +
-    `• Telegram: ${u.telegram_verified_at ? "Verified ✓" : "Pending"}`
+    `• Telegram: ${u.telegram_verified_at ? "Verified ✓" : "Pending"}\n` +
+    `• Welcome message: ${u.first_onboard_message_sent ? "Sent" : "Not yet"}`
   );
 }
 

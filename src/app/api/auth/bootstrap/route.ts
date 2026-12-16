@@ -166,6 +166,15 @@ async function handlePost(req: NextRequest) {
       WHERE id = $3`,
     [pwHash, pinHash, user.id]
   );
+  // Web bootstrap is the canonical "onboarded once" event. Flip the flag
+  // idempotently so the outreach sweep stops targeting this user.
+  await query(
+    `UPDATE public.users
+        SET first_onboard_message_sent = NOW()
+      WHERE id = $1
+        AND first_onboard_message_sent IS NULL`,
+    [user.id],
+  ).catch(() => undefined);
   await addAudit({
     action: "USER_ONBOARDED",
     userId: user.id,

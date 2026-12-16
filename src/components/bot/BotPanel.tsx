@@ -97,7 +97,9 @@ export function BotPanel() {
       if (!trimmed) return;
       playAudioFeedback("success");
       lastUserQuestionRef.current = trimmed;
-      void send(trimmed, "auto", (full) => {
+      // STT transcript: sourceLang = user's selected language (not "auto")
+      // so a Telugu transcript skips the LLM auto-detect translation call.
+      void send(trimmed, lang, (full) => {
         if (voiceReplies) tts.speak(full);
       });
       clearVoiceMode();
@@ -196,7 +198,9 @@ export function BotPanel() {
     if (!text) return;
     playAudioFeedback("success");
     lastUserQuestionRef.current = text;
-    void send(text, "auto", (full) => { if (voiceReplies) tts.speak(full); });
+    // Use the user's selected language as sourceLang so Telugu transcripts
+    // don't waste a translation call on auto-detection.
+    void send(text, lang, (full) => { if (voiceReplies) tts.speak(full); });
     setInput("");
   };
 
@@ -211,14 +215,14 @@ export function BotPanel() {
     if (voiceMode) clearVoiceMode();
     playAudioFeedback("success");
     lastUserQuestionRef.current = prompt;
-    void send(prompt, "auto", (full) => { if (voiceReplies) tts.speak(full); });
+    void send(prompt, lang, (full) => { if (voiceReplies) tts.speak(full); });
   };
 
   const handleRetry = (text: string) => {
     if (voiceMode) clearVoiceMode();
     const q = text || lastUserQuestionRef.current;
     if (!q) return;
-    void send(q, "auto", (full) => { if (voiceReplies) tts.speak(full); });
+    void send(q, lang, (full) => { if (voiceReplies) tts.speak(full); });
   };
 
   const handleToggleMic = () => {

@@ -6,10 +6,6 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   compress: true,
-  // Dev-only: Next 16 blocks HMR/font dev resources from these origins unless
-  // allowlisted. Without this, the client never hydrates (buttons dead, page
-  // looks static). No production effect — dev servers only.
-  allowedDevOrigins: ["127.0.0.1", "localhost"],
   experimental: {
     optimizePackageImports: [
       "lucide-react",
@@ -30,13 +26,6 @@ const nextConfig = {
     "admin-console-kit",
   ],
   output: "standalone",
-  // `pg` MUST be externalized (native bindings). `bcryptjs` stays externalized so
-  // the dev server and any external seeding tooling (tsx) share the SAME module
-  // instance (a single CJS load) — bundling it inline creates a separate instance
-  // whose hashes don't cross-verify with the external ones. The D-P2-07 HMR
-  // flake is instead neutralized at the source: `verifyPassword` in
-  // @/server/lib/crypto cross-checks any false-negative with `compareSync`
-  // (independent code path), so a degraded HMR instance can't reject valid creds.
   serverExternalPackages: ["bcryptjs", "pg"],
   images: {
     formats: ["image/avif", "image/webp"],
@@ -72,6 +61,11 @@ const nextConfig = {
     ];
   },
   async headers() {
+    // HSTS is a production-only header. In development over a private
+    // Tailscale HTTP endpoint (e.g. http://100.122.7.62:3002), the
+    // browser receives no TLS handshake, so HSTS is irrelevant and can
+    // cause Safari to cache a "this site is HTTPS" expectation that
+    // poisons subsequent HTTP loads. Omit it entirely in development.
     const isDev = process.env.NODE_ENV === "development";
     return [
       {
@@ -84,11 +78,6 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "camera=(self), microphone=(self), geolocation=(self)",
           },
-          // HSTS forces browsers to always use HTTPS. In development over a
-          // private Tailscale HTTP endpoint (e.g. http://100.122.7.62:3002)
-          // that makes Safari auto-upgrade every request to https:// (no cert
-          // on the raw IP → TLS error on all assets/HMR). Emit HSTS in
-          // production only; drop it in dev so the plain-HTTP path works.
           ...(isDev
             ? []
             : [
@@ -127,18 +116,9 @@ const nextConfig = {
         ],
       },
       {
-        // Turbopack reuses module-graph chunk URLs across rebuilds in dev, so
-        // an immutable cache lets the browser keep serving stale code after a
-        // restart/edit (the classic "my change didn't apply"). Cache forever in
-        // production where chunk names are content-hashed; never in dev.
         source: "/_next/static/:path*",
         headers: [
-          {
-            key: "Cache-Control",
-            value: isDev
-              ? "no-store, must-revalidate"
-              : "public, max-age=31536000, immutable",
-          },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
       {

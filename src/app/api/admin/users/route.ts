@@ -168,9 +168,10 @@ export const POST = withAdminMutation(
                             pin_must_change, password_must_change, failed_login_count,
                             session_version, bot_lang, bot_voice_replies,
                             dev_contact_enabled, is_kiosk_default,
-                            approval_password_failed_count, mfa_required)
+                            approval_password_failed_count, mfa_required,
+                            first_onboard_message_sent)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'password',
-                 NOW(), NOW(), TRUE, TRUE, 0, 0, 'en', FALSE, FALSE, FALSE, 0, FALSE)
+                 NOW(), NOW(), TRUE, TRUE, 0, 0, 'en', FALSE, FALSE, FALSE, 0, FALSE, NULL)
          RETURNING id, unique_id, name, role, email, phone, department_id,
                    status, auth_provider, created_at`,
         [newId, uniqueId, name, role, email, phone, departmentId, status]

@@ -25,11 +25,10 @@ export function buildCspHeader({ nonce, isDev, public: isPublic = false }: CspOp
     // 'unsafe-inline' so the page's own inline scripts (S:0 unhide, RSC
     // payload) run and 'self' covers external chunks.
     //
-    // PUBLIC_PATHS in middleware.ts is currently ['/'] — the force-static
-    // home page only. /login, /about, /help, /terms, and /privacy are
-    // DYNAMIC: they have no force-static export, so Next.js SSR reads x-nonce
-    // and stamps it on script tags — strict-dynamic works. They keep the
-    // strict posture and must NOT be moved into PUBLIC_PATHS.
+    // /login, /about, /help are DYNAMIC: they have no force-static
+    // export, so Next.js SSR reads x-nonce and stamps it on script
+    // tags — strict-dynamic works. They keep the strict posture and
+    // must NOT be moved into PUBLIC_PATHS.
     //
     // The middleware picks the policy per route (PUBLIC_PATHS in
     // middleware.ts). Do NOT apply the public policy to authenticated
@@ -43,19 +42,24 @@ export function buildCspHeader({ nonce, isDev, public: isPublic = false }: CspOp
     `style-src 'self' 'unsafe-inline' https:`,
     "img-src 'self' blob: data: https:",
     "font-src 'self' data:",
-    // Development over a private Tailscale HTTP endpoint (e.g.
-    // http://100.122.7.62:3002) needs plain http: resources and the ws:
-    // HMR socket. Production keeps only the https:/wss: forms.
+    // connect-src: in development over a private Tailscale HTTP endpoint,
+    // Turbopack HMR uses plain ws:// for the WebSocket and http:// for
+    // asset/chunk requests. Without ws: and http: in the allowlist the
+    // HMR client fails to connect and Fast Refresh is silently broken.
+    // Production keeps the strict https:/wss: only.
     isDev
-      ? "connect-src 'self' http: https: ws: wss:"
+      ? "connect-src 'self' https: wss: http: ws:"
       : "connect-src 'self' https: wss:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    // upgrade-insecure-requests would force the raw-IP HTTP dev endpoint to
-    // HTTPS (which fails → every asset/HMR connection throws a TLS error).
-    // Keep it only in production; drop it in development.
+    // upgrade-insecure-requests: in production this forces all http://
+    // sub-resources to https, which is appropriate behind a TLS-terminating
+    // proxy. In development over Tailscale the page itself is served over
+    // http://, so this directive makes the browser attempt HTTPS upgrades
+    // that fail (no TLS on the dev server) and blocks every asset load.
+    // Omit it entirely in development.
     ...(isDev ? [] : ["upgrade-insecure-requests"]),
-  ].filter((x): x is string => x !== "").join("; ");
+  ].join("; ");
 }

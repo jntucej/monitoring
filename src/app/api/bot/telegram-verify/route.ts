@@ -130,6 +130,17 @@ export async function POST(req: NextRequest) {
         [roll]
       );
 
+      // Mark the one-time first onboarding message as delivered.
+      // Idempotent guard: only NULL rows are flipped so users who already
+      // received their outreach are never re-targeted by a sweep.
+      await query(
+        `UPDATE public.users
+            SET first_onboard_message_sent = NOW()
+          WHERE UPPER(unique_id) = $1
+            AND first_onboard_message_sent IS NULL`,
+        [roll]
+      ).catch(() => undefined);
+
       // If there's an existing profile or chat ID, update bot profile
       if (student.telegram_chat_id) {
         await tgQuery(

@@ -98,9 +98,14 @@ async function handler(
     [conversationId, message, lang, sourceLang === "auto" ? null : sourceLang],
   );
 
-  const retrievalQuery = lang === "te"
-    ? await translate(message, "te", "en")
-    : message;
+  // Translate to the *retrieval* language (English) when the target
+  // response language is Telugu, or when the user explicitly typed/spoke
+  // Telugu (sourceLang === "te") but wants an English reply. The KB is
+  // English-indexed, so retrieval always uses the English translation.
+  const retrievalQuery =
+    lang === "te" || sourceLang === "te"
+      ? await translate(message, sourceLang === "te" ? "te" : "auto", "en")
+      : message;
 
   let ctx;
   try {

@@ -67,6 +67,7 @@ export function useBotChat() {
     let acc = "";
     let lastFlush = 0;
     let pending: ReturnType<typeof setTimeout> | null = null;
+    let sawStreamError = false;
 
     const flush = (force = false) => {
       const now = performance.now();
@@ -142,6 +143,7 @@ export function useBotChat() {
           } else if (ev === "error") {
             acc += `\n\n[error: ${data.message ?? "unknown"}]`;
             flush(true);
+            sawStreamError = true;
           }
         }
       }
@@ -149,10 +151,14 @@ export function useBotChat() {
       if (pending) { clearTimeout(pending); pending = null; }
       flush(true);
       setDraftCitations(draftId, cites);
-      setDraftStatus(draftId, "done");
-      broadcastBot({ type: "done", messageId: draftId, content: acc || undefined, citations: cites.length ? cites : undefined });
-
-      onDone?.(acc);
+      // A mid-stream error event means the LLM aborted after partial output —
+      // mark the draft errored so the retry button appears instead of a
+      // silently-buried failure.
+      setDraftStatus(draftId, sawStreamError ? "error" : "done");
+      if (!sawStreamError) {
+        broadcastBot({ type: "done", messageId: draftId, content: acc || undefined, citations: cites.length ? cites : undefined });
+        onDone?.(acc);
+      }
     } catch (err) {
       if ((err as { name?: string }).name === "AbortError") {
         setDraftStatus(draftId, "done");
