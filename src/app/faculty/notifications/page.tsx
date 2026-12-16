@@ -6,7 +6,13 @@ import { PageLoading } from "@/components/shared/LoadingStates";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { Badge } from "@/components/ui/badge";
 import { Bell } from "lucide-react";
+import {
+  FacultyCard,
+  FacultyInlineLoading,
+  FACULTY_PAGE_CLASS,
+} from "@/components/faculty/shared/FacultyUI";
 
 interface NotificationRow {
   id: string;
@@ -23,32 +29,47 @@ interface AnnouncementsResponse {
 }
 
 function FacultyNotificationsInner() {
-  const { data: alertsData } = useApiResource<{ data: NotificationRow[] }>(
-    "/api/notifications",
-    { enabled: true }
-  );
-  const { data: annData } = useApiResource<AnnouncementsResponse>(
-    "/api/announcements/active",
-    { enabled: true }
-  );
+  const {
+    data: alertsData,
+    loading: alertsLoading,
+    error: alertsError,
+  } = useApiResource<{ data: NotificationRow[] }>("/api/notifications", {
+    enabled: true,
+  });
+  const {
+    data: annData,
+    loading: annLoading,
+    error: annError,
+  } = useApiResource<AnnouncementsResponse>("/api/announcements/active", {
+    enabled: true,
+  });
 
   const alerts = alertsData?.data ?? [];
   const announcements = annData?.items ?? annData?.data ?? [];
 
   const merged = [
     ...alerts.map((a) => ({
-      id: a.id, kind: "alert" as const, title: a.title,
-      body: a.message ?? a.body ?? "", createdAt: a.created_at,
+      id: a.id,
+      kind: "alert" as const,
+      title: a.title,
+      body: a.message ?? a.body ?? "",
+      createdAt: a.created_at,
     })),
     ...announcements.map((a) => ({
-      id: a.id, kind: "announcement" as const, title: a.title,
-      body: a.body, createdAt: a.created_at,
+      id: a.id,
+      kind: "announcement" as const,
+      title: a.title,
+      body: a.body,
+      createdAt: a.created_at,
     })),
   ].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
 
+  const loading = (alertsLoading && alertsData == null) || (annLoading && annData == null);
+  const error = alertsError ?? annError;
+
   return (
     <WidgetBoundary title="Notifications">
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 min-w-0">
+      <div className={`${FACULTY_PAGE_CLASS} max-w-4xl`}>
         <ContextSituationBar
           roleLabel="Faculty"
           purpose="All alerts and announcements addressed to you."
@@ -57,30 +78,52 @@ function FacultyNotificationsInner() {
           statusSummary={`${merged.length} item${merged.length === 1 ? "" : "s"}`}
           severity="info"
         />
-        {merged.length === 0 ? (
-          <div className="surface-card p-6 text-center text-sm text-text-muted">
-            <Bell className="w-6 h-6 mx-auto mb-2 text-text-muted" />
-            No notifications yet.
-          </div>
+
+        {loading ? (
+          <FacultyInlineLoading label="Loading notifications…" />
+        ) : error && merged.length === 0 ? (
+          <FacultyCard>
+            <p className="py-6 text-center text-sm text-action-danger" role="alert">
+              Notifications are unavailable right now ({error}).
+            </p>
+          </FacultyCard>
+        ) : merged.length === 0 ? (
+          <FacultyCard>
+            <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-text-muted">
+              <Bell className="size-6 text-text-muted" aria-hidden="true" />
+              No notifications yet.
+            </div>
+          </FacultyCard>
         ) : (
-          <div className="space-y-2">
+          <ul className="space-y-2">
             {merged.map((n) => (
-              <div key={`${n.kind}-${n.id}`} className="surface-card p-3">
-                <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                    n.kind === "announcement" ? "bg-blue-500/15 text-blue-500" : "bg-amber-500/15 text-amber-500"
-                  }`}>
+              <li
+                key={`${n.kind}-${n.id}`}
+                className="surface-card min-w-0 bg-bg-surface p-3.5 sm:p-4"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant={n.kind === "announcement" ? "entry" : "dayout"}
+                    dot={false}
+                    className="text-[10px] uppercase"
+                  >
                     {n.kind}
-                  </span>
+                  </Badge>
                   <span className="text-xs text-text-muted">
                     {new Date(n.createdAt).toLocaleString()}
                   </span>
                 </div>
-                <div className="mt-1 font-medium text-text-primary">{n.title}</div>
-                <p className="text-xs text-text-secondary mt-0.5 whitespace-pre-wrap">{n.body}</p>
-              </div>
+                <div className="mt-1.5 break-words text-sm font-semibold text-text-primary">
+                  {n.title}
+                </div>
+                {n.body && (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-text-secondary">
+                    {n.body}
+                  </p>
+                )}
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
     </WidgetBoundary>

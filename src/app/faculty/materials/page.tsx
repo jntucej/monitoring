@@ -1,5 +1,4 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/materials — publish notes, slides and links per class.
@@ -10,17 +9,28 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
  * subject and description fields.
  */
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { useUrlState } from "@/hooks/useUrlState";
 import { getAuthHeaders } from "@/lib/utils";
-import { BookOpen, CheckCircle2, ExternalLink, Loader2, Plus } from "lucide-react";
+import {
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  Plus,
+} from "lucide-react";
+import {
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  FACULTY_PAGE_CLASS,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 interface Material {
   id: string;
@@ -42,12 +52,15 @@ interface MaterialsResp {
 
 const KINDS = ["PDF", "VIDEO", "LINK", "FOLDER", "OTHER"] as const;
 
+const FIELD_CLASS =
+  "mt-1.5 min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring";
+
 export default function FacultyMaterialsPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-text-secondary">
-          Loading materials…
+        <div className={FACULTY_PAGE_CLASS}>
+          <FacultyInlineLoading label="Loading materials…" />
         </div>
       }
     >
@@ -124,171 +137,198 @@ function MaterialsInner() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
+    <div className={`${FACULTY_PAGE_CLASS} max-w-5xl`}>
       <Breadcrumbs
-        items={[
-          { label: "Workbench", href: "/faculty" },
-          { label: "Materials" },
-        ]}
+        items={[{ label: "Workbench", href: "/faculty" }, { label: "Materials" }]}
       />
-      <header>
-        <h1 className="text-xl font-semibold text-text-primary">Study materials</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Share notes, slides and reference links. Students see them for their own class.
-        </p>
-      </header>
 
-      <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Plus className="h-4 w-4" /> Publish material</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
+      <FacultyPageHeader
+        title="Study materials"
+        subtitle="Share notes, slides and reference links. Students see them for their own class."
+        icon={BookOpen}
+      />
+
+      <FacultyCard title="Publish material" icon={Plus}>
+        <div className="space-y-3">
           {classesLoading ? (
-            <p className="text-sm text-text-secondary">Loading your classes…</p>
+            <FacultyInlineLoading label="Loading your classes…" />
           ) : focusOptions.length === 0 ? (
-            <p className="text-sm text-text-secondary">No classes are assigned to you yet.</p>
+            <p className="text-sm text-text-secondary">
+              No classes are assigned to you yet.
+            </p>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs text-text-secondary">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Class
                   <select
                     value={classId}
                     onChange={(e) => setClassId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-bg-surface px-2.5 py-2 text-sm text-text-primary"
+                    className={FIELD_CLASS}
                   >
                     <option value="">Select a class…</option>
                     {focusOptions.map((o) => (
-                      <option key={o.classId} value={o.classId}>{o.className}</option>
+                      <option key={o.classId} value={o.classId}>
+                        {o.className}
+                      </option>
                     ))}
                   </select>
                 </label>
-                <label className="text-xs text-text-secondary">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Subject (optional)
-                  <Input value={subject} onChange={(e) => setSubject(e.target.value.toUpperCase())} placeholder="e.g. DS" className="mt-1" />
+                  <input
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value.toUpperCase())}
+                    placeholder="e.g. DS"
+                    className={FIELD_CLASS}
+                  />
                 </label>
               </div>
 
-              <label className="block text-xs text-text-secondary">
+              <label className="block text-xs font-semibold text-text-secondary">
                 Title
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Week 4 — Normalization" className="mt-1" />
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Week 4 — Normalization"
+                  className={FIELD_CLASS}
+                />
               </label>
 
-              <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
-                <label className="text-xs text-text-secondary">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Link (URL)
-                  <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className="mt-1" />
+                  <input
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    placeholder="https://…"
+                    className={FIELD_CLASS}
+                  />
                 </label>
-                <label className="text-xs text-text-secondary">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Type
                   <select
                     value={kind}
                     onChange={(e) => setKind(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-bg-surface px-2.5 py-2 text-sm text-text-primary"
+                    className={FIELD_CLASS}
                   >
-                    {KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+                    {KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </div>
 
-              <label className="block text-xs text-text-secondary">
+              <label className="block text-xs font-semibold text-text-secondary">
                 Description (optional)
-                <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What this covers" className="mt-1" />
+                <input
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="What this covers"
+                  className={FIELD_CLASS}
+                />
               </label>
 
-              <Button onClick={publish} disabled={busy}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              <button
+                type="button"
+                onClick={publish}
+                disabled={busy}
+                className={facultyButtonClass("primary", "md", "w-full sm:w-auto")}
+              >
+                {busy ? (
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <Plus className="size-4" aria-hidden="true" />
+                )}
                 Publish
-              </Button>
+              </button>
             </>
           )}
           {message && (
-            <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" /> {message}
-            </p>
+            <FacultyAlert tone="success">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="size-4" aria-hidden="true" /> {message}
+              </span>
+            </FacultyAlert>
           )}
-          {error && <p className="text-sm text-rose-600">{error}</p>}
-        </CardContent>
-      </Card>
+          {error && <FacultyAlert tone="danger">{error}</FacultyAlert>}
+        </div>
+      </FacultyCard>
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <BookOpen className="h-4 w-4" /> Library ({materials.length})
-          </CardTitle>
-          <label className="text-xs text-text-secondary">
-            Filter
+      <FacultyCard
+        title={`Library (${materials.length})`}
+        icon={BookOpen}
+        action={
+          <label className="flex items-center gap-2 text-xs text-text-secondary">
+            <span className="font-semibold">Filter</span>
             <select
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
-              className="ml-2 rounded-md border border-border bg-bg-surface px-2 py-1 text-xs text-text-primary"
+              className="min-h-11 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
             >
               <option value="">All my classes</option>
               {focusOptions.map((o) => (
-                <option key={o.classId} value={o.classId}>{o.className}</option>
+                <option key={o.classId} value={o.classId}>
+                  {o.className}
+                </option>
               ))}
             </select>
           </label>
-        </CardHeader>
-        <CardContent>
-          {list.loading ? (
-            <p className="py-4 text-center text-sm text-text-secondary">Loading materials…</p>
-          ) : list.error ? (
-            <p className="py-4 text-center text-sm text-amber-700">
-              Materials are unavailable right now ({list.error}).
-            </p>
-          ) : materials.length === 0 ? (
-            <p className="py-4 text-center text-sm text-text-secondary">No materials published yet.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {materials.map((m) => (
-                <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-text-primary">{m.title}</span>
-                      <Badge variant="entry">{m.kind}</Badge>
-                      {m.subject_code && <Badge variant="offline">{m.subject_code}</Badge>}
-                    </div>
-                    <div className="mt-0.5 text-xs text-text-secondary">
-                      {labelFor(m.class_id)} · {new Date(m.created_at).toLocaleDateString()}
-                      {m.description ? ` · ${m.description}` : ""}
-                    </div>
+        }
+      >
+        {list.loading ? (
+          <FacultyInlineLoading label="Loading materials…" />
+        ) : list.error ? (
+          <p className="py-6 text-center text-sm text-action-warning">
+            Materials are unavailable right now ({list.error}).
+          </p>
+        ) : materials.length === 0 ? (
+          <p className="py-6 text-center text-sm text-text-secondary">
+            No materials published yet.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {materials.map((m) => (
+              <li
+                key={m.id}
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-text-primary">{m.title}</span>
+                    <Badge variant="entry">{m.kind}</Badge>
+                    {m.subject_code && <Badge variant="offline">{m.subject_code}</Badge>}
                   </div>
-                  <a
-                    href={m.file_url ?? m.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-sm font-medium text-sky-600 hover:underline"
-                  >
-                    Open <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-      {/* Drill-down navigation */}
-      <div className="flex flex-wrap gap-2 pt-2">
-        <Link href="/faculty/academics" className="text-xs text-action-primary underline">Academics →</Link>
-        <Link href="/faculty/attendance" className="text-xs text-action-primary underline">Attendance →</Link>
-        <Link href="/faculty/marks" className="text-xs text-action-primary underline">Marks →</Link>
-        <Link href="/faculty/assignments" className="text-xs text-action-primary underline">Assignments →</Link>
-        <Link href="/faculty/materials" className="text-xs text-action-primary underline">Materials →</Link>
-      </div>
-      {/* Drill-down navigation */}
-      <div className="flex flex-wrap gap-2 pt-2">
-        <Link href="/faculty/academics" className="text-xs text-action-primary underline">Academics →</Link>
-        <Link href="/faculty/attendance" className="text-xs text-action-primary underline">Attendance →</Link>
-        <Link href="/faculty/marks" className="text-xs text-action-primary underline">Marks →</Link>
-        <Link href="/faculty/assignments" className="text-xs text-action-primary underline">Assignments →</Link>
-        <Link href="/faculty/materials" className="text-xs text-action-primary underline">Materials →</Link>
-      </div>      <DrillDownNav links={ [
-  { href: "/faculty/academics", label: "Academics" },
-  { href: "/faculty/attendance", label: "Attendance" },
-  { href: "/faculty/marks", label: "Marks" },
-  { href: "/faculty/assignments", label: "Assignments" },
-  { href: "/faculty/materials", label: "Materials" },
-] } />
+                  <div className="mt-1 break-words text-xs text-text-secondary">
+                    {labelFor(m.class_id)} · {new Date(m.created_at).toLocaleDateString()}
+                    {m.description ? ` · ${m.description}` : ""}
+                  </div>
+                </div>
+                <a
+                  href={m.file_url ?? m.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={facultyButtonClass("secondary", "md", "shrink-0")}
+                >
+                  Open <ExternalLink className="size-3.5" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </FacultyCard>
 
+      <DrillDownNav
+        links={[
+          { href: "/faculty/academics", label: "Academics" },
+          { href: "/faculty/attendance", label: "Attendance" },
+          { href: "/faculty/marks", label: "Marks" },
+          { href: "/faculty/assignments", label: "Assignments" },
+          { href: "/faculty/materials", label: "Materials" },
+        ]}
+      />
     </div>
   );
 }

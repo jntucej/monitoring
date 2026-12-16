@@ -25,7 +25,13 @@ interface Props {
   title?: string;
 }
 
-export function StudentPicker({ open, onClose, students, onSelect, title = "Select a student" }: Props) {
+export function StudentPicker({
+  open,
+  onClose,
+  students,
+  onSelect,
+  title = "Select a student",
+}: Props) {
   const [q, setQ] = useState("");
 
   // Esc closes; focus the search input on open.
@@ -40,7 +46,9 @@ export function StudentPicker({ open, onClose, students, onSelect, title = "Sele
     const needle = q.trim().toLowerCase();
     if (!needle) return students;
     return students.filter(
-      (s) => s.name.toLowerCase().includes(needle) || s.roll.toLowerCase().includes(needle),
+      (s) =>
+        s.name.toLowerCase().includes(needle) ||
+        s.roll.toLowerCase().includes(needle),
     );
   }, [q, students]);
 
@@ -55,28 +63,38 @@ export function StudentPicker({ open, onClose, students, onSelect, title = "Sele
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-border bg-bg-surface p-4 shadow-xl min-w-0"
+        className="w-full min-w-0 max-w-lg rounded-2xl border border-border bg-bg-surface p-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-text-primary">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-text-muted hover:text-text-primary">
-            <X className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
         <div className="relative mb-3">
-          <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
           <input
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by name or roll…"
-            className="surface-card w-full pl-9 pr-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary"
+            className="min-h-11 w-full rounded-lg border border-border bg-bg-surface py-2 pl-9 pr-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
           />
         </div>
-        <div className="max-h-72 overflow-y-auto space-y-1">
+        <div className="max-h-72 space-y-1 overflow-y-auto">
           {filtered.length === 0 ? (
-            <p className="text-sm text-text-muted py-4 text-center">No students found.</p>
+            <p className="py-4 text-center text-sm text-text-muted">
+              No students found.
+            </p>
           ) : (
             filtered.map((s) => (
               <button
@@ -86,13 +104,17 @@ export function StudentPicker({ open, onClose, students, onSelect, title = "Sele
                   onSelect(s);
                   setQ("");
                 }}
-                className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left hover:bg-bg-elev-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  <User className="w-4 h-4 text-text-muted shrink-0" />
-                  <span className="text-sm text-text-primary font-medium truncate">{s.name}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <User className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+                  <span className="truncate text-sm font-medium text-text-primary">
+                    {s.name}
+                  </span>
                 </span>
-                <span className="font-mono text-xs text-text-muted shrink-0">{s.roll}</span>
+                <span className="shrink-0 font-mono text-xs text-text-muted">
+                  {s.roll}
+                </span>
               </button>
             ))
           )}

@@ -1,19 +1,17 @@
-// src/app/faculty/bridge/page.tsx
+// src/components/faculty/BridgePanel.tsx
 //
 // Authority Bridge & Self-Teaching KB Loop.
-//   - Amber circuit-open alert when catalog llmCircuitOpen.
-//   - Tab 1: Knowledge Gap Cards — clustered @agent abstentions, answer
+//   - Warning alert when catalog llmCircuitOpen.
+//   - Section 1: Knowledge Gap Cards — clustered @agent abstentions, answer
 //     composer, "Publish as Official & Teach @agent".
-//   - Tab 2: Private Student Vault — hard-locked privacy guardrail; any
+//   - Section 2: Private Student Vault — hard-locked privacy guardrail; any
 //     thread in catalog routing.privateOnlyCategories has its public
-//     broadcast toggle DISABLED with a crimson Privacy Lock alert.
-//   - Tab 3: Escalated to HOD / OIE — tracks SLA-breach escalations.
+//     broadcast toggle DISABLED with a Privacy Lock alert.
+//   - Section 3: Escalated to HOD / OIE — tracks SLA-breach escalations.
 
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
 import { getAuthHeaders, cn } from "@/lib/utils";
@@ -22,19 +20,31 @@ import {
   BrainCircuit,
   Lock,
   Send,
-  Loader2,
   CheckCircle2,
   ShieldAlert,
   Users,
   Timer,
+  ShieldCheck,
 } from "lucide-react";
 import type { FacultyGKPrivateVault } from "@/lib/faculty-gatekeeper-types";
+import {
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
-type Tab = "gaps" | "vault" | "escalated";
+type SectionKey = "gaps" | "vault" | "escalated";
+
+const SECTIONS: Array<{ k: SectionKey; label: string }> = [
+  { k: "gaps", label: "Knowledge Gap Cards" },
+  { k: "vault", label: "Private Student Vault" },
+  { k: "escalated", label: "Escalated to HOD / OIE" },
+];
 
 export default function FacultyBridgePage() {
   const { state, catalog, loading } = useFacultyGatekeeper(true);
-  const [tab, setTab] = useState<Tab>("gaps");
+  const [section, setSection] = useState<SectionKey>("gaps");
   const [activeGap, setActiveGap] = useState<string | null>(null);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +59,10 @@ export default function FacultyBridgePage() {
   const gaps = state?.knowledgeGaps ?? [];
   const vault = state?.privateVault ?? [];
   const escalated = useMemo(
-    () => vault.filter((d) => d.slaHours != null && (d.slaHours as number) <= 0 || d.dueAt),
+    () =>
+      vault.filter(
+        (d) => (d.slaHours != null && (d.slaHours as number) <= 0) || d.dueAt,
+      ),
     [vault],
   );
 
@@ -79,184 +92,251 @@ export default function FacultyBridgePage() {
 
   if (loading && !state) {
     return (
-      <div className="flex items-center gap-2 py-20 text-sm text-slate-400">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading bridge…
-      </div>
+      <FacultyCard title="Authority Bridge" icon={ShieldCheck}>
+        <FacultyInlineLoading label="Loading bridge…" />
+      </FacultyCard>
     );
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4">
+    <div className="min-w-0 space-y-4">
       {catalog?.llmCircuitOpen && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-400 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-500 dark:bg-amber-900/40 dark:text-amber-200">
-          <ShieldAlert className="h-4 w-4 shrink-0" />
-          @agent Circuit Breaker Open — Fast-Lookup Mode. Replies post to the KB loop, not the LLM.
-        </div>
+        <FacultyAlert tone="warning">
+          @agent Circuit Breaker Open — Fast-Lookup Mode. Replies post to the KB
+          loop, not the LLM.
+        </FacultyAlert>
       )}
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800">
-        {([
-          { k: "gaps", label: "Knowledge Gap Cards" },
-          { k: "vault", label: "Private Student Vault" },
-          { k: "escalated", label: "Escalated to HOD / OIE" },
-        ] as Array<{ k: Tab; label: string }>).map((t) => (
-          <button
-            key={t.k}
-            onClick={() => setTab(t.k)}
-            className={cn(
-              "border-b-2 px-3 py-2 text-xs font-medium transition",
-              tab === t.k
-                ? "border-slate-900 text-slate-900 dark:border-slate-100 dark:text-slate-100"
-                : "border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-300",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Section switcher */}
+      <div
+        className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="group"
+        aria-label="Bridge sections"
+      >
+        {SECTIONS.map((s) => {
+          const active = section === s.k;
+          return (
+            <button
+              key={s.k}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setSection(s.k)}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                active
+                  ? "border-action-primary bg-action-primary text-white"
+                  : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+              )}
+            >
+              {s.label}
+            </button>
+          );
+        })}
       </div>
 
       {result && (
-        <div className={cn("rounded-lg px-3 py-2 text-xs font-medium", result.includes("failed") ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700")}>
+        <FacultyAlert tone={result.includes("failed") ? "danger" : "success"}>
           {result}
-        </div>
+        </FacultyAlert>
       )}
 
-      {/* Tab 1: Knowledge Gap Cards */}
-      {tab === "gaps" && (
+      {/* Knowledge Gap Cards */}
+      {section === "gaps" && (
         <div className="space-y-3">
           {gaps.length === 0 && (
-            <Card>
-              <CardContent className="py-10 text-center text-xs text-slate-400">
+            <FacultyCard title="Knowledge Gap Cards" icon={BrainCircuit}>
+              <p className="py-6 text-center text-sm text-text-muted">
                 No open knowledge gap cards. @agent KB loop is current.
-              </CardContent>
-            </Card>
+              </p>
+            </FacultyCard>
           )}
           {gaps.map((g) => {
             const expanded = activeGap === g.clusterId;
             return (
-              <Card key={g.clusterId}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
+              <FacultyCard key={g.clusterId}>
+                <div className="space-y-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <BrainCircuit className="h-4 w-4 text-slate-400" />
-                        <span className="text-xs font-semibold">{g.topic}</span>
-                        <Badge variant={g.status === "CONFIRMED" ? "success" : "dayout"} className="text-[9px]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <BrainCircuit
+                          className="size-4 shrink-0 text-text-muted"
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-semibold text-text-primary">
+                          {g.topic}
+                        </span>
+                        <Badge
+                          variant={g.status === "CONFIRMED" ? "success" : "dayout"}
+                          className="text-[10px]"
+                        >
                           {g.status}
                         </Badge>
                       </div>
-                      <div className="mt-1 text-xs text-slate-600 dark:text-slate-300">{g.question}</div>
-                      <div className="mt-0.5 text-[10px] text-slate-400">
+                      <div className="mt-1 text-sm text-text-secondary">{g.question}</div>
+                      <div className="mt-1 text-xs text-text-muted">
                         Asked by {g.abstentionCount} students · @agent abstained
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm" className="shrink-0 text-[10px]" onClick={() => setActiveGap(expanded ? null : g.clusterId)}>
+                    <button
+                      type="button"
+                      className={facultyButtonClass("secondary", "md", "shrink-0 self-start")}
+                      aria-expanded={expanded}
+                      onClick={() => setActiveGap(expanded ? null : g.clusterId)}
+                    >
                       {expanded ? "Collapse" : "Answer & Teach"}
-                    </Button>
+                    </button>
                   </div>
 
                   {expanded && g.status === "OPEN" && (
-                    <div className="space-y-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-900/60">
+                    <div className="space-y-2 rounded-xl border border-border bg-bg-elevated p-3">
                       <textarea
                         value={answer}
                         onChange={(e) => setAnswer(e.target.value)}
                         rows={3}
+                        aria-label={`Official answer for ${g.topic}`}
                         placeholder="Official answer — will be posted to the Student Class Feed and taught to @agent…"
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+                        className="w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
                       />
-                      <div className="flex items-center justify-end gap-2">
-                        <Button size="sm" variant="secondary" onClick={() => publish(g.clusterId, false)} disabled={busy || !answer.trim()}>
-                          <Send className="h-3.5 w-3.5" /> Private DM Only
-                        </Button>
-                        <Button size="sm" onClick={() => publish(g.clusterId, true)} disabled={busy || !answer.trim()}>
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Publish as Official & Teach @agent
-                        </Button>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                        <button
+                          type="button"
+                          className={facultyButtonClass("secondary", "md")}
+                          onClick={() => publish(g.clusterId, false)}
+                          disabled={busy || !answer.trim()}
+                        >
+                          <Send className="size-4" aria-hidden="true" /> Private DM Only
+                        </button>
+                        <button
+                          type="button"
+                          className={facultyButtonClass("primary", "md")}
+                          onClick={() => publish(g.clusterId, true)}
+                          disabled={busy || !answer.trim()}
+                        >
+                          <CheckCircle2 className="size-4" aria-hidden="true" /> Publish as
+                          Official &amp; Teach @agent
+                        </button>
                       </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </FacultyCard>
             );
           })}
         </div>
       )}
 
-      {/* Tab 2: Private Student Vault */}
-      {tab === "vault" && (
+      {/* Private Student Vault */}
+      {section === "vault" && (
         <div className="space-y-3">
           {vault.length === 0 && (
-            <Card>
-              <CardContent className="py-10 text-center text-xs text-slate-400">
+            <FacultyCard title="Private Student Vault" icon={Lock}>
+              <p className="py-6 text-center text-sm text-text-muted">
                 No open private disputes. SLA queue clear.
-              </CardContent>
-            </Card>
+              </p>
+            </FacultyCard>
           )}
           {vault.map((d) => {
             const locked = isPrivate(d);
             return (
-              <Card key={d.disputeId} className={cn(locked && "border-rose-300 dark:border-rose-700")}>
-                <CardContent className="p-4 space-y-2.5">
-                  <div className="flex items-start justify-between gap-3">
+              <FacultyCard
+                key={d.disputeId}
+                className={cn(locked && "border-action-danger/40")}
+              >
+                <div className="space-y-2.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <Lock className={cn("h-3.5 w-3.5", locked ? "text-rose-500" : "text-slate-400")} />
-                        <span className="text-xs font-semibold">{d.roll} · {d.name}</span>
-                        <Badge variant={locked ? "error" : "success"} className="text-[9px]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Lock
+                          className={cn(
+                            "size-4 shrink-0",
+                            locked ? "text-action-danger" : "text-text-muted",
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-semibold text-text-primary">
+                          {d.roll} · {d.name}
+                        </span>
+                        <Badge
+                          variant={locked ? "error" : "success"}
+                          className="text-[10px]"
+                        >
                           {d.category.toUpperCase()}
                         </Badge>
                       </div>
-                      <div className="mt-1 text-xs text-slate-600 dark:text-slate-300">{d.question}</div>
+                      <div className="mt-1 text-sm text-text-secondary">{d.question}</div>
                     </div>
                     {d.slaHours != null && (
-                      <div className={cn("flex shrink-0 items-center gap-1 text-[11px] font-semibold", d.slaHours <= 0 ? "text-rose-600" : "text-amber-600")}>
-                        <Timer className="h-3 w-3" /> {d.slaHours}h / {slaHours ?? "—"}h SLA
+                      <div
+                        className={cn(
+                          "flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums",
+                          d.slaHours <= 0 ? "text-action-danger" : "text-action-warning",
+                        )}
+                      >
+                        <Timer className="size-3.5" aria-hidden="true" /> {d.slaHours}h /{" "}
+                        {slaHours ?? "—"}h SLA
                       </div>
                     )}
                   </div>
 
                   {locked ? (
-                    <div className="flex items-center justify-between rounded-lg bg-rose-50 px-3 py-2 dark:bg-rose-900/40">
-                      <div className="text-[11px] font-medium text-rose-700 dark:text-rose-300">
-                        <ShieldAlert className="mr-1 inline h-3.5 w-3.5" />
-                        Privacy Lock — this thread is hard-locked to private DM. Public class-feed broadcast is disabled by routing policy.
+                    <div className="flex flex-col gap-1.5 rounded-xl border border-action-danger/25 bg-action-danger/10 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="text-xs font-medium text-action-danger">
+                        <ShieldAlert
+                          className="mr-1 inline size-3.5"
+                          aria-hidden="true"
+                        />
+                        Privacy Lock — this thread is hard-locked to private DM. Public
+                        class-feed broadcast is disabled by routing policy.
                       </div>
-                      <span className="text-[10px] text-rose-500/70">1-click amendment available</span>
+                      <span className="shrink-0 text-[11px] text-action-danger/80">
+                        1-click amendment available
+                      </span>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <div className="flex items-center justify-between gap-2 text-xs text-text-secondary">
                       <span>Public class-feed broadcast enabled.</span>
-                      <Badge variant="success" className="text-[9px]">UNLOCKED</Badge>
+                      <Badge variant="success" className="text-[10px]">
+                        UNLOCKED
+                      </Badge>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </FacultyCard>
             );
           })}
         </div>
       )}
 
-      {/* Tab 3: Escalated */}
-      {tab === "escalated" && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold">Escalated to HOD / OIE</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
+      {/* Escalated */}
+      {section === "escalated" && (
+        <FacultyCard title="Escalated to HOD / OIE" icon={Users}>
+          <div className="space-y-2">
             {escalated.length === 0 && (
-              <div className="py-8 text-center text-xs text-slate-400">No SLA breaches escalated yet.</div>
+              <div className="py-6 text-center text-sm text-text-muted">
+                No SLA breaches escalated yet.
+              </div>
             )}
             {escalated.map((d) => (
-              <div key={d.disputeId} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-900/60">
-                <div className="flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="font-medium">{d.roll} · {d.category}</span>
+              <div
+                key={d.disputeId}
+                className="flex flex-col gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <Users
+                    className="size-4 shrink-0 text-text-muted"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-medium text-text-primary">
+                    {d.roll} · {d.category}
+                  </span>
                 </div>
-                <Badge variant="error" className="text-[9px]">SLA BREACHED</Badge>
+                <Badge variant="error" className="shrink-0 text-[10px]">
+                  SLA BREACHED
+                </Badge>
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </FacultyCard>
       )}
     </div>
   );

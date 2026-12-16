@@ -13,16 +13,11 @@
  *      (answered via /api/faculty/bridge/reply → confirmed_knowledge) and the
  *      private vault of sensitive escalations, kept separate. The server is
  *      the privacy authority; this component never broadcasts a private item.
- *
- * Data: /api/faculty/study-materials, /api/faculty/state/gatekeeper,
- *       /api/faculty/attendance/upcoming, /api/faculty/my-classes.
  */
 
 import { Suspense, useState } from "react";
 import { Drawer } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { getAuthHeaders } from "@/lib/utils";
@@ -40,6 +35,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import Link from "next/link";
+import { facultyButtonClass } from "@/components/faculty/shared/FacultyUI";
 
 interface DrawerProps {
   isOpen: boolean;
@@ -111,7 +107,15 @@ interface UpcomingResp {
   };
 }
 
-function progressBlock(title: string, completed: number, total: number, label: string) {
+const INPUT_CLASS =
+  "min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring";
+
+function progressBlock(
+  title: string,
+  completed: number,
+  total: number,
+  label: string,
+) {
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
   return (
     <div>
@@ -122,7 +126,10 @@ function progressBlock(title: string, completed: number, total: number, label: s
         <span className="font-mono text-text-primary">{pct}%</span>
       </div>
       <div className="mt-1 h-1.5 w-full rounded-full bg-bg-elevated">
-        <div className="h-1.5 rounded-full bg-action-primary" style={{ width: `${pct}%` }} />
+        <div
+          className="h-1.5 rounded-full bg-action-primary"
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <div className="mt-0.5 text-[10px] text-text-muted">
         {completed} of {total} {label}
@@ -140,7 +147,10 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
     classId ? `/api/faculty/study-materials?class_id=${classId}` : null,
     { ttlMs: 60_000 },
   );
-  const gate = useApiResource<GatekeeperResp>("/api/faculty/state/gatekeeper", { ttlMs: 60_000 });
+  const gate = useApiResource<GatekeeperResp>(
+    "/api/faculty/state/gatekeeper",
+    { ttlMs: 60_000 },
+  );
   const upcoming = useApiResource<UpcomingResp>(
     classId ? "/api/faculty/attendance/upcoming?days=2" : null,
     { ttlMs: 60_000 },
@@ -157,7 +167,9 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
   // A unit counts as covered when a study material for the subject is posted.
   // This is the live proxy the API supports; no fabricated unit table.
   const totalUnits = subjectMats.length;
-  const coveredUnits = subjectMats.filter((m) => m.file_url && m.file_url !== "").length;
+  const coveredUnits = subjectMats.filter(
+    (m) => m.file_url && m.file_url !== "",
+  ).length;
 
   // Next session for this class. Confirmed slots win; otherwise show the
   // nearest excluded/pending slot so the plan is still visible.
@@ -193,12 +205,19 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
   };
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} title="What & How — Subject Deep-Dive" placement="right">
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title="What & How — Subject Deep-Dive"
+      placement="right"
+    >
       <div className="space-y-5 p-4">
         {option && (
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-action-primary" />
-            <span className="text-sm font-semibold text-text-primary">{option.className}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <BookOpen className="size-4 text-action-primary" aria-hidden="true" />
+            <span className="text-sm font-semibold text-text-primary">
+              {option.className}
+            </span>
             {subject && (
               <Badge variant="entry" className="text-[10px]">
                 {subject}
@@ -210,23 +229,25 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
         {/* 1 · Syllabus & Teaching Progress */}
         <section className="space-y-3">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-            <ScrollText className="h-3.5 w-3.5" /> Syllabus &amp; Teaching Progress
+            <ScrollText className="size-3.5" aria-hidden="true" /> Syllabus &amp;
+            Teaching Progress
           </h3>
           {materials.loading ? (
             <div className="flex items-center gap-2 py-4 text-xs text-text-muted">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading teaching progress…
+              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />{" "}
+              Loading teaching progress…
             </div>
           ) : totalUnits === 0 ? (
             <p className="text-xs text-text-muted">
-              No study materials uploaded for this subject yet — teaching progress is
-              empty until the first unit is posted.
+              No study materials uploaded for this subject yet — teaching progress
+              is empty until the first unit is posted.
             </p>
           ) : (
-            <div className="space-y-2 rounded-lg border border-border bg-bg-surface p-3">
+            <div className="space-y-2 rounded-xl border border-border bg-bg-elevated p-3">
               {progressBlock("Theory units", coveredUnits, totalUnits, "completed")}
               <p className="text-[10px] text-text-muted">
-                Coverage is derived live from posted study materials. Pending topics
-                surface in the thread below.
+                Coverage is derived live from posted study materials. Pending
+                topics surface in the thread below.
               </p>
             </div>
           )}
@@ -235,14 +256,15 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
         {/* 2 · Next-Class Plan */}
         <section className="space-y-2">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-            <Clock className="h-3.5 w-3.5" /> Next-Class Plan
+            <Clock className="size-3.5" aria-hidden="true" /> Next-Class Plan
           </h3>
           {upcoming.loading ? (
             <p className="flex items-center gap-2 text-xs text-text-muted">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading schedule…
+              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />{" "}
+              Loading schedule…
             </p>
           ) : nextSession ? (
-            <div className="rounded-lg border border-border bg-bg-surface p-3">
+            <div className="rounded-xl border border-border bg-bg-surface p-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-text-primary">
                   {nextSession.sessionDate} · Period {nextSession.periodNo} ·{" "}
@@ -272,15 +294,19 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-text-muted">
                 <span className="inline-flex items-center gap-1">
-                  <Users className="h-3 w-3" /> {nextSession.enrolled} enrolled
+                  <Users className="size-3" aria-hidden="true" />{" "}
+                  {nextSession.enrolled} enrolled
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <AlertTriangle className="h-3 w-3 text-action-warning" />{" "}
+                  <AlertTriangle
+                    className="size-3 text-action-warning"
+                    aria-hidden="true"
+                  />{" "}
                   {nextSession.atRisk} at risk
                 </span>
                 <Link
                   href="/faculty/attendance/pre-class"
-                  className="inline-flex items-center gap-1 text-action-primary hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1 text-action-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   Confirm in pre-class <ArrowRight className="size-3" />
                 </Link>
@@ -296,12 +322,13 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
         {/* 3 · Two-way thread + private vault */}
         <section className="space-y-2">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-            <MessageSquare className="h-3.5 w-3.5" /> Student ↔ Faculty Thread
+            <MessageSquare className="size-3.5" aria-hidden="true" /> Student ↔
+            Faculty Thread
           </h3>
           <p className="text-[10px] text-text-muted">
             Public academic answers post with a constraint tag and promote to{" "}
-            <code className="font-mono">confirmed_knowledge</code>. Sensitive items stay
-            in the private vault and are handled server-side.
+            <code className="font-mono">confirmed_knowledge</code>. Sensitive
+            items stay in the private vault and are handled server-side.
           </p>
 
           {publicGaps.length > 0 && (
@@ -309,12 +336,12 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
               {publicGaps.map((g) => (
                 <div
                   key={g.clusterId}
-                  className="rounded-md border border-border bg-bg-surface px-2.5 py-2 text-xs"
+                  className="rounded-xl border border-border bg-bg-surface px-2.5 py-2 text-xs"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-text-primary">{g.topic}</span>
                     <Badge variant="success" className="text-[9px]">
-                      <ShieldCheck className="h-2.5 w-2.5" /> [
+                      <ShieldCheck className="size-2.5" aria-hidden="true" /> [
                       {g.sectionTag || subject || "Class"} · Official]
                     </Badge>
                   </div>
@@ -325,14 +352,15 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
           )}
 
           {privateVault.length > 0 && (
-            <div className="space-y-1.5 rounded-md border border-rose-300 bg-rose-50 p-2.5 dark:border-rose-800 dark:bg-rose-900/20">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
-                <ShieldAlert className="h-3.5 w-3.5" /> Private vault — never broadcast
+            <div className="space-y-1.5 rounded-xl border border-action-danger/25 bg-action-danger/10 p-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-action-danger">
+                <ShieldAlert className="size-3.5" aria-hidden="true" /> Private
+                vault — never broadcast
               </div>
               {privateVault.map((d) => (
-                <div key={d.disputeId} className="text-xs text-rose-700 dark:text-rose-300">
-                  <span className="font-medium">{d.category}</span> · {d.name} ({d.roll}) ·{" "}
-                  {d.question}
+                <div key={d.disputeId} className="text-xs text-action-danger">
+                  <span className="font-medium">{d.category}</span> · {d.name} (
+                  {d.roll}) · {d.question}
                   {d.dueAt && (
                     <span className="ml-1 text-[10px] opacity-80">
                       · SLA {d.slaHours ?? "—"}h
@@ -341,8 +369,8 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
                 </div>
               ))}
               <Link
-                href="/faculty/academics?tab=bridge"
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-700 hover:underline dark:text-rose-300"
+                href="/faculty/academics#bridge"
+                className="inline-flex min-h-11 items-center gap-1 text-[11px] font-medium text-action-danger hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 Handle in Bridge <ArrowRight className="size-3" />
               </Link>
@@ -350,29 +378,37 @@ function DrawerInner({ isOpen, onClose, classId }: DrawerProps) {
           )}
 
           {publicGaps.length === 0 && privateVault.length === 0 && (
-            <p className="text-xs text-text-muted">No pending thread items for this section.</p>
+            <p className="text-xs text-text-muted">
+              No pending thread items for this section.
+            </p>
           )}
 
           {publicGaps.length > 0 ? (
             <div className="space-y-1.5">
-              <Input
+              <input
                 placeholder="Post an academic answer (promotes to confirmed_knowledge)…"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
+                className={INPUT_CLASS}
               />
-              <Button size="sm" onClick={postAnswer} disabled={posting || !draft.trim()}>
+              <button
+                type="button"
+                onClick={postAnswer}
+                disabled={posting || !draft.trim()}
+                className={facultyButtonClass("primary", "md", "w-full sm:w-auto")}
+              >
                 {posting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
                 ) : (
-                  <Send className="h-3.5 w-3.5" />
+                  <Send className="size-3.5" aria-hidden="true" />
                 )}
                 Post
-              </Button>
+              </button>
             </div>
           ) : (
             <p className="text-[11px] text-text-muted">
-              No public question is open. Private (marks / medical / condonation) items
-              are answered in the Bridge private vault, never here.
+              No public question is open. Private (marks / medical / condonation)
+              items are answered in the Bridge private vault, never here.
             </p>
           )}
         </section>

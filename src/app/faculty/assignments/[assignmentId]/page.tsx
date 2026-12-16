@@ -1,5 +1,4 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/assignments/[assignmentId] — one assignment's full picture + the
@@ -20,13 +19,21 @@ import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
-import { getAuthHeaders, postJson } from "@/lib/utils";
+import { postJson } from "@/lib/utils";
 import { ArrowLeft, Loader2, Save, ShieldAlert, Users } from "lucide-react";
+import {
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  FacultyStatCard,
+  FACULTY_PAGE_CLASS,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 interface AssignItem {
   id: string;
@@ -57,7 +64,10 @@ interface Resp {
   error?: { code?: string; message?: string } | string;
 }
 
-function derivedStatus(a: AssignItem): { label: string; variant: "success" | "offline" | "dayout" | "error" } {
+function derivedStatus(a: AssignItem): {
+  label: string;
+  variant: "success" | "offline" | "dayout" | "error";
+} {
   if (a.submitted >= a.total && a.total > 0)
     return { label: "Complete", variant: "success" };
   if (a.dueAt && new Date(a.dueAt).getTime() < Date.now())
@@ -66,16 +76,20 @@ function derivedStatus(a: AssignItem): { label: string; variant: "success" | "of
   return { label: "Open", variant: "offline" };
 }
 
+const INPUT_CLASS =
+  "min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring";
+
 function Detail() {
   const params = useParams<{ assignmentId: string }>();
   const assignmentId = decodeURIComponent(String(params?.assignmentId ?? ""));
   const { focusOptions } = useMyClassesFocus();
 
-  const list = useApiResource<Resp>("/api/assignments?scope=faculty", { ttlMs: 15_000 });
+  const list = useApiResource<Resp>("/api/assignments?scope=faculty", {
+    ttlMs: 15_000,
+  });
   const a = useMemo(
     () =>
-      (list.data?.data?.assignments ?? []).find((x) => x.id === assignmentId) ??
-      null,
+      (list.data?.data?.assignments ?? []).find((x) => x.id === assignmentId) ?? null,
     [list.data, assignmentId],
   );
 
@@ -106,7 +120,10 @@ function Detail() {
     try {
       await postJson(
         `/api/assignments/${encodeURIComponent(assignmentId)}/grade/${encodeURIComponent(studentId)}`,
-        { marks: m === "" ? null : Number(m), feedback: feedback[studentId]?.trim() || undefined },
+        {
+          marks: m === "" ? null : Number(m),
+          feedback: feedback[studentId]?.trim() || undefined,
+        },
       );
       setGranted(studentId);
       invalidateApiCache("/api/assignments");
@@ -121,10 +138,10 @@ function Detail() {
     setReportBusy(true);
     setError(null);
     try {
-      const r = await postJson(
+      const r = (await postJson(
         `/api/assignments/${encodeURIComponent(assignmentId)}/confirm-complete`,
         { markPendingAbsent: markAbsent },
-      ) as unknown as Report;
+      )) as unknown as Report;
       setReport(r);
       invalidateApiCache("/api/assignments");
     } catch (e) {
@@ -137,7 +154,7 @@ function Detail() {
   const status = a ? derivedStatus(a) : null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+    <div className={`${FACULTY_PAGE_CLASS} max-w-4xl`}>
       <Breadcrumbs
         items={[
           { label: "Workbench", href: "/faculty" },
@@ -146,169 +163,186 @@ function Detail() {
         ]}
       />
 
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold text-text-primary">{a?.title ?? "Assignment"}</h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            {a ? (
-              <>
-                {labelFor(a.classId)}
-                {a.subjectCode ? ` · ${a.subjectCode}` : ""}
-                {a.dueAt ? ` · due ${new Date(a.dueAt).toLocaleString()}` : ""}
-                {a.maxMarks != null ? ` · max ${a.maxMarks}` : ""}
-              </>
-            ) : (
-              "Loading assignment…"
-            )}
-          </p>
-        </div>
-        <Link
-          href="/faculty/assignments"
-          className="inline-flex items-center gap-1 text-sm text-sky-600 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" /> All assignments
-        </Link>
-      </header>
+      <FacultyPageHeader
+        title={a?.title ?? "Assignment"}
+        subtitle={
+          a ? (
+            <>
+              {labelFor(a.classId)}
+              {a.subjectCode ? ` · ${a.subjectCode}` : ""}
+              {a.dueAt ? ` · due ${new Date(a.dueAt).toLocaleString()}` : ""}
+              {a.maxMarks != null ? ` · max ${a.maxMarks}` : ""}
+            </>
+          ) : (
+            "Loading assignment…"
+          )
+        }
+        actions={
+          <Link href="/faculty/assignments" className={facultyButtonClass("secondary", "md")}>
+            <ArrowLeft className="size-4" aria-hidden="true" /> All assignments
+          </Link>
+        }
+      />
 
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && <FacultyAlert tone="danger">{error}</FacultyAlert>}
 
       {list.loading ? (
-        <Card>
-          <CardContent className="flex items-center justify-center gap-2 py-8 text-sm text-text-secondary">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-          </CardContent>
-        </Card>
+        <FacultyCard>
+          <FacultyInlineLoading label="Loading…" />
+        </FacultyCard>
       ) : !a ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <ShieldAlert className="h-6 w-6 text-amber-600" />
-            <p className="text-sm font-medium text-text-primary">Assignment not found</p>
+        <FacultyCard>
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <ShieldAlert className="size-6 text-action-warning" aria-hidden="true" />
+            <p className="text-sm font-semibold text-text-primary">
+              Assignment not found
+            </p>
             <p className="max-w-sm text-sm text-text-secondary">
               It may no longer be in your scope, or the link is stale.
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </FacultyCard>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-4">
-            <Card>
-              <CardContent className="py-3">
-                <div className="text-xs text-text-secondary">Submitted</div>
-                <div className="text-lg font-semibold text-text-primary">{a.submitted} / {a.total}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-3">
-                <div className="text-xs text-text-secondary">Status</div>
-                <div className="mt-1">
-                  <Badge variant={status!.variant}>{status!.label}</Badge>
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-3">
-                <div className="text-xs text-text-secondary">Max marks</div>
-                <div className="text-lg font-semibold text-text-primary">{a.maxMarks ?? "—"}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-3">
-                <div className="text-xs text-text-secondary">Due</div>
-                <div className="text-sm font-semibold text-text-primary">
-                  {a.dueAt ? new Date(a.dueAt).toLocaleDateString() : "—"}
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <FacultyStatCard
+              label="Submitted"
+              value={`${a.submitted} / ${a.total}`}
+            />
+            <FacultyCard>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                Status
+              </div>
+              <div className="mt-2">
+                <Badge variant={status!.variant}>{status!.label}</Badge>
+              </div>
+            </FacultyCard>
+            <FacultyStatCard label="Max marks" value={a.maxMarks ?? "—"} />
+            <FacultyStatCard
+              label="Due"
+              value={a.dueAt ? new Date(a.dueAt).toLocaleDateString() : "—"}
+            />
           </div>
 
           {a.description && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Brief</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="whitespace-pre-wrap text-sm text-text-secondary">{a.description}</p>
-              </CardContent>
-            </Card>
+            <FacultyCard title="Brief">
+              <p className="whitespace-pre-wrap break-words text-sm text-text-secondary">
+                {a.description}
+              </p>
+            </FacultyCard>
           )}
 
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="h-4 w-4" /> Completion
-              </CardTitle>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="danger" disabled={reportBusy} onClick={() => runConfirm(false)}>
-                  {reportBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          <FacultyCard
+            title="Completion"
+            icon={Users}
+            action={
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  className={facultyButtonClass("danger", "md")}
+                  disabled={reportBusy}
+                  onClick={() => runConfirm(false)}
+                >
+                  {reportBusy ? (
+                    <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                  ) : null}
                   Who&rsquo;s out?
-                </Button>
-                <Button
-                  size="sm"
+                </button>
+                <button
+                  type="button"
+                  className={facultyButtonClass("primary", "md")}
                   disabled={reportBusy || (report?.pending ?? 0) === 0}
                   onClick={() => runConfirm(true)}
                 >
                   Mark pending as absent
-                </Button>
+                </button>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
+            }
+          >
+            <div className="space-y-3">
               {report && (
                 <p className="text-sm text-text-secondary">
-                  {report.submitted + report.late + report.graded} in · {report.pending} pending ·{" "}
-                  {report.absent} absent.
-                  {report.complete ? " Everyone is accounted for." : " Outstanding students below."}
+                  {report.submitted + report.late + report.graded} in · {report.pending}{" "}
+                  pending · {report.absent} absent.{" "}
+                  {report.complete
+                    ? "Everyone is accounted for."
+                    : "Outstanding students below."}
                 </p>
               )}
 
               {(report?.missing.length ?? 0) === 0 ? (
                 <p className="text-sm text-text-secondary">
-                  {report ? "All students have submitted." : "Run the report to see who still owes a submission."}
+                  {report
+                    ? "All students have submitted."
+                    : "Run the report to see who still owes a submission."}
                 </p>
               ) : (
-                <ul className="divide-y divide-border">
+                <ul className="space-y-2">
                   {report!.missing.map((s) => {
                     const done = granted === s.studentId;
                     return (
-                      <li key={s.studentId} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                        <div className="min-w-0 flex-1">
-                          <div className="text-text-primary">{s.name ?? "Student"}</div>
-                          <div className="font-mono text-xs text-text-secondary">{s.roll ?? "—"}</div>
+                      <li
+                        key={s.studentId}
+                        className="rounded-xl border border-border bg-bg-elevated p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-medium text-text-primary">
+                              {s.name ?? "Student"}
+                            </div>
+                            <div className="font-mono text-xs text-text-muted">
+                              {s.roll ?? "—"}
+                            </div>
+                          </div>
+                          {done && <Badge variant="success">Marked absent</Badge>}
                         </div>
-                        {done ? (
-                          <Badge variant="success">Marked absent</Badge>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-2">
+                        {!done && (
+                          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                             <input
                               type="number"
+                              inputMode="decimal"
                               min={0}
                               max={a.maxMarks ?? undefined}
                               value={marks[s.studentId] ?? ""}
-                              onChange={(e) => setMarks((p) => ({ ...p, [s.studentId]: e.target.value }))}
+                              onChange={(e) =>
+                                setMarks((p) => ({
+                                  ...p,
+                                  [s.studentId]: e.target.value,
+                                }))
+                              }
                               placeholder="marks"
                               aria-label={`Marks for ${s.name ?? "student"}`}
-                              className="w-20 rounded-md border border-border bg-bg-surface px-2 py-1 text-right text-sm text-text-primary"
+                              className={`${INPUT_CLASS} sm:w-24`}
                             />
                             <input
                               value={feedback[s.studentId] ?? ""}
                               onChange={(e) =>
-                                setFeedback((p) => ({ ...p, [s.studentId]: e.target.value }))
+                                setFeedback((p) => ({
+                                  ...p,
+                                  [s.studentId]: e.target.value,
+                                }))
                               }
                               placeholder="feedback (optional)"
                               aria-label={`Feedback for ${s.name ?? "student"}`}
-                              className="w-44 rounded-md border border-border bg-bg-surface px-2 py-1 text-sm text-text-primary"
+                              className={`${INPUT_CLASS} sm:flex-1`}
                             />
-                            <Button
-                              size="sm"
+                            <button
+                              type="button"
+                              className={facultyButtonClass(
+                                "primary",
+                                "md",
+                                "w-full sm:w-auto",
+                              )}
                               onClick={() => gradeStudent(s.studentId)}
                               disabled={grading === s.studentId}
                             >
                               {grading === s.studentId ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
                               ) : (
-                                <Save className="h-3.5 w-3.5" />
+                                <Save className="size-4" aria-hidden="true" />
                               )}
                               Grade
-                            </Button>
+                            </button>
                           </div>
                         )}
                       </li>
@@ -316,18 +350,18 @@ function Detail() {
                   })}
                 </ul>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </FacultyCard>
 
           <p className="text-xs text-text-secondary">
-            Student submissions are created eagerly when the assignment is published. Submissions
-            already marked absent need the academic controller to correct them.
+            Student submissions are created eagerly when the assignment is published.
+            Submissions already marked absent need the academic controller to correct
+            them.
           </p>
         </>
-      )}      <DrillDownNav links={ [
-  { href: "/faculty", label: "Home" },
-] } />
+      )}
 
+      <DrillDownNav links={[{ href: "/faculty", label: "Home" }]} />
     </div>
   );
 }
@@ -336,8 +370,8 @@ export default function FacultyAssignmentDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-text-secondary">
-          Loading assignment…
+        <div className={FACULTY_PAGE_CLASS}>
+          <FacultyInlineLoading label="Loading assignment…" />
         </div>
       }
     >

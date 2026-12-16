@@ -10,11 +10,17 @@
  */
 
 import { useMemo, useState } from "react";
-import { X, Clock, User, CalendarDays, Loader2, TrendingUp, AlertTriangle } from "lucide-react";
+import {
+  X,
+  Clock,
+  User,
+  CalendarDays,
+  Loader2,
+  AlertTriangle,
+} from "lucide-react";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useApiResource } from "@/hooks/useApiResource";
-import { DeltaBadge } from "@/components/shared/DeltaBadge";
 import { MiniSparkline } from "@/components/shared/MiniSparkline";
 
 interface AttendanceRow {
@@ -81,11 +87,18 @@ export function StudentContextPanel({
 
   const rows = useMemo(() => {
     const all = Array.isArray(data?.data) ? data.data : [];
-    const filtered = roll ? all.filter((r) => (r.roll ?? r.student_id ?? "") === roll || r.student_id === studentId) : all;
+    const filtered = roll
+      ? all.filter(
+          (r) =>
+            (r.roll ?? r.student_id ?? "") === roll || r.student_id === studentId,
+        )
+      : all;
     return filtered.slice(0, 25);
   }, [data, roll, studentId]);
 
-  const present = rows.filter((r) => ["PRESENT", "IN", "present"].includes(r.status ?? "")).length;
+  const present = rows.filter((r) =>
+    ["PRESENT", "IN", "present"].includes(r.status ?? ""),
+  ).length;
   const absent = rows.length - present;
 
   // Weekly attendance trend (last 7 calendar weeks, present-day counts)
@@ -97,7 +110,11 @@ export function StudentContextPanel({
       if (!r.date) continue;
       const d = new Date(r.date);
       const weeksAgo = Math.floor((now.getTime() - d.getTime()) / (7 * 86_400_000));
-      if (weeksAgo >= 0 && weeksAgo < 7 && ["PRESENT", "IN", "present"].includes(r.status ?? "")) {
+      if (
+        weeksAgo >= 0 &&
+        weeksAgo < 7 &&
+        ["PRESENT", "IN", "present"].includes(r.status ?? "")
+      ) {
         buckets[6 - weeksAgo] += 1;
       }
     }
@@ -118,7 +135,9 @@ export function StudentContextPanel({
   }, [data]);
 
   // Disputes raised by this student (from attendance_disputes)
-  const [disputes, setDisputes] = useState<Array<{ date: string; reason: string; status: string }> | null>(null);
+  const [disputes, setDisputes] = useState<
+    Array<{ date: string; reason: string; status: string }> | null
+  >(null);
   const loadDisputes = () => {
     if (!studentId) return;
     fetch(`/api/faculty/attendance/student-disputes?studentId=${studentId}`, {
@@ -126,7 +145,11 @@ export function StudentContextPanel({
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((b) => {
-        const d = (b?.data?.disputes ?? []) as Array<{ date: string; reason: string; status: string }>;
+        const d = (b?.data?.disputes ?? []) as Array<{
+          date: string;
+          reason: string;
+          status: string;
+        }>;
         setDisputes(d);
       })
       .catch(() => setDisputes([]));
@@ -138,13 +161,15 @@ export function StudentContextPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [student]);
 
-  const weeklyAvg = weeklyTrend.length > 0 ? weeklyTrend.reduce((s, n) => s + n, 0) / 7 : 0;
+  const weeklyAvg =
+    weeklyTrend.length > 0 ? weeklyTrend.reduce((s, n) => s + n, 0) / 7 : 0;
 
   if (loading && !student) {
     return (
       <aside className="surface-card min-w-0 w-full bg-bg-surface p-4">
         <div className="flex items-center gap-2 py-6 text-sm text-text-muted">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading student…
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />{" "}
+          Loading student…
         </div>
       </aside>
     );
@@ -153,12 +178,12 @@ export function StudentContextPanel({
   return (
     <aside className="surface-card min-w-0 w-full bg-bg-surface p-4 md:sticky md:top-4 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto">
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 mb-3">
+      <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-text-primary truncate">
+          <p className="truncate text-sm font-semibold text-text-primary">
             {student?.name || "Selected student"}
           </p>
-          <p className="text-xs font-mono text-text-muted">
+          <p className="font-mono text-xs text-text-muted">
             Roll {student?.roll || "—"}
           </p>
         </div>
@@ -166,54 +191,67 @@ export function StudentContextPanel({
           type="button"
           onClick={onClose}
           aria-label="Close context panel"
-          className="surface-card p-1 text-text-muted hover:text-text-primary hover:bg-bg-elevated"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
-          <X className="w-4 h-4" />
+          <X className="size-4" aria-hidden="true" />
         </button>
       </div>
 
       {/* Summary */}
-      <div className="grid grid-cols-2 gap-2 mb-4">
-        <div className="surface-card bg-emerald-400/10 p-3">
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <div className="surface-card bg-action-success/10 p-3">
           <div className="flex items-center gap-1.5 text-xs text-action-success">
-            <Clock className="w-3.5 h-3.5" /> Present
+            <Clock className="size-3.5" aria-hidden="true" /> Present
           </div>
-          <p className="mt-1 text-xl font-bold text-action-success tabular-nums">{present}</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-action-success">
+            {present}
+          </p>
         </div>
-        <div className="surface-card bg-rose-400/10 p-3">
+        <div className="surface-card bg-action-danger/10 p-3">
           <div className="flex items-center gap-1.5 text-xs text-action-danger">
-            <CalendarDays className="w-3.5 h-3.5" /> Absent
+            <CalendarDays className="size-3.5" aria-hidden="true" /> Absent
           </div>
-          <p className="mt-1 text-xl font-bold text-action-danger tabular-nums">{absent}</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-action-danger">
+            {absent}
+          </p>
         </div>
       </div>
 
       {/* Weekly trend + time-in-class + disputes */}
-      <div className="space-y-3 mb-4">
+      <div className="mb-4 space-y-3">
         <div className="rounded-xl border border-border bg-bg-elevated p-3">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">7-week trend</p>
-            <span className="text-xs text-text-muted tabular-nums">~{Math.round(weeklyAvg * 10) / 10}/wk</span>
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+              7-week trend
+            </p>
+            <span className="text-xs tabular-nums text-text-muted">
+              ~{Math.round(weeklyAvg * 10) / 10}/wk
+            </span>
           </div>
           <MiniSparkline data={weeklyTrend} width={220} height={36} />
         </div>
 
         {hoursInClass > 0 && (
-          <div className="rounded-xl border border-border bg-bg-elevated p-3 flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">Time in class</p>
-            <p className="text-lg font-bold text-text-primary tabular-nums">{hoursInClass}h</p>
+          <div className="flex items-center justify-between rounded-xl border border-border bg-bg-elevated p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+              Time in class
+            </p>
+            <p className="text-lg font-bold tabular-nums text-text-primary">
+              {hoursInClass}h
+            </p>
           </div>
         )}
 
         {disputes && disputes.length > 0 && (
-          <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-600 flex items-center gap-1.5">
-              <AlertTriangle className="w-3.5 h-3.5" /> Open disputes
+          <div className="space-y-2 rounded-xl border border-action-warning/25 bg-action-warning/10 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-action-warning">
+              <AlertTriangle className="size-3.5" aria-hidden="true" /> Open disputes
             </p>
             <div className="space-y-1">
               {disputes.map((d, i) => (
                 <div key={i} className="text-xs text-text-secondary">
-                  <span className="font-medium text-text-primary">{d.date}</span> — {d.reason}
+                  <span className="font-medium text-text-primary">{d.date}</span> —{" "}
+                  {d.reason}
                   <span className="ml-1 text-text-muted">({d.status})</span>
                 </div>
               ))}
@@ -243,17 +281,22 @@ export function StudentContextPanel({
                 key={r.id ?? `${r.date}-${i}`}
                 className="surface-card flex items-center justify-between gap-2 bg-bg-elevated px-3 py-2 text-xs"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <User className="w-3.5 h-3.5 text-text-muted shrink-0" />
-                  <span className="text-text-secondary truncate">
-                    {r.date ? new Date(r.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—"}
+                <div className="flex min-w-0 items-center gap-2">
+                  <User className="size-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+                  <span className="truncate text-text-secondary">
+                    {r.date
+                      ? new Date(r.date).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                        })
+                      : "—"}
                   </span>
                 </div>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
                     r.status === "PRESENT" || r.status === "IN"
-                      ? "bg-emerald-400/15 text-action-success"
-                      : "bg-rose-400/15 text-action-danger"
+                      ? "bg-action-success/15 text-action-success"
+                      : "bg-action-danger/15 text-action-danger"
                   }`}
                 >
                   {r.status || "—"}
@@ -266,7 +309,7 @@ export function StudentContextPanel({
           <button
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
-            className="text-xs text-text-muted hover:text-text-primary underline decoration-dotted"
+            className="inline-flex min-h-11 items-center text-xs text-text-muted underline decoration-dotted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             Refresh
           </button>

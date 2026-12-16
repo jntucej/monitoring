@@ -12,11 +12,11 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FocusOption } from "@/hooks/useMyClassesFocus";
 import { CalendarDays } from "lucide-react";
+import { FacultyCard } from "@/components/faculty/shared/FacultyUI";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -57,71 +57,66 @@ export function MyTimetableCard({
       .filter((d) => d.periods.length > 0)
       .map((d) => ({
         ...d,
-        periods: d.periods.filter(
-          (p) =>
-            (focusLabel ? p.className === focusLabel : myLabels.has(p.className)),
+        periods: d.periods.filter((p) =>
+          focusLabel ? p.className === focusLabel : myLabels.has(p.className),
         ),
       }))
       .filter((d) => d.periods.length > 0)
       .sort((a, b) => a.day - b.day);
   }, [schedule, myLabels, focusLabel]);
 
-  const title = focusLabel
-    ? `${focusLabel} timetable`
-    : "My classes' timetable";
+  const title = focusLabel ? `${focusLabel} timetable` : "My classes' timetable";
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-          <CalendarDays className="h-4 w-4 text-slate-400" />
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {focusOptions.length === 0 ? (
-          <EmptyState
-            title="No classes assigned yet"
-            description="Once you are assigned to a class, its timetable appears here."
-          />
-        ) : days.length === 0 ? (
-          <EmptyState
-            title="No timetable periods"
-            description={
-              focusLabel
-                ? `No weekly periods are scheduled for ${focusLabel} yet.`
-                : "No weekly periods are scheduled for your classes yet."
-            }
-          />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {days.map((d) => (
-              <div key={d.day} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                <div className="mb-2 text-xs font-semibold text-slate-500">{DAY_NAMES[d.day] ?? `Day ${d.day}`}</div>
-                <ul className="space-y-1.5">
-                  {d.periods.map((p, i) => (
-                    <li key={i} className="text-xs">
-                      <Link
-                        href={`/faculty/periods/${p.periodNo}`}
-                        className="group flex items-center justify-between gap-2 rounded px-1.5 py-1 hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <Badge variant="entry" dot={false} className="text-[9px]">P{p.periodNo}</Badge>
-                          <span className="text-slate-700 group-hover:text-slate-900 dark:text-slate-200">{p.className}</span>
-                        </span>
-                        <span className="text-slate-400">
-                          {p.start}–{p.end}
-                          {p.hall ? ` · ${p.hall}` : ""}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+    <FacultyCard title={title} icon={CalendarDays}>
+      {focusOptions.length === 0 ? (
+        <EmptyState
+          title="No classes assigned yet"
+          description="Once you are assigned to a class, its timetable appears here."
+        />
+      ) : days.length === 0 ? (
+        <EmptyState
+          title="No timetable periods"
+          description={
+            focusLabel
+              ? `No weekly periods are scheduled for ${focusLabel} yet.`
+              : "No weekly periods are scheduled for your classes yet."
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {days.map((d) => (
+            <div key={d.day} className="rounded-xl border border-border bg-bg-elevated p-3">
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+                {DAY_NAMES[d.day] ?? `Day ${d.day}`}
               </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              <ul className="space-y-1">
+                {d.periods.map((p, i) => (
+                  <li key={i}>
+                    <Link
+                      href={`/faculty/periods/${p.periodNo}`}
+                      className="group flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <Badge variant="entry" dot={false} className="shrink-0 text-[9px]">
+                          P{p.periodNo}
+                        </Badge>
+                        <span className="truncate text-xs font-medium text-text-primary">
+                          {p.className}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-xs tabular-nums text-text-muted">
+                        {p.start}–{p.end}
+                        {p.hall ? ` · ${p.hall}` : ""}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </FacultyCard>
   );
 }

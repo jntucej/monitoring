@@ -9,13 +9,9 @@
 //     directory (campus topology from catalog facilities — no GPS).
 
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
-import React, { useMemo, useState, Suspense } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import React, { Suspense, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { useCatalog } from "@/hooks/useCatalog";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { useFacultyState } from "@/hooks/useFacultyState";
@@ -26,29 +22,41 @@ import { RosterSpatialToggle } from "@/components/shared/RosterSpatialToggle";
 import { useRosterFocus } from "@/hooks/useRosterFocus";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
-import { Check, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  FlaskConical,
+  Loader2,
+  MapPin,
+  Search,
+  UserCog,
+} from "lucide-react";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
+import {
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  FACULTY_PAGE_CLASS,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 function SpatialFocusBanner() {
   const { focusUserId, focusDate } = useRosterFocus();
   if (!focusUserId) return null;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs dark:border-emerald-800 dark:bg-emerald-900/30">
-      <span className="text-emerald-800 dark:text-emerald-200">
-        <b>From Spatial Map:</b> focused on <code className="font-mono">{focusUserId}</code> · {focusDate}
+    <div className="flex flex-col gap-1 rounded-xl border border-action-success/25 bg-action-success/10 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <span className="text-action-success">
+        <b>From Spatial Map:</b> focused on{" "}
+        <code className="font-mono">{focusUserId}</code> · {focusDate}
       </span>
-      <span className="text-[10px] text-emerald-600 dark:text-emerald-400">Timeline Grid ↔ Spatial Map loop active</span>
+      <span className="text-[11px] text-action-success/80">
+        Timeline Grid ↔ Spatial Map loop active
+      </span>
     </div>
   );
 }
-import { SchemaFormDrawer } from "@/components/faculty/SchemaFormDrawer";
-import {
-  CalendarDays,
-  FlaskConical,
-  UserCog,
-  Search,
-  MapPin,
-  Loader2,
-} from "lucide-react";
 
 const LAUNCHERS: Array<{
   key: "class_reschedule" | "lab_swap" | "leave_delegation";
@@ -56,9 +64,24 @@ const LAUNCHERS: Array<{
   hint: string;
   icon: "calendar" | "lab" | "delegate";
 }> = [
-  { key: "class_reschedule", label: "Class Reschedule / Makeup Slot", hint: "1-Click Telegram Eligible", icon: "calendar" },
-  { key: "lab_swap", label: "Laboratory Mutual Slot Swap", hint: "1-Click Telegram Eligible", icon: "lab" },
-  { key: "leave_delegation", label: "Nominate Leave Delegate", hint: "HOD / Principal Activation", icon: "delegate" },
+  {
+    key: "class_reschedule",
+    label: "Class Reschedule / Makeup Slot",
+    hint: "1-Click Telegram Eligible",
+    icon: "calendar",
+  },
+  {
+    key: "lab_swap",
+    label: "Laboratory Mutual Slot Swap",
+    hint: "1-Click Telegram Eligible",
+    icon: "lab",
+  },
+  {
+    key: "leave_delegation",
+    label: "Nominate Leave Delegate",
+    hint: "HOD / Principal Activation",
+    icon: "delegate",
+  },
 ];
 
 interface TodaySession {
@@ -78,8 +101,8 @@ export default function FacultySchedulePage() {
   return (
     <React.Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-slate-400">
-          Loading schedule…
+        <div className={FACULTY_PAGE_CLASS}>
+          <FacultyInlineLoading label="Loading schedule…" />
         </div>
       }
     >
@@ -126,7 +149,13 @@ function ScheduleInner() {
   };
 
   const facilities = useMemo(
-    () => (catalog?.facilities ?? []).filter((f) => f.category === "block" || f.category === "classroom" || f.category === "lab"),
+    () =>
+      (catalog?.facilities ?? []).filter(
+        (f) =>
+          f.category === "block" ||
+          f.category === "classroom" ||
+          f.category === "lab",
+      ),
     [catalog],
   );
 
@@ -134,21 +163,25 @@ function ScheduleInner() {
     const q = search.trim().toLowerCase();
     if (!q) return facilities;
     return facilities.filter(
-      (f) => f.name.toLowerCase().includes(q) || (f.code ?? "").toLowerCase().includes(q),
+      (f) =>
+        f.name.toLowerCase().includes(q) ||
+        (f.code ?? "").toLowerCase().includes(q),
     );
   }, [facilities, search]);
 
   const launcherIcon = (icon: string) => {
-    if (icon === "lab") return <FlaskConical className="h-4 w-4" />;
-    if (icon === "delegate") return <UserCog className="h-4 w-4" />;
-    return <CalendarDays className="h-4 w-4" />;
+    if (icon === "lab") return <FlaskConical className="size-4" aria-hidden="true" />;
+    if (icon === "delegate") return <UserCog className="size-4" aria-hidden="true" />;
+    return <CalendarDays className="size-4" aria-hidden="true" />;
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4">
+    <div className={FACULTY_PAGE_CLASS}>
       {/* Bidirectional roster <-> spatial toggle (Area 2: department) */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm font-semibold">Faculty Schedule · Swaps · Delegation</div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+          Faculty Schedule · Swaps · Delegation
+        </h1>
         <RosterSpatialToggle
           area="department"
           preserveParams={{ role: "faculty" }}
@@ -160,55 +193,70 @@ function ScheduleInner() {
       </Suspense>
 
       {/* Next class I'm teaching today — confirm or reschedule, scoped to my sessions */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <CalendarDays className="h-4 w-4 text-slate-400" />
-            Next up today
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {todaySessions.length === 0 ? (
-            <p className="text-xs text-slate-400">No sessions scheduled today.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {todaySessions.slice(0, 4).map((s) => {
-                const isPending = s.confirmationState === "PENDING" || s.confirmationState === "NOT_SCHEDULED";
-                return (
-                  <li
-                    key={s.sessionId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/40"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                        {s.className} · Period {s.periodNo}
-                      </div>
-                      <div className="text-[11px] text-slate-500">
-                        {s.startTime}
-                        {s.hall ? ` · ${s.hall}` : ""}
-                      </div>
+      <FacultyCard title="Next up today" icon={CalendarDays}>
+        {todaySessions.length === 0 ? (
+          <p className="text-sm text-text-muted">No sessions scheduled today.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {todaySessions.slice(0, 4).map((s) => {
+              const isPending =
+                s.confirmationState === "PENDING" ||
+                s.confirmationState === "NOT_SCHEDULED";
+              return (
+                <li
+                  key={s.sessionId}
+                  className="flex flex-col gap-2 rounded-xl border border-border bg-bg-elevated p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-text-primary">
+                      {s.className} · Period {s.periodNo}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={isPending ? "dayout" : "success"} dot={false} className="text-[10px]">
-                        {s.confirmationState === "CONFIRMED" ? "CONFIRMED" : isPending ? "PENDING" : s.confirmationState}
-                      </Badge>
-                      {isPending && (
-                        <Button size="sm" variant="secondary" disabled={confirmBusy} onClick={() => confirmSession(s.sessionId)}>
-                          {confirmOk ? <Check className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
-                          Confirm
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" onClick={() => setOpenKey("class_reschedule")}>
-                        Reschedule
-                      </Button>
+                    <div className="text-xs text-text-muted">
+                      {s.startTime}
+                      {s.hall ? ` · ${s.hall}` : ""}
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant={isPending ? "dayout" : "success"}
+                      dot={false}
+                      className="text-[10px]"
+                    >
+                      {s.confirmationState === "CONFIRMED"
+                        ? "CONFIRMED"
+                        : isPending
+                          ? "PENDING"
+                          : s.confirmationState}
+                    </Badge>
+                    {isPending && (
+                      <button
+                        type="button"
+                        className={facultyButtonClass("secondary", "sm", "min-h-11 sm:min-h-9")}
+                        disabled={confirmBusy}
+                        onClick={() => confirmSession(s.sessionId)}
+                      >
+                        {confirmOk ? (
+                          <Check className="size-3.5" aria-hidden="true" />
+                        ) : (
+                          <ArrowRight className="size-3.5" aria-hidden="true" />
+                        )}
+                        Confirm
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={facultyButtonClass("ghost", "sm", "min-h-11 sm:min-h-9")}
+                      onClick={() => setOpenKey("class_reschedule")}
+                    >
+                      Reschedule
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </FacultyCard>
 
       {/* My classes' weekly timetable (real schedule data, scoped to my classes) */}
       <MyTimetableCard
@@ -220,101 +268,127 @@ function ScheduleInner() {
       {/* 1-click form launchers */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {LAUNCHERS.map((l) => (
-          <Card key={l.key} className="cursor-pointer hover:border-slate-400 dark:hover:border-slate-600">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  {launcherIcon(l.icon)}
-                </span>
-                <div>
-                  <div className="text-xs font-semibold">{l.label}</div>
-                  <div className="text-[10px] text-slate-400">{l.hint}</div>
-                </div>
+          <FacultyCard key={l.key}>
+            <div className="flex items-start gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary">
+                {launcherIcon(l.icon)}
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-text-primary">{l.label}</div>
+                <div className="text-xs text-text-muted">{l.hint}</div>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="mt-3 w-full justify-between"
-                onClick={() => setOpenKey(l.key)}
-              >
-                Launch Form <Loader2 className="h-3 w-3 opacity-0" />
-              </Button>
-            </CardContent>
-          </Card>
+            </div>
+            <button
+              type="button"
+              className={facultyButtonClass("secondary", "md", "mt-3 w-full justify-between")}
+              onClick={() => setOpenKey(l.key)}
+            >
+              Launch Form <Loader2 className="size-3.5 opacity-0" aria-hidden="true" />
+            </button>
+          </FacultyCard>
         ))}
       </div>
 
       {/* Live outbox / today's slots (from state) */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold">Today's Slots & Delegation State</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
+      <FacultyCard title="Today's Slots & Delegation State" icon={UserCog}>
+        <div className="space-y-2">
           {state?.leaveDelegate.active ? (
-            <div className="flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-xs dark:bg-amber-900/40">
-              <span className="font-medium text-amber-800 dark:text-amber-200">
-                <UserCog className="mr-1.5 inline h-3.5 w-3.5" />
-                Leave Delegate active: {state.leaveDelegate.delegateLabel} · {state.leaveDelegate.window}
+            <div className="flex flex-col gap-2 rounded-xl border border-action-warning/25 bg-action-warning/10 px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+              <span className="font-medium text-action-warning">
+                <UserCog className="mr-1.5 inline size-3.5" aria-hidden="true" />
+                Leave Delegate active: {state.leaveDelegate.delegateLabel} ·{" "}
+                {state.leaveDelegate.window}
               </span>
-              <Badge variant="dayout" className="text-[9px]">DELEGATED</Badge>
+              <Badge variant="dayout" className="shrink-0 text-[10px]">
+                DELEGATED
+              </Badge>
             </div>
           ) : (
-            <div className="text-xs text-slate-400">No active leave delegation.</div>
+            <div className="text-sm text-text-muted">No active leave delegation.</div>
           )}
           {loading && !state && (
-            <div className="flex items-center gap-2 py-4 text-xs text-slate-400">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading schedule state…
+            <div className="flex items-center gap-2 py-4 text-xs text-text-muted">
+              <Loader2
+                className="size-3.5 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />{" "}
+              Loading schedule state…
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </FacultyCard>
 
       {/* Strictly static campus wayfinding directory */}
-      <Card>
-        <CardHeader className="flex items-center justify-between">
-          <CardTitle className="text-sm font-semibold">
-            Campus Wayfinding · Static Directory
-            <span className="ml-2 text-[10px] font-normal text-slate-400">strictly static — no GPS, no live geofence</span>
-          </CardTitle>
+      <FacultyCard
+        title="Campus Wayfinding · Static Directory"
+        description="strictly static — no GPS, no live geofence"
+        icon={MapPin}
+      >
+        <div className="space-y-3">
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search block / classroom / lab" className="h-8 w-48 pl-8 text-xs" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search block / classroom / lab"
+              aria-label="Search campus directory"
+              className="min-h-11 w-full rounded-lg border border-border bg-bg-surface pl-9 pr-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring sm:w-72"
+            />
           </div>
-        </CardHeader>
-        <CardContent>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {dirs.map((f) => (
-              <div key={f.code} className="flex items-center gap-2.5 rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <div
+                key={f.code}
+                className="flex items-center gap-2.5 rounded-xl border border-border bg-bg-elevated px-3 py-2.5"
+              >
+                <MapPin
+                  className="size-4 shrink-0 text-text-muted"
+                  aria-hidden="true"
+                />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-medium">{f.name}</div>
-                  <div className="text-[10px] text-slate-400">{f.category} · {f.code}</div>
+                  <div className="truncate text-sm font-medium text-text-primary">
+                    {f.name}
+                  </div>
+                  <div className="text-xs text-text-muted">
+                    {f.category} · {f.code}
+                  </div>
                 </div>
                 {f.config && (
-                  <Badge variant="leave" className="shrink-0 text-[9px]">
+                  <Badge variant="leave" className="shrink-0 text-[10px]">
                     {String(f.config.zone ?? f.config.floor ?? "")}
                   </Badge>
                 )}
               </div>
             ))}
             {dirs.length === 0 && (
-              <div className="col-span-full py-8 text-center text-xs text-slate-400">
-                {search ? "No static wayfinding entries match." : "Campus topology not yet loaded."}
+              <div className="col-span-full py-8 text-center text-sm text-text-muted">
+                {search
+                  ? "No static wayfinding entries match."
+                  : "Campus topology not yet loaded."}
               </div>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </FacultyCard>
 
       {/* SchemaFormDrawer (single renderer for all 5 faculty forms) */}
       <SchemaFormDrawer
         isOpen={openKey != null}
         onClose={() => setOpenKey(null)}
         formKey={openKey ?? ""}
-      />      <DrillDownNav links={ [
-  { href: "/faculty", label: "Home" },
-] } />
+      />
 
+      <DrillDownNav
+        links={[
+          { href: "/faculty", label: "Home" },
+          { href: "/faculty/schedule", label: "Schedule" },
+          { href: "/faculty/academics", label: "Academics" },
+        ]}
+      />
     </div>
   );
 }

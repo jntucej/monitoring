@@ -19,14 +19,21 @@ import { cn } from "@/lib/utils";
 import { Layers, Check } from "lucide-react";
 
 export function ClassFocusSwitcher() {
-  const { focusOptions, focusClassId, focusSubject, subjectCodes, setFocus, setSubject } = useFacultyFocus();
+  const {
+    focusOptions,
+    focusClassId,
+    focusSubject,
+    subjectCodes,
+    setFocus,
+    setSubject,
+  } = useFacultyFocus();
 
   // No options → the provider returned an empty scope. Render a quiet hint
   // rather than a broken control; the dashboard widgets degrade to "all".
   if (focusOptions.length === 0) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-dashed border-surface-300 px-3 py-2 text-xs text-text-secondary dark:border-surface-700">
-        <Layers className="h-3.5 w-3.5" />
+      <div className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs text-text-secondary">
+        <Layers className="size-3.5" aria-hidden="true" />
         No class focus available — showing all of your classes.
       </div>
     );
@@ -42,11 +49,12 @@ export function ClassFocusSwitcher() {
         <button
           type="button"
           onClick={() => setFocus(null, null)}
+          aria-pressed={focusClassId === null}
           className={cn(
-            "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+            "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
             focusClassId === null
-              ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-              : "bg-surface-200 text-text-secondary hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700",
+              ? "border-action-primary bg-action-primary text-white"
+              : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
           )}
         >
           All
@@ -58,18 +66,21 @@ export function ClassFocusSwitcher() {
               key={opt.classId}
               type="button"
               onClick={() => setFocus(opt.classId, opt.subjects?.[0] ?? null)}
+              aria-pressed={active}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 active
-                  ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                  : "bg-surface-200 text-text-secondary hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700",
+                  ? "border-action-primary bg-action-primary text-white"
+                  : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
               )}
             >
               {opt.className || opt.classId}
               {opt.subjects?.length > 1 && (
-                <span className="rounded-full bg-white/20 px-1.5 text-[10px] tabular-nums">{opt.subjects.length}</span>
+                <span className="rounded-full bg-bg-surface/20 px-1.5 text-[10px] tabular-nums">
+                  {opt.subjects.length}
+                </span>
               )}
-              {active && <Check className="h-3 w-3" />}
+              {active && <Check className="size-3" aria-hidden="true" />}
             </button>
           );
         })}
@@ -78,15 +89,18 @@ export function ClassFocusSwitcher() {
       {/* Subject pill row (only when the focused class has >1 subject) */}
       {focusClassId && activeSubjects.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-medium uppercase tracking-wide text-text-secondary">Subject</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+            Subject
+          </span>
           <button
             type="button"
             onClick={() => setSubject(null)}
+            aria-pressed={focusSubject === null}
             className={cn(
-              "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
+              "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
               focusSubject === null
-                ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900"
-                : "bg-surface-200 text-text-secondary hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700",
+                ? "border-action-primary bg-action-primary text-white"
+                : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
             )}
           >
             All
@@ -98,11 +112,12 @@ export function ClassFocusSwitcher() {
                 key={s}
                 type="button"
                 onClick={() => setSubject(s)}
+                aria-pressed={active}
                 className={cn(
-                  "rounded-full px-2.5 py-1 text-[11px] font-mono font-medium transition-colors",
+                  "inline-flex min-h-11 items-center rounded-full border px-3 font-mono text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                   active
-                    ? "bg-slate-800 text-white dark:bg-slate-200 dark:text-slate-900"
-                    : "bg-surface-200 text-text-secondary hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700",
+                    ? "border-action-primary bg-action-primary text-white"
+                    : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                 )}
               >
                 {s}

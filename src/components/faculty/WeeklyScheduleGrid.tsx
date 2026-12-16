@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { X, Users } from "lucide-react";
-import { displayId } from "@/lib/utils";
+import React, { useEffect, useMemo, useState } from "react";
+import { X, Users, CalendarDays } from "lucide-react";
+import { displayId, cn } from "@/lib/utils";
+import { facultyButtonClass } from "@/components/faculty/shared/FacultyUI";
 
 export interface ScheduleSessionSlot {
   id: string;
@@ -48,6 +49,22 @@ const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7].map((day) => {
 
 const TIME_BLOCKS = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "14:00", "15:00"];
 
+function slotToneClass(s: ScheduleSessionSlot): string {
+  if (s.statusTone === "emerald" || s.attendanceMarked) {
+    return "border-action-success/30 bg-action-success/10 text-action-success hover:bg-action-success/15";
+  }
+  if (s.statusTone === "rose") {
+    return "border-action-danger/30 bg-action-danger/10 text-action-danger hover:bg-action-danger/15";
+  }
+  if (s.statusTone === "amber") {
+    return "border-action-warning/30 bg-action-warning/10 text-action-warning hover:bg-action-warning/15";
+  }
+  if (s.statusTone === "sky" || s.statusTone === "indigo") {
+    return "border-action-info/30 bg-action-info/10 text-action-info hover:bg-action-info/15";
+  }
+  return "border-action-primary/25 bg-action-primary/10 text-action-primary hover:bg-action-primary/15";
+}
+
 export function WeeklyScheduleGrid({
   sessions,
   studentAnalytics = [],
@@ -60,28 +77,37 @@ export function WeeklyScheduleGrid({
   const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState(false);
   const [analyticsSearch, setAnalyticsSearch] = useState("");
 
-  // Extract distinct subjects
-  const subjects = ["All", ...Array.from(new Set(sessions.map((s) => s.subjectName).filter(Boolean)))];
+  const todayDay = new Date().getDay() === 0 ? 7 : new Date().getDay();
 
-  const filteredSessions = sessions.filter((s) => {
-    if (selectedSubject === "All") return true;
-    return s.subjectName === selectedSubject;
-  });
+  const subjects = useMemo(
+    () => ["All", ...Array.from(new Set(sessions.map((s) => s.subjectName).filter(Boolean)))],
+    [sessions],
+  );
 
-  const filteredStudents = studentAnalytics.filter((st) => {
-    if (!analyticsSearch) return true;
-    const q = analyticsSearch.toLowerCase();
-    const roll = st.roll || st.uniqueId || "";
-    return st.name.toLowerCase().includes(q) || roll.toLowerCase().includes(q);
-  });
+  const filteredSessions = useMemo(
+    () =>
+      sessions.filter((s) => {
+        if (selectedSubject === "All") return true;
+        return s.subjectName === selectedSubject;
+      }),
+    [sessions, selectedSubject],
+  );
 
-  // Map session to day & hour
-  const getSessionsForSlot = (dayNum: number, timeStr: string) => {
+  const filteredStudents = useMemo(
+    () =>
+      studentAnalytics.filter((st) => {
+        if (!analyticsSearch) return true;
+        const q = analyticsSearch.toLowerCase();
+        const roll = st.roll || st.uniqueId || "";
+        return st.name.toLowerCase().includes(q) || roll.toLowerCase().includes(q);
+      }),
+    [studentAnalytics, analyticsSearch],
+  );
+
+  const sessionsForSlot = (dayNum: number, timeStr: string) => {
     const slotHour = parseInt(timeStr.split(":")[0], 10);
     return filteredSessions.filter((s) => {
-      // Day match (if dayOfWeek is undefined, treat as Mon-Fri or matching)
       if (s.dayOfWeek !== undefined && s.dayOfWeek !== dayNum) return false;
-      // Time match: compare start hour
       if (s.startTime) {
         const h = parseInt(s.startTime.split(":")[0], 10);
         return h === slotHour;
@@ -90,177 +116,258 @@ export function WeeklyScheduleGrid({
     });
   };
 
-  const getSlotColorClasses = (s: ScheduleSessionSlot) => {
-    if (s.statusTone === "emerald" || s.attendanceMarked) {
-      return "bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100/80";
-    }
-    if (s.statusTone === "rose") {
-      return "bg-rose-50 border-rose-200 text-rose-900 hover:bg-rose-100/80";
-    }
-    if (s.statusTone === "amber") {
-      return "bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100/80";
-    }
-    if (s.statusTone === "sky") {
-      return "bg-sky-50 border-sky-200 text-sky-900 hover:bg-sky-100/80";
-    }
-    return "bg-purple-50 border-purple-200 text-purple-900 hover:bg-purple-100/80";
-  };
+  const sessionsByDay = useMemo(() => {
+    return WEEKDAYS.map((w) => ({
+      ...w,
+      sessions: filteredSessions
+        .filter((s) => s.dayOfWeek === w.day)
+        .slice()
+        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+    }));
+  }, [filteredSessions]);
+
+  useEffect(() => {
+    if (!isAnalyticsModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsAnalyticsModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isAnalyticsModalOpen]);
 
   return (
-    <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-6 space-y-5 shadow-sm">
+    <div className="surface-card min-w-0 space-y-5 bg-bg-surface p-4 sm:p-6">
       {/* Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-neutral-900">{title}</h2>
-            <div className="text-xs text-neutral-500 font-medium">{dateRangeLabel}</div>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border bg-bg-elevated text-action-primary">
+              <CalendarDays className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold tracking-tight text-text-primary">{title}</h2>
+              <p className="text-xs font-medium text-text-muted">{dateRangeLabel}</p>
+            </div>
           </div>
 
-          {/* Subject Pills */}
-          <div className="hidden sm:flex items-center gap-1.5 flex-wrap">
-            {subjects.slice(0, 6).map((subj) => {
+          {studentAnalytics.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsAnalyticsModalOpen(true)}
+              className={facultyButtonClass("secondary", "md", "shrink-0 self-start")}
+            >
+              <Users className="size-4" aria-hidden="true" />
+              Student Analytics ({studentAnalytics.length})
+            </button>
+          )}
+        </div>
+
+        {/* Subject pills — visible on every breakpoint */}
+        {subjects.length > 1 && (
+          <div
+            className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="group"
+            aria-label="Filter timetable by subject"
+          >
+            {subjects.slice(0, 8).map((subj) => {
               const active = selectedSubject === subj;
               return (
                 <button
                   key={subj}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelectedSubject(subj)}
-                  className={`px-2.5 py-1 rounded-full text-xs transition font-medium ${
+                  className={cn(
+                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                     active
-                      ? "bg-[#111111] text-white font-semibold"
-                      : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                  }`}
+                      ? "border-action-primary bg-action-primary text-white"
+                      : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+                  )}
                 >
-                  {active ? "● " : ""}
+                  {active && <span aria-hidden="true">●</span>}
                   {subj}
                 </button>
               );
             })}
           </div>
-        </div>
-
-        {/* Analytics Switcher Modal Button */}
-        <div className="flex items-center gap-2">
-          {studentAnalytics.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setIsAnalyticsModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold text-neutral-800 transition flex items-center gap-1.5"
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Student Analytics ({studentAnalytics.length})</span>
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Responsive Timetable Grid */}
-      <div className="overflow-x-auto border border-neutral-200/80 rounded-2xl">
-        {/* Table Header */}
-        <div className="min-w-[760px] grid grid-cols-8 bg-[#FAFAFB] border-b border-neutral-200/80 text-xs font-medium text-neutral-500">
+      {/* Mobile: stacked day agenda */}
+      <div className="space-y-3 md:hidden">
+        {sessionsByDay.map((day) => (
+          <div
+            key={day.day}
+            className={cn(
+              "rounded-xl border p-3",
+              day.day === todayDay
+                ? "border-action-primary/40 bg-bg-elevated"
+                : "border-border bg-bg-surface",
+            )}
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-text-primary">
+                {day.label}
+              </span>
+              {day.day === todayDay && (
+                <span className="rounded-full bg-action-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                  Today
+                </span>
+              )}
+            </div>
+            {day.sessions.length === 0 ? (
+              <p className="text-xs text-text-muted">No classes.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {day.sessions.map((s) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => onInspectSession?.(s)}
+                      className={cn(
+                        "min-h-11 w-full rounded-lg border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                        slotToneClass(s),
+                      )}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold">{s.subjectName}</span>
+                        {s.attendanceMarked && (
+                          <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide">
+                            Marked
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block font-mono text-[11px] opacity-80">
+                        {s.startTime}–{s.endTime}
+                        {s.roomNumber ? ` · Rm ${s.roomNumber}` : ""}
+                        {s.section ? ` · Sec ${s.section}` : s.facultyName ? ` · ${s.facultyName}` : ""}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop: weekly grid */}
+      <div className="hidden overflow-x-auto rounded-xl border border-border md:block">
+        <div className="grid min-w-[760px] grid-cols-8 border-b border-border bg-bg-elevated text-xs font-semibold text-text-secondary">
           <div className="p-3 text-center">Time</div>
           {WEEKDAYS.map((w) => (
             <div
               key={w.day}
-              className={`p-3 text-center border-l border-neutral-100 ${
-                w.day === (new Date().getDay() === 0 ? 7 : new Date().getDay()) ? "bg-neutral-900 text-white font-semibold" : ""
-              }`}
+              className={cn(
+                "border-l border-border p-3 text-center",
+                w.day === todayDay && "bg-action-primary text-white font-bold",
+              )}
             >
               {w.short}
             </div>
           ))}
         </div>
 
-        {/* Table Body */}
-        <div className="min-w-[760px] divide-y divide-neutral-100 text-xs bg-white">
-          {TIME_BLOCKS.map((timeStr) => {
-            return (
-              <div key={timeStr} className="grid grid-cols-8 min-h-[76px]">
-                <div className="p-3 text-neutral-400 text-center font-mono text-[11px] select-none flex items-center justify-center">
-                  {timeStr}
-                </div>
-                {WEEKDAYS.map((w) => {
-                  const slots = getSessionsForSlot(w.day, timeStr);
-                  return (
-                    <div
-                      key={w.day}
-                      className="border-l border-neutral-100 p-1.5 flex flex-col gap-1.5 justify-center min-h-[76px]"
-                    >
-                      {slots.length === 0 ? (
-                        <div className="h-full w-full" />
-                      ) : (
-                        slots.map((s) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => onInspectSession?.(s)}
-                            className={`p-2 rounded-xl border text-left transition w-full shadow-xs ${getSlotColorClasses(
-                              s
-                            )}`}
-                          >
-                            <div className="font-semibold text-xs leading-snug line-clamp-1">{s.subjectName}</div>
-                            <div className="text-[10px] opacity-75 font-mono mt-0.5">
-                              {s.startTime}–{s.endTime}
-                              {s.roomNumber ? ` · Rm ${s.roomNumber}` : ""}
-                            </div>
-                            <div className="text-[10px] mt-1 flex items-center justify-between">
-                              <span className="truncate max-w-[80px]">
-                                {s.section ? `Sec ${s.section}` : s.facultyName || "Class"}
-                              </span>
-                              {s.attendanceMarked && (
-                                <span className="font-bold text-[9px] uppercase tracking-wide text-emerald-800">
-                                  Marked
-                                </span>
-                              )}
-                            </div>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  );
-                })}
+        <div className="divide-y divide-border bg-bg-surface text-xs">
+          {TIME_BLOCKS.map((timeStr) => (
+            <div key={timeStr} className="grid min-h-[76px] grid-cols-8">
+              <div className="flex select-none items-center justify-center p-3 text-center font-mono text-[11px] text-text-muted">
+                {timeStr}
               </div>
-            );
-          })}
+              {WEEKDAYS.map((w) => {
+                const slots = sessionsForSlot(w.day, timeStr);
+                return (
+                  <div
+                    key={w.day}
+                    className="flex min-h-[76px] flex-col justify-center gap-1.5 border-l border-border p-1.5"
+                  >
+                    {slots.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => onInspectSession?.(s)}
+                        className={cn(
+                          "w-full rounded-lg border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+                          slotToneClass(s),
+                        )}
+                      >
+                        <div className="line-clamp-1 text-xs font-semibold leading-snug">
+                          {s.subjectName}
+                        </div>
+                        <div className="mt-0.5 font-mono text-[10px] opacity-80">
+                          {s.startTime}–{s.endTime}
+                          {s.roomNumber ? ` · Rm ${s.roomNumber}` : ""}
+                        </div>
+                        <div className="mt-1 flex items-center justify-between text-[10px]">
+                          <span className="max-w-[80px] truncate">
+                            {s.section ? `Sec ${s.section}` : s.facultyName || "Class"}
+                          </span>
+                          {s.attendanceMarked && (
+                            <span className="text-[9px] font-bold uppercase tracking-wide">
+                              Marked
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Student Analytics Switcher Modal */}
+      {/* Student Analytics Modal */}
       {isAnalyticsModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-neutral-200 flex flex-col max-h-[85vh] animate-in fade-in zoom-in-95 duration-150">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <h3 className="text-base font-bold text-neutral-900">Student & Subject Analytics</h3>
-                <p className="text-xs text-neutral-500">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs"
+          role="presentation"
+          onClick={() => setIsAnalyticsModalOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="weekly-analytics-title"
+            className="surface-card flex max-h-[85vh] w-full max-w-lg flex-col border border-border bg-bg-surface p-4 shadow-2xl sm:p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3
+                  id="weekly-analytics-title"
+                  className="text-base font-bold text-text-primary"
+                >
+                  Student &amp; Subject Analytics
+                </h3>
+                <p className="mt-0.5 text-xs text-text-muted">
                   Review student attendance records, punctuality rates, and academic progress.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAnalyticsModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 flex items-center justify-center text-neutral-600 text-xs transition"
+                aria-label="Close student analytics"
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text-secondary transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
 
-            {/* Search Input */}
             <div className="my-3">
               <input
-                type="text"
+                type="search"
                 placeholder="Search student name or roll..."
+                aria-label="Search students"
                 value={analyticsSearch}
                 onChange={(e) => setAnalyticsSearch(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-neutral-50 border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                className="min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
               />
             </div>
 
-            {/* Student List */}
-            <div className="space-y-2 overflow-y-auto flex-1 pr-1">
+            <div className="flex-1 space-y-2 overflow-y-auto pr-1">
               {filteredStudents.length === 0 ? (
-                <div className="p-8 text-center text-xs text-neutral-400">
+                <div className="p-8 text-center text-xs text-text-muted">
                   No students matching search criteria.
                 </div>
               ) : (
@@ -269,22 +376,26 @@ export function WeeklyScheduleGrid({
                   return (
                     <div
                       key={st.id}
-                      className="p-3 rounded-2xl border border-neutral-100 bg-[#FAFAFB] hover:border-neutral-300 transition flex items-center justify-between gap-3"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border bg-bg-elevated p-3 transition-colors hover:border-border-strong"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-neutral-200 text-neutral-700 font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-action-primary/10 text-xs font-bold text-action-primary">
                           {st.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-neutral-900 truncate">{st.name}</div>
-                          <div className="text-[11px] font-mono text-neutral-500">{rollLabel}</div>
+                          <div className="truncate text-xs font-semibold text-text-primary">
+                            {st.name}
+                          </div>
+                          <div className="font-mono text-[11px] text-text-muted">{rollLabel}</div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
+                      <div className="flex shrink-0 items-center gap-3">
                         <div className="text-right">
-                          <div className="text-xs font-bold text-neutral-900">{st.attendanceRate}%</div>
-                          <div className="text-[10px] text-neutral-500">
+                          <div className="text-xs font-bold tabular-nums text-text-primary">
+                            {st.attendanceRate}%
+                          </div>
+                          <div className="text-[10px] text-text-muted">
                             {st.presentCount}P / {st.absentCount}A
                           </div>
                         </div>
@@ -295,7 +406,7 @@ export function WeeklyScheduleGrid({
                               onInspectStudent(st);
                               setIsAnalyticsModalOpen(false);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white text-[11px] font-medium hover:bg-neutral-800 transition"
+                            className={facultyButtonClass("primary", "sm", "min-h-9")}
                           >
                             Inspect
                           </button>
@@ -307,12 +418,11 @@ export function WeeklyScheduleGrid({
               )}
             </div>
 
-            {/* Modal Footer */}
-            <div className="pt-4 border-t border-neutral-100 flex justify-end mt-2">
+            <div className="mt-3 flex justify-end border-t border-border pt-3">
               <button
                 type="button"
                 onClick={() => setIsAnalyticsModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-semibold transition"
+                className={facultyButtonClass("secondary", "md")}
               >
                 Close
               </button>

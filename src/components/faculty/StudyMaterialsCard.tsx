@@ -9,11 +9,6 @@
  * inline form (title + optional description + file URL) that POSTs to
  * /api/faculty/study-materials — the existing backend endpoint — then
  * refreshes the list.
- *
- * This is the "how they upload and manage those things" surface the
- * dashboard lacked: the endpoint was wired but never surfaced. Every field
- * mirrors the study_materials column names (class_id, subject_code, title,
- * file_url, description) so the UI and the schema agree.
  */
 
 import { Suspense, useState } from "react";
@@ -23,10 +18,9 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { WidgetLoading } from "@/components/shared/LoadingStates";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Plus, Upload, FileText, Check } from "lucide-react";
 import { useFacultyFocus } from "./FacultyFocusContext";
+import { facultyButtonClass } from "@/components/faculty/shared/FacultyUI";
 
 interface Material {
   id: string;
@@ -42,6 +36,9 @@ interface MaterialsResp {
   success: boolean;
   data: { materials: Material[] };
 }
+
+const INPUT_CLASS =
+  "min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring";
 
 function StudyMaterialsInner() {
   const { focusClassId, focusSubject } = useFacultyFocus();
@@ -60,7 +57,10 @@ function StudyMaterialsInner() {
 
   const materials = (data?.data?.materials ?? [])
     .filter((m) => (focusSubject ? m.subject_code === focusSubject : true))
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
 
   const submit = async () => {
     if (!focusClassId || !title.trim() || !subject.trim()) return;
@@ -93,114 +93,155 @@ function StudyMaterialsInner() {
 
   return (
     <WidgetBoundary name="StudyMaterialsCard" title="Study materials">
-      <div className="surface-card bg-bg-surface p-4">
-      {loading ? <WidgetLoading /> : null}
-      <div className="flex flex-col gap-3">
-        {/* Header action */}
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-text-secondary">
-            {focusSubject ? (
-              <>
-                <Badge variant="entry" dot={false} className="font-mono">{focusSubject}</Badge> materials
-              </>
-            ) : (
-              "All subjects"
-            )}
-          </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-8 text-xs"
-            onClick={() => setFormOpen((v) => !v)}
-            disabled={!focusClassId}
-          >
-            {justAdded ? <Check className="mr-1 h-3 w-3" /> : <Upload className="mr-1 h-3 w-3" />}
-            {justAdded ? "Added" : "Upload"}
-          </Button>
-        </div>
-
-        {/* Inline upload form */}
-        {formOpen && (
-          <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/40">
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Title (e.g. Week 4 notes)"
-              aria-label="Material title"
-              className="h-8 text-xs"
-            />
-            <div className="flex gap-2">
-              <Input
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                placeholder="Subject code"
-                aria-label="Subject code"
-                className="h-8 flex-1 font-mono text-xs"
-              />
-              <Input
-                value={fileUrl}
-                onChange={(e) => setFileUrl(e.target.value)}
-                placeholder="File URL (optional)"
-                aria-label="File URL"
-                className="h-8 flex-1 font-mono text-xs"
-              />
-            </div>
-            <Input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Description (optional)"
-              aria-label="Description"
-              className="h-8 text-xs"
-            />
-            <div className="flex justify-end gap-2">
-              <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => setFormOpen(false)}>
-                Cancel
-              </Button>
-              <Button size="sm" className="h-8 text-xs" onClick={submit} disabled={busy || !title.trim() || !subject.trim()}>
-                {busy ? "Saving…" : <Plus className="mr-1 h-3 w-3" />}
-                Save
-              </Button>
-            </div>
+      <div className="surface-card min-w-0 bg-bg-surface p-4">
+        {loading ? <WidgetLoading /> : null}
+        <div className="flex flex-col gap-3">
+          {/* Header action */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-text-secondary">
+              {focusSubject ? (
+                <>
+                  <Badge variant="entry" dot={false} className="font-mono">
+                    {focusSubject}
+                  </Badge>{" "}
+                  materials
+                </>
+              ) : (
+                "All subjects"
+              )}
+            </span>
+            <button
+              type="button"
+              className={facultyButtonClass(
+                "secondary",
+                "md",
+                justAdded ? "text-action-success" : "",
+              )}
+              onClick={() => setFormOpen((v) => !v)}
+              disabled={!focusClassId}
+            >
+              {justAdded ? (
+                <Check className="size-3.5" aria-hidden="true" />
+              ) : (
+                <Upload className="size-3.5" aria-hidden="true" />
+              )}
+              {justAdded ? "Added" : "Upload"}
+            </button>
           </div>
-        )}
 
-        {/* List */}
-        {materials.length === 0 ? (
-          <EmptyState
-            title="No materials yet"
-            description={focusSubject ? `No ${focusSubject} materials for this class.` : "No materials for this class."}
-          />
-        ) : (
-          <ul className="flex flex-col gap-2 overflow-y-auto">
-            {materials.map((m) => (
-              <li
-                key={m.id}
-                className="flex items-center gap-3 rounded-lg border border-surface-200 bg-surface-50 p-2.5 dark:border-surface-800 dark:bg-surface-900/40"
-              >
-                <FileText className="h-4 w-4 shrink-0 text-text-secondary" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-medium text-text-primary">{m.title}</div>
-                  <div className="mt-0.5 flex items-center gap-2 text-[10px] text-text-secondary">
-                    <Badge variant="offline" dot={false} className="font-mono text-[10px]">
-                      {m.subject_code}
-                    </Badge>
-                    {m.faculty_name && <span>by {m.faculty_name}</span>}
-                    <span>{new Date(m.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
-                  </div>
-                </div>
-                <a
-                  href={m.file_url || "#"}
-                  target={m.file_url.startsWith("http") ? "_blank" : undefined}
-                  rel="noreferrer"
-                  className="text-[10px] font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+          {/* Inline upload form */}
+          {formOpen && (
+            <div className="flex flex-col gap-2 rounded-xl border border-border bg-bg-elevated p-3">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Title (e.g. Week 4 notes)"
+                aria-label="Material title"
+                className={INPUT_CLASS}
+              />
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="Subject code"
+                  aria-label="Subject code"
+                  className={`${INPUT_CLASS} font-mono sm:flex-1`}
+                />
+                <input
+                  value={fileUrl}
+                  onChange={(e) => setFileUrl(e.target.value)}
+                  placeholder="File URL (optional)"
+                  aria-label="File URL"
+                  className={`${INPUT_CLASS} font-mono sm:flex-1`}
+                />
+              </div>
+              <input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Description (optional)"
+                aria-label="Description"
+                className={INPUT_CLASS}
+              />
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  className={facultyButtonClass("ghost", "md")}
+                  onClick={() => setFormOpen(false)}
                 >
-                  Open
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={facultyButtonClass("primary", "md")}
+                  onClick={submit}
+                  disabled={busy || !title.trim() || !subject.trim()}
+                >
+                  {busy ? (
+                    "Saving…"
+                  ) : (
+                    <Plus className="size-3.5" aria-hidden="true" />
+                  )}
+                  Save
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* List */}
+          {materials.length === 0 ? (
+            <EmptyState
+              title="No materials yet"
+              description={
+                focusSubject
+                  ? `No ${focusSubject} materials for this class.`
+                  : "No materials for this class."
+              }
+            />
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {materials.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-bg-elevated p-2.5"
+                >
+                  <FileText
+                    className="size-4 shrink-0 text-text-secondary"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-medium text-text-primary">
+                      {m.title}
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-text-secondary">
+                      <Badge
+                        variant="offline"
+                        dot={false}
+                        className="font-mono text-[10px]"
+                      >
+                        {m.subject_code}
+                      </Badge>
+                      {m.faculty_name && <span>by {m.faculty_name}</span>}
+                      <span>
+                        {new Date(m.created_at).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                  <a
+                    href={m.file_url || "#"}
+                    target={m.file_url.startsWith("http") ? "_blank" : undefined}
+                    rel="noreferrer"
+                    className="inline-flex min-h-11 shrink-0 items-center px-2 text-xs font-medium text-action-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  >
+                    Open
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </WidgetBoundary>
   );

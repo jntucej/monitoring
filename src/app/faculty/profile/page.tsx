@@ -1,5 +1,4 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/profile — the self-facing faculty profile.
@@ -33,25 +32,38 @@ import {
   Layers,
   History,
   ArrowRight,
+  UserCog,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useFacultyProfile } from "@/hooks/useFacultyProfile";
+import {
+  FacultyCard,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  FacultyStatCard,
+  FACULTY_PAGE_CLASS,
+} from "@/components/faculty/shared/FacultyUI";
 
 export default function FacultyProfilePage() {
   const { profile, loading, error } = useFacultyProfile();
 
   if (loading || (!profile && error === null)) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-10 text-sm text-text-secondary">
-        Loading your profile…
+      <div className={FACULTY_PAGE_CLASS}>
+        <FacultyInlineLoading label="Loading your profile…" />
       </div>
     );
   }
   if (!profile) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <EmptyState title="Profile not available" description={error ?? "Could not load your faculty profile."} />
+      <div className={FACULTY_PAGE_CLASS}>
+        <EmptyState
+          title="Profile not available"
+          description={error ?? "Could not load your faculty profile."}
+        />
       </div>
     );
   }
@@ -59,234 +71,322 @@ export default function FacultyProfilePage() {
   const { identity, teachingLoad, achievements, assignments } = profile;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+    <div className={FACULTY_PAGE_CLASS}>
       {/* ── Identity header ──────────────────────────────────────────── */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-              <User className="h-7 w-7" />
+      <FacultyCard>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-bg-elevated text-text-secondary sm:size-14">
+              <User className="size-6 sm:size-7" aria-hidden="true" />
             </div>
-            <div>
-              <h1 className="text-lg font-semibold text-text-primary">{identity.name ?? "Faculty"}</h1>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <Badge variant="entry" dot={false}>{identity.role}</Badge>
-                {identity.designation && <Badge variant="offline" dot={false}>{identity.designation}</Badge>}
-                {identity.isHod && <Badge variant="success" dot={false}>HOD</Badge>}
+            <div className="min-w-0">
+              <h1 className="break-words text-lg font-bold text-text-primary">
+                {identity.name ?? "Faculty"}
+              </h1>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <Badge variant="entry" dot={false}>
+                  {identity.role}
+                </Badge>
+                {identity.designation && (
+                  <Badge variant="offline" dot={false}>
+                    {identity.designation}
+                  </Badge>
+                )}
+                {identity.isHod && (
+                  <Badge variant="success" dot={false}>
+                    HOD
+                  </Badge>
+                )}
               </div>
             </div>
           </div>
-          <div className="flex flex-col items-end gap-1 text-xs text-text-secondary">
+          <div className="flex flex-col gap-1 text-xs text-text-secondary sm:items-end">
             {identity.department && (
               <span className="flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5" />
+                <Building2 className="size-3.5" aria-hidden="true" />
                 {identity.department}
               </span>
             )}
             {identity.joiningDate && (
               <span className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5" />
-                Since {new Date(identity.joiningDate).toLocaleDateString("en-IN", { year: "numeric", month: "short" })}
+                <Calendar className="size-3.5" aria-hidden="true" />
+                Since{" "}
+                {new Date(identity.joiningDate).toLocaleDateString("en-IN", {
+                  year: "numeric",
+                  month: "short",
+                })}
               </span>
             )}
           </div>
         </div>
 
         {(identity.email || identity.phone) && (
-          <div className="mt-4 flex flex-wrap gap-4 border-t border-slate-100 pt-4 text-xs text-text-secondary dark:border-slate-800">
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-text-secondary">
             {identity.email && (
-              <span className="flex items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5" />
-                <a href={`mailto:${identity.email}`} className="hover:text-text-primary">{identity.email}</a>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+                <a
+                  href={`mailto:${identity.email}`}
+                  className="break-all hover:text-text-primary hover:underline"
+                >
+                  {identity.email}
+                </a>
               </span>
             )}
             {identity.phone && (
               <span className="flex items-center gap-1.5">
-                <Phone className="h-3.5 w-3.5" />
+                <Phone className="size-3.5" aria-hidden="true" />
                 {identity.phone}
               </span>
             )}
           </div>
         )}
-      </div>
+      </FacultyCard>
 
       {/* ── Teaching load ───────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatTile
-          icon={<Layers className="h-5 w-5" />}
+          icon={<Layers className="size-5" />}
           label="Classes"
           value={String(teachingLoad.totalClasses)}
           sub="assigned to you"
           href="/faculty/schedule"
         />
         <StatTile
-          icon={<BookOpen className="h-5 w-5" />}
+          icon={<BookOpen className="size-5" />}
           label="Subjects"
           value={String(teachingLoad.totalSubjects)}
           sub="across your classes"
-          href="/faculty/evaluations"
+          href="/faculty/academics#evaluations"
         />
         <StatTile
-          icon={<Users className="h-5 w-5" />}
+          icon={<Users className="size-5" />}
           label="Mentees"
           value={String(achievements.menteesAdvised)}
           sub="you advise"
-          href="/faculty/mentees"
+          href="/faculty/academics#mentees"
         />
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary">
-          <Briefcase className="h-4 w-4 text-slate-400" />
-          What I teach
-        </div>
+      <FacultyCard title="What I teach" icon={Briefcase}>
         {teachingLoad.classes.length === 0 ? (
-          <EmptyState title="No classes assigned" description="Your teaching load will appear here once you're assigned to classes." />
+          <EmptyState
+            title="No classes assigned"
+            description="Your teaching load will appear here once you're assigned to classes."
+          />
         ) : (
           <ul className="space-y-2">
             {teachingLoad.classes.map((c) => (
               <li
                 key={c.classId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/40"
+                className="flex flex-col gap-2 rounded-xl border border-border bg-bg-elevated p-3 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <Link
                     href={`/faculty/schedule?class=${encodeURIComponent(c.classId)}`}
-                    className="text-sm font-medium text-text-primary underline-offset-2 hover:text-sky-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
+                    className="text-sm font-medium text-text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     {c.label}
                   </Link>
-                  <span className="text-[11px] text-slate-400">timetable</span>
+                  <span className="text-[11px] text-text-muted">timetable</span>
                   <Link
                     href={`/faculty/assignments?class=${encodeURIComponent(c.classId)}`}
-                    className="text-[11px] font-medium text-sky-600 hover:underline"
+                    className="text-xs font-semibold text-action-info hover:underline"
                   >
                     assignments →
                   </Link>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant={c.role === "class_teacher" ? "success" : "entry"} dot={false}>
+                  <Badge
+                    variant={c.role === "class_teacher" ? "success" : "entry"}
+                    dot={false}
+                  >
                     {c.role === "class_teacher" ? "Class Teacher" : "Subject"}
                   </Badge>
                   {c.subjects.map((s) => (
-                    <Badge key={s} variant="offline" dot={false} className="font-mono">{s}</Badge>
+                    <Badge key={s} variant="offline" dot={false} className="font-mono">
+                      {s}
+                    </Badge>
                   ))}
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </FacultyCard>
 
       {/* ── Achievements ────────────────────────────────────────────── */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary">
-          <Star className="h-4 w-4 text-amber-500" />
-          Achievements
-        </div>
+      <FacultyCard title="Achievements" icon={Star}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <AchievementCell
-            icon={<Star className="h-4 w-4 text-amber-500" />}
+            icon={<Star className="size-4 text-action-warning" />}
             label="Avg rating"
-            value={achievements.reviewAverage != null ? achievements.reviewAverage.toFixed(1) : "—"}
+            value={
+              achievements.reviewAverage != null
+                ? achievements.reviewAverage.toFixed(1)
+                : "—"
+            }
             hint={`${achievements.reviewCount} reviews`}
-            href="/faculty/evaluations"
+            href="/faculty/academics#evaluations"
           />
           <AchievementCell
-            icon={<Users className="h-4 w-4 text-sky-500" />}
+            icon={<Users className="size-4 text-action-info" />}
             label="Mentees advised"
             value={String(achievements.menteesAdvised)}
-            href="/faculty/mentees"
+            href="/faculty/academics#mentees"
           />
           <AchievementCell
-            icon={<BrainCircuit className="h-4 w-4 text-violet-500" />}
+            icon={<BrainCircuit className="size-4 text-action-primary" />}
             label="Gaps closed"
             value={String(achievements.knowledgeGapsClosed)}
-            href="/faculty/bridge"
+            href="/faculty/academics#bridge"
           />
           <AchievementCell
-            icon={<FileText className="h-4 w-4 text-emerald-500" />}
+            icon={<FileText className="size-4 text-action-success" />}
             label="Materials"
             value={String(achievements.materialsPublished)}
-            href="/faculty"
+            href="/faculty/materials"
           />
         </div>
-      </div>
+      </FacultyCard>
 
       {/* ── Assignment history ──────────────────────────────────────── */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary">
-          <History className="h-4 w-4 text-slate-400" />
-          Assignment history
-        </div>
+      <FacultyCard title="Assignment history" icon={History}>
         {assignments.length === 0 ? (
-          <EmptyState title="No assignments recorded" description="Your past and current subject/class assignments will appear here." />
+          <EmptyState
+            title="No assignments recorded"
+            description="Your past and current subject/class assignments will appear here."
+          />
         ) : (
           <ul className="space-y-1.5">
             {assignments.slice(0, 12).map((a) => (
               <li
                 key={a.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs"
+                className="flex flex-col gap-1.5 rounded-xl border border-border bg-bg-elevated px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
               >
-                <span className="flex items-center gap-2">
-                  <Badge variant={a.isActive ? "success" : "offline"} dot={false} className="w-14 justify-center">
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <Badge
+                    variant={a.isActive ? "success" : "offline"}
+                    dot={false}
+                    className="w-14 justify-center"
+                  >
                     {a.isActive ? "ACTIVE" : "CLOSED"}
                   </Badge>
                   <Link
                     href={`/faculty/assignments?class=${encodeURIComponent(a.id)}`}
-                    className="font-medium text-text-primary underline-offset-2 hover:text-sky-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
+                    className="font-medium text-text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     {a.classLabel ?? "Unknown class"}
                   </Link>
                   <span className="font-mono text-text-secondary">{a.subjectCode}</span>
                 </span>
                 <span className="text-text-secondary">
-                  {a.role.replace("_", " ")} · {new Date(a.assignedAt).toLocaleDateString("en-IN")}
+                  {a.role.replace("_", " ")} ·{" "}
+                  {new Date(a.assignedAt).toLocaleDateString("en-IN")}
                 </span>
               </li>
             ))}
             {assignments.length > 12 && (
               <li>
                 <Link
-                  href="/faculty/evaluations"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                  href="/faculty/academics#evaluations"
+                  className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-action-info hover:underline"
                 >
-                  View all in evaluations <ArrowRight className="h-3 w-3" />
+                  View all in evaluations <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
               </li>
             )}
           </ul>
         )}
-      </div>
+      </FacultyCard>
+
+      <DrillDownNav
+        links={[
+          { href: "/faculty", label: "Home" },
+          { href: "/faculty/schedule", label: "Schedule" },
+          { href: "/faculty/academics", label: "Academics" },
+        ]}
+      />
     </div>
   );
 }
 
-function StatTile({ icon, label, value, sub, href }: { icon: React.ReactNode; label: string; value: string; sub?: string; href?: string }) {
+function StatTile({
+  icon,
+  label,
+  value,
+  sub,
+  href,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+  href?: string;
+}) {
   const inner = (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900/50">
-      <div className="flex items-center gap-2 text-text-secondary">{icon}
+    <div className="surface-card min-w-0 bg-bg-surface p-4 transition-colors hover:border-action-primary/40">
+      <div className="flex items-center gap-2 text-text-secondary">
+        {icon}
         <span className="text-xs font-medium">{label}</span>
       </div>
-      <div className="mt-2 text-2xl font-semibold text-text-primary">{value}</div>
-      {sub && <div className="text-[11px] text-text-secondary">{sub}</div>}
-      {href && <div className="mt-1 text-[11px] font-medium text-sky-600">View details →</div>}
+      <div className="mt-2 text-2xl font-bold tabular-nums text-text-primary">
+        {value}
+      </div>
+      {sub && <div className="text-xs text-text-muted">{sub}</div>}
+      {href && (
+        <div className="mt-1 text-xs font-semibold text-action-info">View details →</div>
+      )}
     </div>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
+  return href ? (
+    <Link
+      href={href}
+      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+    >
+      {inner}
+    </Link>
+  ) : (
+    inner
+  );
 }
 
-function AchievementCell({ icon, label, value, hint, href }: { icon: React.ReactNode; label: string; value: string; hint?: string; href?: string }) {
+function AchievementCell({
+  icon,
+  label,
+  value,
+  hint,
+  href,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  hint?: string;
+  href?: string;
+}) {
   const inner = (
-    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900/40">
-      <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">{icon}{label}</div>
-      <div className="mt-1 text-lg font-semibold text-text-primary">{value}</div>
-      {hint && <div className="text-[10px] text-text-secondary">{hint}</div>}
-      {href && <div className="mt-1 text-[10px] font-medium text-sky-600">View details →</div>}      <DrillDownNav links={ [
-  { href: "/faculty", label: "Home" },
-] } />
-
+    <div className="rounded-xl border border-border bg-bg-elevated p-3 transition-colors hover:border-border-strong">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-text-secondary">
+        {icon}
+        {label}
+      </div>
+      <div className="mt-1 text-lg font-bold tabular-nums text-text-primary">{value}</div>
+      {hint && <div className="text-[11px] text-text-muted">{hint}</div>}
+      {href && (
+        <div className="mt-1 text-[11px] font-semibold text-action-info">
+          View details →
+        </div>
+      )}
     </div>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
+  return href ? (
+    <Link
+      href={href}
+      className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+    >
+      {inner}
+    </Link>
+  ) : (
+    inner
+  );
 }

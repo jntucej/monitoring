@@ -25,19 +25,39 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { WidgetLoading } from "@/components/shared/LoadingStates";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { Sparkles, BrainCircuit, MessageSquare, BookOpen, ChevronRight } from "lucide-react";
+import {
+  Sparkles,
+  BrainCircuit,
+  MessageSquare,
+  BookOpen,
+  ChevronRight,
+} from "lucide-react";
 import { useFacultyFocus } from "./FacultyFocusContext";
 
 interface GKShape {
   success: boolean;
   data: {
-    knowledgeGaps: Array<{ clusterId: string; topic: string; question: string; abstentionCount: number; status: string; sectionTag: string }>;
+    knowledgeGaps: Array<{
+      clusterId: string;
+      topic: string;
+      question: string;
+      abstentionCount: number;
+      status: string;
+      sectionTag: string;
+    }>;
     cieMarks: Array<Record<string, unknown>>;
   };
 }
 interface ReviewsShape {
   success: boolean;
-  data: { bySession?: Array<{ sessionId: string; period?: number; count: number; avg: number }> };
+  data: {
+    bySession?: Array<{
+      sessionId: string;
+      period?: number;
+      count: number;
+      avg: number;
+    }>;
+  };
 }
 
 interface InterestRow {
@@ -50,10 +70,13 @@ interface InterestRow {
 
 function StudentInterestsInner() {
   const { focusClassId, focusSubject } = useFacultyFocus();
-  const { data: gkRes } = useApiResource<GKShape>("/api/faculty/state/gatekeeper", { ttlMs: 30_000 });
-  const { data: reviewsRes } = useApiResource<ReviewsShape>("/api/class-sessions/reviews/summary?facultyId=me", {
-    ttlMs: 300_000,
+  const { data: gkRes } = useApiResource<GKShape>("/api/faculty/state/gatekeeper", {
+    ttlMs: 30_000,
   });
+  const { data: reviewsRes } = useApiResource<ReviewsShape>(
+    "/api/class-sessions/reviews/summary?facultyId=me",
+    { ttlMs: 300_000 },
+  );
 
   const rows = useMemo<InterestRow[]>(() => {
     const out: InterestRow[] = [];
@@ -62,7 +85,9 @@ function StudentInterestsInner() {
     // KQ: clustered abstentions, scoped to the focused section when one is
     // selected (sectionTag matches the focused class id when available).
     gaps
-      .filter((g) => (focusClassId ? g.sectionTag === focusClassId || !g.sectionTag : true))
+      .filter((g) =>
+        focusClassId ? g.sectionTag === focusClassId || !g.sectionTag : true,
+      )
       .filter((g) => g.status === "OPEN")
       .forEach((g) =>
         out.push({
@@ -89,14 +114,24 @@ function StudentInterestsInner() {
     );
 
     // Sort: KQ (strongest signal) first, then by strength desc.
-    const sourceWeight: Record<InterestRow["source"], number> = { kq: 0, review: 1, planned: 2 };
-    out.sort((a, b) => sourceWeight[a.source] - sourceWeight[b.source] || b.strength - a.strength);
+    const sourceWeight: Record<InterestRow["source"], number> = {
+      kq: 0,
+      review: 1,
+      planned: 2,
+    };
+    out.sort(
+      (a, b) =>
+        sourceWeight[a.source] - sourceWeight[b.source] || b.strength - a.strength,
+    );
     return out.slice(0, 6);
   }, [gkRes, reviewsRes, focusClassId]);
 
   const maxStrength = Math.max(1, ...rows.map((r) => r.strength));
 
-  const sourceMeta: Record<InterestRow["source"], { icon: typeof Sparkles; label: string; tone: BadgeVariant }> = {
+  const sourceMeta: Record<
+    InterestRow["source"],
+    { icon: typeof Sparkles; label: string; tone: BadgeVariant }
+  > = {
     kq: { icon: BrainCircuit, label: "KQ gap", tone: "entry" },
     review: { icon: MessageSquare, label: "Review", tone: "offline" },
     planned: { icon: BookOpen, label: "Planned", tone: "success" },
@@ -106,64 +141,75 @@ function StudentInterestsInner() {
 
   return (
     <WidgetBoundary name="StudentInterestsCard" title="What your students care about">
-      <div className="surface-card bg-bg-surface p-4">
+      <div className="surface-card min-w-0 bg-bg-surface p-4">
         {gkRes ? <WidgetLoading /> : null}
         <div className="flex flex-col gap-3">
-        {/* "Next topic I should teach" — the single derived hint, not a guess */}
-        {top && (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/40">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Next topic to teach
+          {/* "Next topic I should teach" — the single derived hint, not a guess */}
+          {top && (
+            <div className="rounded-xl border border-border bg-bg-elevated p-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-text-secondary">
+                <Sparkles className="size-3.5 text-action-primary" aria-hidden="true" />
+                Next topic to teach
+              </div>
+              <div className="mt-1 break-words text-sm font-medium text-text-primary">
+                {top.topic}
+              </div>
+              <div className="mt-0.5 text-[11px] text-text-secondary">{top.hint}</div>
             </div>
-            <div className="mt-1 text-sm font-medium text-text-primary">{top.topic}</div>
-            <div className="mt-0.5 text-[11px] text-text-secondary">{top.hint}</div>
-          </div>
-        )}
+          )}
 
-        {rows.length === 0 ? (
-          <EmptyState
-            title="No strong interest signals yet"
-            description="Knowledge gaps, review comments, and planned topics will surface here as your students engage."
-          />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {rows.map((row) => {
-              const meta = sourceMeta[row.source];
-              const Icon = meta.icon;
-              return (
-                <li key={row.id} className="flex items-center gap-3">
-                  <Badge variant={meta.tone} dot={false} className="w-16 shrink-0 justify-center text-[10px]">
-                    {meta.label}
-                  </Badge>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs text-text-primary" title={row.topic}>
-                      {row.topic}
-                    </div>
-                    {/* Strength meter */}
-                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-surface-200 dark:bg-surface-800">
+          {rows.length === 0 ? (
+            <EmptyState
+              title="No strong interest signals yet"
+              description="Knowledge gaps, review comments, and planned topics will surface here as your students engage."
+            />
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {rows.map((row) => {
+                const meta = sourceMeta[row.source];
+                const Icon = meta.icon;
+                return (
+                  <li key={row.id} className="flex items-center gap-3">
+                    <Badge
+                      variant={meta.tone}
+                      dot={false}
+                      className="w-16 shrink-0 justify-center text-[10px]"
+                    >
+                      {meta.label}
+                    </Badge>
+                    <div className="min-w-0 flex-1">
                       <div
-                        className="h-full rounded-full bg-slate-500 dark:bg-slate-400"
-                        style={{ width: `${Math.round((row.strength / maxStrength) * 100)}%` }}
-                      />
+                        className="truncate text-xs text-text-primary"
+                        title={row.topic}
+                      >
+                        {row.topic}
+                      </div>
+                      {/* Strength meter */}
+                      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-bg-elevated">
+                        <div
+                          className="h-full rounded-full bg-action-primary"
+                          style={{
+                            width: `${Math.round((row.strength / maxStrength) * 100)}%`,
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <span className="flex items-center gap-0.5 text-[10px] tabular-nums text-text-secondary">
-                    <Icon className="h-3 w-3" />
-                    {row.strength}
-                    <ChevronRight className="h-3 w-3" />
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    <span className="flex items-center gap-0.5 text-[10px] tabular-nums text-text-secondary">
+                      <Icon className="size-3" aria-hidden="true" />
+                      {row.strength}
+                      <ChevronRight className="size-3" aria-hidden="true" />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-        {focusSubject && (
-          <div className="mt-auto text-[10px] text-text-secondary">
-            Scoped to subject <span className="font-mono">{focusSubject}</span>
-          </div>
-        )}
+          {focusSubject && (
+            <div className="mt-auto text-[10px] text-text-secondary">
+              Scoped to subject <span className="font-mono">{focusSubject}</span>
+            </div>
+          )}
         </div>
       </div>
     </WidgetBoundary>

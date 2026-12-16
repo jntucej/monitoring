@@ -7,18 +7,22 @@
  * proposal). Approval stays with the HOD; this page only submits and tracks.
  *
  * Extracted from the former standalone route page so it can be mounted as a
- * tab panel inside /faculty/academics without duplicating the surface.
+ * section panel inside /faculty/academics without duplicating the surface.
  */
 import React, { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { getAuthHeaders } from "@/lib/utils";
 import { CalendarClock, CheckCircle2, Loader2, Send } from "lucide-react";
+import {
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  FACULTY_PAGE_CLASS,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 interface Proposal {
   id: string;
@@ -43,9 +47,18 @@ const STATUS_VARIANT: Record<string, "success" | "error" | "dayout" | "offline">
   PROPOSED: "dayout",
 };
 
-export default function FacultyInternalExamsPanel({ embedded = false }: { embedded?: boolean }) {
+const FIELD_CLASS =
+  "mt-1.5 min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring";
+
+export default function FacultyInternalExamsPanel({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const { focusOptions, loading: classesLoading } = useMyClassesFocus();
-  const list = useApiResource<ProposalsResp>("/api/faculty/internal-exam/propose", { ttlMs: 20_000 });
+  const list = useApiResource<ProposalsResp>("/api/faculty/internal-exam/propose", {
+    ttlMs: 20_000,
+  });
 
   const [classId, setClassId] = useState("");
   const [subject, setSubject] = useState("");
@@ -101,146 +114,169 @@ export default function FacultyInternalExamsPanel({ embedded = false }: { embedd
   };
 
   return (
-    <div className="space-y-4">
+    <div className={`${FACULTY_PAGE_CLASS} space-y-4`}>
       {!embedded && (
         <Breadcrumbs
           items={[
             { label: "Workbench", href: "/faculty" },
-            { label: "Academics", href: "/faculty/academics?tab=internal" },
+            { label: "Academics", href: "/faculty/academics#internal" },
           ]}
         />
       )}
       {embedded && (
         <div>
-          <h2 className="text-lg font-semibold text-text-primary">Internal exam proposals</h2>
+          <h2 className="text-lg font-semibold text-text-primary">
+            Internal exam proposals
+          </h2>
           <p className="mt-1 text-sm text-text-secondary">
-            Propose a date for an internal exam. Your HOD approves it before the exam branch schedules it.
+            Propose a date for an internal exam. Your HOD approves it before the
+            exam branch schedules it.
           </p>
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Send className="h-4 w-4" /> New proposal
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <FacultyCard title="New proposal" icon={Send}>
+        <div className="space-y-3">
           {classesLoading ? (
-            <p className="text-sm text-text-secondary">Loading your classes…</p>
+            <FacultyInlineLoading label="Loading your classes…" />
           ) : focusOptions.length === 0 ? (
-            <p className="text-sm text-text-secondary">No classes are assigned to you yet.</p>
+            <p className="text-sm text-text-secondary">
+              No classes are assigned to you yet.
+            </p>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs text-text-secondary">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Class
                   <select
                     value={classId}
                     onChange={(e) => {
                       setClassId(e.target.value);
-                      const opt = focusOptions.find((o) => o.classId === e.target.value);
+                      const opt = focusOptions.find(
+                        (o) => o.classId === e.target.value,
+                      );
                       setSubject(opt?.subjects[0] ?? "");
                     }}
-                    className="mt-1 w-full rounded-md border border-border bg-bg-surface px-2.5 py-2 text-sm text-text-primary"
+                    className={FIELD_CLASS}
                   >
                     <option value="">Select a class…</option>
                     {focusOptions.map((o) => (
-                      <option key={o.classId} value={o.classId}>{o.className}</option>
+                      <option key={o.classId} value={o.classId}>
+                        {o.className}
+                      </option>
                     ))}
                   </select>
                 </label>
-                <label className="text-xs text-text-secondary">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Subject (optional)
-                  <Input
+                  <input
                     value={subject}
                     onChange={(e) => setSubject(e.target.value.toUpperCase())}
                     placeholder="e.g. DS"
-                    className="mt-1"
+                    className={FIELD_CLASS}
                   />
                 </label>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs text-text-secondary">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Proposed date
-                  <Input
+                  <input
                     type="date"
                     min={today}
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="mt-1"
+                    className={FIELD_CLASS}
                   />
                 </label>
-                <label className="text-xs text-text-secondary">
+                <label className="block text-xs font-semibold text-text-secondary">
                   Notes (optional)
-                  <Input
+                  <input
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Lab availability, syllabus coverage…"
-                    className="mt-1"
+                    className={FIELD_CLASS}
                   />
                 </label>
               </div>
 
-              <Button onClick={propose} disabled={busy}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              <button
+                type="button"
+                onClick={propose}
+                disabled={busy}
+                className={facultyButtonClass("primary", "md", "w-full sm:w-auto")}
+              >
+                {busy ? (
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                ) : (
+                  <Send className="size-4" aria-hidden="true" />
+                )}
                 Send proposal
-              </Button>
+              </button>
             </>
           )}
           {message && (
-            <p className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" /> {message}
-            </p>
+            <FacultyAlert tone="success">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="size-4" aria-hidden="true" /> {message}
+              </span>
+            </FacultyAlert>
           )}
-          {error && <p className="text-sm text-rose-600">{error}</p>}
-        </CardContent>
-      </Card>
+          {error && <FacultyAlert tone="danger">{error}</FacultyAlert>}
+        </div>
+      </FacultyCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <CalendarClock className="h-4 w-4" /> My proposals ({proposals.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {list.loading ? (
-            <p className="py-4 text-center text-sm text-text-secondary">Loading proposals…</p>
-          ) : list.error ? (
-            <p className="py-4 text-center text-sm text-amber-700">
-              Proposals are unavailable right now ({list.error}).
-            </p>
-          ) : proposals.length === 0 ? (
-            <p className="py-4 text-center text-sm text-text-secondary">No proposals submitted yet.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {proposals.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-text-primary">
-                        {p.class_label ?? labelFor(p.class_id)}
-                      </span>
-                      {p.subject_code && <Badge variant="offline">{p.subject_code}</Badge>}
-                      <Badge variant={STATUS_VARIANT[p.status] ?? "offline"}>{p.status}</Badge>
-                    </div>
-                    <div className="mt-0.5 text-xs text-text-secondary">
-                      {new Date(`${p.proposed_date}T00:00:00`).toLocaleDateString(undefined, {
+      <FacultyCard
+        title={`My proposals (${proposals.length})`}
+        icon={CalendarClock}
+      >
+        {list.loading ? (
+          <FacultyInlineLoading label="Loading proposals…" />
+        ) : list.error ? (
+          <p className="py-4 text-center text-sm text-action-warning">
+            Proposals are unavailable right now ({list.error}).
+          </p>
+        ) : proposals.length === 0 ? (
+          <p className="py-4 text-center text-sm text-text-secondary">
+            No proposals submitted yet.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {proposals.map((p) => (
+              <li
+                key={p.id}
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-text-primary">
+                      {p.class_label ?? labelFor(p.class_id)}
+                    </span>
+                    {p.subject_code && (
+                      <Badge variant="offline">{p.subject_code}</Badge>
+                    )}
+                    <Badge variant={STATUS_VARIANT[p.status] ?? "offline"}>
+                      {p.status}
+                    </Badge>
+                  </div>
+                  <div className="mt-0.5 break-words text-xs text-text-secondary">
+                    {new Date(`${p.proposed_date}T00:00:00`).toLocaleDateString(
+                      undefined,
+                      {
                         weekday: "short",
                         day: "numeric",
                         month: "short",
                         year: "numeric",
-                      })}
-                      {p.notes ? ` · ${p.notes}` : ""}
-                    </div>
+                      },
+                    )}
+                    {p.notes ? ` · ${p.notes}` : ""}
                   </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </FacultyCard>
     </div>
   );
 }

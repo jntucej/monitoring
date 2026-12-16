@@ -15,7 +15,6 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { WidgetLoading } from "@/components/shared/LoadingStates";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -25,6 +24,7 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useFacultyFocus } from "./FacultyFocusContext";
 import { SubjectDeepDiveDrawer } from "./SubjectDeepDiveDrawer";
 import { BookOpen, ScrollText, ListChecks } from "lucide-react";
+import { facultyButtonClass } from "@/components/faculty/shared/FacultyUI";
 
 interface ClassRow {
   id: string;
@@ -41,7 +41,10 @@ interface ClassRow {
   subjectCodes?: string[];
 }
 
-type MyClassesResp = { success: boolean; data: ClassRow[] | { classes: ClassRow[] } };
+type MyClassesResp = {
+  success: boolean;
+  data: ClassRow[] | { classes: ClassRow[] };
+};
 
 function AssignedClassesInner() {
   const { loading: classesLoading } = useMyClassesFocus();
@@ -58,14 +61,20 @@ function AssignedClassesInner() {
 
   const rows = useMemo(() => {
     const raw = data?.data;
-    return Array.isArray(raw) ? raw : Array.isArray(raw?.classes) ? raw.classes : [];
+    return Array.isArray(raw)
+      ? raw
+      : Array.isArray(raw?.classes)
+        ? raw.classes
+        : [];
   }, [data]);
 
   const absentSentinel =
     catalog?.facultyGatekeeper?.attendancePolicy?.absentSentinel ?? null;
 
   const [openId, setOpenId] = useState<string | null>(null);
-  const focused = focusClassId ? rows.find((r) => r.id === focusClassId) : null;
+  const focused = focusClassId
+    ? rows.find((r) => r.id === focusClassId)
+    : null;
 
   return (
     <WidgetBoundary title="Configured Classes — What & How They Teach">
@@ -88,7 +97,7 @@ function AssignedClassesInner() {
             return (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-bg-surface px-3 py-2.5"
+                className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-surface px-3 py-2.5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -101,8 +110,12 @@ function AssignedClassesInner() {
                       </Badge>
                     )}
                     {c.regulation && (
-                      <Badge variant={isFocused ? "entry" : "offline"} className="text-[10px]">
-                        <ScrollText className="h-3 w-3" /> {c.regulation}
+                      <Badge
+                        variant={isFocused ? "entry" : "offline"}
+                        className="text-[10px]"
+                      >
+                        <ScrollText className="size-3" aria-hidden="true" />{" "}
+                        {c.regulation}
                       </Badge>
                     )}
                     {c.subjectCodes?.map((code) => (
@@ -113,8 +126,8 @@ function AssignedClassesInner() {
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-text-muted">
                     <span className="inline-flex items-center gap-1">
-                      <BookOpen className="h-3 w-3" /> CIE {c.ciPct ?? "—"}% · SEE{" "}
-                      {c.seePct ?? "—"}%
+                      <BookOpen className="size-3" aria-hidden="true" /> CIE{" "}
+                      {c.ciPct ?? "—"}% · SEE {c.seePct ?? "—"}%
                     </span>
                     <span>Min att {c.minAttendancePct ?? "—"}%</span>
                     <span>Cond {c.condonationPct ?? "—"}%</span>
@@ -129,9 +142,14 @@ function AssignedClassesInner() {
                     )}
                   </div>
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => setOpenId(c.id)}>
-                  <ListChecks className="h-3.5 w-3.5" /> What &amp; How
-                </Button>
+                <button
+                  type="button"
+                  className={facultyButtonClass("secondary", "md", "w-full sm:w-auto")}
+                  onClick={() => setOpenId(c.id)}
+                >
+                  <ListChecks className="size-3.5" aria-hidden="true" /> What
+                  &amp; How
+                </button>
               </div>
             );
           })}

@@ -6,14 +6,13 @@
  * Lists the faculty's own assignments with submitted/total counts + a
  * "needs confirmation" flag (pending > 0), so the real pain point — "are all
  * done?" — is one glance on the faculty dashboard instead of 40 individual
- * checks. Each row links into the class detail (faculty/class/[id]) where the
- * confirm-complete + bulk-grade affordances live. Gated by the
+ * checks. Each row links into the assignment detail. Gated by the
  * `assignment.view` capability (renders nothing unless the role grants it).
  */
 
 import { useApiResource } from "@/hooks/useApiResource";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { PageLoading } from "@/components/shared/LoadingStates";
+import { WidgetLoading } from "@/components/shared/LoadingStates";
 import { ListChecks, CircleCheck, Clock } from "lucide-react";
 import Link from "next/link";
 import { AssignmentConfirmationBar } from "@/components/nav/AssignmentConfirmationBar";
@@ -44,15 +43,23 @@ function AssignmentsCardInner() {
 
   if (loading) {
     return (
-      <WidgetBoundary name="AssignmentsCard" title="My assignments" capability="assignment.view">
-        <PageLoading />
+      <WidgetBoundary
+        name="AssignmentsCard"
+        title="My assignments"
+        capability="assignment.view"
+      >
+        <WidgetLoading />
       </WidgetBoundary>
     );
   }
   if (error) {
     return (
-      <WidgetBoundary name="AssignmentsCard" title="My assignments" capability="assignment.view">
-        <div className="surface-card bg-bg-surface p-4 text-sm text-text-muted">
+      <WidgetBoundary
+        name="AssignmentsCard"
+        title="My assignments"
+        capability="assignment.view"
+      >
+        <div className="surface-card min-w-0 bg-bg-surface p-4 text-sm text-text-muted">
           Assignments unavailable{error ? `: ${String(error)}` : ""}.
         </div>
       </WidgetBoundary>
@@ -60,15 +67,23 @@ function AssignmentsCardInner() {
   }
 
   return (
-    <WidgetBoundary name="AssignmentsCard" title="My assignments" capability="assignment.view">
-      <div className="surface-card bg-bg-surface p-4 space-y-3">
-        <div className="flex items-center justify-between">
+    <WidgetBoundary
+      name="AssignmentsCard"
+      title="My assignments"
+      capability="assignment.view"
+    >
+      <div className="surface-card min-w-0 space-y-3 bg-bg-surface p-4">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ListChecks className="h-4 w-4 text-action-primary" />
-            <h3 className="text-sm font-semibold text-text-primary">My assignments</h3>
+            <ListChecks className="size-4 text-action-primary" aria-hidden="true" />
+            <h3 className="text-sm font-semibold text-text-primary">
+              My assignments
+            </h3>
           </div>
           {open > 0 && (
-            <span className="text-xs text-amber-500">{open} needs confirmation</span>
+            <span className="text-xs font-semibold text-action-warning">
+              {open} needs confirmation
+            </span>
           )}
         </div>
 
@@ -83,23 +98,30 @@ function AssignmentsCardInner() {
               return (
                 <div key={a.id} className="space-y-2">
                   <Link
-                    href={`/faculty/class/${a.classId}`}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-bg-elevated p-2.5 hover:bg-bg-elevated/70"
+                    href={`/faculty/assignments/${encodeURIComponent(a.id)}`}
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border bg-bg-elevated p-2.5 transition-colors hover:bg-bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-text-primary truncate">{a.title}</div>
+                      <div className="truncate text-sm font-medium text-text-primary">
+                        {a.title}
+                      </div>
                       <div className="flex items-center gap-1.5 text-xs text-text-muted">
-                        <Clock className="h-3 w-3" />
-                        Due {new Date(a.dueAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                        <Clock className="size-3" aria-hidden="true" />
+                        Due{" "}
+                        {new Date(a.dueAt).toLocaleDateString(undefined, {
+                          day: "numeric",
+                          month: "short",
+                        })}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-xs">
+                    <div className="flex shrink-0 items-center gap-2 text-xs">
                       {done ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-500">
-                          <CircleCheck className="h-3.5 w-3.5" /> {a.submitted}/{a.total}
+                        <span className="inline-flex items-center gap-1 text-action-success">
+                          <CircleCheck className="size-3.5" aria-hidden="true" />{" "}
+                          {a.submitted}/{a.total}
                         </span>
                       ) : (
-                        <span className="text-text-muted tabular-nums">
+                        <span className="tabular-nums text-text-muted">
                           {a.submitted}/{a.total} submitted
                         </span>
                       )}
@@ -109,7 +131,10 @@ function AssignmentsCardInner() {
                     assignment={{
                       id: a.id,
                       title: a.title,
-                      dueDate: new Date(a.dueAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+                      dueDate: new Date(a.dueAt).toLocaleDateString(undefined, {
+                        day: "numeric",
+                        month: "short",
+                      }),
                       verifiedByFaculty: done,
                     }}
                     role={role ?? "faculty"}

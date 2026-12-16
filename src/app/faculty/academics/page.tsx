@@ -1,64 +1,85 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 // /faculty/academics — one combined "Academics" workspace.
 //
-// Folds the four formerly separate faculty pages into a single tabbed surface
-// so the main nav stays lean (one item, not four) while every workflow is
-// still reachable:
-//   - Mentees      — the cohort + advising drawer (formerly /faculty/mentees)
-//   - Bridge       — knowledge gaps / private vault / escalations (formerly /faculty/bridge)
-//   - Evaluations  — CIE & lab marks grid (formerly /faculty/evaluations)
-//   - Internal     — exam date proposals (formerly /faculty/internal-exams)
+// Folds the former separate faculty surfaces into a single scannable page
+// with anchor-based section navigation (not tab state):
+//   - Classes & subjects — assigned sections + subject deep dive
+//   - Mentees            — the cohort + advising drawer
+//   - Bridge             — knowledge gaps / private vault / escalations
+//   - Evaluations        — CIE & lab marks grid
+//   - Internal exams     — exam date proposals
 //
-// Tabs are URL-backed (?tab=...) so a deep link or refresh lands on the right
-// panel. Each panel is its real page component, so no feature is lost.
+// Deep links use hash anchors (#classes, #mentees, #bridge, #evaluations,
+// #internal). Legacy ?tab=... query links are still honoured by scrolling to
+// the matching section after mount. Each panel is its real component, so no
+// feature is lost.
 
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect } from "react";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
-import { Tabs } from "@/components/ui/tabs";
-import { useUrlState } from "@/hooks/useUrlState";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useFacultyGatekeeper } from "@/hooks/useFacultyGatekeeper";
-import { CalendarClock, ListChecks, Loader2, ShieldCheck, Users } from "lucide-react";
+import {
+  FacultyAlert,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  FACULTY_PAGE_CLASS,
+} from "@/components/faculty/shared/FacultyUI";
+import {
+  BookOpen,
+  CalendarClock,
+  ListChecks,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
-type TabKey = "classes" | "mentees" | "bridge" | "evaluations" | "internal";
+type SectionKey = "classes" | "mentees" | "bridge" | "evaluations" | "internal";
 
-const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-  { key: "classes", label: "Classes & Subjects", icon: <ListChecks className="h-3.5 w-3.5" /> },
-  { key: "mentees", label: "Mentees", icon: <Users className="h-3.5 w-3.5" /> },
-  { key: "bridge", label: "Bridge", icon: <ShieldCheck className="h-3.5 w-3.5" /> },
-  { key: "evaluations", label: "Evaluations", icon: <ListChecks className="h-3.5 w-3.5" /> },
-  { key: "internal", label: "Internal Exams", icon: <CalendarClock className="h-3.5 w-3.5" /> },
+const SECTIONS: { key: SectionKey; label: string; icon: LucideIcon }[] = [
+  { key: "classes", label: "Classes & Subjects", icon: BookOpen },
+  { key: "mentees", label: "Mentees", icon: Users },
+  { key: "bridge", label: "Bridge", icon: ShieldCheck },
+  { key: "evaluations", label: "Evaluations", icon: ListChecks },
+  { key: "internal", label: "Internal Exams", icon: CalendarClock },
 ];
 
-// Lazy so each domain's data fetch only fires when its tab is visited.
-const ClassesTab = React.lazy(() => import("@/components/faculty/AssignedClassesCard"));
-const MenteesTab = React.lazy(() => import("@/components/faculty/MenteesPanel"));
-const BridgeTab = React.lazy(() => import("@/components/faculty/BridgePanel"));
-const EvaluationsTab = React.lazy(() => import("@/components/faculty/EvaluationsPanel"));
-const InternalTab = React.lazy(() => import("@/components/faculty/InternalExamsPanel"));
+const LEGACY_KEYS: SectionKey[] = ["classes", "mentees", "bridge", "evaluations", "internal"];
+
+const ClassesPanel = React.lazy(() => import("@/components/faculty/AssignedClassesCard"));
+const MenteesPanel = React.lazy(() => import("@/components/faculty/MenteesPanel"));
+const BridgePanel = React.lazy(() => import("@/components/faculty/BridgePanel"));
+const EvaluationsPanel = React.lazy(() => import("@/components/faculty/EvaluationsPanel"));
+const InternalPanel = React.lazy(() => import("@/components/faculty/InternalExamsPanel"));
+
+function PanelFallback({ label }: { label: string }) {
+  return <FacultyInlineLoading label={`Loading ${label}…`} />;
+}
 
 export default function FacultyAcademicsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-text-secondary">
-          Loading academics…
-        </div>
-      }
-    >
+    <Suspense fallback={<FacultyInlineLoading label="Loading academics…" />}>
       <AcademicsInner />
     </Suspense>
   );
 }
 
 function AcademicsInner() {
-  const [tab, setTab] = useUrlState("tab", "classes");
   const { loading, error } = useFacultyGatekeeper(true);
-  const active = TABS.find((t) => t.key === (tab as TabKey)) ?? TABS[0];
+
+  // Honour legacy ?tab=… deep links without using tab state.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const legacy = params.get("tab");
+    if (!legacy) return;
+    if (!LEGACY_KEYS.includes(legacy as SectionKey)) return;
+    const target = document.getElementById(legacy);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+    <div className={FACULTY_PAGE_CLASS}>
       <Breadcrumbs
         items={[
           { label: "Workbench", href: "/faculty" },
@@ -66,60 +87,84 @@ function AcademicsInner() {
         ]}
       />
 
-      <header>
-        <h1 className="text-xl font-semibold text-text-primary">Academics</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Mentees, authority bridge, evaluations and internal exam proposals in one place.
-        </p>
-      </header>
+      <FacultyPageHeader
+        title="Academics"
+        subtitle="Classes, mentees, authority bridge, evaluations and internal exam proposals in one place."
+        icon={BookOpen}
+      />
 
       {error && (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
-          Some data is unavailable ({error}). Panels show what they can load.
-        </p>
+        <FacultyAlert tone="warning">
+          Some data is unavailable ({error}). Sections show what they can load.
+        </FacultyAlert>
       )}
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v)}>
-        <Tabs.List>
-          {TABS.map((t) => (
-            <Tabs.Tab key={t.key} value={t.key}>
-              <span className="inline-flex items-center gap-1.5">
-                {t.icon}
-                {t.label}
-              </span>
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
+      <nav
+        aria-label="Academics sections"
+        className="sticky top-16 z-20 -mx-4 border-b border-border bg-bg-canvas/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8"
+      >
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {SECTIONS.map((section) => {
+            const Icon = section.icon;
+            return (
+              <a
+                key={section.key}
+                href={`#${section.key}`}
+                className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm font-semibold text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {section.label}
+              </a>
+            );
+          })}
+        </div>
+      </nav>
 
-        <Tabs.Panel value={active.key}>
-          {loading && !error ? (
-            <p className="flex items-center gap-2 py-12 text-sm text-text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading academics…
-            </p>
-          ) : (
-            <Suspense
-              fallback={
-                <p className="flex items-center gap-2 py-12 text-sm text-text-secondary">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Loading panel…
-                </p>
-              }
-            >
-              {active.key === "classes" && <ClassesTab />}
-              {active.key === "mentees" && <MenteesTab />}
-              {active.key === "bridge" && <BridgeTab />}
-              {active.key === "evaluations" && <EvaluationsTab />}
-              {active.key === "internal" && <InternalTab />}
+      {loading && !error ? (
+        <FacultyInlineLoading label="Loading academics…" />
+      ) : (
+        <div className="space-y-5">
+          <section id="classes" className="scroll-mt-32 md:scroll-mt-20">
+            <Suspense fallback={<PanelFallback label="classes" />}>
+              <ClassesPanel />
             </Suspense>
-          )}
-        </Tabs.Panel>
-      </Tabs>      <DrillDownNav links={ [
-  { href: "/faculty/academics", label: "Academics" },
-  { href: "/faculty/attendance", label: "Attendance" },
-  { href: "/faculty/marks", label: "Marks" },
-  { href: "/faculty/assignments", label: "Assignments" },
-  { href: "/faculty/materials", label: "Materials" },
-] } />
+          </section>
 
+          <section id="mentees" className="scroll-mt-32 md:scroll-mt-20">
+            <Suspense fallback={<PanelFallback label="mentees" />}>
+              <MenteesPanel />
+            </Suspense>
+          </section>
+
+          <section id="bridge" className="scroll-mt-32 md:scroll-mt-20">
+            <Suspense fallback={<PanelFallback label="bridge" />}>
+              <BridgePanel />
+            </Suspense>
+          </section>
+
+          <section id="evaluations" className="scroll-mt-32 md:scroll-mt-20">
+            <Suspense fallback={<PanelFallback label="evaluations" />}>
+              <EvaluationsPanel />
+            </Suspense>
+          </section>
+
+          <section id="internal" className="scroll-mt-32 md:scroll-mt-20">
+            <Suspense fallback={<PanelFallback label="internal exams" />}>
+              <InternalPanel />
+            </Suspense>
+          </section>
+        </div>
+      )}
+
+      <DrillDownNav
+        links={[
+          { href: "/faculty/academics", label: "Academics" },
+          { href: "/faculty/attendance", label: "Attendance" },
+          { href: "/faculty/marks", label: "Marks" },
+          { href: "/faculty/assignments", label: "Assignments" },
+          { href: "/faculty/materials", label: "Materials" },
+        ]}
+      />
     </div>
   );
 }

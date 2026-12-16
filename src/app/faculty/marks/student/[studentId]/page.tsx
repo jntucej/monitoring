@@ -1,5 +1,4 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/marks/student/[studentId] — one student's mark history.
@@ -18,12 +17,23 @@ import React, { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
 import { useUrlState } from "@/hooks/useUrlState";
-import { ArrowLeft, Loader2, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
+import {
+  FacultyCard,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  FacultyStatCard,
+  FACULTY_PAGE_CLASS,
+  FACULTY_TABLE_WRAPPER,
+  FACULTY_TH_CLASS,
+  FACULTY_TD_CLASS,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 interface MarkRow {
   id: string;
@@ -129,7 +139,7 @@ function StudentMarkDetail() {
   // Permission / scope: the class must be one of the caller's own classes.
   if (!classesLoading && classId && focusOptions.length > 0 && !selected) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <div className={`${FACULTY_PAGE_CLASS} max-w-3xl`}>
         <Breadcrumbs
           items={[
             { label: "Workbench", href: "/faculty" },
@@ -137,24 +147,27 @@ function StudentMarkDetail() {
             { label: name },
           ]}
         />
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <ShieldAlert className="h-6 w-6 text-amber-600" />
-            <p className="text-sm font-medium text-text-primary">Class not available</p>
+        <FacultyCard>
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <ShieldAlert className="size-6 text-action-warning" aria-hidden="true" />
+            <p className="text-sm font-semibold text-text-primary">Class not available</p>
             <p className="max-w-sm text-sm text-text-secondary">
               You are not assigned to this class, so its marks cannot be viewed.
             </p>
-            <Link href="/faculty/marks" className="mt-1 text-sm text-sky-600 hover:underline">
+            <Link
+              href="/faculty/marks"
+              className={facultyButtonClass("secondary", "md", "mt-2")}
+            >
               Back to my classes
             </Link>
-          </CardContent>
-        </Card>
+          </div>
+        </FacultyCard>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+    <div className={`${FACULTY_PAGE_CLASS} max-w-4xl`}>
       <Breadcrumbs
         items={[
           { label: "Workbench", href: "/faculty" },
@@ -163,74 +176,86 @@ function StudentMarkDetail() {
         ]}
       />
 
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold text-text-primary">{name}</h1>
-          <p className="mt-1 text-sm text-text-secondary">
+      <FacultyPageHeader
+        title={name}
+        subtitle={
+          <>
             {roll ? `${roll} · ` : ""}
             {selected?.className ?? "Class"}
             {subject ? ` · ${subject}` : ""}
             {term ? ` · ${term}` : ""}
-          </p>
-        </div>
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1 text-sm text-sky-600 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to class sheet
-        </Link>
-      </header>
+          </>
+        }
+        actions={
+          <Link href={backHref} className={facultyButtonClass("secondary", "md")}>
+            <ArrowLeft className="size-4" aria-hidden="true" /> Back to class sheet
+          </Link>
+        }
+      />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent className="py-3">
-            <div className="text-xs text-text-secondary">Overall</div>
-            <div className="text-lg font-semibold text-text-primary">
-              {overall != null ? `${overall}%` : "—"}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-3">
-            <div className="text-xs text-text-secondary">Assessments</div>
-            <div className="text-lg font-semibold text-text-primary">{totals.scored}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-3">
-            <div className="text-xs text-text-secondary">Locked</div>
-            <div className="text-lg font-semibold text-text-primary">{totals.locked}</div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <FacultyStatCard label="Overall" value={overall != null ? `${overall}%` : "—"} />
+        <FacultyStatCard label="Assessments" value={totals.scored} />
+        <FacultyStatCard label="Locked" value={totals.locked} tone="warning" />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Mark history</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {marks.loading || roster.loading ? (
-            <p className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading mark history…
-            </p>
-          ) : marks.error ? (
-            <p className="py-6 text-center text-sm text-amber-700">
-              Marks are unavailable right now ({marks.error}).
-            </p>
-          ) : rows.length === 0 ? (
-            <p className="py-6 text-center text-sm text-text-secondary">
-              No marks have been entered for this student in this window yet.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+      <FacultyCard title="Mark history">
+        {marks.loading || roster.loading ? (
+          <FacultyInlineLoading label="Loading mark history…" />
+        ) : marks.error ? (
+          <p className="py-6 text-center text-sm text-action-warning">
+            Marks are unavailable right now ({marks.error}).
+          </p>
+        ) : rows.length === 0 ? (
+          <p className="py-6 text-center text-sm text-text-secondary">
+            No marks have been entered for this student in this window yet.
+          </p>
+        ) : (
+          <>
+            {/* Mobile: cards */}
+            <ul className="space-y-2 md:hidden">
+              {rows.map((r) => {
+                const p = pct(r.score, r.max_marks);
+                return (
+                  <li
+                    key={r.id}
+                    className="rounded-xl border border-border bg-bg-elevated p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-text-primary">
+                          {r.subject_code ?? "General"}
+                        </div>
+                        <div className="text-xs text-text-muted">
+                          {r.exam_type} · {r.academic_year}
+                          {r.term ? ` · ${r.term}` : ""}
+                        </div>
+                      </div>
+                      <Badge variant={STATUS_VARIANT[r.status] ?? "offline"}>
+                        {r.status}
+                      </Badge>
+                    </div>
+                    <div className="mt-1.5 text-sm tabular-nums text-text-primary">
+                      {r.score != null ? `${r.score} / ${r.max_marks}` : "—"}
+                      {p != null && (
+                        <span className="ml-1.5 text-xs text-text-muted">({p}%)</span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop: table */}
+            <div className={`${FACULTY_TABLE_WRAPPER} hidden md:block`}>
+              <table className="w-full text-left">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs text-text-secondary">
-                    <th className="py-2 pr-2">Subject</th>
-                    <th className="py-2 pr-2">Exam</th>
-                    <th className="py-2 pr-2">Year / Term</th>
-                    <th className="py-2 pr-2">Status</th>
-                    <th className="py-2 text-right">Score</th>
+                  <tr className="border-b border-border bg-bg-elevated">
+                    <th className={FACULTY_TH_CLASS}>Subject</th>
+                    <th className={FACULTY_TH_CLASS}>Exam</th>
+                    <th className={FACULTY_TH_CLASS}>Year / Term</th>
+                    <th className={FACULTY_TH_CLASS}>Status</th>
+                    <th className={`${FACULTY_TH_CLASS} text-right`}>Score</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -238,21 +263,25 @@ function StudentMarkDetail() {
                     const p = pct(r.score, r.max_marks);
                     return (
                       <tr key={r.id}>
-                        <td className="py-2 pr-2 font-medium text-text-primary">
+                        <td className={`${FACULTY_TD_CLASS} font-medium`}>
                           {r.subject_code ?? "General"}
                         </td>
-                        <td className="py-2 pr-2 text-text-secondary">{r.exam_type}</td>
-                        <td className="py-2 pr-2 text-text-secondary">
+                        <td className={`${FACULTY_TD_CLASS} text-text-secondary`}>
+                          {r.exam_type}
+                        </td>
+                        <td className={`${FACULTY_TD_CLASS} text-text-secondary`}>
                           {r.academic_year}
                           {r.term ? ` · ${r.term}` : ""}
                         </td>
-                        <td className="py-2 pr-2">
-                          <Badge variant={STATUS_VARIANT[r.status] ?? "offline"}>{r.status}</Badge>
+                        <td className={FACULTY_TD_CLASS}>
+                          <Badge variant={STATUS_VARIANT[r.status] ?? "offline"}>
+                            {r.status}
+                          </Badge>
                         </td>
-                        <td className="py-2 text-right tabular-nums text-text-primary">
+                        <td className={`${FACULTY_TD_CLASS} text-right tabular-nums`}>
                           {r.score != null ? `${r.score} / ${r.max_marks}` : "—"}
                           {p != null && (
-                            <span className="ml-1 text-xs text-text-secondary">({p}%)</span>
+                            <span className="ml-1 text-xs text-text-muted">({p}%)</span>
                           )}
                         </td>
                       </tr>
@@ -261,12 +290,11 @@ function StudentMarkDetail() {
                 </tbody>
               </table>
             </div>
-          )}
-        </CardContent>
-      </Card>      <DrillDownNav links={ [
-  { href: "/faculty", label: "Home" },
-] } />
+          </>
+        )}
+      </FacultyCard>
 
+      <DrillDownNav links={[{ href: "/faculty", label: "Home" }]} />
     </div>
   );
 }
@@ -275,8 +303,8 @@ export default function FacultyStudentMarkPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-text-secondary">
-          Loading student marks…
+        <div className={FACULTY_PAGE_CLASS}>
+          <FacultyInlineLoading label="Loading student marks…" />
         </div>
       }
     >

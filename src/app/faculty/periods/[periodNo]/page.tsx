@@ -1,5 +1,4 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 /**
  * /faculty/periods/[periodNo]?classId=... — one of today's teaching periods.
@@ -18,8 +17,8 @@ import React, { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useFacultyState } from "@/hooks/useFacultyState";
 import { useMyClassesFocus } from "@/hooks/useMyClassesFocus";
@@ -36,6 +35,15 @@ import {
   ShieldAlert,
   Users,
 } from "lucide-react";
+import {
+  FacultyAlert,
+  FacultyCard,
+  FacultyInlineLoading,
+  FacultyPageHeader,
+  FacultyStatCard,
+  FACULTY_PAGE_CLASS,
+  facultyButtonClass,
+} from "@/components/faculty/shared/FacultyUI";
 
 interface MyClassResp {
   success: boolean;
@@ -94,7 +102,7 @@ function PeriodDetail() {
   // Not a period in the caller's day → explicit, non-destructive state.
   if (!stateLoading && state && !todayPeriod) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <div className={`${FACULTY_PAGE_CLASS} max-w-3xl`}>
         <Breadcrumbs
           items={[
             { label: "Workbench", href: "/faculty" },
@@ -102,24 +110,24 @@ function PeriodDetail() {
             { label: `Period ${periodNo || "—"}` },
           ]}
         />
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-            <ShieldAlert className="h-6 w-6 text-amber-600" />
-            <p className="text-sm font-medium text-text-primary">Period not found</p>
+        <FacultyCard>
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <ShieldAlert className="size-6 text-action-warning" aria-hidden="true" />
+            <p className="text-sm font-semibold text-text-primary">Period not found</p>
             <p className="max-w-sm text-sm text-text-secondary">
               This period is not in your schedule for today.
             </p>
-            <Link href="/faculty" className="mt-1 text-sm text-sky-600 hover:underline">
+            <Link href="/faculty" className={facultyButtonClass("secondary", "md", "mt-2")}>
               Back to workbench
             </Link>
-          </CardContent>
-        </Card>
+          </div>
+        </FacultyCard>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+    <div className={`${FACULTY_PAGE_CLASS} max-w-4xl`}>
       <Breadcrumbs
         items={[
           { label: "Workbench", href: "/faculty" },
@@ -128,12 +136,10 @@ function PeriodDetail() {
         ]}
       />
 
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold text-text-primary">
-            Period {periodNo || "—"} · {className}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
+      <FacultyPageHeader
+        title={`Period ${periodNo || "—"} · ${className}`}
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {start && end && (
               <span>
                 {start}–{end}
@@ -141,7 +147,7 @@ function PeriodDetail() {
             )}
             {hall && (
               <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" /> {hall}
+                <MapPin className="size-3.5" aria-hidden="true" /> {hall}
               </span>
             )}
             {subjects.map((s) => (
@@ -149,120 +155,116 @@ function PeriodDetail() {
                 {s}
               </Badge>
             ))}
-          </p>
-        </div>
-        <Link
-          href="/faculty"
-          className="inline-flex items-center gap-1 text-sm text-sky-600 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to workbench
-        </Link>
-      </header>
+          </span>
+        }
+        actions={
+          <Link href="/faculty" className={facultyButtonClass("secondary", "md")}>
+            <ArrowLeft className="size-4" aria-hidden="true" /> Back to workbench
+          </Link>
+        }
+      />
 
       {stateError && (
-        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+        <FacultyAlert tone="warning">
           Live schedule is unavailable ({stateError}). Showing what is cached.
-        </p>
+        </FacultyAlert>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardContent className="py-3">
-            <div className="text-xs text-text-secondary">Roster</div>
-            <div className="text-lg font-semibold text-text-primary">
-              {roster.loading ? "…" : totalStudents}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-3">
-            <div className="text-xs text-text-secondary">Present today</div>
-            <div className="text-lg font-semibold text-emerald-600">{todayPresent}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-3">
-            <div className="text-xs text-text-secondary">Absent today</div>
-            <div className="text-lg font-semibold text-rose-600">{todayAbsent}</div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <FacultyStatCard
+          label="Roster"
+          value={roster.loading ? "…" : totalStudents}
+          icon={Users}
+        />
+        <FacultyStatCard
+          label="Present today"
+          value={todayPresent}
+          tone="success"
+          icon={CheckCircle2}
+        />
+        <FacultyStatCard
+          label="Absent today"
+          value={todayAbsent}
+          tone="danger"
+          icon={ShieldAlert}
+        />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Start this period</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2 sm:grid-cols-2">
-          <Link
-            href={liveHref}
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-action-primary px-3 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95"
-          >
-            <Play className="h-4 w-4" /> Open live attendance
+      <FacultyCard title="Start this period" icon={Play}>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Link href={liveHref} className={facultyButtonClass("primary", "md")}>
+            <Play className="size-4" aria-hidden="true" /> Open live attendance
           </Link>
           <Link
             href="/faculty/attendance"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-text-primary transition-colors hover:bg-surface-2"
+            className={facultyButtonClass("secondary", "md")}
           >
-            <ClipboardList className="h-4 w-4" /> Attendance register
+            <ClipboardList className="size-4" aria-hidden="true" /> Attendance register
           </Link>
           <Link
             href="/faculty/attendance/take"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-text-primary transition-colors hover:bg-surface-2"
+            className={facultyButtonClass("secondary", "md")}
           >
-            <CheckCircle2 className="h-4 w-4" /> Take attendance
+            <CheckCircle2 className="size-4" aria-hidden="true" /> Take attendance
           </Link>
-          <Link
-            href={marksHref}
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-text-primary transition-colors hover:bg-surface-2"
-          >
-            <BookOpen className="h-4 w-4" /> CIE marks
+          <Link href={marksHref} className={facultyButtonClass("secondary", "md")}>
+            <BookOpen className="size-4" aria-hidden="true" /> CIE marks
           </Link>
           <Link
             href={materialsHref}
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-text-primary transition-colors hover:bg-surface-2"
+            className={facultyButtonClass("secondary", "md")}
           >
-            <DoorOpen className="h-4 w-4" /> Materials
+            <DoorOpen className="size-4" aria-hidden="true" /> Materials
           </Link>
-        </CardContent>
-      </Card>
+        </div>
+      </FacultyCard>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Users className="h-4 w-4" /> Roster
-          </CardTitle>
-          <Link href="/faculty/attendance" className="text-xs text-sky-600 hover:underline">
+      <FacultyCard
+        title="Roster"
+        icon={Users}
+        action={
+          <Link
+            href="/faculty/attendance"
+            className="inline-flex min-h-11 items-center text-xs font-semibold text-action-info hover:underline sm:min-h-0"
+          >
             Per-student status →
           </Link>
-        </CardHeader>
-        <CardContent>
-          {roster.loading ? (
-            <p className="flex items-center justify-center gap-2 py-6 text-sm text-text-secondary">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading roster…
-            </p>
-          ) : roster.error ? (
-            <p className="py-6 text-center text-sm text-amber-700">
-              Roster is unavailable right now ({roster.error}).
-            </p>
-          ) : students.length === 0 ? (
-            <p className="py-6 text-center text-sm text-text-secondary">
-              No students are on this class roster yet.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {students.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                  <span className="text-text-primary">{s.name}</span>
-                  <span className="font-mono text-xs text-text-secondary">{s.roll ?? "—"}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>      <DrillDownNav links={ [
-  { href: "/faculty", label: "Home" },
-] } />
+        }
+      >
+        {roster.loading ? (
+          <FacultyInlineLoading label="Loading roster…" />
+        ) : roster.error ? (
+          <FacultyAlert tone="warning">
+            Roster is unavailable right now ({roster.error}).
+          </FacultyAlert>
+        ) : students.length === 0 ? (
+          <p className="py-6 text-center text-sm text-text-secondary">
+            No students are on this class roster yet.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {students.map((s) => (
+              <li
+                key={s.id}
+                className="flex items-center justify-between gap-2 py-2.5 text-sm"
+              >
+                <span className="min-w-0 truncate text-text-primary">{s.name}</span>
+                <span className="shrink-0 font-mono text-xs text-text-secondary">
+                  {s.roll ?? "—"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </FacultyCard>
 
+      <DrillDownNav
+        links={[
+          { href: "/faculty", label: "Home" },
+          { href: "/faculty/attendance", label: "Attendance" },
+          { href: "/faculty/schedule", label: "Schedule" },
+        ]}
+      />
     </div>
   );
 }
@@ -271,8 +273,8 @@ export default function FacultyPeriodPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-text-secondary">
-          Loading period…
+        <div className={FACULTY_PAGE_CLASS}>
+          <FacultyInlineLoading label="Loading period…" />
         </div>
       }
     >
