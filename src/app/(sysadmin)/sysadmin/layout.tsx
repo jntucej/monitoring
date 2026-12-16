@@ -47,7 +47,10 @@ export default function SysadminConsoleLayout({
   // /sysadmin is the clean control plane — it renders its own section sidebar.
   // Sub-routes (profile, health, gates, etc.) get the full shell with the
   // 11-category sidebar. isConsolidated is ONLY the root path.
-  const isConsolidated = pathname === "/sysadmin" || pathname.startsWith("/sysadmin/ai");
+  const isConsolidated =
+    pathname === "/sysadmin" ||
+    pathname.startsWith("/sysadmin/ai") ||
+    pathname.startsWith("/sysadmin/cejos");
 
 
   // Poll the aggregator; every successful refresh replaces the whole payload so

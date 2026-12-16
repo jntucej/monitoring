@@ -506,6 +506,14 @@
           "title": "Control Studio",
           "kind": "cockpit",
           "pollMs": 30000
+        },
+        {
+          "id": "cejos",
+          "route": "cejos",
+          "title": "CEJ OS / AUTOPILOT",
+          "kind": "cockpit",
+          "pollMs": 60000,
+          "href": "/sysadmin/cejos"
         }
       ],
       "icon": "Settings"
