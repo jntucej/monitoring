@@ -96,11 +96,11 @@ export function OperatorChangePasswordCard() {
   return (
     <div className="surface-card bg-bg-surface p-6">
       {mustChangePassword && !success && (
-        <div className="surface-card mb-4 flex items-start gap-2 bg-amber-500/10 p-3 text-xs text-action-warning">
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-action-warning/25 bg-action-warning/10 p-3 text-xs text-action-warning">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <p className="font-semibold">A temporary password was set for your account.</p>
-            <p className="mt-0.5 text-amber-700/80">
+            <p className="mt-0.5 text-text-muted">
               You must choose a new password now — the one an administrator or the
               enrollment process set for you is valid until you replace it.
             </p>
@@ -120,13 +120,13 @@ export function OperatorChangePasswordCard() {
       </div>
 
       {success ? (
-        <div className="surface-card flex items-start gap-3 bg-emerald-500/10 p-4">
+        <div className="flex items-start gap-3 rounded-xl border border-action-success/25 bg-action-success/10 p-4">
           <CheckCircle2 className="w-5 h-5 text-action-success mt-0.5" />
           <div>
-            <p className="text-sm font-medium text-action-success dark:text-action-success">
+            <p className="text-sm font-medium text-action-success">
               Password changed successfully.
             </p>
-            <p className="text-xs text-emerald-700/80 dark:text-emerald-700/80 mt-1">
+            <p className="text-xs text-text-muted mt-1">
               Signing you out…
             </p>
           </div>
@@ -160,16 +160,16 @@ export function OperatorChangePasswordCard() {
           />
 
           {error && (
-            <div className="surface-card flex items-start gap-2 bg-rose-500/10 p-3">
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-action-danger/25 bg-action-danger/10 p-3">
               <AlertCircle className="w-4 h-4 text-action-danger mt-0.5 flex-shrink-0" />
-              <p className="text-sm text-action-danger dark:text-action-danger">{error}</p>
+              <p className="text-sm text-action-danger">{error}</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="surface-card w-full inline-flex items-center justify-center gap-2 bg-action-primary px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60 transition"
+            className="w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-lg border border-transparent bg-action-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-action-primary-hover disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             {submitting ? (
               <>

@@ -1,15 +1,19 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { parseVoiceCommand, VoiceCommand } from "@/lib/voice";
-import { Mic, MicOff, Check, Sparkles } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, Mic, MicOff, Sparkles } from "lucide-react";
+import { parseVoiceCommand, type VoiceCommand } from "@/lib/voice";
+import { operatorButtonClass } from "@/components/operator/shared/OperatorUI";
 
 interface VoiceAssistantModalProps {
   onExecuteCommand: (cmd: VoiceCommand) => void;
 }
 
+/**
+ * Inline voice-assisted entry panel. Renders directly wherever placed (no
+ * open/close state); high-confidence spoken or typed commands are parsed and
+ * forwarded through `onExecuteCommand`.
+ */
 export function VoiceAssistantModal({ onExecuteCommand }: VoiceAssistantModalProps) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -18,55 +22,54 @@ export function VoiceAssistantModal({ onExecuteCommand }: VoiceAssistantModalPro
   const [manualText, setManualText] = useState("");
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const recog = new SpeechRecognition();
-        recog.continuous = false;
-        recog.interimResults = true;
-        recog.lang = "en-US";
+    if (typeof window === "undefined") return;
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
 
-        recog.onresult = (event: any) => {
-          const current = event.resultIndex;
-          const text = event.results[current][0].transcript;
-          setTranscript(text);
-          const cmd = parseVoiceCommand(text);
-          setParsedCommand(cmd);
-          if (cmd.confidence > 0.88 && cmd.roll_number) {
-            onExecuteCommand(cmd);
-          }
-        };
+    const recog = new SpeechRecognition();
+    recog.continuous = false;
+    recog.interimResults = true;
+    recog.lang = "en-US";
 
-        recog.onend = () => {
-          setIsListening(false);
-        };
-
-        setRecognition(recog);
+    recog.onresult = (event: any) => {
+      const current = event.resultIndex;
+      const text = event.results[current][0].transcript;
+      setTranscript(text);
+      const cmd = parseVoiceCommand(text);
+      setParsedCommand(cmd);
+      if (cmd.confidence > 0.88 && cmd.roll_number) {
+        onExecuteCommand(cmd);
       }
-    }
+    };
+
+    recog.onend = () => {
+      setIsListening(false);
+    };
+
+    setRecognition(recog);
   }, [onExecuteCommand]);
 
   const toggleListening = () => {
     if (!recognition) {
-      // Demo voice command simulation for non-supporting browsers
+      // Fallback command sample for browsers without Web Speech API support
       const sample = "entry for 24JJ1A0501";
       setTranscript(sample);
-      const cmd = parseVoiceCommand(sample);
-      setParsedCommand(cmd);
+      setParsedCommand(parseVoiceCommand(sample));
       return;
     }
     if (isListening) {
       recognition.stop();
       setIsListening(false);
-    } else {
-      setTranscript("");
-      setParsedCommand(null);
-      try {
-        recognition.start();
-        setIsListening(true);
-      } catch {
-        setIsListening(false);
-      }
+      return;
+    }
+    setTranscript("");
+    setParsedCommand(null);
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setIsListening(false);
     }
   };
 
@@ -81,58 +84,81 @@ export function VoiceAssistantModal({ onExecuteCommand }: VoiceAssistantModalPro
   };
 
   const handleConfirm = () => {
-    if (parsedCommand) {
-      onExecuteCommand(parsedCommand);
-      setTranscript("");
-      setParsedCommand(null);
-    }
+    if (!parsedCommand) return;
+    onExecuteCommand(parsedCommand);
+    setTranscript("");
+    setParsedCommand(null);
   };
 
   return (
-    <div className="surface-card p-3.5 bg-purple-950/10 backdrop-blur-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in duration-200">
-      <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-        <Button
-          variant={isListening ? "danger" : "secondary"}
-          size="sm"
+    <div className="surface-card flex flex-col gap-3 bg-bg-surface p-3 sm:p-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <button
+          type="button"
           onClick={toggleListening}
-          className="gap-2 text-xs font-bold"
+          className={operatorButtonClass(isListening ? "danger" : "secondary", "md", "w-full sm:w-auto")}
         >
-          {isListening ? <MicOff className="h-4 w-4 animate-pulse text-action-danger" /> : <Mic className="h-4 w-4 text-unit-c" />}
-          {isListening ? "Listening..." : "Voice Assistant"}
-        </Button>
+          {isListening ? (
+            <MicOff className="size-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <Mic className="size-4 shrink-0" aria-hidden="true" />
+          )}
+          {isListening ? "Listening…" : "Voice Assistant"}
+        </button>
 
-        <form onSubmit={handleManualSubmit} className="flex items-center gap-1.5 flex-1 sm:flex-initial">
+        <form
+          onSubmit={handleManualSubmit}
+          className="flex min-w-0 flex-1 items-center gap-2"
+        >
+          <label htmlFor="voice-command-input" className="sr-only">
+            Type a voice-style command
+          </label>
           <input
+            id="voice-command-input"
             type="text"
             value={manualText}
             onChange={(e) => setManualText(e.target.value)}
-            placeholder="or type command e.g. 'entry 24JJ1A0501'"
-            className="surface-card px-2.5 py-1 text-xs bg-bg-base font-mono text-text-primary outline-none focus:ring-1 focus:ringunit-c"
+            placeholder="or type a command, e.g. 'entry 24JJ1A0501'"
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-bg-base px-3 py-2 font-mono text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
           />
-          <button type="submit" className="surface-card p-1 bg-purple-500/20 text-purple-300 text-xs hover:bg-purple-500/30">
-            <Sparkles className="w-3.5 h-3.5" />
+          <button
+            type="submit"
+            aria-label="Parse typed command"
+            className={operatorButtonClass("secondary", "md", "shrink-0 px-3")}
+          >
+            <Sparkles className="size-4" aria-hidden="true" />
           </button>
         </form>
-
-        {transcript && (
-          <div className="text-xs space-y-1">
-            <span className="font-mono text-purple-300">&ldquo;{transcript}&rdquo;</span>
-            {parsedCommand && (
-              <Badge variant="success" className="ml-2 text-xs">
-                {parsedCommand.action} {parsedCommand.roll_number ? `[${parsedCommand.roll_number}]` : ""}
-              </Badge>
-            )}
-          </div>
-        )}
       </div>
 
+      {transcript && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+          <span className="min-w-0 break-words font-mono text-text-secondary">
+            &ldquo;{transcript}&rdquo;
+          </span>
+          {parsedCommand && (
+            <span className="inline-flex items-center rounded-full border border-action-success/25 bg-action-success/10 px-2 py-0.5 text-[11px] font-semibold text-action-success">
+              {parsedCommand.action}
+              {parsedCommand.roll_number ? ` [${parsedCommand.roll_number}]` : ""}
+            </span>
+          )}
+        </div>
+      )}
+
       {parsedCommand && parsedCommand.action !== "UNKNOWN" && (
-        <div className="flex items-center gap-2">
-          <Button variant="primary" size="sm" onClick={handleConfirm} className="gap-1 text-xs">
-            <Check className="h-3.5 w-3.5" /> Execute Voice Action
-          </Button>
+        <div>
+          <button
+            type="button"
+            onClick={handleConfirm}
+            className={operatorButtonClass("primary", "sm", "w-full sm:w-auto")}
+          >
+            <Check className="size-3.5 shrink-0" aria-hidden="true" />
+            Execute voice action
+          </button>
         </div>
       )}
     </div>
   );
 }
+
+export default VoiceAssistantModal;

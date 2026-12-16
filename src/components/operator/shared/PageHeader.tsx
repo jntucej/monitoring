@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export interface PageHeaderProps {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   onRefresh?: () => void;
   refreshing?: boolean;
   actions?: ReactNode;

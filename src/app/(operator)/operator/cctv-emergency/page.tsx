@@ -1,15 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useAuthStore } from "@/stores/authStore";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
 import {
-  Shield, ShieldAlert, ShieldCheck,
-} from "lucide-react";
+  OPERATOR_PAGE_CLASS,
+  OPERATOR_TABLE_WRAPPER,
+  OPERATOR_TD_CLASS,
+  OPERATOR_TH_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  OperatorInlineLoading,
+} from "@/components/operator/shared/OperatorUI";
+import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders } from "@/lib/utils";
 
 // Security posts come from GET /api/security/posts (operator-scoped).
@@ -39,14 +44,29 @@ interface EmergencyAlert {
   createdAt: string;
 }
 
+function postKindTone(kind: string): string {
+  if (kind === "gate" || kind === "main_gate") {
+    return "border-action-success/25 bg-action-success/10 text-action-success";
+  }
+  if (kind === "camera" || kind === "cctv") {
+    return "border-action-info/25 bg-action-info/10 text-action-info";
+  }
+  if (kind === "patrol") {
+    return "border-action-warning/25 bg-action-warning/10 text-action-warning";
+  }
+  return "border-border bg-bg-elevated text-text-muted";
+}
+
 export default function CctvEmergencyPage() {
   const user = useAuthStore((s) => s.user);
   const [posts, setPosts] = useState<SecurityPost[]>([]);
   const [alerts, setAlerts] = useState<EmergencyAlert[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       // Operator-scoped security presence: live posts (security/posts is
       // open to operators) + open emergency alerts (authorities-only; a plain
@@ -56,33 +76,41 @@ export default function CctvEmergencyPage() {
         fetch("/api/security/posts", { headers: getAuthHeaders() }).catch(() => null),
         fetch("/api/emergency/alerts", { headers: getAuthHeaders() }).catch(() => null),
       ]);
-      if (postsRes?.ok) {
-        const j = await postsRes.json().catch(() => ({ data: { posts: [] } }));
-        setPosts(Array.isArray(j?.data?.posts) ? j.data.posts : []);
+      if (!postsRes?.ok) {
+        throw new Error(
+          postsRes ? `Could not load security posts (HTTP ${postsRes.status}).` : "Network error loading security posts."
+        );
       }
+      const j = await postsRes.json().catch(() => ({ data: { posts: [] } }));
+      setPosts(Array.isArray(j?.data?.posts) ? j.data.posts : []);
       if (alertsRes?.ok) {
-        const j = await alertsRes.json().catch(() => ({ data: { alerts: [] } }));
-        setAlerts(Array.isArray(j?.data?.alerts) ? j.data.alerts : []);
+        const ja = await alertsRes.json().catch(() => ({ data: { alerts: [] } }));
+        setAlerts(Array.isArray(ja?.data?.alerts) ? ja.data.alerts : []);
+      } else {
+        setAlerts([]);
       }
-    } catch (e) {
-      console.error("cctv-emergency load", e);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load security posts.");
+      setPosts([]);
+      setAlerts([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
-
-  const postKindColor = (kind: string) => {
-    if (kind === "gate" || kind === "main_gate") return "bg-emerald-500/15 text-action-success";
-    if (kind === "camera" || kind === "cctv") return "bg-indigo-500/15 text-indigo-400";
-    if (kind === "patrol") return "bg-amber-500/15 text-action-warning";
-    return "bg-bg-elevated/20 text-text-muted";
-  };
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 py-4 md:py-6">
-      <PageHeader title="CCTV & Emergency Notification Handoffs" subtitle="Live feeds, fault tickets, evidence storage, and emergency alert delivery" onRefresh={load} />
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="CCTV & Emergency Handoffs"
+        subtitle="Security posts on duty and open emergency alerts"
+        breadcrumb={[{ label: "Operator", href: "/operator" }]}
+        onRefresh={() => void load()}
+        refreshing={loading}
+      />
 
       <ContextSituationBar
         roleLabel="Gate Operator / Security"
@@ -94,88 +122,203 @@ export default function CctvEmergencyPage() {
         secondaryAction={{ label: "Emergency", href: "/operator/exceptions" }}
       />
 
+      {error && (
+        <OperatorAlert
+          tone="warning"
+          action={
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-bg-elevated"
+            >
+              Retry
+            </button>
+          }
+        >
+          {error}
+        </OperatorAlert>
+      )}
+
       {loading ? (
-        <div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>
+        <OperatorCard>
+          <OperatorInlineLoading label="Loading security posts and alerts…" />
+        </OperatorCard>
       ) : (
         <>
           {/* ── Security Posts (live operator-scoped coverage) ── */}
-          <WidgetBoundary title="Security Posts on Duty">
-            <div className="max-h-64 overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {posts.length === 0 && (
-                <p className="text-sm text-text-muted py-4 col-span-full text-center">No security posts registered. Posts are configured by the campus security administrator.</p>
-              )}
-              {posts.map((p) => (
-                <div key={p.id} className="surface-card p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-indigo-400" />
-                      <span className="text-sm font-semibold text-text-primary">{p.name}</span>
+          <OperatorCard
+            title="Security posts on duty"
+            description="Posts configured by the campus security administrator"
+            icon={Shield}
+            flush
+          >
+            {posts.length === 0 ? (
+              <div className="px-4 py-8 text-center">
+                <p className="text-sm text-text-muted">
+                  No security posts registered. Posts are configured by the campus security
+                  administrator.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+                {posts.map((p) => (
+                  <div
+                    key={p.id}
+                    className="min-w-0 space-y-2 rounded-xl border border-border bg-bg-elevated p-4"
+                  >
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Shield
+                          className="size-4 shrink-0 text-action-info"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate text-sm font-semibold text-text-primary">
+                          {p.name}
+                        </span>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${postKindTone(
+                          p.kind
+                        )}`}
+                      >
+                        {p.kind}
+                      </span>
                     </div>
-                    <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${postKindColor(p.kind)}`}>
-                      {p.kind}
-                    </span>
+                    <dl className="space-y-1 text-xs text-text-muted">
+                      <div className="flex gap-1.5">
+                        <dt>Code:</dt>
+                        <dd className="font-mono text-text-secondary">{p.code}</dd>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <dt>Location:</dt>
+                        <dd className="min-w-0 break-words text-text-secondary">
+                          {p.location_name ?? p.location_code ?? "—"}
+                        </dd>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <dt>Coverage:</dt>
+                        <dd className="text-text-secondary">
+                          {p.min_guards}–{p.max_guards} guards
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <div className="text-xs text-text-muted space-y-1">
-                    <div>Code: {p.code}</div>
-                    <div>Location: {p.location_name ?? p.location_code ?? "—"}</div>
-                    <div>Coverage: {p.min_guards}–{p.max_guards} guards</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            </div>
-          </WidgetBoundary>
+                ))}
+              </div>
+            )}
+          </OperatorCard>
 
           {/* ── Open emergency alerts (authorities-scoped) ── */}
-          <WidgetBoundary title="Open Emergency Alerts">
-            <div className="max-h-64 overflow-y-auto overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-text-muted border-b border-border">
-                    <th className="p-3 text-left">Student</th>
-                    <th className="p-3 text-left">Alert</th>
-                    <th className="p-3 text-left">Location</th>
-                    <th className="p-3 text-left">Message</th>
-                    <th className="p-3 text-left">Created</th>
-                    <th className="p-3 text-left">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {alerts.length === 0 && (
-                    <tr><td colSpan={6} className="p-6 text-center text-text-muted">No open emergency alerts. A plain operator can view live posts; open alerts appear here when you hold authority clearance.</td></tr>
-                  )}
+          <OperatorCard
+            title="Open emergency alerts"
+            description="Visible when you hold authority clearance"
+            icon={ShieldAlert}
+            flush
+          >
+            {alerts.length === 0 ? (
+              <div className="px-4 py-8 text-center">
+                <p className="text-sm text-text-muted">
+                  No open emergency alerts. A plain operator can view live posts; open alerts
+                  appear here when you hold authority clearance.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Mobile: stacked alert cards */}
+                <ul className="divide-y divide-border sm:hidden">
                   {alerts.map((a) => (
-                    <tr key={a.id} className="hover:bg-bg-elevated/40">
-                      <td className="p-3 text-text-primary font-medium">{a.name ?? a.uniqueId ?? "—"}</td>
-                      <td className="p-3">
-                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/15 text-action-danger">{a.alertType ?? "ALERT"}</span>
-                      </td>
-                      <td className="p-3 text-text-muted">{a.location ?? "—"}</td>
-                      <td className="p-3 text-text-muted text-xs">{a.message ?? "—"}</td>
-                      <td className="p-3 text-text-muted text-xs">{new Date(a.createdAt).toLocaleString()}</td>
-                      <td className="p-3">
+                    <li key={a.id} className="min-w-0 space-y-1.5 px-4 py-3">
+                      <div className="flex min-w-0 items-center justify-between gap-2">
+                        <p className="truncate text-sm font-semibold text-text-primary">
+                          {a.name ?? a.uniqueId ?? "—"}
+                        </p>
+                        <span className="shrink-0 rounded-full border border-action-danger/25 bg-action-danger/10 px-2 py-0.5 text-[10px] font-bold uppercase text-action-danger">
+                          {a.alertType ?? "ALERT"}
+                        </span>
+                      </div>
+                      <p className="break-words text-xs text-text-muted">
+                        {a.location ?? "—"} · {new Date(a.createdAt).toLocaleString()}
+                      </p>
+                      {a.message && (
+                        <p className="break-words text-xs text-text-secondary">{a.message}</p>
+                      )}
+                      <div>
                         {a.acknowledgedBy ? (
-                          <span className="inline-flex items-center gap-1 text-action-success text-xs"><ShieldCheck className="w-3.5 h-3.5" /> Acked</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-action-success">
+                            <ShieldCheck className="size-3.5" aria-hidden="true" /> Acked
+                          </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-action-danger text-xs"><ShieldAlert className="w-3.5 h-3.5" /> Open</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-action-danger">
+                            <ShieldAlert className="size-3.5" aria-hidden="true" /> Open
+                          </span>
                         )}
-                      </td>
-                    </tr>
+                      </div>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </WidgetBoundary>
+                </ul>
 
-          <DrillDownNav links={[
-            { href: "/operator/gate-records", label: "Gate Records" },
-            { href: "/operator/gate", label: "Gate Console" },
-            { href: "/operator/exceptions", label: "Exceptions" },
-            
-          ]} />
+                {/* Desktop: table */}
+                <div className={`hidden sm:block ${OPERATOR_TABLE_WRAPPER} rounded-none border-0`}>
+                  <table className="w-full min-w-[720px] text-sm">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className={OPERATOR_TH_CLASS}>Student</th>
+                        <th className={OPERATOR_TH_CLASS}>Alert</th>
+                        <th className={OPERATOR_TH_CLASS}>Location</th>
+                        <th className={OPERATOR_TH_CLASS}>Message</th>
+                        <th className={OPERATOR_TH_CLASS}>Created</th>
+                        <th className={OPERATOR_TH_CLASS}>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {alerts.map((a) => (
+                        <tr key={a.id} className="transition-colors hover:bg-bg-elevated">
+                          <td className={`${OPERATOR_TD_CLASS} font-medium`}>
+                            {a.name ?? a.uniqueId ?? "—"}
+                          </td>
+                          <td className={OPERATOR_TD_CLASS}>
+                            <span className="rounded-full border border-action-danger/25 bg-action-danger/10 px-2 py-0.5 text-[10px] font-bold uppercase text-action-danger">
+                              {a.alertType ?? "ALERT"}
+                            </span>
+                          </td>
+                          <td className={`${OPERATOR_TD_CLASS} text-text-muted`}>
+                            {a.location ?? "—"}
+                          </td>
+                          <td className={`${OPERATOR_TD_CLASS} max-w-[260px] text-xs text-text-muted`}>
+                            {a.message ?? "—"}
+                          </td>
+                          <td className={`${OPERATOR_TD_CLASS} whitespace-nowrap text-xs text-text-muted`}>
+                            {new Date(a.createdAt).toLocaleString()}
+                          </td>
+                          <td className={OPERATOR_TD_CLASS}>
+                            {a.acknowledgedBy ? (
+                              <span className="inline-flex items-center gap-1 text-xs text-action-success">
+                                <ShieldCheck className="size-3.5" aria-hidden="true" /> Acked
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs text-action-danger">
+                                <ShieldAlert className="size-3.5" aria-hidden="true" /> Open
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </OperatorCard>
         </>
       )}
+
+      <DrillDownNav
+        links={[
+          { href: "/operator/gate-records", label: "Gate Records" },
+          { href: "/operator", label: "Gate Desk" },
+          { href: "/operator/exceptions", label: "Exceptions" },
+        ]}
+      />
     </div>
   );
 }

@@ -1,39 +1,68 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { OperatorWidgetBoundary } from "@/components/operator/shared/OperatorWidgetBoundary";
+import { Loader2, Moon, ShieldCheck, Wrench } from "lucide-react";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
 import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoading";
-
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from "@/components/operator/shared/OperatorUI";
 import { useAuthStore } from "@/stores/authStore";
 import { usePolling } from "@/hooks/usePolling";
 import { getAuthHeaders } from "@/lib/utils";
-import {
-  Loader2,
-  Wrench,
-  Moon,
-  ShieldCheck,
-  AlertTriangle,
-} from "lucide-react";
 
 type GateMode = "OPEN" | "CURFEW" | "MAINTENANCE";
 
-function ModeCard({
-
-  label,
-  description,
-  icon: Icon,
-  color,
-  selected,
-  disabled,
-  onClick,
-}: {
+interface ModeOption {
   mode: GateMode;
   label: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
-  color: string;
+  toneClass: string;
+}
+
+const MODES: ModeOption[] = [
+  {
+    mode: "OPEN",
+    label: "Normal",
+    description: "Routine scans allowed. No curfew or maintenance restrictions.",
+    icon: ShieldCheck,
+    toneClass: "border-action-success/40 bg-action-success/10 text-action-success",
+  },
+  {
+    mode: "CURFEW",
+    label: "Curfew",
+    description: "Night curfew active. Override reason required for student exits.",
+    icon: Moon,
+    toneClass: "border-action-info/40 bg-action-info/10 text-action-info",
+  },
+  {
+    mode: "MAINTENANCE",
+    label: "Maintenance",
+    description: "Scheduled maintenance in progress. Routine scans temporarily blocked.",
+    icon: Wrench,
+    toneClass: "border-action-warning/40 bg-action-warning/10 text-action-warning",
+  },
+];
+
+function ModeCard({
+  label,
+  description,
+  icon: Icon,
+  toneClass,
+  selected,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  toneClass: string;
   selected: boolean;
   disabled: boolean;
   onClick: () => void;
@@ -43,20 +72,24 @@ function ModeCard({
       type="button"
       onClick={onClick}
       disabled={disabled || selected}
-      className={`w-full min-h-11 text-left rounded-xl border p-4 transition-all ${
+      aria-pressed={selected}
+      className={`flex min-h-14 w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
         selected
-          ? `${color} border-current bg-current/10`
-          : "border-border bg-bg-elevated hover:border-border"
-      } ${disabled && !selected ? "opacity-40 cursor-not-allowed" : ""}`}
+          ? toneClass
+          : "border-border bg-bg-elevated hover:bg-bg-surface"
+      } ${disabled && !selected ? "cursor-not-allowed opacity-40" : ""}`}
     >
-      <div className="flex items-center gap-3">
-        <Icon className={`w-4 h-4 shrink-0 ${selected ? "text-current" : "text-text-muted"}`} />
-        <div className="min-w-0">
-          <p className={`text-sm font-bold ${selected ? "text-current" : "text-text-primary"}`}>{label}</p>
-          <p className={`text-xs mt-0.5 ${selected ? "text-current/80" : "text-text-muted"}`}>{description}</p>
-        </div>
-        {selected && <ShieldCheck className="w-4 h-4 shrink-0 ml-auto" />}
-      </div>
+      <Icon
+        className={`mt-0.5 size-4 shrink-0 ${selected ? "" : "text-text-muted"}`}
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-text-primary">{label}</span>
+        <span className="mt-0.5 block text-xs text-text-muted">{description}</span>
+      </span>
+      {selected && (
+        <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      )}
     </button>
   );
 }
@@ -75,7 +108,10 @@ function OperatorModeInner() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/operator/mode", { headers: getAuthHeaders(), cache: "no-store" });
+      const res = await fetch("/api/operator/mode", {
+        headers: getAuthHeaders(),
+        cache: "no-store",
+      });
       const json = await res.json();
       if (res.ok && json.success) {
         setMode(json.data?.mode || "OPEN");
@@ -89,7 +125,9 @@ function OperatorModeInner() {
     }
   }, []);
 
-  useEffect(() => { void loadMode(); }, [loadMode]);
+  useEffect(() => {
+    void loadMode();
+  }, [loadMode]);
 
   usePolling(loadMode, { intervalMs: 15_000, enabled: !!user });
 
@@ -119,19 +157,31 @@ function OperatorModeInner() {
     }
   };
 
-  const modes: { mode: GateMode; label: string; description: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { mode: "OPEN", label: "Normal", description: "Routine scans allowed. No curfew or maintenance restrictions.", icon: ShieldCheck },
-    { mode: "CURFEW", label: "Curfew", description: "Night curfew active. Override reason required for student exits.", icon: Moon },
-    { mode: "MAINTENANCE", label: "Maintenance", description: "Scheduled maintenance in progress. Routine scans temporarily blocked.", icon: Wrench },
-  ];
+  const currentOption = mode ? MODES.find((m) => m.mode === mode) : null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5 py-6 min-w-0">
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="Gate Mode"
+        subtitle="Switch the gate operating mode between normal, curfew, and maintenance"
+        breadcrumb={[{ label: "Operator", href: "/operator" }]}
+        onRefresh={() => void loadMode()}
+        refreshing={loading}
+      />
+
       <ContextSituationBar
         roleLabel="Gate Operator"
         purpose="Manage gate operational states between standard scanning, curfew strictness, and maintenance"
         contextLabel="Terminal Operation Mode"
-        statusTone={mode === "OPEN" ? "ok" : mode === "CURFEW" ? "warn" : mode === "MAINTENANCE" ? "critical" : "info"}
+        statusTone={
+          mode === "OPEN"
+            ? "ok"
+            : mode === "CURFEW"
+              ? "warn"
+              : mode === "MAINTENANCE"
+                ? "critical"
+                : "info"
+        }
         statusPill={mode ?? "Loading"}
         statusSummary={
           mode
@@ -142,102 +192,83 @@ function OperatorModeInner() {
         primaryAction={{ label: "Gate Desk", href: "/operator" }}
         secondaryAction={{ label: "Notifications", href: "/operator/notifications" }}
       />
-      <div className="min-w-0">
-        <h2 className="text-lg font-bold text-text-primary">Gate Mode</h2>
-        <p className="text-xs text-text-muted mt-1 min-w-0">
-          Change the gate operating mode. Active mode applies to all gates.
-        </p>
-      </div>
 
       {error && (
-        <div className="surface-card bg-rose-500/10 p-3 text-sm text-action-danger flex items-center gap-2 min-w-0">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span className="truncate">{error}</span>
-          <button type="button" onClick={() => void loadMode()} className="ml-auto min-h-11 inline-flex items-center text-xs font-semibold hover:underline shrink-0">Retry</button>
-        </div>
+        <OperatorAlert
+          tone="danger"
+          action={
+            <button
+              type="button"
+              onClick={() => void loadMode()}
+              className={operatorButtonClass("secondary", "sm")}
+            >
+              Retry
+            </button>
+          }
+        >
+          {error}
+        </OperatorAlert>
       )}
 
-      {submitMsg && (
-        <div className="surface-card bg-emerald-500/10 p-3 text-sm text-action-success min-w-0">
-          {submitMsg}
-        </div>
-      )}
+      {submitMsg && <OperatorAlert tone="success">{submitMsg}</OperatorAlert>}
 
-      <OperatorWidgetBoundary title="Current Mode">
-        <div className="surface-card bg-bg-elevated p-4 min-w-0">
-          {loading ? (
-            <div className="flex items-center gap-2 text-sm text-text-muted min-w-0">
-              <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0" />
-              Loading…
-            </div>
-          ) : mode ? (
-            <div className="flex items-center gap-3">
-              <ShieldCheck className="w-4 h-4 text-action-primary shrink-0" />
-              <div>
-                <p className="text-sm font-bold text-text-primary">
-                  {modes.find((m) => m.mode === mode)?.label || mode}
-                </p>
-                <p className="text-xs text-text-muted mt-0.5">
-                  {modes.find((m) => m.mode === mode)?.description}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-text-muted">Unable to determine gate mode.</p>
-          )}
-        </div>
-      </OperatorWidgetBoundary>
-
-      <OperatorWidgetBoundary title="Change Mode">
-        <div className="space-y-3 min-w-0">
-          {modes.map((m) => (
-            <ModeCard
-              key={m.mode}
-              mode={m.mode}
-              label={m.label}
-              description={m.description}
-              icon={m.icon}
-              color={
-                m.mode === "OPEN" ? "text-action-success border-action-success"
-                : m.mode === "CURFEW" ? "text-action-primary border-action-primary"
-                : "text-action-warning border-action-warning"
-              }
-              selected={mode === m.mode}
-              disabled={submitting}
-              onClick={() => setPendingMode(m.mode)}
+      <OperatorCard title="Current mode" icon={ShieldCheck}>
+        {loading ? (
+          <div
+            className="flex items-center gap-2 text-sm text-text-muted"
+            role="status"
+            aria-busy="true"
+          >
+            <Loader2
+              className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
             />
-          ))}
-          {pendingMode && (
-            <div className="surface-card bg-bg-surface p-4 space-y-3">
-              <p className="text-xs font-semibold text-text-primary">
-                Confirm switching all gates to <span className="text-action-warning">{pendingMode}</span> mode?
+            Loading…
+          </div>
+        ) : mode ? (
+          <div className="flex items-start gap-3">
+            <ShieldCheck
+              className="mt-0.5 size-4 shrink-0 text-action-primary"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-text-primary">
+                {currentOption?.label || mode}{" "}
+                <span className="font-mono text-xs font-normal text-text-muted">({mode})</span>
               </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => {
-                    const target = pendingMode;
-                    setPendingMode(null);
-                    void handleSetMode(target);
-                  }}
-                  className="min-h-11 rounded-lg bg-action-primary px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                >
-                  {submitting ? "Switching…" : `Confirm ${pendingMode}`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPendingMode(null)}
-                  className="min-h-11 rounded-lg bg-bg-elevated px-4 py-2 text-xs font-medium text-text-secondary"
-                >
-                  Cancel
-                </button>
-              </div>
+              <p className="mt-0.5 text-xs text-text-muted">{currentOption?.description}</p>
             </div>
-          )}
+          </div>
+        ) : (
+          <p className="text-sm text-text-muted">Unable to determine gate mode.</p>
+        )}
+      </OperatorCard>
 
-          <div className="space-y-1.5 pt-2 min-w-0">
-            <label htmlFor="mode-reason" className="text-xs font-semibold text-text-muted uppercase tracking-wide">
+      <OperatorCard
+        title="Change mode"
+        description="Select a target mode, add an optional reason, then confirm"
+      >
+        <div className="space-y-3">
+          <div className="space-y-2">
+            {MODES.map((m) => (
+              <ModeCard
+                key={m.mode}
+                label={m.label}
+                description={m.description}
+                icon={m.icon}
+                toneClass={m.toneClass}
+                selected={mode === m.mode}
+                disabled={submitting}
+                onClick={() => setPendingMode(m.mode)}
+              />
+            ))}
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <label
+              htmlFor="mode-reason"
+              className="block text-xs font-semibold uppercase tracking-wide text-text-muted"
+            >
               Reason (optional)
             </label>
             <input
@@ -247,34 +278,58 @@ function OperatorModeInner() {
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Scheduled system update"
               disabled={submitting}
-              className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none disabled:opacity-50"
+              className="min-h-11 w-full rounded-lg border border-border bg-bg-base px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:opacity-50"
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              const selected = modes.find((m) => m.mode === mode);
-              if (selected) void handleSetMode(selected.mode);
-            }}
-            disabled={submitting || !mode}
-            className="surface-card w-full min-h-11 inline-flex items-center justify-center bg-action-primary px-4 py-2.5 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40 transition disabled:cursor-not-allowed"
-          >
-            {submitting ? (
-              <span className="flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
-                Applying…
-              </span>
-            ) : (
-              "Apply Mode"
-            )}
-          </button>
+          {pendingMode && (
+            <div
+              role="alertdialog"
+              aria-label="Confirm gate mode change"
+              className="space-y-3 rounded-xl border border-action-warning/30 bg-action-warning/10 p-4"
+            >
+              <p className="text-sm font-semibold text-text-primary">
+                Switch all gates to{" "}
+                <span className="font-mono text-action-warning">{pendingMode}</span> mode?
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    const target = pendingMode;
+                    setPendingMode(null);
+                    void handleSetMode(target);
+                  }}
+                  className={operatorButtonClass("primary", "md")}
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                        aria-hidden="true"
+                      />
+                      Switching…
+                    </>
+                  ) : (
+                    `Confirm ${pendingMode}`
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setPendingMode(null)}
+                  className={operatorButtonClass("secondary", "md")}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      </OperatorWidgetBoundary>
-      <DrillDownNav links={ [
-  { href: "/operator", label: "Home" },
-] } />
+      </OperatorCard>
 
+      <DrillDownNav links={[{ href: "/operator", label: "Home" }]} />
     </div>
   );
 }

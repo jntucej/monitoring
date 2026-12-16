@@ -49,7 +49,7 @@ export function operatorButtonClass(
 
 export interface OperatorCardProps {
   title?: string;
-  description?: string;
+  description?: ReactNode;
   icon?: ComponentType<{ className?: string }>;
   action?: ReactNode;
   children: ReactNode;

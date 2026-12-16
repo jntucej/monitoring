@@ -1,25 +1,23 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useState } from "react";
-import { OperatorWidgetBoundary } from "@/components/operator/shared/OperatorWidgetBoundary";
+import { Check, Clock, Inbox, Loader2, X } from "lucide-react";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
 import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoading";
-
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from "@/components/operator/shared/OperatorUI";
 import { useAuthStore } from "@/stores/authStore";
 import { useApiResource, clearCache } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { getAuthHeaders } from "@/lib/utils";
 import { EntityInspector } from "@/components/shared/EntityInspector";
 import { passTicketInspection, useRoleInspectorHost } from "@/components/shared/roleInspectors";
-import {
-  Check,
-  X,
-  Loader2,
-  Clock,
-  AlertTriangle,
-  Inbox,
-} from "lucide-react";
 
 /* ── response shapes (mirror /api/permissions) ── */
 
@@ -57,16 +55,14 @@ function PassVerificationInner() {
   const [actingTicket, setActingTicket] = useState<string | null>(null);
   const [rejectingTicket, setRejectingTicket] = useState<string | null>(null);
   const [rejectComment, setRejectComment] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Only hostel workflow at main_gate stage (what the operator can verify)
   const queueUrl = "/api/permissions?workflow_type=hostel&stage=main_gate&status=PENDING";
 
-  const {
-    data,
-    loading,
-    error,
-    refresh,
-  } = useApiResource<PermissionsResponse>(queueUrl, { ttlMs: 30_000 });
+  const { data, loading, error, refresh } = useApiResource<PermissionsResponse>(queueUrl, {
+    ttlMs: 30_000,
+  });
 
   const refreshAll = useCallback(async () => {
     clearCache();
@@ -82,20 +78,23 @@ function PassVerificationInner() {
     async (ticket: string, action: "APPROVE" | "REJECT", comment?: string) => {
       const key = `${ticket}:${action}`;
       setActingTicket(key);
+      setActionError(null);
       try {
         const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}`, {
           method: "PATCH",
-          headers: getAuthHeaders(),
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify({ action, comment }),
         });
-        const json = await res.json();
-        if (json.success) {
-          refreshAll();
-        } else {
-          console.error("Pass action failed:", json.error?.message ?? json.error);
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.success) {
+          setActionError(
+            json?.error?.message || json?.error || `Could not ${action.toLowerCase()} pass ${ticket} (HTTP ${res.status}).`
+          );
+          return;
         }
+        await refreshAll();
       } catch (err) {
-        console.error("Pass action failed:", err);
+        setActionError(err instanceof Error ? err.message : `Could not ${action.toLowerCase()} pass ${ticket}.`);
       } finally {
         setActingTicket(null);
       }
@@ -123,14 +122,22 @@ function PassVerificationInner() {
             setRejectingTicket(ticket);
             setRejectComment("");
           },
-        }),
+        })
       );
     },
-    [inspect, role, act],
+    [inspect, role, act]
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5 py-6 min-w-0">
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="Pass Verification"
+        subtitle="Verify student and visitor gate passes queued at the main gate"
+        breadcrumb={[{ label: "Operator", href: "/operator" }]}
+        onRefresh={() => void refreshAll()}
+        refreshing={loading}
+      />
+
       <ContextSituationBar
         roleLabel="Gate Operator"
         purpose="Verify student and visitor gate passes, approval signatures, and validity windows"
@@ -140,105 +147,133 @@ function PassVerificationInner() {
         primaryAction={{ label: "Search Pass", href: "/operator/lookup" }}
         secondaryAction={{ label: "Daily Transactions", href: "/operator/transactions" }}
       />
+
       {error && (
-        <div className="surface-card bg-amber-500/10 p-3 text-sm text-action-warning flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <span className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="truncate">Queue unavailable: {error}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            className="surface-card min-h-11 inline-flex items-center justify-center px-3 py-1 text-xs font-semibold hover:bg-amber-500/20 shrink-0"
-          >
-            Retry
-          </button>
-        </div>
+        <OperatorAlert
+          tone="warning"
+          action={
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className={operatorButtonClass("secondary", "sm")}
+            >
+              Retry
+            </button>
+          }
+        >
+          Queue unavailable: {error}
+        </OperatorAlert>
       )}
 
-      <OperatorWidgetBoundary title="Verification Queue">
-        <div className="rounded-xl border border-border bg-bg-elevated overflow-hidden min-w-0">
-          <div className="surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 min-w-0">
-            <span className="text-sm font-semibold text-text-primary min-w-0">
-              Pending tickets
-            </span>
-            <span className="text-xs text-text-muted shrink-0">
-              {busy ? "…" : `${rows.length} in queue`}
-            </span>
-          </div>
+      {actionError && (
+        <OperatorAlert
+          tone="danger"
+          action={
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className={operatorButtonClass("secondary", "sm")}
+            >
+              Dismiss
+            </button>
+          }
+        >
+          {actionError}
+        </OperatorAlert>
+      )}
 
-          {busy ? (
-            <div className="p-4 flex items-center gap-2 text-sm text-text-muted min-w-0">
-              <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0" />
-              Loading verification queue…
-            </div>
-          ) : rows.length === 0 ? (
-            <div className="p-6 text-center min-w-0">
-              <Inbox className="w-5 h-5 text-text-muted mx-auto mb-2" />
-              <p className="text-sm text-text-muted">
-                Verification queue is clear — no pending passes at this stage.
-              </p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-border min-w-0">
+      <OperatorCard
+        title="Verification queue"
+        description="Pending hostel passes at the main-gate stage"
+        action={
+          <span className="text-xs text-text-muted">
+            {busy ? "Loading…" : `${rows.length} in queue`}
+          </span>
+        }
+        flush
+      >
+        {busy ? (
+          <div className="flex items-center gap-2 px-4 py-6 text-sm text-text-muted" role="status">
+            <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            Loading verification queue…
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="px-4 py-8 text-center">
+            <Inbox className="mx-auto mb-2 size-5 text-text-muted" aria-hidden="true" />
+            <p className="text-sm text-text-muted">
+              Verification queue is clear — no pending passes at this stage.
+            </p>
+          </div>
+        ) : (
+          <>
+            <ul className="divide-y divide-border">
               {rows.map((row) => {
                 const ticket = row.ticket_number ?? row.id;
                 const key = `${ticket}:APPROVE`;
                 const rejectKey = `${ticket}:REJECT`;
                 const roll = row.student?.student_details?.roll;
-                const sla = row.sla_deadline
-                  ? new Date(row.sla_deadline)
-                  : null;
+                const sla = row.sla_deadline ? new Date(row.sla_deadline) : null;
                 const slaBreached = sla ? sla.getTime() < Date.now() : false;
                 return (
                   <li
                     key={row.id}
-                    className="px-4 py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between min-w-0 cursor-pointer hover:bg-bg-surface/40 transition-colors"
-                    onClick={() => openPass(row)}
+                    className="flex min-w-0 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-text-primary truncate">
+                    <button
+                      type="button"
+                      onClick={() => openPass(row)}
+                      className="min-w-0 flex-1 rounded-lg text-left transition-colors hover:text-action-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      aria-label={`Inspect pass ${ticket}`}
+                    >
+                      <span className="block truncate text-sm font-semibold text-text-primary">
                         {row.student?.name || safeText(row.student?.unique_id, "Unknown applicant")}
                         {roll && (
-                          <span className="ml-1.5 font-mono text-xs text-text-muted">
+                          <span className="ml-1.5 font-mono text-xs font-normal text-text-muted">
                             {roll}
                           </span>
                         )}
-                      </p>
-                      <p className="text-xs text-text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                      </span>
+                      <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
                         <span className="font-mono">{ticket}</span>
                         <span className="uppercase">
                           {safeText(row.workflow_type).replace(/_/g, " ")}
                         </span>
                         {sla && (
-                          <span className={slaBreached ? "text-action-danger font-semibold" : ""}>
-                            SLA {new Date(sla).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                          <span className={slaBreached ? "font-semibold text-action-danger" : ""}>
+                            SLA{" "}
+                            {sla.toLocaleString([], {
+                              month: "short",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
                             {slaBreached ? " · breached" : ""}
                           </span>
                         )}
-                      </p>
-                    </div>
+                      </span>
+                    </button>
 
                     {rejectingTicket === ticket ? (
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center w-full sm:w-auto min-w-0" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                         <input
                           type="text"
                           value={rejectComment}
                           onChange={(e) => setRejectComment(e.target.value)}
                           placeholder="Reason for rejection (required)"
-                          className="surface-card w-full sm:w-56 min-h-11 bg-bg-base px-2.5 py-1.5 text-xs text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-rose-500/40 outline-none"
+                          aria-label="Rejection reason"
+                          className="min-h-11 w-full rounded-lg border border-border bg-bg-base px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring sm:w-56"
                         />
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleRejectConfirm(ticket)}
                             disabled={!rejectComment.trim() || actingTicket === rejectKey}
-                            className="surface-card inline-flex min-h-11 items-center gap-1.5 bg-action-danger px-3 py-1.5 text-xs font-bold text-white hover:bg-action-danger disabled:opacity-50 transition-colors"
+                            className={operatorButtonClass("danger", "sm")}
                           >
                             {actingTicket === rejectKey ? (
-                              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                             ) : (
-                              <X className="size-3.5" />
+                              <X className="size-3.5" aria-hidden="true" />
                             )}
                             Reject
                           </button>
@@ -248,24 +283,24 @@ function PassVerificationInner() {
                               setRejectingTicket(null);
                               setRejectComment("");
                             }}
-                            className="surface-card min-h-11 inline-flex items-center px-3 py-1.5 text-xs font-semibold text-text-muted hover:text-text-primary transition-colors"
+                            className={operatorButtonClass("ghost", "sm")}
                           >
                             Cancel
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                         <button
                           type="button"
                           onClick={() => void act(ticket, "APPROVE")}
                           disabled={actingTicket === key}
-                          className="surface-card inline-flex min-h-11 items-center gap-1.5 bg-action-success px-3 py-1.5 text-xs font-bold text-black hover:bg-action-success disabled:opacity-50 transition-colors"
+                          className={operatorButtonClass("success", "sm")}
                         >
                           {actingTicket === key ? (
-                            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" />
+                            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                           ) : (
-                            <Check className="size-3.5" />
+                            <Check className="size-3.5" aria-hidden="true" />
                           )}
                           Verify &amp; Approve
                         </button>
@@ -275,9 +310,9 @@ function PassVerificationInner() {
                             setRejectingTicket(ticket);
                             setRejectComment("");
                           }}
-                          className="surface-card inline-flex min-h-11 items-center gap-1.5 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-action-danger hover:bg-rose-500/20 transition-colors"
+                          className={operatorButtonClass("secondary", "sm", "text-action-danger")}
                         >
-                          <X className="size-3.5" />
+                          <X className="size-3.5" aria-hidden="true" />
                           Reject
                         </button>
                       </div>
@@ -286,25 +321,24 @@ function PassVerificationInner() {
                 );
               })}
             </ul>
-          )}
-
-          {!busy && rows.length > 0 && (
-            <div className="surface-card px-4 py-2.5 text-xs text-text-muted flex items-center gap-1.5 min-w-0">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              Auto-refreshes every 30 seconds. Tap a ticket to inspect before acting.
+            <div className="flex items-center gap-1.5 border-t border-border px-4 py-2.5 text-xs text-text-muted sm:px-5">
+              <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+              Auto-refreshes every 30 seconds. Select a ticket to inspect before acting.
             </div>
-          )}
-        </div>
-      </OperatorWidgetBoundary>
+          </>
+        )}
+      </OperatorCard>
 
-      <EntityInspector inspection={inspection} onClose={closeInspection} />      <DrillDownNav links={[
-  { href: "/operator", label: "Home" },
-  { href: "/gate", label: "Gate" },
-  { href: "/operator/pass-verification", label: "Pass Verification" },
-  { href: "/operator/lookup", label: "Lookup" },
-  { href: "/operator/transactions", label: "Transactions" },
-]}/>
-
+      <EntityInspector inspection={inspection} onClose={closeInspection} />
+      <DrillDownNav
+        links={[
+          { href: "/operator", label: "Home" },
+          { href: "/gate", label: "Gate" },
+          { href: "/operator/pass-verification", label: "Pass Verification" },
+          { href: "/operator/lookup", label: "Lookup" },
+          { href: "/operator/transactions", label: "Transactions" },
+        ]}
+      />
     </div>
   );
 }

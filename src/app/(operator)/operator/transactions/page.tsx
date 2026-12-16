@@ -1,12 +1,29 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { OperatorWidgetBoundary } from "@/components/operator/shared/OperatorWidgetBoundary";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Clock,
+  Inbox,
+  ListOrdered,
+  Loader2,
+  SlidersHorizontal,
+} from "lucide-react";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
 import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoading";
-
+import {
+  OPERATOR_PAGE_CLASS,
+  OPERATOR_TABLE_WRAPPER,
+  OPERATOR_TD_CLASS,
+  OPERATOR_TH_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from "@/components/operator/shared/OperatorUI";
 import { useAuthStore } from "@/stores/authStore";
 import { useApiResource, clearCache } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
@@ -14,15 +31,6 @@ import { EntityInspector } from "@/components/shared/EntityInspector";
 import { scanInspection } from "@/components/shared/inspectionModels";
 import { WhatHappenedReceipt } from "@/components/shared/WhatHappenedReceipt";
 import { getAuthHeaders } from "@/lib/utils";
-import {
-  Loader2,
-  ListOrdered,
-  Clock,
-  Inbox,
-  AlertTriangle,
-  ArrowDownLeft,
-  ArrowUpRight,
-} from "lucide-react";
 
 /* ── response shapes (mirror src/app/api/operator/transactions/route.ts) ── */
 
@@ -53,6 +61,15 @@ interface TransactionsResponse {
 
 type DirectionFilter = "ALL" | "IN" | "OUT";
 
+const FILTERS: { id: DirectionFilter; label: string }[] = [
+  { id: "ALL", label: "All" },
+  { id: "IN", label: "Entries" },
+  { id: "OUT", label: "Exits" },
+];
+
+const INPUT_CLASS =
+  "min-h-11 w-full rounded-lg border border-border bg-bg-base px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring";
+
 function OperatorTransactionsInner() {
   // Stable selector: without `.select((s) => s.user?.id)` the hook returns
   // a fresh object reference on every poll (the auth store's user field
@@ -61,15 +78,13 @@ function OperatorTransactionsInner() {
   // effect → re-render → loop (Minified React issue-310).
   const enabled = useAuthStore((s) => !!s.user);
 
-  const {
-    data,
-    loading,
-    error,
-    refresh,
-  } = useApiResource<TransactionsResponse>("/api/operator/transactions", {
-    ttlMs: 30_000,
-    enabled,
-  });
+  const { data, loading, error, refresh } = useApiResource<TransactionsResponse>(
+    "/api/operator/transactions",
+    {
+      ttlMs: 30_000,
+      enabled,
+    }
+  );
 
   const refreshAll = useCallback(async () => {
     clearCache();
@@ -104,7 +119,9 @@ function OperatorTransactionsInner() {
       if (!res.ok || json?.success === false) {
         throw new Error(json?.error?.message || json?.error || `HTTP ${res.status}`);
       }
-      setReclassReceipt(`Scan ${activeTxn.roll || activeTxn.id} reclassified to ${reclassCategory} (${reclassReason.trim()}).`);
+      setReclassReceipt(
+        `Scan ${activeTxn.roll || activeTxn.id} reclassified to ${reclassCategory} (${reclassReason.trim()}).`
+      );
       setReclassReason("");
       setActiveTxn(null);
       await refreshAll();
@@ -124,7 +141,10 @@ function OperatorTransactionsInner() {
   // progress/timeout indicator"). Resets as soon as data (or an error) lands.
   const [slowLoading, setSlowLoading] = useState(false);
   useEffect(() => {
-    if (!busy) { setSlowLoading(false); return; }
+    if (!busy) {
+      setSlowLoading(false);
+      return;
+    }
     const t = setTimeout(() => setSlowLoading(true), 8000);
     return () => clearTimeout(t);
   }, [busy]);
@@ -135,12 +155,18 @@ function OperatorTransactionsInner() {
   }, [rows, filter]);
 
   const fmtTime = (iso: string | null | undefined) =>
-    iso
-      ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      : "—";
+    iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5 py-6 min-w-0">
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="Transactions"
+        subtitle="Chronological entry and exit records for your gate shift"
+        breadcrumb={[{ label: "Operator", href: "/operator" }]}
+        onRefresh={() => void refreshAll()}
+        refreshing={loading}
+      />
+
       <ContextSituationBar
         roleLabel="Gate Operator"
         purpose="Review chronological transit history, direction stamps, and operator-verified logs"
@@ -150,320 +176,361 @@ function OperatorTransactionsInner() {
         primaryAction={{ label: "Gate Desk", href: "/operator" }}
         secondaryAction={{ label: "Pass Verification", href: "/operator/pass-verification" }}
       />
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <ListOrdered className="w-5 h-5 text-action-primary shrink-0" />
-            <h2 className="text-lg font-bold text-text-primary truncate">
-              Today&rsquo;s Gate Transactions
-            </h2>
-          </div>
-          <p className="text-xs text-text-muted mt-1 min-w-0">
+
+      {error && (
+        <OperatorAlert
+          tone="warning"
+          action={
+            <button
+              type="button"
+              onClick={() => void refresh()}
+              className={operatorButtonClass("secondary", "sm")}
+            >
+              Retry
+            </button>
+          }
+        >
+          Transactions unavailable: {error}
+        </OperatorAlert>
+      )}
+
+      <OperatorCard
+        title="Today's gate transactions"
+        description={
+          <>
             {data?.data?.gateScoped
               ? "Scoped to your assigned gate · Asia/Kolkata day"
               : "All active gates · Asia/Kolkata day"}
             {" · "}
             {counts ? `${counts.total} records` : "loading"}
-          </p>
+          </>
+        }
+        icon={ListOrdered}
+        flush
+      >
+        {/* Counts strip */}
+        <div className="grid grid-cols-2 gap-px border-b border-border bg-border sm:grid-cols-4">
+          {[
+            { label: "Total", value: counts?.total ?? 0, tone: "text-text-primary" },
+            { label: "Entries", value: counts?.entries ?? 0, tone: "text-action-success" },
+            { label: "Exits", value: counts?.exits ?? 0, tone: "text-action-danger" },
+            { label: "Manual", value: counts?.manual ?? 0, tone: "text-action-warning" },
+          ].map((s) => (
+            <div key={s.label} className="min-w-0 bg-bg-surface px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+                {s.label}
+              </p>
+              <p className={`mt-0.5 text-xl font-bold tabular-nums ${s.tone}`}>
+                {busy ? "—" : s.value}
+              </p>
+            </div>
+          ))}
         </div>
-      </div>
 
-      {error && (
-        <div className="surface-card bg-amber-500/10 p-3 text-sm text-action-warning flex flex-wrap items-center justify-between gap-2 min-w-0">
-          <span className="flex items-center gap-2 min-w-0">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span className="truncate">Transactions unavailable: {error}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            className="surface-card min-h-11 inline-flex items-center justify-center px-3 py-1 text-xs font-semibold hover:bg-amber-500/20 shrink-0"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
-      <OperatorWidgetBoundary title="Movement Log">
-        <div className="rounded-xl border border-border bg-bg-elevated overflow-hidden min-w-0">
-          {/* Counts strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px border-b border-border">
-            {[
-              { label: "Total", value: counts?.total ?? 0, tone: "text-text-primary" },
-              { label: "Entries", value: counts?.entries ?? 0, tone: "text-action-success" },
-              { label: "Exits", value: counts?.exits ?? 0, tone: "text-action-danger" },
-              { label: "Manual", value: counts?.manual ?? 0, tone: "text-action-warning" },
-            ].map((s) => (
-              <div key={s.label} className="px-4 py-3 min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                  {s.label}
-                </p>
-                <p className={`text-xl font-bold tabular-nums mt-0.5 ${s.tone}`}>
-                  {busy ? "—" : s.value}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Direction filter */}
-          <div className="surface-card flex flex-wrap items-center gap-2 px-3 py-2 min-w-0">
-            {(["ALL", "IN", "OUT"] as DirectionFilter[]).map((f) => (
+        {/* Direction filter */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 sm:px-5">
+          {FILTERS.map((f) => {
+            const active = filter === f.id;
+            return (
               <button
-                key={f}
+                key={f.id}
                 type="button"
-                onClick={() => setFilter(f)}
-                className={`min-h-11 inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors shrink-0 ${
-                  filter === f
-                    ? "bg-action-primary/15 text-action-primary"
-                    : "text-text-muted hover:text-text-primary"
-                }`}
+                aria-pressed={active}
+                onClick={() => setFilter(f.id)}
+                className={operatorButtonClass(active ? "primary" : "secondary", "sm")}
               >
-                {f === "ALL" ? "All" : f === "IN" ? "Entries" : "Exits"}
+                {f.label}
               </button>
-            ))}
-            <span className="ml-auto text-xs text-text-muted shrink-0">
-              {busy ? "…" : `${filtered.length} shown`}
-            </span>
-          </div>
+            );
+          })}
+          <span className="ml-auto shrink-0 text-xs text-text-muted">
+            {busy ? "…" : `${filtered.length} shown`}
+          </span>
+        </div>
 
-          {busy ? (
-            <div className="p-4 flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted min-w-0" role="status" aria-busy="true">
-              <span className="flex items-center gap-2 min-w-0">
-                <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0" />
-                {slowLoading
-                  ? "Still loading — this is taking longer than usual."
-                  : "Loading today\u2019s movements\u2026"}
-              </span>
-              {slowLoading && (
+        {busy ? (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-text-muted"
+            role="status"
+            aria-busy="true"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <Loader2
+                className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+              {slowLoading
+                ? "Still loading — this is taking longer than usual."
+                : "Loading today’s movements…"}
+            </span>
+            {slowLoading && (
+              <button
+                type="button"
+                onClick={() => void refreshAll()}
+                className={operatorButtonClass("secondary", "sm")}
+              >
+                <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+                Retry
+              </button>
+            )}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="space-y-3 px-4 py-8 text-center">
+            <Inbox className="mx-auto size-5 text-text-muted" aria-hidden="true" />
+            {counts && counts.total > 0 ? (
+              <>
+                <p className="text-sm text-text-muted">
+                  No {filter === "ALL" ? "" : filter === "IN" ? "entry" : "exit"} transactions in
+                  this view.
+                </p>
                 <button
                   type="button"
-                  onClick={() => void refreshAll()}
-                  className="surface-card min-h-11 inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold hover:bg-bg-elevated/40 shrink-0"
+                  onClick={() => setFilter("ALL")}
+                  className="text-xs font-semibold text-action-primary underline underline-offset-2"
                 >
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  Retry
+                  Show all {counts.total} today
                 </button>
-              )}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="p-6 text-center min-w-0 space-y-3">
-              <Inbox className="w-5 h-5 text-text-muted mx-auto mb-2" />
-              {counts && counts.total > 0 ? (
-                <>
-                  <p className="text-sm text-text-muted">
-                    No {filter === "ALL" ? "" : filter === "IN" ? "entry" : "exit"} transactions in this view.
-                  </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-text-muted">No transactions recorded yet today.</p>
+                <p className="text-xs text-text-muted">
+                  New scans from your gate desk will appear here as they happen.{" "}
+                  <Link
+                    href="/operator/exceptions"
+                    className="font-semibold text-action-primary underline underline-offset-2"
+                  >
+                    Flag or review exceptions
+                  </Link>{" "}
+                  in the meantime.
+                </p>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Mobile: stacked cards — no horizontal scroll */}
+            <ul className="divide-y divide-border sm:hidden">
+              {filtered.map((r) => (
+                <li key={r.id}>
                   <button
                     type="button"
-                    onClick={() => setFilter("ALL")}
-                    className="text-xs font-semibold text-action-primary underline underline-offset-2"
-                  >
-                    Show all {counts.total} today
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm text-text-muted">
-                    No transactions recorded yet today.
-                  </p>
-                  <p className="text-xs text-text-muted">
-                    New scans from your gate desk will appear here as they happen.{" "}
-                    <Link href="/operator/exceptions" className="font-semibold text-action-primary underline underline-offset-2">
-                      Flag or review exceptions
-                    </Link>{" "}
-                    in the meantime.
-                  </p>
-                </>
-              )}
-            </div>
-          ) : (
-            <>
-              {/* Mobile: stacked cards — no horizontal scroll */}
-              <ul className="sm:hidden divide-y divide-border">
-                {filtered.map((r) => (
-                  <li
-                    key={r.id}
-                    className="px-3 py-3 space-y-1.5 cursor-pointer hover:bg-bg-surface/40 transition-colors"
                     onClick={() => setActiveTxn(r)}
+                    className="block w-full min-w-0 space-y-1.5 px-4 py-3 text-left transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
                   >
-                    <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-text-primary truncate">
+                        <p className="truncate text-sm font-semibold text-text-primary">
                           {r.name || "—"}
                           {r.roll && (
-                            <span className="ml-1.5 font-mono text-xs text-text-muted">{r.roll}</span>
+                            <span className="ml-1.5 font-mono text-xs font-normal text-text-muted">
+                              {r.roll}
+                            </span>
                           )}
                         </p>
-                        <p className="text-xs text-text-muted mt-0.5">
+                        <p className="mt-0.5 text-xs text-text-muted">
                           {fmtTime(r.timestamp)} · {r.gate_name || r.gate_id || "—"}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         {r.direction === "IN" ? (
-                          <span className="inline-flex items-center gap-1 text-action-success text-xs font-semibold">
-                            <ArrowDownLeft className="w-3.5 h-3.5" /> In
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-action-success">
+                            <ArrowDownLeft className="size-3.5" aria-hidden="true" /> In
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-action-danger text-xs font-semibold">
-                            <ArrowUpRight className="w-3.5 h-3.5" /> Out
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-action-danger">
+                            <ArrowUpRight className="size-3.5" aria-hidden="true" /> Out
                           </span>
                         )}
                         {r.scan_type ? (
-                          <span className="surface-card bg-amber-400/10 px-1.5 py-0.5 text-xs text-action-warning">Manual</span>
+                          <span className="rounded-full border border-action-warning/25 bg-action-warning/10 px-2 py-0.5 text-[11px] font-semibold text-action-warning">
+                            Manual
+                          </span>
                         ) : r.is_correction ? (
-                          <span className="surface-card bg-rose-400/10 px-1.5 py-0.5 text-xs text-action-danger">Correction</span>
+                          <span className="rounded-full border border-action-danger/25 bg-action-danger/10 px-2 py-0.5 text-[11px] font-semibold text-action-danger">
+                            Correction
+                          </span>
                         ) : null}
                       </div>
                     </div>
                     {r.reason && <p className="text-xs text-text-muted">Reason: {r.reason}</p>}
-                  </li>
-                ))}
-              </ul>
+                  </button>
+                </li>
+              ))}
+            </ul>
 
-              {/* Desktop: table */}
-              <div className="hidden sm:block overflow-x-auto min-w-0">
-                <table className="w-full text-sm min-w160">
-                  <thead>
-                    <tr className="border-b border-border text-text-muted text-xs uppercase tracking-wide">
-                      <th className="text-left px-3 py-2 font-semibold">Time</th>
-                      <th className="text-left px-3 py-2 font-semibold">Person</th>
-                      <th className="text-left px-3 py-2 font-semibold">Direction</th>
-                      <th className="text-left px-3 py-2 font-semibold">Reason</th>
-                      <th className="text-left px-3 py-2 font-semibold">Gate</th>
-                      <th className="text-left px-3 py-2 font-semibold">Type</th>
+            {/* Desktop: table */}
+            <div className={`hidden sm:block ${OPERATOR_TABLE_WRAPPER} rounded-none border-0 border-t`}>
+              <table className="w-full min-w-[700px] text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className={OPERATOR_TH_CLASS}>Time</th>
+                    <th className={OPERATOR_TH_CLASS}>Person</th>
+                    <th className={OPERATOR_TH_CLASS}>Direction</th>
+                    <th className={OPERATOR_TH_CLASS}>Reason</th>
+                    <th className={OPERATOR_TH_CLASS}>Gate</th>
+                    <th className={OPERATOR_TH_CLASS}>Type</th>
+                    <th className={OPERATOR_TH_CLASS}>
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filtered.map((r) => (
+                    <tr
+                      key={r.id}
+                      className="cursor-pointer transition-colors hover:bg-bg-elevated"
+                      onClick={() => setActiveTxn(r)}
+                    >
+                      <td className={`${OPERATOR_TD_CLASS} whitespace-nowrap text-xs text-text-muted`}>
+                        {fmtTime(r.timestamp)}
+                      </td>
+                      <td className={OPERATOR_TD_CLASS}>
+                        <span className="font-semibold">{r.name || "—"}</span>
+                        {r.roll && (
+                          <span className="ml-1.5 font-mono text-xs text-text-muted">{r.roll}</span>
+                        )}
+                        {r.person_type && (
+                          <span className="ml-1.5 rounded border border-border bg-bg-elevated px-1.5 py-0.5 text-[10px] uppercase text-text-muted">
+                            {r.person_type}
+                          </span>
+                        )}
+                      </td>
+                      <td className={`${OPERATOR_TD_CLASS} whitespace-nowrap`}>
+                        {r.direction === "IN" ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-action-success">
+                            <ArrowDownLeft className="size-3.5" aria-hidden="true" /> Entry
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-action-danger">
+                            <ArrowUpRight className="size-3.5" aria-hidden="true" /> Exit
+                          </span>
+                        )}
+                      </td>
+                      <td className={`${OPERATOR_TD_CLASS} max-w-[220px] truncate text-xs text-text-muted`}>
+                        {r.reason || "—"}
+                      </td>
+                      <td className={`${OPERATOR_TD_CLASS} text-xs text-text-muted`}>
+                        {r.gate_name || r.gate_id || "—"}
+                      </td>
+                      <td className={`${OPERATOR_TD_CLASS} text-xs`}>
+                        {r.scan_type ? (
+                          <span className="rounded-full border border-action-warning/25 bg-action-warning/10 px-2 py-0.5 font-semibold text-action-warning">
+                            Manual
+                          </span>
+                        ) : r.is_correction ? (
+                          <span className="rounded-full border border-action-danger/25 bg-action-danger/10 px-2 py-0.5 font-semibold text-action-danger">
+                            Correction
+                          </span>
+                        ) : (
+                          <span className="text-text-muted">Scan</span>
+                        )}
+                      </td>
+                      <td className={`${OPERATOR_TD_CLASS} text-right`}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveTxn(r);
+                          }}
+                          className={operatorButtonClass("secondary", "sm")}
+                          aria-label={`Inspect and reclassify scan for ${r.name || r.roll || r.id}`}
+                        >
+                          Inspect
+                        </button>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {filtered.map((r) => (
-                      <tr
-                        key={r.id}
-                        className="hover:bg-bg-surface transition-colors cursor-pointer"
-                        onClick={() => setActiveTxn(r)}
-                      >
-                        <td className="px-3 py-2.5 text-text-muted text-xs whitespace-nowrap">
-                          {fmtTime(r.timestamp)}
-                        </td>
-                        <td className="px-3 py-2.5 text-text-primary min-w-0">
-                          <span className="font-semibold">{r.name || "—"}</span>
-                          {r.roll && (
-                            <span className="ml-1.5 font-mono text-xs text-text-muted">
-                              {r.roll}
-                            </span>
-                          )}
-                          {r.person_type && (
-                            <span className="surface-card ml-1.5 px-1.5 py-0.5 text-xs text-text-muted uppercase">
-                              {r.person_type}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap">
-                          {r.direction === "IN" ? (
-                            <span className="inline-flex items-center gap-1 text-action-success text-xs font-semibold">
-                              <ArrowDownLeft className="w-3.5 h-3.5" /> Entry
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-action-danger text-xs font-semibold">
-                              <ArrowUpRight className="w-3.5 h-3.5" /> Exit
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2.5 text-text-muted text-xs">
-                          {r.reason || "—"}
-                        </td>
-                        <td className="px-3 py-2.5 text-text-muted text-xs">
-                          {r.gate_name || r.gate_id || "—"}
-                        </td>
-                        <td className="px-3 py-2.5 text-xs">
-                          {r.scan_type ? (
-                            <span className="surface-card bg-amber-400/10 px-2 py-0.5 text-action-warning font-medium">
-                              Manual
-                            </span>
-                          ) : r.is_correction ? (
-                            <span className="surface-card bg-rose-400/10 px-2 py-0.5 text-action-danger font-medium">
-                              Correction
-                            </span>
-                          ) : (
-                            <span className="text-text-muted">Scan</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-              <div className="surface-card px-3 py-2.5 text-xs text-text-muted flex items-center gap-1.5 min-w-0">
-                <Clock className="w-3.5 h-3.5 shrink-0" />
-                Auto-refreshes every 30 seconds.
-              </div>
-            </>
-          )}
-        </div>
-      
-      <EntityInspector inspection={activeTxn ? scanInspection(activeTxn) : null} onClose={() => setActiveTxn(null)} />
-</OperatorWidgetBoundary>
+            <div className="flex items-center gap-1.5 border-t border-border px-4 py-2.5 text-xs text-text-muted sm:px-5">
+              <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+              Auto-refreshes every 30 seconds.
+            </div>
+          </>
+        )}
+      </OperatorCard>
+
+      <EntityInspector
+        inspection={activeTxn ? scanInspection(activeTxn) : null}
+        onClose={() => setActiveTxn(null)}
+      />
 
       {reclassReceipt ? (
-        <WhatHappenedReceipt
-          summary={reclassReceipt}
-          onDismiss={() => setReclassReceipt(null)}
-        />
+        <WhatHappenedReceipt summary={reclassReceipt} onDismiss={() => setReclassReceipt(null)} />
       ) : null}
 
       {activeTxn ? (
-        <div className="border-t border-border pt-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-text-primary">
-              Quick Reclassify Scan: {activeTxn.name || activeTxn.roll || activeTxn.id}
-            </p>
+        <OperatorCard
+          title={`Quick reclassify scan: ${activeTxn.name || activeTxn.roll || activeTxn.id}`}
+          description="Reclassification writes an audited correction to the movement log"
+          icon={SlidersHorizontal}
+          action={
             <button
               type="button"
-              onClick={() => { setActiveTxn(null); setReclassError(null); }}
-              className="text-xs text-text-muted hover:text-text-primary"
+              onClick={() => {
+                setActiveTxn(null);
+                setReclassError(null);
+              }}
+              className={operatorButtonClass("ghost", "sm")}
             >
               Close
             </button>
+          }
+        >
+          <div className="space-y-3">
+            {reclassError ? (
+              <p role="alert" className="text-xs font-medium text-action-danger">
+                {reclassError}
+              </p>
+            ) : null}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[180px_1fr_auto] sm:items-end">
+              <label className="block min-w-0">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Category
+                </span>
+                <select
+                  value={reclassCategory}
+                  onChange={(e) => setReclassCategory(e.target.value)}
+                  aria-label="Scan category"
+                  className={INPUT_CLASS}
+                >
+                  <option value="REGULAR">REGULAR</option>
+                  <option value="DAY_OUT">DAY_OUT</option>
+                  <option value="LEAVE">LEAVE</option>
+                  <option value="EMERGENCY">EMERGENCY</option>
+                  <option value="CORRECTION">CORRECTION</option>
+                </select>
+              </label>
+              <label className="block min-w-0">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Reason
+                </span>
+                <input
+                  type="text"
+                  value={reclassReason}
+                  onChange={(e) => setReclassReason(e.target.value)}
+                  placeholder="Mandatory audit reason…"
+                  aria-label="Reclassification reason"
+                  className={INPUT_CLASS}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={reclassBusy}
+                onClick={handleReclassify}
+                className={operatorButtonClass("primary", "md")}
+              >
+                {reclassBusy ? "Saving…" : "Reclassify scan"}
+              </button>
+            </div>
           </div>
-          {reclassError ? (
-            <p role="alert" className="text-xs text-action-danger">{reclassError}</p>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={reclassCategory}
-              onChange={(e) => setReclassCategory(e.target.value)}
-              aria-label="Scan category"
-              className="px-2.5 py-1.5 border-b border-border bg-transparent text-xs text-text-primary"
-            >
-              <option value="REGULAR">REGULAR</option>
-              <option value="DAY_OUT">DAY_OUT</option>
-              <option value="LEAVE">LEAVE</option>
-              <option value="EMERGENCY">EMERGENCY</option>
-              <option value="CORRECTION">CORRECTION</option>
-            </select>
-            <input
-              type="text"
-              value={reclassReason}
-              onChange={(e) => setReclassReason(e.target.value)}
-              placeholder="Mandatory audit reason..."
-              aria-label="Reclassification reason"
-              className="flex-1 min-w-[180px] px-2.5 py-1.5 border-b border-border bg-transparent text-xs text-text-primary"
-            />
-            <button
-              type="button"
-              disabled={reclassBusy}
-              onClick={handleReclassify}
-              className="px-3 py-1.5 rounded-lg bg-action-primary text-white text-xs font-semibold disabled:opacity-50"
-            >
-              {reclassBusy ? "Saving..." : "Reclassify Scan"}
-            </button>
-          </div>
-        </div>
+        </OperatorCard>
       ) : null}
-      <DrillDownNav links={ [
-  { href: "/operator", label: "Home" },
-] } />
 
+      <DrillDownNav links={[{ href: "/operator", label: "Home" }]} />
     </div>
   );
 }

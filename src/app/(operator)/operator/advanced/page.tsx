@@ -1,209 +1,481 @@
 "use client";
 
-import { useState } from "react";
-import { useApiResource } from "@/hooks/useApiResource";
-import { OperatorShell } from "@/app/(operator)/OperatorShell";
-import { 
-  ShieldCheck, 
-  ScanLine, 
-  Clock, 
-  AlertTriangle, 
-  CheckCircle2, 
-  RefreshCw, 
-  Users, 
-  DoorOpen, 
-  Zap,
+import { useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  DoorOpen,
+  RefreshCw,
+  ScanLine,
+  ShieldCheck,
   Sliders,
-  Send
+  Zap,
 } from "lucide-react";
-import { formatDateTime } from "@/lib/utils";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoading";
+import {
+  OPERATOR_PAGE_CLASS,
+  OPERATOR_TABLE_WRAPPER,
+  OPERATOR_TD_CLASS,
+  OPERATOR_TH_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  OperatorInlineLoading,
+  OperatorStatCard,
+  operatorButtonClass,
+} from "@/components/operator/shared/OperatorUI";
+import { useApiResource } from "@/hooks/useApiResource";
+import { getAuthHeaders } from "@/lib/utils";
+
+interface AdvancedScan {
+  id: string;
+  studentName?: string;
+  rollNumber?: string;
+  direction?: string;
+  time?: string;
+  status?: string;
+}
+
+interface AdvancedTool {
+  id: string;
+  label: string;
+  active?: boolean;
+}
+
+interface AdvancedResponse {
+  success: boolean;
+  data: {
+    operator?: {
+      id?: string;
+      name?: string;
+      gateName?: string;
+      shiftTime?: string;
+      status?: string;
+    };
+    metrics?: {
+      scansToday?: number;
+      successfulIn?: number;
+      successfulOut?: number;
+      flaggedExceptions?: number;
+      slaAdherence?: string;
+    };
+    recentScans?: AdvancedScan[];
+    quickTools?: AdvancedTool[];
+  };
+}
 
 export default function AdvancedOperatorDashboard() {
-  const { data, refresh: mutate, loading } = useApiResource<any>("/api/operator/advanced");
+  const { data, refresh, loading, error } = useApiResource<AdvancedResponse>(
+    "/api/operator/advanced",
+    { ttlMs: 15_000 }
+  );
   const [actionLoading, setActionLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+
+  const payload = data?.data;
+  const op = payload?.operator;
+  const metrics = payload?.metrics;
+  const scans = useMemo(() => payload?.recentScans ?? [], [payload]);
+  const tools = payload?.quickTools ?? [];
 
   const handleResolve = async (scanId: string) => {
     setActionLoading(true);
+    setActionError(null);
     try {
       const res = await fetch("/api/operator/advanced", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "resolve_exception", scanId, reason: "Operator verified physical pass" })
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "resolve_exception",
+          scanId,
+          reason: "Operator verified physical pass",
+        }),
       });
-      if (res.ok) {
-        setToast(`Exception ${scanId} cleared successfully.`);
-        mutate();
-        setTimeout(() => setToast(null), 3500);
+      const json = await res.json().catch(() => null);
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || json?.error || `HTTP ${res.status}`);
       }
+      setToast(`Exception ${scanId} cleared.`);
+      await refresh();
+      window.setTimeout(() => setToast(null), 3500);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to resolve exception");
     } finally {
       setActionLoading(false);
     }
   };
 
-  const op = data?.operator || {};
-  const metrics = data?.metrics || { scansToday: 0, successfulIn: 0, successfulOut: 0, flaggedExceptions: 0, slaAdherence: "100%" };
-  const scans = data?.recentScans || [];
-  const tools = data?.quickTools || [];
+  const numberOrDash = (value: number | undefined) =>
+    typeof value === "number" ? value : "—";
 
   return (
-    <OperatorShell>
-      <div className="space-y-6 max-w-7xl mx-auto pb-16 p-4 sm:p-6">
-        
-        {/* Header & Shift Status */}
-        <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-neutral-900 tracking-tight">Operator Advanced Desk</h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3" />
-                {op.status || "Active"}
-              </span>
-            </div>
-            <p className="text-xs text-neutral-500 font-medium">
-              Assigned Gate: <strong className="text-neutral-900">{op.gateName || "Gate 1"}</strong> • Shift: {op.shiftTime || "06:00 – 14:00"}
-            </p>
-          </div>
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="Operator Advanced Desk"
+        subtitle="Shift telemetry, hardware tools, and scan exception review"
+        onRefresh={() => void refresh()}
+        refreshing={loading}
+        actions={
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className={operatorButtonClass("secondary", "md")}
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+            Sync gate
+          </button>
+        }
+      />
 
-          <div className="flex items-center gap-3">
+      <ContextSituationBar
+        roleLabel="Gate Operator"
+        purpose="Inspect advanced shift telemetry and resolve flagged gate scans"
+        contextLabel="Advanced Console"
+        statusTone={error ? "critical" : "info"}
+        statusPill={op?.status ?? (loading ? "Loading" : "Not reported")}
+        statusSummary={
+          op?.gateName || op?.shiftTime
+            ? [op.gateName ? `Gate: ${op.gateName}` : null, op.shiftTime ? `Shift: ${op.shiftTime}` : null]
+                .filter(Boolean)
+                .join(" · ")
+            : "This console reports only fields returned by the advanced operator endpoint."
+        }
+        primaryAction={{ label: "Gate Desk", href: "/operator" }}
+        secondaryAction={{ label: "Transactions", href: "/operator/transactions" }}
+      />
+
+      <OperatorAlert tone="info">
+        Metrics here are shown only as reported by the advanced console endpoint. Unreported
+        values are marked “—”.
+      </OperatorAlert>
+
+      {error && (
+        <OperatorAlert
+          tone="danger"
+          action={
             <button
-              onClick={() => mutate()}
-              className="px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-xs font-medium flex items-center gap-2 transition-all"
+              type="button"
+              onClick={() => void refresh()}
+              className={operatorButtonClass("secondary", "sm")}
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Sync Gate
+              Retry
             </button>
-          </div>
-        </div>
+          }
+        >
+          Advanced console unavailable: {error}
+        </OperatorAlert>
+      )}
 
-        {toast && (
-          <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2 shadow-sm animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            {toast}
-          </div>
-        )}
+      {toast && (
+        <OperatorAlert tone="success">
+          <CheckCircle2 className="inline size-4" aria-hidden="true" /> {toast}
+        </OperatorAlert>
+      )}
 
-        {/* Hero KPI Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">Total Scans Today</p>
-              <h3 className="text-2xl font-bold text-neutral-900 mt-1">{metrics.scansToday}</h3>
+      {actionError && <OperatorAlert tone="danger">{actionError}</OperatorAlert>}
+
+      {/* KPI metrics */}
+      <section aria-label="Shift metrics" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <OperatorStatCard
+          label="Scans today"
+          value={numberOrDash(metrics?.scansToday)}
+          helper="Total gate scans"
+          icon={ScanLine}
+          loading={loading && !payload}
+        />
+        <OperatorStatCard
+          label="IN / OUT flow"
+          value={
+            metrics?.successfulIn === undefined && metrics?.successfulOut === undefined
+              ? "—"
+              : `${numberOrDash(metrics?.successfulIn)} IN / ${numberOrDash(metrics?.successfulOut)} OUT`
+          }
+          helper="Successful movements"
+          icon={DoorOpen}
+          tone="success"
+          loading={loading && !payload}
+        />
+        <OperatorStatCard
+          label="Flagged exceptions"
+          value={numberOrDash(metrics?.flaggedExceptions)}
+          helper="Awaiting operator clearance"
+          icon={AlertTriangle}
+          tone="warning"
+          loading={loading && !payload}
+        />
+        <OperatorStatCard
+          label="SLA adherence"
+          value={metrics?.slaAdherence ?? "—"}
+          helper="Scan processing target"
+          icon={Zap}
+          tone="info"
+          loading={loading && !payload}
+        />
+      </section>
+
+      {/* Operator + tools */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <OperatorCard title="On-duty operator" icon={ShieldCheck}>
+          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Operator
+              </dt>
+              <dd className="mt-0.5 truncate font-medium text-text-primary">
+                {op?.name ?? "—"}
+              </dd>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-neutral-100 flex items-center justify-center text-neutral-800">
-              <ScanLine className="w-6 h-6" />
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Gate
+              </dt>
+              <dd className="mt-0.5 truncate font-medium text-text-primary">
+                {op?.gateName ?? "—"}
+              </dd>
             </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider">IN / OUT Flow</p>
-              <h3 className="text-xl font-bold text-emerald-900 mt-1">{metrics.successfulIn} IN / {metrics.successfulOut} OUT</h3>
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Shift
+              </dt>
+              <dd className="mt-0.5 truncate font-medium text-text-primary">
+                {op?.shiftTime ?? "—"}
+              </dd>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
-              <DoorOpen className="w-6 h-6" />
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                Status
+              </dt>
+              <dd className="mt-0.5 truncate font-medium text-text-primary">
+                {op?.status ?? "—"}
+              </dd>
             </div>
-          </div>
+          </dl>
+        </OperatorCard>
 
-          <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Flagged Exceptions</p>
-              <h3 className="text-2xl font-bold text-amber-900 mt-1">{metrics.flaggedExceptions}</h3>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-          </div>
-
-          <div className="bg-white p-5 rounded-2xl border border-neutral-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-indigo-600 uppercase tracking-wider">SLA Adherence</p>
-              <h3 className="text-2xl font-bold text-indigo-900 mt-1">{metrics.slaAdherence}</h3>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
-              <Zap className="w-6 h-6" />
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Tools & Toggles */}
-        <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-neutral-900 tracking-tight flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-neutral-600" />
-              Advanced Operator Tools & Hardware Toggles
-            </h3>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">Hardware Bridge Connected</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {tools.map((t: any) => (
-              <div key={t.id} className="p-4 rounded-xl border border-neutral-200/80 bg-neutral-50/50 flex items-center justify-between">
-                <div>
-                  <h4 className="text-xs font-bold text-neutral-900">{t.label}</h4>
-                  <p className="text-[10px] text-emerald-600 font-medium mt-0.5">{t.active ? "Enabled & Active" : "Standby Mode"}</p>
-                </div>
-                <div className={`w-3 h-3 rounded-full ${t.active ? "bg-emerald-500 shadow-sm shadow-emerald-500/50" : "bg-neutral-300"}`} />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Recent Scan Stream & Exception Resolution */}
-        <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-neutral-900 tracking-tight flex items-center gap-2">
-              <ScanLine className="w-4 h-4 text-neutral-600" />
-              Live Gate Scan Stream & Exception Log
-            </h3>
-            <span className="text-xs text-neutral-400 font-mono">Real-time Telemetry</span>
-          </div>
-
-          <div className="divide-y divide-neutral-100">
-            {scans.map((s: any) => (
-              <div key={s.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 first:pt-0 last:pb-0">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-sm text-neutral-900">{s.studentName}</span>
-                    <span className="text-xs font-mono text-neutral-500">({s.rollNumber})</span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                      s.direction === "IN" ? "bg-emerald-50 text-emerald-700" : "bg-indigo-50 text-indigo-700"
-                    }`}>
-                      {s.direction}
+        <OperatorCard title="Tools & hardware" icon={Sliders}>
+          {loading && !payload ? (
+            <OperatorInlineLoading label="Loading tools…" />
+          ) : tools.length === 0 ? (
+            <p className="text-sm text-text-muted">No advanced tools reported by the endpoint.</p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {tools.map((t) => (
+                <li
+                  key={t.id}
+                  className="flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-bg-elevated p-3"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-text-primary">
+                      {t.label}
                     </span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                      s.status.includes("Flagged") ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-neutral-100 text-neutral-700"
-                    }`}>
-                      {s.status}
-                    </span>
-                  </div>
-                  <p className="text-xs text-neutral-500 font-mono">Timestamp: {s.time}</p>
-                </div>
-
-                <div className="flex items-center gap-2 self-start sm:self-center">
-                  {s.status.includes("Flagged") && (
-                    <button
-                      onClick={() => handleResolve(s.id)}
-                      disabled={actionLoading}
-                      className="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium transition-all shadow-sm flex items-center gap-1.5"
+                    <span
+                      className={`mt-0.5 block text-xs font-medium ${
+                        t.active ? "text-action-success" : "text-text-muted"
+                      }`}
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Override & Clear
-                    </button>
-                  )}
-                  <button
-                    onClick={() => alert(`Inspection Details for ${s.studentName} (${s.rollNumber})\nDirection: ${s.direction}\nTime: ${s.time}\nStatus: ${s.status}`)}
-                    className="px-3.5 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-medium transition-all"
-                  >
-                    Inspect Pass
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
+                      {t.active ? "Enabled & active" : "Standby"}
+                    </span>
+                  </span>
+                  <span
+                    className={`size-3 shrink-0 rounded-full ${
+                      t.active ? "bg-action-success" : "bg-border-strong"
+                    }`}
+                    aria-hidden="true"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </OperatorCard>
       </div>
-    </OperatorShell>
+
+      {/* Scan stream */}
+      <OperatorCard
+        title="Live gate scan stream & exceptions"
+        description="Review recent scans and clear flagged exceptions"
+        icon={ScanLine}
+      >
+        {loading && !payload ? (
+          <OperatorInlineLoading label="Loading recent scans…" />
+        ) : scans.length === 0 ? (
+          <p className="py-6 text-center text-sm text-text-muted">No recent scans reported.</p>
+        ) : (
+          <>
+            {/* Mobile cards */}
+            <ul className="divide-y divide-border sm:hidden">
+              {scans.map((s) => {
+                const flagged = s.status?.includes("Flagged") ?? false;
+                const open = inspectedId === s.id;
+                return (
+                  <li key={s.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-text-primary">
+                        {s.studentName ?? "—"}
+                      </span>
+                      {s.rollNumber && (
+                        <span className="font-mono text-xs text-text-muted">({s.rollNumber})</span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          s.direction === "IN"
+                            ? "bg-action-success/10 text-action-success"
+                            : "bg-action-primary/10 text-action-primary"
+                        }`}
+                      >
+                        {s.direction ?? "—"}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          flagged
+                            ? "bg-action-warning/10 text-action-warning"
+                            : "bg-bg-elevated text-text-muted"
+                        }`}
+                      >
+                        {s.status ?? "—"}
+                      </span>
+                    </div>
+                    <p className="font-mono text-xs text-text-muted">{s.time ?? "—"}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {flagged && (
+                        <button
+                          type="button"
+                          onClick={() => void handleResolve(s.id)}
+                          disabled={actionLoading}
+                          className={operatorButtonClass("primary", "sm")}
+                        >
+                          <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                          Override & clear
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setInspectedId(open ? null : s.id)}
+                        aria-expanded={open}
+                        className={operatorButtonClass("secondary", "sm")}
+                      >
+                        {open ? "Hide details" : "Inspect pass"}
+                      </button>
+                    </div>
+                    {open && (
+                      <dl className="rounded-lg border border-border bg-bg-elevated p-3 text-xs">
+                        <div className="flex justify-between gap-2 py-0.5">
+                          <dt className="text-text-muted">Name</dt>
+                          <dd className="text-right font-medium text-text-primary">
+                            {s.studentName ?? "—"}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2 py-0.5">
+                          <dt className="text-text-muted">Roll</dt>
+                          <dd className="font-mono text-right text-text-primary">
+                            {s.rollNumber ?? "—"}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2 py-0.5">
+                          <dt className="text-text-muted">Direction</dt>
+                          <dd className="text-right text-text-primary">{s.direction ?? "—"}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2 py-0.5">
+                          <dt className="text-text-muted">Time</dt>
+                          <dd className="text-right font-mono text-text-primary">{s.time ?? "—"}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2 py-0.5">
+                          <dt className="text-text-muted">Status</dt>
+                          <dd className="text-right text-text-primary">{s.status ?? "—"}</dd>
+                        </div>
+                      </dl>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop table */}
+            <div className={`hidden sm:block ${OPERATOR_TABLE_WRAPPER}`}>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className={OPERATOR_TH_CLASS}>Person</th>
+                    <th className={OPERATOR_TH_CLASS}>Direction</th>
+                    <th className={OPERATOR_TH_CLASS}>Status</th>
+                    <th className={OPERATOR_TH_CLASS}>Time</th>
+                    <th className={OPERATOR_TH_CLASS}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {scans.map((s) => {
+                    const flagged = s.status?.includes("Flagged") ?? false;
+                    const open = inspectedId === s.id;
+                    return (
+                      <tr key={s.id} className="align-top">
+                        <td className={OPERATOR_TD_CLASS}>
+                          <span className="block font-semibold">{s.studentName ?? "—"}</span>
+                          <span className="font-mono text-xs text-text-muted">
+                            {s.rollNumber ?? "—"}
+                          </span>
+                        </td>
+                        <td className={OPERATOR_TD_CLASS}>{s.direction ?? "—"}</td>
+                        <td className={OPERATOR_TD_CLASS}>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              flagged
+                                ? "bg-action-warning/10 text-action-warning"
+                                : "bg-bg-elevated text-text-muted"
+                            }`}
+                          >
+                            {s.status ?? "—"}
+                          </span>
+                        </td>
+                        <td className={`${OPERATOR_TD_CLASS} font-mono text-xs`}>{s.time ?? "—"}</td>
+                        <td className={OPERATOR_TD_CLASS}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {flagged && (
+                              <button
+                                type="button"
+                                onClick={() => void handleResolve(s.id)}
+                                disabled={actionLoading}
+                                className={operatorButtonClass("primary", "sm")}
+                              >
+                                <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                                Override & clear
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setInspectedId(open ? null : s.id)}
+                              aria-expanded={open}
+                              className={operatorButtonClass("secondary", "sm")}
+                            >
+                              {open ? "Hide details" : "Inspect pass"}
+                            </button>
+                          </div>
+                          {open && (
+                            <p className="mt-2 text-xs text-text-muted">
+                              {s.studentName ?? "—"} · {s.rollNumber ?? "—"} · {s.direction ?? "—"} ·{" "}
+                              {s.time ?? "—"} · {s.status ?? "—"}
+                            </p>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </OperatorCard>
+
+      <DrillDownNav
+        links={[
+          { href: "/operator", label: "Home" },
+          { href: "/operator/transactions", label: "Transactions" },
+          { href: "/operator/exceptions", label: "Exceptions" },
+        ]}
+      />
+    </div>
   );
 }

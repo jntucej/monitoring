@@ -1,9 +1,16 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { useState } from "react";
-import { Loader2, KeyRound, CheckCircle2, AlertTriangle } from "lucide-react";
+import { KeyRound, Loader2 } from "lucide-react";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from "@/components/operator/shared/OperatorUI";
 import { useAuthStore, tokenStorage } from "@/stores/authStore";
 import { InputOTP } from "@/components/ui/input-otp";
 
@@ -81,101 +88,105 @@ export default function OperatorKioskPinPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
-      <div className="mb-4">
-        <ContextSituationBar
-          roleLabel="Gate Operator"
-          purpose="Configure device terminal quick-unlock PIN for secure shift lock and re-entry"
-          contextLabel="Kiosk Security"
-          statusSummary="Set or update your 4-digit terminal quick-authentication PIN for fast kiosk re-activation."
-          why="The kiosk PIN allows fast locking and unlocking of active scan terminals between operator breaks without logging out completely."
-          primaryAction={{ label: "Claim Gate", href: "/operator/claim" }}
-          secondaryAction={{ label: "Security Profile", href: "/operator/profile" }}
-        />
-      </div>
-      <div className="mx-auto max-w-md space-y-5">
-        <div>
-          <h1 className="text-lg font-bold text-text-primary flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-action-success" />
-            Kiosk PIN
-          </h1>
-          <p className="text-xs text-text-muted mt-1.5">
-            Enter the operator PIN for this terminal to start a kiosk session.
-            {user?.gateId
-              ? " You already have a gate assigned and can proceed to the desk after sign-in."
-              : " If no gate is bound yet, you&apos;ll be sent to claim one."}
-          </p>
-        </div>
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="Kiosk PIN"
+        subtitle="Start a kiosk session on this terminal with the operator PIN"
+        breadcrumb={[{ label: "Operator", href: "/operator" }]}
+      />
 
-        <div className="surface-card bg-bg-surface p-5 space-y-4">
-          <div>
-            <span className="block text-xs font-semibold text-text-muted mb-2 uppercase tracking-wide">
-              Operator PIN
-            </span>
-            <div className="flex justify-center py-2">
-              <InputOTP
-                maxLength={6}
-                value={pin}
-                onChange={(value) => {
-                  setPin(value.replace(/[^0-9]/g, ""));
-                  setError(null);
-                }}
-                onComplete={() => submit()}
-                disabled={submitting}
-                inputMode="numeric"
+      <ContextSituationBar
+        roleLabel="Gate Operator"
+        purpose="Configure device terminal quick-unlock PIN for secure shift lock and re-entry"
+        contextLabel="Kiosk Security"
+        statusSummary="Set or update your 4-digit terminal quick-authentication PIN for fast kiosk re-activation."
+        why="The kiosk PIN allows fast locking and unlocking of active scan terminals between operator breaks without logging out completely."
+        primaryAction={{ label: "Claim Gate", href: "/operator/claim" }}
+        secondaryAction={{ label: "Security Profile", href: "/operator/profile" }}
+      />
+
+      <div className="mx-auto w-full max-w-md">
+        <OperatorCard>
+          <div className="space-y-4">
+            <p className="text-sm text-text-muted">
+              Enter the operator PIN for this terminal to start a kiosk session.
+              {user?.gateId
+                ? " You already have a gate assigned and can proceed to the desk after sign-in."
+                : " If no gate is bound yet, you will be sent to claim one."}
+            </p>
+
+            <div>
+              <span
+                id="kiosk-pin-label"
+                className="mb-2 block text-xs font-semibold uppercase tracking-wide text-text-muted"
               >
-                <InputOTP.Group>
-                  <InputOTP.Slot index={0} />
-                  <InputOTP.Slot index={1} />
-                  <InputOTP.Slot index={2} />
-                </InputOTP.Group>
-                <InputOTP.Separator />
-                <InputOTP.Group>
-                  <InputOTP.Slot index={3} />
-                  <InputOTP.Slot index={4} />
-                  <InputOTP.Slot index={5} />
-                </InputOTP.Group>
-              </InputOTP>
+                Operator PIN
+              </span>
+              <div
+                className="flex justify-center py-2"
+                role="group"
+                aria-labelledby="kiosk-pin-label"
+              >
+                <InputOTP
+                  maxLength={6}
+                  value={pin}
+                  onChange={(value) => {
+                    setPin(value.replace(/[^0-9]/g, ""));
+                    setError(null);
+                  }}
+                  onComplete={() => submit()}
+                  disabled={submitting}
+                  inputMode="numeric"
+                >
+                  <InputOTP.Group>
+                    <InputOTP.Slot index={0} />
+                    <InputOTP.Slot index={1} />
+                    <InputOTP.Slot index={2} />
+                  </InputOTP.Group>
+                  <InputOTP.Separator />
+                  <InputOTP.Group>
+                    <InputOTP.Slot index={3} />
+                    <InputOTP.Slot index={4} />
+                    <InputOTP.Slot index={5} />
+                  </InputOTP.Group>
+                </InputOTP>
+              </div>
             </div>
-          </div>
 
-          {error && (
-            <div className="surface-card p-2.5 bg-rose-500/10 text-action-danger text-xs font-medium flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
+            {error && <OperatorAlert tone="danger">{error}</OperatorAlert>}
 
-          {success && !error && (
-            <div className="surface-card p-2.5 bg-emerald-500/10 text-action-success text-xs font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              Kiosk session started. Taking you to your desk…
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={submit}
-            disabled={submitting || pin.length === 0}
-            className="w-full min-h-11 rounded-lg bg-action-success hover:bg-action-success disabled:opacity-40 text-white text-sm font-bold flex items-center justify-center gap-2 transition"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Starting session…
-              </>
-            ) : (
-              <>
-                <KeyRound className="w-4 h-4" />
-                Sign in to kiosk
-              </>
+            {success && !error && (
+              <OperatorAlert tone="success">
+                Kiosk session started. Taking you to your desk…
+              </OperatorAlert>
             )}
-          </button>
-        </div>
-      </div>      <DrillDownNav links={ [
-  { href: "/operator", label: "Home" },
-] } />
 
+            <button
+              type="button"
+              onClick={submit}
+              disabled={submitting || pin.length === 0}
+              className={operatorButtonClass("success", "md", "w-full")}
+            >
+              {submitting ? (
+                <>
+                  <Loader2
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                  Starting session…
+                </>
+              ) : (
+                <>
+                  <KeyRound className="size-4" aria-hidden="true" />
+                  Sign in to kiosk
+                </>
+              )}
+            </button>
+          </div>
+        </OperatorCard>
+      </div>
+
+      <DrillDownNav links={[{ href: "/operator", label: "Home" }]} />
     </div>
   );
 }

@@ -1,16 +1,22 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense } from "react";
-import { OperatorWidgetBoundary } from "@/components/operator/shared/OperatorWidgetBoundary";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
 import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoading";
-
+import { OPERATOR_PAGE_CLASS } from "@/components/operator/shared/OperatorUI";
 import { OperatorNotifications } from "@/components/operator/shared/OperatorNotifications";
 
 function OperatorNotificationsInner() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5 py-6 min-w-0">
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="Notifications"
+        subtitle="Alerts, approvals, and system messages relevant to your role"
+        breadcrumb={[{ label: "Operator", href: "/operator" }]}
+      />
+
       <ContextSituationBar
         roleLabel="Gate Operator"
         purpose="Real-time alert dispatch center for high-priority gate incidents, pass alerts, and system pings"
@@ -20,20 +26,10 @@ function OperatorNotificationsInner() {
         primaryAction={{ label: "Gate Desk", href: "/operator" }}
         secondaryAction={{ label: "Exceptions Register", href: "/operator/exceptions" }}
       />
-      <div className="min-w-0">
-        <h2 className="text-lg font-bold text-primary">Notifications</h2>
-        <p className="text-xs text-muted mt-1 min-w-0">
-          Alerts, approvals, and system messages relevant to your role.
-        </p>
-      </div>
 
-      <OperatorWidgetBoundary title="">
-        <OperatorNotifications compact={false} pollMs={30_000} />
-      </OperatorWidgetBoundary>
-      <DrillDownNav links={ [
-  { href: "/operator", label: "Home" },
-] } />
+      <OperatorNotifications compact={false} pollMs={30_000} />
 
+      <DrillDownNav links={[{ href: "/operator", label: "Home" }]} />
     </div>
   );
 }

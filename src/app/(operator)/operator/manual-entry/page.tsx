@@ -1,30 +1,32 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
-import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { OperatorWidgetBoundary } from "@/components/operator/shared/OperatorWidgetBoundary";
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  CheckCircle2,
+  Loader2,
+  Search,
+  User,
+  XCircle,
+} from "lucide-react";
+import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { PageHeader } from "@/components/operator/shared/PageHeader";
 import { OperatorPageLoading } from "@/components/operator/shared/OperatorLoading";
-
+import {
+  OPERATOR_CARD_CLASS,
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from "@/components/operator/shared/OperatorUI";
+import { VoiceAssistantModal } from "@/components/operator/VoiceAssistantModal";
+import type { VoiceCommand } from "@/lib/voice";
 import { useAuthStore } from "@/stores/authStore";
 import { useToast } from "@/components/ui/toast";
 import { getAuthHeaders } from "@/lib/utils";
-import {
-
-  Search,
-  Loader2,
-  CheckCircle2,
-  XCircle,
-  User,
-  AlertTriangle,
-  ArrowRightLeft,
-  Mic,
-} from "lucide-react";
-import { VoiceAssistantModal } from "@/components/operator/VoiceAssistantModal";
-import type { VoiceCommand } from "@/lib/voice";
-
-/* ── response shapes (mirror /api/operator/lookup) ── */
 
 interface LookupPerson {
   id: string;
@@ -38,11 +40,6 @@ interface LookupPerson {
   designation?: string | null;
   onCampus: boolean;
 }
-
-
-
-
-
 
 type LookupState = "idle" | "loading" | "found" | "notfound" | "error";
 
@@ -62,58 +59,58 @@ interface RecordError {
   message: string;
 }
 
-/**
- * Entry-type options offered by the manual entry flow. `resolveEntryOptions`
- * is a pure client-safe function; we import it so the UI exactly mirrors the
- * operator kiosk's button matrix (return_to_hostel / home_in / day_scholar_in)
- * rather than inventing a second set. The lastOutReason is read from the
- * lookup result when the operator is choosing a direction.
- */
 type EntryType = "hosteller" | "day_scholar";
 
+const INPUT_CLASS =
+  "w-full min-h-11 rounded-lg border border-border bg-bg-base px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring";
+
+const FIELD_LABEL_CLASS =
+  "block text-xs font-semibold uppercase tracking-wide text-text-muted";
+
+function statusBadgeClass(status: string | undefined): string {
+  const s = (status ?? "").toUpperCase();
+  if (s === "ACTIVE") return "border-action-success/25 bg-action-success/10 text-action-success";
+  if (s === "SUSPENDED" || s === "LOCKED")
+    return "border-action-danger/25 bg-action-danger/10 text-action-danger";
+  return "border-action-warning/25 bg-action-warning/10 text-action-warning";
+}
+
+function personStatusLabel(status: string | undefined): string {
+  const s = (status ?? "").toUpperCase();
+  if (s === "ACTIVE") return "Account Active";
+  if (s === "SUSPENDED") return "Account Suspended — deny entry";
+  if (s === "LOCKED") return "Account Locked — deny entry";
+  return status || "Unknown status";
+}
 
 function ManualEntryInner() {
   const user = useAuthStore((s) => s.user);
+  const searchParams = useSearchParams();
 
   const [name, setName] = useState("");
   const [idNumber, setIdNumber] = useState("");
   const [lastQuery, setLastQuery] = useState("");
-
   const [lookupState, setLookupState] = useState<LookupState>("idle");
-
-  // Prefill the lookup id from the ?id= query param (set by the command
-  // palette's "Look up person" command) so the operator doesn't retype it.
-  const searchParams = useSearchParams();
-  useEffect(() => {
-    const qid = searchParams.get("id");
-    if (qid) setIdNumber(qid);
-  }, [searchParams]);
   const [result, setResult] = useState<LookupPerson | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
-  // O12: voice-assisted manual entry — prefill the lookup form on
-  // high-confidence voice recognition so the operator confirms the roll.
-  const [_voiceOpen, setVoiceOpen] = useState(false);
+  // Prefill the lookup id from ?id= (command palette / lookup deep-link).
+  useEffect(() => {
+    const qid = searchParams.get("id");
+    if (qid) setIdNumber(qid.toUpperCase());
+  }, [searchParams]);
+
+  // Voice-assisted entry — prefill the id field on high-confidence recognition.
   const handleVoiceCommand = useCallback((cmd: VoiceCommand) => {
-    if (cmd.roll_number) {
-      setIdNumber(cmd.roll_number);
-      setVoiceOpen(false);
-    }
+    if (cmd.roll_number) setIdNumber(cmd.roll_number.toUpperCase());
   }, []);
 
   const { addToast } = useToast();
 
-  // Record form (rendered below a successful lookup)
   const [recordState, setRecordState] = useState<RecordState>("idle");
   const [recordDirection, setRecordDirection] = useState<"IN" | "OUT">("IN");
   const [recordReason, setRecordReason] = useState("");
   const [recordReasonText, setRecordReasonText] = useState("");
-  // §MANUAL-ENTRY-1: recordScan now requires entryType for student IN scans
-  // (ENTRY_TYPE_REQUIRED 400). The manual-entry page had no control for it,
-  // so students couldn't be checked in via the camera-failure fallback.
-  // Default to "hosteller" — the most common case — and surface a warning
-  // note when the student's stored entry type differs, so the operator can
-  // explicitly confirm the choice.
   const [recordEntryType, setRecordEntryType] = useState<EntryType>("hosteller");
   const [recordError, setRecordError] = useState<RecordError | null>(null);
 
@@ -125,12 +122,21 @@ function ManualEntryInner() {
     setRecordError(null);
   }, []);
 
+  const onFound = useCallback((person: LookupPerson) => {
+    // Default direction: on campus → OUT, else IN.
+    setRecordDirection(person.onCampus ? "OUT" : "IN");
+  }, []);
+
   const submitRecord = async () => {
     if (!result || !result.uniqueId) return;
     const reason = recordReasonText.trim() || recordReason;
     if (!reason) {
       setRecordState("error");
-      setRecordError({ code: "BAD_REQUEST", status: 400, message: "Reason is required for manual entry." });
+      setRecordError({
+        code: "BAD_REQUEST",
+        status: 400,
+        message: "Reason is required for manual entry.",
+      });
       return;
     }
 
@@ -146,9 +152,6 @@ function ManualEntryInner() {
           direction: recordDirection,
           reason,
           gateId: user?.gateId,
-          // §MANUAL-ENTRY-1: send the entry type for student IN scans. The
-          // server requires it (ENTRY_TYPE_REQUIRED 400) when the scanned
-          // person is a student and direction is IN; harmless when not.
           ...(result.personType === "student" && recordDirection === "IN"
             ? { entryType: recordEntryType }
             : {}),
@@ -162,9 +165,10 @@ function ManualEntryInner() {
         addToast({
           variant: "success",
           title: "Manual Entry Recorded",
-          message: `${result.name} (${result.uniqueId}) recorded ${recordDirection === "IN" ? "in" : "out"} at the gate.`,
+          message: `${result.name} (${result.uniqueId}) recorded ${
+            recordDirection === "IN" ? "in" : "out"
+          } at the gate.`,
         });
-        // Return to the lookup idle state.
         setLookupState("idle");
         setResult(null);
         setName("");
@@ -199,10 +203,10 @@ function ManualEntryInner() {
     resetRecordForm();
 
     try {
-      const res = await fetch(
-        `/api/operator/lookup?id=${encodeURIComponent(id)}`,
-        { headers: getAuthHeaders(), cache: "no-store" }
-      );
+      const res = await fetch(`/api/operator/lookup?id=${encodeURIComponent(id)}`, {
+        headers: getAuthHeaders(),
+        cache: "no-store",
+      });
       const json = await res.json();
       if (!res.ok || !json.success) {
         setLookupState("error");
@@ -221,58 +225,34 @@ function ManualEntryInner() {
       setLookupState("error");
       setLookupError(err instanceof Error ? err.message : "Lookup failed");
     }
-  }, [idNumber, resetRecordForm]);
+  }, [idNumber, resetRecordForm, onFound]);
 
-  // Default direction after a successful lookup: on campus → OUT, else IN.
-  const onFound = (person: LookupPerson) => {
-    setRecordDirection(person.onCampus ? "OUT" : "IN");
-  };
-
-  const statusTone = (status: string | undefined) => {
-    const s = (status ?? "").toUpperCase();
-    if (s === "ACTIVE") return "text-action-success border-emerald-500/30 bg-emerald-500/10";
-    if (s === "SUSPENDED" || s === "LOCKED") return "text-action-danger border-rose-500/30 bg-rose-500/10";
-    return "text-action-warning border-amber-500/30 bg-amber-500/10";
-  };
-
-  const personStatusLabel = (status: string | undefined) => {
-    const s = (status ?? "").toUpperCase();
-    if (s === "ACTIVE") return "Account Active";
-    if (s === "SUSPENDED") return "Account Suspended — deny entry";
-    if (s === "LOCKED") return "Account Locked — deny entry";
-    return status || "Unknown status";
-  };
+  const active = recordState === "submitting";
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5 py-6 min-w-0">
+    <div className={OPERATOR_PAGE_CLASS}>
+      <PageHeader
+        title="Manual Entry"
+        subtitle="Register student or staff movements when scanners or ID codes fail"
+        breadcrumb={[{ label: "Operator", href: "/operator" }]}
+      />
+
       <ContextSituationBar
         roleLabel="Gate Operator"
-        purpose="Manual movement registration for students with damaged codes or barcode scanner failures"
+        purpose="Manual movement registration for damaged codes or scanner failures"
         contextLabel="Manual Entry Desk"
         statusSummary="Record entry or exit movements manually when optical or NFC scanners fail to read a physical badge."
         why="Direct roll submission records transit timestamps even during network degradation or when a student ID barcode is scratched."
         primaryAction={{ label: "Student Lookup", href: "/operator/lookup" }}
         secondaryAction={{ label: "Exceptions Log", href: "/operator/exceptions" }}
       />
-      {/* Lookup form */}
-      <OperatorWidgetBoundary title="Person Lookup">
-        {/* O12: voice-assisted entry — prefill the lookup form */}
-        <button
-          type="button"
-          onClick={() => setVoiceOpen(true)}
-          className="flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-text-primary transition-colors"
-        >
-          <Mic className="h-3.5 w-3.5" aria-hidden />
-          Voice entry
-        </button>
-        <VoiceAssistantModal onExecuteCommand={handleVoiceCommand} />
-        <div className="surface-card bg-bg-elevated p-4 space-y-3 min-w-0">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
-            <div className="space-y-1.5 min-w-0">
-              <label
-                htmlFor="manual-name"
-                className="text-xs font-semibold text-text-muted uppercase tracking-wide"
-              >
+
+      <OperatorCard title="Person lookup" description="Find a person by roll / employee / ID number" icon={Search}>
+        <div className="space-y-3">
+          <VoiceAssistantModal onExecuteCommand={handleVoiceCommand} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
+              <label htmlFor="manual-name" className={FIELD_LABEL_CLASS}>
                 Name on ID
               </label>
               <input
@@ -281,14 +261,11 @@ function ManualEntryInner() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Aditi Sharma"
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
+                className={INPUT_CLASS}
               />
             </div>
-            <div className="space-y-1.5 min-w-0">
-              <label
-                htmlFor="manual-id"
-                className="text-xs font-semibold text-text-muted uppercase tracking-wide"
-              >
+            <div className="min-w-0 space-y-1.5">
+              <label htmlFor="manual-id" className={FIELD_LABEL_CLASS}>
                 Roll / Employee / ID Number
               </label>
               <input
@@ -300,7 +277,7 @@ function ManualEntryInner() {
                   if (e.key === "Enter") void runLookup();
                 }}
                 placeholder="e.g. 24JJ1A0501"
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base font-mono text-sm text-text-primary uppercase placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
+                className={`${INPUT_CLASS} font-mono uppercase`}
               />
             </div>
           </div>
@@ -308,84 +285,71 @@ function ManualEntryInner() {
             type="button"
             onClick={() => void runLookup()}
             disabled={lookupState === "loading" || !idNumber.trim()}
-            className="surface-card w-full sm:w-auto inline-flex min-h-11 items-center justify-center gap-2 bg-action-primary px-4 py-2.5 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40 transition disabled:cursor-not-allowed"
+            className={operatorButtonClass("primary", "md", "w-full sm:w-auto")}
           >
             {lookupState === "loading" ? (
-              <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
-              <Search className="w-4 h-4" />
+              <Search className="size-4" aria-hidden="true" />
             )}
-            Look Up Person
+            Look up person
           </button>
         </div>
-      </OperatorWidgetBoundary>
+      </OperatorCard>
 
-      {/* Result card */}
       {lookupState === "loading" && (
-        <div className="surface-card bg-bg-elevated p-5 flex items-center gap-3 text-sm text-text-muted min-w-0">
-          <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none shrink-0" />
+        <div className={`${OPERATOR_CARD_CLASS} flex items-center gap-3 text-sm text-text-muted`} role="status">
+          <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           Looking up {lastQuery}…
         </div>
       )}
 
       {lookupState === "error" && (
-        <div className="surface-card bg-rose-500/10 p-4 flex items-start gap-3 text-sm text-action-danger min-w-0">
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <p className="font-semibold">Lookup failed</p>
-            <p className="text-xs mt-1">{lookupError}</p>
-          </div>
-        </div>
+        <OperatorAlert tone="danger">
+          Lookup failed{lookupError ? `: ${lookupError}` : "."}
+        </OperatorAlert>
       )}
 
       {lookupState === "notfound" && (
-        <div className="surface-card bg-amber-500/10 p-4 flex items-start gap-3 text-sm min-w-0">
-          <XCircle className="w-5 h-5 text-action-warning shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <p className="font-semibold text-action-warning">
-              No match for <span className="font-mono">{lastQuery}</span>
-            </p>
-            <p className="text-xs text-text-muted mt-1">
-              Double-check the number, or deny entry and log the incident. New
-              persons must be registered by admin before first gate access.
-            </p>
-          </div>
-        </div>
+        <OperatorAlert tone="warning">
+          No match for <span className="font-mono">{lastQuery}</span>. Double-check the
+          number, or deny entry and log the incident. New persons must be registered by
+          admin before first gate access.
+        </OperatorAlert>
       )}
 
       {lookupState === "found" && result && (
-        <div
-          className={`p-4 min-w-0 "ACTIVE" "" "" "ACTIVE" "" ""`}
+        <OperatorCard
+          title={result.name}
+          description={result.uniqueId}
+          icon={User}
+          action={
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold uppercase ${statusBadgeClass(
+                result.status
+              )}`}
+            >
+              {personStatusLabel(result.status)}
+            </span>
+          }
         >
-          <div className="flex items-start gap-3 min-w-0">
+          <div className="flex items-start gap-3">
             <span
               className={`shrink-0 ${
                 result.status === "ACTIVE" ? "text-action-success" : "text-action-danger"
               }`}
             >
               {result.status === "ACTIVE" ? (
-                <CheckCircle2 className="w-5 h-5" />
+                <CheckCircle2 className="size-5" aria-hidden="true" />
               ) : (
-                <XCircle className="w-5 h-5" />
+                <XCircle className="size-5" aria-hidden="true" />
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <p className="text-sm font-bold text-text-primary">
-                  {result.name}
-                </p>
-                <span
-                  className={`px-2 py-0.5 text-xs font-semibold uppercase`}
-                >
-                  {personStatusLabel(result.status)}
-                </span>
-              </div>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-3 text-xs min-w-0">
+              <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
                 <div>
                   <dt className="text-text-muted">Type</dt>
-                  <dd className="text-text-primary font-medium capitalize">
-                    {result.personType}
-                  </dd>
+                  <dd className="font-medium capitalize text-text-primary">{result.personType}</dd>
                 </div>
                 <div>
                   <dt className="text-text-muted">ID / Roll</dt>
@@ -419,9 +383,7 @@ function ManualEntryInner() {
                   <dt className="text-text-muted">Campus</dt>
                   <dd
                     className={
-                      result.onCampus
-                        ? "text-action-success font-semibold"
-                        : "text-text-primary"
+                      result.onCampus ? "font-semibold text-action-success" : "text-text-primary"
                     }
                   >
                     {result.onCampus ? "On campus" : "Off campus"}
@@ -429,57 +391,65 @@ function ManualEntryInner() {
                 </div>
               </dl>
               {name.trim() && (
-                <p className="text-xs text-text-muted mt-2 flex items-center gap-1.5 min-w-0">
-                  <User className="w-3.5 h-3.5 shrink-0" />
-                  Name on ID matches:{" "}
-                  {name.trim().toLowerCase() === result.name.trim().toLowerCase()
-                    ? "yes"
-                    : "review carefully"}
+                <p className="mt-2 flex min-w-0 items-center gap-1.5 text-xs text-text-muted">
+                  <User className="size-3.5 shrink-0" aria-hidden="true" />
+                  Name on ID:{" "}
+                  <span className="font-medium text-text-primary">
+                    {name.trim().toLowerCase() === result.name.trim().toLowerCase()
+                      ? "matches"
+                      : "review carefully"}
+                  </span>
                 </p>
               )}
             </div>
           </div>
-        </div>
+        </OperatorCard>
       )}
 
-      {/* Record form — rendered below a successful lookup */}
       {lookupState === "found" && result && (
-        <OperatorWidgetBoundary title="Record Scan">
-          <div className="surface-card bg-bg-elevated p-4 space-y-3 min-w-0">
+        <OperatorCard
+          title="Record scan"
+          description={`${result.name} · ${result.uniqueId}`}
+          icon={ArrowRightLeft}
+        >
+          <div className="space-y-4">
             {/* Direction toggle */}
-            <div className="space-y-1.5 min-w-0">
-              <span className="text-xs font-semibold text-text-muted uppercase tracking-wide">
-                Direction
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {(["IN", "OUT"] as const).map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setRecordDirection(d)}
-                    disabled={recordState === "submitting"}
-                    className={`min-h-11 inline-flex items-center justify-center px-3 py-2 text-sm font-bold transition disabled:opacity-50 "text-black" "text-text-primary "text-black" "text-text-primary"`}
-                  >
-                    {d === "IN" ? "Entry (IN)" : "Exit (OUT)"}
-                  </button>
-                ))}
+            <div className="space-y-1.5">
+              <span className={FIELD_LABEL_CLASS}>Direction</span>
+              <div className="grid grid-cols-2 gap-2">
+                {(["IN", "OUT"] as const).map((d) => {
+                  const selected = recordDirection === d;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setRecordDirection(d)}
+                      aria-pressed={selected}
+                      disabled={active}
+                      className={operatorButtonClass(
+                        selected ? (d === "IN" ? "success" : "danger") : "secondary",
+                        "md",
+                        "w-full"
+                      )}
+                    >
+                      {d === "IN" ? "Entry (IN)" : "Exit (OUT)"}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Reason select */}
-            <div className="space-y-1.5 min-w-0">
-              <label
-                htmlFor="manual-reason"
-                className="text-xs font-semibold text-text-muted uppercase tracking-wide"
-              >
+            <div className="space-y-1.5">
+              <label htmlFor="manual-reason" className={FIELD_LABEL_CLASS}>
                 Reason
               </label>
               <select
                 id="manual-reason"
                 value={recordReason}
                 onChange={(e) => setRecordReason(e.target.value)}
-                disabled={recordState === "submitting"}
-                className="surface-card w-full px-3 py-2.5 bg-bg-base text-sm text-text-primary focus:ring-2 focus:ring-focus-ring outline-none"
+                disabled={active}
+                className={INPUT_CLASS}
               >
                 <option value="" disabled>
                   Select a reason…
@@ -490,51 +460,44 @@ function ManualEntryInner() {
                   </option>
                 ))}
               </select>
+            </div>
 
-            {/* §MANUAL-ENTRY-1: entry-type toggle for student IN scans. The
-                server rejects a student IN without entryType (400
-                ENTRY_TYPE_REQUIRED); the kiosk has this control, the
-                manual-entry fallback did not. */}
-            {result?.personType === "student" && recordDirection === "IN" && (
-              <div className="mt-4">
-                <label
-                  htmlFor="manual-entry-type"
-                  className="block text-xs font-medium text-text-muted mb-1.5 uppercase tracking-wide"
-                >
-                  Entry type
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRecordEntryType("hosteller")}
-                    disabled={recordState === "submitting"}
-                    className={`min-h-11 inline-flex items-center justify-center px-3 py-2 text-sm transition-colors "hosteller" "text-[var(--accent-text)] font-medium" "text-text-primary "hosteller" "text-[var(--accent-text)] font-medium" "text-text-primary"`}
-                  >
-                    Hosteller
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRecordEntryType("day_scholar")}
-                    disabled={recordState === "submitting"}
-                    className={`min-h-11 inline-flex items-center justify-center px-3 py-2 text-sm transition-colors "day_scholar" "text-[var(--accent-text)] font-medium" "text-text-primary "day_scholar" "text-[var(--accent-text)] font-medium" "text-text-primary"`}
-                  >
-                    Day Scholar
-                  </button>
+            {/* Entry type for student IN scans (server requires entryType) */}
+            {result.personType === "student" && recordDirection === "IN" && (
+              <div className="space-y-1.5">
+                <span className={FIELD_LABEL_CLASS}>Entry type</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { value: "hosteller", label: "Hosteller" },
+                      { value: "day_scholar", label: "Day Scholar" },
+                    ] as const
+                  ).map((opt) => {
+                    const selected = recordEntryType === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setRecordEntryType(opt.value)}
+                        aria-pressed={selected}
+                        disabled={active}
+                        className={operatorButtonClass(selected ? "primary" : "secondary", "md", "w-full")}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
                 </div>
-                <p className="mt-1.5 text-xs text-text-muted">
-                  Defaults to the student&#39;s stored entry type; change only if
-                  they are explicitly arriving as the other type today.
+                <p className="text-xs text-text-muted">
+                  Defaults to the student&apos;s stored entry type; change only if they are
+                  explicitly arriving as the other type today.
                 </p>
               </div>
             )}
-            </div>
 
-            {/* Free-text reason (optional) */}
-            <div className="space-y-1.5 min-w-0">
-              <label
-                htmlFor="manual-reason-text"
-                className="text-xs font-semibold text-text-muted uppercase tracking-wide"
-              >
+            {/* Free-text reason */}
+            <div className="space-y-1.5">
+              <label htmlFor="manual-reason-text" className={FIELD_LABEL_CLASS}>
                 Additional details (optional)
               </label>
               <input
@@ -543,62 +506,58 @@ function ManualEntryInner() {
                 value={recordReasonText}
                 onChange={(e) => setRecordReasonText(e.target.value)}
                 placeholder="e.g. returning from doctor visit"
-                disabled={recordState === "submitting"}
-                className="surface-card w-full min-h-11 px-3 py-2.5 bg-bg-base text-sm text-text-primary placeholder-[var(--text-muted)] focus:ring-2 focus:ring-focus-ring outline-none"
+                disabled={active}
+                className={INPUT_CLASS}
               />
             </div>
 
-            {/* Error banner (400 / 403 NO_GATE_PASS / 409 / 423 / network) */}
             {recordState === "error" && recordError && (
-              <div
-                className={`p-3 text-xs flex items-start gap-2 min-w-0 "NO_GATE_PASS" "text-action-danger" "CONFLICT" "text-action-warning" "text-action-danger" "NO_GATE_PASS" "text-action-danger" "CONFLICT" "text-action-warning" "text-action-danger"`}
-              >
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <div className="min-w-0">
+              <OperatorAlert tone={recordError.code === "CONFLICT" ? "warning" : "danger"}>
+                <span className="block space-y-1">
                   {recordError.code === "NO_GATE_PASS" && (
-                    <p className="font-bold mb-1">
+                    <strong className="block">
                       No approved gate pass — reject or escalate to principal/admin
-                    </p>
+                    </strong>
                   )}
                   {recordError.code === "CONFLICT" && (
-                    <p className="font-bold mb-1">Duplicate or direction conflict</p>
+                    <strong className="block">Duplicate or direction conflict</strong>
                   )}
                   {recordError.status === 423 && (
-                    <p className="font-bold mb-1">Lockdown active — scans blocked</p>
+                    <strong className="block">Lockdown active — scans blocked</strong>
                   )}
-                  <p>{recordError.message}</p>
-                </div>
-              </div>
+                  <span className="block">{recordError.message}</span>
+                </span>
+              </OperatorAlert>
             )}
 
-            {/* Success card */}
             {recordState === "success" && (
-              <div className="surface-card bg-emerald-500/10 p-3 text-xs text-action-success flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-action-success" />
-                <span>Scan recorded successfully.</span>
-              </div>
+              <OperatorAlert tone="success">Scan recorded successfully.</OperatorAlert>
             )}
 
             <button
               type="button"
               onClick={() => void submitRecord()}
-              disabled={recordState === "submitting"}
-              className="surface-card w-full inline-flex min-h-11 items-center justify-center gap-2 bg-action-primary px-4 py-2.5 text-sm font-bold text-black hover:brightness-110 disabled:opacity-40 transition disabled:cursor-not-allowed"
+              disabled={active}
+              className={operatorButtonClass("primary", "md", "w-full")}
             >
-              {recordState === "submitting" ? (
-                <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+              {active ? (
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
               ) : (
-                <ArrowRightLeft className="w-4 h-4" />
+                <ArrowRightLeft className="size-4" aria-hidden="true" />
               )}
-              Record Scan
+              {active ? "Recording…" : "Record scan"}
             </button>
           </div>
-        </OperatorWidgetBoundary>
+        </OperatorCard>
       )}
-      <DrillDownNav links={ [
-  { href: "/operator", label: "Home" },
-] } />
 
+      {!user?.gateId && lookupState === "found" && (
+        <OperatorAlert tone="warning">
+          No gate is claimed for this session. Claim a gate before recording scans.
+        </OperatorAlert>
+      )}
+
+      <DrillDownNav links={[{ href: "/operator", label: "Home" }]} />
     </div>
   );
 }
