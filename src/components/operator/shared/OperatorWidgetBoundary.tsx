@@ -42,8 +42,8 @@ export class OperatorWidgetBoundary extends React.Component<Props, State> {
     if (this.state.hasError) {
       return (
         this.props.fallback ?? (
-          <div className="p-6 text-center text-sm text-rose-400">
-            <AlertTriangle className="h-5 w-5 mx-auto" />
+          <div className="surface-card bg-bg-surface p-6 text-center text-sm text-action-danger">
+            <AlertTriangle className="mx-auto size-5" aria-hidden="true" />
             <p className="mt-2">Panel failed to load.</p>
           </div>
         )

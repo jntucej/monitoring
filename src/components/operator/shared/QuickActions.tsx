@@ -136,18 +136,18 @@ export function QuickActions({ compact = false }: QuickActionsProps) {
   );
 
   const grid = (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {actions.map((a) => (
         <button
           key={a.label}
           type="button"
           onClick={() => navigate(a.href)}
-          className="surface-card group flex items-center gap-3 bg-bg-surface p-3.5 text-left transition-all hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring active:scale-[0.98]"
+          className="surface-card group flex min-h-14 items-center gap-3 bg-bg-surface p-3.5 text-left transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring active:scale-[0.99]"
         >
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-bg-elevated border border-border text-action-primary">
-            <a.icon className="h-4 w-4" />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-action-primary">
+            <a.icon className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="text-sm font-semibold text-text-primary group-hover:text-text-primary">
+          <span className="min-w-0 flex-1 text-sm font-semibold text-text-primary">
             {a.label}
           </span>
         </button>
@@ -158,7 +158,7 @@ export function QuickActions({ compact = false }: QuickActionsProps) {
   if (actions.length === 0) {
     return (
       <WidgetBoundary title="Quick Actions">
-        <div className="surface-card bg-bg-surface/40 p-4 sm:p-5">
+        <div className="surface-card min-w-0 bg-bg-surface p-4 sm:p-5">
           <p className="text-xs text-text-muted">
             No quick actions available for your role.
           </p>
@@ -168,9 +168,9 @@ export function QuickActions({ compact = false }: QuickActionsProps) {
   }
 
   const card = (
-    <div className="surface-card bg-bg-surface/40 p-4 sm:p-5 min-w-0">
-      <div className="flex items-center gap-2 mb-4">
-        <Inbox className="h-4 w-4 text-action-primary" />
+    <div className="surface-card min-w-0 bg-bg-surface p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <Inbox className="h-4 w-4 text-action-primary" aria-hidden="true" />
         <h3 className="text-sm font-semibold text-text-primary">Quick Actions</h3>
       </div>
       {grid}

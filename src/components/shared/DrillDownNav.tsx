@@ -37,22 +37,20 @@ export function DrillDownNav({ links, title = "Related Pages" }: DrillDownNavPro
   if (!links || links.length === 0) return null;
   return (
     <div className="space-y-2">
-      <h3 className="text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
         {title}
       </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {links.map((link) => (
-          <Link key={link.href} href={link.href} className="group">
-            <Card className="min-w-0 cursor-pointer hover:border-action-primary/50 transition-colors h-full">
-              <CardContent className="p-3 text-center">
+          <Link key={link.href} href={link.href} className="group min-w-0">
+            <Card className="h-full min-w-0 cursor-pointer transition-colors hover:border-action-primary/50">
+              <CardContent className="flex min-h-11 flex-col items-center justify-center p-3 text-center">
                 {link.icon && <div className="mb-1 flex justify-center">{link.icon}</div>}
-                <p className="text-xs font-medium text-text-primary group-hover:text-action-primary transition-colors">
+                <p className="text-xs font-medium text-text-primary transition-colors group-hover:text-action-primary">
                   {link.label}
                 </p>
                 {link.desc && (
-                  <p className="text-[10px] text-text-muted mt-0.5 line-clamp-2">
-                    {link.desc}
-                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-[10px] text-text-muted">{link.desc}</p>
                 )}
               </CardContent>
             </Card>

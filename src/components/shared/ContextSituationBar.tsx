@@ -94,14 +94,14 @@ function ActionControl({
   const effectiveTone = action.tone ?? variant;
   const cls =
     effectiveTone === "primary"
-      ? "inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity shrink-0"
+      ? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-action-primary px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity sm:min-h-9"
       : effectiveTone === "danger"
-        ? "inline-flex items-center gap-1.5 rounded-lg bg-action-danger px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity shrink-0"
-        : "inline-flex items-center gap-1.5 rounded-lg bg-bg-elevated px-3 py-2 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors shrink-0";
+        ? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-action-danger px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 transition-opacity sm:min-h-9"
+        : "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors sm:min-h-9";
 
   const badge =
     typeof action.badgeCount === "number" && action.badgeCount > 0 ? (
-      <span className="px-1.5 py-0.5 text-[10px] font-bold bg-black/20 rounded-full tabular-nums">
+      <span className="rounded-full bg-action-primary/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-current">
         {action.badgeCount}
       </span>
     ) : null;
@@ -163,12 +163,12 @@ export function ContextSituationBar({
   return (
     <section
       aria-label="Current context"
-      className="surface-card bg-bg-surface p-4 flex flex-wrap items-center justify-between gap-3"
+      className="surface-card flex min-w-0 flex-col gap-3 bg-bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="space-y-1 min-w-0 flex-1">
+      <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           {roleLabel && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-bg-elevated text-text-secondary">
+            <span className="rounded-full bg-bg-elevated px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
               {roleLabel}
             </span>
           )}
@@ -176,7 +176,7 @@ export function ContextSituationBar({
             {contextLabel}
           </p>
           {statusPill && (
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${styles.pill}`}>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${styles.pill}`}>
               {statusPill}
             </span>
           )}
@@ -186,7 +186,7 @@ export function ContextSituationBar({
         {why && <p className="text-xs text-text-muted">{why}</p>}
       </div>
       {(primaryAction || allSecondary.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
           {allSecondary.map((act, idx) => (
             <ActionControl key={`${act.label}-${idx}`} action={act} variant="secondary" />
           ))}

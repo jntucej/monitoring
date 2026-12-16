@@ -11,13 +11,17 @@ export function OperatorPageLoading() {
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className="mx-auto w-full max-w-6xl p-4 sm:p-6"
+      className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8"
     >
       <div className="animate-pulse space-y-4">
-        <div className="h-8 w-1/3 rounded-xl bg-bg-elevated/50" />
-        <div className="h-4 w-full rounded-lg bg-bg-elevated/40" />
-        <div className="h-4 w-5/6 rounded-lg bg-bg-elevated/40" />
-        <div className="h-4 w-2/3 rounded-lg bg-bg-elevated/40" />
+        <div className="h-8 w-1/2 rounded-xl bg-bg-elevated sm:w-1/3" />
+        <div className="h-4 w-full rounded-lg bg-bg-elevated" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="h-24 rounded-xl bg-bg-elevated" />
+          <div className="h-24 rounded-xl bg-bg-elevated" />
+          <div className="h-24 rounded-xl bg-bg-elevated" />
+        </div>
+        <div className="h-40 rounded-xl bg-bg-elevated" />
       </div>
       <span className="sr-only">Loading page...</span>
     </div>
@@ -26,18 +30,24 @@ export function OperatorPageLoading() {
 
 export function OperatorWidgetLoading() {
   return (
-    <div className="surface-card bg-bg-surface animate-pulse p-4 space-y-3">
-      <div className="h-4 w-1/4 bg-bg-elevated rounded" />
-      <div className="h-4 w-1/2 bg-bg-elevated rounded" />
-      <div className="h-20 bg-bg-elevated rounded" />
+    <div
+      className="surface-card animate-pulse space-y-3 bg-bg-surface p-4 sm:p-5"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="h-4 w-1/4 rounded bg-bg-elevated" />
+      <div className="h-4 w-1/2 rounded bg-bg-elevated" />
+      <div className="h-20 rounded-lg bg-bg-elevated" />
+      <span className="sr-only">Loading widget...</span>
     </div>
   );
 }
 
 export function OperatorTableLoading(rows = 5) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-bg-surface">
-      <table className="w-full text-sm min-w-full">
+    <div className="w-full overflow-x-auto rounded-xl border border-border bg-bg-surface">
+      <table className="w-full min-w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-text-muted">
             <th className="p-4 font-medium">Column 1</th>
@@ -47,12 +57,12 @@ export function OperatorTableLoading(rows = 5) {
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {[...Array(rows)].map((_, i) => (
+          {Array.from({ length: rows }).map((_, i) => (
             <tr key={i} className="animate-pulse">
-              <td className="p-4"><div className="h-4 w-24 bg-bg-elevated rounded" /></td>
-              <td className="p-4"><div className="h-4 w-20 bg-bg-elevated rounded" /></td>
-              <td className="p-4"><div className="h-4 w-16 bg-bg-elevated rounded" /></td>
-              <td className="p-4"><div className="h-4 w-24 bg-bg-elevated rounded" /></td>
+              <td className="p-4"><div className="h-4 w-24 rounded bg-bg-elevated" /></td>
+              <td className="p-4"><div className="h-4 w-20 rounded bg-bg-elevated" /></td>
+              <td className="p-4"><div className="h-4 w-16 rounded bg-bg-elevated" /></td>
+              <td className="p-4"><div className="h-4 w-24 rounded bg-bg-elevated" /></td>
             </tr>
           ))}
         </tbody>
@@ -63,9 +73,9 @@ export function OperatorTableLoading(rows = 5) {
 
 export function OperatorTableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div role="status" aria-live="polite" aria-busy="true" className="space-y-2 animate-pulse">
+    <div role="status" aria-live="polite" aria-busy="true" className="animate-pulse space-y-2">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-12 bg-bg-elevated/40 rounded-xl w-full" />
+        <div key={i} className="h-12 w-full rounded-xl bg-bg-elevated" />
       ))}
       <span className="sr-only">Loading table data...</span>
     </div>
@@ -74,7 +84,12 @@ export function OperatorTableSkeleton({ rows = 5 }: { rows?: number }) {
 
 export function OperatorCardSkeleton({ height = "h-32" }: { height?: string }) {
   return (
-    <div role="status" aria-live="polite" aria-busy="true" className={`bg-bg-elevated/40 rounded-2xl ${height} w-full animate-pulse flex items-center justify-center`}>
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className={`${height} flex w-full animate-pulse items-center justify-center rounded-xl bg-bg-elevated`}
+    >
       <span className="sr-only">Loading content...</span>
     </div>
   );
@@ -82,7 +97,7 @@ export function OperatorCardSkeleton({ height = "h-32" }: { height?: string }) {
 
 export function OperatorLoadingStates() {
   return (
-    <div className="flex items-center justify-center p-8 text-text-muted text-sm">
+    <div className="flex items-center justify-center p-8 text-sm text-text-muted">
       Loading…
     </div>
   );

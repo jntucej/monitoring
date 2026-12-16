@@ -261,10 +261,10 @@ export function OperatorNotifications({
   }, [store, items]);
 
   const badge = (
-    <span className="relative flex size-5 items-center justify-center rounded-xl border border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated transition-colors">
-      <Bell className="h-5 w-5" />
+    <span className="surface-card relative flex size-11 items-center justify-center rounded-xl bg-bg-surface text-text-secondary transition-colors hover:bg-bg-elevated">
+      <Bell className="size-5" aria-hidden="true" />
       {unreadCount > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-action-danger px-1 text-xs font-bold text-white shadow-sm">
+        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-action-danger px-1 text-[10px] font-bold text-white shadow-sm">
           {unreadCount > 99 ? "99+" : unreadCount}
         </span>
       )}
@@ -272,41 +272,42 @@ export function OperatorNotifications({
   );
 
   const inner = (
-    <div ref={dropdownRef} className="relative min-w-3">
+    <div ref={dropdownRef} className="relative min-w-0">
       <button
         type="button"
         onClick={() => setOpen(!isOpen)}
         aria-label={`Notifications (${unreadCount} unread)`}
-        className="block"
+        aria-expanded={isOpen}
+        className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       >
         {badge}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-full sm:w-5 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-bg-surface shadow-2xl backdrop-blur-xl z-50 overflow-hidden flex flex-col max-h-[80vh]">
+        <div className="absolute right-0 z-50 mt-2 flex max-h-[min(80vh,32rem)] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-bg-surface shadow-2xl">
           {/* Header */}
-          <div className="surface-card flex items-center justify-between gap-2 p-3">
-            <div className="flex items-center gap-2 min-w-3">
-              <Bell className="h-5 w-5 text-action-primary shrink-0" />
-              <span className="text-sm font-semibold text-text-primary">Notifications</span>
+          <div className="surface-card flex items-center justify-between gap-2 rounded-none border-x-0 border-t-0 p-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <Bell className="size-5 shrink-0 text-action-primary" aria-hidden="true" />
+              <span className="truncate text-sm font-semibold text-text-primary">Notifications</span>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex shrink-0 items-center gap-1">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="surface-card inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-action-primary hover:bg-bg-elevated transition-colors"
+                  className="surface-card inline-flex min-h-9 items-center gap-1 px-2 py-1 text-xs font-medium text-action-primary transition-colors hover:bg-bg-elevated"
                 >
-                  <CheckCheck className="size-3.5" /> Mark all read
+                  <CheckCheck className="size-3.5" aria-hidden="true" /> Mark all read
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close notifications"
-                className="surface-card p-1.5 text-text-muted hover:bg-bg-elevated hover:text-text-primary transition-colors"
+                className="surface-card inline-flex size-9 items-center justify-center text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -394,13 +395,13 @@ export function OperatorNotifications({
 
   return (
     <OperatorWidgetBoundary title="OperatorNotifications">
-      <div className="surface-card bg-bg-surface/40 p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Bell className="h-5 w-5 text-action-primary" />
-            <h3 className="text-sm font-semibold text-text-primary">OperatorNotifications</h3>
+      <div className="surface-card min-w-0 bg-bg-surface p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Bell className="size-4 shrink-0 text-action-primary" aria-hidden="true" />
+            <h3 className="truncate text-sm font-semibold text-text-primary">Notifications</h3>
           </div>
-          <span className="text-xs text-text-muted">{unreadCount} unread</span>
+          <span className="shrink-0 text-xs text-text-muted">{unreadCount} unread</span>
         </div>
         {inner}
       </div>

@@ -17,14 +17,14 @@ interface OperatorStatusBadgeProps {
 }
 
 const sizeClasses = {
-  sm: "px-2 py-0.5 text-xs",
-  md: "px-2.5 py-0.5 text-xs",
-  lg: "px-3 py-1 text-sm",
+  sm: "min-h-6 px-2 py-0.5 text-[11px]",
+  md: "min-h-7 px-2.5 py-1 text-xs",
+  lg: "min-h-8 px-3 py-1 text-sm",
 };
 
 const dotSizes = {
-  sm: "size-2",
-  md: "w-2 h-2",
+  sm: "size-1.5",
+  md: "size-2",
   lg: "size-2",
 };
 
@@ -32,48 +32,27 @@ export function OperatorStatusBadge({ direction, reason, className, size = "md" 
   const isGlossyMotion = useGlossyMotion();
   const isEntry = direction === "IN";
 
-  const bgColor = isEntry
-    ? "bg-action-primary/10"
+  const tone = isEntry
+    ? { bg: "bg-action-success/10", text: "text-action-success", dot: "bg-action-success", label: "ENTRY" }
     : reason === "Day Out"
-    ? "bg-action-warning/10"
-    : reason === "Leave"
-    ? "bg-action-info/10"
-    : "bg-action-danger/10";
-
-  const textColor = isEntry
-    ? "text-action-primary"
-    : reason === "Day Out"
-    ? "text-action-warning"
-    : reason === "Leave"
-    ? "text-action-info"
-    : "text-action-danger";
-
-  const dotColor = isEntry
-    ? "bg-action-primary"
-    : reason === "Day Out"
-    ? "bg-action-warning"
-    : reason === "Leave"
-    ? "bg-action-info"
-    : "bg-action-danger";
-
-  const icon = isEntry ? "⬇" : reason === "Home Out" ? "🏠" : reason === "Day Out" ? "☀️" : reason === "Leave" ? "📝" : "🚶";
-  const label = isEntry ? "ENTRY" : reason ? reason.toUpperCase() : "EXIT";
+      ? { bg: "bg-action-warning/10", text: "text-action-warning", dot: "bg-action-warning", label: "DAY OUT" }
+      : reason === "Leave"
+        ? { bg: "bg-action-info/10", text: "text-action-info", dot: "bg-action-info", label: "LEAVE" }
+        : { bg: "bg-action-danger/10", text: "text-action-danger", dot: "bg-action-danger", label: reason ? reason.toUpperCase() : "EXIT" };
 
   return (
     <motion.span
       animate={isGlossyMotion && isEntry ? statusPulse : {}}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-medium",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full font-semibold",
         sizeClasses[size],
-        bgColor,
-        textColor,
+        tone.bg,
+        tone.text,
         className
       )}
     >
-      <span className={cn("rounded-full", dotSizes[size], dotColor, isEntry && "animate-pulse")} />
-      <span className="leading-tight">{icon}</span>
-      <span className="leading-tight sm:hidden">{icon}</span>
-      <span className="leading-tight hidden sm:inline">{label}</span>
+      <span className={cn("rounded-full", dotSizes[size], tone.dot)} aria-hidden="true" />
+      <span className="leading-tight">{tone.label}</span>
     </motion.span>
   );
 }

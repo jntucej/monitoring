@@ -76,18 +76,21 @@ export function OperatorEmptyState({
 
       {/* z-10 ensures this content renders above modal backdrops */}
       <div
-        className={`relative z-10 flex flex-col items-center justify-center py-12 px-4 text-center ${className}`}
+        className={`relative z-10 flex flex-col items-center justify-center px-4 py-10 text-center ${className}`}
       >
         {icon && (
-          <div className="mb-4 text-text-muted opacity-60" aria-hidden="true">
+          <div
+            className="mb-3 flex size-12 items-center justify-center rounded-2xl border border-border bg-bg-elevated text-text-muted"
+            aria-hidden="true"
+          >
             {icon}
           </div>
         )}
 
-        <h3 className="text-sm font-semibold text-text-secondary mb-1">{title}</h3>
+        <h3 className="mb-1 text-sm font-semibold text-text-primary">{title}</h3>
 
         {description && (
-          <p className="text-xs text-text-muted max-w-xs">{description}</p>
+          <p className="max-w-xs text-xs text-text-muted">{description}</p>
         )}
 
         {action && <div className="mt-4">{action}</div>}
