@@ -121,13 +121,37 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
         leaveByStudent.set(lr.student_id, arr);
       }
       if (leaveByStudent.size > 0) {
+        // HOD toggle (off by default): gate the HOD alert on the CAMPUS
+        // facilities config so the HOD can opt in/out without code changes.
+        const { rows: cfgRows } = await query<{ config: Record<string, unknown> }>(
+          `SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS' AND is_active LIMIT 1`,
+        ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] }));
+        const hodAlertEnabled = cfgRows[0]?.config?.hod_leave_alert_enabled === true;
+
         // Find the HOD for the class's department
         const { rows: deptRows } = await query<{ department_id: string }>(
           `SELECT department_id FROM public.classes WHERE id = $1::uuid LIMIT 1`,
           [body.classId],
         );
         const deptId = deptRows[0]?.department_id;
-        if (deptId) {
+
+        // Parent-side notification: the guardian of an absent student with
+        // active leave is told their child was marked absent on a leave-covered day.
+        const studentIds = [...leaveByStudent.keys()];
+        const { rows: guardianRows } = await query<{ user_id: string; student_id: string; leave_ids: string[] }>(
+          `SELECT sd.guardian_id AS user_id, sd.user_id AS student_id,
+                  (SELECT array_agg(lr.id::text) FROM public.leave_requests lr
+                    WHERE lr.student_id = sd.user_id
+                      AND lr.status IN ('GATE_ISSUED','PARENT_ACKNOWLEDGED','WARDEN_APPROVED')
+                      AND lr.from_ts::date <= CURRENT_DATE AND lr.to_ts::date >= CURRENT_DATE) AS leave_ids
+             FROM public.student_details sd
+            WHERE sd.user_id = ANY($1::uuid[])
+              AND sd.guardian_id IS NOT NULL
+            LIMIT 20`,
+          [studentIds],
+        );
+
+        if (hodAlertEnabled && deptId) {
           const { rows: hodRows } = await query<{ user_id: string }>(
             `SELECT id AS user_id FROM public.users
               WHERE department_id = $1::text AND role = 'hod' AND status = 'ACTIVE' LIMIT 1`,
@@ -147,6 +171,22 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
                 actorId: auth.userId,
               });
             }
+          }
+        }
+
+        if (guardianRows.length > 0) {
+          const { publishNotification } = await import("@/lib/notifications/bus");
+          for (const g of guardianRows) {
+            await publishNotification({
+              eventType: "absence.leave_covered.parent",
+              scope: `user:${g.user_id}`,
+              payload: { studentId: g.student_id, leaveIds: g.leave_ids ?? [], classId: body.classId },
+              channels: ["in_app"],
+              title: "Your child marked absent on a leave-covered day",
+              message: `Your child was marked absent in class today while a hostel leave is active. No action needed — this is a leave-covered absence.`,
+              actorRole: auth.role,
+              actorId: auth.userId,
+            });
           }
         }
       }

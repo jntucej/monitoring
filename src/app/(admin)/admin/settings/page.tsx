@@ -7,6 +7,7 @@ import { CollegeInfoForm } from "@/components/admin/CollegeInfoForm";
 import { PassTypesForm } from "@/components/admin/PassTypesForm";
 import { PreviewAsPanel } from "@/components/shared/PreviewAsPanel";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { HodAlertsToggle } from "@/components/admin/HodAlertsToggle";
 
 export default function AdminSettingsPage() {
   return (
@@ -36,6 +37,12 @@ export default function AdminSettingsPage() {
 
           <WidgetBoundary title="Preview as Segment">
             <PreviewAsPanel />
+          </WidgetBoundary>
+
+          <WidgetBoundary title="HOD Alerts">
+            <div className="surface-card p-4">
+              <HodAlertsToggle />
+            </div>
           </WidgetBoundary>
 
           <WidgetBoundary title="Configuration Directory">
