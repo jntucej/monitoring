@@ -58,14 +58,14 @@ function pillForMode(mode: GateMode, lockdown: LockdownInfo | null) {
       return {
         label: "CURFEW",
         Icon: Moon,
-        tone: "bg-amber-500/20 text-action-warning border border-amber-500/40",
+        tone: "bg-action-warning/15 text-action-warning border border-action-warning/40",
         pulse: false,
       };
     case "MAINTENANCE":
       return {
         label: "MAINTENANCE",
         Icon: Wrench,
-        tone: "bg-amber-500/20 text-action-warning border border-amber-500/40",
+        tone: "bg-action-warning/15 text-action-warning border border-action-warning/40",
         pulse: false,
       };
     case "OPEN":
@@ -73,7 +73,7 @@ function pillForMode(mode: GateMode, lockdown: LockdownInfo | null) {
       return {
         label: "OPEN",
         Icon: CheckCircle2,
-        tone: "bg-emerald-500/20 text-action-success border border-emerald-500/40",
+        tone: "bg-action-success/15 text-action-success border border-action-success/40",
         pulse: false,
       };
   }
@@ -147,7 +147,7 @@ export function GateModeBanner({
         )}
 
         {isCurfew && (
-          <span className="text-xs text-amber-400/80">
+          <span className="text-xs text-action-warning/80">
             Scans still allowed — curfew advisory
           </span>
         )}

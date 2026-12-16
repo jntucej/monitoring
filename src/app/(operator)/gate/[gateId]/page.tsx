@@ -1,5 +1,4 @@
 "use client";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useState, useRef, useCallback, Suspense, useMemo } from "react";
 import { usePolling } from "@/hooks/usePolling";
@@ -592,41 +591,77 @@ const shift = useOperatorShiftClock();
     !hardLockdown;
   const canConfirm = state === "confirming" && currentStudent != null;
 
-  // Zone-1 status dot: derived from live gate mode + lockdown (no new data).
+  // Zone-1 status pill: derived from live gate mode + lockdown (no new data).
   const statusDot = hardLockdown
-    ? { label: "LOCKDOWN", cls: "bg-rose-500", ring: "ring-rose-500/30", pulse: true }
+    ? {
+        label: "LOCKDOWN",
+        cls: "border-action-danger/30 bg-action-danger/10 text-action-danger",
+        dot: "bg-action-danger",
+        pulse: true,
+      }
     : scopedLockdowns.length > 0
-    ? { label: "RESTRICTED", cls: "bg-amber-400", ring: "ring-amber-400/30", pulse: true }
+    ? {
+        label: "RESTRICTED",
+        cls: "border-action-warning/30 bg-action-warning/10 text-action-warning",
+        dot: "bg-action-warning",
+        pulse: true,
+      }
     : gateMode === "CURFEW"
-    ? { label: "CURFEW", cls: "bg-amber-400", ring: "ring-amber-400/30", pulse: false }
+    ? {
+        label: "CURFEW",
+        cls: "border-action-warning/30 bg-action-warning/10 text-action-warning",
+        dot: "bg-action-warning",
+        pulse: false,
+      }
     : gateMode === "MAINTENANCE"
-    ? { label: "MAINTENANCE", cls: "bg-amber-400", ring: "ring-amber-400/30", pulse: false }
+    ? {
+        label: "MAINTENANCE",
+        cls: "border-action-warning/30 bg-action-warning/10 text-action-warning",
+        dot: "bg-action-warning",
+        pulse: false,
+      }
     : gateMode === "OPEN"
-    ? { label: "OPEN", cls: "bg-emerald-500", ring: "ring-emerald-500/30", pulse: false }
-    : { label: "OPEN", cls: "bg-neutral-500", ring: "ring-neutral-500/30", pulse: false };
+    ? {
+        label: "OPEN",
+        cls: "border-action-success/30 bg-action-success/10 text-action-success",
+        dot: "bg-action-success",
+        pulse: false,
+      }
+    : {
+        label: "OPEN",
+        cls: "border-border bg-bg-elevated text-text-muted",
+        dot: "bg-text-muted",
+        pulse: false,
+      };
 
   // The strict 3-zone viewport: nothing is position:fixed over the viewfinder
   // except self-contained bottom sheets (z-50). Zone 1 (top HUD, shrink-0),
   // Zone 2 (camera, flex-1 min-h-0), Zone 3 (bottom dock, shrink-0).
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col bg-neutral-950 text-neutral-100 min-w-0">
+    <div className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-bg-base text-text-primary">
       {/* ═══════════ ZONE 1 — TOP HUD (shrink-0, safe-area top) ═══════════ */}
       {!needsAssignment && (
-        <div className="shrink-0 z-30 bg-neutral-950/90 border-b border-neutral-800 pt-[env(safe-area-inset-top,0px)]">
-          <div className="h-12 flex items-center justify-between gap-2 px-3">
-            {/* Left: gate name + live status dot */}
-            <div className="flex items-center gap-2 min-w-0">
-              <DoorOpen className="w-4 h-4 text-neutral-400 shrink-0" aria-hidden />
-              <span className="text-sm font-bold text-white truncate">{gateName}</span>
+        <div className="z-30 shrink-0 border-b border-border bg-bg-surface pt-[env(safe-area-inset-top,0px)]">
+          <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-2 sm:px-4">
+            {/* Left: gate name + live status pill */}
+            <div className="flex min-w-0 items-center gap-2">
+              <DoorOpen className="size-4 shrink-0 text-text-muted" aria-hidden />
+              <span className="truncate text-sm font-bold text-text-primary">{gateName}</span>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tracking-wide ring-1 ${statusDot.cls} ${statusDot.ring} ${statusDot.pulse ? "animate-pulse" : ""}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${statusDot.cls}`}
               >
+                <span
+                  className={`size-1.5 rounded-full ${statusDot.dot} ${
+                    statusDot.pulse ? "animate-pulse motion-reduce:animate-none" : ""
+                  }`}
+                  aria-hidden
+                />
                 {statusDot.label}
               </span>
             </div>
-            {/* Right: shift clock + Desk exit */}
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="font-mono text-xs tabular-nums text-neutral-300">
+            {/* Right: shift clock (md+) + Desk exit */}
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="hidden whitespace-nowrap font-mono text-[11px] tabular-nums text-text-muted md:inline">
                 {shift.start
                   ? `${formatTime(shift.start.toISOString())}${shift.end ? "–" + formatTime(shift.end.toISOString()) : ""}`
                   : "shift opens on first scan"}
@@ -634,30 +669,35 @@ const shift = useOperatorShiftClock();
               <button
                 type="button"
                 onClick={() => router.push("/operator")}
-                className="flex items-center gap-1 min-h-[44px] px-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-xs font-semibold text-neutral-200 hover:bg-neutral-800 active:scale-[0.98] transition"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-bg-elevated px-3 text-xs font-semibold text-text-primary transition hover:bg-bg-base active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label="Exit to operator desk"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Desk
+                <ArrowLeft className="size-3.5" aria-hidden /> Desk
               </button>
             </div>
           </div>
           {/* GateModeBanner in normal flow (shrink-0) — never position:fixed */}
-          <div className="px-3 pb-2">
+          <div className="px-3 pb-2 sm:px-4">
             {/* Two scanners, one camera. Gate = identity/roll QR; Mess = the
                 encrypted `MESS|...` rotating token. Explicit mode keeps token
                 types separate. */}
-            <div className="flex items-center gap-2 pb-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+            <div className="flex flex-wrap items-center gap-2 pb-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
                 Scan
               </span>
-              <div className="inline-flex rounded-lg border border-neutral-700 bg-neutral-900 p-0.5">
+              <div
+                className="inline-flex rounded-lg border border-border bg-bg-elevated p-0.5"
+                role="group"
+                aria-label="Scanner mode"
+              >
                 <button
                   type="button"
                   onClick={() => setScanMode("gate")}
-                  className={`min-h-[32px] rounded-md px-3 text-[11px] font-bold transition ${
+                  aria-pressed={scanMode === "gate"}
+                  className={`min-h-11 rounded-md px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                     scanMode === "gate"
-                      ? "bg-emerald-600 text-white"
-                      : "text-neutral-400 hover:text-neutral-200"
+                      ? "bg-action-primary text-white"
+                      : "text-text-muted hover:text-text-primary"
                   }`}
                 >
                   Gate
@@ -665,16 +705,17 @@ const shift = useOperatorShiftClock();
                 <button
                   type="button"
                   onClick={() => setScanMode("mess")}
-                  className={`min-h-[32px] rounded-md px-3 text-[11px] font-bold transition ${
+                  aria-pressed={scanMode === "mess"}
+                  className={`min-h-11 rounded-md px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                     scanMode === "mess"
-                      ? "bg-indigo-600 text-white"
-                      : "text-neutral-400 hover:text-neutral-200"
+                      ? "bg-action-info text-white"
+                      : "text-text-muted hover:text-text-primary"
                   }`}
                 >
                   Mess
                 </button>
               </div>
-              <span className="text-[10px] text-neutral-500">
+              <span className="text-[10px] text-text-muted">
                 {scanMode === "mess" ? "Mess tokens only" : "Identity / roll QRs"}
               </span>
             </div>
@@ -687,10 +728,10 @@ const shift = useOperatorShiftClock();
               compact
             />
             {/* Scoped restriction strip — camera stays LIVE for these. Shows a
-                compact amber summary of the scoped cohort rules (human labels
+                compact warning summary of the scoped cohort rules (human labels
                 only, never target UUIDs). A matched scan returns 423. */}
             {!hardLockdown && restrictionSummary && (
-              <div className="flex items-center gap-2 rounded-lg bg-amber-500/15 px-3 py-1.5 text-[11px] font-medium text-amber-300">
+              <div className="flex min-w-0 items-center gap-2 rounded-lg border border-action-warning/30 bg-action-warning/10 px-3 py-1.5 text-[11px] font-medium text-action-warning">
                 <span className="shrink-0 font-bold tracking-wide">RESTRICTED:</span>
                 <span className="truncate">{restrictionSummary}</span>
               </div>
@@ -715,24 +756,24 @@ const shift = useOperatorShiftClock();
 
         {/* Camera-paused state (X pressed): re-open CTA, not a frozen desk */}
         {!scannerOpen && !needsAssignment && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center p-4 bg-neutral-950">
-            <div className="w-full max-w-sm rounded-xl bg-neutral-900 border border-neutral-800 p-5 text-center space-y-3">
-              <p className="text-sm font-bold text-white">Scanner paused</p>
-              <p className="text-xs text-neutral-400">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-bg-base p-4">
+            <div className="w-full max-w-sm space-y-3 rounded-xl border border-border bg-bg-surface p-5 text-center shadow-sm">
+              <p className="text-sm font-bold text-text-primary">Scanner paused</p>
+              <p className="text-xs text-text-muted">
                 Camera stopped. Re-open it to continue scanning, or return to the dashboard.
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => { setScannerOpen(true); setManualOpen(false); }}
-                  className="min-h-[48px] rounded-lg bg-emerald-600 text-white font-bold text-sm active:scale-[0.99]"
+                  className="min-h-12 rounded-lg bg-action-success px-3 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   Open scanner
                 </button>
                 <button
                   type="button"
                   onClick={() => router.push("/operator")}
-                  className="min-h-[48px] rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-200 font-bold text-sm active:scale-[0.99]"
+                  className="min-h-12 rounded-lg border border-border bg-bg-elevated px-3 text-sm font-bold text-text-primary transition hover:bg-bg-base active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   Dashboard
                 </button>
@@ -743,12 +784,12 @@ const shift = useOperatorShiftClock();
 
         {/* Unassigned operators: the picker fills the viewfinder zone */}
         {needsAssignment && (
-          <div className="absolute inset-0 z-20 bg-neutral-950 overflow-y-auto pt-[env(safe-area-inset-top,0px)]">
-            <div className="min-h-full flex items-center justify-center p-4">
+          <div className="absolute inset-0 z-20 overflow-y-auto bg-bg-base pt-[env(safe-area-inset-top,0px)]">
+            <div className="flex min-h-full items-center justify-center p-4">
               <div className="w-full max-w-lg">
                 <div className="mb-4 space-y-1">
-                  <h1 className="text-lg font-bold text-white">Your gate</h1>
-                  <p className="text-xs text-neutral-400">
+                  <h1 className="text-lg font-bold text-text-primary">Your gate</h1>
+                  <p className="text-xs text-text-muted">
                     Pick the gate you work today, or claim it with the code your supervisor gave you.
                   </p>
                 </div>
@@ -773,7 +814,7 @@ const shift = useOperatorShiftClock();
                 locationOrScope: latest.gateName || gateName,
               });
             }}
-            className="absolute top-3 right-3 z-20 min-h-[44px] px-3 py-1.5 rounded-lg bg-neutral-900/90 border border-neutral-700 text-xs font-semibold text-neutral-200 hover:bg-neutral-800 transition-colors"
+            className="absolute right-3 top-3 z-20 min-h-11 rounded-lg border border-border bg-bg-surface/95 px-3 py-1.5 text-xs font-semibold text-text-primary shadow-sm transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             aria-label="Open frontline subject sheet for latest scan"
           >
             Verify subject
@@ -783,8 +824,8 @@ const shift = useOperatorShiftClock();
 
       {/* ═══════════ ZONE 3 — BOTTOM ACTION DOCK (shrink-0, safe-area bottom) ═══════════ */}
       {!needsAssignment && scannerOpen && (
-        <div className="shrink-0 z-30 bg-neutral-950 border-t border-neutral-800 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-          <div className="w-full max-w-md mx-auto space-y-2">
+        <div className="z-30 shrink-0 border-t border-border bg-bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+          <div className="mx-auto w-full max-w-md space-y-2">
             {/* Row 1: two large high-contrast decision buttons */}
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -792,7 +833,7 @@ const shift = useOperatorShiftClock();
                 disabled={!canConfirm}
                 aria-label="Confirm entry (IN)"
                 onClick={() => { void doConfirmWithGeo("IN"); }}
-                className="min-h-[52px] rounded-xl bg-emerald-600 text-white font-extrabold text-lg flex flex-col items-center justify-center gap-0.5 active:scale-[0.99] disabled:opacity-30"
+                className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl bg-action-success text-lg font-extrabold text-white transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <span>IN</span>
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Entry</span>
@@ -802,7 +843,7 @@ const shift = useOperatorShiftClock();
                 disabled={!canConfirm}
                 aria-label="Confirm exit (OUT)"
                 onClick={() => { void doConfirmWithGeo("OUT"); }}
-                className="min-h-[52px] rounded-xl bg-amber-600 text-white font-extrabold text-lg flex flex-col items-center justify-center gap-0.5 active:scale-[0.99] disabled:opacity-30"
+                className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl bg-action-warning text-lg font-extrabold text-white transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <span>OUT</span>
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Exit</span>
@@ -812,9 +853,9 @@ const shift = useOperatorShiftClock();
             <button
               type="button"
               onClick={() => { primeAudioOnGesture(); setManualOpen(true); }}
-              className="w-full min-h-[52px] rounded-xl bg-neutral-800 border border-neutral-700 text-neutral-100 font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.99]"
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated text-sm font-bold text-text-primary transition hover:bg-bg-base active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              <KeyRound className="w-4 h-4" />
+              <KeyRound className="size-4" aria-hidden />
               Manual Entry
             </button>
           </div>
@@ -893,16 +934,16 @@ const shift = useOperatorShiftClock();
             transition={{ duration: 0.18 }}
             className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/70"
           >
-            <div className="surface-card w-full max-w-md p-5 text-center space-y-3 bg-red-950/40 border border-red-500/40 rounded-xl">
-              <div className="size-10 rounded-full mx-auto bg-red-500/25 text-red-300 flex items-center justify-center">
-                <ShieldOff className="w-6 h-6" />
+            <div className="w-full max-w-md space-y-3 rounded-xl border border-action-danger/40 bg-bg-surface p-5 text-center shadow-xl">
+              <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-action-danger/15 text-action-danger">
+                <ShieldOff className="size-6" aria-hidden />
               </div>
               <div className="space-y-1">
-                <h3 className="font-bold text-base text-red-300">Movement Blocked</h3>
-                <p className="text-xs text-red-200/80">
+                <h3 className="text-base font-bold text-action-danger">Movement Blocked</h3>
+                <p className="text-xs text-text-secondary">
                   {typeof error.message === "string" ? error.message : "This person is restricted by an active lockdown rule."}
                 </p>
-                <p className="text-[11px] text-red-200/60">
+                <p className="text-[11px] text-text-muted">
                   They remain on the active blocklist. Keep the scanner running for the next person.
                 </p>
               </div>
@@ -913,14 +954,14 @@ const shift = useOperatorShiftClock();
                     void logLockdownEscalation(error);
                     reset(); // next person can scan immediately
                   }}
-                  className="min-h-[48px] px-4 py-2 bg-red-600 text-white font-bold text-xs rounded-lg flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                  className="flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-action-danger px-4 py-2 text-xs font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
-                  <Siren className="w-3.5 h-3.5" /> Acknowledge + Log Escalation
+                  <Siren className="size-3.5" aria-hidden /> Acknowledge + Log Escalation
                 </button>
                 <button
                   type="button"
                   onClick={() => reset()}
-                  className="min-h-[48px] px-4 py-2 bg-neutral-700 text-white font-semibold text-xs rounded-lg flex items-center justify-center active:scale-[0.98]"
+                  className="flex min-h-12 items-center justify-center rounded-lg border border-border bg-bg-elevated px-4 py-2 text-xs font-semibold text-text-primary transition hover:bg-bg-base active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   Dismiss
                 </button>
@@ -953,19 +994,19 @@ const shift = useOperatorShiftClock();
               transition={{ duration: 0.18 }}
               className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60"
             >
-              <div className="surface-card w-full max-w-md p-5 text-center space-y-3 bg-rose-500/10 border border-rose-500/30 rounded-xl">
-                <div className="size-6 rounded-full mx-auto bg-rose-500/20 text-rose-400 flex items-center justify-center">
-                  <AlertCircle className="w-5 h-5" />
+              <div className="w-full max-w-md space-y-3 rounded-xl border border-action-danger/30 bg-bg-surface p-5 text-center shadow-xl">
+                <div className="mx-auto flex size-9 items-center justify-center rounded-full bg-action-danger/15 text-action-danger">
+                  <AlertCircle className="size-5" aria-hidden />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="font-bold text-sm text-rose-400">
+                  <h3 className="text-sm font-bold text-action-danger">
                     {isAuthError ? "Verification Failed"
                       : error.code === "NOT_FOUND" ? "Person Not Found"
                       : error.code === "ACCOUNT_INACTIVE" ? "Verification Failed (Account Inactive)"
                       : error.code === "DUPLICATE" ? "Duplicate Scan"
                       : isNetworkError ? "Network Error" : "Verification Failed"}
                   </h3>
-                  <p className="text-xs text-neutral-300">{error.message}</p>
+                  <p className="text-xs text-text-secondary">{error.message}</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   {canRetry && (
@@ -977,9 +1018,9 @@ const shift = useOperatorShiftClock();
                         else if (lastRollRef.current) { startScan(lastRollRef.current); }
                         else { reset(); }
                       }}
-                      className="min-h-[48px] px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-lg flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                      className="flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-action-primary px-4 py-2 text-xs font-bold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
-                      <RefreshCw className="w-3.5 h-3.5" /> Retry
+                      <RefreshCw className="size-3.5" aria-hidden /> Retry
                     </button>
                   )}
                   <button
@@ -988,7 +1029,7 @@ const shift = useOperatorShiftClock();
                       if (isAuthError) logout();
                       else reset(); // never leave the desk stuck on a failed scan
                     }}
-                    className="min-h-[48px] px-4 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg flex items-center justify-center active:scale-[0.98]"
+                    className="flex min-h-12 items-center justify-center rounded-lg bg-action-danger px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     {isAuthError ? "Dismiss & Sign In Again" : "Dismiss"}
                   </button>
@@ -1012,48 +1053,48 @@ const shift = useOperatorShiftClock();
             className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60"
           >
             <div
-              className={`surface-card w-full max-w-md p-5 text-center space-y-3 rounded-xl border ${
+              className={`w-full max-w-md space-y-3 rounded-xl border bg-bg-surface p-5 text-center shadow-xl ${
                 messResult.tone === "ok"
-                  ? "bg-emerald-950/50 border-emerald-500/40"
+                  ? "border-action-success/40"
                   : messResult.tone === "warn"
-                    ? "bg-amber-950/50 border-amber-500/40"
-                    : "bg-rose-950/50 border-rose-500/40"
+                    ? "border-action-warning/40"
+                    : "border-action-danger/40"
               }`}
             >
               <div
-                className={`size-10 rounded-full mx-auto flex items-center justify-center ${
+                className={`mx-auto flex size-10 items-center justify-center rounded-full ${
                   messResult.tone === "ok"
-                    ? "bg-emerald-500/25 text-emerald-300"
+                    ? "bg-action-success/15 text-action-success"
                     : messResult.tone === "warn"
-                      ? "bg-amber-500/25 text-amber-300"
-                      : "bg-rose-500/25 text-rose-300"
+                      ? "bg-action-warning/15 text-action-warning"
+                      : "bg-action-danger/15 text-action-danger"
                 }`}
               >
                 {messResult.tone === "ok" ? (
-                  <CheckCircle2 className="w-6 h-6" />
+                  <CheckCircle2 className="size-6" aria-hidden />
                 ) : (
-                  <AlertCircle className="w-6 h-6" />
+                  <AlertCircle className="size-6" aria-hidden />
                 )}
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-white">{messResult.title}</h3>
+                <h3 className="text-base font-bold text-text-primary">{messResult.title}</h3>
                 {messResult.detail && (
-                  <p className="text-xs text-neutral-300">{messResult.detail}</p>
+                  <p className="text-xs text-text-secondary">{messResult.detail}</p>
                 )}
                 {(messResult.studentName || messResult.studentRoll) && (
-                  <p className="text-xs font-semibold text-neutral-200">
+                  <p className="text-xs font-semibold text-text-primary">
                     {messResult.studentName ?? "Student"}
                     {messResult.studentRoll ? ` · ${messResult.studentRoll}` : ""}
                   </p>
                 )}
                 {messResult.meal && (
-                  <p className="text-[11px] text-neutral-400">{messResult.meal}</p>
+                  <p className="text-[11px] text-text-muted">{messResult.meal}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => setMessResult(null)}
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-neutral-800 border border-neutral-700 text-neutral-100 text-xs font-bold active:scale-[0.98]"
+                className="min-h-11 rounded-lg border border-border bg-bg-elevated px-4 py-2 text-xs font-bold text-text-primary transition hover:bg-bg-base active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 Dismiss
               </button>
@@ -1107,10 +1148,7 @@ const shift = useOperatorShiftClock();
           subject={frontlineSubject}
           onClose={() => setFrontlineSubject(null)}
         />
-      )}      <DrillDownNav links={ [
-  { href: "/operator", label: "Home" },
-] } />
-
+      )}
     </div>
   );
 }
