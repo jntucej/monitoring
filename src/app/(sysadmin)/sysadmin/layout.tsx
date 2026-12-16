@@ -12,6 +12,7 @@ import { Sidebar, type OverviewPayload } from "@/components/sysadmin/Sidebar";
 import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/types";
+import "@/app/cejos.css";
 
 /**
  * SysAdmin console layout — the new Sidebar shell.

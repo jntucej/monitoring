@@ -471,6 +471,14 @@ function ContextInspector({
   const [events, setEvents] = useState<import("@/lib/cejos/contracts").RuntimeEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
 
+  // Guard-safe references (node may be null when the inspector is empty).
+  const agentData = node
+    ? (node.ref.kind === "agent"
+        ? agents.find((a) => a.id === node.ref.id) ?? null
+        : null)
+    : null;
+  const relatedMissions = agentData?.assignedMissionIds ?? [];
+
   // Load events for related missions when the inspector node is selected.
   useEffect(() => {
     let cancelled = false;
@@ -494,7 +502,7 @@ function ContextInspector({
     return () => {
       cancelled = true;
     };
-  }, [node, relatedMissions.length]);
+  }, [node, relatedMissions.length, cejosAdapter]);
 
   if (!node) {
     return (
@@ -518,9 +526,6 @@ function ContextInspector({
     );
   }
 
-  const agentData =
-    node.ref.kind === "agent" ? agents.find((a) => a.id === node.ref.id) : null;
-
   // Find relationships
   const relationships = edges
     .filter((e) => e.sourceId === node.id || e.targetId === node.id)
@@ -530,8 +535,6 @@ function ContextInspector({
       return { edge: e, other };
     })
     .filter((r) => r.other);
-
-  const relatedMissions = agentData?.assignedMissionIds ?? [];
 
   const tabs = ["Overview", "Relationships", "Events", "Actions"];
 

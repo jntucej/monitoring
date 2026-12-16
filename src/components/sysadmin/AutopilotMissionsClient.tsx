@@ -20,7 +20,8 @@ import { getAuthHeaders, cn } from "@/lib/utils";
 
 type MissionStatus =
   | "created" | "queued" | "context_assembly" | "planning" | "policy_check"
-  | "executing" | "waiting_approval" | "retrying" | "blocked" | "validating"
+  | "executing" | "waiting_approval" | "retrying" | "retry_scheduled"
+  | "paused" | "suspended" | "cancel_requested" | "blocked" | "validating"
   | "completed" | "failed" | "cancelled" | "expired";
 
 interface Mission {
@@ -58,6 +59,10 @@ const STATUS_COLORS: Record<MissionStatus, string> = {
   executing: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
   waiting_approval: "bg-amber-400/20 text-amber-300 border-amber-400/40",
   retrying: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+  retry_scheduled: "bg-amber-300/20 text-amber-200 border-amber-300/40",
+  paused: "bg-sky-500/20 text-sky-300 border-sky-500/40",
+  suspended: "bg-purple-500/20 text-purple-300 border-purple-500/40",
+  cancel_requested: "bg-rose-400/20 text-rose-300 border-rose-400/40",
   blocked: "bg-red-500/20 text-red-300 border-red-500/40",
   validating: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
   completed: "bg-emerald-400/20 text-emerald-300 border-emerald-400/40",
@@ -195,10 +200,14 @@ export function AutopilotMissionsClient() {
     context_assembly: ["planning", "blocked", "failed", "cancelled"],
     planning: ["policy_check", "blocked", "failed", "cancelled"],
     policy_check: ["executing", "waiting_approval", "blocked", "failed", "cancelled"],
-    executing: ["validating", "waiting_approval", "retrying", "blocked", "failed", "cancelled"],
-    waiting_approval: ["executing", "blocked", "failed", "cancelled"],
-    retrying: ["executing", "failed", "blocked", "cancelled"],
-    blocked: ["retrying", "cancelled", "failed"],
+    executing: ["validating", "waiting_approval", "retrying", "paused", "suspended", "cancel_requested", "blocked", "failed", "cancelled"],
+    waiting_approval: ["executing", "paused", "suspended", "cancel_requested", "blocked", "failed", "cancelled"],
+    retrying: ["executing", "retry_scheduled", "failed", "blocked", "cancelled"],
+    retry_scheduled: ["executing", "failed", "cancelled"],
+    paused: ["executing", "suspended", "cancel_requested", "cancelled"],
+    suspended: ["retry_scheduled", "cancel_requested", "cancelled"],
+    cancel_requested: ["cancelled", "failed"],
+    blocked: ["retrying", "retry_scheduled", "cancelled", "failed"],
     validating: ["completed", "retrying", "failed"],
     completed: [],
     failed: ["cancelled", "expired"],

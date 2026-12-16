@@ -1,0 +1,79 @@
+/* ── CEJ OS / AUTOPILOT control plane — scoped tokens & utilities ──
+   All CEJ-specific color variables and keyframe animations live here,
+   scoped under .cejos so the sysadmin dark-forcing rules
+   (html[data-mode="dark"]) do not leak out and vice-versa.
+
+   Tailwind v4 @theme inline inlines literal hex values into utilities,
+   so .bg-surface / .border-border compile to fixed values. The scoped
+   [data-cejos-theme] variables below override those inside .cejos.
+   Components use these variable-backed classes:
+     bg-surface / bg-surface-2 / bg-background
+     text-foreground / text-muted
+     border-border / border-border-hover
+     bg-teal / text-teal / border-teal  (and amber/violet/rose/emerald/blue)
+     animate-pulse-dot
+   The scoped block below ensures these resolve correctly under both
+   data-cejos-theme="dark" (default) and "light". */
+
+/* Dark theme (default) — CEJ shell is always dark by default */
+.cejos,
+.cejos[data-cejos-theme="dark"] {
+  /* Surfaces */
+  --color-canvas:      #0A0E18;
+  --color-surface:     #111827;
+  --color-surface-2:   #1E293B;
+  /* Text */
+  --color-text-primary:  #F8FAFC;
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted:    #94A3B8;
+  /* Accent colors — CEJ control plane palette */
+  --color-teal:    #2DD4BF;
+  --color-blue:    #60A5FA;
+  --color-violet:  #A78BFA;
+  --color-amber:   #FBBF24;
+  --color-emerald: #34D399;
+  --color-rose:    #FB7185;
+  /* Background / foreground / muted semantic aliases */
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-text-primary);
+  --color-muted:      var(--color-text-muted);
+  /* Border */
+  --color-border:        #1E293B;
+  --color-border-hover:  #334155;
+}
+
+.cejos[data-cejos-theme="light"] {
+  --color-canvas:      #F3F4F6;
+  --color-surface:     #FFFFFF;
+  --color-surface-2:   #F9FAFB;
+  --color-text-primary:  #111827;
+  --color-text-secondary: #374151;
+  --color-text-muted:    #5A6472;
+  --color-teal:    #0D9488;
+  --color-blue:    #2563EB;
+  --color-violet:  #7C3AED;
+  --color-amber:   #B45309;
+  --color-emerald: #059669;
+  --color-rose:    #DC2626;
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-text-primary);
+  --color-muted:      var(--color-text-muted);
+  --color-border:        #E5E7EB;
+  --color-border-hover:  #C2C8D0;
+}
+
+/* Scoped keyframe animation for live-status pulse dots */
+@keyframes cejos-pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+
+.cejos .animate-pulse-dot {
+  animation: cejos-pulse-dot 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cejos .animate-pulse-dot {
+    animation: none;
+  }
+}
