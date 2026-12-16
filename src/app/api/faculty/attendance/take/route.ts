@@ -98,6 +98,60 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   // We look up student names + class label for the notification payload.
   try {
     const absentStudents = body.records.filter((r) => r.status === "absent" || r.status === "late");
+
+    // HOD cross-link: for absent students, check for an active approved hostel
+    // leave in-window today. When present, the HOD is alerted that this absence
+    // is "leave-covered" (legitimate) and the warden can see it in their
+    // approvals list. This bridges the attendance surface and the leave chain.
+    if (absentStudents.length > 0) {
+      const leaveStudentIds = absentStudents.map((r) => r.personId!);
+      const { rows: leaveRows } = await query<{ student_id: string; leave_id: string; from_ts: string; to_ts: string; status: string }>(
+        `SELECT student_id, id::text AS leave_id, from_ts::text AS from_ts, to_ts::text AS to_ts, status
+           FROM public.leave_requests
+          WHERE student_id = ANY($1::uuid[])
+            AND status IN ('GATE_ISSUED','PARENT_ACKNOWLEDGED','WARDEN_APPROVED')
+            AND from_ts::date <= CURRENT_DATE AND to_ts::date >= CURRENT_DATE
+          LIMIT 20`,
+        [leaveStudentIds],
+      );
+      const leaveByStudent = new Map<string, string[]>();
+      for (const lr of leaveRows) {
+        const arr = leaveByStudent.get(lr.student_id) ?? [];
+        arr.push(lr.leave_id);
+        leaveByStudent.set(lr.student_id, arr);
+      }
+      if (leaveByStudent.size > 0) {
+        // Find the HOD for the class's department
+        const { rows: deptRows } = await query<{ department_id: string }>(
+          `SELECT department_id FROM public.classes WHERE id = $1::uuid LIMIT 1`,
+          [body.classId],
+        );
+        const deptId = deptRows[0]?.department_id;
+        if (deptId) {
+          const { rows: hodRows } = await query<{ user_id: string }>(
+            `SELECT id AS user_id FROM public.users
+              WHERE department_id = $1::text AND role = 'hod' AND status = 'ACTIVE' LIMIT 1`,
+            [deptId],
+          );
+          if (hodRows[0]) {
+            const { publishNotification } = await import("@/lib/notifications/bus");
+            for (const [studentId, leaveIds] of leaveByStudent) {
+              await publishNotification({
+                eventType: "absence.leave_covered",
+                scope: `user:${hodRows[0].user_id}`,
+                payload: { studentId, leaveIds, classId: body.classId },
+                channels: ["in_app"],
+                title: "Absence covered by hostel leave",
+                message: `A student in your class was marked absent today but has ${leaveIds.length} active hostel leave(s). Legitimate absence — no follow-up needed.`,
+                actorRole: auth.role,
+                actorId: auth.userId,
+              });
+            }
+          }
+        }
+      }
+    }
+
     if (absentStudents.length > 0) {
       // Fetch class label + student names
       const { rows: classRows } = await query<{ name: string; class_label: string | null }>(
