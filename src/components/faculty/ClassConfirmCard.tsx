@@ -156,10 +156,10 @@ function ClassConfirmCardInner() {
                   <div className="flex items-center gap-1.5 text-xs text-text-muted">
                     <Clock className="h-3 w-3" />
                     {s.startTime}
-                    {state === "CONFIRMED" && <span className="text-emerald-500">· confirmed</span>}
-                    {state === "NO_SHOW" && <span className="text-rose-500">· no-show</span>}
+                    {state === "CONFIRMED" && <span className="text-action-success">· confirmed</span>}
+                    {state === "NO_SHOW" && <span className="text-action-danger">· no-show</span>}
                     {state === "SUBSTITUTED" && (
-                      <span className="text-amber-500">· substituted{s.substitute ? "" : ""}</span>
+                      <span className="text-action-warning">· substituted{s.substitute ? "" : ""}</span>
                     )}
                   </div>
                 </div>
@@ -174,11 +174,11 @@ function ClassConfirmCardInner() {
                     {busy ? "…" : "Confirm"}
                   </button>
                 ) : state === "SUBSTITUTED" ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-amber-500">
+                  <span className="inline-flex items-center gap-1 text-xs text-action-warning">
                     <UserMinus className="h-3.5 w-3.5" /> Sub
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-500">
+                  <span className="inline-flex items-center gap-1 text-xs text-action-success">
                     <CheckCheck className="h-3.5 w-3.5" /> Done
                   </span>
                 )}

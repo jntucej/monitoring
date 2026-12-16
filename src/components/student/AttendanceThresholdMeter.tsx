@@ -44,8 +44,8 @@ export function AttendanceThresholdMeter({
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
             isSafe
-              ? "bg-emerald-500/15 text-action-success"
-              : "bg-rose-500/15 text-action-danger"
+              ? "bg-action-success/10 text-action-success"
+              : "bg-action-danger/10 text-action-danger"
           }`}
         >
           {isSafe ? "Eligible" : "At Risk"}
@@ -81,7 +81,7 @@ export function AttendanceThresholdMeter({
         <div className="h-3 w-full rounded-full bg-bg-elevated overflow-hidden flex border border-border/50">
           <div
             className={`h-full transition-all duration-300 ${
-              isSafe ? "bg-emerald-600" : "bg-rose-600"
+              isSafe ? "bg-action-success" : "bg-action-danger"
             }`}
             style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
           />

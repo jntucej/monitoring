@@ -80,7 +80,7 @@ function StudentRow({
   onEditAbsent: (id: string, val: string, reason: string) => Promise<void>;
 }) {
   const tone =
-    student.pct >= 75 ? "text-emerald-500" : student.pct >= 60 ? "text-amber-500" : "text-rose-500";
+    student.pct >= 75 ? "text-action-success" : student.pct >= 60 ? "text-action-warning" : "text-action-danger";
 
   return (
     <div className="flex items-center justify-between rounded-xl border border-border bg-bg-elevated px-4 py-3">
@@ -230,7 +230,7 @@ export function FacultyRosterPanel({ classId }: { classId: string }) {
 
         {/* Error */}
         {error && !loading && (
-          <div className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-600">
+          <div className="rounded-xl border border-action-danger/25 bg-action-danger/10 p-4 text-sm text-action-danger">
             <AlertTriangle className="h-4 w-4 inline mr-1" />
             {error}
             <button type="button" onClick={() => void load()} className="ml-2 underline">Retry</button>
@@ -274,9 +274,9 @@ export function FacultyRosterPanel({ classId }: { classId: string }) {
                   {data.disputes.map((d) => (
                     <div
                       key={d.id}
-                      className="flex items-center gap-2 rounded-lg bg-rose-500/5 border border-rose-500/15 px-3 py-2 text-xs"
+                      className="flex items-center gap-2 rounded-lg border border-action-danger/20 bg-action-danger/5 px-3 py-2 text-xs"
                     >
-                      <AlertTriangle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                      <AlertTriangle className="h-3.5 w-3.5 text-action-danger shrink-0" />
                       <span className="font-medium text-text-primary">{d.studentName}</span>
                       <span className="text-text-secondary flex-1 truncate">{d.reason}</span>
                       <span className="text-text-muted tabular-nums shrink-0">{d.date}</span>

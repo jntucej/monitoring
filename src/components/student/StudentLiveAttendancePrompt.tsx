@@ -187,9 +187,9 @@ export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studen
                   {unread.slice(0, 4).map((r) => (
                     <li key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
                       {r.present ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        <CheckCircle2 className="h-4 w-4 text-action-success" />
                       ) : (
-                        <XCircle className="h-4 w-4 text-rose-600" />
+                        <XCircle className="h-4 w-4 text-action-danger" />
                       )}
                       <span className="font-medium text-text-primary">
                         {r.subjectCode || r.classLabel}
@@ -268,7 +268,7 @@ export function StudentLiveAttendancePrompt({ studentId = STUDENT_ID }: { studen
 
                   <div className="mt-3">
                     {confirmedNow ? (
-                      <div className="inline-flex items-center gap-2 rounded-md bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                      <div className="inline-flex items-center gap-2 rounded-md border border-action-success/25 bg-action-success/10 px-3 py-2 text-sm font-medium text-action-success">
                         <CheckCircle2 className="h-4 w-4" />
                         You&apos;re marked present
                       </div>

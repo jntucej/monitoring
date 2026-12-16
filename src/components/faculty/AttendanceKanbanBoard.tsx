@@ -62,14 +62,14 @@ export function AttendanceKanbanBoard({
   const unmarkedPct = Math.round(((kpis.unmarked ?? unmarkedRows.length) / total) * 100);
 
   return (
-    <div className="bg-white rounded-3xl border border-neutral-200/80 p-5 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 shadow-sm">
+    <div className="bg-bg-surface rounded-3xl border border-border p-5 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 shadow-sm">
       {/* Left Column: Calendar & Barcode Progress */}
-      <div className="xl:col-span-5 flex flex-col justify-between space-y-5 border-b xl:border-b-0 xl:border-r border-neutral-100 pb-6 xl:pb-0 xl:pr-6">
+      <div className="xl:col-span-5 flex flex-col justify-between space-y-5 border-b xl:border-b-0 xl:border-r border-border pb-6 xl:pb-0 xl:pr-6">
         <div>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-neutral-900">Attendance</h2>
-              <p className="text-xs text-neutral-500 mt-1">
+              <h2 className="text-xl font-bold tracking-tight text-text-primary">Attendance</h2>
+              <p className="text-xs text-text-muted mt-1">
                 Track student attendance, verify classroom check-ins, and monitor absences.
               </p>
             </div>
@@ -81,26 +81,26 @@ export function AttendanceKanbanBoard({
               <button
                 type="button"
                 aria-label="Previous month"
-                className="w-7 h-7 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-500 hover:bg-neutral-50 text-xs transition"
+                className="w-7 h-7 rounded-lg border border-border flex items-center justify-center text-text-muted hover:bg-bg-elevated text-xs transition"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="text-xs font-semibold text-neutral-900 px-2">{currentMonthLabel}</span>
+              <span className="text-xs font-semibold text-text-primary px-2">{currentMonthLabel}</span>
               <button
                 type="button"
                 aria-label="Next month"
-                className="w-7 h-7 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-500 hover:bg-neutral-50 text-xs transition"
+                className="w-7 h-7 rounded-lg border border-border flex items-center justify-center text-text-muted hover:bg-bg-elevated text-xs transition"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
             <div
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-neutral-200 text-xs font-medium text-neutral-700 bg-white"
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border text-xs font-medium text-text-secondary bg-bg-surface"
               aria-describedby={filterDescId}
             >
-              <Filter className="w-3 h-3 text-neutral-500" />
+              <Filter className="w-3 h-3 text-text-muted" />
               <span>Active</span>
-              <span className="w-4 h-4 rounded-full bg-neutral-900 text-white text-[10px] flex items-center justify-center font-bold">
+              <span className="w-4 h-4 rounded-full bg-action-primary text-white text-[10px] flex items-center justify-center font-bold">
                 {rows.length}
               </span>
               <span id={filterDescId} className="sr-only">
@@ -110,8 +110,8 @@ export function AttendanceKanbanBoard({
           </div>
 
           {/* Interactive Mini Calendar Grid */}
-          <div className="bg-[#FAFAFB] rounded-2xl p-3.5 border border-neutral-100">
-            <div className="grid grid-cols-7 text-center text-[11px] font-medium text-neutral-400 mb-2">
+          <div className="bg-bg-elevated/40 rounded-2xl p-3.5 border border-border">
+            <div className="grid grid-cols-7 text-center text-[11px] font-medium text-text-muted mb-2">
               <span>Mo</span>
               <span>Tu</span>
               <span>We</span>
@@ -131,8 +131,8 @@ export function AttendanceKanbanBoard({
                     onClick={() => setSelectedDay(day)}
                     className={`h-7 w-7 mx-auto rounded-lg flex items-center justify-center text-xs font-medium transition ${
                       isSelected
-                        ? "bg-[#111111] text-white shadow-sm font-semibold"
-                        : "text-neutral-700 hover:bg-neutral-200/60"
+                        ? "bg-action-primary text-white shadow-sm font-semibold"
+                        : "text-text-secondary hover:bg-bg-elevated"
                     }`}
                   >
                     {day}
@@ -146,16 +146,16 @@ export function AttendanceKanbanBoard({
         {/* Barcode Ratio Progress Cards */}
         <div className="space-y-3 pt-2">
           {/* Green Attendance Barcode Card */}
-          <div className="p-3.5 rounded-2xl bg-[#F4FBF7] border border-emerald-100 flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-2xl bg-action-success/5 border border-action-success/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-white text-emerald-600 flex items-center justify-center shadow-sm font-bold text-xs">
+              <span className="w-8 h-8 rounded-full bg-bg-surface text-action-success flex items-center justify-center shadow-sm font-bold text-xs">
                 ✓
               </span>
               <div>
-                <div className="text-sm font-bold text-neutral-900">
+                <div className="text-sm font-bold text-text-primary">
                   {kpis.present}/{total}
                 </div>
-                <div className="text-[11px] text-neutral-500">Attendance ({presentPct}%)</div>
+                <div className="text-[11px] text-text-muted">Attendance ({presentPct}%)</div>
               </div>
             </div>
             <div className="flex items-center gap-[2.5px] h-7 w-28">
@@ -164,7 +164,7 @@ export function AttendanceKanbanBoard({
                 return (
                   <span
                     key={i}
-                    className={`flex-1 rounded-sm ${filled ? "h-full bg-emerald-500" : "h-3 bg-emerald-200/50"}`}
+                    className={`flex-1 rounded-sm ${filled ? "h-full bg-action-success" : "h-3 bg-action-success/20"}`}
                   />
                 );
               })}
@@ -172,16 +172,16 @@ export function AttendanceKanbanBoard({
           </div>
 
           {/* Orange Absences Barcode Card */}
-          <div className="p-3.5 rounded-2xl bg-[#FDF6F3] border border-orange-100 flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-2xl bg-action-warning/5 border border-action-warning/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-white text-orange-600 flex items-center justify-center shadow-sm font-bold text-xs">
+              <span className="w-8 h-8 rounded-full bg-bg-surface text-action-warning flex items-center justify-center shadow-sm font-bold text-xs">
                 ✕
               </span>
               <div>
-                <div className="text-sm font-bold text-neutral-900">
+                <div className="text-sm font-bold text-text-primary">
                   {kpis.absent}/{total}
                 </div>
-                <div className="text-[11px] text-neutral-500">Absences ({absentPct}%)</div>
+                <div className="text-[11px] text-text-muted">Absences ({absentPct}%)</div>
               </div>
             </div>
             <div className="flex items-center gap-[2.5px] h-7 w-28">
@@ -190,7 +190,7 @@ export function AttendanceKanbanBoard({
                 return (
                   <span
                     key={i}
-                    className={`flex-1 rounded-sm ${filled ? "h-full bg-orange-500" : "h-3 bg-orange-200/50"}`}
+                    className={`flex-1 rounded-sm ${filled ? "h-full bg-action-warning" : "h-3 bg-action-warning/20"}`}
                   />
                 );
               })}
@@ -198,16 +198,16 @@ export function AttendanceKanbanBoard({
           </div>
 
           {/* Purple Delayed Barcode Card */}
-          <div className="p-3.5 rounded-2xl bg-[#F6F5FD] border border-indigo-100 flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-2xl bg-action-info/5 border border-action-info/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-white text-indigo-600 flex items-center justify-center shadow-sm font-bold text-xs">
+              <span className="w-8 h-8 rounded-full bg-bg-surface text-action-info flex items-center justify-center shadow-sm font-bold text-xs">
                 ◔
               </span>
               <div>
-                <div className="text-sm font-bold text-neutral-900">
+                <div className="text-sm font-bold text-text-primary">
                   {kpis.delayed}/{total}
                 </div>
-                <div className="text-[11px] text-neutral-500">Delayed ({delayedPct}%)</div>
+                <div className="text-[11px] text-text-muted">Delayed ({delayedPct}%)</div>
               </div>
             </div>
             <div className="flex items-center gap-[2.5px] h-7 w-28">
@@ -216,7 +216,7 @@ export function AttendanceKanbanBoard({
                 return (
                   <span
                     key={i}
-                    className={`flex-1 rounded-sm ${filled ? "h-full bg-indigo-500" : "h-3 bg-indigo-200/50"}`}
+                    className={`flex-1 rounded-sm ${filled ? "h-full bg-action-info" : "h-3 bg-action-info/20"}`}
                   />
                 );
               })}
@@ -224,16 +224,16 @@ export function AttendanceKanbanBoard({
           </div>
 
           {/* Neutral Unmarked Card — students with no attendance record today */}
-          <div className="p-3.5 rounded-2xl bg-[#F7F7F8] border border-neutral-200 flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-2xl bg-bg-elevated border border-border flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-full bg-white text-neutral-500 flex items-center justify-center shadow-sm font-bold text-xs">
+              <span className="w-8 h-8 rounded-full bg-bg-surface text-text-muted flex items-center justify-center shadow-sm font-bold text-xs">
                 —
               </span>
               <div>
-                <div className="text-sm font-bold text-neutral-900">
+                <div className="text-sm font-bold text-text-primary">
                   {kpis.unmarked ?? unmarkedRows.length}/{total}
                 </div>
-                <div className="text-[11px] text-neutral-500">Not marked ({unmarkedPct}%)</div>
+                <div className="text-[11px] text-text-muted">Not marked ({unmarkedPct}%)</div>
               </div>
             </div>
             <div className="flex items-center gap-[2.5px] h-7 w-28">
@@ -242,7 +242,7 @@ export function AttendanceKanbanBoard({
                 return (
                   <span
                     key={i}
-                    className={`flex-1 rounded-sm ${filled ? "h-full bg-neutral-400" : "h-3 bg-neutral-200/60"}`}
+                    className={`flex-1 rounded-sm ${filled ? "h-full bg-text-muted" : "h-3 bg-border"}`}
                   />
                 );
               })}
@@ -255,7 +255,7 @@ export function AttendanceKanbanBoard({
       <div className="xl:col-span-7 flex flex-col min-w-0">
         {/* Class Filter Pills */}
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <span className="text-xs font-medium text-neutral-500">
+          <span className="text-xs font-medium text-text-muted">
             Select a student to view details
           </span>
           {classes.length > 0 && (
@@ -269,8 +269,8 @@ export function AttendanceKanbanBoard({
                     onClick={() => onSelectClass?.(cls.id)}
                     className={`px-3 py-1 rounded-full text-xs transition font-medium ${
                       active
-                        ? "bg-[#111111] text-white font-semibold shadow-sm"
-                        : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                        ? "bg-action-primary text-white font-semibold shadow-sm"
+                        : "bg-bg-elevated text-text-secondary hover:bg-bg-elevated"
                     }`}
                   >
                     {active ? "● " : ""}
@@ -285,18 +285,18 @@ export function AttendanceKanbanBoard({
         {/* 4-Column Kanban Board */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 flex-1 min-w-0">
           {/* Column 1: Attendance (Present) */}
-          <div className="bg-[#FAFAFB] rounded-2xl p-3 border border-neutral-100 flex flex-col min-h-[380px]">
+          <div className="bg-bg-elevated/40 rounded-2xl p-3 border border-border flex flex-col min-h-[380px]">
             <div className="flex items-center justify-between mb-3 px-1">
-              <span className="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-action-success flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5" /> Present
               </span>
-              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-action-primary text-white text-[10px] font-bold flex items-center justify-center">
                 {presentRows.length}
               </span>
             </div>
             <div className="space-y-2 overflow-y-auto max-h-[500px] pr-0.5 flex-1">
               {presentRows.length === 0 ? (
-                <div className="h-28 flex items-center justify-center text-xs text-neutral-400 text-center px-2">
+                <div className="h-28 flex items-center justify-center text-xs text-text-muted text-center px-2">
                   No present records
                 </div>
               ) : (
@@ -308,18 +308,18 @@ export function AttendanceKanbanBoard({
           </div>
 
           {/* Column 2: Absences */}
-          <div className="bg-[#FAFAFB] rounded-2xl p-3 border border-neutral-100 flex flex-col min-h-[380px]">
+          <div className="bg-bg-elevated/40 rounded-2xl p-3 border border-border flex flex-col min-h-[380px]">
             <div className="flex items-center justify-between mb-3 px-1">
-              <span className="text-xs font-semibold text-orange-700 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-action-warning flex items-center gap-1.5">
                 <X className="w-3.5 h-3.5" /> Absences
               </span>
-              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-action-primary text-white text-[10px] font-bold flex items-center justify-center">
                 {absentRows.length}
               </span>
             </div>
             <div className="space-y-2 overflow-y-auto max-h-[500px] pr-0.5 flex-1">
               {absentRows.length === 0 ? (
-                <div className="h-28 flex items-center justify-center text-xs text-neutral-400 text-center px-2">
+                <div className="h-28 flex items-center justify-center text-xs text-text-muted text-center px-2">
                   No absent records
                 </div>
               ) : (
@@ -331,18 +331,18 @@ export function AttendanceKanbanBoard({
           </div>
 
           {/* Column 3: Delayed */}
-          <div className="bg-[#FAFAFB] rounded-2xl p-3 border border-neutral-100 flex flex-col min-h-[380px]">
+          <div className="bg-bg-elevated/40 rounded-2xl p-3 border border-border flex flex-col min-h-[380px]">
             <div className="flex items-center justify-between mb-3 px-1">
-              <span className="text-xs font-semibold text-indigo-700 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-action-info flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" /> Delayed
               </span>
-              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-action-primary text-white text-[10px] font-bold flex items-center justify-center">
                 {delayedRows.length}
               </span>
             </div>
             <div className="space-y-2 overflow-y-auto max-h-[500px] pr-0.5 flex-1">
               {delayedRows.length === 0 ? (
-                <div className="h-28 flex items-center justify-center text-xs text-neutral-400 text-center px-2">
+                <div className="h-28 flex items-center justify-center text-xs text-text-muted text-center px-2">
                   No delayed records
                 </div>
               ) : (
@@ -354,18 +354,18 @@ export function AttendanceKanbanBoard({
           </div>
 
           {/* Column 4: Not marked today */}
-          <div className="bg-[#FAFAFB] rounded-2xl p-3 border border-neutral-100 flex flex-col min-h-[380px]">
+          <div className="bg-bg-elevated/40 rounded-2xl p-3 border border-border flex flex-col min-h-[380px]">
             <div className="flex items-center justify-between mb-3 px-1">
-              <span className="text-xs font-semibold text-neutral-600 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-text-secondary flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" /> Not marked
               </span>
-              <span className="w-5 h-5 rounded-full bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-action-primary text-white text-[10px] font-bold flex items-center justify-center">
                 {unmarkedRows.length}
               </span>
             </div>
             <div className="space-y-2 overflow-y-auto max-h-[500px] pr-0.5 flex-1">
               {unmarkedRows.length === 0 ? (
-                <div className="h-28 flex items-center justify-center text-xs text-neutral-400 text-center px-2">
+                <div className="h-28 flex items-center justify-center text-xs text-text-muted text-center px-2">
                   Everyone is marked
                 </div>
               ) : (
@@ -397,25 +397,25 @@ function StudentCard({
       : student.subject || student.department || "Class section";
 
   const badgeBg = {
-    emerald: "bg-emerald-50 text-emerald-700 border-emerald-100",
-    orange: "bg-orange-50 text-orange-700 border-orange-100",
-    indigo: "bg-indigo-50 text-indigo-700 border-indigo-100",
-    slate: "bg-neutral-100 text-neutral-600 border-neutral-200",
+    emerald: "bg-action-success/10 text-action-success border-action-success/25",
+    orange: "bg-action-warning/10 text-action-warning border-action-warning/25",
+    indigo: "bg-action-info/10 text-action-info border-action-info/25",
+    slate: "bg-bg-elevated text-text-secondary border-border",
   }[tone];
 
   return (
     <button
       type="button"
       onClick={() => onInspect?.(student)}
-      className="w-full text-left bg-white rounded-xl p-3 border border-neutral-200/80 hover:border-neutral-400 hover:shadow-sm transition flex items-center justify-between gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+      className="w-full text-left bg-bg-surface rounded-xl p-3 border border-border hover:border-border-strong hover:shadow-sm transition flex items-center justify-between gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-8 h-8 rounded-full bg-neutral-100 border border-neutral-200 text-neutral-700 flex items-center justify-center shrink-0 font-semibold text-xs">
+        <div className="w-8 h-8 rounded-full bg-bg-elevated border border-border text-text-secondary flex items-center justify-center shrink-0 font-semibold text-xs">
           {student.name ? student.name.slice(0, 2).toUpperCase() : <User className="w-3.5 h-3.5" />}
         </div>
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-neutral-900 truncate">{student.name}</div>
-          <div className="text-[11px] font-mono text-neutral-500 truncate">{rollLabel}</div>
+          <div className="text-xs font-semibold text-text-primary truncate">{student.name}</div>
+          <div className="text-[11px] font-mono text-text-muted truncate">{rollLabel}</div>
         </div>
       </div>
       <div className="flex flex-col items-end gap-0.5 shrink-0">
@@ -425,7 +425,7 @@ function StudentCard({
         {student.attendanceRate != null && (
           <span
             className={`text-[10px] font-semibold ${
-              student.attendanceRate < 75 ? "text-rose-600" : "text-emerald-600"
+              student.attendanceRate < 75 ? "text-action-danger" : "text-action-success"
             }`}
             title="30-day attendance rate"
           >

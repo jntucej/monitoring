@@ -75,7 +75,7 @@ export function ClassRoster({
             description={msg}
           />
         ) : (
-          <div className="surface-card py-4 px-3 text-xs text-action-warning bg-amber-400/10">
+          <div className="surface-card border border-action-warning/25 bg-action-warning/10 px-3 py-4 text-xs text-action-warning">
             Failed to load this class: {msg}
             <button
               type="button"
@@ -153,8 +153,8 @@ export function ClassRoster({
 
       {/* Open disputes this week */}
       {overview.disputesThisWeek && overview.disputesThisWeek.length > 0 && (
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 space-y-1.5">
-          <p className="text-xs font-semibold text-amber-600 flex items-center gap-1.5">
+        <div className="rounded-lg border border-action-warning/25 bg-action-warning/5 px-3 py-2 space-y-1.5">
+          <p className="text-xs font-semibold text-action-warning flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5" /> Open disputes this week
           </p>
           {overview.disputesThisWeek.map((d, i) => (

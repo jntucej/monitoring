@@ -5,9 +5,9 @@ import { useState, useMemo } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Search, TrendingDown, TrendingUp, Users, BarChart3, AlertTriangle } from "lucide-react";
+import { Search, TrendingDown, TrendingUp, Users, BarChart3, AlertTriangle, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 interface Member {
   id: string;
@@ -27,15 +27,37 @@ interface Member {
   status: string;
 }
 
-type RoleTab = "student" | "faculty";
+type RoleFilter = "student" | "faculty";
+
+function StatusPill({ status }: { status: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+        status === "ACTIVE"
+          ? "border-action-success/25 bg-action-success/10 text-action-success"
+          : status === "SUSPENDED"
+            ? "border-action-danger/25 bg-action-danger/10 text-action-danger"
+            : "border-border bg-bg-elevated text-text-muted",
+      )}
+    >
+      {status}
+    </span>
+  );
+}
+
+function attendanceTone(rate: number | null) {
+  if (rate == null) return "text-text-muted";
+  return rate < 75 ? "text-action-danger" : "text-action-success";
+}
 
 export function HodAttendancePerformance() {
-  const [role, setRole] = useState<RoleTab>("student");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("student");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"attendance" | "performance">("attendance");
 
-  const { data, loading } = useApiResource<{ data: { members: Member[] } }>(
-    `/api/hod/attendance/performance?role=${role}&search=${encodeURIComponent(search.trim())}&sortBy=${sortBy}`,
+  const { data, loading, error } = useApiResource<{ data: { members: Member[] } }>(
+    `/api/hod/attendance/performance?role=${roleFilter}&search=${encodeURIComponent(search.trim())}&sortBy=${sortBy}`,
     { ttlMs: 30_000 },
   );
 
@@ -47,8 +69,13 @@ export function HodAttendancePerformance() {
     ? (members.reduce((a, m) => a + (m.attendanceRate ?? 0), 0) / members.length).toFixed(1)
     : "—";
 
+  const filters: Array<{ id: RoleFilter; label: string }> = [
+    { id: "student", label: "Students" },
+    { id: "faculty", label: "Faculty" },
+  ];
+
   return (
-    <div className="space-y-4 min-w-0">
+    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-4 px-4 py-5 sm:px-6 sm:py-6">
       <ContextSituationBar
         roleLabel="Head of Department"
         purpose="View attendance and performance metrics for every member in your department."
@@ -62,134 +89,202 @@ export function HodAttendancePerformance() {
       <PresenceKpiStrip candidateType="STUDENT" />
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1"><Users className="h-3 w-3" /> Total Members</div>
-          <div className="text-2xl font-bold">{members.length}</div>
-        </Card>
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1"><TrendingDown className="h-3 w-3 text-rose-600" /> At-Risk (&lt;75%)</div>
-          <div className="text-2xl font-bold text-rose-600">{lowAttendance}</div>
-        </Card>
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1"><BarChart3 className="h-3 w-3" /> Avg Attendance</div>
-          <div className="text-2xl font-bold text-indigo-600">{avgAttendance}%</div>
-        </Card>
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1"><AlertTriangle className="h-3 w-3 text-amber-600" /> Suspended</div>
-          <div className="text-2xl font-bold text-amber-600">{suspended}</div>
-        </Card>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <Users className="size-3.5" aria-hidden="true" /> Total Members
+          </div>
+          <div className="mt-2 text-2xl font-bold tabular-nums text-text-primary">{members.length}</div>
+        </div>
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <TrendingDown className="size-3.5 text-action-danger" aria-hidden="true" /> At-Risk (&lt;75%)
+          </div>
+          <div className="mt-2 text-2xl font-bold tabular-nums text-action-danger">{lowAttendance}</div>
+        </div>
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <BarChart3 className="size-3.5 text-action-info" aria-hidden="true" /> Avg Attendance
+          </div>
+          <div className="mt-2 text-2xl font-bold tabular-nums text-action-info">{avgAttendance}%</div>
+        </div>
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <AlertTriangle className="size-3.5 text-action-warning" aria-hidden="true" /> Suspended
+          </div>
+          <div className="mt-2 text-2xl font-bold tabular-nums text-action-warning">{suspended}</div>
+        </div>
       </div>
 
-      {/* Role tabs + search + sort */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1">
-          <button
-            onClick={() => setRole("student")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium ${role === "student" ? "bg-indigo-600 text-white" : "bg-bg-elevated text-text-secondary"}`}
-          >
-            Students
-          </button>
-          <button
-            onClick={() => setRole("faculty")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium ${role === "faculty" ? "bg-indigo-600 text-white" : "bg-bg-elevated text-text-secondary"}`}
-          >
-            Faculty
-          </button>
+      {/* Role filter + search + sort */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex gap-1 rounded-xl border border-border bg-bg-elevated p-1" role="group" aria-label="Member type">
+          {filters.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={roleFilter === f.id}
+              onClick={() => setRoleFilter(f.id)}
+              className={cn(
+                "min-h-11 flex-1 rounded-lg px-4 text-sm font-semibold transition-colors sm:min-h-9 sm:flex-none sm:text-xs",
+                roleFilter === f.id
+                  ? "bg-action-primary text-white"
+                  : "text-text-secondary hover:bg-bg-surface hover:text-text-primary",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
-        <div className="relative flex-1 min-w-[180px] max-w-xs">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-muted" />
+        <div className="relative min-w-0 flex-1 sm:min-w-[180px] sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
           <input
-            className="w-full rounded border border-input bg-input pl-7 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="min-h-11 w-full rounded-lg border border-border bg-bg-surface pl-9 pr-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or roll…"
+            aria-label="Search members"
           />
         </div>
         <button
-          onClick={() => setSortBy((s) => s === "attendance" ? "performance" : "attendance")}
-          className="rounded border border-border bg-surface px-2 py-1.5 text-xs text-text-primary hover:bg-bg-elevated"
+          type="button"
+          onClick={() => setSortBy((s) => (s === "attendance" ? "performance" : "attendance"))}
+          className="min-h-11 rounded-lg border border-border bg-bg-surface px-3 text-sm font-semibold text-text-primary hover:bg-bg-elevated"
         >
           Sort by: {sortBy}
         </button>
       </div>
 
       {/* Member table */}
-      <Card className="overflow-x-auto">
-        <CardHeader>
-          <CardTitle className="text-sm">Members ({members.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="text-xs text-text-muted p-4">Loading…</div>
-          ) : members.length === 0 ? (
-            <div className="text-xs text-text-muted p-4">No members found.</div>
-          ) : (
-            <table className="w-full text-xs border-collapse min-w-[600px]">
-              <thead>
-                <tr>
-                  <th className="border border-border bg-surface p-2 text-left font-semibold">Name</th>
-                  <th className="border border-border bg-surface p-2 text-left font-semibold">Roll</th>
-                  <th className="border border-border bg-surface p-2 text-left font-semibold">Section</th>
-                  <th className="border border-border bg-surface p-2 text-right font-semibold">Attendance</th>
-                  <th className="border border-border bg-surface p-2 text-right font-semibold">P/A/L</th>
-                  {role === "faculty" && <th className="border border-border bg-surface p-2 text-right font-semibold">Reviews</th>}
-                  <th className="border border-border bg-surface p-2 text-center font-semibold">Status</th>
-                  <th className="border border-border bg-surface p-2 text-center font-semibold">Drill</th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((m) => (
-                  <tr key={m.id} className="hover:bg-bg-elevated/30">
-                    <td className="border border-border p-2 font-medium">{m.name}</td>
-                    <td className="border border-border p-2 text-text-muted">{m.roll}</td>
-                    <td className="border border-border p-2 text-text-muted">
-                      {m.year ? `Y${m.year}·${m.section ?? "—"}` : "—"}
-                    </td>
-                    <td className={`border border-border p-2 text-right font-bold ${
-                      m.attendanceRate != null && m.attendanceRate < 75 ? "text-rose-600" : "text-emerald-600"
-                    }`}>
-                      {m.attendanceRate != null ? `${m.attendanceRate}%` : "—"}
-                    </td>
-                    <td className="border border-border p-2 text-right text-text-muted">
-                      {m.present}/{m.absent}/{m.late}
-                    </td>
-                    {role === "faculty" && (
-                      <td className="border border-border p-2 text-right text-amber-600 font-medium">
-                        {m.avgReviewRating != null ? m.avgReviewRating.toFixed(1) : "—"}
-                        <span className="text-text-muted"> ({m.reviewCount})</span>
-                      </td>
+      <section className="surface-card min-w-0 overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <h2 className="text-sm font-semibold text-text-primary">Members ({members.length})</h2>
+        </div>
+
+        {loading && members.length === 0 ? (
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-text-muted" role="status">
+            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            Loading members…
+          </div>
+        ) : error ? (
+          <div role="alert" className="m-4 rounded-xl border border-action-danger/25 bg-action-danger/10 p-3 text-sm text-action-danger">
+            Failed to load attendance performance. {error}
+          </div>
+        ) : members.length === 0 ? (
+          <div className="py-10 text-center text-sm text-text-muted">No members found.</div>
+        ) : (
+          <>
+            {/* Mobile card list */}
+            <ul className="divide-y divide-border md:hidden">
+              {members.map((m) => (
+                <li key={m.id} className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-text-primary">{m.name}</p>
+                      <p className="text-xs text-text-muted">
+                        {m.roll} · {m.year ? `Y${m.year}·${m.section ?? "—"}` : m.department ?? "—"}
+                      </p>
+                    </div>
+                    <StatusPill status={m.status} />
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <p className="text-text-muted">Attendance</p>
+                      <p className={cn("font-bold tabular-nums", attendanceTone(m.attendanceRate))}>
+                        {m.attendanceRate != null ? `${m.attendanceRate}%` : "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-text-muted">P/A/L</p>
+                      <p className="font-semibold tabular-nums text-text-secondary">
+                        {m.present}/{m.absent}/{m.late}
+                      </p>
+                    </div>
+                    {roleFilter === "faculty" && (
+                      <div>
+                        <p className="text-text-muted">Reviews</p>
+                        <p className="font-semibold tabular-nums text-action-warning">
+                          {m.avgReviewRating != null ? m.avgReviewRating.toFixed(1) : "—"}
+                          <span className="text-text-muted"> ({m.reviewCount})</span>
+                        </p>
+                      </div>
                     )}
-                    <td className="border border-border p-2 text-center">
-                      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                        m.status === "ACTIVE" ? "bg-emerald-100 text-emerald-700" :
-                        m.status === "SUSPENDED" ? "bg-rose-100 text-rose-700" :
-                        "bg-slate-100 text-slate-600"
-                      }`}>{m.status}</span>
-                    </td>
-                    <td className="border border-border p-2 text-center">
-                      <Link
-                        href={`/hod/member/${encodeURIComponent(m.id)}`}
-                        className="text-indigo-600 hover:underline text-xs"
-                      >
-                        View →
-                      </Link>
-                    </td>
+                  </div>
+                  <Link
+                    href={`/hod/member/${encodeURIComponent(m.id)}`}
+                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-border bg-bg-surface px-3 text-sm font-semibold text-action-info hover:bg-bg-elevated"
+                  >
+                    View member
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[680px] border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-bg-elevated/60">
+                    <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-text-muted">Name</th>
+                    <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-text-muted">Roll</th>
+                    <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-text-muted">Section</th>
+                    <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-text-muted">Attendance</th>
+                    <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-text-muted">P/A/L</th>
+                    {roleFilter === "faculty" && (
+                      <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-text-muted">Reviews</th>
+                    )}
+                    <th className="px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-wider text-text-muted">Status</th>
+                    <th className="px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-wider text-text-muted">Drill</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
-    <DrillDownNav links={[
-  { href: "/hod/home", label: "Home" },
-  { href: "/hod/approvals", label: "Approvals" },
-  { href: "/hod/faculty/directory", label: "Faculty" },
-  { href: "/hod/students", label: "Students" },
-  { href: "/hod/classes", label: "Classes" }
-]} />
-</div>
+                </thead>
+                <tbody>
+                  {members.map((m) => (
+                    <tr key={m.id} className="border-b border-border last:border-b-0 hover:bg-bg-elevated/40">
+                      <td className="px-3 py-3 font-semibold text-text-primary">{m.name}</td>
+                      <td className="px-3 py-3 font-mono text-xs text-text-muted">{m.roll}</td>
+                      <td className="px-3 py-3 text-text-muted">
+                        {m.year ? `Y${m.year}·${m.section ?? "—"}` : "—"}
+                      </td>
+                      <td className={cn("px-3 py-3 text-right font-bold tabular-nums", attendanceTone(m.attendanceRate))}>
+                        {m.attendanceRate != null ? `${m.attendanceRate}%` : "—"}
+                      </td>
+                      <td className="px-3 py-3 text-right tabular-nums text-text-muted">
+                        {m.present}/{m.absent}/{m.late}
+                      </td>
+                      {roleFilter === "faculty" && (
+                        <td className="px-3 py-3 text-right font-semibold tabular-nums text-action-warning">
+                          {m.avgReviewRating != null ? m.avgReviewRating.toFixed(1) : "—"}
+                          <span className="text-text-muted"> ({m.reviewCount})</span>
+                        </td>
+                      )}
+                      <td className="px-3 py-3 text-center">
+                        <StatusPill status={m.status} />
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        <Link
+                          href={`/hod/member/${encodeURIComponent(m.id)}`}
+                          className="inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-semibold text-action-info hover:bg-action-info/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        >
+                          View →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
+
+      <DrillDownNav links={[
+        { href: "/hod/home", label: "Home" },
+        { href: "/hod/approvals", label: "Approvals" },
+        { href: "/hod/faculty/directory", label: "Faculty" },
+        { href: "/hod/students", label: "Students" },
+        { href: "/hod/classes", label: "Classes" },
+      ]} />
+    </div>
   );
 }
 

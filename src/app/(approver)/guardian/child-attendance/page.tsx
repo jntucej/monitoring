@@ -23,16 +23,16 @@ function ChildAttendanceInner() {
   const [reviewChildId, setReviewChildId] = useState<string | null>(null);
 
   return (
-    <div className="min-w-0 space-y-6">
-      <div>
-        <p className="text-2xl font-semibold tracking-tight text-white flex items-center gap-2">
-          <BarChart3 className="w-6 h-6 text-emerald-400" />
+    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+      <header>
+        <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+          <BarChart3 className="size-6 shrink-0 text-action-primary" aria-hidden="true" />
           Child Attendance
-        </p>
-        <p className="mt-1 text-sm text-muted">
+        </h1>
+        <p className="mt-1 text-sm text-text-secondary">
           7-day gate activity summary for your wards
         </p>
-      </div>
+      </header>
 
       <ContextSituationBar
         roleLabel="Student Guardian / Parent"
@@ -60,7 +60,7 @@ function ChildAttendanceInner() {
             <ChildActivityReviewPanel childId={reviewChildId} />
           </WidgetBoundary>
         ) : (
-          <div className="rounded-xl border border-dashed border-border p-5 text-center">
+          <div className="rounded-xl border border-dashed border-border bg-bg-surface p-5 text-center">
             <p className="text-sm text-text-muted">
               Pick a child below to open their period review &amp; heatmap.
             </p>
@@ -112,13 +112,13 @@ function ChildSelector({ onPick }: { onPick: (id: string) => void }) {
   if (!loaded) return <PageLoading />;
   if (children.length === 0)
     return (
-      <div className="surface-card bg-bg-base/60 p-6 text-center space-y-2 mt-3">
+      <div className="surface-card mt-3 space-y-2 bg-bg-surface p-6 text-center">
         <p className="text-sm font-semibold text-text-secondary">No linked children found</p>
         <p className="text-xs text-text-muted">No student profiles are associated with your guardian account.</p>
         <div className="pt-2">
           <Link
             href="/guardian/contact-info"
-            className="surface-card inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-action-primary text-white hover:opacity-90 transition-opacity"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-transparent bg-action-primary px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
             Update Contact Details
           </Link>
@@ -127,13 +127,13 @@ function ChildSelector({ onPick }: { onPick: (id: string) => void }) {
     );
 
   return (
-    <div className="flex flex-wrap gap-2 mt-3">
+    <div className="mt-3 flex flex-wrap justify-center gap-2">
       {children.map((c) => (
         <button
           key={c.id}
           type="button"
           onClick={() => onPick(c.id)}
-          className="rounded-lg border border-border bg-bg-elevated px-3 py-1.5 text-sm font-medium text-text-primary hover:border-action-primary hover:text-action-primary"
+          className="min-h-11 rounded-lg border border-border bg-bg-elevated px-4 text-sm font-semibold text-text-primary hover:border-action-primary hover:text-action-primary"
         >
           {c.name}
         </button>
@@ -148,10 +148,10 @@ export default function ChildAttendancePage() {
       <Suspense fallback={<PageLoading />}>
         <ChildAttendanceInner />
       </Suspense>
-    <DrillDownNav links={[
-  { href: "/guardian", label: "Approvals" },
-  { href: "/guardian", label: "Today" }
-]} />
-</AuthGuard>
+      <DrillDownNav links={[
+        { href: "/guardian", label: "Approvals" },
+        { href: "/guardian", label: "Today" },
+      ]} />
+    </AuthGuard>
   );
 }

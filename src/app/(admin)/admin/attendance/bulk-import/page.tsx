@@ -111,7 +111,7 @@ export default function AdminAttendanceBulkImportPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-4 sm:p-4 sm:p-4 sm:p-6 space-y-4 sm:space-y-4 sm:space-y-6">
+    <div className="mx-auto w-full max-w-5xl min-w-0 space-y-5 px-4 py-5 sm:px-6 sm:py-6">
       <ContextSituationBar
         roleLabel="Campus Admin"
         purpose="Import attendance entries for a date from CSV. Existing roll+date pairs are skipped."
@@ -127,80 +127,85 @@ export default function AdminAttendanceBulkImportPage() {
       />
       <WidgetBoundary title="Bulk Attendance Entry">
         <div className="space-y-4">
-          <div className="surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4">
+          <div className="surface-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h3 className="text-base font-semibold">CSV Attendance Entry</h3>
-              <p className="text-xs text-text-muted mt-0.5">
+              <h3 className="text-base font-semibold text-text-primary">CSV Attendance Entry</h3>
+              <p className="mt-0.5 text-xs text-text-muted">
                 One row per person: roll, gate, IN/OUT, notes.
               </p>
             </div>
             <button
+              type="button"
               onClick={handleDownloadTemplate}
-              className="surface-card flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium hover:bg-bg-elevated"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 text-sm font-semibold text-text-primary hover:bg-bg-elevated"
             >
-              <Download className="w-3.5 h-3.5 text-text-muted" />
+              <Download className="size-4 text-text-muted" aria-hidden="true" />
               Attendance template
             </button>
           </div>
 
           {errorMsg && (
-            <div className="surface-card flex items-start gap-2.5 p-3 bg-[color-mix(in_srgb,var(--action-danger)_12%,transparent)] text-xs text-action-danger">
-              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-action-danger/25 bg-action-danger/10 p-3 text-sm text-action-danger">
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {result && (
-            <div className="surface-card p-4 text-xs">
-              <p className="text-text-muted uppercase font-semibold mb-2">Result</p>
-              <div className="flex gap-6">
+            <div className="surface-card p-4" role="status">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-text-muted">Result</p>
+              <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <span className="text-xs text-text-muted uppercase">Created</span>
-                  <p className="text-lg font-bold text-action-success">{result.created}</p>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Created</span>
+                  <p className="text-lg font-bold tabular-nums text-action-success">{result.created}</p>
                 </div>
                 <div>
-                  <span className="text-xs text-text-muted uppercase">Skipped</span>
-                  <p className="text-lg font-bold text-sky-500">{result.skipped}</p>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Skipped</span>
+                  <p className="text-lg font-bold tabular-nums text-action-info">{result.skipped}</p>
                 </div>
                 <div>
-                  <span className="text-xs text-text-muted uppercase">Failed</span>
-                  <p className="text-lg font-bold text-red-500">{result.failed}</p>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">Failed</span>
+                  <p className="text-lg font-bold tabular-nums text-action-danger">{result.failed}</p>
                 </div>
               </div>
             </div>
           )}
 
-          <div className="surface-card p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+          <div className="surface-card space-y-4 p-4 sm:p-5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <label htmlFor="bulk-attendance-date" className="text-xs font-bold uppercase tracking-wider text-text-muted">
                 Date
               </label>
               <input
+                id="bulk-attendance-date"
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="surface-card px-3 py-1.5 text-xs bg-[var(--bg-sunken)] text-text-primary"
+                className="min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring sm:w-auto"
               />
             </div>
 
-            <label className="text-xs font-semibold text-text-muted uppercase tracking-wider block">
-              CSV input
-            </label>
-            <textarea
-              rows={5}
-              value={csvText}
-              onChange={(e) => {
-                setCsvText(e.target.value);
-                setResult(null);
-                setErrorMsg(null);
-              }}
-              placeholder="Paste attendance CSV, or upload a .csv file"
-              className="surface-card w-full font-mono text-xs p-3 bg-[var(--bg-sunken)] text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary"
-            />
+            <div className="space-y-1.5">
+              <label htmlFor="bulk-attendance-csv" className="block text-xs font-bold uppercase tracking-wider text-text-muted">
+                CSV input
+              </label>
+              <textarea
+                id="bulk-attendance-csv"
+                rows={5}
+                value={csvText}
+                onChange={(e) => {
+                  setCsvText(e.target.value);
+                  setResult(null);
+                  setErrorMsg(null);
+                }}
+                placeholder="Paste attendance CSV, or upload a .csv file"
+                className="min-h-28 w-full rounded-lg border border-border bg-bg-surface p-3 font-mono text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+              />
+            </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <label className="surface-card flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[color-mix(in_srgb,var(--action-primary)_12%,transparent)] text-action-primary font-medium cursor-pointer">
-                <Upload className="w-3.5 h-3.5" />
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
+              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-action-primary/25 bg-action-primary/10 px-3 text-sm font-semibold text-action-primary hover:bg-action-primary/15">
+                <Upload className="size-4" aria-hidden="true" />
                 Upload .csv
                 <input
                   type="file"
@@ -210,28 +215,30 @@ export default function AdminAttendanceBulkImportPage() {
                 />
               </label>
               <button
+                type="button"
                 onClick={handleSubmit}
                 disabled={submitting || !csvText.trim()}
-                className="surface-card flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-action-primary text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent bg-action-primary px-4 text-sm font-semibold text-white hover:bg-action-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {submitting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 ) : (
-                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <FileSpreadsheet className="size-4" aria-hidden="true" />
                 )}
                 Submit
               </button>
             </div>
           </div>
         </div>
-      </WidgetBoundary>      <DrillDownNav links={ [
-  { href: "/admin/overview", label: "Overview" },
-  { href: "/admin/attendance", label: "Attendance" },
-  { href: "/admin/faculty", label: "Faculty" },
-  { href: "/admin/classes", label: "Classes" },
-  { href: "/admin/audit-logs", label: "Audit Logs" },
-] } />
+      </WidgetBoundary>
 
+      <DrillDownNav links={[
+        { href: "/admin/overview", label: "Overview" },
+        { href: "/admin/attendance", label: "Attendance" },
+        { href: "/admin/faculty", label: "Faculty" },
+        { href: "/admin/classes", label: "Classes" },
+        { href: "/admin/audit-logs", label: "Audit Logs" },
+      ]} />
     </div>
   );
 }

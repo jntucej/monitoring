@@ -82,26 +82,32 @@ export function WorkerAttendanceCard() {
 
   return (
     <div className="space-y-4 border-t border-border pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h2 className="text-base font-semibold text-text-primary">
-            My Assignment & In/Out Logs
+            My Assignment &amp; In/Out Logs
           </h2>
-          <p className="text-xs text-text-primary">
+          <p className="mt-0.5 text-xs text-text-secondary">
             {assignment
               ? `${assignment.worker_type_label ?? assignment.worker_type_code} • Place: ${assignment.block_id ?? "Campus"}${assignment.occupant_type ? ` (${assignment.occupant_type})` : ""} • ${assignment.shift_name} (${assignment.starts_at.slice(0, 5)}–${assignment.ends_at.slice(0, 5)})`
               : "No block assignment yet — contact Admin / Supervisor"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase text-primary">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs font-semibold uppercase ${
+              currentState === "IN"
+                ? "border-action-success/25 bg-action-success/10 text-action-success"
+                : "border-border bg-bg-elevated text-text-muted"
+            }`}
+          >
             Status: {currentState}
           </span>
           <button
             type="button"
             disabled={busy || currentState === "IN"}
             onClick={() => clock("IN")}
-            className="bg-action-primary px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+            className="inline-flex min-h-11 items-center rounded-lg bg-action-primary px-3 text-xs font-semibold text-white hover:bg-action-primary-hover disabled:opacity-40"
           >
             Clock IN
           </button>
@@ -110,7 +116,7 @@ export function WorkerAttendanceCard() {
               type="button"
               disabled={busy}
               onClick={() => clock("PING")}
-              className="border border-border px-3 py-1.5 text-xs font-semibold text-primary disabled:opacity-40"
+              className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-xs font-semibold text-text-primary hover:bg-bg-elevated disabled:opacity-40"
             >
               Ping Location
             </button>
@@ -119,7 +125,7 @@ export function WorkerAttendanceCard() {
             type="button"
             disabled={busy || currentState === "OUT"}
             onClick={() => clock("OUT")}
-            className="border border-border px-3 py-1.5 text-xs font-semibold text-text-primary disabled:opacity-40"
+            className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-xs font-semibold text-text-primary hover:bg-bg-elevated disabled:opacity-40"
           >
             Clock OUT
           </button>
@@ -127,7 +133,7 @@ export function WorkerAttendanceCard() {
             type="button"
             disabled={busy}
             onClick={clearPings}
-            className="px-2 py-1.5 text-xs text-text-muted underline disabled:opacity-40"
+            className="inline-flex min-h-11 items-center px-2 text-xs text-text-muted underline disabled:opacity-40"
           >
             Clear Pings
           </button>
@@ -139,7 +145,7 @@ export function WorkerAttendanceCard() {
           <div className="py-2 text-xs text-text-muted">No in/out logs recorded yet.</div>
         ) : (
           logs.slice(0, 15).map((l) => (
-            <div key={l.id} className="flex items-center justify-between py-1.5 text-xs text-text-primary">
+            <div key={l.id} className="flex flex-col gap-1 py-2 text-xs text-text-primary sm:flex-row sm:items-center sm:justify-between">
               <span>
                 <strong>{l.direction}</strong> • {l.block_id ?? "Campus"}
                 {l.notes ? ` — ${l.notes}` : ""}

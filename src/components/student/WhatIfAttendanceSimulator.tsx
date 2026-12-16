@@ -67,12 +67,12 @@ export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorPr
           className={
             "rounded-full px-2.5 py-0.5 text-xs font-medium " +
             (simBand === "SAFE"
-              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
+              ? "bg-action-success/10 text-action-success ring-1 ring-action-success/25"
               : simBand === "CONDONATION"
-                ? "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20"
+                ? "bg-action-warning/10 text-action-warning ring-1 ring-action-warning/25"
                 : simBand === "DETAINED"
-                  ? "bg-rose-50 text-rose-700 ring-1 ring-rose-600/20"
-                  : "bg-zinc-100 text-zinc-500")
+                  ? "bg-action-danger/10 text-action-danger ring-1 ring-action-danger/25"
+                  : "bg-bg-elevated text-text-muted")
           }
         >
           {BAND_UI[simBand].label}
@@ -89,7 +89,7 @@ export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorPr
           step={1}
           onChange={(e) => setMissed(Number(e.target.value))}
           aria-label="Number of upcoming classes to simulate missing"
-          className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-zinc-200 accent-sky-600"
+          className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-bg-elevated accent-[var(--action-primary,#111827)]"
         />
         <span className="w-10 text-right text-sm font-medium tabular-nums text-text-primary">
           {missed}
@@ -99,7 +99,7 @@ export function WhatIfAttendanceSimulator({ state }: WhatIfAttendanceSimulatorPr
       <div className="text-xs text-text-secondary">
         Thresholds: Safe ≥ {eligible ?? "—"}% · Condonation ≥ {condonation ?? "—"}% (from live policy, not hardcoded)
         {currentBand !== simBand && currentBand !== "NO_DATA" && (
-          <span className="ml-1 text-amber-600">
+          <span className="ml-1 text-action-warning">
             — drops from {BAND_UI[currentBand].label} to {BAND_UI[simBand].label}
           </span>
         )}

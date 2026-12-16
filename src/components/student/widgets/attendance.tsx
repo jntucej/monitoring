@@ -207,9 +207,9 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
                         {s.classId ?? "General"}
                       </span>
                       <div className="flex items-center gap-3 text-xs tabular-nums">
-                        <span className="text-emerald-500">{s.present}p</span>
-                        <span className="text-rose-500">{s.absent}a</span>
-                        <span className={cn("font-medium", s.pct >= 75 ? "text-emerald-500" : s.pct >= 60 ? "text-amber-500" : "text-rose-500")}>
+                        <span className="text-action-success">{s.present}p</span>
+                        <span className="text-action-danger">{s.absent}a</span>
+                        <span className={cn("font-medium", s.pct >= 75 ? "text-action-success" : s.pct >= 60 ? "text-action-warning" : "text-action-danger")}>
                           {s.pct}%
                         </span>
                       </div>
@@ -225,8 +225,8 @@ export default function AttendanceCard({ payload }: StudentWidgetProps) {
                 <p className="text-xs font-medium text-text-muted mb-2">Open disputes</p>
                 <div className="space-y-1.5">
                   {d.disputes.slice(0, 3).map((dsp) => (
-                    <div key={dsp.id} className="flex items-center gap-2 text-xs bg-rose-500/5 px-3 py-2">
-                      <AlertCircle className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                    <div key={dsp.id} className="flex items-center gap-2 rounded-lg border border-action-danger/20 bg-action-danger/5 px-3 py-2">
+                      <AlertCircle className="h-3.5 w-3.5 text-action-danger shrink-0" />
                       <span className="text-text-secondary truncate flex-1">{dsp.reason}</span>
                       <span className="text-text-muted shrink-0 tabular-nums">{dsp.date}</span>
                     </div>

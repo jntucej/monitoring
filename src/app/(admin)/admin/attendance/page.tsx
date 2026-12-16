@@ -10,6 +10,8 @@ import type { Scan, Student } from "@/lib/types";
 import { useApi } from "@/hooks/useApi";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { WorkforceAttendancePanel } from "@/components/admin/WorkforceAttendancePanel";
+import { cn } from "@/lib/utils";
+
 interface Row {
   roll: string;
   name: string;
@@ -20,6 +22,12 @@ interface Row {
   lastTimestamp: string | null;
 }
 
+const STATUS_BADGE: Record<Row["status"], string> = {
+  present: "border-action-success/25 bg-action-success/10 text-action-success",
+  late: "border-action-warning/25 bg-action-warning/10 text-action-warning",
+  absent: "border-action-danger/25 bg-action-danger/10 text-action-danger",
+};
+
 function fmtTime(iso: string | null) {
   if (!iso) return "—";
   return new Date(iso).toLocaleTimeString("en-IN", {
@@ -28,8 +36,28 @@ function fmtTime(iso: string | null) {
   });
 }
 
+function StatusPill({ status }: { status: Row["status"] }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold capitalize",
+        STATUS_BADGE[status],
+      )}
+    >
+      {status === "present" ? (
+        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+      ) : status === "absent" ? (
+        <XCircle className="size-3.5" aria-hidden="true" />
+      ) : (
+        <Clock className="size-3.5" aria-hidden="true" />
+      )}
+      <span>{status}</span>
+    </span>
+  );
+}
+
 export default function AdminAttendancePage() {
-const api = useApi();
+  const api = useApi();
 
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,7 +159,6 @@ const api = useApi();
         const absent = Object.values(byRoll).filter((r) => !r.timeIn && !r.timeOut).slice(0, 50);
         setRows([...present, ...absent]);
       } catch (err) {
-        console.error("Failed to load attendance data:", err);
         if (!cancelled) setError(errMsg(err) || "Failed to load attendance data");
       } finally {
         if (!cancelled) setLoading(false);
@@ -150,8 +177,7 @@ const api = useApi();
   };
 
   return (
-    
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-5 px-4 py-5 sm:px-6 sm:py-6">
       <ContextSituationBar
         roleLabel="Campus Admin"
         purpose="Manage and monitor attendance for campus operations."
@@ -169,174 +195,155 @@ const api = useApi();
         primaryAction={{ label: "Admin Overview", href: "/admin" }}
         secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
       />
-      <div className="flex flex-col gap-3">
+
+      <header className="space-y-3">
         <div>
-          <p className="text-2xl font-bold">Attendance</p>
-          <p className="text-text-muted">
+          <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">Attendance</h1>
+          <p className="mt-1 text-sm text-text-secondary">
             {view === "students"
               ? "Daily student attendance records"
               : "Staff, faculty, security and worker movement records — every IN and OUT"}
           </p>
         </div>
-        <div className="inline-flex w-fit rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label="Attendance scope">
+        <div
+          className="flex w-full gap-1 rounded-xl border border-border bg-bg-surface p-1 sm:w-fit"
+          role="group"
+          aria-label="Attendance scope"
+        >
           <button
             type="button"
-            role="tab"
-            aria-selected={view === "students"}
+            aria-pressed={view === "students"}
             onClick={() => setView("students")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+            className={cn(
+              "min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors sm:min-h-9 sm:flex-none",
               view === "students"
                 ? "bg-action-primary text-white"
-                : "text-text-secondary hover:text-text-primary"
-            }`}
+                : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+            )}
           >
             Students
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={view === "workforce"}
+            aria-pressed={view === "workforce"}
             onClick={() => setView("workforce")}
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+            className={cn(
+              "min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors sm:min-h-9 sm:flex-none",
               view === "workforce"
                 ? "bg-action-primary text-white"
-                : "text-text-secondary hover:text-text-primary"
-            }`}
+                : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+            )}
           >
             Staff, Faculty &amp; Workers
           </button>
         </div>
-      </div>
+      </header>
 
       {view === "workforce" ? (
         <WorkforceAttendancePanel />
       ) : (
         <>
-      <div className="flex items-center justify-end gap-2">
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="surface-card px-3 py-1.5 min-h-11 bg-bg-surface text-sm"
-        />
-      </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium text-text-muted">Select a date to view gate attendance</p>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              aria-label="Attendance date"
+              className="min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring sm:w-auto"
+            />
+          </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="surface-card bg-bg-surface p-4 text-center">
-          <p className="text-2xl font-bold text-action-success">{stats.present}</p>
-          <p className="text-xs text-text-muted">Present</p>
-        </div>
-        <div className="surface-card bg-bg-surface p-4 text-center">
-          <p className="text-2xl font-bold text-action-warning">{stats.late}</p>
-          <p className="text-xs text-text-muted">Late</p>
-        </div>
-        <div className="surface-card bg-bg-surface p-4 text-center">
-          <p className="text-2xl font-bold text-action-danger">{stats.absent}</p>
-          <p className="text-xs text-text-muted">Absent</p>
-        </div>
-      </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="surface-card min-w-0 bg-bg-surface p-3 text-center sm:p-4">
+              <p className="text-2xl font-bold tabular-nums text-action-success">{stats.present}</p>
+              <p className="text-xs text-text-muted">Present</p>
+            </div>
+            <div className="surface-card min-w-0 bg-bg-surface p-3 text-center sm:p-4">
+              <p className="text-2xl font-bold tabular-nums text-action-warning">{stats.late}</p>
+              <p className="text-xs text-text-muted">Late</p>
+            </div>
+            <div className="surface-card min-w-0 bg-bg-surface p-3 text-center sm:p-4">
+              <p className="text-2xl font-bold tabular-nums text-action-danger">{stats.absent}</p>
+              <p className="text-xs text-text-muted">Absent</p>
+            </div>
+          </div>
 
-      <div className="bg-bg-surface rounded-xl border border-border">
-        <div className="surface-card p-4 flex items-center justify-between">
-          <h3 className="font-semibold flex items-center gap-2">
-            <CalendarDays className="w-5 h-5 text-action-primary" />
-            {new Date(date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
-          </h3>
-          <span className="text-sm text-text-muted">
-            {loading ? "Loading…" : `${rows.length} record${rows.length === 1 ? "" : "s"}`}
-          </span>
-        </div>
-      <DataTable
-        mobileLayout="cards"
-        onRowClick={(r) => handleRowClick(r)}
-        columns={[
-          { header: "Student", accessor: (r) => r.name, className: "font-medium" },
-          { header: "Roll No", accessor: (r) => r.roll, className: "font-mono text-text-muted" },
-          { header: "Status", accessor: (r) => (
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${
-              r.status === "present" ? "bg-emerald-500/10 text-action-success" :
-              r.status === "absent" ? "bg-rose-500/10 text-action-danger" :
-              "bg-amber-500/10 text-action-warning"
-            }`}>
-              {r.status === "present" ? <CheckCircle2 className="w-3.5 h-3.5" /> :
-               r.status === "absent" ? <XCircle className="w-3.5 h-3.5" /> :
-               <Clock className="w-3.5 h-3.5" />}
-              <span className="capitalize">{r.status}</span>
-            </span>
-          ) },
-          { header: "Time In", accessor: (r) => fmtTime(r.timeIn), className: "text-text-muted" },
-          { header: "Time Out", accessor: (r) => fmtTime(r.timeOut), className: "text-text-muted" },
-        ]}
-        data={rows}
-        loading={loading}
-        error={error}
-        emptyMessage="No attendance records for this date."
-        keyExtractor={(r) => r.roll}
-      />
-      </div>
+          <section className="surface-card min-w-0 bg-bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+                <CalendarDays className="size-5 text-action-primary" aria-hidden="true" />
+                {new Date(date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+              </h2>
+              <span className="text-sm text-text-muted">
+                {loading ? "Loading…" : `${rows.length} record${rows.length === 1 ? "" : "s"}`}
+              </span>
+            </div>
+            <DataTable
+              mobileLayout="cards"
+              onRowClick={(r) => handleRowClick(r)}
+              columns={[
+                { header: "Student", accessor: (r) => r.name, className: "font-medium" },
+                { header: "Roll No", accessor: (r) => r.roll, className: "font-mono text-text-muted" },
+                {
+                  header: "Status",
+                  accessor: (r) => <StatusPill status={r.status} />,
+                },
+                { header: "Time In", accessor: (r) => fmtTime(r.timeIn), className: "text-text-muted" },
+                { header: "Time Out", accessor: (r) => fmtTime(r.timeOut), className: "text-text-muted" },
+              ]}
+              data={rows}
+              loading={loading}
+              error={error}
+              emptyMessage="No attendance records for this date."
+              keyExtractor={(r) => r.roll}
+            />
+          </section>
 
-      <EntityInspector
-        inspection={active ? {
-          kind: "attendance",
-          title: active.name,
-          subtitle: active.roll,
-          status: (
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium capitalize ${
-                active.status === "present"
-                  ? "bg-emerald-500/10 text-action-success"
-                  : active.status === "absent"
-                  ? "bg-rose-500/10 text-action-danger"
-                  : "bg-amber-500/10 text-action-warning"
-              }`}
-            >
-              {active.status}
-            </span>
-          ),
-          sections: [
-            {
-              title: "Overview",
-              content: (
-                <KVPairs
-                  items={[
-                    { label: "Roll", value: <span className="font-mono text-xs">{active.roll}</span> },
-                    { label: "Department", value: active.department || "—" },
-                    { label: "Time in", value: fmtTime(active.timeIn) },
-                    { label: "Time out", value: fmtTime(active.timeOut) },
-                  ]}
-                />
-              ),
-            },
-            {
-              title: "Context",
-              content: (
-                <p className="text-xs text-text-muted">Daily student attendance record — {date}.</p>
-              ),
-            },
-            {
-              title: "Actions",
-              content: (
-                <ActionRow>
-                  <InspectorButton
-                    variant="ghost"
-                    href="/admin/students"
-                  >
-                    View student directory
-                  </InspectorButton>
-                </ActionRow>
-              ),
-            },
-          ],
-        } : null}
-        onClose={() => setActive(null)}
-      />
+          <EntityInspector
+            inspection={active ? {
+              kind: "attendance",
+              title: active.name,
+              subtitle: active.roll,
+              status: <StatusPill status={active.status} />,
+              sections: [
+                {
+                  title: "Overview",
+                  content: (
+                    <KVPairs
+                      items={[
+                        { label: "Roll", value: <span className="font-mono text-xs">{active.roll}</span> },
+                        { label: "Department", value: active.department || "—" },
+                        { label: "Time in", value: fmtTime(active.timeIn) },
+                        { label: "Time out", value: fmtTime(active.timeOut) },
+                      ]}
+                    />
+                  ),
+                },
+                {
+                  title: "Context",
+                  content: (
+                    <p className="text-xs text-text-muted">Daily student attendance record — {date}.</p>
+                  ),
+                },
+                {
+                  title: "Actions",
+                  content: (
+                    <ActionRow>
+                      <InspectorButton variant="ghost" href="/admin/students">
+                        View student directory
+                      </InspectorButton>
+                    </ActionRow>
+                  ),
+                },
+              ],
+            } : null}
+            onClose={() => setActive(null)}
+          />
 
-      <CommandPivotDrawer target={pivot} onClose={() => setPivot(null)} />
+          <CommandPivotDrawer target={pivot} onClose={() => setPivot(null)} />
         </>
       )}
-      </div>
-    
-    
-
+    </div>
   );
 }

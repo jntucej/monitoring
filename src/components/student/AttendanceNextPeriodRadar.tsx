@@ -116,8 +116,8 @@ export function AttendanceNextPeriodRadar({
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                 overall.atRisk
-                  ? "bg-rose-500/15 text-action-danger"
-                  : "bg-emerald-500/15 text-action-success"
+                  ? "bg-action-danger/10 text-action-danger"
+                  : "bg-action-success/10 text-action-success"
               }`}
             >
               {overall.atRisk ? (

@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Users, CheckCircle2, XCircle, Clock, AlertTriangle,
-  Search, ArrowRight, BarChart3, CalendarDays,
+  Search, ArrowRight, BarChart3, CalendarDays, Loader2,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface ClassInfo {
   id: string;
@@ -62,30 +62,39 @@ const STATUS_META: Record<
 > = {
   present: {
     label: "Present",
-    cls: "bg-emerald-100 text-emerald-700",
-    icon: <CheckCircle2 className="h-3 w-3" />,
+    cls: "border-action-success/25 bg-action-success/10 text-action-success",
+    icon: <CheckCircle2 className="size-3" aria-hidden="true" />,
   },
   absent: {
     label: "Absent",
-    cls: "bg-rose-100 text-rose-700",
-    icon: <XCircle className="h-3 w-3" />,
+    cls: "border-action-danger/25 bg-action-danger/10 text-action-danger",
+    icon: <XCircle className="size-3" aria-hidden="true" />,
   },
   late: {
     label: "Late",
-    cls: "bg-amber-100 text-amber-700",
-    icon: <Clock className="h-3 w-3" />,
+    cls: "border-action-warning/25 bg-action-warning/10 text-action-warning",
+    icon: <Clock className="size-3" aria-hidden="true" />,
   },
   none: {
     label: "Not marked",
-    cls: "bg-slate-100 text-slate-600",
-    icon: <AlertTriangle className="h-3 w-3" />,
+    cls: "border-border bg-bg-elevated text-text-muted",
+    icon: <AlertTriangle className="size-3" aria-hidden="true" />,
   },
 };
 
 function riskBadge(risk: RosterStudent["riskLevel"]) {
-  if (risk === "critical") return <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">At risk</span>;
-  if (risk === "warn") return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Watch</span>;
-  return <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">On track</span>;
+  const cls =
+    risk === "critical"
+      ? "border-action-danger/25 bg-action-danger/10 text-action-danger"
+      : risk === "warn"
+        ? "border-action-warning/25 bg-action-warning/10 text-action-warning"
+        : "border-action-success/25 bg-action-success/10 text-action-success";
+  const label = risk === "critical" ? "At risk" : risk === "warn" ? "Watch" : "On track";
+  return (
+    <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold", cls)}>
+      {label}
+    </span>
+  );
 }
 
 export function ClassAttendanceOverview({ classId }: { classId: string }) {
@@ -111,7 +120,7 @@ export function ClassAttendanceOverview({ classId }: { classId: string }) {
     });
   }, [students, statusFilter, search]);
 
-  const tabs: Array<{ id: StatusFilter; label: string; count: number }> = [
+  const filters: Array<{ id: StatusFilter; label: string; count: number }> = [
     { id: "all", label: "All", count: summary?.total ?? 0 },
     { id: "present", label: "Present", count: summary?.present ?? 0 },
     { id: "absent", label: "Absent", count: summary?.absent ?? 0 },
@@ -121,15 +130,13 @@ export function ClassAttendanceOverview({ classId }: { classId: string }) {
   ];
 
   return (
-    <div className="space-y-4 min-w-0">
+    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-4 px-4 py-5 sm:px-6 sm:py-6">
       <ContextSituationBar
         roleLabel="Head of Department"
         purpose={`Attendance overview for ${cls?.name ?? "this class"} — today's live status and 30-day attendance rate for every student.`}
         why="Drill into a class to see exactly who attended today, who is at risk, and each student's cumulative rate before exam eligibility."
         contextLabel={cls ? `${cls.name} · ${cls.teacherName ?? "No class teacher"}` : "Class attendance"}
-        statusTone={
-          (summary?.atRisk ?? 0) > 0 ? "warn" : "ok"
-        }
+        statusTone={(summary?.atRisk ?? 0) > 0 ? "warn" : "ok"}
         statusSummary={
           summary
             ? `${summary.present} present · ${summary.absent} absent · ${summary.late} late · ${summary.notMarked} not marked · avg ${summary.averageRate ?? "—"}%`
@@ -143,154 +150,222 @@ export function ClassAttendanceOverview({ classId }: { classId: string }) {
       />
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1">
-            <Users className="h-3 w-3" /> Roster
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <Users className="size-3.5" aria-hidden="true" /> Roster
           </div>
-          <div className="text-2xl font-bold">{summary?.total ?? 0}</div>
-        </Card>
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1">
-            <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Present today
+          <div className="mt-2 text-2xl font-bold tabular-nums text-text-primary">{summary?.total ?? 0}</div>
+        </div>
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <CheckCircle2 className="size-3.5 text-action-success" aria-hidden="true" /> Present today
           </div>
-          <div className="text-2xl font-bold text-emerald-600">{summary?.present ?? 0}</div>
-        </Card>
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1">
-            <BarChart3 className="h-3 w-3" /> 30-day avg
+          <div className="mt-2 text-2xl font-bold tabular-nums text-action-success">{summary?.present ?? 0}</div>
+        </div>
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <BarChart3 className="size-3.5 text-action-info" aria-hidden="true" /> 30-day avg
           </div>
-          <div className="text-2xl font-bold text-indigo-600">
+          <div className="mt-2 text-2xl font-bold tabular-nums text-action-info">
             {summary?.averageRate != null ? `${summary.averageRate}%` : "—"}
           </div>
-        </Card>
-        {summary && (summary.leaveCoveredToday ?? 0) > 0 && (
-          <Card className="p-3">
-            <div className="text-xs text-text-muted flex items-center gap-1">
-              <AlertTriangle className="h-3 w-3 text-amber-600" /> Absences covered by approved hostel leave
-            </div>
-            <div className="text-2xl font-bold text-amber-600">{summary.leaveCoveredToday ?? 0}</div>
-          </Card>
-        )}
-        <Card className="p-3">
-          <div className="text-xs text-text-muted flex items-center gap-1">
-            <AlertTriangle className="h-3 w-3 text-rose-600" /> At risk (&lt;75%)
+        </div>
+        <div className="surface-card min-w-0 p-4">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            <AlertTriangle className="size-3.5 text-action-danger" aria-hidden="true" /> At risk (&lt;75%)
           </div>
-          <div className="text-2xl font-bold text-rose-600">{summary?.atRisk ?? 0}</div>
-        </Card>
+          <div className="mt-2 text-2xl font-bold tabular-nums text-action-danger">{summary?.atRisk ?? 0}</div>
+        </div>
+        {summary && (summary.leaveCoveredToday ?? 0) > 0 && (
+          <div className="surface-card col-span-2 min-w-0 p-4 md:col-span-4">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted">
+              <AlertTriangle className="size-3.5 text-action-warning" aria-hidden="true" /> Absences covered by approved hostel leave
+            </div>
+            <div className="mt-2 text-2xl font-bold tabular-nums text-action-warning">{summary.leaveCoveredToday ?? 0}</div>
+          </div>
+        )}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1">
-          {tabs.map((tab) => (
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter roster">
+          {filters.map((f) => (
             <button
-              key={tab.id}
+              key={f.id}
               type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                statusFilter === tab.id
-                  ? "bg-indigo-600 text-white"
-                  : "bg-bg-elevated text-text-secondary hover:text-text-primary"
-              }`}
+              aria-pressed={statusFilter === f.id}
+              onClick={() => setStatusFilter(f.id)}
+              className={cn(
+                "min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors sm:min-h-9 sm:text-xs",
+                statusFilter === f.id
+                  ? "bg-action-primary text-white"
+                  : "border border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+              )}
             >
-              {tab.label} ({tab.count})
+              {f.label} ({f.count})
             </button>
           ))}
         </div>
-        <div className="relative flex-1 min-w-[180px] max-w-xs ml-auto">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-muted" />
+        <div className="relative min-w-0 flex-1 sm:min-w-[180px] sm:max-w-xs sm:ml-auto">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
           <input
-            className="w-full rounded border border-input bg-input pl-7 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="min-h-11 w-full rounded-lg border border-border bg-bg-surface pl-9 pr-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or roll…"
+            aria-label="Search students"
           />
         </div>
         <button
           type="button"
           onClick={() => refresh()}
-          className="rounded border border-border bg-surface px-2 py-1.5 text-xs text-text-primary hover:bg-bg-elevated"
+          className="min-h-11 rounded-lg border border-border bg-bg-surface px-3 text-sm font-semibold text-text-primary hover:bg-bg-elevated"
         >
           Refresh
         </button>
       </div>
 
-      {/* Roster table */}
-      <Card className="overflow-x-auto">
-        <CardHeader>
-          <CardTitle className="text-sm flex items-center gap-2">
-            <CalendarDays className="h-4 w-4" />
-            Roster ({filtered.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loading && students.length === 0 ? (
-            <div className="text-xs text-text-muted p-4">Loading attendance…</div>
-          ) : error ? (
-            <div className="text-xs text-rose-600 p-4">Failed to load attendance. {error}</div>
-          ) : filtered.length === 0 ? (
-            <div className="text-xs text-text-muted p-4">No students match this filter.</div>
-          ) : (
-            <table className="w-full text-xs border-collapse min-w-[640px]">
-              <thead>
-                <tr>
-                  <th className="border border-border bg-surface p-2 text-left font-semibold">Student</th>
-                  <th className="border border-border bg-surface p-2 text-left font-semibold">Roll</th>
-                  <th className="border border-border bg-surface p-2 text-center font-semibold">Today</th>
-                  <th className="border border-border bg-surface p-2 text-right font-semibold">P / A / L</th>
-                  <th className="border border-border bg-surface p-2 text-right font-semibold">30-day rate</th>
-                  <th className="border border-border bg-surface p-2 text-center font-semibold">Risk</th>
-                  <th className="border border-border bg-surface p-2 text-center font-semibold">Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((s) => {
-                  const meta = STATUS_META[s.todayStatus];
-                  return (
-                    <tr key={s.id} className="hover:bg-bg-elevated/30">
-                      <td className="border border-border p-2 font-medium">
-                        {s.name}
-                        {s.hostelBlock && (
-                          <span className="ml-1 text-[10px] text-text-muted">· {s.hostelBlock}</span>
-                        )}
-                      </td>
-                      <td className="border border-border p-2 text-text-muted font-mono">{s.roll}</td>
-                      <td className="border border-border p-2 text-center">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${meta.cls}`}>
-                          {meta.icon}
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className="border border-border p-2 text-right text-text-muted">
-                        {s.present}/{s.absent}/{s.late}
-                      </td>
-                      <td
-                        className={`border border-border p-2 text-right font-bold ${
-                          s.attendanceRate != null && s.attendanceRate < 75
-                            ? "text-rose-600"
-                            : "text-emerald-600"
-                        }`}
-                      >
-                        {s.attendanceRate != null ? `${s.attendanceRate}%` : "—"}
-                      </td>
-                      <td className="border border-border p-2 text-center">{riskBadge(s.riskLevel)}</td>
-                      <td className="border border-border p-2 text-center">
-                        <Link
-                          href={`/hod/students/${encodeURIComponent(s.id)}`}
-                          className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
+      {/* Roster */}
+      <section className="surface-card min-w-0 overflow-hidden">
+        <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+          <CalendarDays className="size-4 text-action-primary" aria-hidden="true" />
+          <h2 className="text-sm font-semibold text-text-primary">Roster ({filtered.length})</h2>
+        </div>
+
+        {loading && students.length === 0 ? (
+          <div className="flex items-center justify-center gap-2 py-10 text-sm text-text-muted" role="status">
+            <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            Loading attendance…
+          </div>
+        ) : error ? (
+          <div role="alert" className="m-4 rounded-xl border border-action-danger/25 bg-action-danger/10 p-3 text-sm text-action-danger">
+            Failed to load attendance. {error}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="py-10 text-center text-sm text-text-muted">No students match this filter.</div>
+        ) : (
+          <>
+            {/* Mobile card list */}
+            <ul className="divide-y divide-border md:hidden">
+              {filtered.map((s) => {
+                const meta = STATUS_META[s.todayStatus];
+                return (
+                  <li key={s.id} className="p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-text-primary">
+                          {s.name}
+                          {s.hostelBlock && (
+                            <span className="ml-1 text-[10px] font-normal text-text-muted">· {s.hostelBlock}</span>
+                          )}
+                        </p>
+                        <p className="font-mono text-xs text-text-muted">{s.roll}</p>
+                      </div>
+                      <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold", meta.cls)}>
+                        {meta.icon}
+                        {meta.label}
+                      </span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <p className="text-text-muted">P / A / L</p>
+                        <p className="font-semibold tabular-nums text-text-secondary">
+                          {s.present}/{s.absent}/{s.late}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-text-muted">30-day rate</p>
+                        <p
+                          className={cn(
+                            "font-bold tabular-nums",
+                            s.attendanceRate != null && s.attendanceRate < 75
+                              ? "text-action-danger"
+                              : "text-action-success",
+                          )}
                         >
-                          View <ArrowRight className="h-3 w-3" />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
+                          {s.attendanceRate != null ? `${s.attendanceRate}%` : "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-text-muted">Risk</p>
+                        {riskBadge(s.riskLevel)}
+                      </div>
+                    </div>
+                    <Link
+                      href={`/hod/students/${encodeURIComponent(s.id)}`}
+                      className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-border bg-bg-surface px-3 text-sm font-semibold text-action-info hover:bg-bg-elevated"
+                    >
+                      View student <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[680px] border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-bg-elevated/60">
+                    <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-text-muted">Student</th>
+                    <th className="px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wider text-text-muted">Roll</th>
+                    <th className="px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-wider text-text-muted">Today</th>
+                    <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-text-muted">P / A / L</th>
+                    <th className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-text-muted">30-day rate</th>
+                    <th className="px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-wider text-text-muted">Risk</th>
+                    <th className="px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-wider text-text-muted">Detail</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((s) => {
+                    const meta = STATUS_META[s.todayStatus];
+                    return (
+                      <tr key={s.id} className="border-b border-border last:border-b-0 hover:bg-bg-elevated/40">
+                        <td className="px-3 py-3 font-semibold text-text-primary">
+                          {s.name}
+                          {s.hostelBlock && (
+                            <span className="ml-1 text-[10px] font-normal text-text-muted">· {s.hostelBlock}</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 font-mono text-xs text-text-muted">{s.roll}</td>
+                        <td className="px-3 py-3 text-center">
+                          <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold", meta.cls)}>
+                            {meta.icon}
+                            {meta.label}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums text-text-muted">
+                          {s.present}/{s.absent}/{s.late}
+                        </td>
+                        <td
+                          className={cn(
+                            "px-3 py-3 text-right font-bold tabular-nums",
+                            s.attendanceRate != null && s.attendanceRate < 75
+                              ? "text-action-danger"
+                              : "text-action-success",
+                          )}
+                        >
+                          {s.attendanceRate != null ? `${s.attendanceRate}%` : "—"}
+                        </td>
+                        <td className="px-3 py-3 text-center">{riskBadge(s.riskLevel)}</td>
+                        <td className="px-3 py-3 text-center">
+                          <Link
+                            href={`/hod/students/${encodeURIComponent(s.id)}`}
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-action-info hover:bg-action-info/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                          >
+                            View <ArrowRight className="size-3.5" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }

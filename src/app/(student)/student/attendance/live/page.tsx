@@ -168,7 +168,7 @@ export default function StudentLiveAttendancePage() {
         {open.map((s) => {
           const confirmed = s.alreadyConfirmed;
           return (
-            <Card key={s.id} className={confirmed ? "border-emerald-200" : undefined}>
+            <Card key={s.id} className={confirmed ? "border-action-success/40" : undefined}>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-text-primary">
@@ -194,7 +194,7 @@ export default function StudentLiveAttendancePage() {
                   </p>
                 </div>
                 {confirmed ? (
-                  <span className="inline-flex items-center gap-2 rounded-md bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-action-success/25 bg-action-success/10 px-3 py-2 text-sm font-medium text-action-success">
                     <CheckCircle2 className="h-4 w-4" /> Marked present
                   </span>
                 ) : (
@@ -269,9 +269,9 @@ export default function StudentLiveAttendancePage() {
               {filtered.map((r) => (
                 <div key={r.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                   {r.present ? (
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-action-success" />
                   ) : (
-                    <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+                    <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-action-danger" />
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">

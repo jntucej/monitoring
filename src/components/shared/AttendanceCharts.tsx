@@ -12,7 +12,7 @@ export function RadialGauge({
   pct,
   gatePct,
   condPct,
-  colorHex = "var(--chart-1, #6366f1)",
+  colorHex = "var(--action-primary, #111827)",
   size = 104,
   strokeWidth = 11,
   label,
@@ -33,9 +33,9 @@ export function RadialGauge({
   const offset = circumference - (clamped / 100) * circumference;
 
   const tone =
-    gatePct != null && clamped < gatePct ? "text-rose-500" :
-    condPct != null && clamped < condPct ? "text-amber-500" :
-    "text-emerald-500";
+    gatePct != null && clamped < gatePct ? "text-action-danger" :
+    condPct != null && clamped < condPct ? "text-action-warning" :
+    "text-action-success";
 
   return (
     <div
@@ -48,7 +48,7 @@ export function RadialGauge({
           cy={size / 2}
           r={radius}
           fill="transparent"
-          stroke="var(--bg-elevated, #f1f5f9)"
+          stroke="var(--bg-elevated, #F9FAFB)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -117,7 +117,7 @@ export function MultiSegmentDonut({
           cy={size / 2}
           r={radius}
           fill="transparent"
-          stroke="var(--bg-elevated, #f1f5f9)"
+          stroke="var(--bg-elevated, #F9FAFB)"
           strokeWidth={strokeWidth}
         />
         {segments.map((seg, idx) => {

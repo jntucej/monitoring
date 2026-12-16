@@ -59,9 +59,9 @@ import {
 
 function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "danger" | "neutral" }) {
   const cls: Record<string, string> = {
-    ok: "bg-emerald-500/10 text-action-success border border-emerald-500/20",
-    warn: "bg-amber-500/10 text-action-warning border border-amber-500/20",
-    danger: "bg-rose-500/10 text-action-danger border border-rose-500/20",
+    ok: "bg-action-success/10 text-action-success border border-action-success/25",
+    warn: "bg-action-warning/10 text-action-warning border border-action-warning/25",
+    danger: "bg-action-danger/10 text-action-danger border border-action-danger/25",
     neutral: "bg-bg-elevated text-text-muted border border-border",
   };
   const t = tone ?? "neutral";

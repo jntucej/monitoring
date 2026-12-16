@@ -17,14 +17,14 @@ import {
 
 function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "danger" | "neutral" }) {
   const cls: Record<string, string> = {
-    ok: "bg-emerald-500/10 text-action-success border border-emerald-500/20",
-    warn: "bg-amber-500/10 text-action-warning border border-amber-500/20",
-    danger: "bg-rose-500/10 text-action-danger border border-rose-500/20",
+    ok: "bg-action-success/10 text-action-success border border-action-success/25",
+    warn: "bg-action-warning/10 text-action-warning border border-action-warning/25",
+    danger: "bg-action-danger/10 text-action-danger border border-action-danger/25",
     neutral: "bg-bg-elevated text-text-muted border border-border",
   };
   const t = tone ?? "neutral";
   return (
-    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${cls[t]}`}>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cls[t]}`}>
       {text}
     </span>
   );
@@ -113,7 +113,7 @@ export function FacultyAttendanceView() {
   const totalCount = summary?.totalFaculty ?? records.length;
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <WeekBar />
       <header>
         <h1 className="text-lg font-semibold text-text-primary">Faculty Attendance</h1>
@@ -122,7 +122,7 @@ export function FacultyAttendanceView() {
         </p>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <KpiCard label="Absent Today" value={absentCount} tone={absentCount > 0 ? "danger" : "ok"} drilldown={{ label: "Faculty directory", href: "/hod/faculty/directory" }} />
         <KpiCard label="Late Arrivals" value={lateCount} tone={lateCount > 0 ? "warn" : "ok"} drilldown={{ label: "Faculty directory", href: "/hod/faculty/directory" }} />
         <KpiCard label="Total Faculty" value={totalCount} tone="neutral" drilldown={{ label: "Faculty directory", href: "/hod/faculty/directory" }} />
@@ -139,43 +139,36 @@ export function FacultyAttendanceView() {
         <>
           <ul className="space-y-2 md:hidden">
             {records.map((r) => (
-              <li
-                key={r.id}
-                onClick={() => inspect(buildHodFacultyAttendanceInspection(r))}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    inspect(buildHodFacultyAttendanceInspection(r));
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`Inspect attendance record for ${r.fullName}`}
-                className="surface-card bg-bg-surface p-3 cursor-pointer hover:bg-bg-elevated/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm font-medium">{r.fullName}</p>
-                    <p className="text-xs text-text-muted">{r.designation}</p>
+              <li key={r.id}>
+                <button
+                  type="button"
+                  onClick={() => inspect(buildHodFacultyAttendanceInspection(r))}
+                  aria-label={`Inspect attendance record for ${r.fullName}`}
+                  className="surface-card flex min-h-11 w-full flex-col bg-bg-surface p-3 text-left transition-colors hover:bg-bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                >
+                  <div className="flex w-full items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-text-primary">{r.fullName}</p>
+                      <p className="truncate text-xs text-text-muted">{r.designation}</p>
+                    </div>
+                    <StatusBadge
+                      text={r.status}
+                      tone={
+                        r.status === "PRESENT" || r.status === "INSIDE"
+                          ? "ok"
+                          : r.status === "ABSENT"
+                            ? "danger"
+                            : "warn"
+                      }
+                    />
                   </div>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      r.status === "PRESENT" || r.status === "INSIDE"
-                        ? "bg-emerald-500/10 text-action-success"
-                        : r.status === "ABSENT"
-                        ? "bg-rose-500/10 text-action-danger"
-                        : "bg-amber-500/10 text-action-warning"
-                    }`}
-                  >
-                    {r.status}
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center justify-between text-xs text-text-muted">
-                  <span>First in: {r.firstInTime ?? "—"}</span>
-                  {r.punctualityStatus === "LATE" && (
-                    <span className="text-action-warning font-medium">Late</span>
-                  )}
-                </div>
+                  <div className="mt-2 flex w-full items-center justify-between text-xs text-text-muted">
+                    <span>First in: {r.firstInTime ?? "—"}</span>
+                    {r.punctualityStatus === "LATE" && (
+                      <span className="font-semibold text-action-warning">Late</span>
+                    )}
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
@@ -208,7 +201,7 @@ export function FacultyAttendanceView() {
                     <span
                       className={
                         r.punctualityStatus === "LATE"
-                          ? "text-action-warning font-medium"
+                          ? "font-medium text-action-warning"
                           : "text-text-muted"
                       }
                     >

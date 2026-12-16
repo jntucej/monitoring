@@ -27,17 +27,18 @@ import {
   InspectorButton,
   type EntityInspection,
 } from "@/components/shared/EntityInspector";
+import { cn } from "@/lib/utils";
 
 function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "danger" | "neutral" }) {
   const cls: Record<string, string> = {
-    ok: "bg-emerald-500/10 text-action-success border border-emerald-500/20",
-    warn: "bg-amber-500/10 text-action-warning border border-amber-500/20",
-    danger: "bg-rose-500/10 text-action-danger border border-rose-500/20",
+    ok: "bg-action-success/10 text-action-success border border-action-success/25",
+    warn: "bg-action-warning/10 text-action-warning border border-action-warning/25",
+    danger: "bg-action-danger/10 text-action-danger border border-action-danger/25",
     neutral: "bg-bg-elevated text-text-muted border border-border",
   };
   const t = tone ?? "neutral";
   return (
-    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${cls[t]}`}>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${cls[t]}`}>
       {text}
     </span>
   );
@@ -110,9 +111,9 @@ interface CandidateAttendanceResponse {
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="surface-card bg-bg-base p-8 text-center min-w-0">
+    <div className="surface-card min-w-0 bg-bg-surface p-8 text-center">
       <div className="flex flex-col items-center gap-2">
-        <Inbox className="w-5 h-5 text-text-muted" />
+        <Inbox className="size-5 text-text-muted" aria-hidden="true" />
         <p className="max-w-md text-sm text-text-muted">{message}</p>
       </div>
     </div>
@@ -121,19 +122,35 @@ function EmptyState({ message }: { message: string }) {
 
 function ErrorBanner({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="surface-card bg-amber-500/10 p-3 text-sm text-action-warning flex flex-wrap items-center justify-between gap-2 min-w-0">
-      <span className="flex items-center gap-2 min-w-0">
-        <AlertTriangle className="w-4 h-4 shrink-0" />
-        <span className="truncate">{message}</span>
+    <div role="alert" className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-action-warning/25 bg-action-warning/10 p-3 text-sm text-action-warning">
+      <span className="flex min-w-0 items-center gap-2">
+        <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 break-words">{message}</span>
       </span>
       <button
         type="button"
         onClick={onRetry}
-        className="surface-card px-3 py-1 text-xs font-semibold hover:bg-amber-500/20 shrink-0"
+        className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-action-warning/25 bg-bg-surface px-3 text-xs font-semibold text-action-warning hover:bg-action-warning/10"
       >
         Retry
       </button>
     </div>
+  );
+}
+
+function DirectionPill({ direction }: { direction: string }) {
+  const isIn = direction === "IN";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold",
+        isIn
+          ? "border-action-success/25 bg-action-success/10 text-action-success"
+          : "border-action-warning/25 bg-action-warning/10 text-action-warning",
+      )}
+    >
+      {direction}
+    </span>
   );
 }
 
@@ -149,69 +166,97 @@ function AttendanceTable({
       <EmptyState message="No candidate attendance records found. Records appear here as exam-day gate scans are logged." />
     );
   }
+  const visible = rows.slice(0, 25);
   return (
-    <div className="overflow-x-auto min-w-0">
-      <table className="w-full text-sm min-w160">
-        <thead>
-          <tr className="border-b border-border text-text-muted text-xs uppercase tracking-wide">
-            <th className="text-left px-4 py-3">Candidate</th>
-            <th className="text-left px-4 py-3">Roll</th>
-            <th className="text-left px-4 py-3">Direction</th>
-            <th className="text-left px-4 py-3">Date</th>
-            <th className="text-left px-4 py-3">Timestamp</th>
-            <th className="text-left px-4 py-3">Status</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-800/60">
-          {rows.slice(0, 25).map((r) => (
-            <tr
-              key={r.id}
+    <>
+      {/* Mobile cards */}
+      <ul className="divide-y divide-border md:hidden">
+        {visible.map((r) => (
+          <li key={r.id}>
+            <button
+              type="button"
               onClick={() => onInspect(r)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onInspect(r);
-                }
-              }}
-              tabIndex={0}
-              role="button"
               aria-label={`Inspect attendance record for ${r.candidate_name || r.roll || "candidate"}`}
-              className="hover:bg-bg-elevated/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+              className="flex min-h-11 w-full flex-col p-4 text-left hover:bg-bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              <td className="px-4 py-3 text-text-secondary min-w-0">
-                {r.candidate_name || "—"}
-                {r.candidate_unique_id ? (
-                  <span className="ml-2 text-xs text-text-muted">{r.candidate_unique_id}</span>
-                ) : null}
-              </td>
-              <td className="px-4 py-3 text-text-muted text-xs whitespace-nowrap">
-                {r.roll || "—"}
-              </td>
-              <td className="px-4 py-3">
-                <span
-                  className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${
-                    r.direction === "IN"
-                      ? "border-emerald-400/30 bg-emerald-400/10 text-action-success"
-                      : "border-amber-400/30 bg-amber-400/10 text-action-warning"
-                  }`}
-                >
-                  {r.direction}
-                </span>
-              </td>
-              <td className="px-4 py-3 text-text-muted text-xs whitespace-nowrap">
-                {r.date}
-              </td>
-              <td className="px-4 py-3 text-text-muted text-xs whitespace-nowrap">
-                {new Date(r.timestamp_utc).toLocaleString()}
-              </td>
-              <td className="px-4 py-3 text-text-muted text-xs whitespace-nowrap">
-                {r.status}
-              </td>
+              <div className="flex w-full items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-text-primary">
+                    {r.candidate_name || "—"}
+                  </p>
+                  <p className="font-mono text-xs text-text-muted">
+                    {r.roll || "—"}
+                    {r.candidate_unique_id ? ` · ${r.candidate_unique_id}` : ""}
+                  </p>
+                </div>
+                <DirectionPill direction={r.direction} />
+              </div>
+              <div className="mt-2 flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+                <span className="tabular-nums">{r.date}</span>
+                <span className="tabular-nums">{new Date(r.timestamp_utc).toLocaleString()}</span>
+                <span>{r.status}</span>
+              </div>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {/* Desktop table */}
+      <div className="hidden min-w-0 overflow-x-auto md:block">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-text-muted">
+              <th className="px-4 py-3 font-bold">Candidate</th>
+              <th className="px-4 py-3 font-bold">Roll</th>
+              <th className="px-4 py-3 font-bold">Direction</th>
+              <th className="px-4 py-3 font-bold">Date</th>
+              <th className="px-4 py-3 font-bold">Timestamp</th>
+              <th className="px-4 py-3 font-bold">Status</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {visible.map((r) => (
+              <tr
+                key={r.id}
+                onClick={() => onInspect(r)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onInspect(r);
+                  }
+                }}
+                tabIndex={0}
+                role="button"
+                aria-label={`Inspect attendance record for ${r.candidate_name || r.roll || "candidate"}`}
+                className="cursor-pointer transition-colors hover:bg-bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+              >
+                <td className="min-w-0 px-4 py-3 text-text-secondary">
+                  {r.candidate_name || "—"}
+                  {r.candidate_unique_id ? (
+                    <span className="ml-2 text-xs text-text-muted">{r.candidate_unique_id}</span>
+                  ) : null}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-text-muted">
+                  {r.roll || "—"}
+                </td>
+                <td className="px-4 py-3">
+                  <DirectionPill direction={r.direction} />
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-text-muted">
+                  {r.date}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-text-muted">
+                  {new Date(r.timestamp_utc).toLocaleString()}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-text-muted">
+                  {r.status}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -240,16 +285,17 @@ function CandidateAttendanceInner() {
   const rows = Array.isArray(data?.data) ? data.data : [];
 
   return (
-    <div className="mx-auto max-w-7xl w-full min-w-0 overflow-x-hidden space-y-6 px-4 py-6 md:px-6">
+    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-5 overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6">
       <Link
         href="/oie"
-        className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-text-secondary transition-colors"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-text-muted transition-colors hover:text-text-secondary"
       >
-        <ArrowRight className="size-3.5 rotate-180" /> Back to Overview
+        <ArrowRight className="size-4 rotate-180" aria-hidden="true" /> Back to Overview
       </Link>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">Candidate Attendance</h1>
           <p className="mt-1 text-sm text-text-muted">
             Signed in as <span className="font-medium capitalize text-text-secondary">{role.replace(/_/g, " ")}</span>
             {user?.name ? ` · ${user.name}` : ""}
@@ -280,14 +326,14 @@ function CandidateAttendanceInner() {
       )}
 
       <WidgetBoundary title="Candidate Attendance">
-        <div className="rounded-xl border border-border bg-bg-base overflow-hidden min-w-0">
-          <div className="surface-card px-4 py-3 flex items-center gap-2 min-w-0">
-            <Users className="w-4 h-4 text-action-success shrink-0" />
-            <span className="text-sm font-semibold text-white truncate">
+        <div className="surface-card min-w-0 overflow-hidden bg-bg-surface">
+          <div className="flex min-w-0 items-center gap-2 border-b border-border px-4 py-3">
+            <Users className="size-4 shrink-0 text-action-success" aria-hidden="true" />
+            <span className="truncate text-sm font-semibold text-text-primary">
               Recent Exam Candidate Gate Records
             </span>
             {rows.length > 0 && (
-              <span className="ml-auto text-xs text-text-muted shrink-0">
+              <span className="ml-auto shrink-0 text-xs text-text-muted">
                 {rows.length} records
               </span>
             )}
@@ -299,7 +345,7 @@ function CandidateAttendanceInner() {
           ) : (
             <AttendanceTable rows={rows} onInspect={(r) => inspect(buildOieCandidateAttendanceInspection(r))} />
           )}
-          <div className="surface-card px-4 py-3 text-xs text-text-muted min-w-0">
+          <div className="border-t border-border px-4 py-3 text-xs text-text-muted">
             Records are read-only. Marks, grades, and confidential results are not exposed at
             this tier.
           </div>
@@ -316,11 +362,11 @@ export default function CandidateAttendancePage() {
       <Suspense fallback={<PageLoading />}>
         <CandidateAttendanceInner />
       </Suspense>
-    <DrillDownNav links={[
-  { href: "/oie", label: "Approvals" },
-  { href: "/oie/examination-day-access", label: "Exam Day Access" },
-  { href: "/oie/queue/pending", label: "Pending Queue" }
-]} />
-</AuthGuard>
+      <DrillDownNav links={[
+        { href: "/oie", label: "Approvals" },
+        { href: "/oie/examination-day-access", label: "Exam Day Access" },
+        { href: "/oie/queue/pending", label: "Pending Queue" },
+      ]} />
+    </AuthGuard>
   );
 }

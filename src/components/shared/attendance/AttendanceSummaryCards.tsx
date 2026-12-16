@@ -41,56 +41,70 @@ export function AttendanceSummaryCards({
   const achieved = overall >= achievementThreshold;
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("min-w-0 space-y-3", className)}>
       {/* Overall + achievement */}
-      <div className="surface-card flex items-center justify-between p-4">
-        <div>
-          <p className="text-xs text-text-muted">Overall attendance</p>
-          <p className="text-2xl font-bold text-text">
+      <div className="surface-card flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-text-muted">Overall attendance</p>
+          <p className="text-2xl font-bold tabular-nums text-text-primary">
             {(overall * 100).toFixed(0)}%
           </p>
         </div>
         <div
           className={cn(
-            "flex items-center gap-2 rounded-lg px-3 py-2",
-            achieved ? "bg-green-500/10 text-green-400" : "bg-bg-elevated text-text-muted",
+            "flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2",
+            achieved
+              ? "border-action-success/25 bg-action-success/10 text-action-success"
+              : "border-border bg-bg-elevated text-text-muted",
           )}
         >
-          <Trophy className="h-4 w-4" />
-          <div>
-            <p className="text-xs font-medium">
+          <Trophy className="size-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold">
               {achieved
                 ? "Attendance streak achieved"
-                : `${Math.round((achievementThreshold - overall) * 100)}% to go for "Perfect Month"`}
+                : `${Math.max(0, Math.round((achievementThreshold - overall) * 100))}% to go for "Perfect Month"`}
             </p>
-            <p className="text-[10px] opacity-70">
-              {achieved ? "90%+ this period" : `${(overall * 100).toFixed(0)}% / ${Math.round(achievementThreshold * 100)}%`}
+            <p className="text-[10px] opacity-80">
+              {achieved
+                ? `${Math.round(achievementThreshold * 100)}%+ this period`
+                : `${(overall * 100).toFixed(0)}% / ${Math.round(achievementThreshold * 100)}%`}
             </p>
           </div>
         </div>
       </div>
 
       {/* Per-subject cards */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3">
         {subjects.map((s) => {
           const deltaUp = s.delta > 0;
+          const atRisk = s.rate < 0.75;
           return (
-            <div key={s.subject} className="surface-card p-3">
-              <p className="text-xs font-medium text-text truncate">{s.subject}</p>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="text-lg font-bold text-text">
+            <div key={s.subject} className="surface-card min-w-0 p-3">
+              <p className="truncate text-xs font-semibold text-text-secondary">{s.subject}</p>
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span
+                  className={cn(
+                    "text-lg font-bold tabular-nums",
+                    atRisk ? "text-action-danger" : "text-text-primary",
+                  )}
+                >
                   {(s.rate * 100).toFixed(0)}%
                 </span>
                 <span
                   className={cn(
-                    "flex items-center gap-0.5 text-[10px]",
-                    deltaUp ? "text-green-400" : s.delta < 0 ? "text-red-400" : "text-text-muted",
+                    "flex items-center gap-0.5 text-[10px] font-semibold tabular-nums",
+                    deltaUp
+                      ? "text-action-success"
+                      : s.delta < 0
+                        ? "text-action-danger"
+                        : "text-text-muted",
                   )}
                 >
                   {deltaUp ? (
-                    <TrendingUp className="h-3 w-3" />
+                    <TrendingUp className="size-3" aria-hidden="true" />
                   ) : s.delta < 0 ? (
-                    <TrendingDown className="h-3 w-3" />
+                    <TrendingDown className="size-3" aria-hidden="true" />
                   ) : null}
                   {deltaUp ? "+" : ""}
                   {s.delta.toFixed(0)}%
