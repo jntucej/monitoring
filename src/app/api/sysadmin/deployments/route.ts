@@ -37,11 +37,19 @@ async function handleGet(req: NextRequest, _context: unknown) {
     .limit(limit);
 
   // Table missing (migration not applied) → return empty with a clear source.
+  // Any other error is a real outage and must surface, not look like "no deployments".
   if (error) {
-    return NextResponse.json({
-      success: true,
-      data: { source: "log-unavailable", deployments: [] },
-    });
+    const code = (error as { code?: string }).code ?? "";
+    if (code === "42P01" || code === "PGRST205") {
+      return NextResponse.json({
+        success: true,
+        data: { source: "log-unavailable", deployments: [] },
+      });
+    }
+    return NextResponse.json(
+      { success: false, error: { code: "DB_ERROR", message: error.message ?? "deployments unavailable" } },
+      { status: 500 },
+    );
   }
 
   const rows: DeploymentRow[] = (data ?? []).map((r) => {

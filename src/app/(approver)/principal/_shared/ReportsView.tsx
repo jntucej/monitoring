@@ -16,7 +16,7 @@ import {
   type RoleGate,
 } from "./entityInspectionModels";
 
-const wfHref = (wf: string) => `/principal/approvals?workflowType=${encodeURIComponent(wf)}`;
+const wfHref = (wf: string) => `/principal/approvals?workflow_type=${encodeURIComponent(wf)}`;
 
 interface WeekDigestResponse {
   success?: boolean;

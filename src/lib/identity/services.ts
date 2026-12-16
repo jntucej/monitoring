@@ -9,7 +9,7 @@
  */
 
 import { InMemoryIdentityRepos } from "./repositories";
-import { PostgresProviderRepo, PostgresIdentityRepo } from "./repositories-postgres";
+import { PostgresProviderRepo, PostgresIdentityRepo, PostgresUserRepo, PostgresSessionRepo, PostgresRoleRepo, PostgresImportRepo, PostgresAuditRepo } from "./repositories-postgres";
 import { publish, nextCorrelationId } from "./events";
 import type { IdentityEvent, IdentitySession, AuditEvent } from "./types";
 import type { CreateUserInput, UpdateUserInput, UserQuery } from "./schemas";
@@ -18,12 +18,16 @@ import type { CreateUserInput, UpdateUserInput, UserQuery } from "./schemas";
 // When the deployment runs against Postgres (AUTH_MODE=live), the provider
 // + external-identity repos are swapped to the persistence-backed
 // implementations so SSO configuration + identity links survive restart.
-// The in-memory user/session/role/audit repos remain (their Postgres
-// counterparts are a later milestone); only the SSO-critical stores move.
+// All repos have Postgres counterparts; in live mode every store persists.
 const repos = new InMemoryIdentityRepos();
 if (process.env.AUTH_MODE === "live") {
   repos.provider = new PostgresProviderRepo();
   repos.identity = new PostgresIdentityRepo();
+  repos.user = new PostgresUserRepo();
+  repos.session = new PostgresSessionRepo();
+  repos.role = new PostgresRoleRepo();
+  repos.import = new PostgresImportRepo();
+  repos.audit = new PostgresAuditRepo();
 }
 
 // ── Id generation ────────────────────────────────────────────────────

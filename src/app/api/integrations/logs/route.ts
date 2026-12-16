@@ -13,7 +13,7 @@ async function handleGet() {
       .limit(30);
 
     if (error) {
-      return NextResponse.json({ success: true, data: [] });
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, data: logs || [] });

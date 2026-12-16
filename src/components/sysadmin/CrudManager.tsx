@@ -8,7 +8,7 @@
 //   GET list · POST create · PATCH edit · DELETE · optional enable/disable toggle
 // plus KPI infographics, search, responsive table, add/edit modal, toasts.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Trash2, Pencil, RefreshCw, Power } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
@@ -93,7 +93,7 @@ export function CrudManager(props: CrudManagerProps) {
   };
 
   // initial load
-  useMemo(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   const searchField = searchKeys?.[0] ?? fields.find((f) => f.type !== "select")?.name ?? "name";
   const filtered = (rows ?? []).filter((r) => {

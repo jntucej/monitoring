@@ -1,9 +1,11 @@
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { NextRequest } from "next/server";
 import { ok, fail } from "@/server/http/response";
+import { withAuthorization } from "@/middleware/authorization";
+import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
 
-export async function GET(req: NextRequest) {
+async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category") || "all";
@@ -18,41 +20,10 @@ export async function GET(req: NextRequest) {
        ORDER BY created_at DESC 
        LIMIT 100`,
       [category, `%${search}%`]
-    ).catch(() => ({ rows: [] }));
+    );
 
     // Fallback if table doesn't exist yet or is empty
-    const items = rows.rows.length > 0 ? rows.rows : [
-      {
-        id: "cnt_01",
-        title: "Academic Calendar Semester Flex & Gate Access Protocols",
-        category: "Circulars",
-        author_name: "Dr. Kavitha Menon (Vice Principal)",
-        created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-        status: "Published",
-        priority: "High",
-        content: "All faculty, students and security personnel must adhere to updated gate scan parameters and semester exam schedule markers."
-      },
-      {
-        id: "cnt_02",
-        title: "Hostel Curfew & Mess Token Digitization Policy v4",
-        category: "Hostel & Mess",
-        author_name: "Chief Warden",
-        created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
-        status: "Active",
-        priority: "Normal",
-        content: "New biometric outpass rules and automated mess no-show detection go into effect starting Monday."
-      },
-      {
-        id: "cnt_03",
-        title: "Exam Branch OIE Special Invigilation Roster Guidelines",
-        category: "Exams",
-        author_name: "Controller of Examinations / OIE",
-        created_at: new Date(Date.now() - 3600000 * 48).toISOString(),
-        status: "Review",
-        priority: "Urgent",
-        content: "Chief superintendents must verify hall seat assignments against the spatial constellation map 30 minutes prior to exam start."
-      }
-    ];
+    const items = rows.rows;
 
     return ok({
       contents: items,
@@ -78,26 +49,16 @@ async function implPost(req: NextRequest) {
     }
 
     // Try inserting into database if table exists
-    await query(
-      `INSERT INTO campus_contents (title, category, priority, content, author_name, status, created_at)
-       VALUES ($1, $2, $3, $4, $5, 'Published', NOW())
-       ON CONFLICT DO NOTHING`,
+    const { rows: inserted } = await query(
+      `INSERT INTO campus_contents (title, category, priority, content, author_name, status)
+       VALUES ($1, $2, $3, $4, $5, 'Published') RETURNING *`,
       [title, category || "Circulars", priority || "Normal", content, author_name || "Institutional Admin"]
-    ).catch(() => {});
+    );
 
     return ok({
       success: true,
       message: "Content published successfully",
-      item: {
-        id: `cnt_${Date.now()}`,
-        title,
-        category: category || "Circulars",
-        priority: priority || "Normal",
-        content,
-        author_name: author_name || "Institutional Admin",
-        status: "Published",
-        created_at: new Date().toISOString()
-      }
+      item: inserted[0] ?? null,
     });
   } catch (err: any) {
     return fail("INTERNAL_ERROR", err.message || "Failed to publish content");
@@ -109,3 +70,5 @@ async function implPost(req: NextRequest) {
 export const POST = withMutationGuard(implPost, {
   requiredRole: ["principal", "admin", "sysadmin"],
 });
+
+export const GET = withAuthorization(implGet, { requiredRole: ['principal', 'vice_principal', 'admin', 'sysadmin'] });

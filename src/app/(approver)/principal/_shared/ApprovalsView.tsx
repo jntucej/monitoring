@@ -42,7 +42,7 @@ export function ApprovalsView({
 }: {
   status: "PENDING" | "ESCALATED" | "OVERDUE" | "DELEGATED";
   title: string;
-  /** Restrict the register to one workflow type (KPI drilldowns arrive via ?workflowType=). */
+  /** Restrict the register to one workflow type (KPI drilldowns arrive via ?workflow_type=). */
   workflowType?: string;
 }) {
   const [selected, setSelected] = useState<PermissionItem | null>(null);

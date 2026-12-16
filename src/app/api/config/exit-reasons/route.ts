@@ -57,7 +57,10 @@ async function handleGet(_req: NextRequest) {
       .select("*")
       .order("code");
 
-    if (error || !data || data.length === 0) {
+    if (error) {
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: (error as {message?:string}).message ?? "Failed to load exit reasons" } }, { status: 500 });
+    }
+    if (!data || data.length === 0) {
       return NextResponse.json({ success: true, data: DEFAULT_EXIT_REASONS });
     }
 
@@ -77,8 +80,8 @@ async function handleGet(_req: NextRequest) {
       data: mapped.length > 0 ? mapped : DEFAULT_EXIT_REASONS,
     });
   } catch (error) {
-    console.error("Error fetching exit reasons, returning defaults:", error);
-    return NextResponse.json({ success: true, data: DEFAULT_EXIT_REASONS });
+    console.error("Error fetching exit reasons:", error);
+    return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: "Failed to load exit reasons" } }, { status: 500 });
   }
 }
 

@@ -28,7 +28,7 @@ async function handlePatch(req: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ success: true, data: { id, ...updateFields } });
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, data });

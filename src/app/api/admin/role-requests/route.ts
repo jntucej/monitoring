@@ -38,7 +38,7 @@ async function handleGet(req: NextRequest) {
     const { data: requests, error } = await query;
 
     if (error) {
-      return NextResponse.json({ success: true, data: [] });
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }
 
     const userIds = Array.from(

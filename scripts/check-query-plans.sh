@@ -17,7 +17,9 @@ assert_index_scan() {
   local table="$3"
 
   local plan
-  plan=$(docker exec -i "$CONTAINER" psql -U gate_app -d "$DB" -c "EXPLAIN $sql" 2>&1 || true)
+  # Set enable_seqscan=off in the SAME session so the planner reveals an
+  # index-backed plan even on tiny dev tables (where a seq scan is legitimately cheaper).
+  plan=$(docker exec -i "$CONTAINER" psql -U gate_app -d "$DB" -c "SET enable_seqscan = off; EXPLAIN $sql" 2>&1 || true)
   
   if echo "$plan" | grep -qE "Seq Scan on ${table}"; then
     echo "❌ FAIL: $desc triggered a Sequential Scan on $table!" >&2

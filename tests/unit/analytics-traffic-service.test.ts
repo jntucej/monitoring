@@ -61,8 +61,10 @@ describe("getTrafficDataset (real gate-traffic service)", () => {
 
   it("fills missing days with zero so the chart series stays continuous", async () => {
     // Query returns only 1 of the requested 14 days; the other 13 are 0.
+    // (Relative date: a hardcoded day rots out of the 14-day window.)
+    const recentDay = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
     mockQuery
-      .mockResolvedValueOnce({ rows: [{ day: "2026-12-01", total: 3 }]})
+      .mockResolvedValueOnce({ rows: [{ day: recentDay, total: 3 }]})
       .mockResolvedValueOnce({ rows: [] });
     const ds = await getTrafficDataset(14);
     expect(ds.predictions).toHaveLength(14);

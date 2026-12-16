@@ -39,6 +39,8 @@ export type CrudModuleConfig = {
  */
 export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
   // Custom composite module: render the supplied React node in a card.
+  // (Hooks live in CrudListPanel below; this wrapper only branches on
+  //  cfg.render so hook order is stable — rules-of-hooks.)
   if (cfg.render) {
     return (
       <WidgetBoundary name={`crud-${cfg.id}`}>
@@ -54,6 +56,10 @@ export function CrudModule({ cfg }: { cfg: CrudModuleConfig }) {
       </WidgetBoundary>
     );
   }
+  return <CrudListPanel cfg={cfg} />;
+}
+
+function CrudListPanel({ cfg }: { cfg: CrudModuleConfig }) {
 
   const idKey = cfg.idKey ?? "id";
   const labelOf = cfg.rowLabel ?? ((r: Record<string, unknown>) => String(r.name ?? r.title ?? r.code ?? r.label ?? r[idKey]));

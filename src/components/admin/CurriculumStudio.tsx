@@ -186,7 +186,7 @@ export default function AdminCurriculumStudio() {
     batches: "2027+ Batches",
   });
 
-  function useTemplate(key: keyof typeof TEMPLATE_PRESETS) {
+  function applyTemplate(key: keyof typeof TEMPLATE_PRESETS) {
     setTemplate(key);
     setDraft(TEMPLATE_PRESETS[key]);
     setPdfNote(null);
@@ -689,7 +689,7 @@ export default function AdminCurriculumStudio() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => useTemplate("BTECH_SEM3")}
+            onClick={() => applyTemplate("BTECH_SEM3")}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               template === "BTECH_SEM3"
                 ? "bg-action-primary text-white"
@@ -700,7 +700,7 @@ export default function AdminCurriculumStudio() {
           </button>
           <button
             type="button"
-            onClick={() => useTemplate("ELECTIVE_POOL")}
+            onClick={() => applyTemplate("ELECTIVE_POOL")}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               template === "ELECTIVE_POOL"
                 ? "bg-action-primary text-white"

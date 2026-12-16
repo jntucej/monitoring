@@ -558,6 +558,41 @@ const DEPARTMENTS_DATA = [
  * MAIN COMPONENT: PrincipalMissionControl
  * ============================================================================
  */
+// Pressable Read-Only / Governed Pill (FieldDetailDrawer Trigger).
+// Module-scope (was inline in render — react-hooks/static-components):
+// a component type created during render resets its state every render.
+function PressableGovernedPill({
+  label,
+  value,
+  meta,
+  darkMode,
+  onInspect,
+}: {
+  label: string;
+  value: React.ReactNode;
+  meta?: Record<string, any>;
+  darkMode: boolean;
+  onInspect: (d: any) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onInspect({ label, value, ...meta })}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
+        darkMode
+          ? "bg-zinc-900 border-zinc-700/80 text-zinc-200 hover:border-zinc-500"
+          : "bg-zinc-100 border-zinc-300 text-zinc-800 hover:border-zinc-400"
+      }`}
+      title="Press to inspect Steward -> Owner -> Custodian lineage"
+    >
+      <Lock className="w-3 h-3 opacity-75 shrink-0" />
+      <span className="opacity-80">{label}:</span>
+      <span className="font-mono tabular-nums font-semibold">{value}</span>
+      <Info className="w-3 h-3 opacity-60 shrink-0" />
+    </button>
+  );
+}
+
 export default function PrincipalMissionControl({ live = false, principalState: liveState }: { live?: boolean; principalState?: any }) {
   // Shell & Theme State
   const [darkMode, setDarkMode] = useState(true);
@@ -959,24 +994,6 @@ export default function PrincipalMissionControl({ live = false, principalState: 
   const subtleBg = darkMode ? "bg-zinc-900/75 border-zinc-800" : "bg-zinc-100/85 border-zinc-200";
   const mutedText = darkMode ? "text-zinc-400" : "text-zinc-500";
 
-  // Pressable Read-Only / Governed Pill (FieldDetailDrawer Trigger)
-  const PressableGovernedPill = ({ label, value, meta }: { label: string; value: React.ReactNode; meta?: Record<string, any> }) => (
-    <button
-      type="button"
-      onClick={() => setFieldDetail({ label, value, ...meta })}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
-        darkMode
-          ? "bg-zinc-900 border-zinc-700/80 text-zinc-200 hover:border-zinc-500"
-          : "bg-zinc-100 border-zinc-300 text-zinc-800 hover:border-zinc-400"
-      }`}
-      title="Press to inspect Steward -> Owner -> Custodian lineage"
-    >
-      <Lock className="w-3 h-3 opacity-75 shrink-0" />
-      <span className="opacity-80">{label}:</span>
-      <span className="font-mono tabular-nums font-semibold">{value}</span>
-      <Info className="w-3 h-3 opacity-60 shrink-0" />
-    </button>
-  );
 
   const pendingFocusList = approvals.filter((a) => a.status === "PENDING");
   const currentFocusItem = pendingFocusList[focusIndex % Math.max(1, pendingFocusList.length)];
@@ -1104,6 +1121,8 @@ export default function PrincipalMissionControl({ live = false, principalState: 
 
             <div className="flex items-center gap-1.5 flex-wrap">
               <PressableGovernedPill
+                darkMode={darkMode}
+                onInspect={setFieldDetail}
                 label="Reg"
                 value={catalog.active_regulation_id}
                 meta={{

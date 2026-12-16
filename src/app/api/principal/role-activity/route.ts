@@ -13,7 +13,7 @@ export interface RoleActivity {
   lastUserAgent: string | null;
 }
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
     // Active users per role from users table
     const { rows: userRows } = await query<
@@ -133,3 +133,5 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+
+export const GET = withAuthorization(handleGet, { requiredRole: ['principal', 'vice_principal', 'admin', 'sysadmin'] });

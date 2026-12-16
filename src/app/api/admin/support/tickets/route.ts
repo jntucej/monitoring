@@ -5,6 +5,7 @@ import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { RATE_LIMITS } from "@/config/app-constants";
+import { errMsg } from "@/lib/err-msg";
 
 async function handleGet(req: NextRequest) {
   try {
@@ -24,7 +25,10 @@ async function handleGet(req: NextRequest) {
 
     const { data: tickets, error } = await query;
 
-    if (error || !tickets) {
+    if (error) {
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
+    }
+    if (!tickets) {
       return NextResponse.json({ success: true, data: [] });
     }
 

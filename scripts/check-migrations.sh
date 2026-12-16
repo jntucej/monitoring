@@ -7,8 +7,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 # 1. Assert no duplicate version prefixes across migration directories
-declare -A SEEN_VERSIONS
-declare -A MIGRATION_FILES
+SEEN_VERSIONS=()
+FILE_VERSIONS=()
 
 shopt -s nullglob
 FILES=(database/migrations/*.sql)
@@ -27,17 +27,22 @@ for f in "${FILES[@]}"; do
   if [[ "$fname" == *.down.sql ]]; then continue; fi
 
   ver="${fname%%_*}"
-  # Include both 14-digit timestamps and date prefixes (e.g. 20261027_gate_ops.sql)
-  if [[ ! "$ver" =~ ^[0-9]{8,14}$ ]]; then
-    echo "ERROR: Migration '$fname' has invalid version prefix '$ver' (expected 8-14 digits)" >&2
-    exit 1
+  # Only numbered migrations carry a version prefix; ad-hoc backfills
+  # (e.g. backfill_department_chain.sql) are outside the numbered chain.
+  if [[ "$ver" =~ ^[0-9]{3,14}$ ]]; then
+    # Include both 14-digit timestamps and date prefixes (e.g. 20261027_gate_ops.sql)
+    # Duplicate version check (portable indexed-array version for bash <4)
+    if [[ " ${FILE_VERSIONS[*]} " == *" $ver "* ]]; then
+      first=""
+      for i in "${!FILE_VERSIONS[@]}"; do
+        if [[ "${FILE_VERSIONS[$i]}" == "$ver" ]]; then first="${SEEN_VERSIONS[$i]}"; break; fi
+      done
+      echo "ERROR: Duplicate version prefix '$ver' detected: '$fname' and '$first'" >&2
+      exit 1
+    fi
+    SEEN_VERSIONS+=("$fname")
+    FILE_VERSIONS+=("$ver")
   fi
-  if [[ -n "${SEEN_VERSIONS[$ver]}" && "${SEEN_VERSIONS[$ver]}" != "$fname" ]]; then
-    echo "ERROR: Duplicate version prefix '$ver' detected: '$fname' and '${SEEN_VERSIONS[$ver]}'" >&2
-    exit 1
-  fi
-  SEEN_VERSIONS[$ver]="$fname"
-  MIGRATION_FILES["$fname"]="$f"
 done
 
 echo "✓ Verified ${#SEEN_VERSIONS[@]} unique migration version prefixes"

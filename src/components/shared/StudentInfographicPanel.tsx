@@ -145,6 +145,7 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
   }, []);
 
   const onChartMount = useCallback(() => setChartVisible(true), []);
+  const [showDetail, setShowDetail] = useState(false);
 
   if (loading) {
     return (
@@ -180,7 +181,6 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
   const today = data.movement.today;
   const isHostel = (data.identity?.studentType ?? "").startsWith("H");
   const openComplaints = data.complaints.open;
-  const [showDetail, setShowDetail] = useState(false);
 
   // ── Verdict colour mapping ──
   const verdictColor = verdict

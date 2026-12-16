@@ -13,7 +13,7 @@
  * No hardcoded values: the domain list, status order, and per-domain
  * field labels all come from the live /api/sysadmin/policy-console GET.
  */
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { cachedFetch } from "@/hooks/useApiResource";
 import { getAuthHeaders, cn } from "@/lib/utils";
 import { StepUpModal } from "@/components/shared/StepUpModal";
@@ -183,8 +183,8 @@ export function PolicyConsoleClient() {
   }, [domain]);
 
   // Reload when the domain tab changes
-  useMemo(() => {
-    load();
+  useEffect(() => {
+    void load();
   }, [load]);
 
   const post = useCallback(

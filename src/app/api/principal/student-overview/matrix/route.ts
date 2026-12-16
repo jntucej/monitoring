@@ -2,10 +2,12 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/postgres';
 import { ok } from '@/server/http/response';
+import { withAuthorization } from '@/middleware/authorization';
+import type { AuthContext } from '@/lib/authContext';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   const sp = req.nextUrl.searchParams;
   const category = sp.get('category') || 'all'; // academic, hostel, disciplinary, gates
 
@@ -20,12 +22,21 @@ export async function GET(req: NextRequest) {
         COALESCE(department, 'General') AS category,
         COUNT(*)::text AS total_count,
         COUNT(*) FILTER (WHERE attendance_pct < 75 OR status = 'DETAINED')::text AS risk_count,
-        COALESCE(AVG(attendance_pct), 80.0)::text AS avg_score
+        COALESCE(AVG(attendance_pct), 0)::text AS avg_score
        FROM public.students
       GROUP BY category
       ORDER BY total_count DESC`,
     []
   );
+
+  // Real open alerts (previously hardcoded mock rows).
+  const { rows: alertRows } = await query<{ id: string; title: string; severity: string; count: number; target: string }>(
+    `SELECT id::text AS id, title,
+            UPPER(severity) AS severity, 1 AS count, COALESCE(gate_id::text, '') AS target
+     FROM public.alerts
+     WHERE resolved = false
+     ORDER BY timestamp DESC LIMIT 10`,
+  ).catch(() => ({ rows: [] as Array<{ id: string; title: string; severity: string; count: number; target: string }> }));
 
   return ok({
     meta: {
@@ -39,10 +50,10 @@ export async function GET(req: NextRequest) {
       avgMetric: parseFloat(parseFloat(c.avg_score).toFixed(1)),
       healthStatus: parseFloat(c.avg_score) >= 75 ? 'OPTIMAL' : 'ATTENTION_REQUIRED',
     })),
-    liveAlerts: [
-      { id: 'al-1', title: 'Gate Pass Anomaly', severity: 'HIGH', count: 12, target: 'Hostel Block 3' },
-      { id: 'al-2', title: 'Low Attendance Threshold', severity: 'MEDIUM', count: 42, target: 'Mechanical Dept' },
-      { id: 'al-3', title: 'Unnoted Circular Deadline', severity: 'LOW', count: 89, target: 'Final Year CSE' },
-    ],
+    liveAlerts: alertRows.map((a) => ({
+      id: a.id, title: a.title, severity: a.severity, count: a.count, target: a.target,
+    })),
   });
 }
+
+export const GET = withAuthorization(handleGet, { requiredRole: ['principal', 'vice_principal', 'admin', 'sysadmin'] });

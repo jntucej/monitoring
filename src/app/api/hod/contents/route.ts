@@ -1,9 +1,11 @@
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { NextRequest } from "next/server";
 import { ok, fail } from "@/server/http/response";
+import { withAuthorization } from "@/middleware/authorization";
+import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
 
-export async function GET(req: NextRequest) {
+async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category") || "all";
@@ -17,30 +19,9 @@ export async function GET(req: NextRequest) {
        ORDER BY created_at DESC 
        LIMIT 100`,
       [category, `%${search}%`]
-    ).catch(() => ({ rows: [] }));
+    );
 
-    const items = rows.rows.length > 0 ? rows.rows : [
-      {
-        id: "dc_01",
-        title: "CSE Departmental Lab Allocation & Exam Invigilation Roster",
-        category: "Exams",
-        author_name: "HOD (CSE)",
-        created_at: new Date(Date.now() - 3600000 * 5).toISOString(),
-        status: "Active",
-        priority: "High",
-        content: "All lab assistants and faculty must verify student attendance terminals before morning programming practicals."
-      },
-      {
-        id: "dc_02",
-        title: "B.Tech Final Year Project Submissions & Review Schedule",
-        category: "Academics",
-        author_name: "HOD (CSE)",
-        created_at: new Date(Date.now() - 3600000 * 28).toISOString(),
-        status: "Published",
-        priority: "Normal",
-        content: "Project evaluation panels are requested to update marks in the portal immediately following student viva presentations."
-      }
-    ];
+    const items = rows.rows;
 
     return ok({
       contents: items,
@@ -65,26 +46,16 @@ async function implPost(req: NextRequest) {
       return fail("BAD_REQUEST", "Title and content are required");
     }
 
-    await query(
-      `INSERT INTO department_contents (title, category, priority, content, author_name, status, created_at)
-       VALUES ($1, $2, $3, $4, $5, 'Published', NOW())
-       ON CONFLICT DO NOTHING`,
+    const { rows: inserted } = await query(
+      `INSERT INTO department_contents (title, category, priority, content, author_name, status)
+       VALUES ($1, $2, $3, $4, $5, 'Published') RETURNING *`,
       [title, category || "Academics", priority || "Normal", content, author_name || "Department HOD"]
-    ).catch(() => {});
+    );
 
     return ok({
       success: true,
       message: "Department content published successfully",
-      item: {
-        id: `dc_${Date.now()}`,
-        title,
-        category: category || "Academics",
-        priority: priority || "Normal",
-        content,
-        author_name: author_name || "Department HOD",
-        status: "Published",
-        created_at: new Date().toISOString()
-      }
+      item: inserted[0] ?? null,
     });
   } catch (err: any) {
     return fail("INTERNAL_ERROR", err.message || "Failed to publish department content");
@@ -96,3 +67,5 @@ async function implPost(req: NextRequest) {
 export const POST = withMutationGuard(implPost, {
   requiredRole: ["hod", "faculty", "admin", "sysadmin"],
 });
+
+export const GET = withAuthorization(implGet, { requiredRole: ['hod', 'principal', 'vice_principal', 'admin', 'sysadmin'] });

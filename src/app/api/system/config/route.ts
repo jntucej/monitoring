@@ -42,8 +42,8 @@ async function handleGetInner(_req: NextRequest) {
 
     if (error && error.code !== "PGRST116") {
       return NextResponse.json(
-        { success: true, data: defaultConfig },
-        { status: 200 }
+        { success: false, error: { code: "DB_ERROR", message: "system_config unavailable" } },
+        { status: 500 }
       );
     }
 
@@ -52,7 +52,10 @@ async function handleGetInner(_req: NextRequest) {
       data: toConfig(configPayload(data)),
     });
   } catch {
-    return NextResponse.json({ success: true, data: defaultConfig });
+    return NextResponse.json(
+      { success: false, error: { code: "SERVER_ERROR", message: "system_config unavailable" } },
+      { status: 500 },
+    );
   }
 }
 

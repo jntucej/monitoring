@@ -24,11 +24,10 @@ async function handleGet(req: NextRequest): Promise<Response> {
       .order("created_at", { ascending: true });
 
     if (error) {
-      console.warn("[Device Settings API] Failed to fetch device settings, falling back to defaults:", error.message);
-      return NextResponse.json({
-        success: true,
-        data: DEFAULT_DEVICE_SETTINGS,
-      });
+      return NextResponse.json(
+        { success: false, error: { code: "DB_ERROR", message: "Failed to fetch device settings: " + error.message } },
+        { status: 500 },
+      );
     }
 
     if (!data || data.length === 0) {

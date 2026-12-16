@@ -23,7 +23,7 @@ async function handleGet(req: NextRequest) {
       .order("created_at", { ascending: true });
 
     if (error) {
-      return NextResponse.json({ success: true, data: [] });
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, data: comments || [] });
@@ -69,7 +69,7 @@ async function handlePost(req: NextRequest) {
       .single();
 
     if (error) {
-      return NextResponse.json({ success: true, data: commentRow });
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, data });

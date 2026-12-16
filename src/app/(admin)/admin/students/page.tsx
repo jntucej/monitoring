@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -330,9 +331,9 @@ function AdminStudentsInner() {
         onRefresh={load}
       />
       <div className="flex justify-end">
-        <a href="/admin/students/import" className="inline-flex items-center gap-1.5 rounded border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-bg-elevated">
+        <Link href="/admin/students/import" className="inline-flex items-center gap-1.5 rounded border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-bg-elevated">
           Bulk Import
-        </a>
+        </Link>
       </div>
 
       {error && (

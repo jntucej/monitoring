@@ -15,7 +15,7 @@ export interface IdentityApiResponse<T> {
   error?: { code: string; message: string; details?: unknown };
 }
 
-export function useIdentityApi<T>(path: string, deps: unknown[] = []) {
+export function useIdentityApi<T>(path: string, _deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,8 +37,7 @@ export function useIdentityApi<T>(path: string, deps: unknown[] = []) {
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, ...deps]);
+  }, [path]);
 
   useEffect(() => {
     void load();

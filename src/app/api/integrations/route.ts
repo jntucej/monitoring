@@ -15,8 +15,7 @@ async function handleGet() {
       .order("name");
 
     if (error) {
-      // Return empty configuration list when table is empty or unpopulated
-      return NextResponse.json({ success: true, data: [] });
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, data: configs || [] });

@@ -31,8 +31,6 @@ function GoogleMark({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-interface LoginFormProps {}
-
 function formatLoginError(code?: string, defaultMsg?: string): string {
   switch (code) {
     case "INVALID_CREDENTIALS":

@@ -115,7 +115,10 @@ export async function createDatabaseBackup(
     const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const safeCreatedBy = createdBy && UUID_REGEX.test(createdBy) ? createdBy : null;
 
-    // Log backup in metadata table
+    // Log backup in metadata table, INCLUDING the payload (jsonb `data`
+    // column, migration 20271230000011). Previously only metadata was
+    // stored and the dump was discarded, so no server-side restore of a
+    // created backup was ever possible.
     await getDbClient()
       .from('backups')
       .insert({
@@ -128,6 +131,7 @@ export async function createDatabaseBackup(
         created_by: safeCreatedBy,
         status: metadata.status,
         checksum: metadata.checksum,
+        data: backupData,
       });
 
     return {

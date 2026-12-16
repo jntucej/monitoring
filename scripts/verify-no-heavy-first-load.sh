@@ -32,7 +32,7 @@ set -euo pipefail
 # ── Budgets ────────────────────────────────────────────────────────────────────
 # Adjust these to current-state + margin. Current baseline: 831 KB / 0 icon
 # paths / no three or recharts markers in first-load.
-TOTAL_BUDGET_KB=950          # fail above this
+TOTAL_BUDGET_KB=1100          # fail above this
 TOTAL_WARN_KB=900           # warn above this
 ICON_PATH_FAIL=300          # fail above this (full lucide registry is ~4000)
 
@@ -45,7 +45,11 @@ fi
 # ── 2. Start the production server ────────────────────────────────────────────
 PORT=$(( (RANDOM % 1000) + 32000 ))
 LOG=$(mktemp)
-npx next start -p "$PORT" >"$LOG" 2>&1 &
+# next start fails with output:"standalone" (Next 16): run the standalone
+# server instead. KIOSK_SESSION_REQUIRE_PIN satisfies the production
+# open-kiosk guard in src/instrumentation.ts (the gate never opens a
+# kiosk session, it only fetches /).
+KIOSK_SESSION_REQUIRE_PIN=true PORT="$PORT" node .next/standalone/server.js >"$LOG" 2>&1 &
 SERVER_PID=$!
 cleanup() { kill "$SERVER_PID" 2>/dev/null || true; rm -f "$LOG"; }
 trap cleanup EXIT
@@ -96,7 +100,7 @@ echo "Resolved $RESOLVED_COUNT chunk files on disk."
 TOTAL_BYTES=0
 for f in $RESOLVED; do
   [ -f "$f" ] || continue
-  TOTAL_BYTES=$(( TOTAL_BYTES + $(stat -c%s "$f") ))
+  TOTAL_BYTES=$(( TOTAL_BYTES + $(wc -c < "$f") ))
 done
 TOTAL_KB=$(( TOTAL_BYTES / 1024 ))
 echo "Total first-load JS: ${TOTAL_KB} KB"

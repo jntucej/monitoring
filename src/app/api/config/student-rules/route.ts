@@ -40,7 +40,13 @@ async function handleGet(_req: NextRequest) {
       .maybeSingle();
 
     const rawVal = data?.value ?? data?.data;
-    if (error || !rawVal) {
+    if (error) {
+      return NextResponse.json(
+        { success: false, error: { code: "DB_ERROR", message: errMsg(error) } },
+        { status: 500 },
+      );
+    }
+    if (!rawVal) {
       return NextResponse.json({
         success: true,
         data: DEFAULT_STUDENT_RULES,
@@ -54,10 +60,10 @@ async function handleGet(_req: NextRequest) {
     });
   } catch (error) {
     console.error("[API] Error fetching student rules:", error);
-    return NextResponse.json({
-      success: true,
-      data: DEFAULT_STUDENT_RULES,
-    });
+    return NextResponse.json(
+      { success: false, error: { code: "SERVER_ERROR", message: errMsg(error) } },
+      { status: 500 },
+    );
   }
 }
 

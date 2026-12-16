@@ -39,6 +39,10 @@ psql_cmd() {
   docker exec -i "$CONTAINER" psql -h 127.0.0.1 -U gate_app -d "$DB" -v ON_ERROR_STOP=1 "$@"
 }
 
+# Ensure gate_app can SET ROLE authenticated / anon for the checks
+docker exec -i "$CONTAINER" psql -h 127.0.0.1 -U postgres -d "$DB" -v ON_ERROR_STOP=1 \
+  -c "GRANT authenticated, anon TO gate_app;" >/dev/null 2>&1 || true
+
 TOTAL=0
 PASSED=0
 FAILED=0

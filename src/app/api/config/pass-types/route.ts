@@ -21,7 +21,10 @@ async function handleGet(_req: NextRequest) {
       .eq('is_active', true)
       .order('name');
 
-    if (error || !data || data.length === 0) {
+    if (error) {
+      return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: (error as {message?:string}).message ?? "Failed to load pass types" } }, { status: 500 });
+    }
+    if (!data || data.length === 0) {
       return NextResponse.json({ success: true, data: DEFAULT_PASS_TYPES });
     }
 
@@ -37,8 +40,8 @@ async function handleGet(_req: NextRequest) {
 
     return NextResponse.json({ success: true, data: mapped.length > 0 ? mapped : DEFAULT_PASS_TYPES });
   } catch (error) {
-    console.error('Error fetching pass types, using defaults:', error);
-    return NextResponse.json({ success: true, data: DEFAULT_PASS_TYPES });
+    console.error('Error fetching pass types:', error);
+    return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: "Failed to load pass types" } }, { status: 500 });
   }
 }
 
