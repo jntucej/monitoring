@@ -10,6 +10,7 @@
 
 import { InMemoryIdentityRepos } from "./repositories";
 import { PostgresProviderRepo, PostgresIdentityRepo, PostgresUserRepo, PostgresSessionRepo, PostgresRoleRepo, PostgresImportRepo, PostgresAuditRepo } from "./repositories-postgres";
+import { query } from "@/lib/postgres";
 import { publish, nextCorrelationId } from "./events";
 import type { IdentityEvent, IdentitySession, AuditEvent } from "./types";
 import type { CreateUserInput, UpdateUserInput, UserQuery } from "./schemas";
@@ -254,11 +255,16 @@ export const providerService = {
   async validate(id: string) {
     const p = await repos.provider.get(id);
     if (!p) return { valid: false, reason: "provider not found" };
-    // Mock validation: check required fields
+    // Real validation: check required fields against the provider kind.
     const issues: string[] = [];
     if (!p.clientId) issues.push("clientId missing");
+    if (typeof p.clientId === "string" && p.clientId.includes("placeholder")) {
+      issues.push("clientId is a placeholder — enter the real OAuth Client ID");
+    }
     if (p.kind === "google" && !p.issuerUrl) issues.push("issuerUrl missing");
     if (p.kind === "keycloak" && !p.issuerUrl) issues.push("issuerUrl missing");
+    if (p.kind === "google" && !p.redirectUri) issues.push("redirectUri missing");
+    if (p.kind === "keycloak" && !p.redirectUri) issues.push("redirectUri missing");
     emit("identity.provider.validated", "system", id, { issues });
     return { valid: issues.length === 0, issues };
   },
@@ -334,7 +340,9 @@ export const importService = {
     return { total: rows.length, valid, invalid: errors.length, errors: errors.slice(0, 50) };
   },
 
-  /** Commit an import batch (mock). Publishes import.started then completed/failed. */
+  /** Commit an import batch. Inserts valid rows into public.users (live
+   *  mode) or records a ledger-only stub (mock mode). Publishes
+   *  import.started then completed/failed. */
   async commit(fileName: string, rows: Array<Record<string, unknown>>, actorId = "system") {
     const str = (v: unknown) => (typeof v === "string" ? v : "");
     const emailRe = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -345,7 +353,7 @@ export const importService = {
       id: makeId("imp"),
       fileName,
       totalRows: rows.length,
-      created: valid.length,
+      created: 0,
       updated: 0,
       unchanged: 0,
       rejected: rows.length - valid.length,
@@ -356,6 +364,54 @@ export const importService = {
       errors: [] as Array<{ row: number; field: string; reason: string }>,
     };
     emit("identity.import.started", actorId, batch.id, { fileName, rows: rows.length });
+
+    // Live mode: actually insert the valid rows into public.users.
+    // unique_id (institutional ID) is the natural key; email is the
+    // authentication subject; role defaults to 'student'; status 'ACTIVE'.
+    if (AUTH_MODE_EFFECTIVE === "live" && valid.length > 0) {
+      const ids = valid.map((r) => str(r.institutionalId));
+      const { rows: existing } = await query<{ unique_id: string }>(
+        `SELECT unique_id FROM public.users WHERE unique_id = ANY($1::text[])`,
+        [ids],
+      );
+      const existingIds = new Set(existing.map((r) => r.unique_id));
+      const dupCount = existingIds.size;
+      batch.duplicates = dupCount;
+      batch.updated = dupCount;
+
+      const insertRows = valid.filter((r) => !existingIds.has(str(r.institutionalId)));
+      if (insertRows.length > 0) {
+        // Two-pass insert: first on unique_id, then catch email conflicts.
+        // (Postgres only allows one ON CONFLICT clause per statement, so
+        // we handle the two unique constraints separately.)
+        const ins = await query(
+          `WITH staged AS (
+             SELECT
+               gen_random_uuid() AS id,
+               v.unique_id,
+               v.email,
+               v.full_name
+             FROM unnest($1::text[], $2::text[], $3::text[]) AS v(unique_id, email, full_name)
+           )
+           INSERT INTO public.users (id, unique_id, email, name, role, status, first_onboard_message_sent)
+           SELECT s.id, s.unique_id, s.email, s.full_name, 'student', 'ACTIVE', NULL
+           FROM staged s
+           WHERE NOT EXISTS (SELECT 1 FROM public.users u WHERE u.unique_id = s.unique_id)
+              AND NOT EXISTS (SELECT 1 FROM public.users u WHERE u.email = s.email)
+           RETURNING id`,
+          [
+            insertRows.map((r) => str(r.institutionalId)),
+            insertRows.map((r) => str(r.email)),
+            insertRows.map((r) => str(r.fullName)),
+          ],
+        );
+        batch.created = ins.rows.length;
+      }
+    } else if (AUTH_MODE_EFFECTIVE !== "live") {
+      // Mock mode: ledger only (no user insert).
+      batch.created = valid.length;
+    }
+
     await repos.import.upsert(batch);
     audit("import_executed", actorId, batch.id, { rows: rows.length });
     emit(batch.status === "completed" ? "identity.import.completed" : "identity.import.failed", actorId, batch.id, { created: batch.created });

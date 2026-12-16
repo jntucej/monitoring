@@ -112,15 +112,13 @@ export async function GET(req: NextRequest) {
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   await storeSsoNonce({ state, codeVerifier, userEmailHint: null, expiresAt });
 
-  // Persist nothing here — the SSO console holds state + code_verifier in a
-  // session-scoped store (see authService). Return a descriptor the client can
-  // act on: in mock mode the UI renders the flow without a real redirect.
+  // The verifier stays server-side in sso_nonce_store — never returned to
+  // the client (mirrors the Keycloak initiate route contract).
   return ok({
     provider: "google",
     mockOrLive: process.env.AUTH_MODE === "mock" ? "mock" : "live",
     authorizeUrl,
     state,
-    codeVerifier,
     pkceMethod,
     redirectUri: absoluteRedirect,
     scopes: scopes.split(" "),
