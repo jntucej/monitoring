@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
+import { isOperatorNavActive } from "./nav-config";
 
 interface DrawerItemProps {
   href: string;
@@ -11,30 +12,39 @@ interface DrawerItemProps {
   icon: LucideIcon;
   /** When true, this item is the currently active page. */
   active?: boolean;
+  /** Called after the item is activated (used to close the mobile drawer). */
+  onNavigate?: () => void;
 }
 
-export function DrawerItem({ href, label, icon: Icon, active: _active = false }: DrawerItemProps) {
+export function DrawerItem({ href, label, icon: Icon, active, onNavigate }: DrawerItemProps) {
   const pathname = usePathname();
-  const isActive = pathname === href || pathname?.startsWith(href + "/");
+  const isActive = active ?? isOperatorNavActive(pathname, href);
 
   return (
     <Link
       href={href}
+      onClick={onNavigate}
       className={cn(
-        "flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors",
-        "hover:bg-bg-elevated active:scale-[0.99]",
+        "group flex min-h-12 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
         isActive
-          ? "text-action-primary bg-action-primary/10 border-l-2 border-action-primary"
-          : "text-text-secondary border-l-2 border-transparent"
+          ? "bg-action-primary/10 text-action-primary"
+          : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
       )}
-      style={{ height: "48px" }}
       aria-current={isActive ? "page" : undefined}
     >
-      <Icon className={cn("w-5 h-5 shrink-0", isActive && "text-action-primary")} />
+      <span
+        className={cn(
+          "flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors",
+          isActive
+            ? "border-action-primary/25 bg-action-primary text-white"
+            : "border-border bg-bg-surface text-text-muted group-hover:text-text-primary"
+        )}
+      >
+        <Icon className="size-4" aria-hidden="true" />
+      </span>
       <span className="flex-1 truncate">{label}</span>
-      {isActive && (
-        <span className="size-2 rounded-full bg-action-primary" />
-      )}
+      {isActive && <span className="size-1.5 rounded-full bg-action-primary" aria-hidden="true" />}
     </Link>
   );
 }

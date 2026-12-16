@@ -1,260 +1,227 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { X, Home, FileText, Wrench, User, LogOut, Bell } from "lucide-react";
+import { LogOut, ShieldCheck, X } from "lucide-react";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn, displayId } from "@/lib/utils";
 import { DrawerCategory } from "./DrawerCategory";
 import { useOperatorGate } from "@/hooks/useOperatorGate";
-import type { LucideIcon } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
+import {
+  OPERATOR_NAV_GROUPS,
+  isOperatorNavActive,
+  type OperatorNavGroup,
+  type OperatorNavItem,
+} from "./nav-config";
 
-export interface DrawerCategoryItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  active?: boolean;
-}
-
-export interface DrawerCategoryDef {
-  id: string;
-  label: string;
-  icon?: LucideIcon;
-  items: DrawerCategoryItem[];
-}
-
-const CATEGORIES: DrawerCategoryDef[] = [
-  {
-    id: "scan",
-    label: "SCAN",
-    icon: Home,
-    items: [
-      { href: "/operator", label: "Gate Desk", icon: Home },
-      { href: "/operator/manual-entry", label: "Manual Entry", icon: Home },
-      { href: "/operator/pass-verification", label: "Pass Verification", icon: Home },
-    ],
-  },
-  {
-    id: "review",
-    label: "REVIEW",
-    icon: FileText,
-    items: [
-      { href: "/operator/transactions", label: "Transactions", icon: FileText },
-      { href: "/operator/exceptions", label: "Exceptions", icon: FileText },
-    ],
-  },
-  {
-    id: "tools",
-    label: "TOOLS",
-    icon: Wrench,
-    items: [
-      { href: "/operator/mode", label: "Mode", icon: Wrench },
-      { href: "/operator/lookup", label: "Lookup", icon: Wrench },
-      { href: "/operator/notifications", label: "Notifications", icon: Bell },
-    ],
-  },
-];
+/** Backward-compatible type aliases. */
+export type DrawerCategoryItem = OperatorNavItem;
+export type DrawerCategoryDef = OperatorNavGroup;
 
 interface OperatorDrawerProps {
   open: boolean;
   onClose: () => void;
-  /** True when showing a side rail (tablet/desktop), false for mobile bottom drawer. */
+  /** True when showing a side rail (tablet/desktop), false for mobile slide-over. */
   isRail?: boolean;
 }
 
-export function OperatorDrawer({ open, onClose, isRail = false }: OperatorDrawerProps) {
+interface DrawerNavProps {
+  onNavigate?: () => void;
+}
+
+function DrawerNav({ onNavigate }: DrawerNavProps) {
   const pathname = usePathname();
+  const activeGroupIds = useMemo(
+    () =>
+      OPERATOR_NAV_GROUPS.filter((group) =>
+        group.items.some((item) => isOperatorNavActive(pathname, item.href))
+      ).map((group) => group.id),
+    [pathname]
+  );
+
+  // Start with every group expanded; users can collapse a group to shorten
+  // the list. When navigation lands in a collapsed group we re-open it.
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (activeGroupIds.length === 0) return;
+    setCollapsed((prev) => {
+      if (!activeGroupIds.some((id) => prev[id])) return prev;
+      const next = { ...prev };
+      for (const id of activeGroupIds) next[id] = false;
+      return next;
+    });
+  }, [activeGroupIds]);
+
+  const handleToggle = useCallback((groupId: string) => {
+    setCollapsed((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  }, []);
+
+  return (
+    <nav aria-label="Operator navigation" className="py-2">
+      {OPERATOR_NAV_GROUPS.map((category) => (
+        <DrawerCategory
+          key={category.id}
+          category={category}
+          isOpen={!collapsed[category.id]}
+          onToggle={() => handleToggle(category.id)}
+          onNavigate={onNavigate}
+        />
+      ))}
+    </nav>
+  );
+}
+
+export function OperatorDrawer({ open, onClose, isRail = false }: OperatorDrawerProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { role, assigned } = useOperatorGate();
-  const { md: isDesktop } = useBreakpoint({ md: "(min-width: 768px)" });
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-
-  // Track which category is expanded (only one at a time)
-  const [expandedCategory, setExpandedCategory] = useState<string | null>("scan");
-
-  // Close drawer on navigation
-  useEffect(() => {
-    if (!isRail) {
-      onClose();
-    }
-  }, [pathname, isRail, onClose]);
-
-  const handleToggle = useCallback((categoryId: string) => {
-    setExpandedCategory((prev) => (prev === categoryId ? null : categoryId));
-  }, []);
 
   const handleLogout = useCallback(() => {
     logout();
     router.push("/login/operator");
   }, [logout, router]);
 
-  // Check if any item in a category is active
-  const getCategoryActive = useCallback(
-    (category: DrawerCategoryDef) => {
-      return category.items.some((item) => {
-        return pathname === item.href || pathname?.startsWith(item.href + "/");
-      });
-    },
-    [pathname]
-  );
+  // Close the mobile drawer when the route changes.
+  useEffect(() => {
+    if (!isRail && open) {
+      onClose();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
-  // Desktop/tablet rail: always open when assigned
+  // Escape-to-close and body scroll lock while the mobile drawer is open.
+  useEffect(() => {
+    if (isRail || !open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isRail, open, onClose]);
+
   if (!assigned && role !== "worker") {
     return null;
   }
 
-  // Mobile: bottom sheet drawer
-  if (!isRail && !isDesktop) {
-    return (
-      <AnimatePresence>
-        {open && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
-              onClick={onClose}
-              aria-hidden="true"
-            />
-            
-            {/* Bottom drawer */}
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed inset-x-0 bottom-0 z-50 bg-bg-surface border-t border-border rounded-t-2xl shadow-2xl max-h-[80dvh] flex flex-col"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Navigation drawer"
-            >
-              {/* Handle bar */}
-              <div className="flex justify-center pt-3 pb-2">
-                <div className="w-6 h-1.5 rounded-full bg-bg-elevated" />
-              </div>
+  const userCard = (
+    <div className="mx-3 mt-3 flex items-center gap-3 rounded-xl border border-border bg-bg-elevated p-3">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-action-primary text-xs font-bold text-white">
+        {user?.name?.charAt(0)?.toUpperCase() || "O"}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-text-primary">
+          {user?.name || "Operator"}
+        </p>
+        <p className="truncate text-xs text-text-muted">
+          {user?.gateId ? `Gate ${displayId(user.gateId, "assigned")}` : "No gate assigned"}
+        </p>
+      </div>
+    </div>
+  );
 
-              {/* Header */}
-              <div className="surface-card flex items-center justify-between px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <BrandLogo variant="mark" size="xs" motion="static" className="shrink-0" />
-                  <Home className="w-5 h-5 text-action-primary" />
-                  <span className="text-sm font-bold text-text-primary">
-                    {user?.name || "Operator"}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="size-6 rounded-lg flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-elevated"
-                  aria-label="Close menu"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Categories */}
-              <div className="flex-1 overflow-y-auto overscroll-contain">
-                {CATEGORIES.map((category) => (
-                  <DrawerCategory
-                    key={category.id}
-                    category={category}
-                    isOpen={expandedCategory === category.id}
-                    onToggle={() => handleToggle(category.id)}
-                  />
-                ))}
-              </div>
-
-              {/* Logout */}
-              <div className="surface-card p-4">
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="surface-card w-full flex items-center justify-center gap-2 py-3 bg-rose-500/10 text-action-danger hover:bg-rose-500/20 font-semibold text-sm transition-colors"
-                >
-                  <LogOut className="w-5 h-5" />
-                  Sign Out
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    );
-  }
-
-  // Tablet/Desktop: left rail
-  return (
-    <aside
+  const signOutButton = (
+    <button
+      type="button"
+      onClick={handleLogout}
       className={cn(
-        "hidden md:flex flex-col w-56 lg:w-64 h-full bg-bg-surface border-r border-border",
-        "fixed left-0 top-0 z-20"
+        "flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5",
+        "text-sm font-semibold text-text-secondary transition-colors",
+        "hover:border-action-danger/40 hover:bg-action-danger/10 hover:text-action-danger",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       )}
+    >
+      <LogOut className="size-4" aria-hidden="true" />
+      Sign out
+    </button>
+  );
+
+  // Desktop / tablet rail — always mounted, hidden below md via CSS.
+  const rail = (
+    <aside
+      className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-bg-surface md:flex"
       role="navigation"
       aria-label="Operator navigation"
     >
-      {/* Rail header */}
-      <div className="surface-card flex items-center gap-2 px-4 py-4">
-        <BrandLogo variant="mark" size="xs" motion="static" className="shrink-0" />
-        <Home className="w-5 h-5 text-action-primary" />
-        <span className="text-sm font-bold text-text-primary">
-          Gate Monitor
-        </span>
-      </div>
-
-      {/* User info */}
-      <div className="surface-card px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="size-6 rounded-full bg-action-primary/20 text-action-primary flex items-center justify-center text-xs font-bold">
-            {user?.name?.charAt(0)?.toUpperCase() || "O"}
-          </div>
-          <div className="min-w-5">
-            <p className="text-xs font-semibold text-text-primary truncate">
-              {user?.name || "Operator"}
-            </p>
-            <p className="text-xs text-text-muted truncate">
-              {user?.gateId
-                ? `Gate ${displayId(user.gateId, "assigned")}`
-                : "No gate assigned"}
-            </p>
-          </div>
+      <div className="flex min-h-16 items-center gap-2.5 border-b border-border px-4">
+        <BrandLogo variant="mark" size="sm" motion="static" className="shrink-0" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-text-primary">Gate Monitor</p>
+          <p className="flex items-center gap-1 truncate text-[11px] font-medium text-text-muted">
+            <ShieldCheck className="size-3 text-action-success" aria-hidden="true" />
+            Operator Console
+          </p>
         </div>
       </div>
 
-      {/* Categories */}
-      <div className="flex-1 overflow-y-auto overscroll-contain">
-        {CATEGORIES.map((category) => (
-          <DrawerCategory
-            key={category.id}
-            category={{
-              ...category,
-              items: category.items.map((item) => ({
-                ...item,
-                active: pathname === item.href || pathname?.startsWith(item.href + "/"),
-              })),
-            }}
-            isOpen={getCategoryActive(category) || expandedCategory === category.id}
-            onToggle={() => handleToggle(category.id)}
-          />
-        ))}
+      {userCard}
+
+      <div className="flex-1 overflow-y-auto overscroll-contain px-1 py-2">
+        <DrawerNav />
       </div>
 
-      {/* Logout */}
-      <div className="surface-card p-3">
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="surface-card w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-text-muted hover:text-action-danger hover:bg-rose-500/10 transition-colors"
-        >
-          <LogOut className="w-5 h-5" />
-          Sign Out
-        </button>
-      </div>
+      <div className="border-t border-border p-3">{signOutButton}</div>
     </aside>
+  );
+
+  if (isRail) return rail;
+
+  // Mobile slide-over drawer (rendered only while open).
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Operator navigation menu">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={onClose}
+            aria-hidden="true"
+          />
+          <motion.aside
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ type: "spring", damping: 28, stiffness: 260 }}
+            className="absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col border-r border-border bg-bg-surface shadow-2xl"
+          >
+            <div className="flex min-h-14 items-center justify-between border-b border-border px-4">
+              <div className="flex items-center gap-2">
+                <BrandLogo variant="mark" size="sm" motion="static" className="shrink-0" />
+                <span className="text-sm font-bold text-text-primary">Operator Menu</span>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex size-11 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                aria-label="Close menu"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {userCard}
+
+            <div className="flex-1 overflow-y-auto overscroll-contain px-1 py-2">
+              <DrawerNav onNavigate={onClose} />
+            </div>
+
+            <div className="border-t border-border p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+              {signOutButton}
+            </div>
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
