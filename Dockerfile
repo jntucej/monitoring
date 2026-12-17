@@ -33,10 +33,15 @@ ENV DOCKER_BUILD=true
 # Cap Node's V8 heap for the heavy `next build` (1108 routes) so the build does
 # not OOM-kill on memory-constrained VMs (colima default 4GB). Trade speed for
 # a stable, smaller-heap build. Override with --build-arg NODE_MAX_HEAP_MB=...
-ARG NODE_MAX_HEAP_MB=4096
+ARG NODE_MAX_HEAP_MB=10240
 ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_HEAP_MB}
 # Next 16 Turbopack pulls Node pg into Edge instrumentation and fails
 # (Can't resolve dns/fs/net/tls). Webpack build is the production path.
+# BUILD_NO_PERSIST_CACHE=1 disables webpack persistent cache (set in
+# next.config.mjs when this env is present) to avoid the RangeError:
+# "Invalid string length" on large builds.
+ARG BUILD_NO_PERSIST_CACHE
+ENV BUILD_NO_PERSIST_CACHE=${BUILD_NO_PERSIST_CACHE}
 RUN npx tsx scripts/build-app-map.ts && npx next build --webpack
 
 FROM node:20-alpine AS runner

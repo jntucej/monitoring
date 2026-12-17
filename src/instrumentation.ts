@@ -17,6 +17,12 @@ export async function register() {
   // budget). In the edge runtime it's a no-op — the edge bundle must not
   // pull in Node APIs (crypto, process.exit, pg). The schema-drift guard
   // still runs in the Node web server via the Next.js instrumentation API.
+  //
+  // This must be FIRST: the dynamic imports below (`@/lib/postgres`,
+  // `@/lib/schema-drift-guard`) transitively pull in `pg`, `fs`, `path`,
+  // `stream` and `dns` which have no edge-runtime equivalent. Webpack
+  // statically includes every dynamic import in the module graph, so the
+  // early return must precede any of them to keep the edge target clean.
   if (process.env.NEXT_RUNTIME === "edge") return;
 
   // In development mode, skip heavy instrumentation to avoid Edge sandbox
@@ -24,12 +30,13 @@ export async function register() {
   // server doesn't need schema-drift guards or pool-budget checks.
   if (process.env.NODE_ENV === "development") return;
 
-  // Fail closed in production if kiosk is left in open mode without PIN or trusted IP restriction.
-  // We keep the hard exit (open kiosk mode is a real security hole). But we write a
-  // crash-loop marker FIRST so a future `restart: always` loop is diagnosable — the
-  // operator (or a /api/health probe / monitoring scrape) can see *why* the web
-  // container keeps dying instead of a silent spin. The marker is best-effort:
-  // if even writing it fails, we still exit (fail-closed wins over a marker).
+  // Kiosk boot guard (Node server only). Fail closed in production if
+  // kiosk is left in open mode without PIN or trusted IP restriction.
+  // We keep the hard exit (open kiosk mode is a real security hole). But we
+  // write a crash-loop marker FIRST so a future `restart: always` loop is
+  // diagnosable — the operator (or a /api/health probe / monitoring scrape)
+  // can see *why* the web container keeps dying instead of a silent spin.
+  // The marker is best-effort; if even writing it fails, we still exit.
   if (
     process.env.NODE_ENV === "production" &&
     !process.env.KIOSK_SESSION_REQUIRE_PIN &&

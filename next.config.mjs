@@ -140,4 +140,18 @@ const nextConfig = {
   },
 };
 
+// Diagnostic (reversible) workaround for the Next 16 production build
+// `RangeError: Invalid string length` during webpack persistent-cache
+// serialization on a 1108-route app. Next sets `webpack5Config.cache`
+// (type: 'filesystem') before invoking the user `webpack()` callback, so
+// clearing it here is honored (verified in next/dist/build/webpack-config.js:
+// cache is assigned at line 1997; the user callback runs at line 2099).
+// Gated on BUILD_NO_PERSIST_CACHE so dev/normal builds keep their cache.
+if (process.env.BUILD_NO_PERSIST_CACHE === "1") {
+  nextConfig.webpack = (config) => {
+    config.cache = false;
+    return config;
+  };
+}
+
 export default nextConfig;
