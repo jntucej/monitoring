@@ -119,7 +119,7 @@ export async function runRetentionColdArchive() {
             NOW() - make_interval(days => $2),
             0,
             $3,
-            NOW() + make_interval(years => $4::numeric),
+            NOW() + make_interval(years => $4::int),
             NOW())`,
         [tableName, Number(rule.hot_db_ttl_days), archiveKey, rule.cold_r2_ttl_years],
       );
