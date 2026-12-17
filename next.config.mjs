@@ -26,7 +26,7 @@ const nextConfig = {
     "admin-console-kit",
   ],
   output: "standalone",
-  serverExternalPackages: ["bcryptjs", "pg"],
+  serverExternalPackages: ["bcryptjs", "pg", "pg-connection-string", "pgpass", "split2"],
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 414, 640, 768, 1024, 1280, 1920],
