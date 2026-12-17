@@ -5,14 +5,17 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useResolvedParams } from "@/hooks/useResolvedParams";
 import { ClassRepresentatives } from "@/components/hod/ClassRepresentatives";
 
 export default function HodClassRepresentativesPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const classId = decodeURIComponent(params.id);
+  const p = useResolvedParams(params);
+  if (!p) return null;
+  const classId = decodeURIComponent(p.id);
   const { data } = useApiResource<{ data: { name: string | null; section: string } }>(
     `/api/classes/${encodeURIComponent(classId)}`,
     { ttlMs: 30_000 },

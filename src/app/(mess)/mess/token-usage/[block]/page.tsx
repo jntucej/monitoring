@@ -6,6 +6,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useResolvedParams } from "@/hooks/useResolvedParams";
 import {
   ALL_BLOCKS,
   BLOCK_LABELS,
@@ -287,9 +288,11 @@ function TokenDashboardInner({ block }: { block: GenderBlock }) {
 export default function TokenUsagePage({
   params,
 }: {
-  params: { block: string | string[] };
+  params: Promise<{ block: string | string[] }>;
 }) {
-  const raw = Array.isArray(params.block) ? params.block[0] : params.block;
+  const p = useResolvedParams(params);
+  if (!p) return null;
+  const raw = Array.isArray(p.block) ? p.block[0] : p.block;
   const block = (ALL_BLOCKS as string[]).includes(raw ?? "")
     ? (raw as GenderBlock)
     : "UNASSIGNED";

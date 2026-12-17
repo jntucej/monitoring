@@ -4,13 +4,16 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { Suspense } from "react";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { ClassAttendanceOverview } from "@/components/hod/ClassAttendanceOverview";
+import { useResolvedParams } from "@/hooks/useResolvedParams";
 
 export default function HodClassAttendancePage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const classId = decodeURIComponent(params.id);
+  const p = useResolvedParams(params);
+  if (!p) return null;
+  const classId = decodeURIComponent(p.id);
   return (
     <Suspense fallback={<PageLoading />}>
       <ClassAttendanceOverview classId={classId} />

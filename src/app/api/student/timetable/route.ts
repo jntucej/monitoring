@@ -16,7 +16,7 @@ import { ok } from "@/server/http/response";
 import { getHolidays, holidaysAffectingClass, holidayDateMap } from "@/lib/holidays";
 import type { AuthContext } from "@/lib/authContext";
 
-export async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
+async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const { auth } = ctx;
   const week = req.nextUrl.searchParams.get("week");
 

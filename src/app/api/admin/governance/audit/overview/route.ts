@@ -29,7 +29,7 @@ import { query } from "@/lib/postgres";
  * - MANUAL_ENTRY_AUTHORIZED: manual bypass of security gates
  * - ENROLLMENT_CODE_ISSUED: privileged onboarding token generation
  */
-export const HIGH_RISK_ACTIONS = [
+const HIGH_RISK_ACTIONS = [
   "USER_DELETED",
   "USER_DEACTIVATED",
   "ROLE_CHANGED",

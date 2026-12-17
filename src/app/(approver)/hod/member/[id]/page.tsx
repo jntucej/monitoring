@@ -8,6 +8,7 @@ import { Clock, Star, TrendingDown, TrendingUp, Shield, XCircle, CheckCircle2 } 
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { getAuthHeaders } from "@/lib/utils";
+import { useResolvedParams } from "@/hooks/useResolvedParams";
 
 interface MemberPerf {
   id: string;
@@ -30,9 +31,11 @@ interface MemberPerf {
 export default function HodMemberDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const memberId = decodeURIComponent(params.id);
+  const p = useResolvedParams(params);
+  if (!p) return null;
+  const memberId = decodeURIComponent(p.id);
   const [member, setMember] = useState<MemberPerf | null>(null);
   const [loading, setLoading] = useState(true);
 

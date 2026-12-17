@@ -6,13 +6,16 @@ import { PageLoading } from "@/components/shared/LoadingStates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { ClassTeacherAssigner } from "@/components/hod/ClassTeacherAssigner";
 import { ConfigureTimetable } from "@/components/hod/ConfigureTimetable";
+import { useResolvedParams } from "@/hooks/useResolvedParams";
 
 export default function HodClassTeacherPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const classId = decodeURIComponent(params.id);
+  const p = useResolvedParams(params);
+  if (!p) return null;
+  const classId = decodeURIComponent(p.id);
   return (
     <Suspense fallback={<PageLoading />}>
       <div className="space-y-4 min-w-0">
