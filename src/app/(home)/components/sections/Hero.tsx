@@ -150,8 +150,9 @@ export function Hero() {
             </ul>
 
             <p className="mt-1 rounded-2xl bg-[var(--home-bg-base)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--home-text-muted)]">
-              Visitors and contractors get a day pass from the gate office — no
-              account needed.
+              Visitors and contractors receive a QR-coded day pass issued by an
+              authorized gate operator. Every entry is logged as a movement;
+              no visitor account is created.
             </p>
           </div>
         </aside>
