@@ -1,0 +1,24 @@
+# Entity: OnboardingJourney
+name: OnboardingJourney
+found_in_repo: true   # realized as per-role dashboards + provisioning/activation states + completion fields (not a single journey object)
+representation:
+  - what: "provisioning journey states"
+    source: "import_batches.status (STAGED|VALIDATED|COMMITTED|PARTIAL_FAILED); external_identities.status (linked|unlinked|conflict|pending_approval); docs/identity/README.md 'provisioned' + 'pending-approval'"
+    confidence: HIGH
+  - what: "per-role onboarding = role home dashboards (Phase 5.1-5.4 Level B composition)"
+    source: "CHANGES.md Level B section; RBAC.md"
+    confidence: HIGH
+  - what: "first-login flow (MOCK/PROTOTYPE)"
+    source: "docs/identity/server-setup/7-first-login-flow.md; docs/identity/README.md"
+    confidence: HIGH
+completion_tracking_fields:
+  - { field: "personal_goals.is_completed + completed_at", source: "public.personal_goals", confidence: HIGH }
+  - { field: "assignments.status (OPEN|CLOSED|GRADED|CANCELLED)", source: "20270116000001", confidence: HIGH }
+  - { field: "user_achievements (badge completion)", source: "src/app/api/campus/achievements/route.ts", confidence: HIGH }
+ownership: { value: "sysadmin/admin (provisioning); the user (goals/assignments)", confidence: MEDIUM }
+status: { value: "VERIFIED as data model; no single linear journey object (modeling note, not a gap)", confidence: HIGH }
+audit:
+  - { value: "audit_events on provisioning mutations", source: "docs/PRODUCTION-STACK.md §10", confidence: HIGH }
+lifecycle:
+  states: ["provisioned", "pending-approval", "active"]
+  notes: "Journey = provisioning activation + role home + completion fields; not a % -progress journey object."

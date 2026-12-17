@@ -84,7 +84,6 @@ const HOSTEL_ROLES = [
   "deputy_warden",
   "caretaker",
   "mess_incharge",
-  "warden",
   "chief_warden",
 ];
 const EXAM_ROLES = [
@@ -124,7 +123,6 @@ function allowedAreasForRole(role: string): AreaId[] {
     case "deputy_warden":
     case "caretaker":
     case "mess_incharge":
-    case "warden":
     case "chief_warden":
       return ["hostel"];
     case "oie":

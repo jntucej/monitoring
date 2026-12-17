@@ -1,0 +1,33 @@
+# Entity: UserProvisioningBatch
+name: UserProvisioningBatch
+found_in_repo: true
+tables:
+  - { name: "public.import_batches", source: "database/migrations/20271225000009_roll_format_rules_and_import_staging.sql:168", confidence: HIGH }
+  - { name: "public.import_batch_rows", source: "same migration:184", confidence: HIGH }
+fields:
+  # import_batches
+  batch_code: { type: "TEXT UNIQUE", confidence: HIGH }
+  uploaded_by: { type: "UUID -> users.id ON DELETE SET NULL", confidence: HIGH }
+  source_filename: { type: "TEXT", confidence: HIGH }
+  rule_version_id: { type: "UUID (snapshot of active rules at validation time)", confidence: HIGH }
+  totals: { type: "total_rows / valid_rows / warning_rows / error_rows INTEGER", confidence: HIGH }
+  status: { type: "TEXT DEFAULT 'STAGED'", values: ["STAGED","VALIDATED","COMMITTED","PARTIAL_FAILED"], confidence: HIGH }
+  error_detail: { type: "JSONB", confidence: HIGH }
+  committed_at: { type: "TIMESTAMPTZ", confidence: HIGH }
+  # import_batch_rows
+  row_no: { type: "SMALLINT (composite PK with batch_id)", confidence: HIGH }
+  raw_roll: { type: "TEXT", confidence: HIGH }
+  raw_payload: { type: "JSONB (original CSV columns)", confidence: HIGH }
+  derived: { type: "derived_year / derived_branch / derived_rule_code", confidence: HIGH }
+  validation_status: { type: "TEXT DEFAULT 'VALID'", values: ["VALID","WARNING","ERROR"], confidence: HIGH }
+  validation_errors: { type: "JSONB [{field, code, message}]", confidence: HIGH }
+apis:
+  - { value: "GET/POST /api/v1/identity/provisioning/imports + [id], validate/preview/commit, [id]/errors", source: "route listing", confidence: HIGH }
+  - { value: "GET/POST /api/admin/imports/students/{validate,commit}", source: "docs/universityos-gap-report.md", confidence: HIGH }
+ownership: { value: "admin/sysadmin (RLS-scoped writes)", confidence: HIGH }
+status: { value: "VERIFIED schema + routes", confidence: HIGH }
+audit:
+  - { value: "RLS enabled on both tables; committed_at records who/when", source: "migration RLS guard + committed_at column", confidence: HIGH }
+lifecycle:
+  states: ["STAGED","VALIDATED","COMMITTED","PARTIAL_FAILED"]
+  notes: "Rule version is snapshotted at validation time (rule_version_id), so a batch is reproducible against the rules that validated it."

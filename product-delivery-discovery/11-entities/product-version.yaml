@@ -1,0 +1,24 @@
+# Entity: ProductVersion
+name: ProductVersion
+found_in_repo: true      # commit-SHA versioning + signed images + schema_migrations checksum guard; semver/release-train absent (scope limitation)
+representation:
+  - what: "git commit SHA as the de-facto version"
+    source: "docs/PRODUCTION-STACK.md §5 (ghcr.io/<repo>/web:<sha>); git rev-list --count HEAD = 3051; git tag = 0"
+    confidence: HIGH
+  - what: "nominal package version"
+    source: "package.json version=1.0.0"
+    confidence: HIGH
+  - what: "schema version record"
+    source: "schema_migrations (checksum-drift guarded; a changed applied file fails loudly)"
+    confidence: HIGH
+fields:
+  release_ref: { value: "git SHA (e.g. 86ad6842 HEAD)", source: "git log", confidence: HIGH }
+  signed_artifact: { value: "ghcr.io/<repo>/web:<sha> (cosign + SBOM attestation)", source: ".github/workflows/release.yml (docs §5)", confidence: HIGH }
+  release_date: { value: "UNKNOWN (no release dates; forward-dated migration filenames)", source: "release-versions.md", confidence: LOW-dropped }
+  compatibility: { value: "UNKNOWN (no compatibility matrix)", source: "upgrade-policy.md", confidence: LOW-dropped }
+ownership: { value: "platform team", confidence: MEDIUM }
+status: { value: "VERIFIED versioning mechanism; 0 git tags + no release-train (recorded scope limitation)", source: "git tag / git rev-list --count", confidence: HIGH }
+audit:
+  - { value: "release-readiness snapshots per commit (docs/release-readiness-*.md) + schema_migrations checksum drift guard", source: "docs/INDEX.md B-table; docs/PRODUCTION-STACK.md §4", confidence: HIGH }
+lifecycle:
+  notes: "No ProductVersion lifecycle states. Releases are SHA-scoped; the deployed artifact is a local rebuild, not the signed image."

@@ -1,0 +1,40 @@
+# Role: controller_examinations
+role_key: controller_examinations
+display_name: "Controller of Examinations"
+tier: 4
+status_note: "DB-only role; acts through the exam subsystem, no dedicated console (docs/roles/_overview.md Tier4)."
+persona:
+  who: "overall exam conduct; result processing sign-off; policy decisions; approves exceptions escalated by Addl. Controllers"
+  goals: "examination governance + final result sign-off"
+  type: "examination-branch (approver)"
+
+identity:
+  role_key: "controller_examinations"
+  enum_value: "ROLES.CONTROLLER_EXAMS = 'controller_examinations'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV (seed desk accounts DISABLED)"
+  scope: "examination branch"
+  mock_first: true
+
+access:
+  modules: [exam_console]
+  capabilities: "result sign-off + policy decisions (API-enforced; RBAC.md 'no explicit capability arrays')"
+  denied: "mark entry, result processing (separation of duties — no single role enters AND publishes)"
+
+actions:
+  sign_off_results:
+    how: "result processing sign-off (final step; OIE publishes, Controller signs)"
+    evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md Tier4 + control 2"
+  approve_exceptions:
+    how: "approve exceptions escalated by Addl. Controllers"
+    evidence: "same"
+
+learning:
+  onboarding: "exam governance + sign-off drill"
+  essential: ["result sign-off", "exception approval"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "examination branch"

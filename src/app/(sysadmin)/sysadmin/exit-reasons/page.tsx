@@ -287,7 +287,6 @@ export default function ExitReasonsPage() {
                       className="surface-card w-full min-h-11 px-3 py-2 bg-bg-elevated text-sm text-text-primary focus:outline-none focus:"
                     >
                       <option value="principal">Principal</option>
-                      <option value="warden">Warden</option>
                       <option value="hod">HOD</option>
                       <option value="faculty">Faculty</option>
                     </select>

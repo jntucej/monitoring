@@ -1,0 +1,35 @@
+# Role: hostel (legacy)
+role_key: hostel
+display_name: "Hostel (legacy)"
+tier: 5
+status_note: "Legacy folded role recognized for approver-surface compatibility (src/lib/roles.ts comment: 'Legacy roles — folded but still recognized for approver surface compatibility'). RBAC.md: 'Hostel (legacy) — re-export of hostel_manager'."
+persona:
+  who: "legacy hostel role; now a re-export of hostel_manager"
+  goals: "superseded by hostel_manager"
+  type: "legacy"
+
+identity:
+  role_key: "hostel"
+  enum_value: "ROLES.HOSTEL = 'hostel' (legacy)"
+  sso_group_mapping: "UNKNOWN — N/A (legacy)"
+  provisioning_source: "not provisioned; kept for compatibility"
+  scope: "n/a"
+  mock_first: true
+  superseded_by: "hostel_manager"
+
+access:
+  modules: [hostel_console]
+  capabilities: "re-export of hostel_manager capabilities"
+  denied: "n/a"
+
+actions:
+  note: "no distinct actions — delegates to hostel_manager"
+
+learning:
+  onboarding: "n/a (legacy)"
+  assessment: "UNKNOWN"
+  completion_fields: "none"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "n/a (legacy)"

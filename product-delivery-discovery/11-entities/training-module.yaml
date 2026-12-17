@@ -1,0 +1,18 @@
+# Entity: TrainingModule
+name: TrainingModule
+found_in_repo: true   # completion-tracking data model present (academic-adjacent); authored tutorial/exercise content library is the recorded content gap
+evidence_of_presence:
+  - { value: "assignment_submissions + assignments.status (OPEN|CLOSED|GRADED|CANCELLED)", source: "20270116000001 / 20270128000001 / 20270129000009", confidence: HIGH }
+  - { value: "personal_goals.is_completed + completed_at", source: "public.personal_goals", confidence: HIGH }
+  - { value: "user_achievements + achievement_definitions/templates", source: "src/app/api/campus/achievements/route.ts", confidence: HIGH }
+  - { value: "course registration engine (course_offerings, student_course_registrations, course_enrollments, class_sections)", source: "docs/universityos-gap-report.md", confidence: HIGH }
+  - { value: "campus_knowledge_docs / institutional_knowledge_chunks / confirmed_knowledge (knowledge base)", source: "CREATE TABLE grep", confidence: HIGH }
+evidence_of_absence:
+  - "No authored tutorials / demonstrations / exercises *content library* (project-demonstration/ is demo-capture only)"
+ownership: { value: "faculty (assignments/goals); student (achievements/registrations)", confidence: MEDIUM }
+status: { value: "VERIFIED as data model; authored L&D content = recorded content gap", confidence: HIGH }
+audit:
+  - { value: "assignment_submissions + user_achievements record completion", source: "migrations + achievements route", confidence: HIGH }
+lifecycle:
+  states: ["OPEN","CLOSED","GRADED","CANCELLED"]
+  notes: "Learning progress is tracked via assignments/goals/achievements; it is academic-adjacent rather than a marketing L&D center."

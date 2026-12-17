@@ -1,0 +1,53 @@
+# Role: principal
+role_key: principal
+display_name: "Principal"
+tier: 5
+persona:
+  who: "administrative & academic head of JNTUH CEJ; by JNTUH convention also Chief Warden (hostels) + Chief Superintendent (exams)"
+  goals: "institutional oversight, approve all approver workflows, lockdown authority, constitute Mess Committee, delegate VP/HOD duties"
+  type: "institutional approver / executive"
+
+identity:
+  role_key: "principal"
+  enum_value: "ROLES.PRINCIPAL = 'principal'"
+  db_role: "users.role='principal'; role_context='chief_warden' when acting on hostel matters (JNTUH doc Tier3 control 5)"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console (seed shows principal@college.edu currently role='admin' unique_id=9908853084 being corrected to 'principal')"
+  scope: "institution-wide"
+  mock_first: true
+
+access:
+  modules: [sysadmin_console, admin_console, exam_console, hostel_console, person_profile]
+  capabilities:
+    security: [principal.quorum, principal.class.confirm.on_behalf, principal.emergency.command]
+    ux: [principal.campus.view, principal.approvals.view]
+  ui_routes: "principal command center (/principal, /principal/rebuild prompts), /sysadmin (principal|admin allowedRoles)"
+  denied: ["single-person DEBARRED (needs two-person with dean/sysadmin)"]
+
+actions:
+  emergency_lockdown:
+    how: "POST /api/admin/lockdown (scoped or global)"
+    result: "blocked-scan monitor + telemetry audit; /status incident row"
+    evidence: "RBAC.md principal.emergency.command, docs/roles/principal.md"
+  two_person_quorum:
+    how: "high-risk action → pending_approvals → needs second approver (sysadmin/dean)"
+    result: "quorum co-sign recorded in audit"
+    evidence: "docs/SECURITY.md §5, 20270114000001_new_roles_and_two_person_status.sql"
+  approve_hostel_leave:
+    how: "POST /api/permissions/approved (stage principal)"
+    result: "completes the hostel leave gate chain (student→deputy_warden→parent→principal)"
+    evidence: "src/app/api/permissions/route.ts STAGES_BY_ROLE, JNTUH control 3"
+  delegate_duties:
+    how: "/api/admin/roles/delegate — time-bound delegation (delegator, delegatee, scope, expires_at)"
+    result: "VP acts for Principal without permanent role change; delegation id carried into audit"
+    evidence: "JNTUH control 7, src/middleware/authorization.ts step 4.1"
+
+learning:
+  onboarding: "principal command-center walkthrough + two-person-approval drill"
+  essential: ["lockdown issuance", "quorum approval", "delegation expiry behavior"]
+  assessment: "UNKNOWN — no principal-specific assessment record found"
+  completion_fields: "governance_action_history (quorum actions) — not a training-completion field"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "institution leadership; the entire campus"

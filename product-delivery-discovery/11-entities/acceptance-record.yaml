@@ -1,0 +1,19 @@
+# Entity: AcceptanceRecord
+name: AcceptanceRecord
+found_in_repo: partial
+evidence_of_presence:
+  - { value: "ui-page-coverage-matrix.md — 466/466 pages VERIFIED via Playwright", source: "docs/ui-page-coverage-matrix.md (docs/INDEX.md A-table)", confidence: MEDIUM-self-reported }
+  - { value: "pre-deployment-readiness-audit.md — readiness + rollback record", source: "docs/pre-deployment-readiness-audit.md", confidence: HIGH }
+  - { value: "release-readiness-985c30db.md — commit-scoped readiness", source: "docs/release-readiness-985c30db.md", confidence: MEDIUM }
+  - { value: "integrated-university-platform/16_END_TO_END_TEST_RESULTS.md + 17_RESOURCE_BENCHMARKS.md", source: "folder listing", confidence: MEDIUM }
+evidence_of_absence:
+  - "No UAT acceptance record table or named sign-off state machine (Accepted / Accepted-with-conditions / Rejected)"
+nearest_state_machines:
+  - { value: "import_batch status [STAGED|VALIDATED|COMMITTED|PARTIAL_FAILED]", source: "20271225000009", confidence: HIGH }
+  - { value: "complaint status [submitted…rejected]", source: "20261022000000", confidence: HIGH }
+ownership: { value: "platform team (GitHub 'production' environment reviewers)", confidence: MEDIUM }
+status: { value: "PARTIAL — acceptance EVIDENCE is strong; a formal acceptance RECORD entity is absent", confidence: HIGH }
+audit:
+  - { value: "release-readiness snapshots are point-in-time and commit-scoped", source: "docs/INDEX.md B-table", confidence: MEDIUM }
+lifecycle:
+  notes: "No acceptance-record lifecycle states. Recorded in 12-gaps/missing-evidence.md."

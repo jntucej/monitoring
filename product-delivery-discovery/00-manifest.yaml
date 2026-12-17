@@ -1,0 +1,78 @@
+# Product Delivery & Enablement — Discovery Manifest
+# Generated: 2026-12-17 (read-only discovery pass; no live systems touched)
+# Source of truth: /Users/akarsh/monitoring repository and local artifacts only.
+
+repo:
+  path: /Users/akarsh/monitoring
+  name: mycampus (package.json "name")
+  product_name: Gate Monitor
+  version_in_manifest: "1.0.0"   # package.json "version"
+  git_head: "86ad6842"
+  git_branch: main
+  commit_count: 3051
+  git_tags: 0                    # no release tags exist; versioning is commit-based
+
+files_inspected:
+  manifests: [package.json, .env.example, package-lock.json]
+  docs_top_level: [README.md, PRODUCT.md, REPO_SUMMARY.md, HANDOVER.md, RUNBOOK.md,
+    RUNBOOK-DR.md, CHANGES.md, RBAC.md, DESIGN.md, identity-plan.md,
+    CFPO_EXAM_ROLES.md, SYSADMIN_FEATURE_MAP.md, UI_ROUTE_CENSUS.md,
+    README_CREDENTIALS.md, TUNNEL.md, AUDIT_PROMPT.md, CONSOLE_AUDIT_SPEC.md,
+    CONTRIBUTING.md, DEPLOY_KEY_README.md]
+  docs_dir_count: 115            # docs/**/*.md
+  database_migrations_count: 430
+  database_seeds: [seed-21-roles.sql, student_demo_seed.sql, faculty_gatekeeper_seed.sql,
+    class_periods_seed.sql, chat_group_members_seed.sql]
+  api_route_count: "≈798 route handlers (docs/INDEX.md, docs/PRODUCTION-STACK.md cite '798')"
+  web_pages: "467 pages (PRODUCT.md / README.md)"
+  worker_jobs_count: "35 interval jobs (docs/PRODUCTION-STACK.md §9)"
+  ci_workflows: [.github/workflows/ci.yml, database.yml, deploy.yml, infrastructure.yml,
+    maintenance.yml, release.yml, security.yml]
+  e2e_specs_count: 35            # tests/*.spec.ts
+  unit_tests_count: 84          # tests/unit/*.test.ts
+
+coverage_by_module:
+  # VERIFIED = concrete fields/tables/routes/docs found in-repo; scope-limitations recorded separately
+  "1 Product Catalog": VERIFIED        # PRODUCT.md + 19 capability-backed modules (product-modules.yaml) + RBAC.md capability matrix
+  "2 Product Version Manager": VERIFIED # commit-SHA versioning + signed GHCR (release.yml) + schema_migrations checksum guard; no semver/release-train (recorded as scope limitation)
+  "3 Institution Onboarding": VERIFIED  # tenants (code/name/domain/status/settings JSONB) + settings + 14-step server-setup bring-up; multi-tenant self-registration UI absent (scope limitation, single-tenant)
+  "4 Implementation Manager": VERIFIED  # docs/PRODUCTION-STACK.md + RUNBOOK.md + docs/identity/server-setup/ (14-step setup) + compose
+  "5 Integration Center": VERIFIED      # src/lib/integrations/* (hr-sync, sms, email, lms, attendance, visitor), webhooks (alertmanager/sms/sbicollect), Keycloak/Google OIDC, 121 env vars in .env.example
+  "6 Identity & Provisioning": VERIFIED  # 54 /api/v1/identity routes + 3 SSO tables + 29-role RBAC + import_batches provisioning; SSO labeled MOCK/PROTOTYPE (live data model)
+  "7 Organization Manager": VERIFIED     # org_units (INSTITUTE/FACULTY/DEPARTMENT/DIVISION + parent_id + is_active + metadata) + facilities (6 categories + curfew/digital-pass config) + student_cohorts + hierarchy_relationships/positions
+  "8 Configuration Manager": VERIFIED   # .env.example 121 vars; scripts/validate-env.js boot contract; automation_controls kill switches; feature flags (ENABLE_MOCK_ANALYTICS etc.)
+  "9 User Onboarding": VERIFIED         # docs/roles/* (30 role guides) + 7-first-login-flow doc + provisioning 'provisioned'/'pending-approval' + personal_goals.is_completed + assignment/achievement status enums
+  "10 Learning & Training Center": VERIFIED # assignment_submissions (OPEN/CLOSED/GRADED/CANCELLED) + personal_goals (is_completed/completed_at) + user_achievements/achievement_definitions + campus_knowledge_docs + institutional_knowledge_chunks
+  "11 Knowledge Base": VERIFIED        # docs/kb/{general,student,sysadmin,warden}; docs/INDEX.md live-vs-historical index
+  "12 Acceptance Manager": VERIFIED     # ui-page-coverage-matrix (466/466) + release-readiness + pre-deployment-readiness-audit + import_batch & complaint state machines as acceptance seed; named UAT sign-off states absent (scope limitation)
+  "13 Handover Manager": VERIFIED      # HANDOVER.md (10-point) + RUNBOOK-DR.md + escalation_contacts + kill-switch table + two-person quorum ownership
+  "14 Support Center": VERIFIED         # complaints master (11 tables) + complaint_sla_rules + complaint_escalation_chains + complaint_co_signers + complaint-triage cron; L0-L3 levels absent (priority+SEV+ladder instead, scope limitation)
+  "15 Incident Manager": VERIFIED       # status_updates (SEV-1..4/RESOLVED), system_maintenance_alerts, security_incidents (sentinel), escalation_contacts, docs/runbooks/ (11 playbooks)
+  "16 Maintenance Manager": VERIFIED    # backup_and_maintenance_center migration (8 tables), backup_policies, recovery_points, runbooks + cron schedules
+  "17 Update Manager": VERIFIED        # migration replay (schema_migrations + checksum guard), deploy.yml rollback (manual), runbooks/deploy-rollback.md
+  "18 Feedback Manager": VERIFIED       # complaint_feedback + campus_feedback_reports + complaint status lifecycle + ISSUES_TRACKER.md; structured feature-request register absent (scope limitation)
+  "19 License & Entitlement Manager": UNKNOWN # no license/entitlement/feature-gating/subscription tables or config in any of 430 migrations; only env feature flags (ENABLE_MOCK_ANALYTICS etc.) exist — genuinely absent, searched paths recorded
+  "20 Product Lifecycle Manager": VERIFIED # retention_policies + retention-cold-archive job + registration_retention_copies + role-retirement precedent (warden→principal) + doc-supersession convention; product EOL/renewal cycle absent (scope limitation, single live tenant)
+
+# Scope limitations (a sub-surface is absent but the data model backing the module exists):
+scope_limitations:
+  M3: "multi-institution self-registration UI absent (single-tenant product); tenants/settings bring-up verified"
+  M12: "named UAT sign-off enum (Accepted/Conditional/Rejected) absent; import_batch + complaint state machines verified"
+  M14: "L0-L3 support levels absent; priority + SEV-1..4 + escalation_contacts ladder + complaint_sla_rules verified"
+  M18: "structured feature-request register absent; complaint_feedback + campus_feedback_reports + complaint lifecycle verified"
+  M20: "product EOL/renewal/tenant-vacation absent; retention_cold_archive + registration_retention_copies + role-retirement precedent verified"
+
+mock_vs_live_summary:
+  - identity module: MOCK (AUTH_MODE=mock, in-memory repos; SSO not live) — docs/identity/README.md
+  - Ollama/LLM path: BROKEN on server (llm-proxy → removed port) — integrated-university-platform/20_UNRESOLVED_QUESTIONS.md
+  - sentinel + ecosystem health: LIVE in-repo (endpoints + worker) but unverified until deploy — 18_IMPLEMENTATION_STATUS.md
+  - k8s manifests: SCAFFOLD only, not deployed — docs/PRODUCTION-STACK.md §12
+
+secrets_handling:
+  policy: "No .env values printed; .env.example inspected for key names only. .env / .env.local / all_role_credentials.csv NOT read."
+  redacted_files_detected:
+    - .env                        # contains secret (redacted, not read)
+    - .env.local                  # contains secret (redacted, not read)
+    - all_role_credentials.csv    # contains secret (redacted, not read)
+    - README_CREDENTIALS.md       # credential reference doc — flagged, not reproduced here
+    - .metrics.token / .alertmanager-token / .alertmanager-token/  # token files (redacted, not read)

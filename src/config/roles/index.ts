@@ -38,6 +38,7 @@ import { DEAN_CONFIG } from "./dean";
 import { HOSTEL_CONFIG } from "./hostel";
 import { PARENT_CONFIG } from "./parent";
 import { CHIEF_WARDEN_CONFIG } from "./chief_warden";
+import { LEARNER_CONFIG } from "./learner";
 
 export const ROLE_CONFIGS: RoleRegistry = {
   [STUDENT_CONFIG.id]: STUDENT_CONFIG,
@@ -69,6 +70,7 @@ export const ROLE_CONFIGS: RoleRegistry = {
   [HOSTEL_CONFIG.id]: HOSTEL_CONFIG,
   [PARENT_CONFIG.id]: PARENT_CONFIG,
   [CHIEF_WARDEN_CONFIG.id]: CHIEF_WARDEN_CONFIG,
+  [LEARNER_CONFIG.id]: LEARNER_CONFIG,
 };
 
 export function getRoleConfig(role: Role | string | undefined | null): RoleConfig | undefined {

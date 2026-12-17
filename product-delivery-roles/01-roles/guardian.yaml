@@ -1,0 +1,52 @@
+# Role: guardian (parent)
+role_key: guardian
+display_name: "Guardian / Parent"
+tier: 1
+persona:
+  who: "local guardian / parent portal — child's curfew compliance, re-verification of guardian link, complaint filing, visit scheduling, pass requests on behalf of ward"
+  goals: "track child's last-seen / movement / attendance / mess; request outing/home passes; schedule visits"
+  type: "end user (family)"
+
+identity:
+  role_key: "guardian"
+  enum_value: "ROLES.GUARDIAN = 'guardian' (PARENT = 'parent' reuses GUARDIAN_CONFIG verbatim; presentation overrides only)"
+  db_role: "users.role IN ('guardian','parent'); linked to student via student_details.guardian_id"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "family imports wizard (/family/imports/wizard) + CSV + admin console + seed (guardian@college.edu)"
+  scope: "OWN CHILDREN only (getLinkedPersons / guardian_id)"
+  mock_first: true
+
+access:
+  modules: [family_portal, person_profile]
+  note: "(family)/layout.tsx FAMILY_ROLES = [parent, guardian, visitor]"
+  capabilities:
+    security: [guardian.pass.request, guardian.visit.schedule, guardian.contact.otp]
+    ux: [guardian.child.status.view, guardian.child.movement.view, guardian.child.attendance.view, guardian.child.mess.view, guardian.pass.status.view, guardian.alerts.view]
+  denied: "other families' data (guardian_id link); pass APPROVAL (that's the admin chain)"
+
+actions:
+  request_pass_on_behalf:
+    how: "guardian.pass.request → POST /api/permissions (workflowType hostel, student_user_id = own child)"
+    prerequisite: "student_user_id must be caller's child else NOT_YOUR_CHILD 403"
+    result: "permissions row PENDING; parent ack is a required gate-link for hostel students (JNTUH control 3)"
+    evidence: "RBAC.md, src/app/api/permissions/route.ts, docs/JNTUH_CEJ_ROLE_HIERARCHY.md"
+  acknowledge_leave:
+    how: "POST /api/parent/leave/acknowledge (parent ack step)"
+    result: "completes one link of the hostel leave gate chain"
+    evidence: "JNTUH doc control 3"
+  schedule_visit:
+    how: "guardian.visit.schedule"
+    evidence: "RBAC.md"
+  receive_otp_clearance:
+    how: "guardian.contact.otp — OTP/telephonic clearance"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "family portal first-login (MOCK SSO) + child-link verification (OTP/biometric)"
+  essential: ["link ward", "request pass", "acknowledge leave", "receive curfew alerts"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the guardian/parent (external family)"

@@ -1,0 +1,217 @@
+# Role index — every role key in src/lib/roles.ts + discovered extras
+# authority: src/lib/roles.ts (29 keys), config_roles_registry (DB), docs/roles/_overview.md
+# tier source: docs/roles/_overview.md + docs/JNTUH_CEJ_ROLE_HIERARCHY.md
+
+roles:
+  # ---- Tier 1: Students & Primary Constituents ----
+  - key: student
+    display: "Student"
+    tier: 1
+    persona: "day scholar or hosteller (residentialStatus drives nav/caps)"
+    route_group: "(student)"
+    doc: "docs/roles/student.md (49 routes)"
+    status: VERIFIED
+  - key: parent
+    display: "Parent"
+    tier: 1
+    note: "reuses GUARDIAN_CONFIG capabilities verbatim; presentation overrides only (RBAC.md)"
+    route_group: "(family)"
+    status: VERIFIED
+  - key: guardian
+    display: "Guardian"
+    tier: 1
+    route_group: "(family)"
+    status: VERIFIED
+  - key: visitor
+    display: "Visitor"
+    tier: 1
+    route_group: "(family)"
+    status: VERIFIED
+  # ---- Tier 2: Faculty & Staff Operations ----
+  - key: faculty
+    display: "Faculty"
+    tier: 2
+    status: VERIFIED
+  - key: staff
+    display: "Staff"
+    tier: 2
+    status: VERIFIED
+  - key: worker
+    display: "Worker"
+    tier: 2
+    status: VERIFIED
+  # ---- Tier 3: Departmental & Academic Approvers ----
+  - key: hod
+    display: "HOD"
+    tier: 3
+    scope: "department-scoped (auth.departmentId / entity_scopes)"
+    status: VERIFIED
+  - key: dean
+    display: "Dean (Associate Dean Academics / Student Affairs)"
+    tier: 3
+    status: VERIFIED
+  # ---- Tier 4: Examination Branch (split desks) ----
+  - key: controller_examinations
+    display: "Controller of Examinations"
+    tier: 4
+    note: "DB-only role; acts through exam subsystem, no dedicated console (docs/roles/_overview.md)"
+    status: VERIFIED
+  - key: addl_controller_academic
+    display: "Additional Controller (Academic)"
+    tier: 4
+    status: VERIFIED
+  - key: addl_controller_results
+    display: "Additional Controller (Result Processing)"
+    tier: 4
+    status: VERIFIED
+  - key: addl_controller_automation
+    display: "Additional Controller (Automation)"
+    tier: 4
+    status: VERIFIED
+  - key: exam_superintendent
+    display: "Exam Superintendent (Chief Superintendent; Principal acts)"
+    tier: 4
+    status: VERIFIED
+  - key: oie
+    display: "OIE (Officer In Charge of Examinations)"
+    tier: 4
+    status: VERIFIED
+  - key: exam_branch
+    display: "Exam Branch (legacy)"
+    tier: 4
+    note: "legacy exam branch coordination role (backward compat)"
+    status: VERIFIED
+  # ---- Tier 5: Campus / Hostel / Mess / Security Ops ----
+  - key: principal
+    display: "Principal"
+    tier: 5
+    note: "also Chief Warden + Chief Superintendent by JNTUH convention (role context)"
+    status: VERIFIED
+  - key: vice_principal
+    display: "Vice Principal"
+    tier: 5
+    status: VERIFIED
+  - key: chief_warden
+    display: "Chief Warden"
+    tier: 5
+    note: "ROLE CONTEXT on principal (not a separate user); audit logs role_context='chief_warden'"
+    status: VERIFIED
+  - key: hostel_manager
+    display: "Hostel Manager"
+    tier: 5
+    status: VERIFIED
+  - key: deputy_warden
+    display: "Deputy Warden"
+    tier: 5
+    status: VERIFIED
+  - key: mess_incharge
+    display: "Mess In-Charge"
+    tier: 5
+    status: VERIFIED
+  - key: caretaker
+    display: "Caretaker"
+    tier: 5
+    status: VERIFIED
+  - key: operator
+    display: "Gate Operator"
+    tier: 5
+    status: VERIFIED
+  - key: supervisor
+    display: "Security Supervisor"
+    tier: 5
+    status: VERIFIED
+  - key: emo
+    display: "EMO (Estate Maintenance Officer)"
+    tier: 5
+    status: VERIFIED
+  # ---- Tier 6: Supervisory & Server Governance ----
+  - key: admin
+    display: "Administrator"
+    tier: 6
+    privileged: true
+    status: VERIFIED
+  - key: sysadmin
+    display: "System Administrator"
+    tier: 6
+    privileged: true
+    super: true
+    status: VERIFIED
+  # ---- T0 statutory / advisory committees (registered, no API routes yet — additive) ----
+  - { key: council, display: "Council", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: senate, display: "Senate", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: board_of_studies, display: "Board of Studies", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: curricular_advisory, display: "Curricular Advisory", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: iqac, display: "IQAC", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: academic_audit, display: "Academic Audit", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: anti_ragging_committee, display: "Anti-Ragging Committee", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: grievance_committee, display: "Grievance Committee", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: timetable_committee, display: "Timetable Committee", tier: 0, status: PARTIAL, note: "registered only" }
+  - { key: estate_committee, display: "Estate Committee", tier: 0, status: PARTIAL, note: "registered only" }
+  # ---- Legacy ----
+  - { key: hostel, display: "Hostel (legacy)", tier: 5, status: PARTIAL, note: "folded into hostel_manager; kept for approver-surface compatibility (ACTIVE registry row)" }
+  - { key: warden, display: "Warden (REMOVED)", tier: 5, status: REMOVED, note: "NOT a live role — consolidated into principal (chief_warden context) 2026-11; registry row is_active=FALSE; CHECK excludes 'warden'" }
+
+# Role-key → seed users (demo credentials are REDACTED; identities only)
+seed_users:
+  source: "database/seeds/seed-21-roles.sql"
+  note: "contains seed login/unique_id values — REDACTED (secrets/PII)"
+  count: 21
+  roles_covered: "hod,oie,exam_branch,faculty,staff,deputy_warden,hostel_manager,mess_incharge,caretaker,supervisor,operator,student,guardian,visitor,worker,vice_principal,admin,principal,sysadmin (+ kiosk operator default)"
+
+# Role-key → UI route-group (from *layout.tsx AuthGuard allowedRoles)
+route_groups:
+  "(student)": ["student","admin","sysadmin"]          # src/app/(student)/student/layout.tsx
+  "(sysadmin)": ["sysadmin","admin"]                   # src/app/(sysadmin)/sysadmin/layout.tsx
+  "(family)": ["parent","guardian","visitor"]          # src/app/(family)/layout.tsx FAMILY_ROLES
+  "(ops)": ["mess_incharge","caretaker","supervisor","worker"] # src/app/(ops)/layout.tsx OPS_ROLES
+  "(person)": ["student","faculty","staff","worker","visitor","parent","guardian","hod","dean","principal","vice_principal","supervisor","admin","sysadmin"] # src/app/(person)/layout.tsx
+
+# Privilege flags
+privileged_roles: ["sysadmin","admin"]    # PRINCIPAL_ROLES? No — PRIVILEGED_ROLES (src/lib/roles.ts)
+super_admin_roles: ["sysadmin"]           # SUPER_ADMIN_ROLES
+
+# Seed-list mapping (task's seed list → discovered keys)
+seed_list_mapping:
+  Principal: principal
+  Sysadmin: sysadmin
+  Administrator: admin
+  Faculty: faculty
+  Staff: staff
+  Operator: operator
+  Student: student
+  Visitor: visitor
+  Worker: worker
+  Read-only learner: "UNKNOWN — no 'learner'/'read-only' role key exists; closest = visitor (view-only caps) or a scoped supervisor. Searched: src/lib/roles.ts, RBAC.md, docs/roles/*"
+
+# Discovered roles beyond the seed list
+additional_roles:
+  - guardian
+  - parent
+  - hod
+  - supervisor
+  - caretaker
+  - deputy_warden
+  - hostel_manager
+  - vice_principal
+  - oie
+  - exam_branch
+  - exam_superintendent
+  - mess_incharge
+  - emo
+  - dean
+  - chief_warden
+  - controller_examinations
+  - addl_controller_academic
+  - addl_controller_results
+  - addl_controller_automation
+  - council
+  - senate
+  - board_of_studies
+  - curricular_advisory
+  - iqac
+  - academic_audit
+  - anti_ragging_committee
+  - grievance_committee
+  - timetable_committee
+  - estate_committee
+  - hostel   # legacy

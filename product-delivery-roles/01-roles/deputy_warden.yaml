@@ -1,0 +1,47 @@
+# Role: deputy_warden
+role_key: deputy_warden
+display_name: "Deputy Warden"
+tier: 5
+persona:
+  who: "Deputy Warden (one per hostel block — 2 boys + 2 girls blocks) — block-level curfew verification, night attendance reconciliation, room vacate/allot within block, incident log, visitor log for that block, mess rule violation reporting"
+  goals: "curfew + night attendance + block incidents + gate-pass warden-step"
+  type: "internal operator (hostel, block-scoped)"
+
+identity:
+  role_key: "deputy_warden"
+  enum_value: "ROLES.DEPUTY_WARDEN = 'deputy_warden' (kept when warden was removed 2026-11, consolidated into principal)"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV + seed (deputywarden@college.edu)"
+  scope: "one hostel block (assigned_hostel)"
+  mock_first: true
+  note: "warden role removed 2026-11; its hostel-management duties consolidated into principal; deputy_warden/hostel_manager kept (src/lib/roles.ts comment)"
+
+access:
+  modules: [hostel_console, person_profile]
+  capabilities:
+    security: [dw.curfew.manage, dw.incident.ack, dw.pass.approve, dw.escalate]
+    ux: [dw.curfew.view, dw.gate.view, dw.incident.view, dw.occupancy.view]
+
+actions:
+  manage_curfew:
+    how: "dw.curfew.manage — curfew rules for the block"
+    evidence: "RBAC.md"
+  approve_pass_warden_step:
+    how: "dw.pass.approve — gate passes (warden step) in the hostel leave chain"
+    evidence: "RBAC.md, JNTUH control 3"
+  ack_incident:
+    how: "dw.incident.ack"
+    evidence: "RBAC.md"
+  escalate:
+    how: "dw.escalate → chief warden (principal)"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "block curfew + gate-pass-warden-step drill"
+  essential: ["curfew", "warden-step approval", "incident ack"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "hostel residents of the assigned block"

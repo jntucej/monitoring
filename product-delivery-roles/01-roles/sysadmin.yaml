@@ -1,0 +1,61 @@
+# Role: sysadmin
+role_key: sysadmin
+display_name: "System Administrator"
+tier: 6
+persona:
+  who: "server & system manager; owns Docker containers, DB health, RLS drift, DR drills, autonomous bots"
+  goals: "keep the stack healthy; resolve config drift; manage retention/archival; toggle LLM circuit; manage RBAC; run autonomous SRE loop"
+  type: "institutional admin (server)"
+  exclusive: "sysadmin is the ONLY role with exclusive visibility of internal UUIDs (docs/roles/sysadmin.md)"
+
+identity:
+  role_key: "sysadmin"
+  enum_value: "ROLES.SYSADMIN = 'sysadmin'; PRIVILEGED_ROLES=[sysadmin,admin]; SUPER_ADMIN_ROLES=[sysadmin]"
+  db_role: "users.role='sysadmin'; config_roles_registry is_privileged=true is_super=true"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "scripts/create-first-sysadmin.sh (day-one); admin console; seed (sysadmin@college.edu)"
+  scope: "server-wide + institution-wide"
+  mock_first: true
+
+access:
+  modules: [sysadmin_console, admin_console, person_profile]
+  ui_routes: "src/app/(sysadmin)/sysadmin/* — 40+ pages: gates, cron, retention-policies, docker-services, backup, control-studio, agent-command-center, autonomous, alerts/rules, app-map, database-health, redis-worker, monitoring"
+  capabilities:
+    security: [users.manage, rbac.manage, audit.view, policy.publish, outbox.view, llm.circuit, emergency.command, retention.manage, drift.resolve]
+    ux: [fleet.view, cron.view, drift.view]
+  denied: "none at the system level; destructive routes need step-up auth (requiresStepUp: muster/start, muster/[id]/close, admin/actions)"
+
+actions:
+  resolve_drift:
+    how: "/sysadmin/* drift surface → resolve config drift"
+    evidence: "RBAC.md drift.resolve"
+  toggle_llm_circuit:
+    how: "flip LLM circuit breaker (llm_circuit_state)"
+    result: "M1/M2/M3 fall back to deterministic no-LLM path"
+    evidence: "RBAC.md llm.circuit, src/lib/kernel/llm-circuit-breaker.ts"
+  manage_retention:
+    how: "/sysadmin/retention-policies → retention_policy_rules; retention-cold-archive worker"
+    evidence: "RBAC.md retention.manage, 20270131000055_versioned_policy_tables.sql"
+  manage_outbox_dlq:
+    how: "view outbox & DLQ (domain_outbox, processed_events, deadline_watches)"
+    evidence: "RBAC.md outbox.view"
+  publish_policy:
+    how: "publish a policy version (policy_versions) after lint + dry-run"
+    evidence: "RBAC.md policy.publish, src/lib/kernel/policy-linter.ts"
+  sentinel_ops:
+    how: "/api/sysadmin/sentinel/{incidents,rules,sweep} + /sysadmin Sentinel dashboard"
+    result: "deterministic security-intel sweep over gate/occupancy/login/audit; writes security_incidents + outbox"
+    evidence: "20271231000003_sentinel_incidents.sql, worker/jobs/sentinel_sweep.js"
+  kill_switches:
+    how: "/sysadmin/actions — toggle automation_controls (auto_heal, auto_scale, auto_response, backup_verify, drill)"
+    evidence: "HANDOVER.md §6, 20270105000004_dr_automation_controls.sql"
+
+learning:
+  onboarding: "sysadmin console tour + kill-switch + DR drill orientation"
+  essential: ["resolve drift", "read outbox/DLQ", "flip kill switches safely", "run restore drill <2h"]
+  assessment: "UNKNOWN — no sysadmin certification record found"
+  completion_fields: "no sysadmin training-completion table; escalation_contacts governs who gets paged"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the operating team / institution IT"

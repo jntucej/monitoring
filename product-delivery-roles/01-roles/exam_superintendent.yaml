@@ -1,0 +1,48 @@
+# Role: exam_superintendent
+role_key: exam_superintendent
+display_name: "Exam Superintendent (Chief Superintendent)"
+tier: 4
+persona:
+  who: "operational exam-day role — the Principal acts as Chief Superintendent; live exam-day console, candidate attendance, hall access, spot exceptions"
+  goals: "run exam day: candidate attendance, hall access, spot exceptions, schedule, reports"
+  type: "examination-branch (exam-day)"
+
+identity:
+  role_key: "exam_superintendent"
+  enum_value: "ROLES.EXAM_SUPERINTENDENT = 'exam_superintendent'"
+  db_role: "users.role='exam_superintendent'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV (seed desk accounts are DISABLED, ready to credential)"
+  scope: "examination branch (exam-day)"
+  mock_first: true
+  workflow_stages: "STAGES_BY_ROLE exam_superintendent = ['exam_superintendent']"
+  dedicated_console: "/exam/superintendent/* (6 pages: home, schedule, hierarchy, incidents, reports)"
+
+access:
+  modules: [exam_console]
+  capabilities: "exam-day console (candidate attendance, hall access, spot exceptions, schedule, incidents, reports) — API-enforced (docs/roles/exam_superintendent.md)"
+  denied: "mark entry / result processing (separation of duties)"
+
+actions:
+  exam_day_console:
+    how: "exam_day_state table drives exam-day access; candidate attendance + hall access"
+    evidence: "exam_day_state migration, docs/roles/exam_superintendent.md §1 Live Exam Day Command"
+  exam_schedule:
+    how: "/exam/superintendent/schedule — exam-day schedule"
+    evidence: "src/app/exam/superintendent/schedule/page.tsx"
+  exam_incidents:
+    how: "/exam/superintendent/incidents — spot exceptions"
+    evidence: "src/app/exam/superintendent/incidents/page.tsx"
+  exam_reports:
+    how: "/exam/superintendent/reports"
+    evidence: "src/app/exam/superintendent/reports/page.tsx"
+
+learning:
+  onboarding: "exam-day command drill (live exam-day cockpit)"
+  essential: ["candidate attendance", "hall access control", "spot exceptions"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "examination branch (exam-day)"

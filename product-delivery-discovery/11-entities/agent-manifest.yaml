@@ -1,0 +1,28 @@
+# Entity: AgentManifest (AUTOPILOT / UniversityOS engine)
+# Supplementary entity — not in the 14 named core entities but present and load-bearing
+# for the AUTOPILOT boundary.
+name: AgentManifest
+found_in_repo: true
+tables:
+  - { name: "public.agent_registry", source: "20270203000000_universityos_core.sql:84", confidence: HIGH }
+  - { name: "public.agent_manifests (48 logical agents, JSONB)", source: "20271230000002_autopilot_agent_manifests.sql", confidence: HIGH }
+  - { name: "public.autopilot_steps / autopilot_waves / autopilot_tasks", source: "20271230000002 + 20270203000000:96", confidence: HIGH }
+  - { name: "public.policy_verification_runs / omniroute_usage_ledger", source: "20271230000002", confidence: HIGH }
+  - { name: "public.agent_traces / agent_abstentions / llm_circuit_state", source: "CREATE TABLE grep", confidence: HIGH }
+fields:
+  manifest: { type: "JSONB (division, triggers, actions, escalation, capabilities, model, memory)", source: "20271230000002 + packages/contracts schemas (external UniversityOS)", confidence: HIGH }
+  divisions: { value: "8 — Control / Data / Execution / Steward / Owner / Custodian / Bridge / Observer", source: "20271230000002 comment", confidence: HIGH }
+apis:
+  - { value: "GET /api/agent/manifests (48 manifests)", source: "docs/universityos-gap-report.md B8", confidence: HIGH }
+  - { value: "GET/POST /api/autopilot/waves (wave orchestrator)", source: "docs/universityos-gap-report.md B9", confidence: MEDIUM }
+workers:
+  - { value: "agent-loop (5m) + autopilot-outbox-bridge (30s) + deadline-sweep (1m)", source: "docs/PRODUCTION-STACK.md §9", confidence: HIGH }
+governance:
+  - { value: "governance_actions (StepUpModal + two-person quorum, PRINCIPAL+SYSADMIN lock on meta-rules)", source: "20271230000001_closed_loop_governance_actions.sql + 20270206000002_universal_governance_actions.sql", confidence: HIGH }
+ownership: { value: "AUTOPILOT runtime (single) on 48 logical agents", confidence: HIGH }
+status: { value: "VERIFIED schema + seed + APIs; LLM/memory engines NOT ported in-repo (Rust gate_autopilot :8401 is separate)", confidence: HIGH }
+audit:
+  - { value: "policy_verification_runs (one dry-run/lint per policy) + agent_traces", source: "20271230000002", confidence: HIGH }
+lifecycle:
+  notes: "wave = group of parallel steps; step is one row inside autopilot_tasks. LLM path broken on server (Ollama)."
+  open_question: "Rust policy/memory engines not re-implemented in-repo; reuses agent_manifests + two-person approvals."

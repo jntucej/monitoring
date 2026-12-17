@@ -1,0 +1,17 @@
+# Entity: ReleaseRecord
+name: ReleaseRecord
+found_in_repo: partial
+representation: "commit-scoped release artifacts; no ReleaseRecord table"
+fields:
+  ref: { value: "git SHA (deploy target)", source: "docs/PRODUCTION-STACK.md §6 (git reset --hard origin/main)", confidence: HIGH }
+  signed_image: { value: "ghcr.io/<repo>/web:<sha> + SBOM + cosign attestation", source: ".github/workflows/release.yml (docs §5)", confidence: HIGH }
+  release_notes: { value: "UNKNOWN — no versioned release notes; CHANGES.md is a decisions log", source: "CHANGES.md", confidence: HIGH-that-absent }
+  release_date: { value: "UNKNOWN — no release dates; forward-dated migration filenames", source: "release-versions.md", confidence: LOW-dropped }
+  rollback_target: { value: "previous image tag (manual docker tag) + pre-deploy dump", source: "docs/PRODUCTION-STACK.md §11, docs/runbooks/deploy-rollback.md", confidence: HIGH }
+ownership: { value: "platform team (GitHub production environment reviewers)", confidence: MEDIUM }
+status: { value: "PARTIAL — signed release artifacts VERIFIED; a ReleaseRecord entity/table = absent", confidence: HIGH }
+audit:
+  - { value: "cosign keyless signature + SBOM attestation on release artifacts", source: "release.yml", confidence: HIGH }
+  - { value: "pre-deployment-readiness-audit.md records the last deploy + .dump", source: "docs/INDEX.md A-table", confidence: MEDIUM }
+lifecycle:
+  notes: "No release lifecycle states (candidate/GA/deprecated). 0 git tags. Recorded in 12-gaps/open-questions.md."

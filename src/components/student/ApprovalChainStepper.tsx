@@ -12,7 +12,7 @@ interface Step {
 const STEPS: Step[] = [
   { id: "student", label: "Student Submission", role: "Applicant", icon: User },
   { id: "parent", label: "Parent Consent", role: "Guardian", icon: Users },
-  { id: "warden", label: "Warden / Faculty", role: "Approver", icon: Shield },
+  { id: "warden", label: "Chief Warden / Faculty", role: "Approver", icon: Shield },
   { id: "gate", label: "Gate Turnstile", role: "Security Scan", icon: CheckCircle2 },
 ];
 

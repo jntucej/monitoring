@@ -1,0 +1,57 @@
+# Product modules of Gate Monitor, extracted from the repo.
+# Evidence paths inline; confidence per item. No invented module boundaries.
+modules:
+  - name: gate-monitoring
+    area: physical presence at gates
+    evidence: "PRODUCT.md §Core Workflows #1; src/app/api/gate/* ; docs/roles/operator.md"
+    confidence: HIGH
+  - name: attendance
+    evidence: "PRODUCT.md #2; tests/unit/academic-core.test.ts; database/migrations 20271230000016_attendance_daily_aggregate.sql"
+    confidence: HIGH
+  - name: academics
+    evidence: "PRODUCT.md #3; course registration engine 20270131000057_course_registration_engine.sql (docs/universityos-gap-report.md)"
+    confidence: HIGH
+  - name: hostel-mess
+    evidence: "PRODUCT.md #4; docs/hostel-hierarchy.md, docs/hostel-structure-config.md"
+    confidence: HIGH
+  - name: governance-policy
+    evidence: "PRODUCT.md #5; docs/20270131000052_governance_and_facility_seeds.sql; 20270206000002_universal_governance_actions.sql; docs/WORKFLOW-ARCHITECTURE.md"
+    confidence: HIGH
+  - name: emergency
+    evidence: "PRODUCT.md #6; 20270105000004_dr_automation_controls.sql (kill switches + escalation_contacts)"
+    confidence: HIGH
+  - name: admin-sysadmin
+    evidence: "PRODUCT.md #7; SYSADMIN_FEATURE_MAP.md; src/app/(sysadmin)/; src/app/(admin)/"
+    confidence: HIGH
+  - name: identity-iam
+    evidence: "docs/identity/README.md; src/app/(admin)/identity/*; src/app/api/v1/identity/* (54 routes)"
+    confidence: HIGH
+    status: MOCK
+  - name: campus-os
+    evidence: "database/migrations/20270131000051_zero_hardcoding_campus_os.sql (campus_contents etc.); integrated-university-platform/01_REPOSITORY_DISCOVERY.md: Campus OS is a domain layer inside this repo, not a separate system"
+    confidence: HIGH
+  - name: autopilot-universityos-engine
+    evidence: "20270203000000_universityos_core.sql (tenants, agent_registry, autopilot_tasks, domain_outbox); 20271230000002_autopilot_agent_manifests.sql; worker/jobs/* ; docs/agents-models-workflows.md"
+    confidence: HIGH
+  - name: sentinel-security-intel
+    evidence: "20271231000003_sentinel_incidents.sql; src/app/api/sysadmin/sentinel/*; worker/jobs/sentinel_sweep.js; integrated-university-platform/18_IMPLEMENTATION_STATUS.md (built in Stage 2)"
+    confidence: HIGH
+  - name: ecosystem-health
+    evidence: "src/app/api/health/ecosystem/route.ts; src/app/api/sysadmin/services/route.ts; src/components/sysadmin/EcosystemHealthCard.tsx"
+    confidence: HIGH
+  - name: cej-os-control-surface
+    evidence: "src/lib/cejos/api/live-adapter.ts; src/app/campus/* routes; integrated-university-platform/13_CEJ_OS_INTEGRATION.md"
+    confidence: MEDIUM
+  - name: ai-model-layer
+    evidence: "model-runtime/ (M1 OCR / M2 doc-intel / M3 extraction); docs/AI_ARCHITECTURE.md; Ollama broken on server per 20_UNRESOLVED_QUESTIONS.md"
+    confidence: MEDIUM
+    status: BROKEN-ON-SERVER
+  - name: complaints-support
+    evidence: "20261022000000_complaints_master.sql (11 tables: complaints, complaint_tasks, complaint_sla_rules, complaint_escalation_chains, …); docs/kb/sysadmin/"
+    confidence: HIGH
+  - name: circulars-announcements
+    evidence: "20270131000028_circular_pipeline.sql (circular_requests/relays); 20270131000051 zero_hardcoding_campus_os.sql (operational_announcements)"
+    confidence: HIGH
+  - name: observability-selfheal
+    evidence: "docs/PRODUCTION-STACK.md §8-11; worker/ops-agent.mjs (SOAR, 7 ops); docs/agents-models-workflows.md §2"
+    confidence: HIGH

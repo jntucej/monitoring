@@ -1,0 +1,30 @@
+# Entity: HandoverRecord
+name: HandoverRecord
+found_in_repo: true
+evidence:
+  - { value: "HANDOVER.md — 10-point handover 'for the next maintainer who has not seen this system'", source: "HANDOVER.md", confidence: HIGH }
+  - { value: "RUNBOOK-DR.md — incident-response & DR companion", source: "RUNBOOK-DR.md", confidence: HIGH }
+  - { value: "docs/identity/server-setup/14-rollback-and-recovery.md", source: "docs/identity/server-setup/", confidence: HIGH }
+contents:
+  - what: "system description + container topology"
+    section: "HANDOVER.md §1"
+  - what: "day-one login (compose ps, psql triage, create-first-sysadmin.sh)"
+    section: "HANDOVER.md §2"
+  - what: "RTO 4h / RPO 1h + backup/verify/drill schedule"
+    section: "HANDOVER.md §3"
+  - what: "4-level escalation ladder (escalation_contacts)"
+    section: "HANDOVER.md §4"
+  - what: "the four dashboards (/status, /admin/health, /sysadmin/actions, /sysadmin/health)"
+    section: "HANDOVER.md §5"
+  - what: "kill switches (automation_controls: 5 named toggles)"
+    section: "HANDOVER.md §6"
+fields:
+  owner_next: { value: "sysadmin → principal → admin (escalation ladder)", source: "HANDOVER.md §4", confidence: HIGH }
+  rto: { value: "4h", source: "HANDOVER.md §3", confidence: HIGH }
+  rpo: { value: "1h", source: "HANDOVER.md §3", confidence: HIGH }
+ownership: { value: "sysadmin (current owner) → next maintainer", confidence: MEDIUM }
+status: { value: "VERIFIED", confidence: HIGH }
+audit:
+  - { value: "no formal handover-record table; handover is a doc + escalation_contacts data", source: "search of migrations", confidence: HIGH }
+lifecycle:
+  notes: "No HandoverRecord state machine; handover is document-based. Recorded in 12-gaps/missing-evidence.md."

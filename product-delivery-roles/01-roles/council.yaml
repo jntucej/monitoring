@@ -1,0 +1,55 @@
+# Role: council (T0 statutory / advisory committee)
+# The 10 T0 committee roles are registered AND wired for grant/revoke.
+# Migration 20271207000001 registered them; they are included in the
+# admin role-management API (ALL_ROLES) so admin/sysadmin can grant/revoke
+# them per user. governance_matrix + two-person quorum govern the meta-rule
+# that edits to governance_matrix / RBAC require principal+sysadmin.
+# What is still absent: a dedicated committee console UI (no /council/*,
+# /senate/* pages). Members act through /admin/users role management +
+# governance_matrix, not a bespoke committee page.
+
+role_key: council            # representative of the 10 T0 committees; see _index.yaml
+display_name: "Council (T0 committee)"
+tier: 0
+status: PARTIAL             # wired for grant/revoke + governance quorum; no dedicated console
+
+persona:
+  who: "statutory / advisory governance body (council, senate, boards, committees)"
+  goals: "governance decisions referenced by governance_matrix + escalation ladders"
+  type: "governance (advisory)"
+
+identity:
+  role_key: "council"
+  enum_value: "ROLES.COUNCIL = 'council' (T0, migration 20271207000001)"
+  db_role: "registered in config_roles_registry; grantable via POST /api/admin/users/[id]/roles"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console (role grant/revoke) + CSV"
+  scope: "institution-wide governance"
+  mock_first: true
+  wiring_evidence:
+    - "POST /api/admin/users/[id]/roles — ALL_ROLES includes all 10 T0 committee keys"
+    - "governance_matrix.edit_governance_matrix requires ['principal','sysadmin'] step_up_quorum 2-sig (20270206000002)"
+    - "escalation_ladder / escalation_contacts reference committee roles"
+  console: "NONE — no /council/* or /senate/* pages; members act via admin role management"
+
+access:
+  modules: [person_profile]     # no dedicated committee console
+  capabilities: "governance participation via governance_matrix + escalation ladders (API-enforced)"
+  denied: "no data-mutation surface of their own yet; committee roles are additive — 'no existing surface becomes more permissive' (src/lib/roles.ts comment)"
+
+actions:
+  note: "Committee members are granted the role by admin/sysadmin (POST /api/admin/users/[id]/roles, action=grant). They participate in governance_matrix decisions and escalation ladders. No concrete action endpoint found for the committee role itself."
+
+learning:
+  onboarding: "governance orientation (understand governance_matrix reference + two-person quorum on meta-rules)"
+  essential: ["two-person quorum on governance/RBAC edits", "escalation-ladder participation"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "governance body"
+
+# Sibling T0 roles (same status, same wiring):
+# senate, board_of_studies, curricular_advisory, iqac, academic_audit,
+# anti_ragging_committee, grievance_committee, timetable_committee, estate_committee

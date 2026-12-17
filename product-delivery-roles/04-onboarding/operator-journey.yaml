@@ -1,0 +1,46 @@
+# 04-onboarding/ — per-role onboarding journeys
+#
+# What the repo actually provides per role:
+#   - src/config/roles/<role>.ts  → RoleConfig.onboarding (OnboardingScript.steps)
+#                                   each step: { target, title, body }  (a UI walkthrough script)
+#   - src/config/roles/types.ts   → OnboardingStep / OnboardingScript shape
+#   - docs/roles/<role>.md       → "Gaps & Research" + "Agent persona" (what they must learn)
+#
+# Completion tracking: NO dedicated per-role onboarding-completion table exists.
+# personal_goals.is_completed/completed_at + assignment status enums are the only
+# generic completion fields found. Recorded as a gap (07-gaps/missing-evidence.md).
+#
+# This file = operator's journey (the most time-critical role; richest doc).
+# Other roles: same shape, fewer steps; see 05-guides-draft/<role>-guide.md.
+
+onboarding_journey:
+  role: operator
+  essential:
+    - step: "Claim or confirm your gate"
+      how: "/operator/claim with a claim code or supervisor assignment (binds users.gate_id)"
+      why: "landing rule = your gate, never 'first active gate' (CHANGES.md #7)"
+      evidence: "docs/roles/operator.md"
+    - step: "Establish kiosk session"
+      how: "/operator/kiosk-pin (PIN or trusted-IP)"
+      why: "unattended terminal; device binding (M4)"
+      evidence: "docs/roles/operator.md, docs/CONTRACT.md"
+    - step: "Scan → verify → record → next"
+      how: "camera decode (all pass) + deliberate IN/OUT tap + POST /api/gate/scan"
+      why: "no auto-confirm; confirming always costs a deliberate tap (CHANGES.md #3)"
+      evidence: "CHANGES.md Phase 5.5"
+    - step: "Verify leave chain before manual override"
+      how: "GET /api/gate/verify-leave-chain; override needs Supervisor + audit reason"
+      why: "hostel leave gate chain (JNTUH control 3)"
+      evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md"
+  optional:
+    - step: "Batch-verify at peak"
+      how: "POST /api/operator/passes/batch-verify"
+      evidence: "docs/roles/operator.md"
+    - step: "Manual-entry audit awareness"
+      how: "manual entry is flagged for audit; photo-ID verification expected"
+      evidence: "docs/roles/operator.md 'Missing'"
+  assessment: "UNKNOWN — no operator quiz/certification record found"
+  acknowledgements: "manual-entry audit awareness (informal; no stored acknowledgement field found)"
+  completion_tracking:
+    fields_found: "none operator-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

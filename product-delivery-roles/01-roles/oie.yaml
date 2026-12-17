@@ -1,0 +1,53 @@
+# Role: oie (Officer In Charge of Examinations)
+role_key: oie
+display_name: "OIE"
+tier: 4
+persona:
+  who: "exam office queue triage, access & exception intake, candidate attendance reconciliation, spot dispute resolution, result publish (last step)"
+  goals: "keep exam logistics moving; publish results; resolve disputes"
+  type: "examination-branch operator/approver"
+
+identity:
+  role_key: "oie"
+  enum_value: "ROLES.OIE = 'oie'"
+  db_role: "users.role='oie'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "seed (oie@college.edu) + admin console"
+  scope: "examination branch"
+  mock_first: true
+  workflow_stages: "STAGES_BY_ROLE oie = ['oie']"
+  dedicated_console: "/exam-branch/oie-approval-requests + /exam-branch/oie-handoff (dedicated OIE pages inside the exam-branch console)"
+
+access:
+  modules: [exam_console]
+  capabilities:
+    security: [oie.exam.manage, oie.dispute.resolve, oie.result.publish]
+    ux: [oie.candidate.view, oie.hall.ticket.view]
+  denied: "marks entry (faculty); result processing (addl_controller_results) — separation of duties (JNTUH control 2)"
+
+actions:
+  manage_exam_logistics:
+    how: "oie.exam.manage — exam-day state (exam_day_state table)"
+    evidence: "RBAC.md, exam_day_state migration"
+  resolve_disputes:
+    how: "oie.dispute.resolve — spot disputes"
+    evidence: "RBAC.md"
+  publish_results:
+    how: "oie.result.publish (final step; no single role enters AND publishes)"
+    evidence: "RBAC.md, JNTUH control 2"
+  oie_approval_requests:
+    how: "/exam-branch/oie-approval-requests page — OIE approval queue"
+    evidence: "src/app/exam-branch/oie-approval-requests/page.tsx"
+  oie_handoff:
+    how: "/exam-branch/oie-handoff page — OIE handoff"
+    evidence: "src/app/exam-branch/oie-handoff/page.tsx"
+
+learning:
+  onboarding: "exam office queue + hall-ticket + OIE approval/handoff drill"
+  essential: ["candidate reconciliation", "dispute resolution", "result publish (last step only)"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "examination office"

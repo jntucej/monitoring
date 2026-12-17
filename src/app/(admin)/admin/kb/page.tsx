@@ -132,7 +132,6 @@ function AdminKbInner() {
                 >
                   <option value="all">All roles</option>
                   <option value="operator">Operator</option>
-                  <option value="warden">Warden</option>
                   <option value="faculty">Faculty</option>
                   <option value="student">Student</option>
                 </select>

@@ -130,7 +130,7 @@ export function PersonProfileDrawer({
   const isStudent = p.role === "student";
   const isFaculty = ["faculty", "hod"].includes(p.role);
   const isWorker = ["worker", "staff", "operator"].includes(p.role);
-  const isSecurity = ["supervisor", "caretaker", "warden"].includes(p.role);
+  const isSecurity = ["supervisor", "caretaker", "chief_warden"].includes(p.role);
 
   return (
     <div

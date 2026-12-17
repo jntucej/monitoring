@@ -1,0 +1,40 @@
+# Role: dean
+role_key: dean
+display_name: "Dean (Associate Dean Academics / Student Affairs)"
+tier: 3
+persona:
+  who: "Associate Dean (Academics): NBA/NAAC coordination, curriculum files, inter-departmental academic correspondence; Student Affairs Dean: student welfare, hostel-student interface, discipline oversight"
+  goals: "academic governance + two-person DEBARRED approval + student welfare"
+  type: "institutional approver (academic)"
+
+identity:
+  role_key: "dean"
+  enum_value: "ROLES.DEAN = 'dean' (entity-aligned role, JNTUH org chart)"
+  db_role: "users.role='dean'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV"
+  scope: "institution-wide academic + welfare"
+  mock_first: true
+  two_person: "DEBARRED requires HOD + Dean/Principal (JNTUH control 6)"
+
+access:
+  modules: [person_profile]
+  note: "enforced at API boundary (withAuthorization); no capability array in RBAC.md — academic governance"
+  capabilities: "academic governance; two-person DEBARRED/SUSPENDED approval (via /api/academic-status/pending)"
+  denied: "mark entry / result processing (exam branch)"
+
+actions:
+  approve_debarment:
+    how: "review /api/academic-status/pending queue → approve/reject DEBARRED flagged by HOD"
+    result: "blocks exam eligibility + gate access when approved"
+    evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md 'two-person DEBARRED/SUSPENDED shipped' + control 6"
+
+learning:
+  onboarding: "dean academic-governance + debarment-approval drill"
+  essential: ["two-person DEBARRED rule", "NBA/NAAC file ownership"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "academic administration"

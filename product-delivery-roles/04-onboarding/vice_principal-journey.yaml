@@ -1,0 +1,12 @@
+# Role: vice_principal — onboarding journey
+# Source: src/config/roles/vice_principal.ts RoleConfig.onboarding.steps[]
+role: vice_principal
+onboarding:
+  source: "src/config/roles/vice_principal.ts"
+  steps:
+    - target: "principal-bridge"
+      title: "Principal bridge"
+      body: "What's being escalated up, what's being delegated down — the flow at a glance."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

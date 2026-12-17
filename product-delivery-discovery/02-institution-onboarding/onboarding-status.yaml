@@ -1,0 +1,41 @@
+# Onboarding / implementation status model (extracted enums)
+
+# These are the observed status/enum values used by onboarding-adjacent flows.
+# No dedicated "institution onboarding status" enum exists; these are the nearest.
+
+tenants_status:
+  values: ["ACTIVE"]            # default observed; no CHECK enum captured beyond default
+  source: "database/migrations/20270203000000_universityos_core.sql"
+  confidence: MEDIUM            # only the default value is evidenced; other values UNKNOWN
+
+import_batch_status:
+  values: ["STAGED", "VALIDATED", "COMMITTED", "PARTIAL_FAILED"]
+  source: "database/migrations/20271225000009_roll_format_rules_and_import_staging.sql:177"
+  confidence: HIGH
+
+import_batch_row_validation_status:
+  values: ["VALID", "WARNING", "ERROR"]
+  source: "database/migrations/20271225000009_roll_format_rules_and_import_staging.sql:192"
+  confidence: HIGH
+
+external_identity_link_status:
+  values: ["linked", "unlinked", "conflict", "pending_approval"]
+  source: "database/migrations/20271230000007_identity_sso_external_tables.sql (external_identities.status CHECK)"
+  confidence: HIGH
+
+# Provisioning UI states referenced by the identity module (mock-first)
+provisioning_ui_states:
+  values: ["provisioned", "pending-approval"]   # create-user lands in 'provisioned'; activation queue
+  source: "docs/identity/README.md §1 (Provisioning page)"
+  confidence: MEDIUM
+
+# Deployment / bring-up "status" signals (not an onboarding state machine, but the
+# observable readiness markers a deployer would use)
+deploy_readiness_signals:
+  values:
+    - "gate_web /api/health"
+    - "migrate service service_completed_successfully"
+    - "POSTGRES pg_isready"
+    - "/status page (Caddy static)"
+  source: "docs/PRODUCTION-STACK.md §2/§3/§14"
+  confidence: HIGH

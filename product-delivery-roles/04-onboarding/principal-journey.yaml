@@ -1,0 +1,15 @@
+# Role: principal — onboarding journey
+# Source: src/config/roles/principal.ts RoleConfig.onboarding.steps[]
+role: principal
+onboarding:
+  source: "src/config/roles/principal.ts"
+  steps:
+    - target: "main-content"
+      title: "Strategic scorecard"
+      body: "One view: campus health, incident count, gate status, approval pipeline."
+    - target: "chain-impact"
+      title: "Chain impact"
+      body: "See how one decision ripples through departments and shifts."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

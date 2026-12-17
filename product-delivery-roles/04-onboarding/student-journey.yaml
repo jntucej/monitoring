@@ -1,0 +1,18 @@
+# Role: student — onboarding journey
+# Source: src/config/roles/student.ts RoleConfig.onboarding.steps[]
+role: student
+onboarding:
+  source: "src/config/roles/student.ts"
+  steps:
+    - target: "main-content"
+      title: "Your day, at a glance"
+      body: "Today's attendance, pass status, and mess token — all here."
+    - target: "quick-links"
+      title: "Quick actions"
+      body: "One tap to apply for a pass, log a complaint, or check your schedule."
+    - target: "campus-pulse"
+      title: "Campus pulse"
+      body: "Live feed of what's happening on campus right now."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

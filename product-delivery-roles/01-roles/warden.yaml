@@ -1,0 +1,56 @@
+# Role: warden — NOT A LIVE ROLE (removed 2026-11, consolidated into principal)
+role_key: warden
+display_name: "Warden (REMOVED — no longer a valid role)"
+tier: 5
+status: REMOVED            # was consolidated into principal (hostel) 2026-11
+
+# FACT (verified):
+# - src/lib/roles.ts has NO ROLES.WARDEN key. Comment: "WARDEN removed 2026-11: its
+#   hostel-management responsibilities were consolidated into PRINCIPAL. The 'warden'
+#   string value is no longer a valid Role; existing DB rows carrying it are reassigned
+#   by migration 20261125000001."
+# - database/migrations/20261125000001_warden_principal_consolidation.sql:
+#     * sets config_roles_registry.is_active = FALSE WHERE code = 'warden'
+#     * drops 'warden' from the users.role CHECK constraint
+#     * re-points the one live warden account to principal (hostel, via the chief_warden
+#       role context) or hostel_manager
+# - The registry ROW still exists in 20261010000000_role_registry.sql seed but is
+#   INACTIVE (is_active = FALSE) — that is the correct, intended state.
+
+persona:
+  who: "n/a — role does not exist"
+  goals: "n/a"
+  type: "removed"
+
+identity:
+  role_key: "warden (INVALID value — not in users.role CHECK, registry row inactive)"
+  enum_value: "NO ROLES.WARDEN key in src/lib/roles.ts"
+  db_role: "config_roles_registry.warden row is is_active=FALSE (20261125000001)"
+  sso_group_mapping: "n/a"
+  provisioning_source: "not provisioned; cannot be granted (registry row inactive, CHECK excludes it)"
+  scope: "n/a"
+  mock_first: false
+  superseded_by:
+    - "principal (hostel authority, via the chief_warden role context — audited separately)"
+    - "hostel_manager"
+    - "deputy_warden"
+
+access:
+  modules: []
+  capabilities: "none — the role does not exist"
+  denied: "n/a"
+
+actions:
+  note: "No actions. The hostel-warden authority that was 'warden' now lives on principal (chief_warden context), hostel_manager, and deputy_warden."
+
+learning:
+  onboarding: "n/a"
+  assessment: "n/a"
+  completion_fields: "none"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "n/a"
+
+# NOTE: distinct from the legacy 'hostel' role (a re-export of hostel_manager, still ACTIVE
+# in the registry for approver-surface compatibility). 'hostel' and 'warden' are not the same.

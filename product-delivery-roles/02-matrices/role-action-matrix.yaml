@@ -1,0 +1,108 @@
+# Role x Action matrix — verb+object per role, with the API endpoint / UI path / when-condition
+# Authority: RBAC.md (capability.id = the action), src/app/api/* endpoints, docs/roles/*.md
+# Only the top actions per role are shown; every one is evidenced. For full step-by-step,
+# see 03-actions/<role-key>-actions.md for the roles that have one.
+
+actions:
+  # ---- operator ----
+  operator:
+    - { action: "scan pass at gate", cap: "operator.scan", endpoint: "POST /api/gate/scan", ui: "/gate/[gateId] camera + IN/OUT buttons", when: "always", result: "records movement_logs entry; streams via /api/gate/stream", evidence: "RBAC.md, docs/roles/operator.md" }
+    - { action: "log gate exception", cap: "operator.exception.log", endpoint: "POST /api/gate/events", ui: "/operator/exceptions", evidence: "RBAC.md, docs/roles/operator.md" }
+    - { action: "manual entry", cap: "operator.manual-entry", endpoint: "POST /api/operator/manual-entry", ui: "/operator/manual-entry", prerequisite: "valid pass; flagged for audit", evidence: "docs/roles/operator.md" }
+    - { action: "claim gate", cap: "gate claim", endpoint: "POST /api/operator/claim-gate", ui: "/operator/claim", evidence: "docs/roles/operator.md" }
+    - { action: "switch gate mode", cap: "operator.mode", endpoint: "POST /api/operator/mode", ui: "/operator/mode", result: "Normal/Curfew/Lockdown/Maintenance/FreeFlow", evidence: "docs/roles/operator.md" }
+    - { action: "verify leave chain", cap: "gate.verify-leave-chain", endpoint: "GET /api/gate/verify-leave-chain", result: "returns exactly which link is missing; PENDING if any link missing", evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md Tier4" }
+    - { action: "batch verify passes", cap: "operator.passes/batch-verify", endpoint: "POST /api/operator/passes/batch-verify", evidence: "docs/roles/operator.md" }
+
+  # ---- student ----
+  student:
+    - { action: "request pass", cap: "day.out.request / hostel.leave.apply / mess.off.request", endpoint: "POST /api/passes", ui: "/student/permissions/new", when: "isDayScholar / hosteller+in-campus", prerequisite: "persona rules (hosteller outpass quota 4/mo); day scholar auto-approves; hosteller needs parent+caretaker->deputy_warden->hostel_manager->principal chain", result: "permissions row PENDING at initial stage; notifies stage role + guardian", evidence: "docs/roles/student.md, src/app/api/passes/route.ts" }
+    - { action: "view gate movement", cap: "movement.view", ui: "/student/history", evidence: "RBAC.md" }
+    - { action: "submit complaint", cap: "complaints.new", endpoint: "POST /api/complaints", ui: "/student/complaints/new", evidence: "docs/roles/student.md" }
+    - { action: "trigger SOS", cap: "sos", ui: "/student/sos", evidence: "docs/roles/student.md" }
+    - { action: "view mess token", cap: "mess.view", ui: "/student/mess/qr (dynamic rotating QR)", evidence: "RBAC.md" }
+
+  # ---- hod ----
+  hod:
+    - { action: "confirm class on behalf", cap: "hod.class.confirm.on_behalf", endpoint: "class confirm API", evidence: "RBAC.md" }
+    - { action: "approve exam coordination", cap: "hod.exam.approve", evidence: "RBAC.md" }
+    - { action: "flag academic status (SUSPENDED/DEBARRED)", cap: "academic-status", endpoint: "POST /api/academic-status (pending)", result: "parks in status_pending_approver; needs two-person approval (dean/principal) + DB backstop trigger", when: "own department only", evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md control 6" }
+
+  # ---- principal ----
+  principal:
+    - { action: "issue emergency command / lockdown", cap: "principal.emergency.command", endpoint: "POST /api/admin/lockdown", result: "scoped/global lockdown + blocked-scan monitor + telemetry audit", evidence: "RBAC.md, docs/roles/principal.md" }
+    - { action: "two-person quorum approval", cap: "principal.quorum", prerequisite: "second approver (sysadmin) for high-risk", evidence: "RBAC.md, docs/SECURITY.md §5" }
+    - { action: "approve hostel leave chain", cap: "principal (stage)", endpoint: "POST /api/permissions/approved", evidence: "src/app/api/permissions/route.ts STAGES_BY_ROLE" }
+    - { action: "delegate VP/HOD duties", cap: "delegation.vp.view + time-bound delegation", endpoint: "/api/admin/roles/delegate", result: "delegation object (delegator, delegatee, scope, expires_at)", evidence: "JNTUH doc control 7, src/middleware/authorization.ts step 4.1" }
+
+  # ---- faculty ----
+  faculty:
+    - { action: "mark attendance / roll call", cap: "faculty.roll.call / faculty.mark.amend", endpoint: "attendance APIs", evidence: "RBAC.md" }
+    - { action: "enter internal marks", cap: "marks entry", endpoint: "marks APIs", prerequisite: "locked after exam branch deadline; late correction routes to addl_controller_academic", evidence: "JNTUH doc Tier5" }
+    - { action: "request class swap", cap: "faculty.swap.request", evidence: "RBAC.md" }
+
+  # ---- supervisor ----
+  supervisor:
+    - { action: "escalate critical tickets", cap: "supervisor.ticket.escalate", evidence: "RBAC.md" }
+    - { action: "log shift handover", cap: "supervisor.handover.log", evidence: "RBAC.md" }
+    - { action: "override gate flag", cap: "manual override", prerequisite: "Supervisor + audit reason (JNTUH control 3)", evidence: "JNTUH doc Tier4" }
+
+  # ---- sysadmin ----
+  sysadmin:
+    - { action: "resolve config drift", cap: "drift.resolve", evidence: "RBAC.md" }
+    - { action: "toggle LLM circuit breaker", cap: "llm.circuit", evidence: "RBAC.md, src/lib/kernel/llm-circuit-breaker.ts" }
+    - { action: "manage retention & archival", cap: "retention.manage", evidence: "RBAC.md" }
+    - { action: "view outbox & DLQ", cap: "outbox.view", evidence: "RBAC.md" }
+    - { action: "manage RBAC capabilities", cap: "rbac.manage", endpoint: "/api/sysadmin/sentinel/* (security incidents), /api/agent/manifests", evidence: "RBAC.md, integrated-university-platform/18" }
+
+  # ---- admin ----
+  admin:
+    - { action: "manage users & roles", cap: "users.manage", evidence: "RBAC.md" }
+    - { action: "amend locked attendance", cap: "attendance.amend", evidence: "RBAC.md" }
+    - { action: "route complaints", cap: "complaints.route", evidence: "RBAC.md" }
+    - { action: "draft policy", cap: "policy.draft", endpoint: "/api/principal/policy/lint-and-dryrun", evidence: "RBAC.md, docs/universityos-gap-report.md" }
+
+  # ---- mess_incharge ----
+  mess_incharge:
+    - { action: "set/update menu", cap: "mess.menu.manage", prerequisite: "changes above cost/calorie threshold require Mess Committee approval (recorded)", evidence: "RBAC.md, JNTUH control 4" }
+    - { action: "approve special items", cap: "mess.special.approve", evidence: "RBAC.md" }
+
+  # ---- caretaker ----
+  caretaker:
+    - { action: "create/assign/close maintenance ticket", cap: "caretaker.ticket.create/assign/close", evidence: "RBAC.md" }
+
+  # ---- hostel_manager / deputy_warden ----
+  hostel_manager:
+    - { action: "approve hostel leave", cap: "hm.leave.approve", evidence: "RBAC.md" }
+    - { action: "manage room allocations", cap: "hm.occupancy.manage", evidence: "RBAC.md" }
+  deputy_warden:
+    - { action: "approve gate passes (warden step)", cap: "dw.pass.approve", evidence: "RBAC.md" }
+    - { action: "manage curfew rules", cap: "dw.curfew.manage", evidence: "RBAC.md" }
+
+  # ---- guardian / parent ----
+  guardian:
+    - { action: "request outing/home pass", cap: "guardian.pass.request", endpoint: "POST /api/permissions (workflowType hostel)", prerequisite: "student_user_id must be caller's child (NOT_YOUR_CHILD 403)", result: "notifies stage + parent ack is a required gate-link", evidence: "RBAC.md, src/app/api/permissions/route.ts" }
+    - { action: "schedule a visit", cap: "guardian.visit.schedule", evidence: "RBAC.md" }
+  parent:
+    - { action: "acknowledge child leave (gate link)", cap: "parent/leave/acknowledge", endpoint: "POST /api/parent/leave/acknowledge", result: "completes one link of the hostel leave gate chain", evidence: "JNTUH doc control 3" }
+
+  # ---- worker / staff ----
+  worker:
+    - { action: "complete task", cap: "worker.tasks.complete", evidence: "RBAC.md" }
+    - { action: "log handover", cap: "worker.handover.log", evidence: "RBAC.md" }
+  staff:
+    - { action: "log duty completion", cap: "staff.duties.log", evidence: "RBAC.md" }
+    - { action: "submit leave/maintenance request", cap: "staff.request.submit", evidence: "RBAC.md" }
+
+  # ---- exam branch ----
+  oie:
+    - { action: "manage exam logistics", cap: "oie.exam.manage", evidence: "RBAC.md" }
+    - { action: "publish results", cap: "oie.result.publish", prerequisite: "separation of duties: no single role enters AND publishes", evidence: "JNTUH control 2" }
+  exam_superintendent:
+    - { action: "exam-day console: candidate attendance, hall access", cap: "exam-day", evidence: "docs/roles/exam_superintendent.md" }
+
+# Missing endpoints / UI noted per role
+missing_endpoints:
+  - "T0 committees: registered, no per-API RBAC/ladder/quorum wiring yet (roles.ts comment) — 'No API route lists them yet'"
+  - "DB-only exam roles (controller/addl_controller_*): act through exam subsystem, no dedicated console (docs/roles/_overview.md)"
+  - "read-only learner: no such role key exists; UNKNOWN"

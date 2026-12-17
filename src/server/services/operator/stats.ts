@@ -15,7 +15,7 @@ function mapRoleToPersonType(role: string | null | undefined): PersonType {
   if (r === "student") return "student";
   if (r === "staff" || r === "faculty") return "staff";
   if (r === "parent" || r === "guardian") return "guardian";
-  if (r === "operator" || r === "supervisor" || r === "admin" || r === "sysadmin" || r === "warden" || r === "principal" || r === "exam" || r === "hod" || r === "worker" || r === "visitor") {
+  if (r === "operator" || r === "supervisor" || r === "admin" || r === "sysadmin" || r === "principal" || r === "exam" || r === "hod" || r === "worker" || r === "visitor") {
     return r === "visitor" ? "visitor" : "staff";
   }
   return "student";

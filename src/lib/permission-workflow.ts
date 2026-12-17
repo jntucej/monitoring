@@ -120,7 +120,10 @@ export async function computeSlaDeadline(
 }
 
 function normalizeRole(role: string): string {
-  return role === "warden" ? "hostel_manager" : role;
+  // 'warden' was consolidated into 'principal' (2026-11; final end-state in
+  // migration 20280102000001). Any caller still passing "warden" resolves to
+  // principal so legacy references keep working against the consolidated role.
+  return role === "warden" ? "principal" : role;
 }
 
 export function resolveInitialStage(workflowType: WorkflowType): string {

@@ -1,0 +1,23 @@
+# Entity: InstitutionDeployment
+name: InstitutionDeployment
+found_in_repo: true      # the live deployment stack for the one institution + its config contract
+representation:
+  - what: "the deployed container stack for the one institution"
+    source: "docs/PRODUCTION-STACK.md §3 (13 services), HANDOVER.md §1"
+    confidence: HIGH
+  - what: "deployment identity"
+    source: "https://campus.ucej.in, /opt/monitoring/compose, GitHub 'production' environment"
+    confidence: HIGH
+fields:
+  hostname: { value: "campus.ucej.in", source: "docs/PRODUCTION-STACK.md §1 / deploy.yml environment URL", confidence: HIGH }
+  repo_checkout: { value: "/opt/monitoring/compose", source: "docs/PRODUCTION-STACK.md §1", confidence: HIGH }
+  environment_files: { value: "compose/.env + /opt/monitoring/env/production.env (same secrets)", source: "docs/PRODUCTION-STACK.md §7", confidence: HIGH }
+  services: { value: "13 docker-compose services", source: "docker-compose.yml", confidence: HIGH }
+  environments: { value: "production only (no staging)", source: "docs/PRODUCTION-STACK.md §13 item 5", confidence: HIGH }
+ownership: { value: "sysadmin + platform team", confidence: MEDIUM }
+status: { value: "LIVE (single host)", confidence: MEDIUM-self-reported }
+audit:
+  - { value: "pre-deploy readiness + rollback record", source: "docs/pre-deployment-readiness-audit.md", confidence: MEDIUM }
+lifecycle:
+  notes: "No InstitutionDeployment lifecycle states (staging/prod/retired). Single active deployment; no staging target."
+  open_question: "No per-deployment config record table found."

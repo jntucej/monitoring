@@ -1,0 +1,21 @@
+# Entity: OrganizationUnit
+name: OrganizationUnit
+found_in_repo: true      # org_units + facilities + student_cohorts + hierarchy_relationships/positions; self-service CRUD UI is the recorded scope limitation
+tables:
+  - { name: "public.hierarchy_relationships", source: "CREATE TABLE grep", confidence: HIGH }
+  - { name: "public.positions", source: "CREATE TABLE grep", confidence: HIGH }
+  - { name: "public.person_positions", source: "CREATE TABLE grep", confidence: HIGH }
+  - { name: "public.academic_branches / academic_programs", source: "CREATE TABLE grep", confidence: HIGH }
+reference_docs:
+  - { value: "JNTUH CEJ org chart + role hierarchy", source: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md", confidence: HIGH }
+  - { value: "hostel block/faculty structure", source: "docs/hostel-hierarchy.md, docs/hostel-structure-config.md", confidence: HIGH }
+fields:
+  unit_type: { value: "branch / program / hostel-block / position (inferred)", source: "academic_* + hierarchy tables", confidence: MEDIUM }
+  parent: { value: "hierarchy_relationships links", source: "table name + JNTUH doc", confidence: MEDIUM }
+ownership: { value: "institution admin", confidence: MEDIUM }
+status: { value: "seeded/reference data (not self-service CRUD)", confidence: MEDIUM }
+audit:
+  - { value: "entity scope locks pin HOD/faculty queries to departmentId", source: "docs/SECURITY.md §5", confidence: HIGH }
+lifecycle:
+  notes: "No OrganizationUnit lifecycle states found. Departments/units are data, not managed entities."
+  open_question: "No department/unit create-update-delete API found."

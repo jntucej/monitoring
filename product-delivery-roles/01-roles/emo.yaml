@@ -1,0 +1,42 @@
+# Role: emo (Estate Maintenance Officer)
+role_key: emo
+display_name: "EMO (Estate Maintenance Officer)"
+tier: 5
+persona:
+  who: "campus utilities, electrical/infrastructure work orders, emergency access requests"
+  goals: "manage estate work orders, respond to emergency access"
+  type: "internal operator (estate)"
+
+identity:
+  role_key: "emo"
+  enum_value: "ROLES.EMO = 'emo' (20270131000000_campus_os or earlier campus-os migration added emo)"
+  db_role: "users.role='emo'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV"
+  scope: "estate facilities"
+  mock_first: true
+  enforcement: "API-boundary only (withAuthorization / withAdminMutation); no capability array in RBAC.md — 'Roles without explicit capability arrays' (RBAC.md)"
+
+access:
+  modules: [person_profile]
+  capabilities: "estate work orders + emergency access requests (API-enforced; not in RBAC capability matrix)"
+  denied: "user/role admin, policy, academic data"
+  incident_radar: "RoleConfig.emo.onboarding target = 'incident-radar' (Active incidents by severity and location, with resolution status)"
+
+actions:
+  manage_work_orders:
+    how: "estate maintenance work orders (caretaker.ticket.* shape reused for estate)"
+    evidence: "docs/roles/emo.md 'EMO should see / should NOT see / escalates to'"
+  emergency_access_request:
+    how: "emergency access requests (API-enforced)"
+    evidence: "docs/roles/emo.md"
+
+learning:
+  onboarding: "estate work-order orientation; incident-radar first screen"
+  essential: ["work order lifecycle", "emergency access"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "estate facilities"

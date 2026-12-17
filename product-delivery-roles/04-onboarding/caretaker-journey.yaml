@@ -1,0 +1,12 @@
+# Role: caretaker — onboarding journey
+# Source: src/config/roles/caretaker.ts RoleConfig.onboarding.steps[]
+role: caretaker
+onboarding:
+  source: "src/config/roles/caretaker.ts"
+  steps:
+    - target: "ticket-queue"
+      title: "SLA countdown"
+      body: "Open tickets sorted by SLA deadline — closest first."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

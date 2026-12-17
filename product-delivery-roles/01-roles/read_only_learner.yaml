@@ -1,0 +1,59 @@
+# Role: read_only_learner
+role_key: "UNKNOWN"
+display_name: "Read-only learner"
+status: UNKNOWN
+
+# The task seed list names a "Read-only learner" role. There is NO such role key in:
+#   - src/lib/roles.ts (29 keys; none named learner / read_only / observer-role-for-UI)
+#   - RBAC.md capability matrix
+#   - docs/roles/* (30 role playbooks)
+#   - config_roles_registry (database/migrations/20261010000000_role_registry.sql)
+# Searched: grep -rn "learner|read.only|read-only|observer" src/lib/roles.ts RBAC.md docs/roles/* → no match.
+
+# Closest existing read-only / view-heavy personas (candidates, NOT a verified "learner" role):
+closest_candidates:
+  - key: visitor
+    why: "4 view-only caps (pass.countdown/host/wayfinding) + 1 check-in; no academic write"
+    source: "RBAC.md Visitor section"
+  - key: guardian
+    why: "all caps are .view / .request on own child's data; read-heavy"
+    source: "RBAC.md Guardian section"
+  - key: parent
+    why: "reuses guardian view caps"
+    source: "RBAC.md Parent note"
+
+# If the enablement engine must ship a "Read-only learner" guide, the only defensible mapping
+# is a view-only subset of the student console (marks/attendance/fees/assignments read, no write).
+# That mapping is a DESIGN CHOICE, not a fact found in code → record as a decision request,
+# do not fabricate a role key.
+
+persona:
+  who: "UNKNOWN — no read-only learner role exists in the codebase"
+  goals: "UNKNOWN"
+  type: "UNKNOWN"
+
+identity:
+  role_key: "UNKNOWN (no such key)"
+  sso_group_mapping: "UNKNOWN"
+  provisioning_source: "UNKNOWN"
+  scope: "UNKNOWN"
+
+access:
+  modules: "UNKNOWN"
+  capabilities: "UNKNOWN"
+
+actions:
+  note: "No actions for a non-existent role. Candidate view-only actions come from visitor/guardian caps above."
+
+learning:
+  onboarding: "UNKNOWN"
+  assessment: "UNKNOWN"
+  completion_fields: "UNKNOWN"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "UNKNOWN"
+
+# Recommendation (decision request, see 07-gaps/open-questions.md):
+#   Either (a) define a new `learner`/`read_only` role key in src/lib/roles.ts + config_roles_registry
+#   with view-only caps, or (b) map "Read-only learner" onto visitor + a view-only student subset.

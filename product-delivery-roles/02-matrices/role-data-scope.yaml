@@ -1,0 +1,122 @@
+# Role x Data-scope matrix (read / write / delete)
+# Scope model from docs/SECURITY.md §5 + docs/JNTUH_CEJ_ROLE_HIERARCHY.md + withAuthorization + RLS:
+# - entity scope locks: HOD/parent/faculty pinned to auth.departmentId / guardian_id / faculty_assignments
+# - entity_scopes rows: EEE HOD never sees CSE data
+# - two-person rule: DEBARRED/SUSPENDED park in pending_approvals
+# - RLS: app role gate_app NOBYPASSRLS; policies are the active defense layer
+
+scopes:
+  student:
+    read: [own movements, own attendance, own marks/fees/mess/scholarships, own passes, campus wayfinding, announcements]
+    write: [own pass requests, own complaints, own mess opt-out, own assignments]
+    delete: [own requests (cancel pending)]
+    denied: [other students' data (RLS), gate config, approvals]
+  parent:
+    read: [own child's status/attendance/marks/mess]
+    write: [pass requests on behalf of child (student_user_id must be own child; NOT_YOUR_CHILD 403), leave acknowledgement]
+    scope: "guardian_id link (getLinkedPersons)"
+  guardian:
+    read: [ward curfew compliance, ward movements]
+    write: [ward pass requests, guardian link re-verification (OTP/biometric)]
+    scope: "guardian_id"
+  faculty:
+    read: [assigned classes, mentees, class analytics]
+    write: [attendance marking, internal marks entry, assignment grading, swap requests]
+    scope: "faculty_assignments + class sections"
+    denied: [result processing (that's addl_controller_results), other departments' data]
+  hod:
+    read: [department roll-up, department results]
+    write: [academic status flags (SUSPENDED/DEBARRED) — parks pending two-person approval, class confirm on behalf, exam approval]
+    scope: "auth.departmentId (entity_scopes lock; science/HSS HODs have their own rows)"
+    denied: [other departments' data]
+  dean:
+    read: [institution academic + welfare]
+    write: [two-person DEBARRED approval, student welfare actions]
+    scope: "institution-wide (academic governance)"
+  principal:
+    read: [campus-wide roll-up]
+    write: [emergency commands/lockdown, two-person quorum approvals, delegation, hostel decisions under chief_warden context]
+    scope: "institution-wide; chief_warden role context audited separately"
+  vice_principal:
+    read: [principal bridge, live classes, exam coordination]
+    write: [delegations, notes, on-behalf class confirm]
+    scope: "institution-wide (deputy)"
+  supervisor:
+    read: [live gate wall, team on duty, open tickets]
+    write: [shift management, handover log, ticket escalation, gate-flag override (Supervisor + audit reason)]
+    scope: "campus-wide (advisory, not a data filter — docs/api/permissions: supervisor sees all requests)"
+  operator:
+    read: [assigned gate status, recent scans, CCTV, lookup (roll|name|employee-id)]
+    write: [scan events, manual entry, gate mode, exceptions, device health]
+    scope: "assigned gate (users.gate_id); batch pass verification"
+    denied: [pass approval, gate config (docs/roles/operator.md)]
+  caretaker:
+    read: [ticket queue, SLA timers, escalation, evidence/CCTV refs, emergency alerts]
+    write: [maintenance tickets (create/assign/close)]
+    scope: "specific blocks assigned"
+  mess_incharge:
+    read: [eligibility, token count, special orders, meal attendance, rebate]
+    write: [menu (subject to Mess Committee threshold), special-item approval]
+    scope: "mess operations"
+  hostel_manager:
+    read: [occupancy heatmap, leave queue, incidents, rebate sync]
+    write: [room allocation, leave approval, incident resolution]
+    scope: "block-level"
+  deputy_warden:
+    read: [curfew, overnight gate log, hostel incidents, occupancy]
+    write: [curfew rules, incident ack, gate-pass warden-step approval, escalation]
+    scope: "one hostel block (2 boys + 2 girls)"
+  staff:
+    read: [duty roster, shift schedule, request status, mess status, open incidents]
+    write: [duty completion, leave/maintenance requests]
+    scope: "own duties"
+  worker:
+    read: [assigned tasks, shift, handover, tickets]
+    write: [task completion, handover log]
+    scope: "assigned tasks"
+  visitor:
+    read: [own pass/QR, visit countdown, host/gate info, static wayfinding]
+    write: [check-in/out]
+    scope: "self + own visit"
+  admin:
+    read: [campus overview, gate status, attendance, complaint queue, audit logs, active policies]
+    write: [users/roles, gate/device management, classes/cohorts, locked-attendance amend, complaint routing, policy draft]
+    scope: "institution-wide operational (non-server)"
+  sysadmin:
+    read: [full audit, outbox/DLQ, fleet posture, cron, config drift, infra]
+    write: [all user roles, RBAC capabilities, policy publish, LLM circuit, retention/archival, emergency commands]
+    scope: "server + institution-wide; exclusive visibility of internal UUIDs (docs/roles/sysadmin.md)"
+    privileged: true
+  emo:
+    read: [estate work orders]
+    write: [utilities/infrastructure work orders, emergency access requests]
+    scope: "estate facilities"
+    enforcement: "API-boundary only (withAuthorization), no capability array (RBAC.md)"
+  exam_superintendent:
+    read: [candidate attendance, hall access, spot exceptions]
+    write: [exam-day state]
+    scope: "examination branch (exam-day)"
+  oie:
+    read: [candidate attendance, hall-ticket gates]
+    write: [exam logistics, dispute resolution, result publish]
+    scope: "examination branch"
+  controller_examinations:
+    write: [result sign-off, policy decisions, exception approvals]
+    denied: [mark entry (separation of duties)]
+  addl_controller_results:
+    read: [barcoded marks]
+    write: [result processing, mark memos/PC/CMM, degree printing]
+    denied: [modify marks (JNTUH Tier4 control 2)]
+  addl_controller_automation:
+    write: [student profile upload, attendance/CBT upload, hall tickets, nominal rolls, question paper encryption]
+  addl_controller_academic:
+    write: [admission verification, clearance certs, malpractice review, late-mark correction routing]
+  exam_branch:
+    note: "legacy; re-pointed to addl_controller_academic in seed (JNTUH doc 'exam branch split')"
+
+# Two-person / maker-checker controls (data-scope guards)
+two_person_rules:
+  - "DEBARRED: HOD flags → dean (Academics) OR principal approves; single HOD cannot debar (JNTUH control 6)"
+  - "SUSPENDED: same two-person rule"
+  - "Mess menu above cost/calorie threshold: Mess Committee approval recorded (JNTUH control 4)"
+  - "High-risk grants park in pending_approvals (docs/SECURITY.md §5)"

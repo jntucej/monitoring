@@ -1,0 +1,81 @@
+# Role: operator
+role_key: operator
+display_name: "Gate Operator (kiosk)"
+tier: 5
+
+# ---- A. IDENTITY ----
+identity:
+  role_key: "operator"
+  enum_value: "ROLES.OPERATOR = 'operator'"            # src/lib/roles.ts
+  db_role: "public.users.role = 'operator' (CHECK via config_roles_registry)"  # 20261010000000_role_registry.sql
+  sso_group_mapping: "UNKNOWN — Keycloak realm role / Google OIDC group mapping is PLANNED, not wired (docs/identity). Label MOCK/PROTOTYPE."
+  provisioning_source: "seed (seed-21-roles.sql: operator@college.edu, kiosk default) + CSV import (import_batches) + admin console"
+  scope: "gated to assigned physical gate (users.gate_id)"
+  mock_first: true   # kiosk PIN session via /api/operator/kiosk-session; SSO not live
+  parent_child: "reports to supervisor (escalation); claims a gate via claim-gate"
+
+# ---- B. PERSONA ----
+persona:
+  who: "frontline gate desk / turnstile attendant at campus ingress/egress"
+  goals: "fast scan → verify → record → next; report device faults; batch-verify at peak; never auto-confirm without a deliberate IN/OUT tap (CHANGES.md Phase 5.5)"
+  type: "internal operator"
+  time_critical: "most time-critical role in the system (docs/roles/operator.md)"
+
+# ---- C. ACCESS ----
+access:
+  modules: [operator_kiosk, person_profile]
+  ui_routes:
+    - /operator (landing/desk picker)
+    - /gate , /gate/[gateId] (scanning console: camera, IN/OUT, manual, recommendation)
+    - /operator/manual-entry
+    - /operator/pass-verification
+    - /operator/claim , /operator/kiosk-pin
+    - /operator/lookup , /operator/exceptions , /operator/transactions
+    - /operator/gate-records (SSE feed) , /operator/stats
+    - /operator/mode , /operator/announcements , /operator/notifications
+    - /operator/password , /operator/profile
+  capabilities:
+    security: [operator.scan, operator.exception.log, operator.cctv.fault, operator.manual-entry]
+    ux: [operator.recent.view, operator.status.view, operator.cctv.view]
+  feature_flags: "kiosk session gated on KIOSK_SESSION_REQUIRE_PIN + TRUSTED_KIOSK_IPS (.env.example)"
+  denied: ["approve passes (HOD/hostel manager)", "modify gate configuration"]
+
+# ---- D. ACTIONS (how / what happens / evidence) ----
+actions:
+  scan_pass:
+    how: "camera decodes QR/Barcode (single 'all' pass, no scan modes — CHANGES.md) → POST /api/gate/scan → deliberate IN or OUT tap"
+    endpoint: "POST /api/gate/scan"
+    result: "records movement_logs; server validates status, active leaves, curfew; streams to supervisor via /api/gate/stream"
+    failure: "invalid pass → red card stays until acknowledged; exception logged"
+    evidence: "docs/roles/operator.md, RBAC.md operator.scan"
+  manual_entry:
+    how: "enter roll/employee-id + direction + reason → POST /api/operator/manual-entry"
+    result: "movement recorded, flagged for audit"
+    evidence: "docs/roles/operator.md"
+  claim_gate:
+    how: "unassigned operator → POST /api/operator/claim-gate with claim code or supervisor assignment"
+    result: "binds users.gate_id"
+    evidence: "docs/roles/operator.md"
+  switch_mode:
+    how: "POST /api/operator/mode (Normal/Curfew/Lockdown/Maintenance/FreeFlow)"
+    evidence: "docs/roles/operator.md"
+  verify_leave_chain:
+    how: "GET /api/gate/verify-leave-chain before any manual override"
+    result: "returns exactly which link (deputy_warden / parent / gate) is missing; if any missing → PENDING; override needs Supervisor + audit reason"
+    evidence: "JNTUH_CEJ_ROLE_HIERARCHY.md Tier4 control 3"
+  device_health:
+    how: "POST /api/operator/gate/device-health"
+    evidence: "docs/roles/operator.md"
+
+# ---- E. LEARNING / ASSESSMENT ----
+learning:
+  onboarding: "operator onboarding = gate-claim + kiosk PIN + scan drill; RoleConfig onboarding steps in src/config/roles/operator.ts"
+  essential: ["scan/verify/record loop", "manual-entry audit rule", "device-fault reporting"]
+  assessment: "UNKNOWN — no per-role assessment/quiz record found for operator (searched docs/roles/operator.md 'Gaps & Research')"
+  completion_fields: "UNKNOWN — no operator training-completion table found; role home is the scan desk"
+
+# ---- F. TENANT CONTEXT ----
+tenant:
+  institution: "JNTUH CEJ (single tenant jntuhcej)"
+  scope: "assigned gate (multi-gate campus; gate picker for unassigned)"
+  customer: "physical gate security desk"

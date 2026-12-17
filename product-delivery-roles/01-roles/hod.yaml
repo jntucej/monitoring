@@ -1,0 +1,47 @@
+# Role: hod (Head of Department)
+role_key: hod
+display_name: "HOD (Head of Department)"
+tier: 3
+persona:
+  who: "Head of one of 5 B.Tech departments (EEE/ME/ECE/CSE/IT) + science/HSS HODs; department roster, class management, academic-status flags (own dept only), faculty allocation, grievance escalation"
+  goals: "department oversight, two-person DEBARRED flagging, exam coordination approval, faculty workload"
+  type: "departmental approver"
+
+identity:
+  role_key: "hod"
+  enum_value: "ROLES.HOD = 'hod'"
+  db_role: "users.role='hod'; department-scoped via auth.departmentId + entity_scopes"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "seed (hod@college.edu) + admin console + CSV"
+  scope: "DEPARTMENT (an EEE HOD never sees CSE data — JNTUH control 1)"
+  mock_first: true
+
+access:
+  modules: [faculty_console, person_profile]
+  capabilities:
+    security: [hod.class.confirm.on_behalf, hod.exam.approve]
+    ux: [hod.dept.view, hod.result.view]
+  workflow_stages: "STAGES_BY_ROLE hod = ['hod'] — reads ONLY hod + principal stages; cannot read exam or principal queues even without a stage filter (src/app/api/permissions/route.ts comment)"
+  denied: "other departments' data; unilateral DEBARRED (needs two-person)"
+
+actions:
+  flag_academic_status:
+    how: "flag SUSPENDED/DEBARRED for a student → parks in status_pending_approver"
+    result: "/api/academic-status/pending (GET/POST) queue for dean/principal/VP/chief_warden/admin/sysadmin; DB backstop trigger parks any direct-SQL write from a non-approver"
+    evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md 'two-person DEBARRED/SUSPENDED shipped' + control 6"
+  confirm_class_on_behalf:
+    how: "hod.class.confirm.on_behalf"
+    evidence: "RBAC.md"
+  approve_exam_coordination:
+    how: "hod.exam.approve"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "HOD console + two-person approval drill + dept-scope awareness"
+  essential: ["dept-scoped queries", "DEBARRED two-person rule", "exam approval"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated; hod_alert_prefs (20271230000017/18) govern alerts not training"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the department + its students"

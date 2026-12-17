@@ -1,0 +1,148 @@
+# Role x Module access matrix
+# Module = UI route-group / functional surface. Values: allow | deny | partial | unknown.
+# Sources: UI_ROUTE_CENSUS.md (524 pages), src/app/(*)/layout.tsx AuthGuard allowedRoles,
+# docs/roles/*.md page lists, RBAC.md caps. Confidence noted.
+
+modules:
+  student_console:
+    paths: "/student/* (49 routes)"
+    doc: "docs/roles/student.md"
+    status: HIGH
+  operator_kiosk:
+    paths: "/operator, /gate, /gate/[gateId] (18 pages)"
+    doc: "docs/roles/operator.md"
+    status: HIGH
+  supervisor_ops:
+    paths: "gate wall, shifts, tickets, handover, cctv"
+    doc: "docs/roles/supervisor.md"
+    status: HIGH
+  faculty_console:
+    paths: "/faculty/* (attendance/marks/class/schedule/mentees)"
+    doc: "docs/roles/faculty.md"
+    status: HIGH
+  admin_console:
+    paths: "/admin/* (users, gates, complaints, audit, policy)"
+    doc: "docs/roles/admin.md"
+    status: HIGH
+  sysadmin_console:
+    paths: "/sysadmin/* (40+ pages, infra, drift, outbox, llm.circuit, control-studio)"
+    doc: "docs/roles/sysadmin.md"
+    status: HIGH
+  family_portal:
+    paths: "/family/* (child status, pass requests, visit scheduling)"
+    doc: "docs/roles/parent.md, guardian.md"
+    status: HIGH
+  ops_mess:
+    paths: "(mess) group: menu, token, special, rebate"
+    doc: "docs/roles/mess_incharge.md"
+    status: HIGH
+  hostel_console:
+    paths: "occupancy, curfew, leave, incidents"
+    doc: "docs/roles/hostel_manager.md, deputy_warden.md"
+    status: HIGH
+  exam_console:
+    paths: "exam-day, hall tickets, dispute, result publish"
+    doc: "docs/roles/oie.md, exam_superintendent.md"
+    status: HIGH
+  person_profile:
+    paths: "(person) group - cross-role profile/settings"
+    doc: "src/app/(person)/layout.tsx"
+    status: HIGH
+
+matrix:
+  student:
+    allow: [student_console, person_profile]
+    partial: [family_portal]
+    note: "admin/sysadmin may view student console (layout allowedRoles)"
+  parent:
+    allow: [family_portal, person_profile]
+  guardian:
+    allow: [family_portal, person_profile]
+  visitor:
+    allow: [person_profile]
+    note: "view-only caps (visitor.pass.view, visitor.check-in)"
+  faculty:
+    allow: [faculty_console, person_profile]
+  staff:
+    allow: [person_profile]
+    note: "duty roster, shift, requests (RBAC staff.* caps)"
+  worker:
+    allow: [person_profile]
+    note: "task/shift/handover/ticket caps"
+  hod:
+    allow: [faculty_console, person_profile]
+    note: "dept-scoped (entity_scopes); RBAC hod.* caps"
+  dean:
+    allow: [person_profile]
+    note: "academic governance; two-person DEBARRED approval"
+  principal:
+    allow: [sysadmin_console, admin_console, exam_console, hostel_console, person_profile]
+    note: "principal|admin on sysadmin layout; full campus + lockdown + two-person quorum"
+  vice_principal:
+    allow: [admin_console, exam_console, person_profile]
+    note: "RP bridge caps"
+  oie:
+    allow: [exam_console]
+    note: "dedicated OIE pages: /exam-branch/oie-approval-requests + /exam-branch/oie-handoff"
+  exam_superintendent:
+    allow: [exam_console]
+    note: "dedicated console: /exam/superintendent/* (6 pages)"
+  controller_examinations:
+    allow: [exam_console]
+    note: "DB-only role, no dedicated console (acts via exam subsystem API)"
+  addl_controller_academic:
+    allow: [exam_console]
+    note: "DB-only"
+  addl_controller_results:
+    allow: [exam_console]
+    note: "DB-only; cannot modify marks"
+  addl_controller_automation:
+    allow: [exam_console]
+    note: "DB-only"
+  exam_branch:
+    allow: [exam_console]
+    note: "legacy; dedicated console /exam-branch/* (13 pages; AuthGuard exam_branch|principal|admin|sysadmin)"
+  supervisor:
+    allow: [supervisor_ops, person_profile]
+  operator:
+    allow: [operator_kiosk, person_profile]
+  caretaker:
+    allow: [ops_mess, hostel_console, person_profile]
+    note: "OPS_ROLES"
+  mess_incharge:
+    allow: [ops_mess, person_profile]
+    note: "OPS_ROLES"
+  hostel_manager:
+    allow: [hostel_console, person_profile]
+  deputy_warden:
+    allow: [hostel_console, person_profile]
+  emo:
+    allow: [person_profile]
+    note: "Estate work orders; RBAC API-enforced"
+  admin:
+    allow: [admin_console, sysadmin_console, person_profile]
+    note: "privileged; admin|sysadmin on sysadmin layout"
+  sysadmin:
+    allow: [sysadmin_console, admin_console, person_profile]
+    note: "super admin; exclusive UUID visibility"
+
+# T0 committees: registered AND wired for grant/revoke via admin role-management; no dedicated
+# committee console UI. Evidence:
+#   - POST /api/admin/users/[id]/roles ALL_ROLES includes all 10 committee keys (admin/sysadmin
+#     can grant/revoke them per user) — src/app/api/admin/users/[id]/roles/route.ts:10-22
+#   - governance_matrix + two-person quorum gate RBAC/governance edits: edit_governance_matrix
+#     requires ["principal","sysadmin"], step_up_quorum, 2 signatures
+#     (20270206000002_universal_governance_actions.sql)
+#   - escalation_contacts / escalation_ladder reference committee roles for escalation
+# CORRECTION: original "no per-API RBAC yet" was WRONG — committee roles ARE grantable; only a
+# bespoke committee console page is absent. Members act through /admin/users role management +
+# governance_matrix, not a /council/* or /senate/* page.
+committees: [council, senate, board_of_studies, curricular_advisory, iqac, academic_audit, anti_ragging_committee, grievance_committee, timetable_committee, estate_committee]
+committee_access: "PARTIAL (wired for grant/revoke + governance quorum; no dedicated committee console UI). Evidence: /api/admin/users/[id]/roles (ALL_ROLES), governance_matrix, 20270206000002."
+
+# Explicit DENY highlights (from withAuthorization + STAGES_BY_ROLE)
+deny_rules:
+  student_cannot: ["approve pass (needs hod/hostel_manager chain)", "view other students' data (RLS)", "modify gate config"]
+  operator_cannot: ["approve passes (needs HOD/hostel manager)", "modify gate configuration (docs/roles/operator.md)"]
+  hod_scoped: ["see other departments' data (entity_scopes lock; EEE HOD never sees CSE)"]
+  addl_controller_results_cannot: ["modify marks - only process (JNTUH doc Tier4)"]

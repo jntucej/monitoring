@@ -1,0 +1,30 @@
+# Entity: Integration
+name: Integration
+found_in_repo: true
+representation:
+  - what: "integration clients"
+    source: "src/lib/integrations/* (hr-sync, sms, email, lms, attendance, visitor-registration)"
+    confidence: HIGH
+  - what: "webhook endpoints"
+    source: "src/app/api/webhooks/{alertmanager,sms,sbicollect}/route.ts"
+    confidence: HIGH
+catalog:
+  - { name: "HRMS", protocol: "HTTP REST", auth: "Bearer (HRMS_API_KEY)", data: "HREmployee[]", owner: "hr-sync.ts", confidence: HIGH }
+  - { name: "SMS", protocol: "provider SDK/HTTP", auth: "SMS_PROVIDER + provider key", data: "outbox messages", confidence: HIGH }
+  - { name: "Email", protocol: "SMTP/API (Brevo)", auth: "EMAIL_PROVIDER + key", data: "notifications", confidence: HIGH }
+  - { name: "Telegram", protocol: "Bot API webhook", auth: "TELEGRAM_BOT_TOKEN", data: "alerts", confidence: HIGH }
+  - { name: "LMS", protocol: "provider HTTP", auth: "UNKNOWN (no LMS key in .env.example)", data: "courses/attendance", confidence: LOW-dropped }
+  - { name: "Keycloak", protocol: "OIDC PKCE S256", auth: "KEYCLOAK_CLIENT_SECRET", data: "identities/roles", status: "MOCK/STUB", confidence: HIGH }
+  - { name: "Google", protocol: "OIDC (upstream IdP)", auth: "GOOGLE_CLIENT_ID/SECRET", data: "OAuth sub + email", status: "PARTIAL (hardening gap)", confidence: HIGH }
+  - { name: "LDAP", protocol: "LDAP bind", auth: "LDAP_BIND_DN", data: "directory", status: "MOCK", confidence: HIGH }
+  - { name: "Ollama", protocol: "OpenAI-compat HTTP", auth: "none (local)", data: "M1/M2/M3", status: "BROKEN-ON-SERVER", confidence: HIGH }
+  - { name: "RAG", protocol: "HTTP", auth: "RAG_EMBEDDING_API_KEY", data: "vectors", confidence: HIGH }
+  - { name: "Alertmanager", protocol: "webhook", auth: "ALERTMANAGER_WEBHOOK_TOKEN", data: "Prometheus alerts", confidence: HIGH }
+  - { name: "S3 offsite", protocol: "AWS S3", auth: "AWS keys", data: "backup dumps", status: "disabled-by-default", confidence: HIGH }
+ownership: { value: "platform team", confidence: MEDIUM }
+status: { value: "mixed: live (HRMS/SMS/Email/Telegram/Alertmanager) vs mock/stub (Keycloak/LDAP) vs broken (Ollama)", confidence: HIGH }
+audit:
+  - { value: "INTEGRATION_LOG_RETENTION_DAYS env key governs integration log retention", source: ".env.example", confidence: HIGH }
+lifecycle:
+  notes: "No per-Integration health/failure-policy state machine beyond fail-closed rate limiting + LLM circuit breaker."
+  open_question: "No open contract versioning (no OpenAPI spec in this repo)."

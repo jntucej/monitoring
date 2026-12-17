@@ -1,0 +1,48 @@
+# Role: supervisor
+role_key: supervisor
+display_name: "Security Supervisor"
+tier: 5
+persona:
+  who: "gate security supervisor — live perimeter monitoring, watchlist enforcement, overstay alarms, exception overrides, shift handover"
+  goals: "escalate critical tickets, manage shifts/rosters, log handover, keep gate wall under control"
+  type: "internal operator (security leadership)"
+
+identity:
+  role_key: "supervisor"
+  enum_value: "ROLES.SUPERVISOR = 'supervisor'"
+  db_role: "users.role='supervisor'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV + seed (supervisor@college.edu)"
+  scope: "campus-wide (supervised gates are advisory, not a data filter — /api/permissions returns all requests for supervisor)"
+  mock_first: true
+
+access:
+  modules: [supervisor_ops, person_profile]
+  note: "supervisor is in OPS_ROLES (src/app/(ops)/layout.tsx: mess_incharge, caretaker, supervisor, worker)"
+  capabilities:
+    security: [supervisor.shift.manage, supervisor.handover.log, supervisor.ticket.escalate]
+    ux: [supervisor.shift.view, supervisor.gate.view, supervisor.team.view, supervisor.handover.view, supervisor.ticket.view, supervisor.cctv.view]
+  denied: "gate config (admin), approvals beyond escalation chain"
+
+actions:
+  escalate_ticket:
+    how: "supervisor.ticket.escalate — escalate critical ticket"
+    result: "escalation_contacts ladder (sysadmin 0/15m → principal 60m → admin 240m)"
+    evidence: "RBAC.md, HANDOVER.md §4"
+  manage_shifts:
+    how: "supervisor.shift.manage — shifts & rosters"
+    evidence: "RBAC.md"
+  override_gate_flag:
+    how: "manual override when leave-chain link missing"
+    prerequisite: "Supervisor + audit reason (JNTUH control 3)"
+    evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md"
+
+learning:
+  onboarding: "supervisor gate-wall + handover + escalation drill"
+  essential: ["read gate wall", "log handover", "escalate"]
+  assessment: "UNKNOWN"
+  completion_fields: "handover log (supervisor.handover.log) — operational, not training-completion"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the security supervisor"

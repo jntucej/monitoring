@@ -216,6 +216,11 @@ export const ROLE_META: Record<Role, RoleMeta> = {
     description: "Oversees campus buildings, utilities & procurement.",
     duties: ["Establishment", "Procurement", "Maintenance oversight"],
   },
+  learner: {
+    label: "Learner (read-only)",
+    description: "Read-only audience for courses, progress, and assessments.",
+    duties: ["My courses", "Progress tracking", "Knowledge assessments", "Resources"],
+  },
   hostel: {
     label: "Hostel",
     description: "Hostel operations (legacy role, folded into hostel_manager).",

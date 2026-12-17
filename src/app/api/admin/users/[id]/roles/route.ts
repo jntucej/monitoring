@@ -9,7 +9,7 @@ import type { Role } from "@/lib/types";
 
 const ALL_ROLES: Role[] = [
   "operator","admin","sysadmin","supervisor","guardian","parent","hod","student",
-  "faculty","staff","worker","visitor","caretaker","deputy_warden",
+  "faculty","staff","worker","visitor","learner","caretaker","deputy_warden",
   "hostel_manager","principal","vice_principal","oie","exam_branch",
   // Wired into admin role-management (admin/sysadmin can grant/revoke these):
   "dean","hostel",

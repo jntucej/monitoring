@@ -1,0 +1,22 @@
+# Entity: MaintenancePlan
+name: MaintenancePlan
+found_in_repo: true
+table: "public.system_maintenance_alerts + backup_policies (20270131000037_backup_and_maintenance_center.sql)"
+fields:
+  alert_type: { type: "TEXT NOT NULL", confidence: HIGH }
+  severity: { type: "TEXT", values: ["info","warning","critical"], confidence: HIGH }
+  message: { type: "TEXT NOT NULL", confidence: HIGH }
+  source: { type: "TEXT DEFAULT 'backup-maintenance'", confidence: HIGH }
+  status: { type: "TEXT DEFAULT 'open'", values: ["open","acknowledged","resolved"], confidence: HIGH }
+  details: { type: "JSONB DEFAULT '{}'", confidence: HIGH }
+scheduled_maintenance:
+  - { value: "backup-maintenance worker job (30m) — prunes backups", source: "docs/PRODUCTION-STACK.md §9", confidence: HIGH }
+  - { value: "retention-cold-archive worker job (1h)", source: "docs/PRODUCTION-STACK.md §9", confidence: HIGH }
+  - { value: "nightly verify-backup 03:15 / quarterly restore drill / monthly chaos test", source: "HANDOVER.md §3, RUNBOOK-DR.md", confidence: HIGH }
+  - { value: "host cron 'retention' + 'audit-rotate'", source: "docs/PRODUCTION-STACK.md §9", confidence: HIGH }
+ownership: { value: "sysadmin (toggle via automation_controls backup_verify_enabled / drill_enabled)", confidence: HIGH }
+status: { value: "VERIFIED", confidence: HIGH }
+audit:
+  - { value: "system_maintenance_alerts is the maintenance alert log; drill evidence in DRILL_EVIDENCE_DIR", source: "20270131000037 + .env.example DRILL_EVIDENCE_DIR", confidence: HIGH }
+lifecycle:
+  states: ["open","acknowledged","resolved"]

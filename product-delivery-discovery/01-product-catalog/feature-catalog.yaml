@@ -1,0 +1,77 @@
+# Feature catalog — features evidenced in the repo (not a marketing list).
+# "feature" = observable shipped capability with code/schema evidence.
+features:
+  - name: quorum-twowperson-approvals
+    evidence: "database/migrations/20270114000001_new_roles_and_two_person_status.sql; docs/SECURITY.md §5; tests/unit/confirmation-chain-guard.test.ts"
+    confidence: HIGH
+  - name: immutable-audit-trail
+    evidence: "audit_events (hash-chained per docs/PRODUCTION-STACK.md §10); scripts/check-audit-constraint.sh; docs/kb/general/"
+    confidence: HIGH
+  - name: rls-enforced-isolation
+    evidence: "gate_app NOBYPASSRLS role; src/lib/rls-posture-guard.ts boot assertion; docs/SECURITY.md §5 entity scope locks"
+    confidence: HIGH
+  - name: failclosed-rate-limiting
+    evidence: "Redis Lua EVALSHA + PG fallback; src/lib/rate-limit-policies.ts (auth 10/min, otp 5/min, default 120/min); docs/SECURITY.md §3"
+    confidence: HIGH
+  - name: csp-nonce
+    evidence: "src/middleware.ts per-request CSP nonce + strict-dynamic; scripts/check-csp-hardening.sh; tests/csp-paint.spec.ts"
+    confidence: HIGH
+  - name: stepup-auth
+    evidence: "requiresStepUp: true on destructive routes (docs/PRODUCTION-STACK.md §10); docs/SEQ-IMPLEMENTATION-FRAMEWORK.md U8.1"
+    confidence: HIGH
+  - name: autonomous-sre-loop
+    evidence: "worker/ops-agent.mjs (7 ops; 2 gated unfunctional by design); docs/agents-models-workflows.md §2; docs/AUTONOMOUS_OPERATIONS.md"
+    confidence: HIGH
+  - name: policy-linter-dryrun
+    evidence: "src/lib/kernel/policy-linter.ts; src/app/api/principal/policy/lint-and-dryrun/route.ts (docs/universityos-gap-report.md 'already exists')"
+    confidence: HIGH
+  - name: outbox-event-pattern
+    evidence: "src/lib/kernel/outbox.ts withOutboxTransaction; domain_outbox + processed_events (20270131000056_autonomy_reliability.sql); worker/jobs/outbox_relay.js"
+    confidence: HIGH
+  - name: live-sse-campustraffic
+    evidence: "PRODUCT.md §Key Features; src/app/api/ws/ (dead-route audit candidate); docs/ui-page-coverage-matrix.md (SSE verified in browser)"
+    confidence: MEDIUM
+  - name: csv-import-staging
+    evidence: "import_batches + import_batch_rows (20271225000009_roll_format_rules_and_import_staging.sql); src/app/api/admin/imports/students/{validate,commit} (docs/universityos-gap-report.md)"
+    confidence: HIGH
+  - name: staff-profiles-3layer
+    evidence: "20271230000005_staff_profiles.sql; 20271230000006_staff_field_unlock_matrix.sql"
+    confidence: HIGH
+  - name: agent-manifests-48
+    evidence: "20271230000002_autopilot_agent_manifests.sql + 20271230000004_agent_manifests_seed.sql; src/app/api/agent/manifests"
+    confidence: HIGH
+  - name: sentinel-deterministic-rules
+    evidence: "20271231000003_sentinel_incidents.sql (5 seeded rules); src/app/api/sysadmin/sentinel/sweep; worker/jobs/sentinel_sweep.js (5m)"
+    confidence: HIGH
+  - name: ecosystem-health-probes
+    evidence: "src/app/api/health/ecosystem/route.ts (postgres/redis/autopilot/ollama + outbox backlog)"
+    confidence: HIGH
+  - name: backup-restore-drills
+    evidence: "scripts/quarterly-restore-drill.sh, monthly-chaos-test.sh, verify-backup.sh; RUNBOOK-DR.md; 20270131000037_backup_and_maintenance_center.sql"
+    confidence: HIGH
+  - name: status-page-fallback
+    evidence: "Caddy static /status (compose/static-status/) survives web down; docs/PRODUCTION-STACK.md §14; worker writes status-last.json every 60s (HANDOVER.md)"
+    confidence: HIGH
+  - name: webauthn-mfa
+    evidence: "WEBAUTHN_* env keys in .env.example; docs/identity/server-setup/11-security-hardening.md; SECURITY.md §2"
+    confidence: MEDIUM (RP_ID hostname mismatch noted in PRODUCTION-STACK.md §7)
+  - name: ldap-mock-provider
+    evidence: "LDAP_* keys in .env.example; LDAP_ENABLE_MOCK flag; no live LDAP config found"
+    confidence: MEDIUM
+    status: MOCK
+  - name: lms-integration
+    evidence: "src/lib/integrations/lms.ts, lms-provider.ts"
+    confidence: MEDIUM (external LMS endpoint not found in .env.example → UNKNOWN provider)
+  - name: hrms-sync
+    evidence: "src/lib/integrations/hr-sync.ts reads HRMS_API_ENDPOINT + HRMS_API_KEY (Bearer)"
+    confidence: HIGH
+  - name: sms-email-telegram-channels
+    evidence: "SMS_PROVIDER/EMAIL_PROVIDER/TELEGRAM_*/TWILIO_*/BREVO_* keys in .env.example; src/lib/integrations/{sms,email,sms-provider}.ts; docs/PRODUCTION-STACK.md alert chain → Telegram"
+    confidence: HIGH
+  - name: face-recognition
+    evidence: "FACE_MATCH_THRESHOLD/FACE_MATCH_URL env keys; tests/face-verification.spec.ts"
+    confidence: MEDIUM
+  - name: ai-ocr-document-intel
+    evidence: "model-runtime/{ocr,document-intelligence}; docs/AI_ARCHITECTURE.md M1/M2/M3"
+    confidence: MEDIUM
+    status: BROKEN-ON-SERVER

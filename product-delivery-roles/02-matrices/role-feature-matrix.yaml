@@ -1,0 +1,137 @@
+# Role x Module x Feature access (role -> allowed modules/features/route groups)
+# Values: allow / deny / partial / unknown. Confidence noted.
+# Sources: docs/roles/_overview.md tiers, src/app/(*)/layout.tsx allowedRoles,
+# RBAC.md capability arrays, docs/roles/*.md page lists.
+#
+# CORRECTION (2026-12-17): the "DB-only / no dedicated console" note for exam-desk
+# roles is OUT OF DATE. `src/app/exam-branch/*` (13 pages, AuthGuard exam_branch|principal|
+# admin|sysadmin) and `src/app/exam/superintendent/*` (6 pages) ARE dedicated consoles.
+# Only the 3 addl_controller_* desks + controller_examinations still lack a console.
+
+role_module_access:
+  # --- student & family tier ---
+  student:
+    modules: [gate_passes, attendance_view, academics_view, mess, complaints, sos, library, fees, notifications, recap, achievements, campus_events]
+    route_group: "(student)"
+    confidence: HIGH
+  parent:
+    modules: [child_status, child_movement, child_attendance, child_mess, pass_request, visit_schedule, alerts, child_acknowledge_leave]
+    route_group: "(family)"
+    confidence: HIGH
+  guardian:
+    modules: [child_status, child_movement, child_attendance, child_mess, pass_request, visit_schedule, contact_otp, curfew_alerts, guardian_link_verify]
+    route_group: "(family)"
+    confidence: HIGH
+  visitor:
+    modules: [pass_view, visit_countdown, host_info, wayfinding, check_in_out]
+    route_group: "(family)"
+    confidence: HIGH
+    note: "closest read-only persona"
+
+  # --- faculty/staff/worker tier ---
+  faculty:
+    modules: [class_view, class_confirm, class_review, roll_call, mark_amend, swap_request, marks_entry, mentees, study_material, leave_request]
+    route_group: "(faculty console)"
+    confidence: HIGH
+  staff:
+    modules: [duty_roster, duty_log, shift_schedule, leave_request, maintenance_request, mess_status, incident_view]
+    confidence: HIGH
+  worker:
+    modules: [tasks, task_complete, shift, handover, tickets]
+    confidence: HIGH
+
+  # --- departmental approvers ---
+  hod:
+    modules: [dept_rollup, class_confirm_onbehalf, dept_results, exam_approve, academic_status_flag]
+    scope_lock: "department (entity_scopes)"
+    confidence: HIGH
+  dean:
+    modules: [academic_governance, debarment_review, student_welfare, nba_naac_files]
+    scope: "institution-wide"
+    confidence: MEDIUM   # no dedicated console; API-enforced
+
+  # --- exam branch (split desks) ---
+  controller_examinations:
+    modules: [exam_conduct, result_signoff, exam_policy, exception_approval]
+    confidence: MEDIUM   # DB-only role (no dedicated console; acts via exam subsystem API)
+  addl_controller_academic:
+    modules: [admission_verification, clearance_cert, malpractice_review, late_mark_correction]
+    confidence: MEDIUM
+  addl_controller_results:
+    modules: [barcoded_marks_scan, result_processing, mark_memo, degree_printing]
+    denied: [mark_modification]
+    confidence: MEDIUM
+  addl_controller_automation:
+    modules: [profile_upload, attendance_upload, cbt, hall_tickets, seating_nominal, paper_distribution]
+    confidence: MEDIUM
+  exam_branch:
+    modules: [exam_logistics, oie_approval_requests, oie_handoff, exam_calendar, discrepancies, records, reports]
+    dedicated_console: "/exam-branch/* (13 pages; AuthGuard exam_branch|principal|admin|sysadmin)"
+    confidence: HIGH   # CORRECTED: has a dedicated console
+  exam_superintendent:
+    modules: [exam_day_console, candidate_attendance, hall_access, spot_exceptions, exam_schedule, exam_hierarchy, exam_incidents, exam_reports]
+    dedicated_console: "/exam/superintendent/* (6 pages)"
+    confidence: HIGH   # CORRECTED: has a dedicated console
+  oie:
+    modules: [exam_queue_triage, exam_access_exception, candidate_attendance_recon, dispute_resolution, result_publish]
+    dedicated_console: "/exam-branch/oie-approval-requests + /exam-branch/oie-handoff"
+    confidence: HIGH   # CORRECTED: has dedicated OIE pages
+
+  # --- hostel / mess / caretaker ---
+  principal:
+    modules: [campus_rollup, quorum, class_confirm_onbehalf, approvals, emergency_command, lockdown, delegate]
+    role_context: "chief_warden (hostel) + exam_superintendent"
+    confidence: HIGH
+  vice_principal:
+    modules: [bridge_flag, principal_bridge, notes, delegations, live_classes, class_confirm_onbehalf, exam_coordination, hostel_aggregate]
+    confidence: HIGH
+  chief_warden:
+    modules: [hostel_admin, hostel_discipline, hostel_budget, committee_approval]
+    note: "ROLE CONTEXT on principal; no separate account"
+    confidence: MEDIUM
+  hostel_manager:
+    modules: [occupancy_heatmap, room_allocation, leave_queue, incident, mess_rebate, escalate]
+    confidence: HIGH
+  deputy_warden:
+    modules: [curfew, overnight_gate_log, hostel_incident, pass_approve_warden_step, occupancy, escalate]
+    confidence: HIGH
+  mess_incharge:
+    modules: [mess_eligibility, menu, token_count, special_orders, meal_attendance, rebate]
+    confidence: HIGH
+  caretaker:
+    modules: [maintenance_tickets, ticket_assign_close, sla, escalation, evidence, emergency_alerts]
+    confidence: HIGH
+
+  # --- gate & security ---
+  operator:
+    modules: [scan, recent, gate_status, exception_log, cctv, cctv_fault, manual_entry, claim, kiosk, lookup, transactions, gate_records, stats, mode, announcements, notifications]
+    confidence: HIGH
+  supervisor:
+    modules: [shift, gate_wall, team, handover, tickets, ticket_escalate, cctv_control]
+    confidence: HIGH
+  emo:
+    modules: [utilities, infrastructure_work_orders, emergency_access]
+    confidence: MEDIUM   # API-enforced, no capability array
+
+  # --- server governance ---
+  admin:
+    modules: [campus_overview, gates, users, classes, attendance_amend, complaints_route, audit, policy_draft, lockdown, sms]
+    confidence: HIGH
+  sysadmin:
+    modules: [fleet, cron, drift, users_all, rbac, audit_full, policy_publish, outbox_dlq, llm_circuit, emergency, retention]
+    exclusive: [internal_uuid_visibility]
+    confidence: HIGH
+
+  # --- T0 committees (registered, no console yet) ---
+  council: { modules: [], status: "PARTIAL — registered, no per-API RBAC yet", confidence: MEDIUM }
+  senate: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  board_of_studies: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  curricular_advisory: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  iqac: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  academic_audit: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  anti_ragging_committee: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  grievance_committee: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  timetable_committee: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+  estate_committee: { modules: [], status: "PARTIAL", confidence: MEDIUM }
+
+# "Read-only learner" — NOT a registered role; see read_only_learner.yaml + 07-gaps.
