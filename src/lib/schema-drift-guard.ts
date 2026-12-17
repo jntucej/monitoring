@@ -48,13 +48,28 @@ let lastCheckAt: number | null = null;
  * least one `.sql` file.
  */
 async function findMigrationsDir(): Promise<string | null> {
-  const here = dirname(fileURLToPath(import.meta.url));
+  // In the standalone server build this file is emitted as
+  // .next/standalone/.next/server/instrumentation-node-checks.js (an
+  // esbuild CJS bundle). import.meta.url is undefined there, so guard
+  // against it and fall back to a CJS-safe __dirname.
+  const here = (() => {
+    try {
+      if (typeof import.meta !== "undefined" && import.meta.url) {
+        return dirname(fileURLToPath(import.meta.url));
+      }
+    } catch {
+      /* CJS context: import.meta is not available */
+    }
+    return typeof __dirname === "string" ? __dirname : process.cwd();
+  })();
 
   const candidates: string[] = [];
   // src/lib -> repo root is two levels up in the source checkout.
   candidates.push(join(here, "..", "..", "database", "migrations"));
   candidates.push(join("/app", "database", "migrations"));
   candidates.push(join("/app", ".next", "standalone", "database", "migrations"));
+  // The runner image ships migrations at /app/database (Dockerfile COPY).
+  candidates.push(join(process.cwd(), "database", "migrations"));
 
   for (const p of candidates) {
     try {
