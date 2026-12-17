@@ -59,6 +59,66 @@ export const REASON_LEVEL_MAP = {
   day_scholar_out: "caretaker",
 };
 
+/**
+ * Bootstrap fallback for per-stage SLA windows. This is the exact set of
+ * values that was hardcoded in src/app/api/permissions/route.ts. The app
+ * prefers the data-driven `config_permission_sla` table (migration
+ * 20271231000004) and only falls back to this map when the row is absent —
+ * so a fresh DB seeded from an older schema.sql still behaves identically.
+ * Change an SLA deadline by editing a config row, not this map.
+ */
+export const SLA_HOURS_DEFAULT: Record<WorkflowType, Record<string, number>> = {
+  hostel:      { caretaker: 24, deputy_warden: 12, hostel_manager: 12, principal: 24 },
+  exam:        { hod: 48, oie: 24, exam_branch: 24, vice_principal: 24, principal: 24 },
+  memo:        { hod: 48, principal: 48 },
+  staff_leave: { hod: 48, principal: 48 },
+  lab_access:  { faculty: 24, hod: 24, principal: 24 },
+};
+
+/** Default window when neither the config table nor the fallback has a row. */
+export const SLA_HOURS_FALLBACK = 48;
+
+/**
+ * Resolve the SLA window (hours) for a workflow stage, data-driven.
+ * Reads `config_permission_sla` (the operator-editable source of truth) and
+ * falls back to SLA_HOURS_DEFAULT / SLA_HOURS_FALLBACK when the row or the
+ * table is unavailable — so the permission flow never hard-fails on a fresh
+ * or config-less database.
+ */
+export async function resolveSlaHours(
+  workflowType: WorkflowType,
+  stage: string,
+): Promise<number> {
+  const fallback =
+    SLA_HOURS_DEFAULT[workflowType]?.[stage] ?? SLA_HOURS_FALLBACK;
+  try {
+    const { query } = await import("@/lib/postgres");
+    const { rows } = await query<{ sla_hours: number }>(
+      `SELECT sla_hours FROM public.config_permission_sla
+         WHERE workflow_type = $1 AND stage = $2 LIMIT 1`,
+      [workflowType, stage],
+    );
+    if (rows[0] && Number.isFinite(rows[0].sla_hours)) {
+      return rows[0].sla_hours;
+    }
+  } catch {
+    // Table not migrated yet / DB unreachable — use the code default.
+  }
+  return fallback;
+}
+
+/**
+ * Compute the SLA deadline for a freshly-created permission request.
+ * Replaces the inline `computeSlaDeadline` that read the hardcoded map.
+ */
+export async function computeSlaDeadline(
+  workflowType: WorkflowType,
+  initialStage: string,
+): Promise<string> {
+  const hours = await resolveSlaHours(workflowType, initialStage);
+  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+}
+
 function normalizeRole(role: string): string {
   return role === "warden" ? "hostel_manager" : role;
 }
