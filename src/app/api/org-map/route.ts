@@ -375,9 +375,9 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
                 COALESCE(d.code, d.name) AS department_label,
                 s.roll, s.year, s.section, s.hostel_block
            FROM users u
-           LEFT JOIN departments d ON d.id = u.department_id
+           LEFT JOIN departments d ON d.code = u.department_id
            LEFT JOIN student_details s ON s.user_id = u.id
-          WHERE u.status = 'ACTIVE' AND u.role = ANY($1::text[])
+           WHERE u.status = 'ACTIVE' AND u.role = ANY($1::text[])
           ORDER BY u.role, u.name
           LIMIT 500`,
         [areaRoles],
@@ -388,7 +388,7 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
                 COALESCE(d.code, d.name) AS department_label,
                 s.roll, s.year, s.section, s.hostel_block
            FROM users u
-           LEFT JOIN departments d ON d.id = u.department_id
+           LEFT JOIN departments d ON d.code = u.department_id
            LEFT JOIN student_details s ON s.user_id = u.id
           WHERE u.status = 'ACTIVE'
           ORDER BY u.role, u.name
