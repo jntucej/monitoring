@@ -44,6 +44,40 @@ ARG BUILD_NO_PERSIST_CACHE
 ENV BUILD_NO_PERSIST_CACHE=${BUILD_NO_PERSIST_CACHE}
 RUN npx tsx scripts/build-app-map.ts && npx next build --webpack
 
+# Bundle the Node-only instrumentation boot checks into the standalone
+# server output so the runtime import("./instrumentation-node-checks.js")
+# in .next/server/instrumentation.js resolves.
+#
+# Why this is needed: src/instrumentation.ts imports the boot checks via a
+# `/* webpackIgnore: true */` dynamic import (the only way to keep the edge
+# build from tracing pg/fs/path/crypto and failing on "Can't resolve
+# 'crypto'"). webpackIgnore means webpack does NOT emit the sibling into
+# the standalone server dir, so Node's runtime import() would fail with
+# "Cannot find module /app/.next/server/instrumentation-node-checks" —
+# which is exactly the 500 the deployed af26f06be image was producing.
+#
+# The esbuild step below bundles instrumentation-node-checks.ts together
+# with its transitive @/lib/* dependencies (schema-drift-guard,
+# rls-posture-guard, postgres, err-msg) into a single CommonJS file.
+# `pg` and the pg family are external (they live in the runner's pruned
+# node_modules via the prod-deps stage). Node builtins (fs, path,
+# crypto, url, net, tls, dns, module) resolve natively at runtime.
+# The edge target is unaffected — this file only lands in
+# .next/standalone/.next/server/, which is the Node-server output, and
+# the edge build's own edge-instrumentation.js never imports it.
+RUN npx esbuild src/instrumentation-node-checks.ts \
+      --bundle \
+      --platform=node \
+      --format=cjs \
+      --target=node20 \
+      --external:pg \
+      --external:pg-connection-string \
+      --external:pgpass \
+      --external:split2 \
+      --external:bcryptjs \
+      --alias:@=./src \
+      --outfile=.next/standalone/.next/server/instrumentation-node-checks.js
+
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV production

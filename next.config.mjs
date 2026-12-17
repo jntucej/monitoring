@@ -26,7 +26,7 @@ const nextConfig = {
     "admin-console-kit",
   ],
   output: "standalone",
-  serverExternalPackages: ["bcryptjs", "pg", "pg-connection-string", "pgpass", "split2"],
+  serverExternalPackages: ["bcryptjs", "pg"],
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 414, 640, 768, 1024, 1280, 1920],
@@ -147,120 +147,11 @@ const nextConfig = {
 // clearing it here is honored (verified in next/dist/build/webpack-config.js:
 // cache is assigned at line 1997; the user callback runs at line 2099).
 // Gated on BUILD_NO_PERSIST_CACHE so dev/normal builds keep their cache.
-// Edge-target externals: keep the edge (middleware / instrumentation) webpack
-// module graph from trying to resolve Node-only packages (pg + core modules).
-// The instrumentation hook and any edge-traced code paths that touch
-// `@/lib/postgres` (dynamic `import("crypto")`, top-level `pg` requires, etc.)
-// must not have webpack trace/inline those packages — on the edge runtime
-// they are external and the code path is guarded by an early return in
-// register() so they are never executed there. The node-server target is
-// unaffected: it resolves the same packages natively (external === native).
-//
-// `externalizeForEdge(name)` is a function-form external that applies to the
-// edge target only; the node target's externals are untouched (it resolves
-// pg/fs/path natively), so server bundles keep working unchanged.
-const NODE_ONLY_EXTERNALS = new Set([
-  "pg",
-  "pg-connection-string",
-  "pgpass",
-  "split2",
-  "crypto",
-  "fs",
-  "fs/promises",
-  "path",
-  "url",
-  "net",
-  "tls",
-  "dns",
-  "module",
-  "worker_threads",
-  "node:fs",
-  "node:path",
-  "node:crypto",
-  "node:url",
-  "node:net",
-  "node:tls",
-  "node:dns",
-  "node:module",
-  "node:worker_threads",
-]);
-
-function isNodeOnlyExternal(request) {
-  if (!request || typeof request !== "string") return false;
-  if (NODE_ONLY_EXTERNALS.has(request)) return true;
-  if (request.startsWith("node:")) {
-    const bare = request.slice(5);
-    if (NODE_ONLY_EXTERNALS.has(bare)) return true;
-    const nodeTop = bare.split("/")[0];
-    if (nodeTop && NODE_ONLY_EXTERNALS.has(nodeTop)) return true;
-  }
-  const top = request.split("/")[0];
-  if (top && NODE_ONLY_EXTERNALS.has(top)) return true;
-  return false;
-}
-
-// On the edge (middleware / instrumentation) build target, stub out every
-// Node-only package and core builtin so webpack does not try to resolve
-// them (the edge runtime is WASM-isolated and has no Node.js filesystem
-// access). The code paths that would actually use these modules are all
-// guarded by an early return in register() (NEXT_RUNTIME === "edge"), so
-// the stubs are never executed at edge runtime — we only need webpack to
-// stop tracing/parsing their real source at build time.
-//
-// The stub is a Proxy that silently no-ops any property access or call,
-// so top-level destructuring like `const { randomUUID } = require("crypto")`
-// never throws even in (dead) edge code paths.
-class EdgeNodeExternalsPlugin {
-  apply(compiler) {
-    const { webpack } = compiler;
-    const { RawModule } = webpack.sources;
-
-    compiler.hooks.normalModuleFactory.tap("EdgeNodeExternals", (factory) => {
-      // Intercept every module resolution. If the request is a Node-only
-      // external and we are building the edge target, return an empty stub
-      // module so webpack does not trace/parse the real source.
-      factory.hooks.factorizeModule.tapAsync(
-        "EdgeNodeExternals",
-        async (result, data, callback) => {
-          const target = compiler.options.target;
-          // Next.js sets target to "node", "edge", or an array of both for
-          // the server build. Only stub for the edge target.
-          const isEdge = Array.isArray(target)
-            ? target.includes("edge")
-            : target === "edge";
-          if (!isEdge) {
-            return callback();
-          }
-          const req = data.request || data.rawRequest || "";
-          if (isNodeOnlyExternal(req)) {
-            result.module = new RawModule(
-              'module.exports = new Proxy(function(){}, { get: (t, p) => p === Symbol.toStringTag ? "EdgeNodeExternalStub" : arguments, apply: () => undefined, construct: () => ({}) });',
-              false,
-              `edge-node-external-stub:${req}`
-            );
-            result.module.userRequest = req;
-            result.module.type = "javascript/auto";
-            return callback();
-          }
-          callback();
-        }
-      );
-    });
-  }
-}
-
-nextConfig.webpack = (config) => {
-  if (process.env.BUILD_NO_PERSIST_CACHE === "1") {
+if (process.env.BUILD_NO_PERSIST_CACHE === "1") {
+  nextConfig.webpack = (config) => {
     config.cache = false;
-  }
-  // Edge-target only: stub out Node-only packages so the edge module graph
-  // never tries to resolve/trace pg / core builtins. The node-server target
-  // is untouched — it resolves these modules natively.
-  if (config.target === "edge" || (Array.isArray(config.target) && config.target.includes("edge"))) {
-    config.plugins = config.plugins || [];
-    config.plugins.push(new EdgeNodeExternalsPlugin());
-  }
-  return config;
-};
+    return config;
+  };
+}
 
 export default nextConfig;

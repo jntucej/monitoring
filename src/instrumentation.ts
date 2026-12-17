@@ -10,29 +10,14 @@
  * that pulls node-only packages into the client bundle, and it must
  * not block server startup on DB connectivity (the guard is fire-
  * and-forget and handles its own failures).
+ *
+ * The Node-only boot checks (kiosk guard, schema-drift, RLS posture,
+ * pool budget) live in `instrumentation-node-checks.ts` so the edge
+ * target's webpack module graph never traces `pg`/`fs`/`path`/`dns`
+ * /`net`/`tls`. This module only dynamically imports that sibling —
+ * and only after the runtime guards below have ruled out edge/dev,
+ * so the edge build does not include it in its module graph.
  */
-
-// Static top-level import of the Node-only boot checks. The edge build
-// must NOT execute any of this code — register() below early-returns
-// when NEXT_RUNTIME === "edge". This import is safe in the edge bundle
-// because:
-//   - instrumentation-node-checks.ts has zero top-level side effects
-//     (its only top-level import is `node:fs`, externalized for edge).
-//   - All Node-only dynamic imports (pg, fs/promises, path, crypto,
-//     schema-drift-guard, rls-posture-guard, lib/postgres) are inside
-//     async function bodies and are never reached on the edge target.
-//
-// On the Node server, Next's standalone output emits a colocated
-// `.next/server/instrumentation-node-checks.js` chunk for this static
-// import (standard webpack dynamic-chunk emission — no webpackIgnore
-// needed, unlike the previously-broken af26f06be approach that used
-// `/* webpackIgnore: true */` which prevented the chunk from being
-// emitted and caused "Cannot find module" 500s at boot).
-//
-// The edge target is kept clean by the webpack externals added in
-// next.config.mjs (externalize pg + Node builtins so the edge module
-// graph never tries to trace/resolve Node-only packages).
-import { runNodeBootChecks } from "./instrumentation-node-checks";
 
 export async function register() {
   // Guard: this hook is Node-only (schema-drift guard, RLS posture, pool
@@ -47,15 +32,27 @@ export async function register() {
   if (process.env.NODE_ENV === "development") return;
 
   // All Node-only boot checks (kiosk guard, schema-drift, RLS posture,
-  // pool budget) are isolated in instrumentation-node-checks.ts. The
-  // static top-level import at the head of this file makes webpack emit
-  // a colocated .next/server/instrumentation-node-checks.js chunk in the
-  // standalone output; the edge externals in next.config.mjs keep the
-  // edge target from tracing the Node-only packages this module pulls.
+  // pool budget) are isolated in a separate module so the edge target's
+  // webpack module graph does not statically include `pg`/`fs`/`path`
+  // /`stream` in the *middleware* edge bundle.
   //
-  // On the edge target the guard above has already returned, so this
-  // call is never reached — but the top-level `node:fs` import inside
-  // instrumentation-node-checks.ts is externalized for the edge build
-  // and therefore never executed either.
+  // `webpackIgnore` stops webpack from statically resolving this import
+  // into the edge bundle (where `pg`/`fs`/`path`/`stream` have no
+  // equivalent). The specifier is relative (`./instrumentation-node-checks`)
+  // rather than the `@/` alias so that Node's runtime `import()` can
+  // resolve it: the emitted sibling chunk lives in the same
+  // `.next/server/chunks/` directory as the instrumentation chunk, and
+  // `@/` is a TypeScript path alias that has no Node.js runtime
+  // equivalent. On the edge runtime the guard above returns first, so
+  // the import never executes.
+  // Specifier carries the ".js" extension so Node's runtime import()
+  // resolves the exact emitted sibling file in .next/standalone/.next/
+  // server/. The Dockerfile builder stage bundles instrumentation-
+  // node-checks.ts (with its @/lib/* deps) to that path via esbuild,
+  // because webpackIgnore prevents webpack from emitting it. The edge
+  // target early-returns above, so this string is never executed there.
+  const { runNodeBootChecks } = await import(
+    /* webpackIgnore: true */ "./instrumentation-node-checks.js"
+  );
   await runNodeBootChecks();
 }
