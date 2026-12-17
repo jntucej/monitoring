@@ -32,21 +32,23 @@ export async function register() {
   if (process.env.NODE_ENV === "development") return;
 
   // All Node-only boot checks (kiosk guard, schema-drift, RLS posture,
-  // pool budget) are isolated in a separate module so the edge target's
-  // webpack module graph does not statically include `pg`/`fs`/`path`
-  // /`stream` in the *middleware* edge bundle.
+  // pool budget) are isolated in instrumentation-node-checks.ts so the
+  // edge target's webpack module graph does not statically include
+  // `pg`/`fs`/`path`/`stream` in the *middleware* edge bundle.
   //
-  // `webpackIgnore` stops webpack from statically resolving this import
-  // into the edge bundle (where `pg`/`fs`/`path`/`stream` have no
-  // equivalent). The specifier is relative (`./instrumentation-node-checks`)
-  // rather than the `@/` alias so that Node's runtime `import()` can
-  // resolve it: the emitted sibling chunk lives in the same
-  // `.next/server/chunks/` directory as the instrumentation chunk, and
-  // `@/` is a TypeScript path alias that has no Node.js runtime
-  // equivalent. On the edge runtime the guard above returns first, so
-  // the import never executes.
-  const { runNodeBootChecks } = await import(
-    /* webpackIgnore: true */ "./instrumentation-node-checks"
-  );
+  // Physical file isolation is the edge-trace barrier. No webpackIgnore
+  // is used: with webpackIgnore the specifier becomes an opaque runtime
+  // string, so webpack never emits the sibling into the standalone output
+  // and Node's import() fails at boot ("Cannot find module
+  // /app/.next/server/instrumentation-node-checks").
+  //
+  // Specifier is relative ("./instrumentation-node-checks"), not the
+  // "@/lib/..." alias: Next's standalone output emits no alias resolver
+  // into .next/server/, so "@/" has no Node.js runtime equivalent there,
+  // whereas the relative path lands in the exact emitted sibling
+  // (.next/server/instrumentation-node-checks.js). The edge runtime
+  // returns before reaching this import, so the edge bundle is unaffected
+  // — the physical module isolation above is what keeps it clean.
+  const { runNodeBootChecks } = await import("./instrumentation-node-checks");
   await runNodeBootChecks();
 }
