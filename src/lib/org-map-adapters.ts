@@ -34,7 +34,8 @@ export interface SpatialDeepLink {
 
 export interface SpatialNode {
   id: string;
-  uuid: string;
+  /** Raw internal UUID. Omitted for roles without UUID visibility. */
+  uuid?: string;
   code: string;
   name: string;
   initials: string;

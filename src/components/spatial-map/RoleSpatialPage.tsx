@@ -31,7 +31,7 @@ export function RoleSpatialPage({ area, roleLabel }: { area: AreaId; roleLabel?:
               {roleLabel ? `${roleLabel} · ` : "Your "}
               Spatial People Map
             </span>
-            <span className="ml-2 text-[11px] text-neutral-500 dark:text-zinc-400">
+            <span className="ml-2 text-[11px] text-text-muted">
               scoped to area: {resolvedArea}
             </span>
           </div>

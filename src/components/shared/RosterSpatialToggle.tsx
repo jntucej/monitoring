@@ -44,7 +44,6 @@ export function RosterSpatialToggle({
   area,
   focusNodeId,
   preserveParams,
-  roleLabel,
   focusLabel,
 }: RosterSpatialToggleProps) {
   const spatialHref = (() => {
@@ -63,22 +62,21 @@ export function RosterSpatialToggle({
     <div
       role="group"
       aria-label="Roster view mode"
-      className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900"
+      className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
     >
-      <span className="px-2 text-[11px] font-medium text-neutral-500 dark:text-zinc-400">
-        <Grid3X3 className="mr-1 inline h-3.5 w-3.5" />
+      <span className="inline-flex min-h-11 items-center gap-1 px-2.5 text-[11px] font-medium text-text-muted">
+        <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" />
         Timeline Grid
       </span>
-      <span className="text-neutral-300 dark:text-zinc-600">|</span>
       <Link
         href={spatialHref}
-        className="inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-neutral-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-action-primary px-3 text-[11px] font-semibold text-white transition-colors hover:bg-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
         title={`Open the spatial view${focusLabel ? ` focused on ${focusLabel}` : ""} with your active filters preserved`}
       >
-        <Orbit className="h-3.5 w-3.5" />
+        <Orbit className="h-3.5 w-3.5" aria-hidden="true" />
         Spatial Map
         {focusLabel ? (
-          <span className="ml-1 rounded bg-white/15 px-1.5 text-[10px] text-neutral-200">
+          <span className="ml-1 rounded bg-bg-surface/20 px-1.5 py-0.5 text-[10px] font-medium text-white">
             {focusLabel}
           </span>
         ) : null}
@@ -98,9 +96,9 @@ export function RosterViewInLink({
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[11px] font-semibold text-text-secondary transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
     >
-      <LayoutGrid className="h-3.5 w-3.5" />
+      <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
       View in Roster{label ? ` · ${label}` : ""}
     </Link>
   );
