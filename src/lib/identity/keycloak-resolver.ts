@@ -99,8 +99,8 @@ export async function resolveIdpIdentity(opts: {
   // Returning user: subject already linked under this provider.
   const bySubject = await query<{ user_id: string }>(
     `SELECT user_id FROM external_identities
-     WHERE provider = $3 AND provider_subject = $1 AND status = 'linked' LIMIT 1`,
-    [opts.idpSubject, email, provider],
+     WHERE provider = $2 AND provider_subject = $1 AND status = 'linked' LIMIT 1`,
+    [opts.idpSubject, provider],
   );
   if (bySubject.rows[0]) {
     const account = await loadAccount(bySubject.rows[0].user_id);
@@ -146,8 +146,8 @@ export async function resolveIdpIdentity(opts: {
     // Lost the race: re-read the winner and decide.
     const winner = await query<{ user_id: string }>(
       `SELECT user_id FROM external_identities
-       WHERE provider = $3 AND provider_subject = $1 LIMIT 1`,
-      [opts.idpSubject, email, provider],
+       WHERE provider = $2 AND provider_subject = $1 LIMIT 1`,
+      [opts.idpSubject, provider],
     );
     if (winner.rows[0]?.user_id === account.id) return { kind: "returning", account };
     return { kind: "denied", reason: "subject_conflict" };
