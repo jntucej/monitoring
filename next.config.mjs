@@ -19,14 +19,6 @@ const nextConfig = {
       "@remotion/player",
     ],
   },
-  // Latent TS2344 errors in ~20 dynamic-segment pages/routes on main are
-  // pre-existing (masked by the poller's cached .next/types). Disable the
-  // type-check gate for production builds until those are fixed at the
-  // source (tracked as a follow-up). This is a build-gate bypass, not a
-  // type-safety fix: runtime JS compilation is unaffected.
-  typescript: {
-    ignoreDuringBuilds: true,
-  },
   transpilePackages: [
     "ai-scheduler-kit",
     "human-pulse-kit",
