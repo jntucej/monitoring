@@ -34,12 +34,19 @@ export async function register() {
   // All Node-only boot checks (kiosk guard, schema-drift, RLS posture,
   // pool budget) are isolated in a separate module so the edge target's
   // webpack module graph does not statically include `pg`/`fs`/`path`
-  // /`stream` in the *middleware* edge bundle. The dynamic import is
-  // traced only by the node-server instrumentation compilation, which
-  // resolves it into a bundled server chunk that is present in the
-  // standalone runner.
+  // /`stream` in the *middleware* edge bundle.
+  //
+  // `webpackIgnore` stops webpack from statically resolving this import
+  // into the edge bundle (where `pg`/`fs`/`path`/`stream` have no
+  // equivalent). The specifier is relative (`./instrumentation-node-checks`)
+  // rather than the `@/` alias so that Node's runtime `import()` can
+  // resolve it: the emitted sibling chunk lives in the same
+  // `.next/server/chunks/` directory as the instrumentation chunk, and
+  // `@/` is a TypeScript path alias that has no Node.js runtime
+  // equivalent. On the edge runtime the guard above returns first, so
+  // the import never executes.
   const { runNodeBootChecks } = await import(
-    "@/instrumentation-node-checks"
+    /* webpackIgnore: true */ "./instrumentation-node-checks"
   );
   await runNodeBootChecks();
 }
