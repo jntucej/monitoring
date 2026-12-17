@@ -14,6 +14,15 @@ import { createHash } from "crypto";
 import { join } from "path";
 import * as fs from "fs";
 import * as net from "net";
+// Self-contained migration runner: build the pg pool directly from the
+// DSN that setupDatabaseConnection() publishes. The web runner image ships
+// .next/standalone, NOT /app/src — so `../src/lib/postgres` is absent from
+// production images (Dockerfile web stage, since 9f260eb5f). Importing pg
+// (a declared prod dependency, present in node_modules via the prod-deps
+// stage) keeps the runner self-contained. Equivalent connection params to
+// getPostgresPool() in src/lib/postgres.ts (discrete params from DSN, same
+// pool/SSL/timeout options).
+import { Pool } from "pg";
 
 const rootDir = process.cwd();
 
@@ -90,8 +99,54 @@ function sha256(s: string) {
 
 async function main() {
   await setupDatabaseConnection();
-  const { getPostgresPool } = await import("../src/lib/postgres");
-  const pool = await getPostgresPool();
+  // Self-contained pool: discrete params from the DSN that
+  // setupDatabaseConnection() just built — mirrors getPostgresPool() options
+  // (max, timeouts, statement/query/idle-in-transaction timeouts, SSL)
+  // without importing /app/src/lib/postgres.ts (absent from the runner image).
+  const poolOpts: Record<string, unknown> = {
+    max: parseInt(process.env.PG_MAX_POOL_SIZE || "20", 10),
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+    statement_timeout: 30000,
+    query_timeout: 30000,
+    idle_in_transaction_session_timeout: 10000,
+    ssl:
+      process.env.PG_SSL === "true"
+        ? { rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== "false" }
+        : undefined,
+  };
+  const dsn = process.env.DATABASE_URL || "";
+  if (dsn) {
+    const u = new URL(dsn);
+    poolOpts.host = u.hostname;
+    poolOpts.port = u.port ? parseInt(u.port, 10) : 5432;
+    poolOpts.user = decodeURIComponent(u.username || "postgres");
+    if (u.password) poolOpts.password = decodeURIComponent(u.password);
+    poolOpts.database = u.pathname.replace(/^\//, "") || "gate_monitor";
+  } else {
+    poolOpts.host = "127.0.0.1";
+    poolOpts.port = parseInt(process.env.POSTGRES_PORT || "5432", 10);
+    poolOpts.user = process.env.POSTGRES_USER || "postgres";
+    poolOpts.password = process.env.POSTGRES_PASSWORD || "postgres";
+    poolOpts.database = process.env.POSTGRES_DB || "gate_monitor";
+  }
+  const pool = new Pool(poolOpts as Record<string, unknown>);
+  pool.on("error", (err: unknown) => {
+    console.error("[Migration Pool Error]", err);
+  });
+  // Pre-SQL gate: a DSN pointing at a host is not proof we may connect.
+  // --verify-stop exits after module resolution + pool construction, BEFORE
+  // pool.connect() / any SQL. Used to prove the runner starts up cleanly
+  // without touching a database.
+  if (process.argv.includes("--verify-stop")) {
+    console.log(
+      `[verify-stop] module resolution OK; pool constructed with ` +
+      `host=${String(poolOpts.host)} db=${String(poolOpts.database)} user=${String(poolOpts.user)}; ` +
+      `no SQL executed, exiting.`,
+    );
+    await pool.end();
+    return;
+  }
   const client = await pool.connect();
 
   try {
