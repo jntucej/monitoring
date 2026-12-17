@@ -147,11 +147,90 @@ const nextConfig = {
 // clearing it here is honored (verified in next/dist/build/webpack-config.js:
 // cache is assigned at line 1997; the user callback runs at line 2099).
 // Gated on BUILD_NO_PERSIST_CACHE so dev/normal builds keep their cache.
-if (process.env.BUILD_NO_PERSIST_CACHE === "1") {
-  nextConfig.webpack = (config) => {
-    config.cache = false;
-    return config;
+// Edge-target externals: keep the edge (middleware / instrumentation) webpack
+// module graph from trying to resolve Node-only packages (pg + core modules).
+// The instrumentation hook and any edge-traced code paths that touch
+// `@/lib/postgres` (dynamic `import("crypto")`, top-level `pg` requires, etc.)
+// must not have webpack trace/inline those packages — on the edge runtime
+// they are external and the code path is guarded by an early return in
+// register() so they are never executed there. The node-server target is
+// unaffected: it resolves the same packages natively (external === native).
+//
+// `externalizeForEdge(name)` is a function-form external that applies to the
+// edge target only; the node target's externals are untouched (it resolves
+// pg/fs/path natively), so server bundles keep working unchanged.
+const NODE_ONLY_EXTERNALS = [
+  "pg",
+  "pg-connection-string",
+  "pgpass",
+  "split2",
+  "crypto",
+  "fs",
+  "fs/promises",
+  "path",
+  "url",
+  "net",
+  "tls",
+  "dns",
+  "module",
+  "worker_threads",
+];
+function edgeExternalsFactory() {
+  return (data, callback) => {
+    // `data.request` is the module specifier being resolved; match exact
+    // names from NODE_ONLY_EXTERNALS.
+    if (data && typeof data.request === "string") {
+      const req = data.request;
+      if (NODE_ONLY_EXTERNALS.includes(req)) {
+        // Emit as an external so webpack does not trace/resolve it.
+        // Use the request as the external module name (works for both CJS
+        // require and ESM import in the emitted bundle).
+        return callback(null, req);
+      }
+      // Also handle subpath imports like "pg/lib/..." — match the top-level
+      // package name when the request starts with a known extern.
+      const top = req.split("/")[0];
+      if (top && NODE_ONLY_EXTERNALS.includes(top)) {
+        return callback(null, req);
+      }
+      // Handle node:-prefixed imports (e.g., "node:fs", "node:path").
+      if (req.startsWith("node:")) {
+        const bare = req.slice(5);
+        if (NODE_ONLY_EXTERNALS.includes(bare)) {
+          return callback(null, req);
+        }
+        const nodeTop = bare.split("/")[0];
+        if (nodeTop && NODE_ONLY_EXTERNALS.includes(nodeTop)) {
+          return callback(null, req);
+        }
+      }
+    }
+    callback();
   };
 }
+
+// Merge the edge-externals into the existing webpack callback so both the
+// persistent-cache disable (when BUILD_NO_PERSIST_CACHE=1) and the edge
+// externals apply in the same pass.
+nextConfig.webpack = (config) => {
+  if (process.env.BUILD_NO_PERSIST_CACHE === "1") {
+    config.cache = false;
+  }
+  // Edge-target only: externalize Node-only packages so the edge module graph
+  // never traces pg / core builtins. The node-server target is untouched —
+  // it resolves these modules natively, so we must NOT externalize them
+  // there (that would break legitimate node routes that import fs/path/etc).
+  if (config.target === "edge") {
+    const factory = edgeExternalsFactory();
+    if (Array.isArray(config.externals)) {
+      config.externals.push(factory);
+    } else if (config.externals) {
+      config.externals = [config.externals, factory];
+    } else {
+      config.externals = [factory];
+    }
+  }
+  return config;
+};
 
 export default nextConfig;
