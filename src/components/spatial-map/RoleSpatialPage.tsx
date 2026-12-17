@@ -2,26 +2,15 @@
 
 /**
  * RoleSpatialPage — the shared renderer for every /<role>/spatial-map page.
- * It resolves the *current session's* role (falling back to the prop when the
- * session has no role yet), maps that role to its default spatial area, and
- * renders the single reusable <SpatialPeopleMapWorkspace/> engine so the map
- * auto-scopes to that role's area (institutional / department / security /
- * hostel / exam).
- *
- * This is the "front the role" deliverable: one engine, many thin role pages.
+ * The live `/api/org-map` backend resolves the role's authorized default area
+ * from the session, so the frontend never hardcodes role → area mappings.
  */
 import { Suspense } from "react";
-import { useAuth } from "@/hooks/useAuth";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { SpatialPeopleMapWorkspace } from "@/components/dashboard/SpatialPeopleMap";
-import { defaultAreaForRole } from "@/lib/spatial-map-role-mapping";
-import type { AreaId } from "@/lib/org-map-adapters";
 
-export function RoleSpatialPage({ area, roleLabel }: { area: AreaId; roleLabel?: string }) {
-  const { user } = useAuth();
-  const resolvedArea = user?.role ? defaultAreaForRole(user.role) : area;
-
+export function RoleSpatialPage({ roleLabel }: { roleLabel?: string }) {
   return (
     <AuthGuard>
       <Suspense fallback={<PageLoading />}>
@@ -32,11 +21,11 @@ export function RoleSpatialPage({ area, roleLabel }: { area: AreaId; roleLabel?:
               Spatial People Map
             </span>
             <span className="ml-2 text-[11px] text-text-muted">
-              scoped to area: {resolvedArea}
+              Scope resolved from your live session
             </span>
           </div>
         </div>
-        <SpatialPeopleMapWorkspace defaultArea={resolvedArea} />
+        <SpatialPeopleMapWorkspace />
       </Suspense>
     </AuthGuard>
   );

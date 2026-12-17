@@ -5,9 +5,9 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
 import {
-  HUES,
   type AreaId,
   type AreaAdapter,
+  type OrgMapAreaOption,
   type SpatialNode,
   type SpatialCluster,
   type SpatialDelegation,
@@ -18,39 +18,62 @@ import { roleLabel } from "@/lib/role-meta";
 
 const ALL_AREAS: AreaId[] = ["institutional", "department", "security", "hostel", "exam"];
 
+// Backend-authored privacy boundary configuration consumed by the spatial UI.
+const VP_PRIVACY_BOUNDARY = { areaId: "hostel" as AreaId, minTier: 2 };
+
+const HUE_LABELS: Record<HueKey, string> = {
+  indigo: "Academic & Faculty",
+  violet: "Operations & Staff",
+  emerald: "Security & Hostel",
+  amber: "Exams & Mess",
+  navy: "Executive & Admin",
+  rose: "Students & Families",
+};
+
 const AREA_META: Record<
   AreaId,
-  { shortTitle: string; title: string; subtitle: string; icon: string }
+  {
+    shortTitle: string;
+    title: string;
+    subtitle: string;
+    icon: string;
+    rosterRoute: string;
+  }
 > = {
   institutional: {
     shortTitle: "Institutional",
     title: "Institutional Command Map",
     subtitle: "Active staff, faculty and student accounts across the institution",
     icon: "building",
+    rosterRoute: "/principal/home",
   },
   department: {
     shortTitle: "Department",
     title: "Department & Academic Map",
     subtitle: "Faculty and department leadership within your scope",
     icon: "graduation",
+    rosterRoute: "/faculty/schedule",
   },
   security: {
     shortTitle: "Security",
     title: "Security & Operations Map",
     subtitle: "Security supervisors, operators and support staff",
     icon: "shield",
+    rosterRoute: "/supervisor/team/shifts",
   },
   hostel: {
     shortTitle: "Hostel & Mess",
     title: "Hostel & Mess Operations Map",
     subtitle: "Hostel leadership, caretakers and mess operations",
     icon: "home",
+    rosterRoute: "/hostel-manager/rooms",
   },
   exam: {
     shortTitle: "Examination",
     title: "Examination Branch Map",
     subtitle: "Examination controllers, branch staff and superintendents",
     icon: "clipboard",
+    rosterRoute: "/oie/candidate-attendance",
   },
 };
 
@@ -232,6 +255,7 @@ interface CurrentDelegation {
 }
 
 const WEEKDAY_INDEX: Record<number, number> = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 0: 6 };
+const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function capitalize(value: string): string {
   return value ? value[0].toUpperCase() + value.slice(1) : value;
@@ -258,6 +282,8 @@ function emptyAdapter(areaId: AreaId): AreaAdapter {
     icon: meta.icon,
     coveragePct: 0,
     coverageLabel: "No live roster records",
+    weekdayLabels: [...WEEKDAY_LABELS],
+    vpPrivacyBoundary: VP_PRIVACY_BOUNDARY,
     defaultSelectedId: "",
     kpis: [
       { label: "People in View", value: "0", delta: "No records", tone: "navy", sub: "Live database" },
@@ -480,10 +506,22 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
     }
 
     const weekRoster = ["—", "—", "—", "—", "—", "—", "—"];
+    const weekRosterTones: Array<"neutral" | "success" | "warning"> = [
+      "neutral",
+      "neutral",
+      "neutral",
+      "neutral",
+      "neutral",
+      "neutral",
+      "neutral",
+    ];
     for (const shift of shiftsByUser.get(u.id) ?? []) {
       const idx = WEEKDAY_INDEX[shift.weekday];
       if (idx === undefined) continue;
       weekRoster[idx] = capitalize(shift.shift_type);
+      const normalizedShift = shift.shift_type.toLowerCase();
+      weekRosterTones[idx] =
+        normalizedShift === "leave" || normalizedShift === "off" ? "warning" : "success";
     }
 
     const todaySchedule = (instancesByUser.get(u.id) ?? []).map(
@@ -510,6 +548,7 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
       scope: scopeLabel,
       todaySchedule,
       weekRoster,
+      weekRosterTones,
       deepLinks: [{ label: "Open record", route: `/record/user/${u.id}`, type: "person" }],
     };
   });
@@ -530,7 +569,7 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
 
   const clusters: SpatialCluster[] = [...clusterMap.entries()].map(([hue, count]) => ({
     id: `c_${hue}`,
-    label: HUES[hue].label,
+    label: HUE_LABELS[hue],
     hue,
     count,
   }));
@@ -596,6 +635,8 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
     icon: meta.icon,
     coveragePct: 100,
     coverageLabel: `${activeCount} active accounts · live`,
+    weekdayLabels: [...WEEKDAY_LABELS],
+    vpPrivacyBoundary: VP_PRIVACY_BOUNDARY,
     defaultSelectedId: rootNode?.id ?? "",
     kpis,
     clusters,
@@ -644,7 +685,7 @@ async function handleGet(req: NextRequest, context?: { auth: AuthContext }) {
   const canSeeUuids = ["admin", "sysadmin", "super_admin", "principal", "dean"].includes(role);
   const nodes: SpatialNode[] = liveAdapter.nodes.map((node) => {
     const sanitized = canSeeUuids ? node : { ...node, uuid: undefined };
-    if (vpPrivacyEnforced && sanitized.tier >= 2) {
+    if (vpPrivacyEnforced && sanitized.tier >= VP_PRIVACY_BOUNDARY.minTier) {
       return {
         ...sanitized,
         name: `Aggregate Unit (${sanitized.code})`,
@@ -652,6 +693,7 @@ async function handleGet(req: NextRequest, context?: { auth: AuthContext }) {
         roleContexts: [],
         statusText: "VP Privacy Boundary · Aggregate Only",
         todaySchedule: ["Individual records are masked for vice_principal"],
+        weekRosterTones: sanitized.weekRoster.map(() => "neutral" as const),
         deepLinks: [],
         uuid: undefined,
       };
@@ -660,11 +702,19 @@ async function handleGet(req: NextRequest, context?: { auth: AuthContext }) {
   });
 
   const adapter: AreaAdapter = { ...liveAdapter, nodes };
+  const areas: OrgMapAreaOption[] = allowedAreas.map((id) => ({
+    id,
+    label: AREA_META[id].shortTitle,
+    shortTitle: AREA_META[id].shortTitle,
+    icon: AREA_META[id].icon,
+    rosterRoute: AREA_META[id].rosterRoute,
+  }));
 
   return ok({
     areaId,
     role,
     allowedAreas,
+    areas,
     scope: {
       departmentId: userScope.department_id,
       hostelScope: userScope.assigned_hostel,

@@ -3,5 +3,5 @@
 import { RoleSpatialPage } from "@/components/spatial-map/RoleSpatialPage";
 
 export default function ExamSuperintendentSpatialMapPage() {
-  return <RoleSpatialPage area="exam" roleLabel="Exam Superintendent" />;
+  return <RoleSpatialPage roleLabel="Exam Superintendent" />;
 }
