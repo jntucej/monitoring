@@ -519,32 +519,52 @@ p, li, .text-body { color: var(--color-text-secondary); }
 .max-w-viewport { max-width: 100dvw; }
 
 /* ── HOME (marketing landing) ────────────────────────────────────
-   The / landing page keeps its dark Archway identity, scoped to
-   [data-home] so nothing leaks to the console pages. All colors
-   are static — no theme keying, no per-theme overrides. */
+   The / landing page now uses the same graphite canvas theme as the
+   login page, so the visual language is unified across the app. All
+   colors are static — no theme keying, no per-theme overrides. */
 [data-home] {
-  background-color: #0A1128;
-  color: #FFFFFF;
+  /* Graphite canvas — mirrors login-page light theme */
+  --color-canvas:        #F3F4F6;
+  --color-surface:       #FFFFFF;
+  --color-surface-muted: #F9FAFB;
+  --color-border:        #C2C8D0;
+  --color-border-strong: #9CA3AF;
 
+  --color-text-primary:      #111827;
+  --color-text-secondary:    #374151;
+  --color-text-muted:        #5A6472;
+  --color-text-muted-strong: #4A5462;
+
+  --color-action-primary:       #111827;
+  --color-action-primary-hover: #1F2937;
+  --color-action-danger:        #B91C1C;
+  --color-action-warning:       #B45309;
+
+  /* Background layers */
+  --color-bg-base:   #F3F4F6;
+  --color-bg-elev-1: #FFFFFF;
+  --color-bg-elev-2: #F9FAFB;
+  --color-bg-card:   #FFFFFF;
+
+  /* accent / action tokens kept from original so downstream var() fallbacks still resolve */
   --home-accent-gold:   #FBBF24;
   --home-accent-mint:   #10B981;
   --home-accent-rose:   #F43F5E;
   --home-accent-amber:  #FBBF24;
-  --home-accent-indigo: #FBBF24;   /* primary action slot */
-  --home-accent-steel:  #10B981;  /* secondary slot */
-  --home-accent-crimson:#F43F5E;  /* danger slot */
+  --home-accent-indigo: #FBBF24;
+  --home-accent-steel:  #10B981;
+  --home-accent-crimson:#F43F5E;
   --home-accent-navy:   #0A1128;
 
-  --home-text-primary:   #FFFFFF;
-  --home-text-secondary: #CBD5E1;
-  --home-text-muted:     #94A3B8;
+  --home-text-primary:   #111827;
+  --home-text-secondary: #374151;
+  --home-text-muted:     #5A6472;
 
-  --home-bg-base:   #0A1128;
-  --home-bg-elev-1: #0F172A;
-  --home-bg-elev-2: #111A2E;
-
-  --home-border-soft: rgba(255, 255, 255, 0.08);
-  --home-border-hard: rgba(255, 255, 255, 0.18);
+  --home-bg-base:   #F3F4F6;
+  --home-bg-elev-1: #FFFFFF;
+  --home-bg-elev-2: #F9FAFB;
+  --home-border-soft: rgba(0, 0, 0, 0.08);
+  --home-border-hard: rgba(0, 0, 0, 0.18);
   --home-border-gold: rgba(251, 191, 36, 0.35);
 }
 
@@ -562,36 +582,58 @@ p, li, .text-body { color: var(--color-text-secondary); }
    home stays in its own palette. Cascade wins because [data-home] is a
    descendant of html[data-theme] — the more-specific selector overrides the
    theme's html-level var declarations. */
+/* Document canvas follows the home palette while `/` is mounted. The app shell
+   paints `bg-bg-base` on an ancestor of [data-home], so it resolves to the
+   light/dark app canvas — invisible behind the page, but visible as a light
+   band during rubber-band overscroll at the top of the page. Keying off the
+   mounted wrapper (rather than /'s route) keeps console pages untouched. */
+html:has([data-home]),
+html:has([data-home]) body {
+  background-color: #F3F4F6;
+}
 [data-home] {
-  --color-canvas:      #0A1128;
-  --color-surface:     #0F172A;
-  --color-surface-muted: #111A2E;
-  --color-border:      rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.18);
-  --color-text-primary:      #FFFFFF;
-  --color-text-secondary:    #CBD5E1;
-  --color-text-muted:        #94A3B8;
-  --color-text-muted-strong: #CBD5E1;
-  --color-action-primary:       #FBBF24;
-  --color-action-primary-hover: #FBBF24;
-  --color-action-danger:        #F43F5E;
-  --color-action-warning:       #FBBF24;
-  --color-action-success:       #10B981;
-  --color-action-info:          #FBBF24;
-  /* legacy bridge vars that the bare Tailwind token classes + var() fallbacks read */
-  --bg-base:     var(--home-bg-base, #0A1128);
-  --bg-surface:  var(--home-bg-elev-1, #0F172A);
-  --bg-elevated: var(--home-bg-elev-2, #111A2E);
-  --text-primary:     var(--home-text-primary, #FFFFFF);
-  --text-secondary:   var(--home-text-secondary, #CBD5E1);
-  --text-muted:       var(--home-text-muted, #94A3B8);
-  --border:         var(--home-border-soft, rgba(255,255,255,0.08));
-  --border-strong:  var(--home-border-hard, rgba(255,255,255,0.18));
-  --action-primary: var(--home-accent-gold, #FBBF24);
-  --action-danger:  var(--home-accent-rose, #F43F5E);
-  --action-warning: var(--home-accent-amber, #FBBF24);
-  --action-success: var(--home-accent-mint, #10B981);
-  --action-info:    var(--home-accent-indigo, #FBBF24);
+  --color-canvas:      #F3F4F6;
+  --color-surface:     #FFFFFF;
+  --color-surface-muted: #F9FAFB;
+  --color-border:        #C2C8D0;
+  --color-border-strong: #9CA3AF;
+
+  --color-text-primary:      #111827;
+  --color-text-secondary:    #374151;
+  --color-text-muted:        #5A6472;
+  --color-text-muted-strong: #4A5462;
+
+  --color-action-primary:       #111827;
+  --color-action-primary-hover: #1F2937;
+  --color-action-danger:        #B91C1C;
+  --color-action-warning:       #B45309;
+
+  /* Background layers */
+  --color-bg-base:   #F3F4F6;
+  --color-bg-elev-1: #FFFFFF;
+  --color-bg-elev-2: #F9FAFB;
+  --color-bg-card:   #FFFFFF;
+
+  /* accent / action tokens kept from original so downstream var() fallbacks still resolve */
+  --home-accent-gold:   #FBBF24;
+  --home-accent-mint:   #10B981;
+  --home-accent-rose:   #F43F5E;
+  --home-accent-amber:  #FBBF24;
+  --home-accent-indigo: #FBBF24;
+  --home-accent-steel:  #10B981;
+  --home-accent-crimson:#F43F5E;
+  --home-accent-navy:   #0A1128;
+
+  --home-text-primary:   #111827;
+  --home-text-secondary: #374151;
+  --home-text-muted:     #5A6472;
+
+  --home-bg-base:   #F3F4F6;
+  --home-bg-elev-1: #FFFFFF;
+  --home-bg-elev-2: #F9FAFB;
+  --home-border-soft: rgba(0, 0, 0, 0.08);
+  --home-border-hard: rgba(0, 0, 0, 0.18);
+  --home-border-gold: rgba(251, 191, 36, 0.35);
 }
 
 /* Document canvas follows the home palette while `/` is mounted. The app shell
@@ -601,7 +643,7 @@ p, li, .text-body { color: var(--color-text-secondary); }
    mounted wrapper (rather than /'s route) keeps console pages untouched. */
 html:has([data-home]),
 html:has([data-home]) body {
-  background-color: #0A1128;
+  background-color: #F3F4F6;
 }
 
 /* Home section surfaces (flat, no backdrop-filter) */
@@ -611,7 +653,7 @@ html:has([data-home]) body {
   border-radius: 1.5rem;
 }
 [data-home] .home-cta-glass {
-  background: #0F172A;
+  background: #FFFFFF;
   border: 1px solid var(--home-border-gold);
   border-radius: 1.5rem;
 }
@@ -628,12 +670,12 @@ html:has([data-home]) body {
    fails WCAG AA contrast on white. Scoped to [data-home] so the console
    surface-cards keep their white bg. */
 [data-home] .surface-card {
-  background: var(--home-bg-elev-1, #0F172A);
-  border-color: var(--home-border-soft, rgba(255, 255, 255, 0.08));
+  background: var(--home-bg-elev-1, #FFFFFF);
+  border-color: var(--home-border-soft, rgba(0, 0, 0, 0.08));
 }
 /* The footer is the only home surface-card that should stay on the base bg. */
 [data-home] footer.surface-card {
-  background: var(--home-bg-base, #0A1128);
+  background: var(--home-bg-base, #F3F4F6);
 }
 
 /* ── A11Y ──────────────────────────────────────────────────────── */

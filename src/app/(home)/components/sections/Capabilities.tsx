@@ -100,11 +100,6 @@ export function Capabilities() {
           >
             Six things that used to need a phone call.
           </h2>
-          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[var(--home-text-muted)] sm:text-base">
-            Every module below writes to the same records. A pass approved by a
-            warden is the same pass the operator scans, and the same pass the
-            student sees on their phone.
-          </p>
         </div>
 
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
