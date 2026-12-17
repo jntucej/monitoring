@@ -8,9 +8,9 @@ Gate Monitor (`mycampus` v1.0.0) is a self-hosted campus gate, hostel, academic,
 ## Architecture & Stack
 
 - **Frontend & API:** Next.js 16.4.6 (App Router), React 19.3.1, TypeScript, Tailwind CSS (`src/app/` — 467 pages, 798 API route handlers)
-- **Database:** Self-hosted PostgreSQL 17 with Row-Level Security (RLS) and 321 SQL migrations (`database/migrations/`)
+- **Database:** Self-hosted PostgreSQL 17 with Row-Level Security (RLS) and 437 SQL migration files (`database/migrations/`)
 - **Cache & Rate Limiting:** Redis (`ioredis`) with Lua `EVALSHA` rate-limiting and PostgreSQL fallback (`RATELIMIT_PRIMARY_STORE`)
-- **Background Worker:** Node.js worker (`worker/index.mjs`) running 29 scheduled/background jobs (`worker/jobs/`) and ops-agent (`worker/ops-agent.mjs`)
+- **Background Worker:** Node.js worker (`worker/index.mjs`) running 36 scheduled/background jobs (`worker/jobs/`) and ops-agent (`worker/ops-agent.mjs`)
 - **Reverse Proxy & Ingress:** Caddy (`caddy`) + Cloudflare Tunnel (`cloudflared`)
 - **AI Layer:** `llm-proxy` service + `model-runtime/` (M1/M2 OCR/M3 document intelligence)
 - **Observability & Security:** Prometheus, Alertmanager, cAdvisor, node-exporter, Falco (`docker-compose.yml`)
