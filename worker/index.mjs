@@ -125,6 +125,7 @@ import runBackupMaintenance from './jobs/backup_maintenance.js';
 import confirmationSla from './jobs/confirmation_sla.js';
 import messPollClose from './jobs/mess_poll_close.js';
 import messAnomalyDaily from './jobs/mess_anomaly_daily.js';
+import sentinelSweep from './jobs/sentinel_sweep.js';
 import attendanceSubThresholdAlert from './jobs/attendance_sub_threshold.js';
 import dueDateReminders from './jobs/due_date_reminders.js';
 
@@ -237,6 +238,10 @@ const jobs = [
   { name: 'confirmation-sla', ms: 5 * 60 * 1000, run: () => runJob('confirmation-sla', confirmationSla) },
   { name: 'mess-poll-close', ms: 1 * 60 * 1000, run: () => runJob('mess-poll-close', messPollClose) },
   { name: 'mess-anomaly-daily', ms: 60 * 60 * 1000, run: () => runJob('mess-anomaly-daily', messAnomalyDaily) },
+  // Sentinel security sweep (20271231000003): evaluate active sentinel_rules
+  // against live operational tables every 5m; upserts security_incidents.
+  // Read-only vs Gate data; writes only to sentinel's own tables.
+  { name: 'sentinel-sweep', ms: 5 * 60 * 1000, run: () => runJob('sentinel-sweep', sentinelSweep) },
   // Student academic / hostel / mess reminder jobs (20270131000047-49):
   //  - attendance-sub-threshold: nightly flag students below 75% (+ 75–78% warn)
   //    to the student + their registered guardian.

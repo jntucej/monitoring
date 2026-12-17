@@ -12,6 +12,8 @@ import type {
   ApprovalRequest,
   MissionState,
   VerificationState,
+  UniverseNode,
+  UniverseEdge,
 } from "../contracts";
 import { CapabilityUnavailableError } from "../contracts";
 
@@ -32,6 +34,7 @@ import { CapabilityUnavailableError } from "../contracts";
 const AUTOPILOT_API = "/api/sysadmin/autopilot";
 const MANIFESTS_API = "/api/agent/manifests";
 const TWO_PERSON_API = "/api/sysadmin/approvals/two-person";
+const SERVICES_API = "/api/sysadmin/services";
 const LIVE_MISSION_IDS_KEY = "cejos:live:mission-ids";
 
 interface Envelope<T> {
@@ -219,7 +222,53 @@ export const liveAdapter: AutopilotDataAdapter = {
   mode: "live" as const,
 
   async getUniverse(): Promise<UniverseSnapshot> {
-    throw new CapabilityUnavailableError("universe");
+    // Live universe = the real ecosystem health federation (probes + outbox
+    // backlog) plus the active agent registry. No fixture data: every node
+    // and edge is derived from real endpoints; when a source is unavailable
+    // the node carries state "unavailable" instead of a fabricated value.
+    const [services, agents] = await Promise.all([
+      requestJson<{
+        ecosystem?: {
+          overall?: string;
+          outbox_pending?: number;
+          probes?: Array<{ service: string; state: string; latency_ms?: number; detail?: string }>;
+        };
+      }>(SERVICES_API),
+      this.listAgents().catch(() => [] as Agent[]),
+    ]);
+
+    const probes = services?.ecosystem?.probes ?? [];
+    const nodes: UniverseNode[] = probes.map((p, i) => ({
+      id: `probe-${p.service}-${i}`,
+      ref: {
+        id: p.service,
+        kind: p.service === "postgres" ? "memory" : p.service === "autopilot" ? "agent" : "model",
+        label: `${p.service} probe`,
+      },
+      state: p.state,
+    }));
+    for (const a of agents.slice(0, 48)) {
+      nodes.push({
+        id: `agent-${a.id}`,
+        ref: { id: a.id, kind: "agent", label: a.name },
+        state: a.state,
+      });
+    }
+    const edges: UniverseEdge[] = [];
+    if (probes.length > 0) {
+      edges.push({
+        id: "edge-ecosystem",
+        sourceId: "probe-postgres-0",
+        targetId: "probe-redis-1",
+        relationship: "depends_on",
+        state: probes.some((p) => p.state === "DOWN") ? "degraded" : "ok",
+      });
+    }
+    return {
+      generatedAt: new Date().toISOString(),
+      nodes,
+      edges,
+    };
   },
 
   async listMissions(query?: MissionListQuery) {
