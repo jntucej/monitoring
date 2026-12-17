@@ -101,25 +101,20 @@ cat > "$OUT" <<EOF
 EOF
 echo "=== result: ready=$READY (pass=$PASS fail=$FAIL) - $OUT ==="
 
-# --- Re-arm the next night's 04:00 RTC alarm (only on success) ---
-# The RTC alarm is a one-shot CMOS alarm; it does NOT persist across S5 power-off
-# or reboot. If the boot was successful, re-arm so tomorrow's 22:45 preflight
-# (or the next night's cycle) finds the alarm armed. This closes the loop.
+# --- Re-arm the next night's 04:00 CMOS RTC alarm (only on success) ----------
+# The one-shot CMOS alarm does NOT persist across S5 power-off or reboot.
+# On a successful boot, re-arm so tomorrow's 22:45 preflight finds it set.
+# Uses the dedicated rearm script (non-blocking: arms via detached rtcwake,
+# reaps it, reads back the CMOS value). alrm_pending stays 'no' while the
+# OS is running — that is a kernel flag, not the CMOS state.
 if [ "$FAIL" -eq 0 ]; then
-  if [ "$(date +%-H)" -lt 4 ]; then
-    REARM_TARGET=$(date -d "today 04:00" +%s)
+  if /opt/monitoring/compose/scripts/gate-s5-rearm.sh; then
+    T=$(grep "^alrm_time"  /proc/driver/rtc | awk '{print $3}')
+    D=$(grep "^alrm_date"   /proc/driver/rtc | awk '{print $3}')
+    echo "=== RTC re-armed: alrm_time=$T alrm_date=$D (pending=no is normal while running) ==="
   else
-    REARM_TARGET=$(date -d "tomorrow 04:00" +%s)
-  fi
-  if rtcwake -m on -a -t "$REARM_TARGET" >/dev/null 2>&1; then
-    P=$(grep "^alrm_pending" /proc/driver/rtc | awk '{print $2}')
-    T=$(grep "^alrm_time" /proc/driver/rtc | awk '{print $2}')
-    D=$(grep "^alrm_date" /proc/driver/rtc | awk '{print $2}')
-    echo "=== RTC re-armed: 04:00 alarm pending=$P (alrm_time=$T alrm_date=$D) ==="
-    echo "{\"ts\":\"$(date -Iseconds)\",\"event\":\"rearm-OK\",\"alrm_time\":\"$T\",\"alrm_date\":\"$D\",\"alrm_pending\":\"$P\"}" >> /var/log/gate-s5/rearm.jsonl 2>/dev/null || true
-  else
-    echo "=== WARN: RTC re-arm FAILED — next night's 04:00 wake will NOT happen unless re-armed manually ==="
-    echo "{\"ts\":\"$(date -Iseconds)\",\"event\":\"rearm-FAIL\",\"error\":\"rtcwake -m on returned non-zero\"}" >> /var/log/gate-s5/rearm.jsonl 2>/dev/null || true
+    echo "=== WARN: RTC re-arm FAILED — next night's 04:00 wake will NOT happen unless re-armed ==="
+    echo "{\"ts\":\"$(date -Iseconds)\",\"event\":\"postboot-rearm-FAIL\",\"error\":\"gate-s5-rearm.sh returned non-zero\"}" >> /var/log/gate-s5/rearm.jsonl 2>/dev/null || true
   fi
 fi
 

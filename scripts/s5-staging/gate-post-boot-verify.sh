@@ -58,6 +58,7 @@ WS=$(docker inspect gate_worker --format '{{.State.Status}}' 2>/dev/null)
 
 # 9. Fresh worker heartbeat NEWER THAN THIS BOOT (critical: distinguishes a
 #    heartbeat written by this boot from a stale pre-shutdown value).
+BOOT_EPOCH="${BOOT_EPOCH:-0}"
 WB=$(q "SELECT count(*) FROM worker_job_heartbeats WHERE last_run_at > to_timestamp($BOOT_EPOCH);")
 [ "${WB:-0}" -ge 1 ] && add "PASS: $WB worker heartbeat(s) newer than this boot" || add "FAIL: no worker heartbeat newer than this boot (worker not ticking yet)"
 
@@ -99,4 +100,22 @@ cat > "$OUT" <<EOF
 }
 EOF
 echo "=== result: ready=$READY (pass=$PASS fail=$FAIL) - $OUT ==="
+
+# --- Re-arm the next night's 04:00 CMOS RTC alarm (only on success) ----------
+# The one-shot CMOS alarm does NOT persist across S5 power-off or reboot.
+# On a successful boot, re-arm so tomorrow's 22:45 preflight finds it set.
+# Uses the dedicated rearm script (non-blocking: arms via detached rtcwake,
+# reaps it, reads back the CMOS value). alrm_pending stays 'no' while the
+# OS is running — that is a kernel flag, not the CMOS state.
+if [ "$FAIL" -eq 0 ]; then
+  if /opt/monitoring/compose/scripts/gate-s5-rearm.sh; then
+    T=$(grep "^alrm_time"  /proc/driver/rtc | awk '{print $3}')
+    D=$(grep "^alrm_date"   /proc/driver/rtc | awk '{print $3}')
+    echo "=== RTC re-armed: alrm_time=$T alrm_date=$D (pending=no is normal while running) ==="
+  else
+    echo "=== WARN: RTC re-arm FAILED — next night's 04:00 wake will NOT happen unless re-armed ==="
+    echo "{\"ts\":\"$(date -Iseconds)\",\"event\":\"postboot-rearm-FAIL\",\"error\":\"gate-s5-rearm.sh returned non-zero\"}" >> /var/log/gate-s5/rearm.jsonl 2>/dev/null || true
+  fi
+fi
+
 [ "$FAIL" -eq 0 ]

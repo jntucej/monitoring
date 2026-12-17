@@ -145,9 +145,9 @@ if [ "$FAILURES" -eq 0 ]; then
   ARM_EXPECTED_HM=$(date -d "@$ARM_EXPECTED" '+%H:%M')
 
   # Read-back the current CMOS alarm state (set by the rearm timer / post-boot verify):
-  T=$(grep "^alrm_time"  /proc/driver/rtc | awk '{print $2}')
-  D=$(grep "^alrm_date"   /proc/driver/rtc | awk '{print $2}')
-  P=$(grep "^alrm_pending" /proc/driver/rtc | awk '{print $2}')
+  T=$(grep "^alrm_time"  /proc/driver/rtc | awk '{print $3}')
+  D=$(grep "^alrm_date"   /proc/driver/rtc | awk '{print $3}')
+  P=$(grep "^alrm_pending" /proc/driver/rtc | awk '{print $3}')
 
   echo "=== CMOS RTC read-back: alrm_time=$T alrm_date=$D pending=$P (expected ~$ARM_EXPECTED_HM) ==="
 
@@ -180,7 +180,14 @@ fi
 echo "--- per-check results ---"
 printf '%s\n' "${results[@]}"
 echo "=== summary: $FAILURES mandatory failure(s) ==="
-EXPIRY=$(date -d "+20 minutes" +%s)
+# Marker validity window: preflight runs at 22:45, the 23:00 shutdown
+# controller runs 15 min later. The marker must outlive the controller with
+# a safe margin. 45 min covers: the 22:45→23:00 gap, the 15-min controller
+# window, plus a 30-min buffer for timer skew / host load / a late preflight.
+# The controller revalidates EVERYTHING (boot-id, backup, locks, SOS, disk,
+# RTC) before poweroff, so a longer window does not weaken fail-closed:
+# a stale or changed condition still blocks.
+EXPIRY=$(date -d "+45 minutes" +%s)
 
 if [ "$FAILURES" -eq 0 ] && [ "${RTC_ARMED_EPOCH:-0}" -gt 0 ]; then
   SHA_NOW="$( [ -n "$ARTIFACT" ] && sha256sum "$ARTIFACT" 2>/dev/null | awk '{print $1}' )"

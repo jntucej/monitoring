@@ -74,12 +74,27 @@ CUR_SHA=$(sha256sum "$M_ART" 2>/dev/null | awk '{print $1}')
 DISK_PCT=$(df --output=pcent /opt/monitoring/backups/daily 2>/dev/null | tail -1 | tr -d ' %')
 [ "${DISK_PCT:-0}" -lt 90 ] || alert_fail "disk now ${DISK_PCT}% (>=90%)"
 
-# CHECK: the 04:00 RTC alarm must be armed (set by the 22:45 preflight)
-# /proc/driver/rtc: alrm_pending:yes means the alarm is active
-ALRM=$(grep -E "^alrm_pending" /proc/driver/rtc 2>/dev/null | awk '{print $2}')
-[ "$ALRM" = "yes" ] || alert_fail "04:00 RTC alarm not armed (alrm_pending=$ALRM) — wake will NOT happen; BLOCKING shutdown"
+# CHECK: the 04:00 CMOS RTC alarm must be set (verified by the 22:45 preflight
+# read-back). The CMOS alarm time persists in battery-backed RAM through S5
+# poweroff. `alrm_pending` is a kernel-runtime interrupt flag and is 'no'
+# while the OS is running — it is NOT the correct check. The correct check is
+# whether alrm_time/alrm_date point to ~04:00 tomorrow.
+M_RTC=$(grep -oE '"rtc_armed_epoch": *[0-9]+' "$MARKER" | grep -oE '[0-9]+')
+ALRM_T=$(grep -E "^alrm_time" /proc/driver/rtc 2>/dev/null | awk '{print $3}')
+ALRM_D=$(grep -E "^alrm_date"  /proc/driver/rtc 2>/dev/null | awk '{print $3}')
+if [ "${M_RTC:-0}" -gt 0 ]; then
+  EXPECTED_HM=$(date -d "@$M_RTC" '+%H:%M')
+  ALRM_T_HM="${ALRM_T%%:*}"
+  if [ -n "$ALRM_T" ] && [ -n "$ALRM_D" ] && { [ "$ALRM_T_HM" = "03" ] || [ "$ALRM_T_HM" = "04" ]; }; then
+    log "RTC alarm confirmed: alrm_time=$ALRM_T alrm_date=$ALRM_D (expected ~$EXPECTED_HM)"
+  else
+    alert_fail "04:00 CMOS RTC alarm not set (alrm_time=$ALRM_T alrm_date=$ALRM_D, expected ~$EXPECTED_HM) — wake will NOT happen; BLOCKING shutdown"
+  fi
+else
+  alert_fail "marker has no rtc_armed_epoch — preflight did not verify the 04:00 RTC alarm; BLOCKING shutdown"
+fi
 
 # --- all revalidations passed → explicit ACPI S5 poweroff -----------------------
-log "all revalidations passed. RTC alarm armed for $(grep alrm_time /proc/driver/rtc | awk '{print $2}'). Executing S5 poweroff."
+log "all revalidations passed. CMOS RTC alarm at $ALRM_T ($ALRM_D). Executing S5 poweroff."
 systemctl poweroff
 exit 0

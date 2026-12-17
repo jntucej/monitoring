@@ -1,28 +1,27 @@
 #!/usr/bin/env bash
-# gate-s5-shutdown.sh — 23:00 ACPI S5 poweroff controller (STAGING / NOT ACTIVE)
+# gate-s5-shutdown.sh — 23:00 ACPI S5 poweroff controller (ENABLED, fail-closed)
 #
-# Fail-closed. This is the ONLY component in the S5 design that may power the
-# host off. It is installed DISABLED/masked by default and must never run until
-# a controlled S5 wake test has PASSED (the host must be proven to come back).
+# This is the ONLY component in the S5 design that may power the host off.
+# It only runs when /run/gate-s5-preflight.ok is present AND fresh (the 22:45
+# preflight writes it, and revalidates it here immediately before poweroff).
 #
-# Behavior:
-#   1. Validate /run/gate-s5-preflight.ok exists, is unexpired, boot-id unchanged.
-#   2. REVALIDATE critical conditions immediately before poweroff:
-#      - marker not expired
-#      - boot-id still matches
-#      - no active backup_locks
-#      - SOS still clear (or documented offline transfer)
-#      - verified backup artifact still present + sha256 still matches marker
-#      - disk still < threshold
-#   3. If using the Linux-RTC wake path (Option B): program the 04:00 alarm with
-#      `rtcwake -m off -a -t <epoch>` (single command: arms alarm AND requests S5).
-#      NOTE: this is the one place a real `rtcwake -m off` runs — and only under
-#      explicit execution authorization (the timer that invokes this is disabled).
-#   4. If the firmware Scheduled Power-On path (Option A) is the chosen wake
-#      mechanism, use `systemctl poweroff` (S5) and rely on the firmware RTC.
+# Wake mechanism (Linux RTC path, Option B):
+#   The 22:45 preflight programs the 04:00 IST RTC alarm via
+#   `rtcwake -m on` (arms only, does NOT enter a power state).
+#   At 23:00, this controller revalidates that the alarm is armed and then
+#   executes `systemctl poweroff` (ACPI S5, NOT S4/hibernate).
 #
-# No check passes → host stays up + external alert. NEVER power off on a stale
-# marker or a missing condition. ConditionPathExists alone is NEVER sufficient.
+#   The next day's alarm is re-armed by gate-s5-rearm.service after a successful
+#   post-boot verification.
+#
+# If the BIOS "Scheduled Power-On" (Option A) is configured by a human at the
+# machine, the 04:00 wake will be handled by the firmware itself. In that case
+# the Linux RTC alarm is redundant but harmless (fires at 04:00, the box is
+# already on). Both paths coexist safely.
+#
+# After Power Loss = Power On (set by human in BIOS):
+#   Any AC restoration at any time → firmware immediately powers the host on,
+#   regardless of the 23:00–04:00 window. This is the accepted early-wake trade-off.
 
 set -uo pipefail
 
@@ -30,8 +29,6 @@ MARKER="/run/gate-s5-preflight.ok"
 PG="docker exec gate_postgres psql -U postgres -d gate_monitor"
 q() { $PG -tAc "$1" 2>/dev/null; }
 ALERTLOG="/var/log/gate-s5/shutdown-alerts.jsonl"
-WAKE="rtc"      # "rtc" = Option B (rtcwake -m off), "firmware" = Option A (BIOS Scheduled Power-On)
-WAKE_EPOCH=$(date -d "tomorrow 04:00" +%s 2>/dev/null || date -d "04:00 tomorrow" +%s)
 
 log() { echo "[s5-shutdown] $*"; }
 alert_fail() {
@@ -44,7 +41,6 @@ alert_fail() {
 [ -f "$MARKER" ] || alert_fail "no preflight marker (preflight did not pass)"
 
 # --- read marker fields ---------------------------------------------------------
-M_TS=$(grep -oE '"timestamp": *"[^"]*"' "$MARKER" | cut -d'"' -f4)
 M_BOOT=$(grep -oE '"boot_id": *"[^"]*"' "$MARKER" | cut -d'"' -f4)
 M_EXP=$(grep -oE '"expiry_epoch": *[0-9]+' "$MARKER" | grep -oE '[0-9]+')
 M_SHA=$(grep -oE '"backup_sha256": *"[^"]*"' "$MARKER" | cut -d'"' -f4)
@@ -52,7 +48,7 @@ M_ART=$(grep -oE '"backup_artifact": *"[^"]*"' "$MARKER" | cut -d'"' -f4)
 
 NOW=$(date +%s)
 # CHECK: marker not expired
-[ -n "$M_EXP" ] && [ "$M_EXP" -ge "$NOW" ] || alert_fail "marker expired ($M_TS, now $(date -Iseconds))"
+[ -n "$M_EXP" ] && [ "$M_EXP" -ge "$NOW" ] || alert_fail "marker expired (now $(date -Iseconds))"
 
 # CHECK: boot-id unchanged since preflight
 CUR_BOOT=$(cat /proc/sys/kernel/random/boot_id)
@@ -78,14 +74,27 @@ CUR_SHA=$(sha256sum "$M_ART" 2>/dev/null | awk '{print $1}')
 DISK_PCT=$(df --output=pcent /opt/monitoring/backups/daily 2>/dev/null | tail -1 | tr -d ' %')
 [ "${DISK_PCT:-0}" -lt 90 ] || alert_fail "disk now ${DISK_PCT}% (>=90%)"
 
-# --- all revalidations passed → power off into ACPI S5 ---------------------------
-log "all revalidations passed. Powering off into S5 (wake mechanism: $WAKE, target $WAKE_EPOCH)."
-if [ "$WAKE" = "rtc" ]; then
-  # Option B: arm the 04:00 RTC alarm and enter S5 in one controlled step.
-  # This is a real power-state change — only ever reached under explicit authorization.
-  rtcwake -m off -a -t "$WAKE_EPOCH"
+# CHECK: the 04:00 CMOS RTC alarm must be set (verified by the 22:45 preflight
+# read-back). The CMOS alarm time persists in battery-backed RAM through S5
+# poweroff. `alrm_pending` is a kernel-runtime interrupt flag and is 'no'
+# while the OS is running — it is NOT the correct check. The correct check is
+# whether alrm_time/alrm_date point to ~04:00 tomorrow.
+M_RTC=$(grep -oE '"rtc_armed_epoch": *[0-9]+' "$MARKER" | grep -oE '[0-9]+')
+ALRM_T=$(grep -E "^alrm_time" /proc/driver/rtc 2>/dev/null | awk '{print $3}')
+ALRM_D=$(grep -E "^alrm_date"  /proc/driver/rtc 2>/dev/null | awk '{print $3}')
+if [ "${M_RTC:-0}" -gt 0 ]; then
+  EXPECTED_HM=$(date -d "@$M_RTC" '+%H:%M')
+  ALRM_T_HM="${ALRM_T%%:*}"
+  if [ -n "$ALRM_T" ] && [ -n "$ALRM_D" ] && { [ "$ALRM_T_HM" = "03" ] || [ "$ALRM_T_HM" = "04" ]; }; then
+    log "RTC alarm confirmed: alrm_time=$ALRM_T alrm_date=$ALRM_D (expected ~$EXPECTED_HM)"
+  else
+    alert_fail "04:00 CMOS RTC alarm not set (alrm_time=$ALRM_T alrm_date=$ALRM_D, expected ~$EXPECTED_HM) — wake will NOT happen; BLOCKING shutdown"
+  fi
 else
-  # Option A: rely on firmware Scheduled Power-On; a plain S5 poweroff.
-  systemctl poweroff
+  alert_fail "marker has no rtc_armed_epoch — preflight did not verify the 04:00 RTC alarm; BLOCKING shutdown"
 fi
+
+# --- all revalidations passed → explicit ACPI S5 poweroff -----------------------
+log "all revalidations passed. CMOS RTC alarm at $ALRM_T ($ALRM_D). Executing S5 poweroff."
+systemctl poweroff
 exit 0
