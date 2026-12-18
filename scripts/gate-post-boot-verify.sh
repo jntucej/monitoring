@@ -23,7 +23,7 @@ add() { checks+=("$1"); echo "  - $1"; case "$1" in PASS*) PASS=$((PASS+1));; FA
 
 echo "=== gate-post-boot-verify $(date -Iseconds) ==="
 BOOT_ID="$(cat /proc/sys/kernel/random/boot_id)"
-BOOT_EPOCH="$(stat -c %Y /proc/sys/kernel/random/boot_id 2>/dev/null || echo 0)"
+BOOT_EPOCH="$(awk '$1=="btime"{print $2}' /proc/stat)"
 BOOT_MIN_AGE=$(( ($(date +%s) - BOOT_EPOCH) / 60 ))
 
 # 1. Fresh UEFI/Debian boot: current boot-id is present and boot is young
