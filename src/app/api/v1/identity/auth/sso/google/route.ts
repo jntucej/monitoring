@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
   }
 
   const scopes = google.scopes?.length ? google.scopes.join(" ") : "openid email profile";
-  const redirectUri = google.redirectUri || "/identity/sso/callback/google";
+  const redirectUri = google.redirectUri || "/api/v1/identity/auth/oidc/callback";
 
   // The full redirect must be an absolute, public URL registered in Google.
   const appUrl =
