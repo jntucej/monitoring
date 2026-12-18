@@ -1,6 +1,23 @@
 # Role index — every role key in src/lib/roles.ts + discovered extras
-# authority: src/lib/roles.ts (29 keys), config_roles_registry (DB), docs/roles/_overview.md
+# authority: src/lib/roles.ts (41 keys), config_roles_registry (DB, 40 rows),
+#            docs/roles/_overview.md (stale at 29 — see G-10)
 # tier source: docs/roles/_overview.md + docs/JNTUH_CEJ_ROLE_HIERARCHY.md
+#
+# RECONCILED 2026-12-18 against HEAD c2cae7931 + live cejtest cluster
+# (role-registry end-state applied via scripts/apply-role-registry-end-state.sh):
+#   - 41 role keys in src/lib/roles.ts (was 29 at manifest time; T0 committee
+#     keys added by commit eb883c45c, learner by commit 4de410638)
+#   - 40 live keys in the users_role_check constraint ('warden' absent since
+#     20261125000001, absent from the rebuilt CHECK via 20280102000001)
+#   - config_roles_registry: 40 rows (39 active + warden is_active=FALSE)
+#   - 31 role YAMLs in this directory (30 indexed + read_only_learner, the
+#     historical 'Read-only learner' seed-list entry — now canonical key
+#     'learner'; see read_only_learner.yaml)
+#
+# Status semantics (G-13): `status` below is an EVIDENCE state only.
+# Lifecycle (ACTIVE / CONTEXT / ALIAS / DB_ONLY / LEGACY / PARTIAL / REMOVED /
+# UNKNOWN) is tracked per-role in CANONICAL-ROLE-REGISTER.md under
+# docs/user-manuals/ — never overload one field for both.
 
 roles:
   # ---- Tier 1: Students & Primary Constituents ----
@@ -14,9 +31,10 @@ roles:
   - key: parent
     display: "Parent"
     tier: 1
-    note: "reuses GUARDIAN_CONFIG capabilities verbatim; presentation overrides only (RBAC.md)"
+    note: "separate ASSIGNABLE role; reuses GUARDIAN_CONFIG presentation verbatim (src/config/roles/parent.ts spread) — presentation-only reuse, record scope still enforces own-children link. YAML added 2026-12-18 (was missing, G-01)."
     route_group: "(family)"
     status: VERIFIED
+    lifecycle: ACTIVE
   - key: guardian
     display: "Guardian"
     tier: 1
@@ -148,8 +166,10 @@ roles:
   - { key: timetable_committee, display: "Timetable Committee", tier: 0, status: PARTIAL, note: "registered only" }
   - { key: estate_committee, display: "Estate Committee", tier: 0, status: PARTIAL, note: "registered only" }
   # ---- Legacy ----
-  - { key: hostel, display: "Hostel (legacy)", tier: 5, status: PARTIAL, note: "folded into hostel_manager; kept for approver-surface compatibility (ACTIVE registry row)" }
-  - { key: warden, display: "Warden (REMOVED)", tier: 5, status: REMOVED, note: "NOT a live role — consolidated into principal (chief_warden context) 2026-11; registry row is_active=FALSE; CHECK excludes 'warden'" }
+  - { key: hostel, display: "Hostel (legacy)", tier: 5, status: PARTIAL, lifecycle: ALIAS, note: "folded into hostel_manager; kept for approver-surface compatibility (ACTIVE registry row; no app-code consumers — see hostel.yaml)" }
+  - { key: warden, display: "Warden (REMOVED)", tier: 5, status: REMOVED, lifecycle: REMOVED, note: "NOT a live role — consolidated into principal (chief_warden context) 2026-11; registry row is_active=FALSE; CHECK excludes 'warden' (verified live 2026-12-18; 0 users hold it)" }
+  # ---- Discovered audience role (was the unindexed read_only_learner YAML) ----
+  - { key: learner, display: "Learner (read-only)", tier: 1, status: VERIFIED, lifecycle: ACTIVE, note: "read-only audience; view-only caps (src/config/roles/learner.ts); registered + CHECK-included since 20280102000001; file read_only_learner.yaml" }
 
 # Role-key → seed users (demo credentials are REDACTED; identities only)
 seed_users:
@@ -157,6 +177,15 @@ seed_users:
   note: "contains seed login/unique_id values — REDACTED (secrets/PII)"
   count: 21
   roles_covered: "hod,oie,exam_branch,faculty,staff,deputy_warden,hostel_manager,mess_incharge,caretaker,supervisor,operator,student,guardian,visitor,worker,vice_principal,admin,principal,sysadmin (+ kiosk operator default)"
+  reconciliation_2026_12_18: >
+    Seed presence is NOT production activation (G-11). The seed file inserts
+    'warden' as one of the 19 new accounts; that role value is no longer valid
+    (warden consolidated into principal 2026-11 — see warden.yaml +
+    20261125000001_warden_principal_consolidation.sql). The seed therefore
+    cannot be replayed unchanged on a post-consolidation cluster; treat it as a
+    historical onboarding artifact, not a live provisioning source. Seed keys
+    not present in the 41-key roles.ts: none (all 21 seed roles are current
+    keys except the stale 'warden' row noted above).
 
 # Role-key → UI route-group (from *layout.tsx AuthGuard allowedRoles)
 route_groups:
@@ -171,6 +200,10 @@ privileged_roles: ["sysadmin","admin"]    # PRINCIPAL_ROLES? No — PRIVILEGED_R
 super_admin_roles: ["sysadmin"]           # SUPER_ADMIN_ROLES
 
 # Seed-list mapping (task's seed list → discovered keys)
+# RECONCILED 2026-12-18: option (a) from the original decision request was
+# implemented — a real 'learner' key now exists (src/lib/roles.ts line 23,
+# src/config/roles/learner.ts, migration 20280102000001). The 'Read-only
+# learner' seed entry resolves to learner.
 seed_list_mapping:
   Principal: principal
   Sysadmin: sysadmin
@@ -181,7 +214,7 @@ seed_list_mapping:
   Student: student
   Visitor: visitor
   Worker: worker
-  Read-only learner: "UNKNOWN — no 'learner'/'read-only' role key exists; closest = visitor (view-only caps) or a scoped supervisor. Searched: src/lib/roles.ts, RBAC.md, docs/roles/*"
+  Read-only learner: "RESOLVED → learner (ACTIVE, view-only; src/config/roles/learner.ts caps + registry row since 20280102000001)"
 
 # Discovered roles beyond the seed list
 additional_roles:
@@ -214,4 +247,5 @@ additional_roles:
   - grievance_committee
   - timetable_committee
   - estate_committee
-  - hostel   # legacy
+  - hostel   # legacy alias (resolves to hostel_manager; no app-code consumers — see hostel.yaml)
+  - learner  # read-only audience role, ACTIVE since 20280102000001 (roles.ts line 23 + learner.ts config)

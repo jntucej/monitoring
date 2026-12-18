@@ -1,0 +1,71 @@
+# Role: parent
+# PARENT IS NOT A DUPLICATE OF GUARDIAN. It is a distinct, assignable role key
+# (ROLES.PARENT = 'parent', src/lib/roles.ts) whose CONFIGURATION reuses
+# GUARDIAN_CONFIG presentation verbatim (src/config/roles/parent.ts):
+#   export const PARENT_CONFIG: RoleConfig = { ...GUARDIAN_CONFIG, id: "parent", label: "Parent" };
+# Authorization is NOT reused by spread — grants are enforced separately per
+# user via withAuthorization() (middleware/authorization.ts) against the
+# user's own role value ('parent' or 'guardian'). So two accounts with the
+# same capabilities are still independently grant/revocable.
+#
+# G-01 RESOLUTION (2026-12-18, HEAD c2cae7931):
+#   - parent is a separate ASSIGNABLE ROLE (own CHECK value, own registry
+#     row 'parent' is_active=TRUE), not an alias.
+#   - The reuse is presentation-layer only (dashboard/nav config spread);
+#     record-level scope still enforces the actual family link:
+#     users 'parent'/'guardian' see only their linked children
+#     (student_details.guardian_id, src/config/roles/parent.ts note +
+#     RBAC.md family rules). Reusing the guard config does NOT broaden
+#     data visibility.
+#   - No permission expansion: PARENT_CONFIG adds zero caps beyond the
+#     GUARDIAN_CONFIG set (spread, no new entries in parent.ts).
+#   - This file was missing from the archive (G-01); added 2026-12-18 with
+#     evidence only — no invented capabilities.
+
+lifecycle: ACTIVE
+evidence_status: VERIFIED   # re-checked 2026-12-18 (parent.ts spread + guardian.yaml reuse note)
+
+role_key: parent
+display_name: "Parent"
+tier: 1
+persona:
+  who: "parent of a CEJ student (family portal) — same capability set as guardian, distinct assignable identity"
+  goals: "track child's curfew / movement / attendance / mess; request passes; schedule visits; acknowledge leave"
+  type: "end user (family)"
+
+identity:
+  role_key: "parent"
+  enum_value: "ROLES.PARENT = 'parent' (src/lib/roles.ts line 12)"
+  db_role: "users.role IN ('guardian','parent'); linked to student via student_details.guardian_id"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE; SSO not live, AUTH_MODE=mock)"
+  provisioning_source: "family imports wizard (/family/imports/wizard) + CSV + admin console + seed (guardian@college.edu covers the guardian key; parent key assigned via admin roles API)"
+  scope: "OWN CHILDREN only (getLinkedPersons / guardian_id)"
+  mock_first: true
+  reuses_config_of: "guardian (presentation only — GUARDIAN_CONFIG spread in src/config/roles/parent.ts)"
+
+access:
+  modules: [family_portal, person_profile]
+  note: "(family)/layout.tsx FAMILY_ROLES = [parent, guardian, visitor]"
+  capabilities: "identical set to guardian (via config spread):"
+  capabilities_guardian_set:
+    security: [guardian.pass.request, guardian.visit.schedule, guardian.contact.otp]
+    ux: [guardian.child.status.view, guardian.child.movement.view, guardian.child.attendance.view, guardian.child.mess.view, guardian.pass.status.view, guardian.alerts.view]
+  denied: "other families' data (guardian_id link); pass APPROVAL (that's the admin chain)"
+
+actions:
+  # Same semantics as guardian actions — see guardian.yaml for how/evidence.
+  # Parent invokes the identical workflow types; authorization checks the
+  # caller's linked-child relationship, not the parent/guardian distinction.
+  request_pass_on_behalf: "guardian.pass.request → POST /api/permissions (workflowType hostel, student_user_id = own child)"
+  acknowledge_leave: "POST /api/parent/leave/acknowledge (parent ack step — note the route is parent-named even for guardian-role callers)"
+  schedule_visit: "guardian.visit.schedule"
+  receive_otp_clearance: "guardian.contact.otp"
+
+learning:
+  onboarding: "family portal first-login (MOCK SSO) + child-link verification (OTP/biometric)"
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the parent (external family)"

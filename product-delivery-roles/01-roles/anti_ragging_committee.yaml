@@ -1,0 +1,51 @@
+# Role: anti_ragging_committee (T0 statutory / advisory committee)
+# One of the 10 T0 committee roles registered by migration 20271207000001 and
+# wired for grant/revoke (POST /api/admin/users/[id]/roles ALL_ROLES).
+# Representative detail in council.yaml; this file is the key-aligned record
+# created 2026-12-18 to close G-02 (9 of 10 T0 keys had no YAML).
+# No dedicated committee console exists — members act through admin role
+# management + governance_matrix + escalation ladders.
+
+role_key: anti_ragging_committee
+display_name: "Anti-Ragging Committee"
+tier: 0
+status: PARTIAL             # wired for grant/revoke + governance quorum; no dedicated console
+lifecycle: PARTIAL          # registered; per-API committee surfaces land in follow-up
+evidence_status: VERIFIED   # registry row 'Anti-Ragging Committee' is_active=TRUE (live cejtest, 2026-12-18);
+                            # users_role_check includes 'anti_ragging_committee' (20280102000001)
+
+persona:
+  who: "statutory / advisory governance body (anti-ragging committee)"
+  goals: "governance decisions referenced by governance_matrix + escalation ladders"
+  type: "governance (advisory)"
+
+identity:
+  role_key: "anti_ragging_committee"
+  enum_value: "ROLES.ANTI_RAGGING = 'anti_ragging_committee' (T0, migration 20271207000001)"
+  db_role: "registered in config_roles_registry ('Anti-Ragging Committee', is_active=TRUE); grantable via POST /api/admin/users/[id]/roles"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE; SSO not live, AUTH_MODE=mock)"
+  provisioning_source: "admin console (role grant/revoke) + CSV"
+  scope: "institution-wide governance"
+  mock_first: true
+  wiring_evidence:
+    - "POST /api/admin/users/[id]/roles — ALL_ROLES includes 'anti_ragging_committee' (src/app/api/admin/users/[id]/roles/route.ts)"
+    - "governance_matrix two-person step_up_quorum (20270206000002)"
+    - "users_role_check rebuilt with 'anti_ragging_committee' (20280102000001_role_registry_final_end_state.sql)"
+  console: "NONE — no dedicated /anti_ragging_committee/* pages; members act via admin role management"
+
+access:
+  modules: [person_profile]     # no dedicated committee console
+  capabilities: "governance participation via governance_matrix + escalation ladders (API-enforced)"
+  denied: "no data-mutation surface of their own yet; T0 committee roles are additive — 'no existing surface becomes more permissive' (src/lib/roles.ts comment)"
+
+actions:
+  note: "Committee membership granted/revoked by admin/sysadmin (POST /api/admin/users/[id]/roles). Participation in governance_matrix + escalation ladders. No committee-specific action endpoint exists yet (follow-up)."
+
+learning:
+  onboarding: "governance orientation (governance_matrix reference + two-person quorum on meta-rules)"
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "governance body"

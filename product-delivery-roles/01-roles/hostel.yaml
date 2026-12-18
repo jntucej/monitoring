@@ -1,6 +1,8 @@
 # Role: hostel (legacy)
 role_key: hostel
 display_name: "Hostel (legacy)"
+lifecycle: ALIAS            # compat key; resolves to hostel_manager — no independent permissions
+evidence_status: VERIFIED   # re-checked 2026-12-18 at HEAD c2cae7931 + live cejtest cluster
 tier: 5
 status_note: "Legacy folded role recognized for approver-surface compatibility (src/lib/roles.ts comment: 'Legacy roles — folded but still recognized for approver surface compatibility'). RBAC.md: 'Hostel (legacy) — re-export of hostel_manager'."
 persona:
@@ -17,6 +19,15 @@ identity:
   mock_first: true
   superseded_by: "hostel_manager"
 
+# RECONCILED 2026-12-18 — alias resolution points checked:
+# - src/lib/roles.ts: ROLES.HOSTEL is declared (line 57) but grep -rn "ROLES.HOSTEL" src/
+#   finds ZERO code consumers — the alias is recognized at the registry/DB layer only
+#   (users.role CHECK + config_roles_registry 'hostel' ACTIVE row), not in app code.
+# - No grant path resolves 'hostel' to hostel_manager capabilities; it is a distinct
+#   registry key kept so historical rows / approver-surface lookups keep working.
+# - Live cluster: SELECT count(*) FROM users WHERE role='hostel' → 0 (2026-12-18).
+# - Conclusion: the alias adds NO privilege (no code reads ROLES.HOSTEL for authz),
+#   it is inert data-layer compatibility. Safe to keep; do not wire capabilities to it.
 access:
   modules: [hostel_console]
   capabilities: "re-export of hostel_manager capabilities"

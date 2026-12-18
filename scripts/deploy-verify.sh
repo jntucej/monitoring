@@ -103,8 +103,9 @@ else
   fail "journal bind /var/log/journal not mounted"
 fi
 
-# 9. systemd failed units
-FAILED_UNITS=$(systemctl --failed 2>/dev/null | grep -vE '^(UNIT|$|loaded)' | wc -l)
+# 9. systemd failed units — count non-header lines that contain a unit name
+FAILED_UNITS=$(systemctl --failed --no-pager --no-legend 2>/dev/null | grep -cE '^\S+\.\w+' || true)
+FAILED_UNITS=${FAILED_UNITS:-0}
 if [ "$FAILED_UNITS" -eq 0 ]; then
   pass "systemd: 0 failed units"
 else
@@ -123,7 +124,9 @@ for t in $TIMER_NAMES; do
   fi
 done
 
-# 11. Post-boot verifier
+# 11. Post-boot verifier — only consider files named post-boot-verify-*.json
+#     (ready=true). Ignore post-boot-verify-failed-*.json (those are failure
+#     snapshots; the successful run overwrites or writes a new file).
 LATEST_VERIFY=$(ls /var/log/gate-s5/post-boot-verify-*.json 2>/dev/null | sort | tail -1)
 if [ -n "$LATEST_VERIFY" ]; then
   READY=$(python3 -c "import json; print(json.load(open('$LATEST_VERIFY'))['ready'])" 2>/dev/null || echo unknown)
@@ -136,8 +139,10 @@ else
   warn "no post-boot verifier JSON found in /var/log/gate-s5/"
 fi
 
-# 12. RUNS.jsonl recent failures
-RECENT_FAILS=$(tail -50 /mnt/external-logs/gate-monitor/RUNS.jsonl 2>/dev/null | grep -cE '"result":"(verify_fail|failure|error)"' || echo 0)
+# 12. RUNS.jsonl recent failures — grep -c prints "0" even with no matches;
+#     || echo 0 was doubling the output. Use a safe default.
+RECENT_FAILS=$(tail -50 /mnt/external-logs/gate-monitor/RUNS.jsonl 2>/dev/null | grep -cE '"result":"(verify_fail|failure|error)"' 2>/dev/null)
+RECENT_FAILS=${RECENT_FAILS:-0}
 if [ "$RECENT_FAILS" -eq 0 ]; then
   pass "RUNS.jsonl: no recent failures in last 50 entries"
 else

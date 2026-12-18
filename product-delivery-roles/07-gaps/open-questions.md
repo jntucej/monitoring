@@ -20,9 +20,13 @@
   in-code; that is the one narrow slice left, tracked under #2-style "data-driven" follow-ups.
 
 ## Still open (genuine decision requests)
-1. **"Read-only learner" as a first-class role** — no `learner`/`read_only` key in
-   `src/lib/roles.ts` or `config_roles_registry`. Closest = `visitor`. **Decision needed:**
-   register a new role key, or map "learner" onto `visitor` + a view-only student subset.
+1. ~~**"Read-only learner" as a first-class role** — no `learner`/`read_only` key in
+   `src/lib/roles.ts` or `config_roles_registry`. Closest = `visitor`.~~
+   **RESOLVED 2026-12-18:** option (a) was implemented — a real `learner` key now
+   exists (`ROLES.LEARNER`, `src/config/roles/learner.ts`, migration
+   `20280102000001` registered it in `config_roles_registry` +
+   `users_role_check`). The unindexed `read_only_learner.yaml` was reconciled to
+   document `learner`; the "Read-only learner" seed entry resolves to `learner`.
 
 2. **SSO runtime activation (IdP group → role-key)** — `keycloak_user_index` + `sso_providers`
    exist but 0 rows; `AUTH_MODE=mock`. **Decision needed:** realm/group layout + who flips

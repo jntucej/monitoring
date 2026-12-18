@@ -16,6 +16,18 @@ status: REMOVED            # was consolidated into principal (hostel) 2026-11
 #       role context) or hostel_manager
 # - The registry ROW still exists in 20261010000000_role_registry.sql seed but is
 #   INACTIVE (is_active = FALSE) — that is the correct, intended state.
+#
+# RECONCILED 2026-12-18 (live cejtest cluster, role-registry end-state applied):
+# - users_role_check no longer admits 'warden' (rebuilt by
+#   20280102000001_role_registry_final_end_state.sql — 41 values, warden absent).
+# - config_roles_registry: warden is_active=FALSE (verified live).
+# - SELECT count(*) FROM users WHERE role='warden' → 0. Historical warden rows were
+#   reassigned by 20261125000001; none remain.
+# - Stale sessions/tokens: warden cannot authenticate into the app as warden — the
+#   role value is rejected by the CHECK on any new assignment; existing sessions
+#   were re-pointed by the consolidation migration. No further action.
+# Evidence: scripts/apply-role-registry-end-state.sh (PASS: users_role_check no longer
+# contains 'warden'; registry 'warden' inactive; 0 users with role='warden').
 
 persona:
   who: "n/a — role does not exist"
