@@ -21,15 +21,8 @@ interface Pulse {
   lastSyncIso: string;
 }
 
-interface Governance {
-  gpsMaxAccuracyMeters: number;
-  retentionHotAuditDays: number;
-  retentionColdR2Years: number;
-}
-
 interface Snapshot {
   pulse: Pulse;
-  governance: Governance;
 }
 
 /**
@@ -54,14 +47,13 @@ function loadSnapshot(): Promise<Snapshot | null> {
 
         const json: unknown = await res.json();
         const data = (json as { data?: unknown } | null)?.data as
-          | { pulse?: Partial<Pulse>; governanceProof?: Partial<Governance> }
+          | { pulse?: Partial<Pulse> }
           | undefined;
 
         const pulse = data?.pulse;
         // Presence check only: a genuine zero is data, not a missing payload.
         if (!pulse || typeof pulse.activeGates !== "number") return null;
 
-        const proof = data?.governanceProof ?? {};
         return {
           pulse: {
             activeGates: pulse.activeGates,
@@ -69,17 +61,6 @@ function loadSnapshot(): Promise<Snapshot | null> {
             activeDepartments: isCount(pulse.activeDepartments) ? pulse.activeDepartments : 0,
             activeRegulations: isCount(pulse.activeRegulations) ? pulse.activeRegulations : 0,
             lastSyncIso: pulse.lastSyncIso ?? "",
-          },
-          governance: {
-            gpsMaxAccuracyMeters: isCount(proof.gpsMaxAccuracyMeters)
-              ? proof.gpsMaxAccuracyMeters
-              : 0,
-            retentionHotAuditDays: isCount(proof.retentionHotAuditDays)
-              ? proof.retentionHotAuditDays
-              : 0,
-            retentionColdR2Years: isCount(proof.retentionColdR2Years)
-              ? proof.retentionColdR2Years
-              : 0,
           },
         };
       } catch {
@@ -118,7 +99,7 @@ export function LivePulse() {
 
   if (!snapshot) return null;
 
-  const { pulse, governance } = snapshot;
+  const { pulse } = snapshot;
 
   const counts = [
     { label: "Gates online", value: pulse.activeGates },
@@ -127,19 +108,7 @@ export function LivePulse() {
     { label: "Active regulations", value: pulse.activeRegulations },
   ].filter((entry) => entry.value > 0);
 
-  const proof = [
-    governance.gpsMaxAccuracyMeters > 0
-      ? `Gate scans verified within ${governance.gpsMaxAccuracyMeters} m`
-      : null,
-    governance.retentionHotAuditDays > 0
-      ? `Audit retained ${governance.retentionHotAuditDays} days hot`
-      : null,
-    governance.retentionColdR2Years > 0
-      ? `${governance.retentionColdR2Years} years archived`
-      : null,
-  ].filter((entry): entry is string => entry !== null);
-
-  if (counts.length === 0 && proof.length === 0) return null;
+  if (counts.length === 0) return null;
 
   const syncTime = formatSyncTime(pulse.lastSyncIso);
 
@@ -178,18 +147,6 @@ export function LivePulse() {
               </div>
             ))}
           </dl>
-        ) : null}
-
-        {proof.length > 0 ? (
-          <p
-            className={`text-[12.5px] leading-relaxed text-[var(--home-text-muted)] ${
-              counts.length > 0
-                ? "mt-7 border-t border-[var(--home-border-soft)] pt-4"
-                : "mt-3"
-            }`}
-          >
-            {proof.join(" · ")}
-          </p>
         ) : null}
       </div>
     </section>

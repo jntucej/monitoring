@@ -519,53 +519,55 @@ p, li, .text-body { color: var(--color-text-secondary); }
 .max-w-viewport { max-width: 100dvw; }
 
 /* ── HOME (marketing landing) ────────────────────────────────────
-   The / landing page now uses the same graphite canvas theme as the
-   login page, so the visual language is unified across the app. All
-   colors are static — no theme keying, no per-theme overrides. */
+   The / landing page uses a near-black "Archway" canvas with warm gold
+   accents and light text — a deliberate dark theme that differs from the
+   light console theme. All colors are static — no theme keying, no
+   per-theme overrides. The login page (src/app/login/page.tsx) is
+   scoped separately to match this same dark canvas. */
 [data-home] {
-  /* Graphite canvas — mirrors login-page light theme */
-  --color-canvas:        #F3F4F6;
-  --color-surface:       #FFFFFF;
-  --color-surface-muted: #F9FAFB;
-  --color-border:        #C2C8D0;
-  --color-border-strong: #9CA3AF;
+  /* Archway dark canvas */
+  --color-canvas:        #0A0E17;
+  --color-surface:       #111827;
+  --color-surface-muted: #0D1424;
+  --color-border:        rgba(251, 191, 36, 0.16);
+  --color-border-strong: rgba(251, 191, 36, 0.32);
 
-  --color-text-primary:      #111827;
-  --color-text-secondary:    #374151;
-  --color-text-muted:        #5A6472;
-  --color-text-muted-strong: #4A5462;
+  --color-text-primary:      #F5F0E8;
+  --color-text-secondary:    #C9CFD8;
+  --color-text-muted:        #8A93A3;
+  --color-text-muted-strong: #A5AEBC;
 
-  --color-action-primary:       #111827;
-  --color-action-primary-hover: #1F2937;
-  --color-action-danger:        #B91C1C;
+  --color-action-primary:       #FBBF24;
+  --color-action-primary-hover: #FCD34D;
+  --color-action-danger:        #F43F5E;
   --color-action-warning:       #B45309;
 
   /* Background layers */
-  --color-bg-base:   #F3F4F6;
-  --color-bg-elev-1: #FFFFFF;
-  --color-bg-elev-2: #F9FAFB;
-  --color-bg-card:   #FFFFFF;
+  --color-bg-base:   #0A0E17;
+  --color-bg-elev-1: #111827;
+  --color-bg-elev-2: #0D1424;
+  --color-bg-card:   #111827;
 
-  /* accent / action tokens kept from original so downstream var() fallbacks still resolve */
+  /* accent tokens — gold is the primary warm accent */
   --home-accent-gold:   #FBBF24;
-  --home-accent-mint:   #10B981;
+  --home-accent-mint:   #34D399;
   --home-accent-rose:   #F43F5E;
   --home-accent-amber:  #FBBF24;
   --home-accent-indigo: #FBBF24;
-  --home-accent-steel:  #10B981;
+  --home-accent-steel:  #34D399;
   --home-accent-crimson:#F43F5E;
-  --home-accent-navy:   #0A1128;
+  --home-accent-navy:   #0A0E17;
 
-  --home-text-primary:   #111827;
-  --home-text-secondary: #374151;
-  --home-text-muted:     #5A6472;
+  --home-text-primary:   #F5F0E8;
+  --home-text-secondary: #C9CFD8;
+  --home-text-muted:     #8A93A3;
 
-  --home-bg-base:   #F3F4F6;
-  --home-bg-elev-1: #FFFFFF;
-  --home-bg-elev-2: #F9FAFB;
-  --home-border-soft: rgba(0, 0, 0, 0.08);
-  --home-border-hard: rgba(0, 0, 0, 0.18);
-  --home-border-gold: rgba(251, 191, 36, 0.35);
+  --home-bg-base:   #0A0E17;
+  --home-bg-elev-1: #111827;
+  --home-bg-elev-2: #0D1424;
+  --home-border-soft: rgba(251, 191, 36, 0.14);
+  --home-border-hard: rgba(251, 191, 36, 0.30);
+  --home-border-gold: rgba(251, 191, 36, 0.40);
 }
 
 /* ── Theme immunity for the home page ────────────────────────────────
@@ -589,61 +591,51 @@ p, li, .text-body { color: var(--color-text-secondary); }
    mounted wrapper (rather than /'s route) keeps console pages untouched. */
 html:has([data-home]),
 html:has([data-home]) body {
-  background-color: #F3F4F6;
+  background-color: #0A0E17;
 }
 [data-home] {
-  --color-canvas:      #F3F4F6;
-  --color-surface:     #FFFFFF;
-  --color-surface-muted: #F9FAFB;
-  --color-border:        #C2C8D0;
-  --color-border-strong: #9CA3AF;
+  --color-canvas:        #0A0E17;
+  --color-surface:       #111827;
+  --color-surface-muted: #0D1424;
+  --color-border:        rgba(251, 191, 36, 0.16);
+  --color-border-strong: rgba(251, 191, 36, 0.32);
 
-  --color-text-primary:      #111827;
-  --color-text-secondary:    #374151;
-  --color-text-muted:        #5A6472;
-  --color-text-muted-strong: #4A5462;
+  --color-text-primary:      #F5F0E8;
+  --color-text-secondary:    #C9CFD8;
+  --color-text-muted:        #8A93A3;
+  --color-text-muted-strong: #A5AEBC;
 
-  --color-action-primary:       #111827;
-  --color-action-primary-hover: #1F2937;
-  --color-action-danger:        #B91C1C;
+  --color-action-primary:       #FBBF24;
+  --color-action-primary-hover: #FCD34D;
+  --color-action-danger:        #F43F5E;
   --color-action-warning:       #B45309;
 
   /* Background layers */
-  --color-bg-base:   #F3F4F6;
-  --color-bg-elev-1: #FFFFFF;
-  --color-bg-elev-2: #F9FAFB;
-  --color-bg-card:   #FFFFFF;
+  --color-bg-base:   #0A0E17;
+  --color-bg-elev-1: #111827;
+  --color-bg-elev-2: #0D1424;
+  --color-bg-card:   #111827;
 
   /* accent / action tokens kept from original so downstream var() fallbacks still resolve */
   --home-accent-gold:   #FBBF24;
-  --home-accent-mint:   #10B981;
+  --home-accent-mint:   #34D399;
   --home-accent-rose:   #F43F5E;
   --home-accent-amber:  #FBBF24;
   --home-accent-indigo: #FBBF24;
-  --home-accent-steel:  #10B981;
+  --home-accent-steel:  #34D399;
   --home-accent-crimson:#F43F5E;
-  --home-accent-navy:   #0A1128;
+  --home-accent-navy:   #0A0E17;
 
-  --home-text-primary:   #111827;
-  --home-text-secondary: #374151;
-  --home-text-muted:     #5A6472;
+  --home-text-primary:   #F5F0E8;
+  --home-text-secondary: #C9CFD8;
+  --home-text-muted:     #8A93A3;
 
-  --home-bg-base:   #F3F4F6;
-  --home-bg-elev-1: #FFFFFF;
-  --home-bg-elev-2: #F9FAFB;
-  --home-border-soft: rgba(0, 0, 0, 0.08);
-  --home-border-hard: rgba(0, 0, 0, 0.18);
-  --home-border-gold: rgba(251, 191, 36, 0.35);
-}
-
-/* Document canvas follows the home palette while `/` is mounted. The app shell
-   paints `bg-bg-base` on an ancestor of [data-home], so it resolves to the
-   light/dark app canvas — invisible behind the page, but visible as a light
-   band during rubber-band overscroll at the top of the page. Keying off the
-   mounted wrapper (rather than /'s route) keeps console pages untouched. */
-html:has([data-home]),
-html:has([data-home]) body {
-  background-color: #F3F4F6;
+  --home-bg-base:   #0A0E17;
+  --home-bg-elev-1: #111827;
+  --home-bg-elev-2: #0D1424;
+  --home-border-soft: rgba(251, 191, 36, 0.14);
+  --home-border-hard: rgba(251, 191, 36, 0.30);
+  --home-border-gold: rgba(251, 191, 36, 0.40);
 }
 
 /* Home section surfaces (flat, no backdrop-filter) */
@@ -653,7 +645,7 @@ html:has([data-home]) body {
   border-radius: 1.5rem;
 }
 [data-home] .home-cta-glass {
-  background: #FFFFFF;
+  background: #111827;
   border: 1px solid var(--home-border-gold);
   border-radius: 1.5rem;
 }
@@ -661,6 +653,40 @@ html:has([data-home]) body {
 [data-home] .home-live-strip,
 [data-home] .home-access-flow,
 [data-home] .home-role-card { color: var(--home-text-secondary); }
+
+/* ── LOGIN (dark mirror of the home canvas) ───────────────────────
+   /login renders on the same near-black Archway canvas as [data-home] so the
+   public entry point and the landing page read as one surface. The form
+   (LoginForm) is authored against the light console tokens (surface-card
+   bg-bg-surface, text-text-primary), so re-key those tokens to the dark
+   palette inside [data-login-dark] — the form's inputs, labels and buttons
+   then resolve dark-on-dark with gold accents instead of a white card
+   floating on black. Scoped to the attribute so the rest of the app keeps
+   its light console theme. */
+[data-login-dark] {
+  --color-canvas:        #0A0E17;
+  --color-surface:       #111827;
+  --color-surface-muted: #0D1424;
+  --color-border:        rgba(251, 191, 36, 0.16);
+  --color-border-strong: rgba(251, 191, 36, 0.32);
+
+  --color-text-primary:      #F5F0E8;
+  --color-text-secondary:    #C9CFD8;
+  --color-text-muted:        #8A93A3;
+  --color-text-muted-strong: #A5AEBC;
+
+  --color-action-primary:       #FBBF24;
+  --color-action-primary-hover: #FCD34D;
+
+  --color-bg-base:   #0A0E17;
+  --color-bg-elev-1: #111827;
+  --color-bg-elev-2: #0D1424;
+  --color-bg-card:   #111827;
+}
+[data-login-dark] .surface-card {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
 
 /* Home surface-cards must stay dark: .surface-card sets a white background
    (var(--color-surface)) which wins the cascade over the home bg utilities
@@ -670,12 +696,12 @@ html:has([data-home]) body {
    fails WCAG AA contrast on white. Scoped to [data-home] so the console
    surface-cards keep their white bg. */
 [data-home] .surface-card {
-  background: var(--home-bg-elev-1, #FFFFFF);
-  border-color: var(--home-border-soft, rgba(0, 0, 0, 0.08));
+  background: var(--home-bg-elev-1, #111827);
+  border-color: var(--home-border-soft, rgba(251, 191, 36, 0.14));
 }
 /* The footer is the only home surface-card that should stay on the base bg. */
 [data-home] footer.surface-card {
-  background: var(--home-bg-base, #F3F4F6);
+  background: var(--home-bg-base, #0A0E17);
 }
 
 /* ── A11Y ──────────────────────────────────────────────────────── */
