@@ -1,1 +1,1 @@
-../scripts/verify-hdd-backup.sh
+../../scripts/verify-hdd-backup.sh

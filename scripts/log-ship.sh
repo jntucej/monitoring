@@ -1,1 +1,1 @@
-../scripts/log-ship.sh
+../../scripts/log-ship.sh

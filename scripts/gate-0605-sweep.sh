@@ -1,1 +1,1 @@
-../scripts/gate-0605-sweep.sh
+../../scripts/gate-0605-sweep.sh
