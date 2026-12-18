@@ -13,8 +13,16 @@ model fails closed until a decision lands.
   `config_sso_role_mapping` (table now exists, empty); (b) Google OIDC groups;
   (c) keep `keycloak_user_index` identity→account mapping only and leave
   role-granting in the app DB.
-- **Blocked on:** security/identity ownership + `verifyIdToken`
-  signature/JWKS/issuer hardening (IMPLEMENTATION-GAPS #4).
+- **Live state on cejtest (2026-12-18):** `KEYCLOAK_ISSUER=https://auth.ucej.in/realms/college`
+  (discovery → 200), `sso_providers.keycloak enabled=true`,
+  `keycloak_user_index` 0 rows, `AUTH_MODE=*** The code path is complete
+  and hardened; flipping to live is a one-line `.env` change.
+- **Execution pack:** `docs/user-manuals/verification/AUTH-MODE-LIVE-FLIP-RUNBOOK.md`
+  (pre-flight → flip → pilot verify → rollback, with RACI).
+- **Blocked on:** the three institutional decisions in that runbook §1
+  (realm/group → role-key mapping via `config_sso_role_mapping`;
+  email-match linkage of the 1591 `users`; named authorized flipper +
+  pilot scope) + security sign-off.
 
 ## 2. Per-role assessment / knowledge-verification artifact
 - **Question:** Is a per-role assessment in scope, and where does it live?
