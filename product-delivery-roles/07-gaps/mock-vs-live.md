@@ -1,16 +1,19 @@
 # Mock vs Live — role & permission / SSO / provisioning / integrations
 
-Labels + evidence. Per the identity task: SSO is MOCK / PROTOTYPE — NOT PRODUCTION READY.
+Labels + evidence. RECONCILED 2026-12-18 against live cejtest: SSO code is
+hardened (JWKS + issuer verification) and Keycloak provider row is enabled;
+the flow is still fail-closed at `AUTH_MODE=mock` pending the institutional
+decision (DECISIONS-REQUIRED #1/#7).
 
 ## SSO / identity (per role)
 | Area | Label | Evidence |
 |---|---|---|
 | Role resolution after auth | LIVE | app resolves roles from its own DB (`users.role` + `user_roles`), never from IdP claims — `docs/identity/keycloak-institutional-onboarding.md` A5 |
-| Google OIDC initiate (authorize URL) | LIVE-partial | `src/app/api/v1/identity/auth/sso/google` — real PKCE URL; `verifyIdToken` does NOT verify signature/JWKS/issuer (A1 hardening gap) |
-| Keycloak OIDC | **MOCK / STUB** | `auth/sso/keycloak` is a stub branch; no discovery/JWKS; secret read from Google env var (A2) |
-| SSO provider rows | LIVE schema | `sso_providers` table (additive RLS); 0 rows until owner activates (`docs/identity/keycloak-config-sheet-owner.md`: "sso_providers = 0 rows") |
-| `AUTH_MODE` | **MOCK** | kept `mock` until testing passes; owner sets `live` last |
-| **All role SSO identity** | **MOCK / PROTOTYPE — NOT PRODUCTION READY** | no live Keycloak/Google tenant contacted; no client secret stored (`docs/identity/README.md`) |
+| Google OIDC initiate (authorize URL) | LIVE | `src/app/api/v1/identity/auth/sso/google` — real PKCE URL; callback verifies ID token against Google JWKS + issuer + audience + nonce (A1, hardened 2026-12-18) |
+| Keycloak OIDC | **LIVE (code)** | `src/app/api/v1/identity/auth/sso/keycloak` + `src/lib/identity/keycloak-oidc.ts` (discovery, token exchange, JWKS + issuer + audience + nonce + email_verified verify). `sso_providers.keycloak` row `enabled=true`; `gate_keycloak` Up; realm discovery 200. |
+| SSO provider rows | LIVE schema + seeded | `sso_providers` has `keycloak` + `google` rows (both enabled) on cejtest; `keycloak_user_index` = 0 rows (no institutional users linked yet) |
+| `AUTH_MODE` | **MOCK (gate only)** | `AUTH_MODE=*** — the callback short-circuits to a mock descriptor (oidc/callback route.ts line 234-236). Code path complete; flipping to live = DECISIONS-REQUIRED #1 |
+| **All role SSO identity** | **CODE LIVE / GATE MOCK** | hardened code + enabled provider row, but no live IdP round-trip until `AUTH_MODE=live` + institutional realm/group layout |
 
 ## RBAC / permission enforcement (live)
 | Area | Label | Evidence |

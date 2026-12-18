@@ -33,11 +33,19 @@ are recorded so the next phase does not re-discover them.
 - Evidence: `docs/identity/README.md` §1, `docs/identity/keycloak-institutional-onboarding.md`.
 - Owner: security/identity. → DECISIONS-REQUIRED #1.
 
-## 4. `verifyIdToken` hardening gap  (`CONFLICT` — implemented vs production-ready)
-- Google OIDC callback parses + decodes the ID token but does **not** verify
-  signature / JWKS / issuer.
-- Evidence: `docs/identity/keycloak-institutional-onboarding.md` A1.
-- **Must fix** before any live OIDC use. Owner: security.
+## 4. ~~`verifyIdToken` hardening gap~~ — **RESOLVED 2026-12-18**
+- The decode-only `verifyIdToken()` no longer exists. `src/app/api/v1/identity/auth/oidc/
+  callback/route.ts` verifies the Google ID token against Google's JWKS
+  (`https://www.googleapis.com/oauth2/v3/certs`) with pinned
+  `issuer: https://accounts.google.com` + `audience: clientId` +
+  `email_verified` + nonce echo. The Keycloak path verifies against realm
+  JWKS + issuer + audience + nonce + email_verified
+  (`src/lib/identity/keycloak-oidc.ts` `verifyKeycloakIdToken`).
+- 102/102 identity unit tests pass. Remaining item is operational only:
+  live activation is blocked on DECISIONS-REQUIRED #1 (realm/group layout +
+  who flips `AUTH_MODE`). The stale "decode-only" claim in
+  `docs/identity/keycloak-institutional-onboarding.md` A1 was corrected
+  2026-12-18.
 
 ## 5. Ollama / model-runtime path BROKEN on server  (`BROKEN`)
 - `llm-proxy :8080 → host LLM gateway` (Ollama `:11434`) in design, but the

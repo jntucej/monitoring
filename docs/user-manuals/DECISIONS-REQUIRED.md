@@ -58,11 +58,15 @@ model fails closed until a decision lands.
 - **Blocked on:** product/GTM decision.
 
 ## 7. `verifyIdToken` + `WEBAUTHN_RP_ID` production hardening
-- **Question:** Approve the fix to verify signature/JWKS/issuer and correct
-  `WEBAUTHN_RP_ID` to the live hostname (`campus.ucej.in`) before any live
-  auth use.
-- **Blocked on:** security sign-off (both are known CONFLICTs, see
-  IMPLEMENTATION-GAPS #4 and #6).
+- **`verifyIdToken` — RESOLVED (code, 2026-12-18):** the decode-only verify
+  no longer exists; Google + Keycloak ID tokens are verified against JWKS
+  with issuer/audience/nonce/email_verified (see
+  IMPLEMENTATION-GAPS §4). No further code work.
+- **`WEBAUTHN_RP_ID` — OPEN:** live `.env` (line 76) ships the stale
+  `monitor.cej.in`; `.env.example` already carries the correct
+  `campus.ucej.in`. One-line env change + `docker compose up -d web` needed
+  before any WebAuthn use.
+- **Blocked on:** security sign-off for the live-auth cutover.
 
 ## Standing rule
 Until a decision lands, the relevant surface stays in its current

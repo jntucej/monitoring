@@ -59,7 +59,7 @@ the live cejtest cluster (not assumed from the 2026-12-17 manifest).
 | Claim | Evidence |
 |---|---|
 | SSO is MOCK/PROTOTYPE, AUTH_MODE=*** `keycloak_user_index` + `sso_providers` = 0 rows | `docs/identity/README.md` §1; `docs/identity/keycloak-institutional-onboarding.md`; live table check |
-| `verifyIdToken` decodes but does not verify signature/JWKS/issuer | `docs/identity/keycloak-institutional-onboarding.md` A1 |
+| `verifyIdToken` decode-only gap — **resolved**: Google callback now verifies via JWKS + issuer pin (`src/app/api/v1/identity/auth/oidc/callback/route.ts` lines 183-217); Keycloak via `verifyKeycloakIdToken` (`src/lib/identity/keycloak-oidc.ts`) | `tests/unit/keycloak-oidc.test.ts` + `tests/unit/google-sso.test.ts` (102/102 pass) |
 | `WEBAUTHN_RP_ID` mismatch (`monitor.cej.in` vs live `campus.ucej.in`) | `.env.example` vs `docs/PRODUCTION-STACK.md` §1/§7 |
 
 ## LLM / Ollama (broken on server)
