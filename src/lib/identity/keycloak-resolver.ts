@@ -97,10 +97,14 @@ export async function resolveIdpIdentity(opts: {
   const email = opts.verifiedEmail.trim().toLowerCase();
 
   // Returning user: subject already linked under this provider.
+  // Param order matches repositories-postgres.findBySubject (provider=$1,
+  // subject=$2): PG infers $1's type from its first-appearance clause; the
+  // earlier reversed order ($2 before $1) triggered 42P18 "could not
+  // determine data type of parameter $2" and crashed every sign-in.
   const bySubject = await query<{ user_id: string }>(
     `SELECT user_id FROM external_identities
-     WHERE provider = $2 AND provider_subject = $1 AND status = 'linked' LIMIT 1`,
-    [opts.idpSubject, provider],
+     WHERE provider = $1 AND provider_subject = $2 AND status = 'linked' LIMIT 1`,
+    [provider, opts.idpSubject],
   );
   if (bySubject.rows[0]) {
     const account = await loadAccount(bySubject.rows[0].user_id);
@@ -129,6 +133,7 @@ export async function resolveIdpIdentity(opts: {
      WHERE user_id = $1 AND provider = $2 AND status = 'linked' LIMIT 1`,
     [account.id, provider],
   );
+
   if (existingForUser.rows[0] && existingForUser.rows[0].provider_subject !== opts.idpSubject) {
     return { kind: "denied", reason: "email_conflict" };
   }
@@ -146,8 +151,8 @@ export async function resolveIdpIdentity(opts: {
     // Lost the race: re-read the winner and decide.
     const winner = await query<{ user_id: string }>(
       `SELECT user_id FROM external_identities
-       WHERE provider = $2 AND provider_subject = $1 LIMIT 1`,
-      [opts.idpSubject, provider],
+       WHERE provider = $1 AND provider_subject = $2 LIMIT 1`,
+      [provider, opts.idpSubject],
     );
     if (winner.rows[0]?.user_id === account.id) return { kind: "returning", account };
     return { kind: "denied", reason: "subject_conflict" };
