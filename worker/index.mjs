@@ -92,6 +92,7 @@ async function postCronEndpoint(path) {
 }
 
 import { getWorkerDbPool } from './db.js';
+import pg from 'pg';
 import auditLogRotation from './jobs/audit_log_rotation.js';
 import cleanupMovementLogs from './jobs/cleanup_movement_logs.js';
 import dispatchNotifications from './jobs/dispatch_notifications.js';
@@ -175,14 +176,51 @@ async function cleanupRateLimits() {
 // Advisory-lock-wrapped job runner: only one worker may run a given job at a
 // time (multi-replica safe). A per-job error is logged and never blocks the
 // remaining jobs.
+// Advisory locks are session-scoped: the lock lives on the exact backend
+// that acquires it. Pooling each job's lock on the shared work pool
+// (max: 5) starved the pool under the ~35-job/minute cadence — every
+// job pinned a client for its whole run, so new jobs timed out waiting
+// for a free client ("timeout exceeded when trying to connect").
+//
+// Fix: run lock bookkeeping on ONE dedicated client, separate from the
+// work pool. The work pool stays free for fn() and writeJobHeartbeat();
+// the lock + unlock happen on the same session, so no "you don't own a
+// lock of type ExclusiveLock" warnings and no concurrent-unlock race.
+let lockClient = null;
+let lockClientReady = null;
+function getLockClient() {
+  if (!lockClient) {
+    // A single long-lived client reserved for advisory lock bookkeeping.
+    // Reused across every runJob call; the lock is acquired + released
+    // on this same session, so it never races with a concurrent session.
+    const connectionString =
+      process.env.DATABASE_URL ||
+      `postgres://${process.env.POSTGRES_USER || 'postgres'}:${encodeURIComponent(
+        process.env.POSTGRES_PASSWORD || 'postgres'
+      )}@${process.env.POSTGRES_HOST || '127.0.0.1'}:${process.env.POSTGRES_PORT || '5432'}/${process.env.POSTGRES_DB || 'gate_monitor'}`;
+    lockClient = new pg.Client({ connectionString });
+    lockClientReady = lockClient.connect().then(() => lockClient).catch((err) => {
+      lockClient = null;
+      lockClientReady = null;
+      console.error('[worker] lock-client connect error:', err.message);
+      throw err;
+    });
+  }
+  return lockClientReady;
+}
+
 async function runJob(name, fn) {
   const pool = getWorkerDbPool();
+  let acquired = false;
+  let client = null;
   try {
-    const { rows } = await pool.query(
+    client = await getLockClient();
+    const { rows } = await client.query(
       "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
       [`worker:${name}`]
     );
-    if (!rows[0].locked) {
+    acquired = Boolean(rows[0]?.locked);
+    if (!acquired) {
       console.log(`[worker] ${name} skipped — another worker holds the lock`);
       return;
     }
@@ -195,15 +233,18 @@ async function runJob(name, fn) {
     }
     await writeJobHeartbeat(name, !jobError, jobError);
     console.log(`[worker] ${name} finished in ${Date.now() - startedAt}ms${jobError ? ` (error: ${jobError.message})` : ''}`);
-    await pool.query("SELECT pg_advisory_unlock(hashtext($1))", [`worker:${name}`]);
+    // Release on the SAME session that acquired the lock.
+    await client.query("SELECT pg_advisory_unlock(hashtext($1))", [`worker:${name}`]);
+    acquired = false;
     if (jobError) {
-      // Re-throw so the caller's catch (if any) logs it; the heartbeat
-      // already recorded it, so this is purely for the structured log.
       console.error(`[worker] ${name} failed:`, jobError);
     }
   } catch (err) {
+    if (acquired && client) {
+      try { await client.query("SELECT pg_advisory_unlock(hashtext($1))", [`worker:${name}`]); } catch {}
+    }
     await writeJobHeartbeat(name, false, err);
-    console.error(`[worker] ${name} lock/run error:`, err);
+    console.error(`[worker] ${name} lock/run error:`, err.message);
   }
 }
 

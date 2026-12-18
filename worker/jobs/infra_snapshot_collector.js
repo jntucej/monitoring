@@ -57,10 +57,10 @@ export default async function collectInfraSnapshot() {
   try {
     const r = await pool.query(
       `SELECT
-         PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95,
-         SUM(CASE WHEN status >= 500 THEN 1 ELSE 0 END)::numeric / NULLIF(SUM(1), 0) AS err_rate
+         PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY response_time) AS p95,
+         SUM(CASE WHEN status_code >= 500 THEN 1 ELSE 0 END)::numeric / NULLIF(SUM(1), 0) AS err_rate
        FROM public.api_metrics
-       WHERE captured_at > NOW() - INTERVAL '5 minutes'`
+       WHERE "timestamp" > NOW() - INTERVAL '5 minutes'`
     );
     if (r.rows[0]) {
       scanP95Ms = r.rows[0].p95 != null ? Math.round(Number(r.rows[0].p95)) : null;

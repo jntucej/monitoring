@@ -499,10 +499,12 @@ services:
     mem_limit: 128m
     volumes:
       - ./prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-      # Bearer token sent with every webhook call (mounted from
-      # ./.alertmanager-token at the project root; created by 02-prepare.sh).
-      # Without it the alertmanager webhook 503s — fail loudly at up-time.
-      - ./.alertmanager-token:/etc/alertmanager/alertmanager-token:ro
+      # Bearer token sent with every webhook call. The host path
+      # ./.alertmanager-token is a DIRECTORY (created by 02-prepare.sh)
+      # holding the real token file; mount the file, not the directory —
+      # mounting the dir makes Alertmanager read "is a directory" and
+      # every telegram-critical dispatch fails.
+      - ./.alertmanager-token/alertmanager-token:/etc/alertmanager/alertmanager-token:ro
       - alertmanager_data:/alertmanager
     command:
       - '--config.file=/etc/alertmanager/alertmanager.yml'

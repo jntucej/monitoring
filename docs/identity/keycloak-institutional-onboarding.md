@@ -1,6 +1,10 @@
 # Keycloak + Institutional User Onboarding (Decision B)
 
-Status: **DESIGN COMPLETE — awaiting credentials + Keycloak deployment.**
+Status: **DESIGN COMPLETE + LIVE (AUTH_MODE=live, 2026-12-18).**
+Two enabled sign-in paths: **Keycloak (architecture B)** and **direct Google
+(explicitly enabled, not an accident — see A2 + `docs/identity/autonomous/
+DECISION_LOG.md`)**. The long-term decision of whether Keycloak becomes the
+exclusive IdP is recorded, not silently closed.
 This document is the required first-action inspection report **and** the target
 architecture for Decision B (Keycloak as the institutional identity broker,
 Google as the upstream IdP, the institutional Postgres DB as source of truth).
@@ -21,8 +25,9 @@ No production credentials have been configured yet (per §9 of the decision:
 > (`src/lib/identity/keycloak-oidc.ts` `verifyKeycloakIdToken`). The only
 > remaining gap is operational: live activation requires the institutional
 > decisions in `docs/user-manuals/DECISIONS-REQUIRED.md` (realm/group layout,
-> who flips AUTH_MODE). Code is production-grade; the flow is still
-> fail-closed at `AUTH_MODE=mock`.
+> who flips AUTH_MODE). Code is production-grade; `AUTH_MODE=live` was
+> flipped on cejtest 2026-12-18. Direct Google is an explicitly enabled
+> second path (see A2 + `docs/identity/autonomous/DECISION_LOG.md`).
 
 ### A1. Is direct Google OIDC currently implemented? — **YES (hardened)**
 - Initiation: `src/app/api/v1/identity/auth/sso/google/route.ts` builds a real
@@ -44,6 +49,13 @@ No production credentials have been configured yet (per §9 of the decision:
   + `src/lib/identity/keycloak-oidc.ts` (realm discovery, token exchange,
   `verifyKeycloakIdToken` with JWKS + issuer + audience + nonce +
   `email_verified`). This is the supported path per §7.
+- **Direct Google is an explicitly enabled second path (not an accident).**
+  `src/app/api/v1/identity/auth/sso/google/route.ts` + the GET branch of the
+  callback (`outcome.provider !== "keycloak"` → `resolveIdpIdentity(...,
+  provider:"google")`, lines 257–278) sign users in directly against
+  `accounts.google.com` without Keycloak. The 2026-12-18 decision (see
+  `docs/identity/autonomous/DECISION_LOG.md`) keeps this open; the long-term
+  question of whether Keycloak becomes the exclusive IdP is recorded, not silently closed.
 - Live state on cejtest (2026-12-18): `sso_providers` has a `keycloak` row
   (`enabled=true`, `client_id` set, `issuer_url` set); `gate_keycloak`
   container Up; realm discovery reachable (`200`); `keycloak_user_index`
