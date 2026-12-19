@@ -21,6 +21,7 @@ type AnnouncementRow = {
   scheduled_at: string | null;
   expires_at: string | null;
   is_published: boolean;
+  photo_url: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -81,7 +82,7 @@ async function fanOutAnnouncement(row: {
 
 async function handlePost(
   _req: NextRequest,
-  { auth, body: payload }: { auth: AuthContext; body: { title: string; message?: string; body?: string; audience?: string; priority?: string; publishNow?: boolean; publishAt?: string | null } },
+  { auth, body: payload }: { auth: AuthContext; body: { title: string; message?: string; body?: string; audience?: string; priority?: string; publishNow?: boolean; publishAt?: string | null; expiry?: string | null; photoUrl?: string | null } },
 ): Promise<Response> {
 
   try {
@@ -106,6 +107,9 @@ async function handlePost(
 
   const id = `ann-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
+  // Expiry: ISO string or null. Reader side filters out past-expiry rows.
+  const expiry = payload.expiry ? new Date(payload.expiry).toISOString() : null;
+  const photoUrl = payload.photoUrl ?? null;
   const row = {
     id,
     title,
@@ -114,7 +118,8 @@ async function handlePost(
     audience,
     is_published: isPublished,
     scheduled_at: scheduledAt,
-    expires_at: null,
+    expires_at: expiry,
+    photo_url: photoUrl,
     created_by: auth.userId,
     created_at: now,
     updated_at: now,
@@ -124,11 +129,11 @@ async function handlePost(
     async (tx) => {
       const res = await tx.query(
         `INSERT INTO public.announcements
-           (id, title, message, priority, audience, is_published, scheduled_at, expires_at, created_by, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10::timestamptz, $11::timestamptz)
+           (id, title, message, priority, audience, is_published, scheduled_at, expires_at, photo_url, created_by, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10, $11::timestamptz, $12::timestamptz)
          RETURNING *`,
         [row.id, row.title, row.message, row.priority, row.audience,
-         row.is_published, row.scheduled_at, row.expires_at, row.created_by,
+         row.is_published, row.scheduled_at, row.expires_at, row.photo_url, row.created_by,
          row.created_at, row.updated_at],
       );
       if (res.rowCount === 0) throw new Error("announcements insert returned 0 rows (RLS)");

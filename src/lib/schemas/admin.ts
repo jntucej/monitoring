@@ -21,6 +21,11 @@ export const AnnouncementSchema = z.object({
   priority: z.string().max(32).optional(),
   publishNow: z.boolean().optional(),
   publishAt: z.string().max(64).optional(),
+  /** Expiry — when set, the announcement stops being visible to the reader
+      after this instant (announcements/active filters it out). */
+  expiry: z.string().max(64).optional(),
+  /** Photo URL — surfaced alongside title/message in the reader UI. */
+  photoUrl: z.string().max(512).optional(),
 }).refine((b) => (b.message ?? b.body ?? "").length > 0, {
   message: "Message is required.",
   path: ["message"],

@@ -25,6 +25,7 @@ interface UnifiedItem {
   audience: string;
   created_at: string;
   expires_at: string | null;
+  photo_url: string | null;
   source: "announcements" | "campus_feed";
 }
 
@@ -80,6 +81,7 @@ async function handleGet(req: NextRequest) {
           audience: (a.audience as string) ?? "all",
           created_at: a.created_at instanceof Date ? a.created_at.toISOString() : String(a.created_at ?? ""),
           expires_at: a.expires_at instanceof Date ? a.expires_at.toISOString() : ((a.expires_at as string | null) ?? null),
+          photo_url: (a.photo_url as string | null) ?? null,
           source: "announcements" as const,
         }));
 
@@ -125,8 +127,9 @@ async function handleGet(req: NextRequest) {
       audience: (f.target_scope as string) ?? "global",
       created_at: f.posted_at instanceof Date ? f.posted_at.toISOString() : String(f.posted_at ?? ""),
       expires_at: f.expires_at instanceof Date ? f.expires_at.toISOString() : ((f.expires_at as string | null) ?? null),
+      photo_url: (f.photo_url as string | null) ?? null,
       source: "campus_feed" as const,
-    }));
+      }));
 
     // Merge both sources, newest-first
     const merged: UnifiedItem[] = [...legacyItems, ...feedItems].sort((a, b) =>
