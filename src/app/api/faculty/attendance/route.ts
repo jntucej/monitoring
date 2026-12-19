@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServiceClient, supabase } from "@/lib/dbClient";
 import { getDepartments } from "@/lib/departments";
 import { getIstDateString } from "@/server/policy/dates";
+import { CATEGORY_ROLES } from "@/lib/workforce/attendance";
 import { withAuthorization } from "@/middleware/authorization";
 import type { HeatmapDay, MovementLogEntry, FacultyMemberAttendance, DepartmentAttendanceSummary } from "@/lib/types";
 
@@ -41,10 +42,13 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
       // Fallback to anon client if service role key is not available
     }
 
+    // Canonical faculty taxonomy (faculty, hod, dean, controllers, exam/oie,
+    // mess_incharge, emo) — previously mixed role 'staff' into the faculty
+    // roster and inflated totalFaculty.
     let usersQuery = service
       .from("users")
       .select("*, employee_details(*)")
-      .in("role", ["faculty", "staff"]);
+      .in("role", [...CATEGORY_ROLES.faculty]);
 
     if (!isAdmin && callerDept) {
       usersQuery = usersQuery.eq("department_id", callerDept);
@@ -101,17 +105,11 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
       // Helper: movement_logs.timestamp is a timestamptz column. Supabase
       // returns it as a Date (not a string), so .startsWith throws TypeError
       // and the whole route 500s. Normalise to 'YYYY-MM-DD' for day-filtering.
-      const dayKey = (t: unknown) => {
-        const d = new Date(t as string | number | Date);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, "0");
-        const dd = String(d.getDate()).padStart(2, "0");
-        return `${y}-${m}-${dd}`;
-      };
+      const dayKey = (t: unknown) => getIstDateString(new Date(t as string | number | Date));
       const uLogs = logsByUser[u.id] || [];
 
       // Filter today's movement logs
-      const todayKey = dayKey(now);
+      const todayKey = getIstDateString(now);
       const todayLogs = uLogs.filter((l: any) => dayKey(l.timestamp) === todayKey);
       const firstInLog = todayLogs.find((l) => l.direction === "IN");
       const lastOutLog = [...todayLogs].reverse().find((l) => l.direction === "OUT");
@@ -127,9 +125,15 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
       // Determine punctuality
       let punctualityStatus: "ON_TIME" | "LATE" | "NOT_CHECKED_IN" = "NOT_CHECKED_IN";
       if (firstInLog) {
-        const inDate = new Date(firstInLog.timestamp);
-        const inHour = inDate.getHours();
-        const inMinute = inDate.getMinutes();
+        // Punctuality cutoff is campus operating time (IST), not server TZ.
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Kolkata",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        }).formatToParts(new Date(firstInLog.timestamp));
+        const inHour = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+        const inMinute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
         if (inHour < 10 || (inHour === 10 && inMinute === 0)) {
           punctualityStatus = "ON_TIME";
         } else {
@@ -163,15 +167,13 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
       let totalHoursSum = 0;
 
       if (uLogs.length > 0) {
+        const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
         for (let i = 29; i >= 0; i--) {
-          const d = new Date(now);
-          d.setDate(now.getDate() - i);
-          const year = d.getFullYear();
-          const month = String(d.getMonth() + 1).padStart(2, "0");
-          const dayNum = String(d.getDate()).padStart(2, "0");
-          const dateStr = `${year}-${month}-${dayNum}`;
-          const dayLabel = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-          const dayOfWeek = d.getDay();
+          const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+          const dateStr = getIstDateString(d);
+          const dayLabel = d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "Asia/Kolkata" });
+          const weekdayShort = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", weekday: "short" }).format(d);
+          const dayOfWeek = WEEKDAY_INDEX[weekdayShort] ?? 0;
 
           if (dayOfWeek === 0 || dayOfWeek === 6) {
             // Weekend
@@ -203,7 +205,15 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
               let dayStatus: "ON_TIME" | "LATE" | "INSIDE" = "ON_TIME";
               if (dayFirstIn) {
                 const inD = new Date(dayFirstIn.timestamp);
-                if (inD.getHours() > 10 || (inD.getHours() === 10 && inD.getMinutes() > 0)) {
+                const inParts = new Intl.DateTimeFormat("en-GB", {
+                  timeZone: "Asia/Kolkata",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hourCycle: "h23",
+                }).formatToParts(inD);
+                const inH = Number(inParts.find((p) => p.type === "hour")?.value ?? 0);
+                const inM = Number(inParts.find((p) => p.type === "minute")?.value ?? 0);
+                if (inH > 10 || (inH === 10 && inM > 0)) {
                   dayStatus = "LATE";
                   lateDays++;
                 }

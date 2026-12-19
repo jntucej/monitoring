@@ -4,6 +4,8 @@ import { getActiveBranchMap } from "@/lib/academic/resolver";
 import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
+import { isRestrictedStatus } from "@/lib/peopleCounts";
+import { getIstDateString } from "@/server/policy/dates";
 
 interface StudentStats {
   total: number;
@@ -145,7 +147,8 @@ async function handleGet(req: NextRequest) {
 
     const total = joinedStudents.length;
     const active = joinedStudents.filter((s) => s.status === "ACTIVE").length;
-    const suspended = joinedStudents.filter((s) => s.status === "SUSPENDED").length;
+    // Restricted bucket: SUSPENDED + LOCKED + DISABLED (canonical semantics).
+    const suspended = joinedStudents.filter((s) => isRestrictedStatus(s.status)).length;
     const flagged = joinedStudents.filter((s) => s.flag_status === "suspicious" || s.flag_status === "FLAGGED").length;
 
     // Department breakdown
@@ -206,22 +209,30 @@ async function handleGet(req: NextRequest) {
       }))
       .sort((a, b) => parseInt(a.year) - parseInt(b.year));
 
-    // Today's movement stats from movement_logs
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    // Today's movement stats from movement_logs, scoped to students and to
+    // the campus operating day (IST midnight, matching DB day bucketing).
+    const todayStart = new Date(`${getIstDateString()}T00:00:00+05:30`);
+    const studentIds = new Set(joinedStudents.map((s) => s.id));
     const { data: todayLogs } = await svc
       .from("movement_logs")
-      .select("direction")
-      .gte("timestamp", todayStart.toISOString());
+      .select("user_id, direction, timestamp")
+      .gte("timestamp", todayStart.toISOString())
+      .order("timestamp", { ascending: true });
 
-    let onCampusToday = 0;
     let todayEntries = 0;
     let todayExits = 0;
-    (((todayLogs as unknown) as MovementLogRow[]) || []).forEach((log) => {
+    const lastDirectionByStudent = new Map<string, string>();
+    (((todayLogs as unknown) as Array<MovementLogRow & { user_id?: string }>) || []).forEach((log) => {
+      if (log.user_id && !studentIds.has(log.user_id)) return;
       if (log.direction === "IN") todayEntries++;
-      else todayExits++;
+      else if (log.direction === "OUT") todayExits++;
+      if (log.user_id) lastDirectionByStudent.set(log.user_id, log.direction);
     });
-    onCampusToday = Math.max(0, todayEntries - todayExits);
+    // Students whose latest movement log today is IN (not a net entry-exit
+    // arithmetic guess that can go negative or count non-students).
+    const onCampusToday = Array.from(lastDirectionByStudent.values()).filter(
+      (d) => d === "IN"
+    ).length;
 
     return NextResponse.json({
       success: true,

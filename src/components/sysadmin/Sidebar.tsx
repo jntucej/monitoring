@@ -56,7 +56,7 @@ export interface OverviewPayload {
   automation?: { runs14d: number[] };
   data?: { backupFreshness: number };
   reference?: { departments: number; courses: number; sections: number };
-  platform?: { envDrift: number; schemaDrift: number };
+  platform?: { envDrift: number | null; schemaDrift: number | null };
   governance?: { events7d: number[] };
   counts?: Record<string, number>;
 }

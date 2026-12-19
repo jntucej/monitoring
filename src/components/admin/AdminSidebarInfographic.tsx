@@ -143,11 +143,14 @@ export function AdminSidebarInfographic({ spec, overview }: AdminSidebarInfograp
     }
 
     case "drift": {
-      const plat = readAdminSource<{ envDrift?: number; schemaDrift?: number }>(
+      const plat = readAdminSource<{ envDrift?: number | null; schemaDrift?: number | null }>(
         overview,
         spec.source
       );
       if (!plat) return null;
+      // Only render the pill when at least one drift metric is actually
+      // known. Unknown values (null) must not masquerade as "0 drift".
+      if (plat.envDrift == null && plat.schemaDrift == null) return null;
       const driftCount = (plat.envDrift ?? 0) + (plat.schemaDrift ?? 0);
       return <MiniDriftPill label="Config drift" driftCount={driftCount} />;
     }

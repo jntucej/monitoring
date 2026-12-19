@@ -24,7 +24,7 @@ const api = useApi();
     onShift: 0,
     lateArrivals: 0,
     offShift: 0,
-    shiftAdherenceRate: 100,
+    shiftAdherenceRate: 0,
   });
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);

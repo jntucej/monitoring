@@ -24,6 +24,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { getPeopleCounts } from "@/lib/peopleCounts";
 
 /** First positional row value, coerced to a number. 0 when the query returned
  *  no rows (e.g. a table is missing / empty). Keeps the aggregator resilient to
@@ -73,7 +74,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       // All reads fire in a single Promise.all.
       // ------------------------------------------------------------------
       const [
-        identityRows,
+        peopleCounts,
         mfaRows,
         gatesRows,
         alertsRows,
@@ -88,14 +89,10 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         jobRunRows,
         schemaRows,
       ] = await Promise.all([
-        // users by status (ACTIVE / SUSPENDED / DEPROVISIONED-or-deleted).
-        query(`
-          SELECT
-            COUNT(*) FILTER (WHERE status = 'ACTIVE')        AS active,
-            COUNT(*) FILTER (WHERE status = 'SUSPENDED')     AS suspended,
-            COUNT(*) FILTER (WHERE status = 'DEPROVISIONED') AS deprovisioned
-          FROM users
-        `).then((r) => r.rows),
+        // Canonical people counts over public.users (all role groups and all
+        // statuses; see @/lib/peopleCounts). Keeps LOCKED/DISABLED included
+        // in the restricted bucket instead of silently dropping them.
+        getPeopleCounts(),
 
         // MFA coverage removed — MFA subsystem has been removed from the
         // architecture. Return a constant 0 so existing consumers don't
@@ -226,27 +223,35 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           ORDER BY d.day
         `).then((r) => r.rows).catch(() => [] as { day: string; cnt: string }[]),
 
-        // platform drift — REAL: schema_migrations version count (the applied
-        // schema surface) so drift is a real number, not a hardcoded 0.
-        query<{ applied: string; pending: string }>(`
-          SELECT
-            COUNT(*)::text AS applied,
-            0::text AS pending
-          FROM schema_migrations
-        `).then((r) => r.rows).catch(() => [{ applied: "0", pending: "0" }] as { applied: string; pending: string }[]),
+        // platform drift — real applied schema_migrations version count, and
+        // the pending (missing-on-disk) migration count from
+        // @/lib/schema-drift-guard. No fabricated constants: when the
+        // migrations directory or DB check is unavailable the fields are null,
+        // and consumers must surface an "unknown" state instead of 0.
+        query<{ applied: string }>(`
+          SELECT COUNT(*)::text AS applied FROM schema_migrations
+        `).then((r) => r.rows).catch(() => [] as { applied: string }[]),
+      ]);
+
+      const [schemaMigrationStatus] = await Promise.all([
+        import("@/lib/schema-drift-guard").then((m) => m.getSchemaMigrationStatus()).catch(() => null),
       ]);
 
       // ------------------------------------------------------------------
       // Assemble the OverviewPayload.
       // ------------------------------------------------------------------
       const identity = {
-        active: Number(identityRows[0]?.active ?? 0),
-        suspended: Number(identityRows[0]?.suspended ?? 0),
-        deprovisioned: Number(identityRows[0]?.deprovisioned ?? 0),
+        total: peopleCounts.total,
+        active: peopleCounts.active,
+        // Restricted bucket = SUSPENDED + LOCKED + DISABLED (excludes the
+        // terminal DEPROVISIONED state, reported separately).
+        suspended: peopleCounts.restricted,
+        locked: peopleCounts.locked,
+        disabled: peopleCounts.disabled,
+        deprovisioned: peopleCounts.deprovisioned,
       };
 
-      const totalUsers = identity.active + identity.suspended + identity.deprovisioned;
-      const activeCoverage = totalUsers > 0 ? Math.round((identity.active / totalUsers) * 100) : 0;
+      const activeCoverage = peopleCounts.activePct;
 
       const mfaRaw = mfaRows[0]?.mfa_coverage;
       const mfaCoverage =
@@ -339,13 +344,15 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
 
         reference,
 
-        // platform: real applied schema_migrations version count. envDrift has
-        // no live source yet, so it reports 0 explicitly (not a fabricated
-        // constant) — schemaDrift is the pending-migration count.
+        // platform: real applied schema-migration count plus the pending
+        // (on-disk-but-unapplied) migration count. `null` fields mean the
+        // check could not be run — do not display as 0 drift.
         platform: {
-          envDrift: 0,
-          schemaDrift: Number((schemaRows[0]?.pending ?? "0")),
-          schemaVersions: Number(schemaRows[0]?.applied ?? 0),
+          envDrift: null,
+          schemaDrift: schemaMigrationStatus?.pending ?? null,
+          schemaVersions:
+            schemaMigrationStatus?.applied ??
+            (schemaRows[0]?.applied ? Number(schemaRows[0].applied) : null),
         },
 
         governance: { events7d },

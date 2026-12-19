@@ -179,8 +179,12 @@ export function CommandCenterContent({ data }: CommandCenterContentProps) {
     (data.alerts?.medium ?? 0) +
     (data.alerts?.low ?? 0);
   const pendingApprovals = data.counts?.["access"] ?? 0;
-  const driftCount =
-    (data.platform?.envDrift ?? 0) + (data.platform?.schemaDrift ?? 0);
+  // Only add the drift item when at least one drift metric is actually
+  // known; null means "could not be measured" and must not be alerted as 0.
+  const driftKnown = data.platform?.envDrift != null || data.platform?.schemaDrift != null;
+  const driftCount = driftKnown
+    ? (data.platform?.envDrift ?? 0) + (data.platform?.schemaDrift ?? 0)
+    : 0;
 
   // ── KPI tiles
   const tiles: KpiTile[] = [
@@ -277,7 +281,7 @@ export function CommandCenterContent({ data }: CommandCenterContentProps) {
       href: "/sysadmin/alerts",
     });
   }
-  if (driftCount > 0) {
+  if (driftKnown && driftCount > 0) {
     items.push({
       id: "drift",
       title: "Configuration drift",

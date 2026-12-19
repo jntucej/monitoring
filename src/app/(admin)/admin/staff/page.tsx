@@ -6,9 +6,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EntityInspector, KVPairs, InspectorButton } from "@/components/shared/EntityInspector";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  MiniSparkline, MiniStackedBar,
-} from "@/components/admin/kit";
+import { MiniStackedBar } from "@/components/admin/kit";
 import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
 import { usePersistentQuery } from "@/hooks/usePersistentQuery";
@@ -252,17 +250,9 @@ function AdminStaffInner() {
           <p className="text-2xl font-bold text-text-primary tabular-nums">
             {stats?.total ?? rows.length}
           </p>
-          <MiniSparkline
-            label=""
-            values={[
-              (stats?.active ?? 0) * 0.8,
-              (stats?.active ?? 0) * 0.85,
-              (stats?.active ?? 0) * 0.9,
-              stats?.active ?? 0,
-            ]}
-            width={140}
-            height={24}
-          />
+          <p className="text-xs text-text-muted mt-1">
+            {stats?.active ?? 0} active · {stats?.suspended ?? 0} suspended
+          </p>
         </div>
         <div className="surface-card p-4">
           <p className="text-xs text-text-muted">Faculty</p>

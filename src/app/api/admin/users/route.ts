@@ -19,6 +19,7 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { withAdminMutation } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { ROLES } from "@/lib/roles";
 import { randomUUID } from "crypto";
 
 // ── Sensitive columns that must never leave the server ──────────────
@@ -135,11 +136,7 @@ export const POST = withAdminMutation(
       if (!name || name.length < 2 || name.length > 200) {
         return fail("INVALID_NAME", "Name must be 2–200 characters", 422);
       }
-      if (!role || !["student", "faculty", "staff", "operator", "admin", "sysadmin",
-        "principal", "vice_principal", "hod", "guardian", "parent", "visitor",
-        "worker", "supervisor", "hostel_manager", "mess_incharge", "emo",
-        "exam_branch", "exam_superintendent", "deputy_warden", "oie", "caretaker",
-      ].includes(role)) {
+      if (!role || !Object.values(ROLES).includes(role as (typeof ROLES)[keyof typeof ROLES])) {
         return fail("INVALID_ROLE", `Role '${role}' is not a valid role`, 422);
       }
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -148,7 +145,16 @@ export const POST = withAdminMutation(
 
       const phone = (body.phone as string)?.trim() || null;
       const departmentId = (body.department_id as string)?.trim() || null;
-      const status = (body.status as string) === "inactive" ? "inactive" : "active";
+      // Normalize to the uppercase users.status CHECK constraint. Legacy
+      // "inactive" maps to the canonical DISABLED bucket; anything unknown
+      // falls back to ACTIVE.
+      const rawStatus = String(body.status ?? "").trim().toUpperCase();
+      const status =
+        rawStatus === "INACTIVE"
+          ? "DISABLED"
+          : ["ACTIVE", "SUSPENDED", "LOCKED", "DISABLED"].includes(rawStatus)
+            ? (rawStatus as "ACTIVE" | "SUSPENDED" | "LOCKED" | "DISABLED")
+            : "ACTIVE";
 
       // Check for duplicate email
       const dupRes = await query(
