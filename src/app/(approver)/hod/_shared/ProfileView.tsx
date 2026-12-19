@@ -55,6 +55,11 @@ export function ProfileView() {
   const statusLabel = profile?.status ? profile.status.replace(/_/g, " ") : "Active";
   const roleLabel = profile?.role ? profile.role.replace(/_/g, " ").toUpperCase() : "HOD";
   const mfaActive = Boolean(profile?.mfaEnabled ?? profile?.mfa_enabled);
+  // M:1 — chaired department set (home + junction); shown in the profile KPI.
+  const { data: deptsData, refresh: refreshDepts } = useApiResource<{
+    success: boolean;
+    data?: { departments?: { code: string; name: string; isPrimary: boolean }[]; primary?: string | null };
+  }>("/api/hod/departments", { ttlMs: 60_000 });
   const designation = profile?.employeeDetails?.designation ?? null;
   const deptCode = profile?.employeeDetails?.department_id ?? profile?.departmentId ?? null;
 
@@ -130,7 +135,15 @@ export function ProfileView() {
         <KpiCard label="Account Status" value={statusLabel} tone={profile?.status === "SUSPENDED" ? "warn" : "ok"} />
         <KpiCard label="Authority Tier" value={roleLabel} tone="ok" />
         <KpiCard label="Designation" value={designation ?? "—"} tone="neutral" />
-        <KpiCard label="Department" value={deptCode ?? "—"} tone="neutral" />
+        <KpiCard
+          label="Chairing"
+          value={
+            deptsData?.data?.departments && deptsData.data.departments.length > 0
+              ? deptsData.data.departments.map((d) => d.name).join(" · ")
+              : (deptCode ?? "—")
+          }
+          tone="neutral"
+        />
       </div>
 
       {profile ? (
