@@ -1,6 +1,16 @@
 export interface OccupancyStats {
   total: number;
+  totalOut: number;
+  averagePresencePct: number;
   byType: {
+    student: number;
+    faculty: number;
+    staff: number;
+    worker: number;
+    visitor: number;
+    parent: number;
+  };
+  byTypeOut: {
     student: number;
     faculty: number;
     staff: number;

@@ -11,6 +11,7 @@ import { SakugaControls } from "@/components/student/SakugaControls";
 import { ProfileExportCard } from "@/components/student/ProfileExportCard";
 import { StudentPositionCard } from "@/components/student/StudentPositionCard";
 import { StudentQrCredentials } from "@/components/student/StudentQrCredentials";
+import { StudentPassStatus } from "@/components/student/StudentPassStatus";
 import { RequestSecurityPresence } from "@/components/student/RequestSecurityPresence";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PageLoading } from "@/components/shared/LoadingStates";
@@ -47,6 +48,7 @@ function StudentProfileInner() {
       {/* Roll-number QR + the 60-second live token QR. Both are minted
           server-side only while the account is ACTIVE. */}
       <StudentQrCredentials />
+      <StudentPassStatus />
       <RequestSecurityPresence />      {/* Position-aware card: varies by where you live (hosteller vs day
           scholar) and where you are now (in/out of campus). */}
       <StudentPositionCard />

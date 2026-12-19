@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -30,6 +31,7 @@ interface FeedEvent {
   detail?: string;
   severity?: AlertPayload["severity"];
   timestamp: number;
+  gateId?: string;
 }
 
 const MAX_FEED = 12;
@@ -75,6 +77,7 @@ export function LiveActivityFeed({ compact = false, limit = MAX_FEED }: LiveActi
           additions.push({
             id: `gate-${card.gateId}-${card.lastUpdate}`,
             kind: "gate",
+            gateId: card.gateId,
             title: `${card.name}`,
             detail: `Status: ${card.status.toUpperCase()}`,
             timestamp: card.lastUpdate,
@@ -95,6 +98,7 @@ export function LiveActivityFeed({ compact = false, limit = MAX_FEED }: LiveActi
     const additions = activeAlerts.map((a: AlertPayload) => ({
       id: `alert-${a.timestamp}-${a.gateId}`,
       kind: "alert" as const,
+      gateId: a.gateId,
       title: a.message,
       detail: `${displayId(a.gateId, "gate")} · ${a.severity}`,
       severity: a.severity,
@@ -155,45 +159,49 @@ export function LiveActivityFeed({ compact = false, limit = MAX_FEED }: LiveActi
         </div>
       ) : (
         <ul className="space-y-2 max-h-96 overflow-y-auto pr-1">
-          {events.map((e) => (
-            <li
-              key={e.id}
-              className={`flex items-start gap-3 rounded-lg border p-3 ${
-                e.kind === "alert" && e.severity === "critical"
-                  ? "border-action-danger/30 bg-action-danger/5"
-                  : "border-border bg-bg-surface"
-              }`}
-            >
-              <span
-                className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md ${
-                  e.kind === "gate"
-                    ? "bg-action-info/10 text-action-info"
-                    : e.severity
-                    ? SEVERITY_CLASS[e.severity] ?? SEVERITY_CLASS.info
-                    : "bg-action-warning/10 text-action-warning"
+          {events.map((e) => {
+            const isGate = e.kind === "gate";
+            return (
+              <li
+                key={e.id}
+                className={`flex items-start gap-3 rounded-lg border p-3 ${
+                  isGate
+                    ? "border-action-danger/30 bg-action-danger/5"
+                    : "border-border bg-bg-surface"
                 }`}
               >
-                {e.kind === "gate" ? (
-                  <DoorOpen className="h-3.5 w-3.5" />
-                ) : e.severity === "critical" ? (
-                  <ShieldAlert className="h-3.5 w-3.5" />
+                {isGate ? (
+                  <Link
+                    href={`/admin/gates/${e.gateId}`}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <DoorOpen className="h-3.5 w-3.5" />
+                  </Link>
                 ) : (
-                  <Bell className="h-3.5 w-3.5" />
+                  <span
+                    className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md ${
+                      e.severity
+                        ? SEVERITY_CLASS[e.severity] ?? SEVERITY_CLASS.info
+                        : "bg-action-warning/10 text-action-warning"
+                    }`}
+                  >
+                    {e.severity === "critical" ? <ShieldAlert className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
+                  </span>
                 )}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-text-primary truncate">
-                  {e.title}
-                </p>
-                {e.detail ? (
-                  <p className="text-xs text-text-muted truncate">{e.detail}</p>
-                ) : null}
-              </div>
-              <span className="shrink-0 text-xs text-text-muted">
-                {formatTime(new Date(e.timestamp).toISOString())}
-              </span>
-            </li>
-          ))}
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-text-primary truncate">
+                    {e.title}
+                  </p>
+                  {e.detail ? (
+                    <p className="text-xs text-text-muted truncate">{e.detail}</p>
+                  ) : null}
+                </div>
+                <span className="shrink-0 text-xs text-text-muted">
+                  {formatTime(new Date(e.timestamp).toISOString())}
+                </span>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

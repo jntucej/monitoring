@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   BarChart3,
   Bell,
   ClipboardList,
@@ -46,6 +47,7 @@ export const OPERATOR_NAV_GROUPS: OperatorNavGroup[] = [
     icon: ScanLine,
     items: [
       { href: "/operator", label: "Gate Desk", icon: LayoutGrid },
+      { href: "/operator/emergency", label: "Emergency Response", icon: AlertTriangle },
       { href: "/operator/advanced", label: "Advanced Desk", icon: MonitorPlay },
       { href: "/operator/gate-records", label: "Gate Records", icon: FileText },
       { href: "/operator/stats", label: "My Stats", icon: BarChart3 },
@@ -91,6 +93,7 @@ export const OPERATOR_NAV_GROUPS: OperatorNavGroup[] = [
       { href: "/operator/profile", label: "Profile", icon: User },
       { href: "/operator/password", label: "Password", icon: KeyRound },
       { href: "/operator/kiosk-pin", label: "Kiosk PIN", icon: Ticket },
+      { href: "/my-passes", label: "My Passes", icon: Ticket },
     ],
   },
 ];

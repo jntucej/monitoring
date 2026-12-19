@@ -212,11 +212,27 @@ export function scanInspection(s: ScanModel): EntityInspection {
 
 /**
  * Actions section for a scan transaction: navigational links to the
- * referenced student + gate. Gate-act only — the operator role is the
- * natural actor here (operator/supervisor/warden/admin/sysadmin).
+ * referenced student + gate + resolve action. Gate-act only — the
+ * operator role is the natural actor here (operator/supervisor/warden/admin/sysadmin).
  */
 function GatedScanActions({ s }: { s: ScanModel }) {
   const canAct = useCanActEntity("gate");
+
+  const handleResolve = async (resolution: "ACKNOWLEDGED" | "FALSE_POSITIVE" | "REVIEWED" | "ESCALATED") => {
+    if (!window.confirm(`Mark this exception as ${resolution}?`)) return;
+    const res = await fetch(`/api/admin/exceptions/${s.id}/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resolution }),
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.error?.message ?? "Failed to resolve exception");
+    } else {
+      window.location.reload();
+    }
+  };
+
   return (
     <ActionGate
       canAct={canAct}
@@ -240,6 +256,12 @@ function GatedScanActions({ s }: { s: ScanModel }) {
             <ExternalLink className="size-3.5" /> Gate detail
           </InspectorButton>
         ) : null}
+        <InspectorButton
+          variant="primary"
+          onClick={() => handleResolve("REVIEWED")}
+        >
+          Resolve
+        </InspectorButton>
       </div>
     </ActionGate>
   );

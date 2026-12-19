@@ -52,6 +52,7 @@ interface StudentsData {
   total: number;
   active: number;
   suspended: number;
+  deprovisioned: number;
   onCampusToday: number;
   todayEntries: number;
   todayExits: number;
@@ -152,9 +153,8 @@ async function fetchStudents(): Promise<StudentsData> {
 
   // Canonical KPI/facet source: /api/students/stats aggregates the whole
   // scoped roster server-side (all statuses, restricted = SUSPENDED/LOCKED/
-  // DISABLED, IST-day movement). Fall back to the loaded rows only when the
-  // stats endpoint is unavailable, so 20-row pagination never masquerades as
-  // the campus total.
+  // DISABLED, DEPROVISIONED terminal separate, IST-day movement). Fall back
+  // to the loaded rows only when the stats endpoint is unavailable.
   const fallbackDepartment = Array.from(byDeptMap.entries())
     .map(([code, count]) => ({ code, name: code, count }))
     .sort((a, b) => b.count - a.count);
@@ -203,6 +203,7 @@ async function fetchStudents(): Promise<StudentsData> {
     total: statsTotal ?? rosterTotal,
     active: stats ? Number(stats.active ?? 0) : active,
     suspended: stats ? Number(stats.suspended ?? 0) : suspended,
+    deprovisioned: stats ? Number(stats.deprovisioned ?? 0) : 0,
     onCampusToday: stats ? Number(stats.onCampusToday ?? 0) : 0,
     todayEntries: stats ? Number(stats.todayEntries ?? 0) : 0,
     todayExits: stats ? Number(stats.todayExits ?? 0) : 0,
@@ -445,8 +446,8 @@ function AdminStudentsInner() {
           preview={
             <MetricPreview
               label="By state"
-              value={`${data?.active ?? 0} active · ${data?.suspended ?? 0} suspended`}
-              hint="Suspended or locked students need a principal decision"
+              value={`${data?.active ?? 0} active · ${data?.suspended ?? 0} suspended · ${data?.deprovisioned ?? 0} deprovisioned`}
+              hint="Suspended or locked students need a principal decision; deprovisioned are terminal offboarded"
             />
           }
         >
@@ -457,7 +458,7 @@ function AdminStudentsInner() {
             </p>
             <MiniCountPills
               label="by state"
-              counts={[data?.active ?? 0, data?.suspended ?? 0]}
+              counts={[data?.active ?? 0, data?.suspended ?? 0, data?.deprovisioned ?? 0]}
             />
           </div>
         </HoverPreview>

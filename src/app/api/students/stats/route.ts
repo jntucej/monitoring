@@ -12,6 +12,7 @@ interface StudentStats {
   active: number;
   suspended: number;
   flagged: number;
+  deprovisioned: number;
   byDepartment: Array<{ code: string; name: string; count: number; color: string }>;
   byType: Array<{ type: string; label: string; count: number; color: string }>;
   byGender: Array<{ gender: string; count: number; color: string }>;
@@ -150,6 +151,8 @@ async function handleGet(req: NextRequest) {
     // Restricted bucket: SUSPENDED + LOCKED + DISABLED (canonical semantics).
     const suspended = joinedStudents.filter((s) => isRestrictedStatus(s.status)).length;
     const flagged = joinedStudents.filter((s) => s.flag_status === "suspicious" || s.flag_status === "FLAGGED").length;
+    // DEPROVISIONED is a terminal state, reported separately (not in `restricted`).
+    const deprovisioned = joinedStudents.filter((s) => s.status === "DEPROVISIONED").length;
 
     // Department breakdown
     const deptCounts: Record<string, number> = {};
@@ -240,6 +243,7 @@ async function handleGet(req: NextRequest) {
         total,
         active,
         suspended,
+        deprovisioned,
         flagged,
         byDepartment,
         byType,

@@ -15,7 +15,10 @@ import {
 import { CameraCapture } from "@/components/operator/CameraCapture";
 import { useToast } from "@/components/ui/toast";
 import { getAuthHeaders } from "@/lib/utils";
-import { CheckCircle2, Loader2, Plus, RefreshCw, Scan, User } from "lucide-react";
+import { CheckCircle2, Loader2, Plus, RefreshCw, Scan, ScanLine, User } from "lucide-react";
+import { PassQRCode } from "@/components/operator/PassQRCode";
+import { ScannerAccessGuard } from "@/components/operator/ScannerAccessGuard";
+import { GateAssignmentBadge } from "@/components/operator/GateAssignmentBadge";
 
 interface VisitorPass {
   id: string;
@@ -24,6 +27,8 @@ interface VisitorPass {
   visitorPhone: string | null;
   visitorPhotoUrl: string | null;
   purpose: string;
+  category: string | null;
+  idProofSource: string | null;
   hostName: string;
   hostDepartment: string | null;
   locationName: string | null;
@@ -61,6 +66,8 @@ export default function VisitorPassesPage() {
     visitorPhone: "",
     visitorPhotoUrl: "",
     purpose: "",
+    category: "",
+    idProofSource: "",
     hostName: "",
     hostDepartment: "",
     gateId: "",
@@ -123,6 +130,8 @@ export default function VisitorPassesPage() {
           visitorPhone: form.visitorPhone.trim() || null,
           visitorPhotoUrl: form.visitorPhotoUrl || null,
           purpose: form.purpose.trim(),
+          category: form.category.trim() || null,
+          idProofSource: form.idProofSource.trim() || null,
           hostName: form.hostName.trim(),
           hostDepartment: form.hostDepartment.trim() || null,
           gateId: form.gateId,
@@ -142,6 +151,8 @@ export default function VisitorPassesPage() {
         visitorPhone: "",
         visitorPhotoUrl: "",
         purpose: "",
+        category: "",
+        idProofSource: "",
         hostName: "",
         hostDepartment: "",
         gateId: "",
@@ -173,6 +184,27 @@ export default function VisitorPassesPage() {
     <div className={OPERATOR_PAGE_CLASS}>
       <DrillDownNav links={NAV_LINKS} />
       <ContextSituationBar contextLabel="Gate Operations · Visitor Passes" />
+
+      {/* Pass scan — gated behind gate assignment */}
+      <ScannerAccessGuard target="Visitor Pass">
+        <OperatorCard title="Scan Visitor Pass" description="Scan an existing visitor pass QR code at the gate">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className={operatorButtonClass("primary", "md")}
+            >
+              <ScanLine className="size-4" aria-hidden="true" />
+              Open pass scanner
+            </button>
+            <p className="text-xs text-text-muted">
+              Scans the pass QR code (ticket number) — never the internal UUID.
+            </p>
+          </div>
+        </OperatorCard>
+      </ScannerAccessGuard>
+
+      {/* Gate assignment status */}
+      <GateAssignmentBadge />
 
       <PageHeader
         title="Visitor Day Passes"
@@ -236,6 +268,7 @@ export default function VisitorPassesPage() {
               <thead>
                 <tr className="text-left text-xs text-text-muted border-b">
                   <th className="pb-2">Visitor</th>
+                  <th className="pb-2">Category / ID</th>
                   <th className="pb-2">Photo</th>
                   <th className="pb-2">Purpose / Host</th>
                   <th className="pb-2">Gate</th>
@@ -253,6 +286,33 @@ export default function VisitorPassesPage() {
                         <User size={16} className="text-text-muted" />
                         <span className="font-medium">{p.visitorName}</span>
                         {p.visitorPhone && <span className="text-xs text-text-muted">· {p.visitorPhone}</span>}
+                      </div>
+                    </td>
+                    <td className="py-2">
+                      <div className="flex flex-col gap-0.5">
+                        {p.category && (
+                          <span className="text-xs text-text-secondary">
+                            {p.category === "vendor" ? "Vendor" :
+                             p.category === "guest" ? "Guest" :
+                             p.category === "contractor" ? "Contractor" :
+                             p.category === "delivery" ? "Delivery" :
+                             p.category === "other" ? "Other" : p.category}
+                          </span>
+                        )}
+                        {p.idProofSource && (
+                          <span className="text-xs text-text-muted">
+                            {p.idProofSource === "aadhaar" ? "Aadhaar" :
+                             p.idProofSource === "pan" ? "PAN" :
+                             p.idProofSource === "voter_id" ? "Voter ID" :
+                             p.idProofSource === "passport" ? "Passport" :
+                             p.idProofSource === "driving_license" ? "DL" :
+                             p.idProofSource === "college_id" ? "College ID" :
+                             p.idProofSource === "other" ? "Other" : p.idProofSource}
+                          </span>
+                        )}
+                        {!p.category && !p.idProofSource && (
+                          <span className="text-xs text-text-muted">—</span>
+                        )}
                       </div>
                     </td>
                     <td className="py-2">
@@ -387,6 +447,41 @@ export default function VisitorPassesPage() {
                   placeholder="e.g. Meeting with faculty, vendor delivery"
                   className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
                 />
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">Visitor Category</label>
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                >
+                  <option value="">Select category</option>
+                  <option value="vendor">Vendor / Supplier</option>
+                  <option value="guest">Guest / Family</option>
+                  <option value="contractor">Contractor</option>
+                  <option value="delivery">Delivery Personnel</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">ID Proof Source</label>
+                <select
+                  value={form.idProofSource}
+                  onChange={(e) => setForm({ ...form, idProofSource: e.target.value })}
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                >
+                  <option value="">Select ID proof</option>
+                  <option value="aadhaar">Aadhaar Card</option>
+                  <option value="pan">PAN Card</option>
+                  <option value="voter_id">Voter ID</option>
+                  <option value="passport">Passport</option>
+                  <option value="driving_license">Driving License</option>
+                  <option value="college_id">College ID</option>
+                  <option value="other">Other</option>
+                </select>
               </div>
               <div className="col-span-2 sm:col-span-1">
                 <label className="block text-xs text-text-muted mb-1">Host Name</label>

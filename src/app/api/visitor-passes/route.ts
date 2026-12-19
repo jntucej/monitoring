@@ -14,6 +14,8 @@ const issueVisitorPassSchema = z.object({
   visitorPhone: z.string().optional().nullable(),
   visitorPhotoUrl: z.string().optional().nullable(),
   purpose: z.string().min(1, "purpose is required"),
+  category: z.string().optional().nullable(),
+  idProofSource: z.string().optional().nullable(),
   hostName: z.string().min(1, "host name is required"),
   hostDepartment: z.string().optional().nullable(),
   gateId: z.string().uuid("invalid gate id"),

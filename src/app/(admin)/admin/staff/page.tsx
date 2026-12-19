@@ -194,10 +194,22 @@ function AdminStaffInner() {
   }, [rows, roleFilter, deptFilter, query]);
 
   const roleCounts = useMemo(() => {
+    // Prefer canonical server-side totals from /api/staff/stats (whole roster)
+    // over row-derived counts, which only cover people with a my-day record.
+    if (stats?.byGroup?.length) {
+      const c: Record<StaffRole, number> = { staff: 0, faculty: 0, worker: 0 };
+      for (const g of stats.byGroup) {
+        if (g.group === "Faculty & Academic") c.faculty += g.count;
+        else if (g.group === "Workers") c.worker += g.count;
+        else c.staff += g.count; // Staff & Admin, Security, Other → staff
+      }
+      return c;
+    }
+    // Fallback: derive from loaded rows (may undercount).
     const c: Record<StaffRole, number> = { staff: 0, faculty: 0, worker: 0 };
     for (const r of rows) c[r.role] += 1;
     return c;
-  }, [rows]);
+  }, [stats, rows]);
 
   const toggleIn = <T,>(arr: T[], v: T, set: (n: T[]) => void) => {
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);

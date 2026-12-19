@@ -27,6 +27,8 @@ export interface VisitorPass {
   visitorPhone: string | null;
   visitorPhotoUrl: string | null;
   purpose: string;
+  category: string | null;
+  idProofSource: string | null;
   hostName: string;
   hostDepartment: string | null;
   gateId: string;
@@ -48,6 +50,8 @@ export interface IssueVisitorPassInput {
   visitorPhone?: string | null;
   visitorPhotoUrl?: string | null;
   purpose: string;
+  category?: string | null;
+  idProofSource?: string | null;
   hostName: string;
   hostDepartment?: string | null;
   gateId: string;
@@ -184,11 +188,11 @@ export async function issueVisitorPass(
       // ── insert pass ──
       const insert = await client.query(
         `INSERT INTO public.visitor_passes (
-           token, visitor_name, visitor_phone, visitor_photo_url, purpose, host_name,
+           token, visitor_name, visitor_phone, visitor_photo_url, purpose, category, id_proof_source, host_name,
            host_department, location_id, issued_by, valid_from, valid_until,
            max_uses, current_uses, status
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'active')
-         RETURNING id, token, visitor_name, visitor_phone, visitor_photo_url, purpose, host_name,
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'active')
+         RETURNING id, token, visitor_name, visitor_phone, visitor_photo_url, purpose, category, id_proof_source, host_name,
                    host_department, location_id, issued_by, valid_from, valid_until,
                    max_uses, current_uses, status, checked_in_at, checked_out_at,
                    created_at`,
@@ -198,6 +202,8 @@ export async function issueVisitorPass(
           input.visitorPhone ?? null,
           input.visitorPhotoUrl ?? null,
           input.purpose.trim(),
+          input.category ?? null,
+          input.idProofSource ?? null,
           input.hostName.trim(),
           input.hostDepartment ?? null,
           gateId,
@@ -638,6 +644,8 @@ function mapDbPass(r: {
   visitor_name: string;
   visitor_phone: string | null;
   purpose: string;
+  category: string | null;
+  id_proof_source: string | null;
   host_name: string;
   host_department: string | null;
   location_id: string;
@@ -661,6 +669,8 @@ function mapDbPass(r: {
     visitorPhone: r.visitor_phone,
     visitorPhotoUrl: r.visitor_photo_url,
     purpose: r.purpose,
+    category: r.category ?? null,
+    idProofSource: r.id_proof_source ?? null,
     hostName: r.host_name,
     hostDepartment: r.host_department,
     gateId: r.location_id,

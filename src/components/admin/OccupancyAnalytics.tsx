@@ -32,7 +32,10 @@ const TYPE_META: Array<{
 
 const EMPTY_STATS: OccupancyStats = {
   total: 0,
+  totalOut: 0,
+  averagePresencePct: 0,
   byType: { student: 0, faculty: 0, staff: 0, worker: 0, visitor: 0, parent: 0 },
+  byTypeOut: { student: 0, faculty: 0, staff: 0, worker: 0, visitor: 0, parent: 0 },
   byDepartment: {},
   lastUpdated: new Date().toISOString(),
   zones: [],
@@ -41,8 +44,11 @@ const EMPTY_STATS: OccupancyStats = {
 
 function normalizeStats(payload: Partial<OccupancyStats> | null | undefined): OccupancyStats {
   const byType = payload?.byType ?? EMPTY_STATS.byType;
+  const byTypeOut = payload?.byTypeOut ?? EMPTY_STATS.byTypeOut;
   return {
     total: Number(payload?.total ?? 0),
+    totalOut: Number(payload?.totalOut ?? 0),
+    averagePresencePct: Number(payload?.averagePresencePct ?? 0),
     byType: {
       student: Number(byType.student ?? 0),
       faculty: Number(byType.faculty ?? 0),
@@ -50,6 +56,14 @@ function normalizeStats(payload: Partial<OccupancyStats> | null | undefined): Oc
       worker: Number(byType.worker ?? 0),
       visitor: Number(byType.visitor ?? 0),
       parent: Number(byType.parent ?? 0),
+    },
+    byTypeOut: {
+      student: Number(byTypeOut.student ?? 0),
+      faculty: Number(byTypeOut.faculty ?? 0),
+      staff: Number(byTypeOut.staff ?? 0),
+      worker: Number(byTypeOut.worker ?? 0),
+      visitor: Number(byTypeOut.visitor ?? 0),
+      parent: Number(byTypeOut.parent ?? 0),
     },
     byDepartment: payload?.byDepartment ?? {},
     lastUpdated: payload?.lastUpdated ?? new Date().toISOString(),
