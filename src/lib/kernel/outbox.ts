@@ -38,15 +38,20 @@ export async function withOutboxTransaction<T>(
     // 1. Domain mutation
     result = await fn(tx);
 
-    // 2. Outbox event
+    // 2. Outbox event — the live table has no tenant_id / scope_filter
+    //    columns (event_type, payload, status, idempotency_key, ...).
+    //    Fold scope into the payload so the relay can still fan out by scope.
     if (outboxEvent) {
       await tx.query(
         `INSERT INTO public.domain_outbox
-           (tenant_id, event_type, scope_filter, payload, status)
-         VALUES ($1, $2, $3, $4, 'PENDING')`,
-        [outboxEvent.tenantId, outboxEvent.eventType,
-         JSON.stringify(outboxEvent.scopeFilter || {}),
-         JSON.stringify(outboxEvent.payload)],
+           (event_type, payload, status)
+         VALUES ($1, $2, 'PENDING')`,
+        [outboxEvent.eventType,
+         JSON.stringify({
+           tenant_id: outboxEvent.tenantId,
+           scope: outboxEvent.scopeFilter || {},
+           ...outboxEvent.payload,
+         })],
       );
     }
 
