@@ -167,7 +167,7 @@ export function StudentHero({
           <QuickLink href="/student/attendance" icon={CalendarCheck} label="Attendance" />
           <QuickLink href="/student/marks" icon={GraduationCap} label="Marks" />
           <QuickLink href="/student/today-class" icon={CalendarCheck} label="Today's classes" />
-          <QuickLink href="/student/fees" icon={Wallet} label="Fees" />
+          <QuickLink href="/student/passes" icon={Wallet} label="Gate passes" />
           <QuickLink
             href={persona === "hosteller" ? "/student/permissions/new" : "/student/leave-requests"}
             icon={FilePlus2}

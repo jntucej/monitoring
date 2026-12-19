@@ -243,6 +243,22 @@ const TEMPLATES: Record<NotificationType, NotificationTemplate> = {
     defaultChannels: ['in_app'],
     priority: 'low',
   },
+  'marks.published': {
+    id: 'marks.published',
+    type: 'marks.published',
+    titleTemplate: 'New marks published',
+    messageTemplate: 'New {{examType}} marks for {{subjectCode}} are available in your academic performance view.',
+    defaultChannels: ['in_app'],
+    priority: 'low',
+  },
+  'marks.disputed': {
+    id: 'marks.disputed',
+    type: 'marks.disputed',
+    titleTemplate: 'Marks dispute raised',
+    messageTemplate: 'A dispute was raised on your {{examType}} marks for {{subjectCode}}. Review the student’s note and respond.',
+    defaultChannels: ['in_app'],
+    priority: 'high',
+  },
 };
 
 export function isQuietHours(quietHours?: { start: string; end: string } | null, date = new Date()): boolean {

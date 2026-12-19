@@ -300,29 +300,9 @@ export default function StudentDashboardPage() {
             desc: "Active passes and QR",
           },
           {
-            href: "/student/fees",
-            label: "Fees & dues",
-            desc: "Balances, aid and receipts",
-          },
-          {
-            href: "/student/library",
-            label: "Library",
-            desc: "Issued books and returns",
-          },
-          {
-            href: "/student/notifications",
-            label: "Notices",
-            desc: "Campus announcements",
-          },
-          {
-            href: "/student/session-overview",
-            label: "Session overview",
-            desc: "Attendance sessions at a glance",
-          },
-          {
-            href: "/student/session-distribution",
-            label: "Session distribution",
-            desc: "Where your sessions fall",
+            href: "/student/sessions",
+            label: "Sessions & Distribution",
+            desc: "Completed classes and per-session roster",
           },
           {
             href: "/student/attendance/dispute",
