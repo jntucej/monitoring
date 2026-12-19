@@ -14,6 +14,7 @@ import { DeadlinesPanel } from "@/components/student/dashboard/DeadlinesPanel";
 import { deriveTimetable, type OverviewSlice } from "@/components/student/dashboard/derive";
 import { ExtrasPanel } from "@/components/student/dashboard/ExtrasPanel";
 import { FeesPanel } from "@/components/student/dashboard/FeesPanel";
+import { DashboardIdTokens } from "@/components/student/dashboard/DashboardIdTokens";
 import { KpiDeck } from "@/components/student/dashboard/KpiDeck";
 import { LivingPanel } from "@/components/student/dashboard/LivingPanel";
 import { MarksPanel } from "@/components/student/dashboard/MarksPanel";
@@ -248,6 +249,9 @@ export default function StudentDashboardPage() {
       />
 
       <div className="grid gap-4 xl:grid-cols-2">
+        <WidgetBoundary name="id-tokens" resetKey={roll}>
+          <DashboardIdTokens roll={roll} />
+        </WidgetBoundary>
         <WidgetBoundary name="attendance-runway" resetKey={attendancePct}>
           <AttendancePanel insights={insights} threshold={threshold} />
         </WidgetBoundary>
