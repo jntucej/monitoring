@@ -8,6 +8,7 @@
  */
 import * as React from "react";
 import { Calendar } from "@heroui/react";
+import { CalendarDate, GregorianCalendar } from "@internationalized/date";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,12 @@ export interface StatusCalendarProps {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+/** ISO 'YYYY-MM-DD' → CalendarDate (Gregorian, as the calendar uses). */
+const GREG = new GregorianCalendar();
+function isoToCal(iso: string): CalendarDate {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new CalendarDate(GREG, y, m, Math.max(1, Number.isFinite(d) ? d : 1));
+}
 
 export function StatusCalendar({
   selected,
@@ -82,8 +89,6 @@ export function StatusCalendar({
   legend,
 }: StatusCalendarProps) {
   const [yy, mm] = month.split("-").map(Number);
-  const dayNum = Number(selected.slice(8, 10)) || 1;
-  const selDate = new Date(yy, mm - 1, dayNum);
   const today = new Date();
   const todayIso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
@@ -124,28 +129,26 @@ export function StatusCalendar({
         </div>
 
         <Calendar.Root
-          value={selDate}
-          onChange={(v: Date) =>
-            onSelect(`${v.getFullYear()}-${pad(v.getMonth() + 1)}-${pad(v.getDate())}`)
+          value={isoToCal(selected)}
+          onChange={(v: CalendarDate) =>
+            onSelect(`${v.year}-${pad(v.month)}-${pad(v.day)}`)
           }
           visibleDuration={{ months: 1 }}
           firstDayOfWeek="mon"
+          aria-label="Attendance calendar"
           className="w-full text-sm"
         >
           <Calendar.Grid>
             <Calendar.GridHeader>
-              <Calendar.HeaderCell key="mon">Mon</Calendar.HeaderCell>
-              <Calendar.HeaderCell key="tue">Tue</Calendar.HeaderCell>
-              <Calendar.HeaderCell key="wed">Wed</Calendar.HeaderCell>
-              <Calendar.HeaderCell key="thu">Thu</Calendar.HeaderCell>
-              <Calendar.HeaderCell key="fri">Fri</Calendar.HeaderCell>
-              <Calendar.HeaderCell key="sat">Sat</Calendar.HeaderCell>
-              <Calendar.HeaderCell key="sun">Sun</Calendar.HeaderCell>
+              {(day: string) => (
+                <Calendar.HeaderCell className="text-center text-[10px] font-semibold uppercase text-text-muted">
+                  {day}
+                </Calendar.HeaderCell>
+              )}
             </Calendar.GridHeader>
-            <Calendar.GridBody className="gap-0.5">
-              {(date) => {
-                const d = new Date(date.year, date.month - 1, date.day);
-                const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+            <Calendar.GridBody>
+              {(date: CalendarDate) => {
+                const iso = `${date.year}-${pad(date.month)}-${pad(date.day)}`;
                 const { status, title } = statusOf(iso);
                 const colors = STATUS_COLORS[status] ?? STATUS_COLORS.none;
                 const isSel = iso === selected;
@@ -153,7 +156,7 @@ export function StatusCalendar({
                 return (
                   <Calendar.Cell
                     key={iso}
-                    date={new Date(d)}
+                    date={date}
                     className={cn("relative h-full", status && "cursor-pointer")}
                   >
                     <span

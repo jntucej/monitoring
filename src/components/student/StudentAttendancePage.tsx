@@ -188,17 +188,31 @@ export function StudentAttendancePage() {
   const { inspection, inspect, closeInspection } = useEntityInspector();
 
   const [period, setPeriod] = useState<PeriodKey>("this-month");
-  // Reactive calendar month (YYYY-MM). Driven by the period tabs so the
-  // calendar auto-refreshes with the selected period. Today / this-week /
-  // this-month / all-time → current month; last-week / last-month → previous month.
-  const calendarMonth = useMemo(() => {
+  // The calendar's displayed month (YYYY-MM). Defaults to the month implied
+  // by the selected period tab, but is also driven directly by the
+  // calendar's own prev/next chevrons — so the month is fully reactive and
+  // auto-updates when a tab or chevron changes it.
+  const monthFor = useCallback((key: PeriodKey) => {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
-    const isPast = period === "last-week" || period === "last-month";
+    const isPast = key === "last-week" || key === "last-month";
     const d = isPast ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : new Date();
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-  }, [period]);
+  }, []);
+  const [month, setMonth] = useState(() => monthFor("this-month"));
   const [selectedDay, setSelectedDay] = useState(() => new Date().toISOString().slice(0, 10));
+  // Keep the focused day inside the active month whenever the month changes
+  // (tab switch or chevron nav) so the calendar lands on that month.
+  useEffect(() => {
+    setSelectedDay((prev) => {
+      const [yy, mm] = month.split("-").map(Number);
+      const inMonth = prev.slice(0, 7) === month;
+      if (inMonth) return prev;
+      const day = Number(prev.slice(8, 10)) || 1;
+      const lastDay = new Date(yy, mm, 0).getDate();
+      return `${month}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+    });
+  }, [month]);
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -221,7 +235,7 @@ export function StudentAttendancePage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/student/attendance/overview?period=${period}&month=${calendarMonth}`, {
+      const res = await fetch(`/api/student/attendance/overview?period=${period}&month=${month}`, {
         headers: getAuthHeaders(),
         cache: "no-store",
       });
@@ -235,7 +249,7 @@ export function StudentAttendancePage() {
     } finally {
       setLoading(false);
     }
-  }, [period, calendarMonth]);
+  }, [period, month]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -361,11 +375,18 @@ export function StudentAttendancePage() {
           </div>
         </div>
 
-        {/* Period selector */}
+        {/* Period selector — the tabs drive both the KPI period AND the
+            calendar month, so switching a tab re-fetches and re-renders the
+            calendar on that tab's month (today/this-week/this-month → this
+            month; last-week/last-month → last month). */}
         <ToggleGroup
           value={period}
           onValueChange={(val) => {
-            if (val) setPeriod(val as PeriodKey);
+            if (val) {
+              const key = val as PeriodKey;
+              setPeriod(key);
+              setMonth(monthFor(key));
+            }
           }}
           className="flex-wrap gap-1.5"
         >
@@ -548,13 +569,13 @@ export function StudentAttendancePage() {
             <div className="rounded-xl border border-border bg-bg-elevated p-4">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-medium text-text-muted">
-                  Daily status — {new Date(calendarMonth + "-01T00:00:00").toLocaleString("en", { month: "long", year: "numeric" })}
+                  Daily status — {new Date(month + "-01T00:00:00").toLocaleString("en", { month: "long", year: "numeric" })}
                 </p>
-                <p className="text-[10px] text-text-muted">Click a day to inspect · tabs above switch the month</p>
+                <p className="text-[10px] text-text-muted">Click a day to inspect · use ←/→ or the tabs to change the month</p>
               </div>
               <StatusCalendar
-                month={calendarMonth}
-                onMonthChange={() => { /* month is driven by the period tabs */ }}
+                month={month}
+                onMonthChange={setMonth}
                 selected={selectedDay}
                 onSelect={setSelectedDay}
                 statusOf={(iso) => {
