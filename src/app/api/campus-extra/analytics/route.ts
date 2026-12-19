@@ -92,11 +92,11 @@ async function handleGet(
     // Gate scan stats — movement_logs (no gate_scans table in this deployment)
     const params: unknown[] = [cutoffIso];
     let where = `timestamp >= $1`;
-    if (gate) { params.push(gate); where += ` AND gate_id = $${params.length}`; }
-    if (hostel) { params.push(hostel); where += ` AND gate_id = $${params.length}`; }
+    if (gate) { params.push(gate); where += ` AND location_id = $${params.length}`; }
+    if (hostel) { params.push(hostel); where += ` AND location_id = $${params.length}`; }
 
-    const scanRes = await query<{ id: string; timestamp: string; direction: string; is_correction: boolean; gate_id: string | null }>(
-      `SELECT id, timestamp, direction, is_correction, gate_id FROM movement_logs WHERE ${where} ORDER BY timestamp DESC LIMIT 1000`,
+    const scanRes = await query<{ id: string; timestamp: string; direction: string; is_correction: boolean; location_id: string | null }>(
+      `SELECT id, timestamp, direction, is_correction, location_id FROM movement_logs WHERE ${where} ORDER BY timestamp DESC LIMIT 1000`,
       params
     );
     const scans = scanRes.rows;
@@ -125,8 +125,8 @@ async function handleGet(
     // Maintenance / alerts resolution
     const params: unknown[] = [cutoffIso];
     let where = `timestamp >= $1`;
-    if (gate) { params.push(gate); where += ` AND gate_id = $${params.length}`; }
-    if (department) { params.push(department); where += ` AND gate_id = $${params.length}`; }
+    if (gate) { params.push(gate); where += ` AND location_id = $${params.length}`; }
+    if (department) { params.push(department); where += ` AND location_id = $${params.length}`; }
 
     const alertRes = await query<{ id: string; created_at: unknown; resolved: boolean; resolved_at: unknown }>(
       `SELECT id, timestamp AS created_at, resolved, resolved_at FROM alerts WHERE ${where} ORDER BY timestamp DESC LIMIT 500`,

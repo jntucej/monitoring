@@ -71,8 +71,8 @@ export function ContextPanel({ row, onClose, historyHref = "/operator/transactio
         personType: (row.person_type as Scan["personType"]) ?? "student",
         direction: (row.direction as Scan["direction"]) ?? "IN",
         reason: (row.reason as Scan["reason"]) ?? undefined,
-        gateId: row.gate_id ?? "",
-        gateName: row.gate_name ?? "",
+        gateId: row.location_id ?? "",
+        locationName: row.location_name ?? "",
         operatorId: "",
         operatorName: "",
         timestamp: row.timestamp ?? row.created_at ?? new Date().toISOString(),
@@ -191,7 +191,7 @@ export function ContextPanel({ row, onClose, historyHref = "/operator/transactio
                 {fallbackScan.reason ? <span className="ml-2 text-xs font-semibold text-text-secondary">({fallbackScan.reason})</span> : null}
               </p>
               <p className="text-xs text-text-muted inline-flex items-center gap-1">
-                <MapPin className="size-3.5" /> {fallbackScan.gateName || "Gate"} · {fmtTime(fallbackScan.timestamp)}
+                <MapPin className="size-3.5" /> {fallbackScan.locationName || "Gate"} · {fmtTime(fallbackScan.timestamp)}
               </p>
             </div>
           </div>

@@ -471,11 +471,11 @@ export function resolveRecordView(
   if (kind === "gate" || kind === "scan") {
     const status = String(record.status ?? "OPEN").toUpperCase();
     const isLockdown = status === "LOCKDOWN";
-    const gateCode = String(record.gate_code ?? record.code ?? id);
+    const locationCode = String(record.location_code ?? record.code ?? id);
     const gateHref = viewer.gateId
       ? `/gate/${viewer.gateId}`
-      : gateCode
-        ? `/gate/${gateCode}`
+      : locationCode
+        ? `/gate/${locationCode}`
         : "/gate";
 
     if (tier === "tier-0") {
@@ -519,8 +519,8 @@ export function resolveRecordView(
         mode: "verify",
         perceptionTitle: "Live Kiosk Transaction",
         whyRoleIsHere: isLockdown
-          ? `Gate "${gateCode}" is in LOCKDOWN — no IN/OUT scans permitted.`
-          : `Gate "${gateCode}" is ${status} — confirm pass validity and execute the scan.`,
+          ? `Gate "${locationCode}" is in LOCKDOWN — no IN/OUT scans permitted.`
+          : `Gate "${locationCode}" is ${status} — confirm pass validity and execute the scan.`,
         sections: ["gate-status", "student-summary", "last-scan", "curfew"],
         pivots: record.student_user_id
           ? [
@@ -587,8 +587,8 @@ export function resolveRecordView(
           ? "Curfew & Exception Management"
           : "Gate Operations Observer",
         whyRoleIsHere: isCurfewStage
-          ? `Gate "${gateCode}" is in ${status} mode — manage curfew exceptions and shift handovers.`
-          : `Gate "${gateCode}" is ${status} — review movement logs and SLA compliance.`,
+          ? `Gate "${locationCode}" is in ${status} mode — manage curfew exceptions and shift handovers.`
+          : `Gate "${locationCode}" is ${status} — review movement logs and SLA compliance.`,
         sections: ["gate-status", "curfew", "exceptions", "shift-handover"],
         pivots: [],
         actions: [
@@ -617,10 +617,10 @@ export function resolveRecordView(
             id: "view-gate",
             label: "Open Gate Record",
             intent: "navigate",
-            href: `/gate/${gateCode}`,
+            href: `/gate/${locationCode}`,
           },
         ],
-        fullPageHref: `/gate/${gateCode}`,
+        fullPageHref: `/gate/${locationCode}`,
       };
     }
 
@@ -629,7 +629,7 @@ export function resolveRecordView(
         tier,
         mode: "act",
         perceptionTitle: "Perimeter Security & Device Telemetry",
-        whyRoleIsHere: `Gate "${gateCode}" is ${status} — manage mode, operators, and device health.`,
+        whyRoleIsHere: `Gate "${locationCode}" is ${status} — manage mode, operators, and device health.`,
         sections: ["gate-status", "devices", "scan-log", "audit"],
         pivots: [],
         actions: [
@@ -669,7 +669,7 @@ export function resolveRecordView(
       tier: "tier-4",
       mode: "sys-trace",
       perceptionTitle: "System Diagnostics & Audit",
-      whyRoleIsHere: `Diagnostic view of gate "${gateCode}": inspect workflow state, sessions, and audit logs.`,
+      whyRoleIsHere: `Diagnostic view of gate "${locationCode}": inspect workflow state, sessions, and audit logs.`,
       sections: ["gate-status", "devices", "audit"],
       pivots: [],
       actions: [

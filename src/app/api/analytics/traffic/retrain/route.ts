@@ -8,7 +8,7 @@ async function handlePost() {
     const data = await getTrafficDataset(14);
     return NextResponse.json({
       success: true,
-      message: "Traffic analytics refreshed from gate_exceptions.",
+      message: "Traffic analytics refreshed from location_exceptions.",
       data,
     });
   } catch (error) {

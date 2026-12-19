@@ -27,10 +27,12 @@ export interface VisitorPass {
   visitorPhone: string | null;
   visitorPhotoUrl: string | null;
   purpose: string;
+  category: string | null;
+  idProofSource: string | null;
   hostName: string;
   hostDepartment: string | null;
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   issuedBy: string;
   issuedByName: string | null;
   validFrom: string;
@@ -48,6 +50,8 @@ export interface IssueVisitorPassInput {
   visitorPhone?: string | null;
   visitorPhotoUrl?: string | null;
   purpose: string;
+  category?: string | null;
+  idProofSource?: string | null;
   hostName: string;
   hostDepartment?: string | null;
   gateId: string;
@@ -66,7 +70,7 @@ export interface ScanVisitorPassInput {
 export interface TokenPool {
   id: string;
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   dailyLimit: number;
   issuedToday: number;
   availableToday: number;
@@ -101,11 +105,11 @@ async function getGateName(gateId: string): Promise<string | null> {
 }
 
 async function getOperatorGateId(auth: AuthContext): Promise<string | null> {
-  const { rows } = await query<{ gate_id: string }>(
-    "SELECT gate_id FROM public.users WHERE id = $1",
+  const { rows } = await query<{ location_id: string }>(
+    "SELECT location_id FROM public.users WHERE id = $1",
     [auth.userId],
   );
-  return rows[0]?.gate_id ?? null;
+  return rows[0]?.location_id ?? null;
 }
 
 /* ──────────────────────── issue pass ──────────────────────── */
@@ -145,8 +149,8 @@ export async function issueVisitorPass(
   }
 
   // Validate gate exists and is active.
-  const gateName = await getGateName(gateId);
-  if (!gateName) {
+  const locationName = await getGateName(gateId);
+  if (!locationName) {
     throw new NotFoundError("Gate not found", "GATE_NOT_FOUND");
   }
 
@@ -163,8 +167,8 @@ export async function issueVisitorPass(
       // ── token pool check ──
       const poolRow = await client.query(
         `SELECT daily_limit, issued_today, reset_date
-         FROM public.gate_visitor_token_pools
-         WHERE gate_id = $1`,
+         FROM public.location_visitor_token_pools
+         WHERE location_id = $1`,
         [gateId],
       );
 
@@ -184,12 +188,12 @@ export async function issueVisitorPass(
       // ── insert pass ──
       const insert = await client.query(
         `INSERT INTO public.visitor_passes (
-           token, visitor_name, visitor_phone, visitor_photo_url, purpose, host_name,
-           host_department, gate_id, issued_by, valid_from, valid_until,
+           token, visitor_name, visitor_phone, visitor_photo_url, purpose, category, id_proof_source, host_name,
+           host_department, location_id, issued_by, valid_from, valid_until,
            max_uses, current_uses, status
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'active')
-         RETURNING id, token, visitor_name, visitor_phone, visitor_photo_url, purpose, host_name,
-                   host_department, gate_id, issued_by, valid_from, valid_until,
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'active')
+         RETURNING id, token, visitor_name, visitor_phone, visitor_photo_url, purpose, category, id_proof_source, host_name,
+                   host_department, location_id, issued_by, valid_from, valid_until,
                    max_uses, current_uses, status, checked_in_at, checked_out_at,
                    created_at`,
         [
@@ -198,6 +202,8 @@ export async function issueVisitorPass(
           input.visitorPhone ?? null,
           input.visitorPhotoUrl ?? null,
           input.purpose.trim(),
+          input.category ?? null,
+          input.idProofSource ?? null,
           input.hostName.trim(),
           input.hostDepartment ?? null,
           gateId,
@@ -215,13 +221,13 @@ export async function issueVisitorPass(
 
       // ── increment token pool ──
       await client.query(
-        `INSERT INTO public.gate_visitor_token_pools (gate_id, daily_limit, issued_today, reset_date, created_by, updated_by)
+        `INSERT INTO public.location_visitor_token_pools (location_id, daily_limit, issued_today, reset_date, created_by, updated_by)
          VALUES ($1, 50, 1, CURRENT_DATE, $2, $2)
-         ON CONFLICT (gate_id) DO UPDATE
-         SET issued_today = gate_visitor_token_pools.issued_today + 1,
+         ON CONFLICT (location_id) DO UPDATE
+         SET issued_today = location_visitor_token_pools.issued_today + 1,
              updated_by = $2,
              updated_at = NOW()
-         WHERE gate_visitor_token_pools.reset_date = CURRENT_DATE`,
+         WHERE location_visitor_token_pools.reset_date = CURRENT_DATE`,
         [gateId, auth.userId],
       );
 
@@ -231,13 +237,13 @@ export async function issueVisitorPass(
 
       return {
         ...insert.rows[0],
-        gateName,
+        locationName,
         visitorName: insert.rows[0].visitor_name,
         visitorPhone: insert.rows[0].visitor_phone,
         visitorPhotoUrl: insert.rows[0].visitor_photo_url,
         hostName: insert.rows[0].host_name,
         hostDepartment: insert.rows[0].host_department,
-        gateId: insert.rows[0].gate_id,
+        gateId: insert.rows[0].location_id,
         issuedBy: insert.rows[0].issued_by,
         validFrom: insert.rows[0].valid_from,
         validUntil: insert.rows[0].valid_until,
@@ -263,7 +269,7 @@ export async function issueVisitorPass(
       purpose: pass.purpose,
       hostName: pass.hostName,
       gateId: pass.gateId,
-      gateName: pass.gateName,
+      locationName: pass.locationName,
       validUntil: pass.validUntil,
     },
   });
@@ -288,9 +294,9 @@ export async function listVisitorPasses(
   const operatorGateId = await getOperatorGateId(auth);
 
   let sql = `
-    SELECT vp.*, g.name AS gate_name, u.name AS issued_by_name
+    SELECT vp.*, g.name AS location_name, u.name AS issued_by_name
     FROM public.visitor_passes vp
-    LEFT JOIN public.gates g ON g.id = vp.gate_id
+    LEFT JOIN public.gates g ON g.id = vp.location_id
     LEFT JOIN public.users u ON u.id = vp.issued_by
     WHERE 1=1
   `;
@@ -300,9 +306,9 @@ export async function listVisitorPasses(
     if (!operatorGateId) {
       return [];
     }
-    sql += ` AND vp.gate_id = $${params.push(operatorGateId)}`;
+    sql += ` AND vp.location_id = $${params.push(operatorGateId)}`;
   } else if (filters.gateId) {
-    sql += ` AND vp.gate_id = $${params.push(filters.gateId)}`;
+    sql += ` AND vp.location_id = $${params.push(filters.gateId)}`;
   }
 
   if (filters.status) {
@@ -334,9 +340,9 @@ export async function validateVisitorPassToken(
   await requireRole(auth, ["admin", "sysadmin", "operator", "supervisor"]);
 
   const { rows } = await query<any>(
-    `SELECT vp.*, g.name AS gate_name
+    `SELECT vp.*, g.name AS location_name
      FROM public.visitor_passes vp
-     LEFT JOIN public.gates g ON g.id = vp.gate_id
+     LEFT JOIN public.gates g ON g.id = vp.location_id
      WHERE vp.token = $1`,
     [token],
     { currentUserId: auth.userId, currentRole: auth.role },
@@ -408,9 +414,9 @@ export async function scanVisitorPass(
   let resolvedPass = pass;
   if (!input.passId.startsWith("VPASS-")) {
     const { rows } = await query<any>(
-      `SELECT vp.*, g.name AS gate_name
+      `SELECT vp.*, g.name AS location_name
        FROM public.visitor_passes vp
-       LEFT JOIN public.gates g ON g.id = vp.gate_id
+       LEFT JOIN public.gates g ON g.id = vp.location_id
        WHERE vp.id = $1`,
       [input.passId],
       { currentUserId: auth.userId, currentRole: auth.role },
@@ -421,7 +427,7 @@ export async function scanVisitorPass(
     resolvedPass = mapDbPass(rows[0]);
   }
 
-  const gateName = await getGateName(input.gateId);
+  const locationName = await getGateName(input.gateId);
   const visitorName = (input.visitorName ?? resolvedPass.visitorName).trim() || resolvedPass.visitorName;
   const now = new Date().toISOString();
 
@@ -436,7 +442,7 @@ export async function scanVisitorPass(
 
        await client.query(
         `INSERT INTO public.movement_logs (
-           id, user_id, direction, reason, gate_id, gate_name,
+           id, user_id, direction, reason, location_id, location_name,
            operator_id, operator_name, timestamp, is_manual,
            visitor_name, visitor_pass_id, photo_url
          ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11)`,
@@ -445,7 +451,7 @@ export async function scanVisitorPass(
           direction,
           reason,
           input.gateId,
-          gateName ?? input.gateId,
+          locationName ?? input.gateId,
           auth.userId,
           auth.email,
           now,
@@ -478,7 +484,7 @@ export async function scanVisitorPass(
              checked_out_at = COALESCE(checked_out_at, $4)
          WHERE id = $5
          RETURNING id, token, visitor_name, visitor_phone, purpose, host_name,
-                   host_department, gate_id, issued_by, valid_from, valid_until,
+                   host_department, location_id, issued_by, valid_from, valid_until,
                    max_uses, current_uses, status, checked_in_at, checked_out_at,
                    created_at`,
         [newUses, newStatus, direction === "IN" ? now : null, direction === "OUT" ? now : null, resolvedPass.id],
@@ -491,7 +497,7 @@ export async function scanVisitorPass(
       return {
         pass: mapDbPass({
           ...update.rows[0],
-          gate_name: gateName,
+          location_name: locationName,
         }),
         movementLogId: movementId,
       };
@@ -511,7 +517,7 @@ export async function scanVisitorPass(
       visitorName,
       direction: input.direction,
       gateId: input.gateId,
-      gateName,
+      locationName,
       movementLogId: result.movementLogId,
     },
   });
@@ -527,9 +533,9 @@ export async function getTokenPools(auth: AuthContext): Promise<TokenPool[]> {
   const operatorGateId = await getOperatorGateId(auth);
 
   let sql = `
-    SELECT gvtp.*, g.name AS gate_name, u.name AS created_by_name, u2.name AS updated_by_name
-    FROM public.gate_visitor_token_pools gvtp
-    LEFT JOIN public.gates g ON g.id = gvtp.gate_id
+    SELECT gvtp.*, g.name AS location_name, u.name AS created_by_name, u2.name AS updated_by_name
+    FROM public.location_visitor_token_pools gvtp
+    LEFT JOIN public.gates g ON g.id = gvtp.location_id
     LEFT JOIN public.users u ON u.id = gvtp.created_by
     LEFT JOIN public.users u2 ON u2.id = gvtp.updated_by
     WHERE 1=1
@@ -540,10 +546,10 @@ export async function getTokenPools(auth: AuthContext): Promise<TokenPool[]> {
     if (!operatorGateId) {
       return [];
     }
-    sql += ` AND gvtp.gate_id = $${params.push(operatorGateId)}`;
+    sql += ` AND gvtp.location_id = $${params.push(operatorGateId)}`;
   }
 
-  sql += ` ORDER BY gvtp.gate_id`;
+  sql += ` ORDER BY gvtp.location_id`;
 
   const { rows } = await query<any>(
     sql,
@@ -556,8 +562,8 @@ export async function getTokenPools(auth: AuthContext): Promise<TokenPool[]> {
     const issuedToday = r.reset_date === today ? Number(r.issued_today) : 0;
     return {
       id: r.id,
-      gateId: r.gate_id,
-      gateName: r.gate_name,
+      gateId: r.location_id,
+      locationName: r.location_name,
       dailyLimit: Number(r.daily_limit),
       issuedToday,
       availableToday: Math.max(0, Number(r.daily_limit) - issuedToday),
@@ -579,19 +585,19 @@ export async function setTokenPool(
     throw new BadRequestError("daily_limit must be >= 1", "VISITOR_TOKEN_INVALID_LIMIT");
   }
 
-  const gateName = await getGateName(input.gateId);
-  if (!gateName) {
+  const locationName = await getGateName(input.gateId);
+  if (!locationName) {
     throw new NotFoundError("Gate not found", "GATE_NOT_FOUND");
   }
 
   const { rows } = await query<any>(
-    `INSERT INTO public.gate_visitor_token_pools (gate_id, daily_limit, issued_today, reset_date, created_by, updated_by)
+    `INSERT INTO public.location_visitor_token_pools (location_id, daily_limit, issued_today, reset_date, created_by, updated_by)
      VALUES ($1, $2, 0, CURRENT_DATE, $3, $3)
-     ON CONFLICT (gate_id) DO UPDATE
+     ON CONFLICT (location_id) DO UPDATE
      SET daily_limit = $2,
          updated_by = $3,
          updated_at = NOW()
-     RETURNING gvtp.*, g.name AS gate_name`,
+     RETURNING gvtp.*, g.name AS location_name`,
     [input.gateId, input.dailyLimit, auth.userId],
     { currentUserId: auth.userId, currentRole: auth.role },
   );
@@ -610,16 +616,16 @@ export async function setTokenPool(
     userName: auth.email,
     role: auth.role,
     details: {
-      gateId: r.gate_id,
-      gateName: r.gate_name,
+      gateId: r.location_id,
+      locationName: r.location_name,
       dailyLimit: Number(r.daily_limit),
     },
   });
 
   return {
     id: r.id,
-    gateId: r.gate_id,
-    gateName: r.gate_name,
+    gateId: r.location_id,
+    locationName: r.location_name,
     dailyLimit: Number(r.daily_limit),
     issuedToday,
     availableToday: Math.max(0, Number(r.daily_limit) - issuedToday),
@@ -638,10 +644,12 @@ function mapDbPass(r: {
   visitor_name: string;
   visitor_phone: string | null;
   purpose: string;
+  category: string | null;
+  id_proof_source: string | null;
   host_name: string;
   host_department: string | null;
-  gate_id: string;
-  gate_name: string | null;
+  location_id: string;
+  location_name: string | null;
   issued_by: string;
   valid_from: string;
   valid_until: string;
@@ -661,10 +669,12 @@ function mapDbPass(r: {
     visitorPhone: r.visitor_phone,
     visitorPhotoUrl: r.visitor_photo_url,
     purpose: r.purpose,
+    category: r.category ?? null,
+    idProofSource: r.id_proof_source ?? null,
     hostName: r.host_name,
     hostDepartment: r.host_department,
-    gateId: r.gate_id,
-    gateName: r.gate_name,
+    gateId: r.location_id,
+    locationName: r.location_name,
     issuedBy: r.issued_by,
     issuedByName: r.issued_by_name,
     validFrom: r.valid_from,

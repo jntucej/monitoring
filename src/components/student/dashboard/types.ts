@@ -70,7 +70,7 @@ export interface DashboardData {
   }>;
   lastScan: {
     direction: "IN" | "OUT";
-    gateName: string;
+    locationName: string;
     reason: string | null;
     timestamp: string;
   } | null;

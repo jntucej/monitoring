@@ -432,7 +432,7 @@ async function handleLoginInner(
           roles: roles,
           status: user.status,
           department_id: user.department_id,
-          gate_id: user.gate_id,
+          location_id: user.location_id,
           ...studentMeta,
         },
       },

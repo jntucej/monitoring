@@ -23,8 +23,8 @@ interface TransactionRow {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   is_correction: boolean | null;
@@ -62,8 +62,8 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                 u.role        AS person_type,
                 ml.direction,
                 ml.reason,
-                ml.gate_id,
-                ml.gate_name,
+                ml.location_id,
+                ml.location_name,
                 ml.timestamp,
                 ml.is_manual AS scan_type,
                 ml.is_correction AS is_correction,

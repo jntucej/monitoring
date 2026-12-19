@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,13 @@ export function PredictiveAnalytics() {
   const { addToast } = useUIStore();
   const [predictions, setPredictions] = useState<PredictionItem[]>([]);
   const [anomalies, setAnomalies] = useState<AnomalyEvent[]>([]);
-  const [metrics, setMetrics] = useState({ mape: "4.2%", rmse: 8.7, model_version: "v1.2-exp-smooth" });
+  // Never invent accuracy figures — stay "unknown" until the API returns real values.
+  const [metrics, setMetrics] = useState<{
+    mape: string | null;
+    rmse: number | null;
+    model_version: string;
+    samples?: number;
+  }>({ mape: null, rmse: null, model_version: "—" });
   const [loading, setLoading] = useState(true);
   const [retraining, setRetraining] = useState(false);
 
@@ -45,14 +52,25 @@ export function PredictiveAnalytics() {
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const res = await fetch("/api/analytics/predictions", { headers });
-      const result = await res.json();
-      if (result.success && result.data) {
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        throw new Error(
+          typeof result?.error === "string"
+            ? result.error
+            : result?.error?.message || `Request failed (${res.status})`,
+        );
+      }
+      if (result.data) {
         setPredictions(result.data.predictions || []);
         setAnomalies(result.data.anomalies || []);
         if (result.data.metrics) setMetrics(result.data.metrics);
       }
-    } catch {
-      addToast({ variant: "error", title: "Error", message: "Failed to fetch predictions data" });
+    } catch (err) {
+      addToast({
+        variant: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "Failed to fetch predictions data",
+      });
     } finally {
       setLoading(false);
     }
@@ -69,13 +87,26 @@ export function PredictiveAnalytics() {
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const res = await fetch("/api/analytics/predictions/retrain", { method: "POST", headers });
-      const result = await res.json();
-      if (result.success) {
-        addToast({ variant: "success", title: "Retrained", message: "Models successfully retrained" });
-        fetchData();
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        throw new Error(
+          typeof result?.error === "string"
+            ? result.error
+            : result?.error?.message || `Retrain failed (${res.status})`,
+        );
       }
-    } catch {
-      addToast({ variant: "error", title: "Error", message: "Failed to retrain models" });
+      addToast({
+        variant: "success",
+        title: (Array.isArray(result.data) ? result.data.length : 0) > 0 ? "Retrained" : "No source data",
+        message: String(result.message ?? "Forecast baseline regenerated from movement_logs."),
+      });
+      fetchData();
+    } catch (err) {
+      addToast({
+        variant: "error",
+        title: "Error",
+        message: err instanceof Error ? err.message : "Failed to retrain models",
+      });
     } finally {
       setRetraining(false);
     }
@@ -94,7 +125,7 @@ export function PredictiveAnalytics() {
             AI Predictive Analytics & Anomaly Engine
           </p>
           <p className="text-xs text-text-secondary">
-            Hourly time-series forecasting (ARIMA / Exponential Smoothing) with Z-Score anomaly detection.
+            Rolling exponential-smoothing baseline from movement_logs with Z-Score anomaly detection.
           </p>
         </div>
         <Button variant="primary" size="sm" onClick={handleRetrain} disabled={retraining} className="gap-2">
@@ -108,14 +139,18 @@ export function PredictiveAnalytics() {
           <TrendingUp className="size-6 text-action-success" />
           <div>
             <div className="text-xs text-text-secondary">Model Accuracy (MAPE)</div>
-            <div className="text-xl font-bold text-text-primary">{metrics.mape}</div>
+            <div className="text-xl font-bold text-text-primary">
+              {metrics.mape === null ? "Not computed" : metrics.mape}
+            </div>
           </div>
         </Card>
         <Card className="p-4 flex items-center gap-3">
           <Activity className="size-6 text-action-primary" />
           <div>
             <div className="text-xs text-text-secondary">Root Mean Square Error (RMSE)</div>
-            <div className="text-xl font-bold text-text-primary">{metrics.rmse}</div>
+            <div className="text-xl font-bold text-text-primary">
+              {metrics.rmse === null ? "Not computed" : metrics.rmse}
+            </div>
           </div>
         </Card>
         <Card className="p-4 flex items-center gap-3">
@@ -129,14 +164,24 @@ export function PredictiveAnalytics() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="text-base flex flex-wrap items-center gap-2">
             <AlertTriangle className="h-6 w-6 text-action-warning" />
             Real-Time Anomaly Detections (&gt;2.0σ Deviation)
+            <span className="ml-auto flex items-center gap-3 text-xs font-medium">
+              <Link href="/admin/anomalies" className="text-action-primary hover:underline">
+                Anomaly queue ({anomalies.length}) →
+              </Link>
+              <Link href="/admin/alerts" className="text-action-primary hover:underline">
+                Alerts →
+              </Link>
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {anomalies.length === 0 ? (
-            <p className="text-xs text-text-secondary">No active statistical anomalies detected.</p>
+            <p className="text-xs text-text-secondary">
+              No statistical anomalies detected in completed movement-log days.
+            </p>
           ) : (
             anomalies.map((anom) => (
               <div key={anom.id} className="surface-card p-3 bg-[var(--bg-surface-elevated)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -175,17 +220,25 @@ export function PredictiveAnalytics() {
                 </tr>
               </thead>
               <tbody>
-                {predictions.map((p, idx) => (
-                  <tr key={idx} className="border-b border-border hover:bg-[var(--bg-surface-elevated)]">
-                    <td className="p-2 font-medium">{p.type.toUpperCase()} ({p.target})</td>
-                    <td className="p-2 text-text-secondary">{new Date(p.timestamp).toLocaleTimeString()}</td>
-                    <td className="p-2 font-bold text-action-success">{p.predicted_value}</td>
-                    <td className="p-2 font-mono text-text-secondary">
-                      [{p.confidence_interval_low} - {p.confidence_interval_high}]
+                {predictions.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-4 text-center text-text-secondary">
+                      No predictions recorded yet. Run a retrain once movement logs are available.
                     </td>
-                    <td className="p-2 text-text-secondary">{p.model_version}</td>
                   </tr>
-                ))}
+                ) : (
+                  predictions.map((p, idx) => (
+                    <tr key={idx} className="border-b border-border hover:bg-[var(--bg-surface-elevated)]">
+                      <td className="p-2 font-medium">{p.type.toUpperCase()} ({p.target})</td>
+                      <td className="p-2 text-text-secondary">{new Date(p.timestamp).toLocaleTimeString()}</td>
+                      <td className="p-2 font-bold text-action-success">{p.predicted_value}</td>
+                      <td className="p-2 font-mono text-text-secondary">
+                        [{p.confidence_interval_low} - {p.confidence_interval_high}]
+                      </td>
+                      <td className="p-2 text-text-secondary">{p.model_version}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

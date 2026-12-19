@@ -9,13 +9,21 @@ export const GET = withAuthorization(async (req) => {
     detectAnomalies(),
   ]);
 
+  // Honest metrics: derive the model version from the actual prediction rows.
+  // MAPE / RMSE are not computed anywhere yet, so report them as unavailable
+  // instead of returning invented figures.
+  const modelVersions = Array.from(
+    new Set(predictions.map((p) => p.model_version).filter(Boolean)),
+  );
+
   return ok({
     predictions,
     anomalies,
     metrics: {
-      mape: "4.2%",
-      rmse: 8.7,
-      model_version: "v1.2-exp-smooth",
+      mape: null,
+      rmse: null,
+      model_version: modelVersions.length > 0 ? modelVersions.join(", ") : "unavailable",
+      samples: predictions.length,
     },
   });
 }, { requiredRole: ["admin", "sysadmin"] });

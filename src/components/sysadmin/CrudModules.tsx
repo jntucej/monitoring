@@ -74,7 +74,7 @@ const MODULES: CrudModuleConfig[] = [
       { key: "audience", label: "Audience", type: "select", options: ["all", "students", "staff"] },
       { key: "isActive", label: "Active", type: "checkbox" },
     ],
-    rowLabel: (r) => String(r.name ?? r.gate_code),
+    rowLabel: (r) => String(r.name ?? r.location_code),
   },
   {
     id: "departments",

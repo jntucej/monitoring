@@ -19,18 +19,18 @@ async function handleGet(
   if (!key) return new Response("Not found", { status: 404 });
 
   // Verify the pass exists and the operator can view it.
-  const { rows: passes } = await query<{ id: string; gate_id: string; visitor_photo_url: string }>(
-    "SELECT id, gate_id, visitor_photo_url FROM public.visitor_passes WHERE visitor_photo_url = $1 LIMIT 1",
+  const { rows: passes } = await query<{ id: string; location_id: string; visitor_photo_url: string }>(
+    "SELECT id, location_id, visitor_photo_url FROM public.visitor_passes WHERE visitor_photo_url = $1 LIMIT 1",
     [key.startsWith("s3://") ? key : key],
   );
   if (!passes[0]) return new Response("Not found", { status: 404 });
 
   if (auth.role !== "sysadmin" && auth.role !== "admin") {
-    const { rows: users } = await query<{ gate_id: string }>(
-      "SELECT gate_id FROM public.users WHERE id = $1",
+    const { rows: users } = await query<{ location_id: string }>(
+      "SELECT location_id FROM public.users WHERE id = $1",
       [auth.userId],
     );
-    if (!users[0] || users[0].gate_id !== passes[0].gate_id) {
+    if (!users[0] || users[0].location_id !== passes[0].location_id) {
       return new Response("Forbidden", { status: 403 });
     }
   }

@@ -101,7 +101,7 @@ const api = useApi();
                 </div>
                 <div className="text-right">
                   <p className="text-sm">{t}</p>
-                  <p className="text-xs text-text-muted">{a.gateName}</p>
+                  <p className="text-xs text-text-muted">{a.locationName}</p>
                 </div>
               </div>
             );

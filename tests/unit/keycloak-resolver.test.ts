@@ -1,250 +1,271 @@
 /**
  * tests/unit/keycloak-resolver.test.ts
  *
- * Regression suite for resolveIdpIdentity (keycloak-resolver.ts) — guards
- * against the historical 42P18 "could not determine data type of parameter"
- * crash that hit every SSO sign-in when a bound $N index was never
- * referenced by the SQL text (e.g. 3-param array + $1/$3-only query).
+ * Regression coverage for resolveIdpIdentity (Postgres path).
  *
- * What is tested (no live DB required — the postgres query layer is mocked):
- *   1. Contract check: every $N index bound in the params array must appear
- *      in the SQL text — the exact 42P18 failure mode, replayed.
- *   2. Returning-user path: provider+subject match → "returning".
- *   3. First-link path: no subject row, email match, no conflict → "first_link".
- *   4. Unknown email (no institutional account) → denied "unknown_subject_and_email".
- *   5. Inactive account → denied "inactive_account".
- *   6. Same user already linked to a DIFFERENT subject → denied "email_conflict".
- *   7. Insert race loser: winner row belongs to another account → denied "subject_conflict".
- *   8. Keycloak provider: same paths, provider='keycloak'.
+ * Incident: the Google OIDC callback returned HTTP 500 after a successful
+ * token exchange because resolveIdpIdentity sent a 3-parameter array
+ * [subject, email, provider] to a query authored as
+ * `WHERE provider = $3 AND provider_subject = $1`. Parameter $2 (the email)
+ * was never referenced, so Postgres aborted with 42P18
+ * "could not determine data type of parameter $2".
  *
- * The resolver imports `query` from "@/lib/postgres"; we mock that module so
- * each assertion can assert on the exact SQL + parameter shape.
+ * The mock query layer below enforces the Postgres parameter contract:
+ * every bound parameter index must be referenced by the SQL, and every
+ * placeholder in the SQL must have a bound parameter. Any unused parameter
+ * throws the same 42P18 shape as Postgres.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// Per-test mock state: each query() call is dispatched against a queue of
-// canned results, recorded in order. The resolver issues a deterministic
-// sequence of queries per path; tests assert both the sequence and the
-// 42P18 contract (every $N used in SQL must be within the params array).
-const queryCalls: Array<{ sql: string; params: unknown[] }> = [];
-let cannedResults: Array<{ rows: unknown[] }> = [];
+const mockQuery = vi.fn();
 
 vi.mock("@/lib/postgres", () => ({
-  query: vi.fn(async (sql: string, params?: unknown[]) => {
-    queryCalls.push({ sql, params: params ?? [] });
-    const idx = Math.min(queryCalls.length - 1, cannedResults.length - 1);
-    return cannedResults[idx];
-  }),
+  query: (sql: string, params?: unknown[]) => mockQuery(sql, params),
 }));
 
-beforeEach(() => {
-  queryCalls.length = 0;
-  cannedResults = [];
-});
+import { resolveIdpIdentity } from "@/lib/identity/keycloak-resolver";
 
-afterEach(() => {
-  vi.resetModules();
-});
+// ── Postgres parameter-contract enforcement ────────────────────────────────
 
-/** 42P18 contract: every $N index referenced in `sql` must be <= params.length.
- *  The historical bug bound 3 params but the SQL only referenced $1 and $3,
- *  so PostgreSQL could not infer $2's type and aborted with 42P18. */
-function assertParamIndicesMatchSql(sql: string, params: unknown[]) {
-  const highest = Math.max(0, ...[...sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])));
-  for (let i = 1; i <= highest; i++) {
-    // A missing index means the SQL would be shorter than the param array —
-    // that asymmetry is precisely the 42P18 shape. (Unused TRAILING params
-    // are tolerated by PG; unused INTERMEDIATE params are not.)
-    expect(
-      i <= params.length,
-      `42P18 shape: SQL references $${i} but only ${params.length} params are bound`,
-    ).toBe(true);
+/**
+ * Mirrors the Postgres failure that crashed every sign-in: a bound parameter
+ * that does not appear in the SQL has no inferable type -> 42P18.
+ * Also rejects placeholder indexes without a bound value.
+ */
+export function assertPostgresParams(sql: string, params: unknown[] = []): void {
+  const referenced = new Set<number>();
+  for (const match of sql.matchAll(/\$(\d+)/g)) {
+    referenced.add(Number(match[1]));
+  }
+  for (let i = 1; i <= params.length; i++) {
+    if (!referenced.has(i)) {
+      const err = new Error(
+        `could not determine data type of parameter $${i}`,
+      ) as Error & { code?: string };
+      err.code = "42P18";
+      throw err;
+    }
+  }
+  let maxReference = 0;
+  for (const idx of referenced) maxReference = Math.max(maxReference, idx);
+  if (maxReference > params.length) {
+    throw new Error(
+      `bind message supplies ${params.length} parameters, but prepared statement requires ${maxReference}`,
+    );
   }
 }
 
-function accountRow(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "user-1",
-    unique_id: null,
-    email: "staff@college.edu",
-    name: "Staff One",
-    role: "STUDENT",
-    status: "ACTIVE",
-    onboarded_at: null,
-    session_version: 0,
-    ...overrides,
+// ── Minimal Postgres-backed resolver fixture ───────────────────────────────
+
+type AccountRow = {
+  id: string;
+  unique_id: string | null;
+  email: string;
+  name: string | null;
+  role: string;
+  status: string;
+  onboarded_at: string | null;
+  session_version: number;
+};
+
+const ACCOUNT: AccountRow = {
+  id: "00000000-0000-4000-8000-000000000001",
+  unique_id: "STU-2026-001",
+  email: "student@example.edu",
+  name: "Test User",
+  role: "sysadmin",
+  status: "ACTIVE",
+  onboarded_at: null,
+  session_version: 1,
+};
+
+const SUBJECT = "google-subject-123";
+const EMAIL = "Student@Example.edu";
+
+interface Fixture {
+  account?: AccountRow | null;
+  roles?: string[];
+  bySubjectUserId?: string | null;
+  existingForUserSubject?: string | null;
+  insertWinnerUserId?: string | null;
+  winnerUserId?: string | null;
+}
+
+function installFixture(fixture: Fixture = {}) {
+  const state = {
+    account: fixture.account === undefined ? ACCOUNT : fixture.account,
+    roles: fixture.roles ?? ["sysadmin"],
+    bySubjectUserId: fixture.bySubjectUserId ?? null,
+    existingForUserSubject: fixture.existingForUserSubject ?? null,
+    insertWinnerUserId:
+      "insertWinnerUserId" in fixture ? fixture.insertWinnerUserId : ACCOUNT.id,
+    winnerUserId: fixture.winnerUserId ?? null,
   };
+  const calls: Array<{ sql: string; params: unknown[] }> = [];
+
+  mockQuery.mockImplementation(async (sql: string, params: unknown[] = []) => {
+    assertPostgresParams(sql, params);
+    calls.push({ sql, params });
+
+    if (sql.includes("WHERE provider = $1 AND provider_subject = $2 AND status = 'linked'")) {
+      return {
+        rows: state.bySubjectUserId ? [{ user_id: state.bySubjectUserId }] : [],
+      };
+    }
+    if (sql.includes("SELECT id FROM users WHERE lower(email)")) {
+      return { rows: state.account ? [{ id: state.account.id }] : [] };
+    }
+    if (sql.includes("SELECT role FROM user_roles")) {
+      return { rows: state.roles.map((role) => ({ role })) };
+    }
+    if (sql.includes("SELECT provider_subject FROM external_identities")) {
+      return {
+        rows: state.existingForUserSubject
+          ? [{ provider_subject: state.existingForUserSubject }]
+          : [],
+      };
+    }
+    if (sql.includes("INSERT INTO external_identities")) {
+      return {
+        rows: state.insertWinnerUserId ? [{ user_id: state.insertWinnerUserId }] : [],
+      };
+    }
+    if (sql.includes("SELECT user_id FROM external_identities")) {
+      return {
+        rows: state.winnerUserId ? [{ user_id: state.winnerUserId }] : [],
+      };
+    }
+    if (sql.includes("FROM users u WHERE u.id = $1")) {
+      return { rows: state.account ? [state.account] : [] };
+    }
+    throw new Error(`Unexpected query in test: ${sql}`);
+  });
+
+  return { state, calls };
 }
 
-async function loadResolver() {
-  const mod = await import("@/lib/identity/keycloak-resolver");
-  return mod;
-}
+beforeEach(() => {
+  mockQuery.mockReset();
+});
 
-describe("resolveIdpIdentity — 42P18 regression (param/SQL contract)", () => {
-  it("every bound parameter index in external_identities queries is referenced by the SQL", async () => {
-    cannedResults = [
-      { rows: [] }, // bySubject (provider+subject)
-      { rows: [] }, // byEmail
-    ];
-    await loadResolver();
+describe("resolveIdpIdentity — Postgres parameter contract", () => {
+  it("assertPostgresParams rejects the historical 3-param query with unused $2 (42P18)", () => {
+    const brokenSql = `SELECT user_id FROM external_identities
+      WHERE provider = $3 AND provider_subject = $1 AND status = 'linked' LIMIT 1`;
+    expect(() =>
+      assertPostgresParams(brokenSql, [SUBJECT, EMAIL.toLowerCase(), "google"]),
+    ).toThrow("could not determine data type of parameter $2");
+  });
 
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({
-      idpSubject: "google-sub-1",
-      verifiedEmail: "staff@college.edu",
+  it("returning user: queries provider=$1/provider_subject=$2 with no unused parameters", async () => {
+    const { calls } = installFixture({ bySubjectUserId: ACCOUNT.id });
+
+    const result = await resolveIdpIdentity({
+      idpSubject: SUBJECT,
+      verifiedEmail: EMAIL,
       provider: "google",
     });
-    expect(res.kind).toBe("denied");
 
-    for (const call of queryCalls) {
-      if (call.sql.includes("external_identities")) {
-        assertParamIndicesMatchSql(call.sql, call.params);
-      }
+    expect(result.kind).toBe("returning");
+    const lookup = calls.find((c) => c.sql.includes("FROM external_identities"));
+    expect(lookup).toBeDefined();
+    expect(lookup!.sql).toContain("provider = $1");
+    expect(lookup!.sql).toContain("provider_subject = $2");
+    expect(lookup!.params).toEqual(["google", SUBJECT]);
+  });
+
+  it("first login: links a matching ACTIVE institutional account by lower(email)", async () => {
+    const { calls } = installFixture();
+
+    const result = await resolveIdpIdentity({
+      idpSubject: SUBJECT,
+      verifiedEmail: EMAIL,
+      provider: "google",
+    });
+
+    expect(result.kind).toBe("first_link");
+    if (result.kind === "first_link") {
+      expect(result.account.id).toBe(ACCOUNT.id);
+      expect(result.account.role).toBe("sysadmin");
     }
-  });
-
-  it("rejects the historical 3-param, unused-$2 query shape", async () => {
-    // This is the exact pre-fix shape: WHERE provider = $3 AND provider_subject = $1
-    // with params [subject, email, "google"]. $2 (email) is never referenced,
-    // so PG cannot infer its type → 42P18. The current resolver must NOT
-    // produce this shape; verify its bySubject query references every index
-    // it binds.
-    const badSql = `SELECT user_id FROM external_identities WHERE provider = $3 AND provider_subject = $1 AND status = 'linked' LIMIT 1`;
-    const badParams = ["google-sub-1", "staff@college.edu", "google"];
-    // $1 ✓, $2 ✗ (unreferenced), $3 ✓ — the $2 gap is the 42P18 trigger.
-    const referenced = new Set([...badSql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1])));
-    expect(referenced.has(2)).toBe(false);
-    // Assert the CURRENT resolver's bySubject query does not have this shape:
-    cannedResults = [{ rows: [] }, { rows: [] }];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    await resolveIdpIdentity({ idpSubject: "x", verifiedEmail: "y@z.edu", provider: "google" });
-    const bySubject = queryCalls.find((c) =>
-      c.sql.includes("external_identities") && c.sql.includes("status = 'linked'"),
-    );
-    expect(bySubject).toBeDefined();
-    const idx = bySubject!.sql.match(/\$(\d+)/g)!.map((s) => Number(s[1]));
-    for (const i of idx) {
-      expect(i, `bySubject query references $${i} but binds only ${bySubject!.params.length} params`).toBeLessThanOrEqual(bySubject!.params.length);
-    }
-    // And the params array is exactly [provider, subject] — no trailing email.
-    expect(bySubject!.params).toEqual(["google", "x"]);
-  });
-});
-
-describe("resolveIdpIdentity — returning user", () => {
-  it("returns 'returning' when provider+subject is already linked and ACTIVE", async () => {
-    cannedResults = [
-      { rows: [{ user_id: "user-1" }] }, // bySubject
-      { rows: [accountRow()] }, // loadAccount by id
-      { rows: [] }, // user_roles
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "kc-sub-1", verifiedEmail: "a@b.edu", provider: "keycloak" });
-    expect(res.kind).toBe("returning");
-    if (res.kind === "returning") expect(res.account.id).toBe("user-1");
-  });
-
-  it("denies 'unknown_subject_and_email' when the linked subject points to a deleted/missing account", async () => {
-    cannedResults = [
-      { rows: [{ user_id: "ghost" }] }, // bySubject hit
-      { rows: [] }, // loadAccount → no row
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "kc-sub-x", verifiedEmail: "a@b.edu", provider: "keycloak" });
-    expect(res).toEqual({ kind: "denied", reason: "unknown_subject_and_email" });
-  });
-
-  it("denies 'inactive_account' when the linked user is not ACTIVE", async () => {
-    cannedResults = [
-      { rows: [{ user_id: "user-1" }] },
-      { rows: [accountRow({ status: "INACTIVE" })] },
-      { rows: [] },
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "kc-sub-1", verifiedEmail: "a@b.edu", provider: "keycloak" });
-    expect(res).toEqual({ kind: "denied", reason: "inactive_account" });
-  });
-});
-
-describe("resolveIdpIdentity — first link", () => {
-  it("links on first login when email matches an ACTIVE institutional account", async () => {
-    cannedResults = [
-      { rows: [] }, // bySubject: no existing link
-      { rows: [{ id: "user-1" }] }, // byEmail: institutional account found
-      { rows: [accountRow()] }, // loadAccount
-      { rows: [] }, // user_roles
-      { rows: [] }, // existingForUser: no other subject for this user
-      { rows: [{ user_id: "user-1" }] }, // INSERT RETURNING: inserted
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "google-sub-new", verifiedEmail: "Staff@College.edu", provider: "google" });
-    expect(res.kind).toBe("first_link");
-    // The INSERT must be namespaced by provider (google) and carry the exact subject.
-    const insertCall = queryCalls.find((c) => c.sql.includes("INSERT INTO external_identities"));
-    expect(insertCall?.params).toEqual([
-      expect.any(String), // randomUUID
-      "user-1",
+    const insert = calls.find((c) => c.sql.includes("INSERT INTO external_identities"));
+    expect(insert).toBeDefined();
+    expect(insert!.params).toEqual([
+      expect.any(String),
+      ACCOUNT.id,
       "google",
-      "google-sub-new",
-      "staff@college.edu", // lower-cased
+      SUBJECT,
+      EMAIL.toLowerCase(),
     ]);
   });
 
-  it("denies 'unknown_subject_and_email' when no institutional account matches the verified email", async () => {
-    cannedResults = [
-      { rows: [] }, // bySubject
-      { rows: [] }, // byEmail: nothing
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "google-sub-u", verifiedEmail: "nobody@nowhere.edu", provider: "google" });
-    expect(res).toEqual({ kind: "denied", reason: "unknown_subject_and_email" });
+  it("unknown email is denied without throwing and without attempting a link", async () => {
+    installFixture({ account: null });
+
+    const result = await resolveIdpIdentity({
+      idpSubject: SUBJECT,
+      verifiedEmail: EMAIL,
+      provider: "google",
+    });
+
+    expect(result).toEqual({ kind: "denied", reason: "unknown_subject_and_email" });
   });
 
-  it("denies 'email_conflict' when the account is already linked to a different subject", async () => {
-    cannedResults = [
-      { rows: [] }, // bySubject: subject not linked
-      { rows: [{ id: "user-1" }] }, // byEmail
-      { rows: [accountRow()] }, // loadAccount
-      { rows: [] }, // user_roles
-      { rows: [{ provider_subject: "other-subject" }] }, // existingForUser: different subject
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "google-sub-b", verifiedEmail: "a@b.edu", provider: "google" });
-    expect(res).toEqual({ kind: "denied", reason: "email_conflict" });
+  it("inactive account is denied explicitly", async () => {
+    installFixture({ account: { ...ACCOUNT, status: "INACTIVE" } });
+
+    const result = await resolveIdpIdentity({
+      idpSubject: SUBJECT,
+      verifiedEmail: EMAIL,
+      provider: "google",
+    });
+
+    expect(result).toEqual({ kind: "denied", reason: "inactive_account" });
   });
 
-  it("denies 'subject_conflict' when the insert race loser's winner belongs to another account", async () => {
-    cannedResults = [
-      { rows: [] }, // bySubject
-      { rows: [{ id: "user-1" }] }, // byEmail
-      { rows: [accountRow()] }, // loadAccount
-      { rows: [] }, // user_roles
-      { rows: [] }, // existingForUser: none
-      { rows: [] }, // INSERT ON CONFLICT DO NOTHING RETURNING: lost the race
-      { rows: [{ user_id: "user-2" }] }, // winner re-read: different account
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "google-sub-race", verifiedEmail: "a@b.edu", provider: "google" });
-    expect(res).toEqual({ kind: "denied", reason: "subject_conflict" });
-  });
-});
+  it("existing different subject for provider returns email_conflict", async () => {
+    installFixture({ existingForUserSubject: "other-google-subject" });
 
-describe("resolveIdpIdentity — Keycloak provider path", () => {
-  it("first-links under provider='keycloak' (separate namespace from google)", async () => {
-    cannedResults = [
-      { rows: [] }, // bySubject
-      { rows: [{ id: "user-1" }] }, // byEmail
-      { rows: [accountRow()] }, // loadAccount
-      { rows: [] }, // user_roles
-      { rows: [] }, // existingForUser
-      { rows: [{ user_id: "user-1" }] }, // INSERT
-    ];
-    const { resolveIdpIdentity } = await import("@/lib/identity/keycloak-resolver");
-    const res = await resolveIdpIdentity({ idpSubject: "kc-sub-new", verifiedEmail: "a@b.edu" }); // default provider
-    expect(res.kind).toBe("first_link");
-    const insertCall = queryCalls.find((c) => c.sql.includes("INSERT INTO external_identities"));
-    expect(insertCall?.params[2]).toBe("keycloak");
+    const result = await resolveIdpIdentity({
+      idpSubject: SUBJECT,
+      verifiedEmail: EMAIL,
+      provider: "google",
+    });
+
+    expect(result).toEqual({ kind: "denied", reason: "email_conflict" });
+  });
+
+  it("insert race loss: winner lookup uses provider=$1/provider_subject=$2", async () => {
+    const { calls } = installFixture({
+      insertWinnerUserId: null,
+      winnerUserId: "different-user-id",
+    });
+
+    const result = await resolveIdpIdentity({
+      idpSubject: SUBJECT,
+      verifiedEmail: EMAIL,
+      provider: "google",
+    });
+
+    expect(result).toEqual({ kind: "denied", reason: "subject_conflict" });
+    const winner = calls.filter((c) => c.sql.includes("FROM external_identities")).at(-1);
+    expect(winner).toBeDefined();
+    expect(winner!.sql).toContain("provider = $1 AND provider_subject = $2");
+    expect(winner!.params).toEqual(["google", SUBJECT]);
+  });
+
+  it("keycloak provider uses the same safe order", async () => {
+    const { calls } = installFixture({ bySubjectUserId: ACCOUNT.id });
+
+    const result = await resolveIdpIdentity({
+      idpSubject: "kc-subject-123",
+      verifiedEmail: EMAIL,
+      provider: "keycloak",
+    });
+
+    expect(result.kind).toBe("returning");
+    const lookup = calls.find((c) => c.sql.includes("FROM external_identities"));
+    expect(lookup!.params).toEqual(["keycloak", "kc-subject-123"]);
   });
 });

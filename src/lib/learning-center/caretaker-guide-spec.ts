@@ -153,7 +153,7 @@ export async function loadCaretakerGuideData(): Promise<CaretakerGuideData> {
 
   const caveats = {
     passStoreSplit:
-      "The gate_passes store and the permissions approval workflow are separate records. A PENDING pass never opens a gate; the scan reads the authoritative permissions row, not the UI state. If a scan is rejected, check the pass status first.",
+      "The location_passes store and the permissions approval workflow are separate records. A PENDING pass never opens a gate; the scan reads the authoritative permissions row, not the UI state. If a scan is rejected, check the pass status first.",
     utilityEscalation:
       "Urgent utility faults (power, water, gas) do not wait for the standard maintenance SLA. They escalate to SUPERVISOR immediately, opening a maintenance deadline_watch in their queue, while the caretaker continues the block-level work.",
     source:
@@ -517,7 +517,7 @@ export async function loadCaretakerGuideData(): Promise<CaretakerGuideData> {
     number: 6,
     title: "Caretaker Troubleshooting & Escalation Matrix",
     summary:
-      "The gate_passes vs. permissions pass-visibility caveat, urgent utility escalation, and the full escalation matrix.",
+      "The location_passes vs. permissions pass-visibility caveat, urgent utility escalation, and the full escalation matrix.",
     visibleTo: null,
     sources: [
       "product-delivery-roles/02-matrices/role-action-matrix.yaml",
@@ -527,12 +527,12 @@ export async function loadCaretakerGuideData(): Promise<CaretakerGuideData> {
     sections: [
       {
         id: "pass-visibility",
-        title: "Pass visibility caveat (gate_passes vs. permissions)",
+        title: "Pass visibility caveat (location_passes vs. permissions)",
         paragraphs: [
           "When checking whether a resident's absence is pass-covered, look at the authoritative permissions row, not a stale UI state. A PENDING pass never opens a gate and does not count as covered.",
         ],
         bullets: [
-          "gate_passes store + permissions workflow are separate records",
+          "location_passes store + permissions workflow are separate records",
           "APPROVED + unexpired = covered; PENDING = not covered",
           "On a denied scan, check both stores before re-flagging",
         ],

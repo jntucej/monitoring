@@ -18,7 +18,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
     const [gates, schedules, deviceSettings] = await Promise.all([
       query<{
         id: string;
-        gate_code: string;
+        location_code: string;
         name: string;
         location: string;
         type: string;
@@ -27,15 +27,15 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
         longitude: number | null;
         allowed_radius_meters: number | null;
       }>(
-        `SELECT id, gate_code, name, location, type, is_active,
+        `SELECT id, location_code, name, location, type, is_active,
                 NULL AS latitude, NULL AS longitude, NULL AS allowed_radius_meters
-           FROM public.gates ORDER BY gate_code`
+           FROM public.gates ORDER BY location_code`
       ),
-      query<{ gate_code: string; day_of_week: number; open_time: string; close_time: string; is_active: boolean }>(
-        `SELECT g.gate_code, s.day_of_week, s.open_time, s.close_time, s.is_active
-           FROM public.gate_schedules s
-           JOIN public.gates g ON g.id = s.gate_id
-          ORDER BY g.gate_code, s.day_of_week`
+      query<{ location_code: string; day_of_week: number; open_time: string; close_time: string; is_active: boolean }>(
+        `SELECT g.location_code, s.day_of_week, s.open_time, s.close_time, s.is_active
+           FROM public.location_schedules s
+           JOIN public.gates g ON g.id = s.location_id
+          ORDER BY g.location_code, s.day_of_week`
       ),
       query<{ device_type: string; enabled: boolean; scope: string; scope_id: string | null }>(
         `SELECT device_type, enabled, scope, scope_id
@@ -46,9 +46,9 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
     // Group schedules per gate code
     const schedulesByGate = new Map<string, { day_of_week: number; open_time: string; close_time: string; is_active: boolean }[]>();
     for (const s of schedules.rows) {
-      const list = schedulesByGate.get(s.gate_code) ?? [];
+      const list = schedulesByGate.get(s.location_code) ?? [];
       list.push(s);
-      schedulesByGate.set(s.gate_code, list);
+      schedulesByGate.set(s.location_code, list);
     }
 
     return NextResponse.json({
@@ -56,7 +56,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       data: {
         gates: gates.rows.map((g) => ({
           ...g,
-          schedules: schedulesByGate.get(g.gate_code) ?? [],
+          schedules: schedulesByGate.get(g.location_code) ?? [],
         })),
         device_verification: deviceSettings.rows,
         note: "Editing gate/device configuration requires sysadmin access.",

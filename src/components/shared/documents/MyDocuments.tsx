@@ -27,6 +27,10 @@ export interface DocRow {
 export interface MyDocumentsProps {
   /** Class name. */
   className?: string;
+  /** Document currently in focus (ticket ID). */
+  focusedTicketId?: string | null;
+  /** UX-004: fired when focus toggles on a document. */
+  onFocusChange?: (ticketId: string, focused: boolean) => void;
 }
 
 /** Map the permissions status → doc status. */
@@ -38,7 +42,7 @@ function toDocStatus(s: string | null | undefined): DocRow["status"] {
   return "pending";
 }
 
-export function MyDocuments({ className }: MyDocumentsProps) {
+export function MyDocuments({ className, focusedTicketId, onFocusChange }: MyDocumentsProps) {
   const [rows, setRows] = useState<DocRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +78,8 @@ export function MyDocuments({ className }: MyDocumentsProps) {
     load();
   }, []);
 
+  const focusedRow = rows.find((r) => r.ticketId === focusedTicketId);
+
   if (loading) {
     return (
       <div className={cn("flex items-center gap-2 py-4 text-xs text-text-muted", className)}>
@@ -93,6 +99,18 @@ export function MyDocuments({ className }: MyDocumentsProps) {
           verification status.
         </div>
       )}
+      {focusedRow && (
+        <div className="surface-card p-3 border-l-2 border-action-primary rounded-r-lg animate-pulse-subtle">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded bg-action-primary/10 px-2 py-0.5 text-[10px] font-semibold text-action-primary">
+              In Focus
+            </span>
+            <span className="text-xs text-text-secondary">
+              {focusedRow.ticketNumber} — {focusedRow.passType ?? "Document"}
+            </span>
+          </div>
+        </div>
+      )}
       {rows.map((row) => (
         <DocumentStatusCard
           key={row.ticketId}
@@ -103,6 +121,8 @@ export function MyDocuments({ className }: MyDocumentsProps) {
           submittedAt={row.submittedAt}
           verifiedAt={row.verifiedAt}
           reason={row.reason}
+          isFocused={row.ticketId === focusedTicketId}
+          onFocusToggle={onFocusChange}
         />
       ))}
     </div>

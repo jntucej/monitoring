@@ -12,8 +12,8 @@ async function handleGet(_req: NextRequest) {
   const { rows } = await query<{
     id: string;
     title: string;
-    gate_id: string | null;
-    gate_name: string | null;
+    location_id: string | null;
+    location_name: string | null;
     assigned_user_id: string | null;
     assigned_name: string | null;
     status: string;
@@ -21,13 +21,13 @@ async function handleGet(_req: NextRequest) {
     `SELECT
        gp.id,
        gp.title,
-       gp.gate_id,
-       g.name AS gate_name,
+       gp.location_id,
+       g.name AS location_name,
        gp.assigned_user_id,
        u.name AS assigned_name,
        gp.status
      FROM guard_posts gp
-     LEFT JOIN gates g ON g.id = gp.gate_id
+     LEFT JOIN gates g ON g.id = gp.location_id
      LEFT JOIN users u ON u.id = gp.assigned_user_id
     ORDER BY gp.title`,
     []
@@ -37,8 +37,8 @@ async function handleGet(_req: NextRequest) {
     posts: rows.map((p) => ({
       id: p.id,
       title: p.title,
-      gateId: p.gate_id ?? null,
-      gateName: p.gate_name ?? null,
+      gateId: p.location_id ?? null,
+      locationName: p.location_name ?? null,
       assignedUserId: p.assigned_user_id ?? null,
       assignedName: p.assigned_name ?? null,
       status: p.status,

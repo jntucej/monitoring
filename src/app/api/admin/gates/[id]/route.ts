@@ -27,14 +27,14 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
     const id = getId(req);
     const res = await query<{
       id: string;
-      gate_code: string;
+      location_code: string;
       name: string;
       location: string;
       type: string;
       is_active: boolean;
       audience: string | null;
     }>(
-      `SELECT id, gate_code, name, location, type, is_active, audience
+      `SELECT id, location_code, name, location, type, is_active, audience
          FROM public.gates WHERE id = $1`,
       [id]
     );
@@ -51,7 +51,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       success: true,
       data: {
         id: gate.id,
-        gateCode: gate.gate_code,
+        locationCode: gate.location_code,
         name: gate.name,
         location: gate.location,
         type: gate.type,
@@ -101,9 +101,9 @@ async function handlePatch(req: NextRequest, ctx: { auth: AuthContext }): Promis
 
     const cols = Object.entries(patch).map(([i, col]) => `"${col}" = $${i + 1}`).join(", ");
     const values = Object.values(patch);
-    const res = await query<{ id: string; gate_code: string; name: string; location: string; type: string; is_active: boolean }>(
+    const res = await query<{ id: string; location_code: string; name: string; location: string; type: string; is_active: boolean }>(
       `UPDATE public.gates SET ${cols} WHERE id = $${values.length + 1}
-       RETURNING id, gate_code, name, location, type, is_active`,
+       RETURNING id, location_code, name, location, type, is_active`,
       [...values, id]
     );
 
@@ -120,14 +120,14 @@ async function handlePatch(req: NextRequest, ctx: { auth: AuthContext }): Promis
       userId: actorId,
       userName: ctx.auth.email,
       role: actorRole,
-      details: `Updated gate ${gate.gate_code} (${id}): ${JSON.stringify(patch)}`,
+      details: `Updated gate ${gate.location_code} (${id}): ${JSON.stringify(patch)}`,
     });
 
     return NextResponse.json({
       success: true,
       data: {
         id: gate.id,
-        gateCode: gate.gate_code,
+        locationCode: gate.location_code,
         name: gate.name,
         location: gate.location,
         type: gate.type,

@@ -31,6 +31,16 @@ export default function StudentPassesPage() {
   // Level-0 record pivot: the pass/ticket currently in focus. Set by
   // clicking an active pass row (Full Timeline step routes by ticket id).
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
+// UX-004: document-focus pivot — which document (per ticket) is "in focus"
+  // for detailed tracking at a glance.
+  const [focusedTicketId, setFocusedTicketId] = useState<string | null>(null);
+  const toggleDocFocus = (ticketId: string, focused: boolean) => {
+    if (focused) {
+      setFocusedTicketId(ticketId);
+    } else {
+      setFocusedTicketId(null);
+    }
+  };
 
   // Real curfew + monthly outing data for the compliance card + quota gauge.
   const [dash, setDash] = useState<{
@@ -171,7 +181,7 @@ export default function StudentPassesPage() {
                 View My Requests
               </Link>
             </div>
-            <MyDocuments />
+            <MyDocuments focusedTicketId={focusedTicketId} onFocusChange={toggleDocFocus} />
           </div>
         </Suspense>
       </WidgetBoundary>

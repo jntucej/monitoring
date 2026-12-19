@@ -39,7 +39,7 @@ const MONO = "font-mono text-xs";
  * gating is done by the `GatedGateActions` React component (hook runs
  * in the JSX render pass, not in this pure builder).
  */
-function gateActions(gateId: string, _gateName: string) {
+function gateActions(gateId: string, _locationName: string) {
   return {
     title: "Actions",
     content: <GatedGateActions gateId={gateId} />,
@@ -73,7 +73,7 @@ function GatedGateActions({
 
 export interface GateModel {
   id: string;
-  gateCode: string;
+  locationCode: string;
   name: string;
   location: string;
   type: string;
@@ -85,7 +85,7 @@ export function gateInspection(g: GateModel): EntityInspection {
   return {
     kind: "gate",
     title: g.name,
-    subtitle: g.gateCode,
+    subtitle: g.locationCode,
     status: (
       <span
         className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
@@ -101,7 +101,7 @@ export function gateInspection(g: GateModel): EntityInspection {
         content: (
           <KVPairs
             items={[
-              { label: "Code", value: <span className={MONO}>{g.gateCode}</span> },
+              { label: "Code", value: <span className={MONO}>{g.locationCode}</span> },
               { label: "Location", value: g.location },
               { label: "Type", value: g.type },
               { label: "Audience", value: g.audience ?? "all" },
@@ -125,8 +125,8 @@ export interface ScanModel {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   is_correction: boolean | null;
@@ -161,8 +161,8 @@ export function scanInspection(s: ScanModel): EntityInspection {
             items={[
               {
                 label: "Gate",
-                value: s.gate_name ? (
-                  <span className={MONO}>{s.gate_name}</span>
+                value: s.location_name ? (
+                  <span className={MONO}>{s.location_name}</span>
                 ) : (
                   "—"
                 ),
@@ -212,11 +212,27 @@ export function scanInspection(s: ScanModel): EntityInspection {
 
 /**
  * Actions section for a scan transaction: navigational links to the
- * referenced student + gate. Gate-act only — the operator role is the
- * natural actor here (operator/supervisor/warden/admin/sysadmin).
+ * referenced student + gate + resolve action. Gate-act only — the
+ * operator role is the natural actor here (operator/supervisor/warden/admin/sysadmin).
  */
 function GatedScanActions({ s }: { s: ScanModel }) {
   const canAct = useCanActEntity("gate");
+
+  const handleResolve = async (resolution: "ACKNOWLEDGED" | "FALSE_POSITIVE" | "REVIEWED" | "ESCALATED") => {
+    if (!window.confirm(`Mark this exception as ${resolution}?`)) return;
+    const res = await fetch(`/api/admin/exceptions/${s.id}/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resolution }),
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.error?.message ?? "Failed to resolve exception");
+    } else {
+      window.location.reload();
+    }
+  };
+
   return (
     <ActionGate
       canAct={canAct}
@@ -235,11 +251,17 @@ function GatedScanActions({ s }: { s: ScanModel }) {
             <ExternalLink className="size-3.5" /> Student record
           </InspectorButton>
         ) : null}
-        {s.gate_id ? (
-          <InspectorButton href={`/admin/gates/${s.gate_id}`} variant="ghost">
+        {s.location_id ? (
+          <InspectorButton href={`/admin/gates/${s.location_id}`} variant="ghost">
             <ExternalLink className="size-3.5" /> Gate detail
           </InspectorButton>
         ) : null}
+        <InspectorButton
+          variant="primary"
+          onClick={() => handleResolve("REVIEWED")}
+        >
+          Resolve
+        </InspectorButton>
       </div>
     </ActionGate>
   );

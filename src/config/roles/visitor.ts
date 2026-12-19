@@ -41,7 +41,7 @@ export const VISITOR_CONFIG: RoleConfig = {
       { target: "visit-countdown", title: "Your visit", body: "Countdown to end time, host name, and gate number — all in one card." },
     ],
   },
-  greetingTemplate: "Hi {firstName} — your host is {hostName}, gate {gateName}, ends at {endTime}",
+  greetingTemplate: "Hi {firstName} — your host is {hostName}, gate {locationName}, ends at {endTime}",
   capabilities: [
     { id: "visitor.pass.view", label: "View my pass / QR", kind: "ux", when: () => true },
     { id: "visitor.visit.countdown", label: "View visit countdown", kind: "ux", when: () => true },

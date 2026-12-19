@@ -87,6 +87,15 @@ export function AdminAuditLogViewer({ canViewAll }: { canViewAll?: boolean }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [active, setActive] = useState<AuditItem | null>(null);
 
+  // Deep-link support: /admin/audit-logs?q=<action> prefills the filter.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (!q) return;
+    const trimmed = q.trim();
+    if (trimmed.length >= 3) setSearchFilter(trimmed);
+    else setActionFilter(trimmed);
+  }, []);
+
   // Generation counter guards against a stale in-flight response (fast
   // page/scope/refresh changes) clobbering newer state.
   const reqGen = useRef(0);

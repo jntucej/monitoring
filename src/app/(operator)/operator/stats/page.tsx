@@ -31,7 +31,7 @@ interface TransactionRow {
   person_type: string | null;
   direction: string;
   timestamp: string;
-  gate_name: string | null;
+  location_name: string | null;
 }
 
 interface StatsResponse {

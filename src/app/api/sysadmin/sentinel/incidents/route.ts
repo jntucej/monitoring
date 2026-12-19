@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withAdminMutation } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
@@ -131,4 +132,4 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
 }
 
 export const GET = withAuthorization(handleGet, {});
-export const POST = withAuthorization(handlePost, {});
+export const POST = withAdminMutation(handlePost, {});

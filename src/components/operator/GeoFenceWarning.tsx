@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 export type GeoFenceWarningProps = {
   distanceMeters: number;
   allowedRadiusMeters: number;
-  gateName: string;
+  locationName: string;
   onContinue: () => void;
   onCancel: () => void;
 };
@@ -42,7 +42,7 @@ export function haversineMeters(
 export function GeoFenceWarning({
   distanceMeters,
   allowedRadiusMeters,
-  gateName,
+  locationName,
   onContinue,
   onCancel,
 }: GeoFenceWarningProps) {
@@ -50,7 +50,7 @@ export function GeoFenceWarning({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Off-fence at ${gateName}`}
+      aria-label={`Off-fence at ${locationName}`}
       className="fixed inset-x-0 bottom-0 z-80 mx-auto w-full max-w-md p-4"
     >
       <div className="surface-card bg-bg-surface p-4">
@@ -58,7 +58,7 @@ export function GeoFenceWarning({
           <MapPinOff className="mt-0.5 h-5 w-5 shrink-0 text-action-warning" aria-hidden />
           <div className="min-w-0 flex-1">
             <h3 className="text-sm font-bold text-text-primary">
-              Outside {gateName} fence
+              Outside {locationName} fence
             </h3>
             <p className="mt-1 text-xs text-text-secondary">
               The kiosk is{" "}

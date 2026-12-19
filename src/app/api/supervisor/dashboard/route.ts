@@ -68,9 +68,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     }>(
       `SELECT g.id, g.name, g.is_active,
               (SELECT COUNT(*) FROM users u
-               WHERE u.gate_id = g.id AND u.status = 'ACTIVE'
+               WHERE u.location_id = g.id AND u.status = 'ACTIVE'
                  AND u.role IN ('operator','supervisor','worker','staff')) AS on_post_count,
-              (SELECT MAX(timestamp) FROM movement_logs WHERE gate_id = g.id) AS last_activity
+              (SELECT MAX(timestamp) FROM movement_logs WHERE location_id = g.id) AS last_activity
          FROM gates g
          WHERE g.id = ANY($1)
          ORDER BY g.name`,
@@ -160,7 +160,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     })),
     gatesLive: gatesRes.rows.map((g) => ({
       id: g.id,
-      gateCode: g.gateCode,
+      locationCode: g.locationCode,
       name: g.name,
       location: g.location,
       isActive: g.isActive,
@@ -173,8 +173,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       id: i.id,
       title: i.title,
       severity: i.severity,
-      gateId: i.gate_id ?? null,
-      gateName: i.gate_name ?? null,
+      gateId: i.location_id ?? null,
+      locationName: i.location_name ?? null,
       createdAt: i.created_at,
       age: relativeAge(i.created_at, now),
     })),

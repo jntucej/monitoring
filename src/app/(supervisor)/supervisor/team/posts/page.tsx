@@ -6,7 +6,7 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { RefreshCw, ScanLine, MapPin, Trash2, Download } from "lucide-react";
 
-interface Post { id: string; code: string; name: string; location: string | null; hostel_id: string | null; gender_scope: string | null; gate_id: string | null; gate_name: string | null; is_temporary: boolean; assigned_guard_id: string | null; assigned_guard_name: string | null; }
+interface Post { id: string; code: string; name: string; location: string | null; hostel_id: string | null; gender_scope: string | null; location_id: string | null; location_name: string | null; is_temporary: boolean; assigned_guard_id: string | null; assigned_guard_name: string | null; }
 interface Gate { id: string; name: string; }
 interface Guard { id: string; name: string; }
 
@@ -42,7 +42,7 @@ export default function GuardPostsPage() {
     await fetch("/api/supervisor/guard-posts", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: postId, assigned_guard_id: guardId, gate_id: gateId }),
+      body: JSON.stringify({ id: postId, assigned_guard_id: guardId, location_id: gateId }),
     });
     load();
   }
@@ -59,7 +59,7 @@ export default function GuardPostsPage() {
     const r = await fetch("/api/supervisor/guard-posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: newCode, name: newName, location: null, hostel_id: newHostel || null, gender_scope: newGender, gate_id: newGate || null, is_temporary: true }),
+      body: JSON.stringify({ code: newCode, name: newName, location: null, hostel_id: newHostel || null, gender_scope: newGender, location_id: newGate || null, is_temporary: true }),
     });
     if (r.ok) {
       setAdding(false); setNewCode(""); setNewName(""); setNewHostel(""); setNewGender("all"); setNewGate("");
@@ -204,7 +204,7 @@ export default function GuardPostsPage() {
                 <td className="px-3 py-2 text-xs uppercase text-text-muted">{p.gender_scope}</td>
                 <td className="px-3 py-2">
                   <select
-                    value={p.gate_id ?? ""}
+                    value={p.location_id ?? ""}
                     onChange={e => assign(p.id, p.assigned_guard_id, e.target.value || null)}
                     className="rounded-md border px-2 py-1"
                   >
@@ -215,7 +215,7 @@ export default function GuardPostsPage() {
                 <td className="px-3 py-2">
                   <select
                     value={p.assigned_guard_id ?? ""}
-                    onChange={e => assign(p.id, e.target.value || null, p.gate_id)}
+                    onChange={e => assign(p.id, e.target.value || null, p.location_id)}
                     className="rounded-md border px-2 py-1"
                   >
                     <option value="">— unassigned —</option>

@@ -21,7 +21,7 @@ async function handlePut(req: NextRequest) {
     if (body.end_time) updateFields.end_time = body.end_time;
     if (body.action) updateFields.action = body.action;
 
-    const { data } = await supabase.from("gate_access_rules").update(updateFields).eq("id", id).select("*").single();
+    const { data } = await supabase.from("location_access_rules").update(updateFields).eq("id", id).select("*").single();
 
     return NextResponse.json({ success: true, data: data || { id, ...updateFields } });
   } catch (error) {
@@ -34,8 +34,8 @@ async function handleDelete(req: NextRequest) {
     const id = getIdFromPath(req);
     const supabase = getSupabaseServiceClient();
 
-    await supabase.from("gate_access_rules").delete().eq("id", id);
-    await supabase.from("gate_holidays").delete().eq("id", id);
+    await supabase.from("location_access_rules").delete().eq("id", id);
+    await supabase.from("location_holidays").delete().eq("id", id);
     return NextResponse.json({ success: true, data: { deletedId: id } });
   } catch (error) {
     return NextResponse.json({ success: false, error: { code: "SERVER_ERROR", message: errMsg(error) } }, { status: 500 });

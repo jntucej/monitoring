@@ -163,11 +163,13 @@ export function SidebarInfographic({ spec, overview }: SidebarInfographicProps) 
 
     case "drift": {
       // platform → { envDrift, schemaDrift }
-      const plat = readSource<{ envDrift?: number; schemaDrift?: number }>(
+      const plat = readSource<{ envDrift?: number | null; schemaDrift?: number | null }>(
         overview,
         spec.source
       );
       if (!plat) return null;
+      // Unknown values (null) must not be reported as "0 drift".
+      if (plat.envDrift == null && plat.schemaDrift == null) return null;
       const driftCount = (plat.envDrift ?? 0) + (plat.schemaDrift ?? 0);
       return <MiniDriftPill label="Config drift" driftCount={driftCount} />;
     }

@@ -38,8 +38,8 @@ interface ManualEntryRow {
   user_id: string;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   operator_id: string | null;
   operator_name: string | null;
   timestamp: string;
@@ -72,10 +72,10 @@ async function handleGet(
 
   try {
     const { rows } = await query<ManualEntryRow>(
-      `SELECT id, user_id, direction, reason, gate_id, gate_name,
+      `SELECT id, user_id, direction, reason, location_id, location_name,
               operator_id, operator_name, timestamp, is_correction
          FROM movement_logs
-        WHERE is_manual = TRUE AND gate_id = $1
+        WHERE is_manual = TRUE AND location_id = $1
         ORDER BY timestamp DESC
         LIMIT 50`,
       [gateId]

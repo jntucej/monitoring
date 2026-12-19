@@ -9,7 +9,7 @@
 //     attendance_records for the current class block)
 //   - facultyOnDuty: faculty teaching today (faculty_assignments + classes)
 //   - staffShifts: active duty patterns (shifts, if present)
-//   - gateSchedules: per-gate open/close windows (gate_schedules)
+//   - gateSchedules: per-gate open/close windows (location_schedules)
 //
 // Principal/admin/sysadmin. Null-tolerant: every loader degrades to empty on a
 // missing table — no 500, no fabricated numbers.
@@ -44,12 +44,12 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
          FROM campus_occupancy GROUP BY current_status`,
     ),
     // Recent in/out (last 24h), grouped by gate + direction, plus the newest.
-    safeRows<{ gate_name: string; direction: string; n: number }>(
-      `SELECT COALESCE(gate_name, '—') AS gate_name,
+    safeRows<{ location_name: string; direction: string; n: number }>(
+      `SELECT COALESCE(location_name, '—') AS location_name,
               direction, COUNT(*)::int AS n
          FROM movement_logs
         WHERE timestamp > NOW() - INTERVAL '24 hours'
-        GROUP BY gate_name, direction
+        GROUP BY location_name, direction
         ORDER BY n DESC`,
     ),
     // Today's classes with live attendance counts.
@@ -78,20 +78,20 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
     // Recurring duty patterns (shifts table; empty until seeded).
     safeRows<Record<string, unknown>>(
       `SELECT s.user_id, u.name, s.weekday, s.start_time, s.end_time, s.role_label,
-              g.gate_code
+              g.location_code
          FROM shifts s
          LEFT JOIN users u ON u.id = s.user_id
-         LEFT JOIN gates g ON g.id = s.gate_id
+         LEFT JOIN gates g ON g.id = s.location_id
         WHERE s.enabled
         ORDER BY s.weekday, s.start_time
         LIMIT 50`,
     ),
     // Gate open/close windows.
     safeRows<Record<string, unknown>>(
-      `SELECT g.id AS gate_id, g.name, g.gate_code,
+      `SELECT g.id AS location_id, g.name, g.location_code,
               gs.day_of_week, gs.open_time, gs.close_time
-         FROM gate_schedules gs
-         JOIN gates g ON g.id = gs.gate_id
+         FROM location_schedules gs
+         JOIN gates g ON g.id = gs.location_id
         WHERE gs.is_active
         ORDER BY g.name, gs.day_of_week
         LIMIT 100`,

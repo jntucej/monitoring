@@ -47,7 +47,7 @@ async function handleGet(req: NextRequest) {
     if (userIds.length > 0) {
       const { data: logData } = await service
         .from("movement_logs")
-        .select("id, user_id, direction, timestamp, gate_name, gates(name)")
+        .select("id, user_id, direction, timestamp, location_name, gates(name)")
         .in("user_id", userIds)
         .gte("timestamp", todayStart.toISOString())
         .order("timestamp", { ascending: true });
@@ -82,7 +82,7 @@ async function handleGet(req: NextRequest) {
         id: l.id,
         timestamp: formatTime(l.timestamp) || l.timestamp,
         direction: l.direction,
-        gate: l.gate_name || l.gates?.name || "Main Gate",
+        gate: l.location_name || l.gates?.name || "Main Gate",
       }));
 
       return {

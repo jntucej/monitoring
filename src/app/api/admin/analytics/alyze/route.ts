@@ -110,15 +110,15 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
       `SELECT COUNT(*) AS count FROM gates`
     ).catch(() => ({ rows: [{ count: "0" }] })),
 
-    query<{ gate_id: string; label: string; scans: string }>(
-      `SELECT g.id::text AS gate_id, COALESCE(g.name, g.id::text) AS label, COUNT(s.id)::text AS scans
+    query<{ location_id: string; label: string; scans: string }>(
+      `SELECT g.id::text AS location_id, COALESCE(g.name, g.id::text) AS label, COUNT(s.id)::text AS scans
        FROM gates g
-       LEFT JOIN scans s ON s.gate_id = g.id
+       LEFT JOIN scans s ON s.location_id = g.id
        GROUP BY 1, 2 ORDER BY 3 DESC`
     ).catch(() => ({ rows: [] })),
 
     query<{ total: string }>(
-      `SELECT COUNT(*) AS total FROM gate_device_events`
+      `SELECT COUNT(*) AS total FROM location_device_events`
     ).catch(() => ({ rows: [{ total: "0" }] })),
 
     // Device/browser mix from the real user_agent strings on active sessions.
@@ -206,7 +206,7 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
   const campusZones: Array<{ id: string; label: string; scans: number | null; source: string | null }> =
     scansByGate.rows.length > 0 || gateDeviceEventsTotal > 0
       ? scansByGate.rows.map((r) => ({
-          id: r.gate_id,
+          id: r.location_id,
           label: r.label,
           scans: Number(r.scans),
           source: "scans",

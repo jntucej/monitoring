@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 interface Gate {
   id: string;
-  gateCode?: string;
+  locationCode?: string;
   name: string;
   location?: string;
   isActive?: boolean;
@@ -179,9 +179,9 @@ export function GatePickerScreen() {
                       <span className="block truncate text-xs text-text-muted">{g.location}</span>
                     )}
                   </span>
-                  {g.gateCode && (
+                  {g.locationCode && (
                     <span className="shrink-0 rounded-md border border-border bg-bg-elevated px-2 py-1 font-mono text-xs text-text-secondary">
-                      {g.gateCode}
+                      {g.locationCode}
                     </span>
                   )}
                 </button>

@@ -8,10 +8,10 @@ import type { AuthContext } from "@/lib/authContext";
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const gate = new URL(req.url).searchParams.get("gate");
   const rows = await query(
-    `SELECT gate_id, scheduled_start::text, scheduled_end::text, actual_check_in::text,
+    `SELECT location_id, scheduled_start::text, scheduled_end::text, actual_check_in::text,
             actual_check_out::text, covered_mins, uncovered_mins, status
      FROM public.guard_post_coverage_logs
-     WHERE ($1::text IS NULL OR gate_id = $1)
+     WHERE ($1::text IS NULL OR location_id = $1)
      ORDER BY scheduled_start DESC LIMIT 500`,
     [gate],
   ).catch(() => ({ rows: [] }));

@@ -114,7 +114,7 @@ const {flagStatus, flag_status, flags} = body || {};
             );
           }
         }
-        profileUpdates.gate_id = gid || null;
+        profileUpdates.location_id = gid || null;
       }
 
       // Designate kiosk default operator (admin/sysadmin only)
@@ -145,7 +145,7 @@ const {flagStatus, flag_status, flags} = body || {};
         profileUpdates.is_kiosk_default = body.isKioskDefault;
       }
 
-      // B2: supervisor's supervised_gates + hostel manager / caretaker's
+      // B2: supervisor's supervised_locations + hostel manager / caretaker's
       // assigned_hostel — elevated fields, admin/sysadmin only. Without this,
       // these fields can only be set at account creation, so scoping a
       // supervisor or hostel staff after the fact was impossible.
@@ -160,7 +160,7 @@ const {flagStatus, flag_status, flags} = body || {};
             { status: 400 }
           );
         }
-        profileUpdates.supervised_gates = body.supervisedGates === null ? null : body.supervisedGates;
+        profileUpdates.supervised_locations = body.supervisedGates === null ? null : body.supervisedGates;
       }
 
       if (isAdmin && body.assignedHostel !== undefined) {
@@ -451,7 +451,7 @@ async function handleDelete(req: NextRequest) {
 
     // Check for historical data (passes, movements)
     const [{ count: passCount }, { count: logCount }] = await Promise.all([
-      supabase.from("gate_passes").select("id", { count: "exact", head: true }).or(`requested_by_id.eq.${id},guardian_approver_id.eq.${id},admin_approver_id.eq.${id}`),
+      supabase.from("location_passes").select("id", { count: "exact", head: true }).or(`requested_by_id.eq.${id},guardian_approver_id.eq.${id},admin_approver_id.eq.${id}`),
       supabase.from("movement_logs").select("id", { count: "exact", head: true }).eq("user_id", id),
     ]);
 

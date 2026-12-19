@@ -23,8 +23,8 @@ interface AlertRow {
   severity: string;
   message: string;
   title?: string;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   resolved: boolean;
 }
@@ -172,7 +172,7 @@ export function VpDashboardPanel({ onRefresh: _onRefresh }: VpDashboardPanelProp
                     </span>
                   </div>
                   <p className="text-xs font-mono text-text-muted truncate mt-0.5">
-                    {item.gate_name ?? "Campus"} · {item.resolved ? "RESOLVED" : "ACTIVE"}
+                    {item.location_name ?? "Campus"} · {item.resolved ? "RESOLVED" : "ACTIVE"}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 shrink-0 text-xs font-mono text-text-muted">

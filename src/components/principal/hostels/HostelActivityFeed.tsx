@@ -10,7 +10,7 @@ export interface ActivityEvent {
   id: string;
   type: "entry" | "exit";
   timestamp: string;
-  gate_name?: string;
+  location_name?: string;
   student_name?: string;
   student_roll?: string;
 }
@@ -34,7 +34,7 @@ export function HostelActivityFeed() {
             id: l.id,
             type: l.direction === "OUT" ? "exit" : "entry",
             timestamp: l.timestamp,
-            gate_name: l.gate_name,
+            location_name: l.location_name,
             student_name: l.student_name || l.name,
             student_roll: l.student_roll || l.roll,
           })),
@@ -94,8 +94,8 @@ export function HostelActivityFeed() {
                   {e.student_name || "—"}
                   {e.student_roll && <span className="font-mono text-text-muted ml-1">({e.student_roll})</span>}
                 </span>
-                {e.gate_name && (
-                  <span className="text-text-muted truncate hidden sm:block">{e.gate_name}</span>
+                {e.location_name && (
+                  <span className="text-text-muted truncate hidden sm:block">{e.location_name}</span>
                 )}
                 <span className="text-text-muted font-mono shrink-0">
                   <Clock className="size-3.5 inline mr-0.5" />

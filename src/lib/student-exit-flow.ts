@@ -132,16 +132,16 @@ export async function validateStudentExitFlow(
     console.error("validateStudentExitFlow error querying permission_requests:", permErr);
   }
 
-  // Check legacy gate_passes table (fallback).
+  // Check legacy location_passes table (fallback).
   const { data: passes, error } = await client
-    .from("gate_passes")
+    .from("location_passes")
     .select("*")
     .eq("roll", normalizedRoll)
     .in("final_status", ["APPROVED", "APPROVED_PARENT", "APPROVED_ADMIN"])
     .order("requested_at", { ascending: false });
 
   if (error) {
-    console.error("validateStudentExitFlow error querying gate_passes:", error);
+    console.error("validateStudentExitFlow error querying location_passes:", error);
     const FAIL_OPEN = process.env.EXIT_FLOW_FAIL_OPEN === "true";
     if (FAIL_OPEN) {
       return { allowed: true, canonicalReason, requiresPass: true };
@@ -158,9 +158,9 @@ export async function validateStudentExitFlow(
   const modernPass = (perms || []).find((p: any) => {
     const passReason = normalizeExitReason(p.reason);
     if (passReason !== canonicalReason) return false;
-    // Check gate scoping: if allowed_gate_ids is configured, gateId must be contained in it
-    if (gateId && Array.isArray(p.allowed_gate_ids) && p.allowed_gate_ids.length > 0) {
-      if (!p.allowed_gate_ids.includes(gateId)) {
+    // Check gate scoping: if allowed_location_ids is configured, gateId must be contained in it
+    if (gateId && Array.isArray(p.allowed_location_ids) && p.allowed_location_ids.length > 0) {
+      if (!p.allowed_location_ids.includes(gateId)) {
         return false;
       }
     }
@@ -178,7 +178,7 @@ export async function validateStudentExitFlow(
     return { allowed: true, canonicalReason, requiresPass: true, passId: modernPass.id };
   }
 
-  // Fall back to legacy gate_passes (already has validity check inline).
+  // Fall back to legacy location_passes (already has validity check inline).
   const validPass = (passes || []).find((p: any) => {
     // If reason code is specified on pass, check match
     const passReason = normalizeExitReason(p.reason);

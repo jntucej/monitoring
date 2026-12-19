@@ -39,14 +39,14 @@ export const POST = withApiChain(async (req: NextRequest, { auth }: { auth: Auth
 
       // Resolve the caller's CURRENT gate fresh from the DB. The JWT-embedded
       // auth.gateId is minted at login and can go stale: an operator who just
-      // claimed a gate (POST /api/operator/claim-gate) has a fresh users.gate_id
+      // claimed a gate (POST /api/operator/claim-gate) has a fresh users.location_id
       // that is NOT yet in their access token. Trust the DB value first, fall
       // back to the JWT value only if the DB row has no gate yet.
-      const dbGate = await query<{ gate_id: string | null }>(
-        "SELECT gate_id FROM public.users WHERE id = $1 LIMIT 1",
+      const dbGate = await query<{ location_id: string | null }>(
+        "SELECT location_id FROM public.users WHERE id = $1 LIMIT 1",
         [auth.userId]
       ).catch(() => null);
-      const freshGateId = dbGate?.rows[0]?.gate_id ?? auth.gateId;
+      const freshGateId = dbGate?.rows[0]?.location_id ?? auth.gateId;
 
       // gateId is a hint: when absent, fall back to the caller's bound gate.
       const gateId = body.gateId ?? freshGateId ?? null;
@@ -83,7 +83,7 @@ export const POST = withApiChain(async (req: NextRequest, { auth }: { auth: Auth
         }
       }
 
-      // clientEventId must be a UUID for the Postgres process_gate_scan
+      // clientEventId must be a UUID for the Postgres process_location_scan
       // function; normalise non-UUID values (e.g. test IDs) to a fresh UUID.
       const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const clientEventId = UUID_RE.test(body.clientEventId || "")

@@ -17,7 +17,7 @@ function mapAlertRow(r: Record<string, unknown>): Alert {
     severity: (r.severity as Alert["severity"]) ?? "medium",
     title: String(r.title ?? "Alert"),
     message: String(r.message ?? ""),
-    gateId: (r.gate_id as string | undefined) ?? undefined,
+    gateId: (r.location_id as string | undefined) ?? undefined,
     studentRoll:
       ((r.user_unique_id as string | undefined) ??
         (r.student_roll as string | undefined) ??

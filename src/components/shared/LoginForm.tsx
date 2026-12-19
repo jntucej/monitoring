@@ -490,7 +490,7 @@ export function LoginForm() {
           <GoogleMark className="h-4 w-4" />
           {ssoBusy ? "Opening sign-in…" : "Sign in with Google"}
         </button>
-        {ssoNote && <p className="text-xs text-amber-400">{ssoNote}</p>}
+        {ssoNote && <p className="text-xs text-action-warning">{ssoNote}</p>}
         {ssoError && SSO_ERROR_COPY[ssoError] && (
           <p role="alert" className="text-xs text-action-danger">{SSO_ERROR_COPY[ssoError]}</p>
         )}

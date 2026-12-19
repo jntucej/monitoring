@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 interface GateOption {
   id: string;
   name: string;
-  gate_id: string | null;
+  location_id: string | null;
 }
 
 interface GateLogRow {
@@ -30,10 +30,10 @@ export function GateLogsPanel() {
       .then((r) => r.json())
       .then((j) => {
         const list: GateOption[] = (j?.data?.locations ?? []).filter(
-          (l: GateOption) => Boolean(l.gate_id),
+          (l: GateOption) => Boolean(l.location_id),
         );
         setGates(list);
-        if (list[0]?.gate_id) setGateId(list[0].gate_id);
+        if (list[0]?.location_id) setGateId(list[0].location_id);
       })
       .catch(() => {});
   }, []);
@@ -60,7 +60,7 @@ export function GateLogsPanel() {
         >
           {gates.length === 0 && <option value="">No geo-linked gates yet</option>}
           {gates.map((g) => (
-            <option key={g.id} value={g.gate_id ?? ""}>
+            <option key={g.id} value={g.location_id ?? ""}>
               {g.name}
             </option>
           ))}

@@ -10,7 +10,7 @@ export interface ActiveShiftInfo {
   assignment_id: string;
   post_id: string;
   kind: string;
-  gate_id: string | null;
+  location_id: string | null;
 }
 
 export type ActiveShiftContext = {
@@ -37,7 +37,7 @@ export function withActiveShift<C extends ActiveShiftContext>(
               spa.id AS assignment_id,
               sp.id AS post_id,
               sp.kind,
-              cl.gate_id
+              cl.location_id
          FROM public.security_shifts sh
          JOIN public.shift_post_assignments spa
            ON spa.shift_id = sh.id AND spa.operator_id = $1::uuid
@@ -63,7 +63,7 @@ export function withActiveShift<C extends ActiveShiftContext>(
     const s = rows[0];
 
     if (opts.need === "gate_scan") {
-      if (s.kind !== "gate" || !s.gate_id) {
+      if (s.kind !== "gate" || !s.location_id) {
         await addAudit({
           action: "SHIFT_ACCESS_DENIED",
           userId: ctx.auth.userId,
@@ -76,19 +76,19 @@ export function withActiveShift<C extends ActiveShiftContext>(
       let requestedGate: string | null = null;
       if (opts.gateFrom === "body") {
         const body = await req.clone().json().catch(() => null);
-        requestedGate = (body?.gate_id ?? body?.gateId ?? null) as string | null;
+        requestedGate = (body?.location_id ?? body?.gateId ?? null) as string | null;
       } else if (opts.gateFrom === "query") {
         requestedGate =
-          req.nextUrl.searchParams.get("gate_id") ??
+          req.nextUrl.searchParams.get("location_id") ??
           req.nextUrl.searchParams.get("gateId");
       }
 
-      if (requestedGate && requestedGate !== s.gate_id) {
+      if (requestedGate && requestedGate !== s.location_id) {
         await addAudit({
           action: "SHIFT_ACCESS_DENIED",
           userId: ctx.auth.userId,
           role: ctx.auth.role,
-          details: { reason: "wrong_gate", assignedGate: s.gate_id, requestedGate },
+          details: { reason: "wrong_gate", assignedGate: s.location_id, requestedGate },
         }).catch(() => {});
         return NextResponse.json({ error: "wrong_gate" }, { status: 403 });
       }

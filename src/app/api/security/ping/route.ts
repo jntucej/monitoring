@@ -52,7 +52,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     lng,
   });
 
-  return ok({ recorded: true, shift_id: shift.shift_id, post_kind: shift.post_kind, gate_id: shift.gate_id });
+  return ok({ recorded: true, shift_id: shift.shift_id, post_kind: shift.post_kind, location_id: shift.location_id });
 }
 
 export const POST = withAuthorization(handlePost, {

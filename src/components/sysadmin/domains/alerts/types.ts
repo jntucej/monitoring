@@ -55,7 +55,7 @@ export interface AlertsData {
 export type SafetyGateState = "secure" | "elevated" | "critical";
 
 export interface SafetyGateStateEntry {
-  gate_code: string;
+  location_code: string;
   state: SafetyGateState;
   incidentCount?: number;
 }

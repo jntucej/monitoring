@@ -10,7 +10,7 @@
 //     - student  -> student_details (roll, year, section, hostel, attendance)
 //     - faculty  -> employee_details + classes they teach
 //     - worker   -> employee_details + worker attendance
-//     - security -> supervised_gates + recent gate scans they performed
+//     - security -> supervised_locations + recent gate scans they performed
 //
 // Admin/sysadmin only (they are the ones navigating the roster / branch /
 // hierarchy views). Null-tolerant: every loader degrades to empty when a
@@ -62,20 +62,20 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
 
   // ── current campus state ──────────────────────────────────────────────────
   const occupancy = (await safeRows<{
-    current_status: string; last_gate_name: string | null; last_updated: string;
+    current_status: string; last_location_name: string | null; last_updated: string;
   }>(
-    `SELECT o.current_status, g.name AS last_gate_name, o.last_updated
+    `SELECT o.current_status, g.name AS last_location_name, o.last_updated
        FROM campus_occupancy o
-       LEFT JOIN gates g ON g.id = o.last_gate_id
+       LEFT JOIN gates g ON g.id = o.last_location_id
       WHERE o.user_id = $1::uuid`,
     [id],
   ))[0] ?? null;
 
   // ── recent in/out movement ────────────────────────────────────────────────
   const movement = await safeRows<{
-    direction: string; reason: string | null; gate_name: string; timestamp: string; is_manual: boolean;
+    direction: string; reason: string | null; location_name: string; timestamp: string; is_manual: boolean;
   }>(
-    `SELECT direction, reason, gate_name, timestamp, is_manual
+    `SELECT direction, reason, location_name, timestamp, is_manual
        FROM movement_logs
       WHERE user_id = $1::uuid
       ORDER BY timestamp DESC
@@ -124,14 +124,14 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
   // ── security/supervisor: gates they operate ──────────────────────────────
   let operatedGates: Array<Record<string, unknown>> = [];
   if (["supervisor", "operator", "worker"].includes(role)) {
-    const sup = (await safeRows<{ supervised_gates: string[] }>(
-      `SELECT COALESCE(supervised_gates, ARRAY[]::uuid[]) AS supervised_gates FROM users WHERE id = $1::uuid`,
+    const sup = (await safeRows<{ supervised_locations: string[] }>(
+      `SELECT COALESCE(supervised_locations, ARRAY[]::uuid[]) AS supervised_locations FROM users WHERE id = $1::uuid`,
       [id],
     ))[0];
-    if (sup?.supervised_gates?.length) {
+    if (sup?.supervised_locations?.length) {
       operatedGates = await safeRows<Record<string, unknown>>(
-        `SELECT g.id, g.gate_code, g.name FROM gates g WHERE g.id = ANY($1::uuid[]) LIMIT 12`,
-        [sup.supervised_gates],
+        `SELECT g.id, g.location_code, g.name FROM gates g WHERE g.id = ANY($1::uuid[]) LIMIT 12`,
+        [sup.supervised_locations],
       );
     }
   }
@@ -139,18 +139,18 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
   // ── duty / shift roster (all roles that hold a gate or duty) ─────────────
   const shifts = await safeRows<Record<string, unknown>>(
     `SELECT s.id, s.weekday, s.start_time, s.end_time, s.role_label, s.notes,
-            s.enabled, g.gate_code, g.name AS gate_name
+            s.enabled, g.location_code, g.name AS location_name
        FROM shifts s
-       LEFT JOIN gates g ON g.id = s.gate_id
+       LEFT JOIN gates g ON g.id = s.location_id
       WHERE s.user_id = $1::uuid AND s.enabled
       ORDER BY s.weekday, s.start_time`,
     [id],
   );
   const nextShifts = await safeRows<Record<string, unknown>>(
     `SELECT si.shift_date, si.starts_at, si.ends_at, si.status,
-            g.gate_code, g.name AS gate_name
+            g.location_code, g.name AS location_name
        FROM shift_instances si
-       LEFT JOIN gates g ON g.id = si.gate_id
+       LEFT JOIN gates g ON g.id = si.location_id
       WHERE si.user_id = $1::uuid AND si.starts_at > NOW()
       ORDER BY si.starts_at ASC
       LIMIT 10`,
@@ -173,7 +173,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     },
     presence: occupancy ? {
       state: occupancy.current_status,
-      lastGate: occupancy.last_gate_name,
+      lastGate: occupancy.last_location_name,
       since: occupancy.last_updated,
     } : null,
     movement,

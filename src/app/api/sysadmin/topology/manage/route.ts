@@ -51,7 +51,7 @@ const TABLE: Record<string, Table> = {
   org_unit: "org_units",
 };
 const CODE_COL: Record<Table, string> = {
-  gates: "gate_code",
+  gates: "location_code",
   facilities: "facility_code",
   org_units: "code",
 };
@@ -89,7 +89,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       rowCount = r.rowCount ?? 0;
     } else {
       const r = await client.query(
-        `UPDATE public.gates SET location = $1 WHERE gate_code = $2`,
+        `UPDATE public.gates SET location = $1 WHERE location_code = $2`,
         [body.location, code],
       );
       rowCount = r.rowCount ?? 0;

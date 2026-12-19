@@ -8,7 +8,10 @@ async function handlePost() {
     const predictions = await generatePredictions();
     return NextResponse.json({
       success: true,
-      message: "Occupancy predictive models successfully retrained.",
+      message:
+        predictions.length > 0
+          ? "Occupancy forecast baseline regenerated from movement_logs."
+          : "No movement logs in the trailing 48 hours; no predictions were generated.",
       data: { predictions, anomalies: [] },
     });
   } catch (error) {

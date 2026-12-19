@@ -230,9 +230,9 @@ function mUser(r: any): User {
     email: r.email,
     phone: r.phone,
     role: r.role,
-    gateId: r.gate_id || undefined,
+    gateId: r.location_id || undefined,
     parentId: r.guardian_id || undefined, guardianId: r.guardian_id || undefined,
-    supervisedGates: r.supervised_gates || undefined,
+    supervisedGates: r.supervised_locations || undefined,
     assignedHostel: r.assigned_hostel || undefined,
     isHod,
     departmentId,
@@ -281,8 +281,8 @@ function mScan(r: any): Scan {
     year,
     direction: r.direction,
     reason: r.reason,
-    gateId: r.gate_id,
-    gateName: r.gate_name,
+    gateId: r.location_id,
+    locationName: r.location_name,
     operatorId: r.operator_id,
     operatorName: r.operator_name,
     timestamp: r.timestamp,
@@ -323,7 +323,7 @@ function mAlert(r: any): Alert {
     severity: r.severity,
     title: r.title,
     message: r.message,
-    gateId: r.gate_id,
+    gateId: r.location_id,
     studentRoll: r.user_unique_id || r.student_roll || '',
     timestamp: r.timestamp,
     resolved: !!r.resolved,
@@ -335,7 +335,7 @@ export async function findPass(passId: string): Promise<GatePass | null> {
   const client = getSupabaseServiceClient();
 
   const { data, error } = await client
-    .from('gate_passes')
+    .from('location_passes')
     .select('*')
     .eq('id', passId)
     .single();
@@ -359,7 +359,7 @@ export async function approvePass(passId: string, role: string, comment: string 
   const statusValue = 'APPROVED';
 
   const { data: pass, error: readErr } = await client
-    .from('gate_passes')
+    .from('location_passes')
     .select('*')
     .eq('id', passId)
     .single();
@@ -388,7 +388,7 @@ export async function approvePass(passId: string, role: string, comment: string 
   };
 
   let { error } = await client
-    .from('gate_passes')
+    .from('location_passes')
     .update(updatePayload)
     .eq('id', passId);
 
@@ -400,7 +400,7 @@ export async function approvePass(passId: string, role: string, comment: string 
       guardian_approver_id: approverId,
       final_status: finalStatus,
     };
-    const retry = await client.from('gate_passes').update(updatePayload).eq('id', passId);
+    const retry = await client.from('location_passes').update(updatePayload).eq('id', passId);
     error = retry.error;
   }
 
@@ -409,7 +409,7 @@ export async function approvePass(passId: string, role: string, comment: string 
     return false;
   }
 
-  // Sync the approval into `permissions` (ticket_number = gate_passes.id)
+  // Sync the approval into `permissions` (ticket_number = location_passes.id)
   // so the gate scan service sees status/current_stage flips.
   try {
     const permStage = finalStatus === 'APPROVED' ? 'main_gate' : finalStatus === 'REJECTED' ? 'completed' : 'admin';
@@ -467,7 +467,7 @@ export async function rejectPass(passId: string, role: string, comment: string =
   const approverField = role === 'parent' ? 'guardian_approver_id' : 'admin_approver_id';
 
   const { error } = await supabase
-    .from('gate_passes')
+    .from('location_passes')
     .update({
       [updateField]: 'REJECTED',
       [commentField]: comment,
@@ -524,7 +524,7 @@ export async function rejectPass(passId: string, role: string, comment: string =
  */
 export async function escalatePass(passId: string, actorId: string, actorRole: string, comment = ""): Promise<boolean> {
   const { data: pass, error: readErr } = await supabase
-    .from('gate_passes')
+    .from('location_passes')
     .select('*')
     .eq('id', passId)
     .single();
@@ -545,7 +545,7 @@ export async function escalatePass(passId: string, actorId: string, actorRole: s
     fromStatus: pass.final_status,
   });
   const { error } = await supabase
-    .from('gate_passes')
+    .from('location_passes')
     .update({ payload: { ...payload, escalations, escalated: true } })
     .eq('id', passId);
   if (error) {
@@ -563,8 +563,8 @@ export async function escalatePass(passId: string, actorId: string, actorRole: s
   return true;
 }
 
-/** Mirror a gate_passes lifecycle step into `permissions`
- *  (ticket_number = gate_passes.id) so the gate scan service — which reads
+/** Mirror a location_passes lifecycle step into `permissions`
+ *  (ticket_number = location_passes.id) so the gate scan service — which reads
  *  ONLY from `permissions` — sees every approval chain. Upsert: passes
  *  created outside createGatePass (hostel 5-step chain) have no row yet.
  *  Fail-soft: never throws into the calling workflow. */
@@ -691,7 +691,7 @@ export async function createGatePass(passData: {
     qr_code: qrCode,
   };
 
-  let { data, error } = await serviceClient.from('gate_passes').insert(passRow).select().single();
+  let { data, error } = await serviceClient.from('location_passes').insert(passRow).select().single();
 
   if (error && (error.code === '23503' || error.code === 'PGRST204')) {
     delete passRow.department;
@@ -700,7 +700,7 @@ export async function createGatePass(passData: {
       delete passRow.user_id;
       delete passRow.requested_by_id;
     }
-    const retry = await serviceClient.from('gate_passes').insert(passRow).select().single();
+    const retry = await serviceClient.from('location_passes').insert(passRow).select().single();
     data = retry.data;
     error = retry.error;
   }
@@ -712,8 +712,8 @@ export async function createGatePass(passData: {
 
   // Mirror the new pass into `permissions` — the gate scan service
   // (src/server/services/scan/record.ts) reads from `permissions`, NOT
-  // from `gate_passes`, so without this dual-write an approved pass would
-  // be invisible at the gate. `ticket_number` = gate_passes.id gives
+  // from `location_passes`, so without this dual-write an approved pass would
+  // be invisible at the gate. `ticket_number` = location_passes.id gives
   // approvePass/rejectPass a stable join key to flip status/current_stage.
   const mirrorUserId: string | null = verifiedUserId ?? null;
   if (mirrorUserId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mirrorUserId)) {
@@ -757,7 +757,7 @@ export async function findGatePasses(filters: {
 }): Promise<GatePass[]> {
   const { getSupabaseServiceClient } = await import('./dbClient');
   const serviceClient = getSupabaseServiceClient();
-  let query = serviceClient.from('gate_passes').select('*');
+  let query = serviceClient.from('location_passes').select('*');
 
   if (filters.status) {
     const rawStatus = filters.status.trim().toUpperCase();
@@ -827,7 +827,7 @@ export async function correctionCandidates(opts: {
     .order('timestamp', { ascending: false })
     .limit(limit);
 
-  if (opts.gateId) q = (q as any).eq('gate_id', opts.gateId);
+  if (opts.gateId) q = (q as any).eq('location_id', opts.gateId);
   if (opts.userId) q = (q as any).eq('user_id', opts.userId);
 
   const { data, error } = await q;
@@ -863,9 +863,9 @@ export async function correctScan(
 
   // Enforce operator gate scope (L2-05)
   const isAdmin = role === "admin" || role === "sysadmin";
-  const isSameGateOperator = role === "operator" && gateId && origScan.gate_id === gateId;
+  const isSameGateOperator = role === "operator" && gateId && origScan.location_id === gateId;
   if (!isAdmin && role === "operator" && !isSameGateOperator) {
-    console.warn('Forbidden: Operator is not authorized to correct scans at another gate:', { userId, gateId, scanGateId: origScan.gate_id });
+    console.warn('Forbidden: Operator is not authorized to correct scans at another gate:', { userId, gateId, scanGateId: origScan.location_id });
     return null;
   }
 
@@ -882,8 +882,8 @@ export async function correctScan(
     user_id: origScan.user_id,
     direction: newDirection,
     reason: newReason || null,
-    gate_id: origScan.gate_id,
-    gate_name: origScan.gate_name,
+    location_id: origScan.location_id,
+    location_name: origScan.location_name,
     operator_id: userId,
     operator_name: userName,
     timestamp: new Date().toISOString(),
@@ -910,7 +910,7 @@ export async function correctScan(
     userName,
     role: role as Role,
     details: `Corrected scan ${originalScanId}: ${origScan.direction} -> ${newDirection}. Reason: ${reason}`,
-    gateId: origScan.gate_id,
+    gateId: origScan.location_id,
   });
 
   return mScan(newScanData);
@@ -968,7 +968,7 @@ async function getGateOnlineIds(client: ReturnType<typeof getDbClient>): Promise
       const slice = activeUserIds.slice(i, i + 200);
       const { data: onlineOperators } = await client
         .from('users')
-        .select('id, gate_id, supervised_gates, role, status')
+        .select('id, location_id, supervised_locations, role, status')
         .in('id', slice);
 
       for (const op of onlineOperators || []) {
@@ -976,9 +976,9 @@ async function getGateOnlineIds(client: ReturnType<typeof getDbClient>): Promise
         // LOCKED/SUSPENDED operator does not keep a gate "online".
         if (!GATE_OPERATOR_ROLES.includes(op.role)) continue;
         if (op.status && op.status !== 'ACTIVE') continue;
-        if (op.gate_id) gateFromOperatorSession.add(op.gate_id);
-        if (Array.isArray(op.supervised_gates)) {
-          for (const sg of op.supervised_gates) gateFromOperatorSession.add(sg);
+        if (op.location_id) gateFromOperatorSession.add(op.location_id);
+        if (Array.isArray(op.supervised_locations)) {
+          for (const sg of op.supervised_locations) gateFromOperatorSession.add(sg);
         }
       }
     }
@@ -992,7 +992,7 @@ async function getGateOnlineIds(client: ReturnType<typeof getDbClient>): Promise
   const windowStartIso = new Date(Date.now() - ACTIVE_SESSION_WINDOW_MIN * 60 * 1000).toISOString();
   const { data: recentScans, error: scansErr } = await client
     .from('movement_logs')
-    .select('gate_id')
+    .select('location_id')
     .gte('timestamp', windowStartIso);
 
   if (scansErr) {
@@ -1000,7 +1000,7 @@ async function getGateOnlineIds(client: ReturnType<typeof getDbClient>): Promise
   }
 
   const gateFromRecentScan = new Set(
-    (recentScans || []).map((s: any) => s.gate_id).filter(Boolean)
+    (recentScans || []).map((s: any) => s.location_id).filter(Boolean)
   );
 
   // Union of both signals.
@@ -1024,7 +1024,7 @@ export async function getAllGatesLive(): Promise<Gate[]> {
 
     return {
       id: g.id,
-      gateCode: g.gate_code,
+      locationCode: g.location_code,
       name: g.name,
       location: g.location,
       type: g.type,
@@ -1431,7 +1431,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
           const query = id.toLowerCase();
           const match = result.data.find((g: any) => {
             const gId = g.id?.toLowerCase();
-            const code = g.gate_code?.toLowerCase();
+            const code = g.location_code?.toLowerCase();
             const name = g.name?.toLowerCase();
             return gId === query ||
                    code === query ||
@@ -1441,7 +1441,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
                    (query === "3" || query === "gate-3" ? (code === "gate-03" || code === "back" || code === "gate-3" || code === "3") : false);
           });
           if (match) {
-            return { id: match.id, gateCode: match.gate_code || match.gateCode, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== undefined ? !!match.is_active : !!match.isActive };
+            return { id: match.id, locationCode: match.location_code || match.locationCode, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== undefined ? !!match.is_active : !!match.isActive };
           }
         }
       }
@@ -1458,7 +1458,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
   if (isUuid) {
     const { data, error } = await client.from('gates').select('*').eq('id', id).maybeSingle();
     if (!error && data) {
-      return { id: data.id, gateCode: data.gate_code, name: data.name, location: data.location, type: data.type, isActive: data.is_active !== false };
+      return { id: data.id, locationCode: data.location_code, name: data.name, location: data.location, type: data.type, isActive: data.is_active !== false };
     }
   }
 
@@ -1467,7 +1467,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
     const query = id.toLowerCase();
     const match = allData.find(g => {
       const gId = g.id?.toLowerCase();
-      const code = g.gate_code?.toLowerCase();
+      const code = g.location_code?.toLowerCase();
       const name = g.name?.toLowerCase();
       return gId === query ||
              code === query ||
@@ -1477,7 +1477,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
              (query === "3" || query === "gate-3" ? (code === "gate-03" || code === "back" || code === "gate-3" || code === "3") : false);
     });
     if (match) {
-      return { id: match.id, gateCode: match.gate_code, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== false };
+      return { id: match.id, locationCode: match.location_code, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== false };
     }
   }
 
@@ -1607,8 +1607,8 @@ export async function createUser(userData: {
   // + set_config so the trigger's INSERT passes RLS WITH CHECK.
   const upsertSql = `
     INSERT INTO users (
-      id, unique_id, handle, name, role, email, phone, gate_id,
-      supervised_gates, assigned_hostel, department_id, can_view_gender,
+      id, unique_id, handle, name, role, email, phone, location_id,
+      supervised_locations, assigned_hostel, department_id, can_view_gender,
       status, login_identifier, initial_pin_hash
     ) VALUES (
       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
@@ -1620,8 +1620,8 @@ export async function createUser(userData: {
       role             = EXCLUDED.role,
       email            = EXCLUDED.email,
       phone            = EXCLUDED.phone,
-      gate_id          = EXCLUDED.gate_id,
-      supervised_gates = EXCLUDED.supervised_gates,
+      location_id          = EXCLUDED.location_id,
+      supervised_locations = EXCLUDED.supervised_locations,
       assigned_hostel  = EXCLUDED.assigned_hostel,
       department_id    = EXCLUDED.department_id,
       can_view_gender  = EXCLUDED.can_view_gender,
@@ -2038,7 +2038,7 @@ export async function getAllLogs(f?: {
     .from('movement_logs')
     .select('*, users:users!movement_logs_user_id_fkey!inner(name, role, unique_id, department_id, student_details:student_details!student_details_user_id_fkey(year))', { count: 'exact' });
 
-  if (f?.gateId) query = query.eq('gate_id', f.gateId);
+  if (f?.gateId) query = query.eq('location_id', f.gateId);
   if (f?.direction) query = query.eq('direction', f.direction);
   if (f?.reason) query = query.eq('reason', f.reason);
   if (f?.personType) {
@@ -2127,9 +2127,9 @@ export async function addAudit(entry: {
     details: detailObject, // Pass as object directly to Supabase driver
     timestamp,
   };
-  // CEJ fix: audit_logs gained a gate_id column (20261222000001). Persist the
+  // CEJ fix: audit_logs gained a location_id column (20261222000001). Persist the
   // gate scope when provided so gate-scoped audit entries are queryable.
-  if (entry.gateId) auditRow.gate_id = entry.gateId;
+  if (entry.gateId) auditRow.location_id = entry.gateId;
 
   let { error } = await serviceClient.from('audit_logs').insert(auditRow);
   if (error && error.code === 'PGRST204') {
@@ -2167,7 +2167,7 @@ export async function addNotification(
     recipient_id: recipientId || 'all',
     recipient_type: validRecipientType,
     channels: '{in_app}',
-    data: gateId ? { gate_id: gateId } : {},
+    data: gateId ? { location_id: gateId } : {},
     read_at: null,
     created_at: timestamp,
   };
@@ -2218,11 +2218,11 @@ export async function dashboard(gateId?: string | null): Promise<DashboardData> 
     .lt('timestamp', todayStart.toISOString())
     .eq('direction', 'OUT');
   if (gateId) {
-    todayScansBuilder = todayScansBuilder.eq('gate_id', gateId);
-    todayInCountBuilder = todayInCountBuilder.eq('gate_id', gateId);
-    todayOutCountBuilder = todayOutCountBuilder.eq('gate_id', gateId);
-    yesterdayInBuilder = yesterdayInBuilder.eq('gate_id', gateId);
-    yesterdayOutBuilder = yesterdayOutBuilder.eq('gate_id', gateId);
+    todayScansBuilder = todayScansBuilder.eq('location_id', gateId);
+    todayInCountBuilder = todayInCountBuilder.eq('location_id', gateId);
+    todayOutCountBuilder = todayOutCountBuilder.eq('location_id', gateId);
+    yesterdayInBuilder = yesterdayInBuilder.eq('location_id', gateId);
+    yesterdayOutBuilder = yesterdayOutBuilder.eq('location_id', gateId);
   }
 
   const [
@@ -2470,18 +2470,18 @@ export async function getDailyStats(date?: string, gateId?: string): Promise<Dai
 
   let query = client
     .from('daily_stats')
-    .select('date, gate_id, gate_code, entries, exits, peak_hour, peak_count, on_campus_last, updated_at')
+    .select('date, location_id, location_code, entries, exits, peak_hour, peak_count, on_campus_last, updated_at')
     .eq('date', day);
 
-  if (gateId) query = query.eq('gate_id', gateId);
+  if (gateId) query = query.eq('location_id', gateId);
 
   const { data, error } = await query;
   if (error || !data) return null;
 
   const rows: DailyGateStats[] = data.map((r: any) => ({
     date: r.date,
-    gateId: r.gate_id,
-    gateCode: r.gate_code,
+    gateId: r.location_id,
+    locationCode: r.location_code,
     entries: Number(r.entries || 0),
     exits: Number(r.exits || 0),
     peakHour: r.peak_hour ?? undefined,
@@ -2516,7 +2516,7 @@ export async function statsToday(gateId?: string): Promise<{
 
   // Scope to the operator's gate when one is provided.
   if (gateId) {
-    todayScansQuery = todayScansQuery.eq('gate_id', gateId);
+    todayScansQuery = todayScansQuery.eq('location_id', gateId);
   }
 
   const [todayScansRes, onCampusCount, allPersons] = await Promise.all([
@@ -2889,21 +2889,6 @@ export async function getStudentGuardianLink(studentUserId: string): Promise<str
   return data?.guardian_id ?? null;
 }
 
-/**
- * Auto-wire a student_details row's parent contact fields to a guardian user.
- *
- * Dedupes on parent_email (preferred) or parent_mobile (fallback) so a parent
- * with N children gets ONE users row. Creates a new guardian user when no
- * match exists; updates phone/name on the existing user when it does.
- *
- * Writes student_details.guardian_id = guardianId on success.
- * Returns the guardian's users.id, or null when neither parent_email nor
- * parent_mobile is present (nothing to key on).
- *
- * This is the auto-wiring step the bulk importer needs: the sheet already
- * carries parent_mobile / parent_email / mother_name etc. — this function
- * turns them into a real guardian user + the link the parent dashboard reads.
- */
 export async function linkGuardianToStudentRow(
   studentUserId: string,
   fields: { parentEmail?: string | null; parentMobile?: string | null; guardianName?: string | null },
@@ -2973,6 +2958,258 @@ export async function linkGuardianToStudentRow(
     details: `Auto-linked guardian ${guardianId} to student ${studentUserId} via ${email ? "email" : "mobile"}`,
   });
   return { guardianId };
+}
+
+/**
+ * Bulk parent listing used by the Parents page — pairs each parent with
+ * their linked children so the UI can render the table in one round trip.
+ */
+export async function getParentsWithChildren(
+  role: string = "guardian",
+): Promise<Array<ParentListing & { linkedStudents: Array<{ id: string; roll: string; name: string; status: string }> }>> {
+  const parents = await listParents({ role });
+  return parents.map((p) => ({ ...p, linkedStudents: p.children }));
+}
+
+/* ------------------------------------------------------------------ *
+ *  STUDENT FLAGS
+ * ------------------------------------------------------------------ */
+
+export type FlagStatus = 'OVERDUE' | 'UNAUTHORIZED_EXIT' | 'NO_GATE_PASS' | 'SUSPENDED' | 'CURFEW_VIOLATION' | 'MANUAL_LOCKDOWN';
+
+/**
+ * Set or clear an admin advisory flag on a user.
+ * Does NOT affect users.status — purely a gate-alert signal.
+ */
+export async function setUserFlag(userId: string, flag: FlagStatus | null, actorId: string): Promise<boolean> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  const { data: user } = await service.from('users').select('name').eq('id', userId).single();
+  const { error } = await service.from('users').update({ flag_status: flag ?? null }).eq('id', userId);
+  if (error) { console.error('setUserFlag error:', error); return false; }
+  await addAudit({
+    action: flag ? 'USER_FLAG_SET' : 'USER_FLAG_CLEARED',
+    userId: actorId,
+    userName: 'Admin',
+    role: 'admin',
+    details: `Flag ${flag ?? 'cleared'} for user ${user?.name ?? userId}`,
+  });
+  return true;
+}
+
+/* ------------------------------------------------------------------ *
+ *  LOCKDOWN BROADCASTS
+ * ------------------------------------------------------------------ */
+
+export interface Lockdown {
+  id: string;
+  scopes: string[];
+  message: string | null;
+  issuedBy: string | null;
+  issuedAt: string;
+  liftedAt: string | null;
+  /**
+   * P0: when true, the lockdown permits OUT (egress) movement while blocking
+   * IN (ingress). This is the evacuation case: everyone leaves, no one enters.
+   * When false (default), the lockdown blocks both directions.
+   */
+  evacuation: boolean;
+}
+
+function mLockdown(r: any): Lockdown {
+  // CEJ-96 fix: lockdown_broadcasts is a generic stub table
+  // (id, data JSONB, created_at, updated_at) — every payload column lives
+  // inside `data`, not as a real column. Read the JSONB payload instead of
+  // non-existent columns (scopes/message/issued_by/issued_at/lifted_at).
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    scopes: d.scopes ?? [],
+    message: d.message ?? null,
+    issuedBy: d.issued_by ?? null,
+    issuedAt: d.issued_at ?? r.created_at,
+    liftedAt: d.lifted_at ?? null,
+    evacuation: d.evacuation === true, // default false (block both directions)
+  };
+}
+
+/** Returns the currently active lockdown, or null if none. */
+export async function getActiveLockdown(): Promise<Lockdown | null> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  // CEJ-96 fix: filter/order on real columns (created_at) and pick the most
+  // recent non-lifted row from the data JSONB payload.
+  const { data, error } = await service
+    .from('lockdown_broadcasts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(25);
+  if (error) { console.error('getActiveLockdown error:', error); return null; }
+  const active = (data || []).find((r: any) => !r.data?.lifted_at);
+  return active ? mLockdown(active) : null;
+}
+
+/** Broadcasts a new lockdown. */
+export async function createLockdown(scopes: string[], message: string | null, issuedBy: string, evacuation: boolean = false): Promise<Lockdown | null> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  // CEJ-96 fix: write the lockdown payload into the `data` JSONB column that
+  // actually exists on lockdown_broadcasts.
+  const issuedAt = new Date().toISOString();
+  const { data, error } = await service
+    .from('lockdown_broadcasts')
+    .insert({
+      data: {
+        scopes,
+        message: message ?? null,
+        issued_by: issuedBy,
+        issued_at: issuedAt,
+        lifted_at: null,
+        lifted_by: null,
+        evacuation,
+      },
+    })
+    .select()
+    .single();
+  if (error || !data) { console.error('createLockdown error:', error); return null; }
+  await addAudit({
+    action: 'LOCKDOWN_BROADCAST',
+    userId: issuedBy,
+    userName: 'Admin',
+    role: 'admin',
+    details: `Lockdown issued for scopes: ${scopes.join(', ')}${evacuation ? ' (evacuation: OUT allowed, IN blocked)' : ''}`,
+  });
+  return mLockdown(data);
+}
+
+/** Lifts (ends) an active lockdown. */
+export async function liftLockdown(lockdownId: string, liftedBy: string): Promise<boolean> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  // CEJ-96 fix: merge lifted_at/lifted_by into the existing data JSONB
+  // payload (there are no lifted_* columns on the stub table).
+  const { data: row, error: fetchErr } = await service
+    .from('lockdown_broadcasts')
+    .select('*')
+    .eq('id', lockdownId)
+    .maybeSingle();
+  if (fetchErr || !row) { console.error('liftLockdown fetch error:', fetchErr); return false; }
+  if (row.data?.lifted_at) { return true; } // already lifted
+  const { error } = await service
+    .from('lockdown_broadcasts')
+    .update({
+      data: { ...(row.data || {}), lifted_at: new Date().toISOString(), lifted_by: liftedBy },
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', lockdownId);
+  if (error) { console.error('liftLockdown error:', error); return false; }
+  await addAudit({
+    action: 'LOCKDOWN_LIFTED',
+    userId: liftedBy,
+    userName: 'Admin',
+    role: 'admin',
+    details: `Lockdown ${lockdownId} lifted`,
+  });
+  return true;
+}
+
+/**
+ * P0: movement check against the active lockdown.
+ *
+ * Returns:
+ *   - "ALLOW"   → no active lockdown, or evacuation mode allows this direction
+ *   - "DENY"    → lockdown blocks this direction
+ *
+ * Evacuation mode (lockdown.evacuation === true):
+ *   - OUT (egress) → ALLOW
+ *   - IN  (ingress) → DENY
+ *
+ * Normal lockdown (lockdown.evacuation === false):
+ *   - both IN and OUT → DENY
+ */
+export async function checkLockdownForMovement(direction: "IN" | "OUT"): Promise<"ALLOW" | "DENY"> {
+  const lockdown = await getActiveLockdown();
+  if (!lockdown) return "ALLOW";
+  if (lockdown.evacuation) {
+    // Evacuation: egress allowed, ingress blocked.
+    return direction === "OUT" ? "ALLOW" : "DENY";
+  }
+  // Normal lockdown: both directions blocked.
+  return "DENY";
+}
+
+export const provisionProfile = createUser;
+
+export async function ensureGuardianLink(opts: {
+  studentUserId: string;
+  guardianEmail?: string | null;
+  guardianPhone?: string | null;
+  actorId?: string;
+}): Promise<string | null> {
+  const { studentUserId, guardianEmail, guardianPhone, actorId } = opts;
+  const svc = getSupabaseServiceClient();
+
+  const email = (guardianEmail ?? "").trim().toLowerCase();
+  const phone = (guardianPhone ?? "").trim();
+  if (!email && !phone) return null;
+
+  try {
+    // 1. Look up an existing guardian/parent by email, then by phone.
+    let guardianId: string | null = null;
+
+    if (email) {
+      const { data } = await svc
+        .from("users")
+        .select("id, role")
+        .eq("email", email)
+        .in("role", ["guardian", "parent"])
+        .maybeSingle();
+      if (data?.id) guardianId = data.id;
+    }
+
+    if (!guardianId && phone) {
+      const { data } = await svc
+        .from("users")
+        .select("id, role")
+        .eq("phone", phone)
+        .in("role", ["guardian", "parent"])
+        .maybeSingle();
+      if (data?.id) guardianId = data.id;
+    }
+
+    if (!guardianId) {
+      // No existing guardian — create one.
+      const name =
+        (email ? email.split("@")[0].replace(/[._-]+/g, " ").trim() : "") ||
+        (phone ? `guardian-${phone.slice(-6)}` : "") ||
+        `guardian-${studentUserId.slice(0, 8)}`;
+
+      const { data: newUser, error: insErr } = await svc
+        .from("users")
+        .insert({
+          id: randomUUID(),
+          name,
+          email: email || null,
+          phone: phone || null,
+          role: "guardian",
+          status: "ACTIVE",
+        })
+        .select("id")
+        .single();
+
+      if (insErr || !newUser?.id) {
+        console.warn("[ensureGuardianLink] guardian insert failed:", insErr?.message);
+        return null;
+      }
+      guardianId = newUser.id;
+    }
+
+    await linkParentToStudent(studentUserId, guardianId, actorId);
+    return guardianId;
+  } catch (e) {
+    console.warn("[ensureGuardianLink] link failed:", errMsg(e) ?? e);
+    return null;
+  }
 }
 
 /**

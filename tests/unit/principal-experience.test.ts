@@ -210,8 +210,8 @@ describe("PR-07 relationship resolver (real refs, honest unavailability)", () =>
   it("alert → gate + department, missing gate is marked unavailable", () => {
     const withGate = alertRelationships({
       id: "al-1",
-      gate_id: "g-3",
-      gate_name: "Main Gate",
+      location_id: "g-3",
+      location_name: "Main Gate",
       dept_code: "CSE",
     });
     expect(withGate.find((r) => r.relation === "at gate")?.target).toEqual({

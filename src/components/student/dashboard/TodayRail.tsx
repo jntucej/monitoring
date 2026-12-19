@@ -79,7 +79,7 @@ export function TodayRail({ insights, hub, dash, periods }: TodayRailProps) {
       : "Off campus"
     : "Unknown";
   const presenceMeta = scan
-    ? `Last ${scan.direction} at ${scan.gateName} · ${fmtClock(scan.timestamp)}`
+    ? `Last ${scan.direction} at ${scan.locationName} · ${fmtClock(scan.timestamp)}`
     : "No recent gate scan";
 
   const todayStatus = insights?.attendance.todayStatus ?? "unmarked";

@@ -26,7 +26,7 @@ interface ValidatedPass {
   hostName: string;
   hostDepartment: string | null;
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   status: string;
   currentUses: number;
   maxUses: number;
@@ -224,7 +224,7 @@ export default function VisitorScanPage() {
             </div>
             <div className="p-3 rounded-lg border bg-bg-surface">
               <div className="text-xs text-text-muted">Gate</div>
-              <div className="font-medium">{pass.gateName || pass.gateId}</div>
+              <div className="font-medium">{pass.locationName || pass.gateId}</div>
             </div>
             <div className="p-3 rounded-lg border bg-bg-surface">
               <div className="text-xs text-text-muted">Uses</div>

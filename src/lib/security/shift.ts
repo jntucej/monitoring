@@ -10,7 +10,6 @@ export async function getActiveShift(operatorId: string) {
     post_kind: string;
     location_id: string;
     location_name: string;
-    gate_id: string | null;
     starts_at: string;
     ends_at: string;
     assignment_status: string;
@@ -23,7 +22,7 @@ export async function getActiveShift(operatorId: string) {
             sp.kind AS post_kind,
             cl.id AS location_id,
             cl.name AS location_name,
-            cl.gate_id,
+            cl.location_id,
             sh.starts_at,
             sh.ends_at,
             spa.status AS assignment_status
@@ -55,7 +54,7 @@ export async function listOnShift(shiftId?: string) {
             sp.name AS post_name,
             sp.kind AS post_kind,
             cl.name AS location_name,
-            cl.gate_id,
+            cl.location_id,
             gll.lat,
             gll.lng,
             gll.recorded_at AS last_ping_at

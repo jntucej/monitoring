@@ -3,6 +3,7 @@
 // Regenerate with: node scripts/scaffold-analytics.mjs new sustainability --force
 
 import React, { useState, useMemo, useCallback } from "react";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +78,7 @@ export function SustainabilityAnalytics() {
   // (HTTP 501 ALLOW_DEMO_ANALYTICS gate); the seed dataset below is then
   // labeled DEMO so nobody mistakes it for measured data.
   const [demoOnly, setDemoOnly] = useState(false);
+  const [emptyMessage, setEmptyMessage] = useState<string | null>(null);
 
   // Hero chart type + per-card types keyed by spec id
   const [heroType, setHeroType] = useState<ChartType>("composed");
@@ -93,9 +95,20 @@ export function SustainabilityAnalytics() {
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch("/api/analytics/sustainability", { headers });
       if (res.status === 501) { setDemoOnly(true); throw new Error("demo-only mode"); }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) {
+        throw new Error(
+          typeof json.error === "string"
+            ? json.error
+            : json?.error?.message || `HTTP ${res.status}`,
+        );
+      }
       const payload = json.data ?? json;
+      setEmptyMessage(
+        json.empty
+          ? String(json.message ?? "No sustainability metrics recorded in the trailing 14 days.")
+          : null,
+      );
       setDataset({
         predictions: payload.predictions ?? [],
         anomalies: payload.anomalies ?? [],
@@ -118,13 +131,24 @@ export function SustainabilityAnalytics() {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch("/api/analytics/sustainability/retrain", { method: "POST", headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      addToast({ variant: "success", title: "Model retrained", message: "Predictions refreshed." });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) {
+        throw new Error(
+          typeof json.error === "string"
+            ? json.error
+            : json?.error?.message || `HTTP ${res.status}`,
+        );
+      }
+      addToast({
+        variant: "success",
+        title: "Green metrics refreshed",
+        message: String(json.message ?? "Sustainability analytics refreshed from source."),
+      });
       await fetchData();
     } catch (err) {
       addToast({
         variant: "error",
-        title: "Retain failed",
+        title: "Refresh failed",
         message: err instanceof Error ? err.message : "Network error",
       });
     } finally {
@@ -138,7 +162,7 @@ export function SustainabilityAnalytics() {
   const criticalCount = dataset.anomalies.filter((a) => a.severity === "critical").length;
 
   const avgConfidence = useMemo(() => {
-    if (!dataset.predictions.length) return 94;
+    if (!dataset.predictions.length) return null;
     const sum = dataset.predictions.reduce((s, p) => {
       const width = p.confidence_interval_high - p.confidence_interval_low;
       return s + (1 - width / Math.max(p.predicted_value, 1)) * 100;
@@ -190,6 +214,17 @@ export function SustainabilityAnalytics() {
           point at a live data source to replace them.
         </div>
       )}
+      {!demoOnly && emptyMessage && !loading && (
+        <div role="status" className="surface-card flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-text-muted">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-action-warning" />
+            {emptyMessage}
+          </span>
+          <Link href="/admin/reports" className="font-semibold text-action-primary hover:underline">
+            Open reports →
+          </Link>
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
@@ -206,8 +241,14 @@ export function SustainabilityAnalytics() {
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="offline" className="gap-1">
             <Sparkles className="size-3.5" />
-            {dataset.predictions[0]?.model_version ?? "v1.0-arima"}
+            {dataset.predictions[0]?.model_version ?? "no forecast"}
           </Badge>
+          <Link
+            href="/admin/reports"
+            className="inline-flex items-center rounded-lg border border-border bg-bg-surface px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-elevated transition-colors"
+          >
+            Reports
+          </Link>
           <Button variant="secondary" size="sm" onClick={exportCsv} disabled={!dataset.predictions.length}>
             <Download className="mr-1.5 h-3.5 w-3.5" /> Export
           </Button>
@@ -217,7 +258,7 @@ export function SustainabilityAnalytics() {
           <Button size="sm" onClick={handleRetrain} disabled={retraining || loading}
                   className="bg-action-success hover:bg-action-success">
             <Zap className={`mr-1.5 h-3.5 w-3.5 ${retraining ? "animate-pulse" : ""}`} />
-            {retraining ? "Retraining…" : "Retrain Model"}
+            {retraining ? "Refreshing…" : "Refresh Metrics"}
           </Button>
         </div>
       </div>
@@ -226,7 +267,7 @@ export function SustainabilityAnalytics() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiCard label="Active Forecasts" value={String(dataset.predictions.length)}
                  sub={`Next: ${nextWindow}`} icon={Activity} tint="var(--action-success)" />
-        <KpiCard label="Model Confidence" value={`${avgConfidence}%`}
+        <KpiCard label="Model Confidence" value={avgConfidence === null ? "—" : `${avgConfidence}%`}
                  sub="Weighted avg interval" icon={Target} tint="var(--action-primary)" />
         <KpiCard label="Anomalies Detected" value={String(dataset.anomalies.length)}
                  sub={`${criticalCount} critical`} icon={AlertTriangle} tint="var(--action-warning)" />

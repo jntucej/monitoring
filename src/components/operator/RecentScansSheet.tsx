@@ -14,7 +14,7 @@ export type RecentScan = {
   roll: string;
   name?: string;
   reason?: string | null;
-  gateName?: string | null;
+  locationName?: string | null;
   isManual?: boolean;
   isCorrection?: boolean;
   timestamp: string;
@@ -23,12 +23,12 @@ export type RecentScan = {
 export type RecentScansSheetProps = {
   scans: RecentScan[];
   /** Rendered inside the bottom sheet's header. */
-  gateName?: string;
+  locationName?: string;
 };
 
 const SWIPE_THRESHOLD_PX = 48;
 
-export function RecentScansSheet({ scans, gateName }: RecentScansSheetProps) {
+export function RecentScansSheet({ scans, locationName }: RecentScansSheetProps) {
   const [open, setOpen] = useState(false);
   const [dragPx, setDragPx] = useState(0);
   const [detailScan, setDetailScan] = useState<RecentScan | null>(null);
@@ -116,7 +116,7 @@ export function RecentScansSheet({ scans, gateName }: RecentScansSheetProps) {
               <div className="flex items-center gap-2">
                 <ScanLine className="h-4 w-4 text-text-muted" aria-hidden />
                 <h2 className="text-sm font-bold text-text-primary">
-                  Recent scans{gateName ? ` · ${gateName}` : ""}
+                  Recent scans{locationName ? ` · ${locationName}` : ""}
                 </h2>
               </div>
               <button
@@ -196,7 +196,7 @@ function ScanDetailPanel({ scan, onClose }: { scan: RecentScan; onClose: () => v
           <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-3 text-xs font-semibold text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">Close</button>
         </div>
         <p className="text-xs text-text-secondary">
-          {scan.roll}{scan.gateName ? ` · ${scan.gateName}` : ""}
+          {scan.roll}{scan.locationName ? ` · ${scan.locationName}` : ""}
           {scan.reason ? ` · ${scan.reason}` : ""}
           {scan.isManual ? " · manual" : ""}
           {scan.isCorrection ? " · correction" : ""}

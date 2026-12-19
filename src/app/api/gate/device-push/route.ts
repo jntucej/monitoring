@@ -15,7 +15,7 @@ import { withRateLimit } from "@/lib/rate-limit";
  *   "device_user_id": "101",
  *   "direction": "IN" | "OUT",
  *   "timestamp": "2026-10-30T08:30:00Z",
- *   "gate_id": "uuid-optional"
+ *   "location_id": "uuid-optional"
  * }
  */
 async function handlePost(req: NextRequest) {
@@ -59,13 +59,13 @@ async function handlePost(req: NextRequest) {
     user_id: string;
     unique_id: string;
     role: string;
-    gate_id: string | null;
+    location_id: string | null;
   }>(
-    `SELECT m.user_id, u.unique_id, u.role, g.id AS gate_id
+    `SELECT m.user_id, u.unique_id, u.role, g.id AS location_id
        FROM public.device_user_mappings m
        JOIN public.users u ON u.id = m.user_id
        LEFT JOIN public.gates g ON g.id = (
-         SELECT gate_id FROM public.device_verification_settings WHERE scope_id = m.device_serial LIMIT 1
+         SELECT location_id FROM public.device_verification_settings WHERE scope_id = m.device_serial LIMIT 1
        )
       WHERE m.device_serial = $1
         AND m.device_user_id = $2
@@ -82,11 +82,11 @@ async function handlePost(req: NextRequest) {
     );
   }
 
-  // 2. Resolve gate: body.gate_id -> mapped.gate_id -> active default gate
-  let targetGateId = body.gate_id || mapped.gate_id;
+  // 2. Resolve gate: body.location_id -> mapped.location_id -> active default gate
+  let targetGateId = body.location_id || mapped.location_id;
   if (!targetGateId) {
     const { rows: defaultGate } = await query<{ id: string }>(
-      `SELECT id FROM public.gates WHERE is_active = TRUE ORDER BY CASE WHEN upper(gate_code) = 'MAIN' THEN 1 ELSE 2 END ASC LIMIT 1`
+      `SELECT id FROM public.gates WHERE is_active = TRUE ORDER BY CASE WHEN upper(location_code) = 'MAIN' THEN 1 ELSE 2 END ASC LIMIT 1`
     );
     targetGateId = defaultGate[0]?.id;
   }

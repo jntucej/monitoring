@@ -25,7 +25,7 @@ async function handleGet(
   }
 
   const { rows } = await query(
-    `SELECT m.id, m.direction, m.reason, m.gate_name AS gate_name,
+    `SELECT m.id, m.direction, m.reason, m.location_name AS location_name,
             m.timestamp, m.operator_name AS operator_name
        FROM public.movement_logs m
       WHERE m.user_id = $1

@@ -21,7 +21,7 @@ import type { AuthContext } from "@/lib/authContext";
  *     data: {
  *       escalatedPermissions: [{ ticket_number, workflow_type, status, current_stage,
  *                                 sla_deadline, student_name, created_at }],
- *       activeAlerts: [{ id, severity, title, message, gate_id, gate_name, timestamp }],
+ *       activeAlerts: [{ id, severity, title, message, location_id, location_name, timestamp }],
  *       recentDecisions: [{ action, user_name, user_role, details, timestamp }],
  *       counts: { escalated, alerts, decisions }
  *     }
@@ -44,8 +44,8 @@ interface ActiveAlertRow {
   severity: string;
   title: string;
   message: string;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
 }
 
@@ -74,7 +74,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     // §2 gate scoping. Supervisors are scoped to their supervised gates;
     // admin / sysadmin / principal are campus-wide and see every gate.
     // Fail-closed: a supervisor with no assigned gates sees an empty view,
-    // never all gates. Unassigned alerts (gate_id IS NULL) stay visible to
+    // never all gates. Unassigned alerts (location_id IS NULL) stay visible to
     // everyone — they have no gate to scope on.
     const isSupervisor = auth.role === "supervisor";
     const scopedGates = isSupervisor
@@ -86,25 +86,25 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                   a.severity,
                   a.title,
                   a.message,
-                  a.gate_id,
-                  g.name AS gate_name,
+                  a.location_id,
+                  g.name AS location_name,
                   a.timestamp
              FROM alerts a
-             LEFT JOIN gates g ON g.id = a.gate_id
+             LEFT JOIN gates g ON g.id = a.location_id
             WHERE a.resolved = FALSE
               AND a.severity IN ('critical', 'high')
-              AND (a.gate_id = ANY($1::uuid[]) OR a.gate_id IS NULL)
+              AND (a.location_id = ANY($1::uuid[]) OR a.location_id IS NULL)
             ORDER BY a.timestamp DESC
             LIMIT 50`
         : `SELECT a.id,
                   a.severity,
                   a.title,
                   a.message,
-                  a.gate_id,
-                  g.name AS gate_name,
+                  a.location_id,
+                  g.name AS location_name,
                   a.timestamp
              FROM alerts a
-             LEFT JOIN gates g ON g.id = a.gate_id
+             LEFT JOIN gates g ON g.id = a.location_id
             WHERE a.resolved = FALSE
               AND a.severity IN ('critical', 'high')
             ORDER BY a.timestamp DESC

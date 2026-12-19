@@ -72,17 +72,17 @@ async function handleGet(
   if (childIds.length > 0) {
     const { data: logs, error: logErr } = await db
       .from("movement_logs")
-      .select("user_id, direction, gate_name, timestamp")
+      .select("user_id, direction, location_name, timestamp")
       .in("user_id", childIds)
       .order("timestamp", { ascending: false })
       .limit(500);
     if (!logErr) {
       for (const l of logs ?? []) {
-        const rec = l as { user_id: string; direction: string; gate_name: string; timestamp: string };
+        const rec = l as { user_id: string; direction: string; location_name: string; timestamp: string };
         if (!lastMoveByChild.has(rec.user_id)) {
           lastMoveByChild.set(rec.user_id, {
             direction: String(rec.direction ?? ""),
-            gate: String(rec.gate_name ?? ""),
+            gate: String(rec.location_name ?? ""),
             at: String(rec.timestamp ?? ""),
           });
         }

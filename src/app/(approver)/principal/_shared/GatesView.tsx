@@ -24,7 +24,7 @@ interface GateRecord {
   id: string;
   name: string;
   code?: string;
-  gate_code?: string;
+  location_code?: string;
   type?: string;
   audience?: string;
   allowed_radius_meters?: number;
@@ -136,7 +136,7 @@ export function GatesView() {
           onRowClick={openInspector}
           columns={[
             { header: "Name", accessor: (r) => r.name },
-            { header: "Code", accessor: (r) => r.gate_code ?? r.code ?? "—" },
+            { header: "Code", accessor: (r) => r.location_code ?? r.code ?? "—" },
             { header: "Verification", accessor: (r) => getVerificationType(r) },
             { header: "Audience", accessor: (r) => r.audience ?? "all" },
             { header: "Location", accessor: (r) => r.location ?? "Campus" },

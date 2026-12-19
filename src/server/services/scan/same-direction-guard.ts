@@ -19,7 +19,7 @@ import type { CreateScanResult } from "@/server/repositories/scans/create";
  * fresh value.
  *
  * The caller passes `insert` (which creates the movement_log row via the
- * process_gate_scan RPC) so the lock stays held across the insert. On a
+ * process_location_scan RPC) so the lock stays held across the insert. On a
  * same-direction conflict a ConflictError is thrown — same behaviour as
  * the pre-fix read-only check, just now race-safe.
  *
@@ -42,7 +42,7 @@ export async function withSameDirectionGuard(
       // take no lock (there is nothing to guard); the insert below
       // creates it in a way that is already race-safe (the
       // idx_movement_logs_dedup partial-unique index inside
-      // process_gate_scan catches a same-person same-minute double).
+      // process_location_scan catches a same-person same-minute double).
       let row: { current_status: "IN" | "OUT" } | undefined;
       try {
         const locked = await client.query<{ current_status: "IN" | "OUT" }>(
@@ -54,7 +54,7 @@ export async function withSameDirectionGuard(
         row = locked.rows[0];
       } catch {
         // Guard-degraded: the occupancy table (or the FOR UPDATE read)
-        // failed. Fall through to the insert — process_gate_scan's
+        // failed. Fall through to the insert — process_location_scan's
         // dedup index still prevents a true double-record, and the
         // pre-insert fast-path check above already handled the
         // non-conflict case.

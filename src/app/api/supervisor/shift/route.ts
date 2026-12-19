@@ -22,7 +22,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     query<{ total: string; staffed: string }>(
       `SELECT
          COUNT(*) AS total,
-         COUNT(*) FILTER (WHERE (SELECT COUNT(*) FROM users u WHERE u.gate_id = g.id AND u.status = 'ACTIVE') > 0) AS staffed
+         COUNT(*) FILTER (WHERE (SELECT COUNT(*) FROM users u WHERE u.location_id = g.id AND u.status = 'ACTIVE') > 0) AS staffed
        FROM gates g
        WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))`,
       [auth.supervisedGates && auth.supervisedGates.length > 0 ? auth.supervisedGates : null]

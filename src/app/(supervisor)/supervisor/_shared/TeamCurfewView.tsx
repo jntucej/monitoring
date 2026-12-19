@@ -13,7 +13,7 @@ export function TeamCurfewView() {
         id: string;
         name: string;
         staffCategory: string;
-        gateName: string | null;
+        locationName: string | null;
         status: string;
       }>;
     };
@@ -58,7 +58,7 @@ export function TeamCurfewView() {
                       name: w.name,
                       category: w.staffCategory,
                       status: w.status,
-                      location: w.gateName ?? undefined,
+                      location: w.locationName ?? undefined,
                     }),
                   )
                 }
@@ -68,7 +68,7 @@ export function TeamCurfewView() {
                   <p className="text-xs text-text-muted">{w.staffCategory}</p>
                 </div>
                 <span className="surface-card bg-bg-elevated px-2 py-0.5 text-xs text-text-secondary">
-                  {w.gateName ?? "Unassigned"}
+                  {w.locationName ?? "Unassigned"}
                 </span>
               </li>
             ))}

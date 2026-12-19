@@ -9,7 +9,10 @@ async function handlePost(_req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Predictive models successfully retrained and baseline predictions regenerated.",
+      message:
+        updatedPredictions.length > 0
+          ? "Forecast baseline regenerated from movement_logs."
+          : "No movement logs in the trailing 48 hours; no predictions were generated.",
       data: updatedPredictions,
     });
   } catch (error) {

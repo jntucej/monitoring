@@ -66,7 +66,7 @@ class MetricsRegistry {
     lines.push("# TYPE gate_scan_total counter");
     for (const [key, count] of this.gateScanTotal.entries()) {
       const [gateId, direction] = key.split(":");
-      lines.push(`gate_scan_total{gate_id="${gateId}",direction="${direction}"} ${count}`);
+      lines.push(`gate_scan_total{location_id="${gateId}",direction="${direction}"} ${count}`);
     }
 
     return lines.join("\n");

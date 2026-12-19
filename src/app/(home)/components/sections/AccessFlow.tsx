@@ -41,7 +41,7 @@ export function AccessFlow() {
           </div>
           <Link
             href="/help"
-            className={`inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+            className={`inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[var(--home-accent-gold)] hover:bg-[var(--home-bg-hover)] ${FOCUS}`}
           >
             Account help
             <ArrowRight aria-hidden="true" className="h-4 w-4" />

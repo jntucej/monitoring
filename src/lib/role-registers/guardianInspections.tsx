@@ -153,7 +153,7 @@ export function buildGuardianChildRequestInspection(
 
 export interface WardStatusSnapshot {
   campusStatus: string;
-  lastScan: { timestamp: string; gateName: string } | null;
+  lastScan: { timestamp: string; locationName: string } | null;
 }
 
 export function buildGuardianWardStatusInspection(
@@ -166,7 +166,7 @@ export function buildGuardianWardStatusInspection(
   const presenceText = isOnCampus ? "On campus" : (status?.campusStatus === "OUT" ? "Off campus" : "Unknown");
 
   const lastSeen = status?.lastScan
-    ? `${status.lastScan.gateName} at ${when(status.lastScan.timestamp)}`
+    ? `${status.lastScan.locationName} at ${when(status.lastScan.timestamp)}`
     : "No recent scan recorded";
 
   const sections: InspectionSection[] = [
@@ -254,7 +254,7 @@ export function buildGuardianScanActivityInspection(
     kv("Overview", [
       ["Ward", student],
       ["Roll Number", <span key="roll" className="font-mono">{scan.roll || scan.uniqueId || "—"}</span>],
-      ["Gate", scan.gateName || "Campus Gate"],
+      ["Gate", scan.locationName || "Campus Gate"],
       ["Direction", dirLabel],
       ["Timestamp", when(scan.timestamp)],
       ["Scan Mode", scan.isManual ? "Manual entry" : "Automated scan"],
@@ -279,7 +279,7 @@ export function buildGuardianScanActivityInspection(
 
   return {
     kind: "gate_scan",
-    title: `${dirLabel} · ${scan.gateName || "Gate"}`,
+    title: `${dirLabel} · ${scan.locationName || "Gate"}`,
     subtitle: `${student} · ${when(scan.timestamp)}`,
     status: (
       <span

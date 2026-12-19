@@ -32,7 +32,7 @@ export async function getUserEngagementMetrics(): Promise<UserEngagementMetric[]
       ) scans ON scans.user_id = u.id
       LEFT JOIN (
         SELECT user_id, COUNT(*)::int as pass_count
-        FROM gate_passes
+        FROM location_passes
         WHERE requested_at >= NOW() - INTERVAL '30 days'
         GROUP BY user_id
       ) passes ON passes.user_id = u.id

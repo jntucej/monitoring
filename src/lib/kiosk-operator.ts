@@ -8,8 +8,8 @@ export interface KioskOperatorRow {
   email: string | null;
   role: string;
   status: string;
-  gate_id: string | null;
-  supervised_gates: string[] | null;
+  location_id: string | null;
+  supervised_locations: string[] | null;
   session_version: number;
   is_kiosk_default: boolean;
   /** bcrypt hash of the operator's login credential (used to verify the kiosk PIN). */
@@ -46,8 +46,8 @@ export async function verifyKioskPin(
  */
 export async function findKioskDefaultOperators(): Promise<KioskOperatorRow[]> {
   const res = await query<KioskOperatorRow>(
-    `SELECT id, unique_id, name, email, role, status, gate_id,
-            supervised_gates,
+    `SELECT id, unique_id, name, email, role, status, location_id,
+            supervised_locations,
             COALESCE(session_version, 0) AS session_version,
             COALESCE(is_kiosk_default, FALSE) AS is_kiosk_default,
             password_hash
@@ -74,7 +74,7 @@ export async function findKioskDefaultOperator(): Promise<KioskOperatorRow | nul
 export async function resolveKioskGateId(
   requestedGateId: string | null,
   operatorGateId: string | null
-): Promise<{ gateId: string; gateName: string } | null> {
+): Promise<{ gateId: string; locationName: string } | null> {
   const candidates: string[] = [];
   if (requestedGateId) candidates.push(requestedGateId);
   if (operatorGateId && operatorGateId !== requestedGateId) candidates.push(operatorGateId);
@@ -86,7 +86,7 @@ export async function resolveKioskGateId(
     );
     const gate = res.rows[0];
     if (gate && gate.is_active) {
-      return { gateId: gate.id, gateName: gate.name };
+      return { gateId: gate.id, locationName: gate.name };
     }
   }
   return null;
@@ -96,30 +96,30 @@ export async function resolveKioskGateId(
  * Resolve the gate for a kiosk session, validating the requested gateId as a
  * HINT (never trust the body/query):
  *   - requested gateId is allowed only if it equals the operator's
- *     users.gate_id OR is contained in their supervised_gates array;
- *   - no hint (or an invalid hint) → fall back to operator.gate_id;
+ *     users.location_id OR is contained in their supervised_locations array;
+ *   - no hint (or an invalid hint) → fall back to operator.location_id;
  *   - the resolved gate must exist in gates and be is_active.
  * Returns null when no active gate can be determined.
  */
 export async function resolveKioskGateIdForOperator(
   operator: KioskOperatorRow,
   requestedGateId: string | null
-): Promise<{ gateId: string; gateName: string } | null> {
+): Promise<{ gateId: string; locationName: string } | null> {
   let candidate: string | null = null;
 
   if (requestedGateId) {
-    const supervised = Array.isArray(operator.supervised_gates)
-      ? operator.supervised_gates
+    const supervised = Array.isArray(operator.supervised_locations)
+      ? operator.supervised_locations
       : [];
     if (
-      (operator.gate_id !== null && requestedGateId === operator.gate_id) ||
+      (operator.location_id !== null && requestedGateId === operator.location_id) ||
       supervised.includes(requestedGateId)
     ) {
       candidate = requestedGateId;
     }
   }
-  if (!candidate && operator.gate_id) {
-    candidate = operator.gate_id;
+  if (!candidate && operator.location_id) {
+    candidate = operator.location_id;
   }
   if (!candidate) return null;
 
@@ -129,7 +129,7 @@ export async function resolveKioskGateIdForOperator(
   );
   const gate = res.rows[0];
   if (gate && gate.is_active) {
-    return { gateId: gate.id, gateName: gate.name };
+    return { gateId: gate.id, locationName: gate.name };
   }
   return null;
 }

@@ -15,7 +15,10 @@ import {
 import { CameraCapture } from "@/components/operator/CameraCapture";
 import { useToast } from "@/components/ui/toast";
 import { getAuthHeaders } from "@/lib/utils";
-import { CheckCircle2, Loader2, Plus, RefreshCw, Scan, User } from "lucide-react";
+import { CheckCircle2, Loader2, Plus, RefreshCw, Scan, ScanLine, User } from "lucide-react";
+import { PassQRCode } from "@/components/operator/PassQRCode";
+import { ScannerAccessGuard } from "@/components/operator/ScannerAccessGuard";
+import { GateAssignmentBadge } from "@/components/operator/GateAssignmentBadge";
 
 interface VisitorPass {
   id: string;
@@ -24,9 +27,11 @@ interface VisitorPass {
   visitorPhone: string | null;
   visitorPhotoUrl: string | null;
   purpose: string;
+  category: string | null;
+  idProofSource: string | null;
   hostName: string;
   hostDepartment: string | null;
-  gateName: string | null;
+  locationName: string | null;
   validUntil: string;
   status: string;
   currentUses: number;
@@ -36,7 +41,7 @@ interface VisitorPass {
 
 interface TokenPool {
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   dailyLimit: number;
   issuedToday: number;
   availableToday: number;
@@ -61,6 +66,8 @@ export default function VisitorPassesPage() {
     visitorPhone: "",
     visitorPhotoUrl: "",
     purpose: "",
+    category: "",
+    idProofSource: "",
     hostName: "",
     hostDepartment: "",
     gateId: "",
@@ -123,6 +130,8 @@ export default function VisitorPassesPage() {
           visitorPhone: form.visitorPhone.trim() || null,
           visitorPhotoUrl: form.visitorPhotoUrl || null,
           purpose: form.purpose.trim(),
+          category: form.category.trim() || null,
+          idProofSource: form.idProofSource.trim() || null,
           hostName: form.hostName.trim(),
           hostDepartment: form.hostDepartment.trim() || null,
           gateId: form.gateId,
@@ -142,6 +151,8 @@ export default function VisitorPassesPage() {
         visitorPhone: "",
         visitorPhotoUrl: "",
         purpose: "",
+        category: "",
+        idProofSource: "",
         hostName: "",
         hostDepartment: "",
         gateId: "",
@@ -174,6 +185,27 @@ export default function VisitorPassesPage() {
       <DrillDownNav links={NAV_LINKS} />
       <ContextSituationBar contextLabel="Gate Operations · Visitor Passes" />
 
+      {/* Pass scan — gated behind gate assignment */}
+      <ScannerAccessGuard target="Visitor Pass">
+        <OperatorCard title="Scan Visitor Pass" description="Scan an existing visitor pass QR code at the gate">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className={operatorButtonClass("primary", "md")}
+            >
+              <ScanLine className="size-4" aria-hidden="true" />
+              Open pass scanner
+            </button>
+            <p className="text-xs text-text-muted">
+              Scans the pass QR code (ticket number) — never the internal UUID.
+            </p>
+          </div>
+        </OperatorCard>
+      </ScannerAccessGuard>
+
+      {/* Gate assignment status */}
+      <GateAssignmentBadge />
+
       <PageHeader
         title="Visitor Day Passes"
         subtitle="Issue QR-coded day passes to visitors and contractors at the gate. No visitor account is created."
@@ -201,7 +233,7 @@ export default function VisitorPassesPage() {
             {pools.map((pool) => (
               <div key={pool.gateId} className="p-3 rounded-lg border bg-bg-surface">
                 <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-medium">{pool.gateName || pool.gateId}</span>
+                  <span className="text-sm font-medium">{pool.locationName || pool.gateId}</span>
                   <span className="text-xs text-text-muted">{pool.availableToday}/{pool.dailyLimit} left today</span>
                 </div>
                 <div className="w-full bg-bg-elevated h-1.5 rounded-full overflow-hidden">
@@ -236,6 +268,7 @@ export default function VisitorPassesPage() {
               <thead>
                 <tr className="text-left text-xs text-text-muted border-b">
                   <th className="pb-2">Visitor</th>
+                  <th className="pb-2">Category / ID</th>
                   <th className="pb-2">Photo</th>
                   <th className="pb-2">Purpose / Host</th>
                   <th className="pb-2">Gate</th>
@@ -256,6 +289,33 @@ export default function VisitorPassesPage() {
                       </div>
                     </td>
                     <td className="py-2">
+                      <div className="flex flex-col gap-0.5">
+                        {p.category && (
+                          <span className="text-xs text-text-secondary">
+                            {p.category === "vendor" ? "Vendor" :
+                             p.category === "guest" ? "Guest" :
+                             p.category === "contractor" ? "Contractor" :
+                             p.category === "delivery" ? "Delivery" :
+                             p.category === "other" ? "Other" : p.category}
+                          </span>
+                        )}
+                        {p.idProofSource && (
+                          <span className="text-xs text-text-muted">
+                            {p.idProofSource === "aadhaar" ? "Aadhaar" :
+                             p.idProofSource === "pan" ? "PAN" :
+                             p.idProofSource === "voter_id" ? "Voter ID" :
+                             p.idProofSource === "passport" ? "Passport" :
+                             p.idProofSource === "driving_license" ? "DL" :
+                             p.idProofSource === "college_id" ? "College ID" :
+                             p.idProofSource === "other" ? "Other" : p.idProofSource}
+                          </span>
+                        )}
+                        {!p.category && !p.idProofSource && (
+                          <span className="text-xs text-text-muted">—</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-2">
                       {p.visitorPhotoUrl ? (
                         <img
                           src={`/api/visitor-passes/photo/${encodeURIComponent(p.visitorPhotoUrl)}`}
@@ -272,7 +332,7 @@ export default function VisitorPassesPage() {
                       <div className="font-medium">{p.purpose}</div>
                       <div className="text-xs text-text-muted">{p.hostName}{p.hostDepartment ? ` · ${p.hostDepartment}` : ""}</div>
                     </td>
-                    <td className="py-2 text-xs text-text-muted">{p.gateName || "—"}</td>
+                    <td className="py-2 text-xs text-text-muted">{p.locationName || "—"}</td>
                     <td className="py-2">
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
@@ -389,6 +449,41 @@ export default function VisitorPassesPage() {
                 />
               </div>
               <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">Visitor Category</label>
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                >
+                  <option value="">Select category</option>
+                  <option value="vendor">Vendor / Supplier</option>
+                  <option value="guest">Guest / Family</option>
+                  <option value="contractor">Contractor</option>
+                  <option value="delivery">Delivery Personnel</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">ID Proof Source</label>
+                <select
+                  value={form.idProofSource}
+                  onChange={(e) => setForm({ ...form, idProofSource: e.target.value })}
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                >
+                  <option value="">Select ID proof</option>
+                  <option value="aadhaar">Aadhaar Card</option>
+                  <option value="pan">PAN Card</option>
+                  <option value="voter_id">Voter ID</option>
+                  <option value="passport">Passport</option>
+                  <option value="driving_license">Driving License</option>
+                  <option value="college_id">College ID</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
                 <label className="block text-xs text-text-muted mb-1">Host Name</label>
                 <input
                   value={form.hostName}
@@ -439,7 +534,7 @@ export default function VisitorPassesPage() {
                   <option value="">Select gate</option>
                   {pools.map((p) => (
                     <option key={p.gateId} value={p.gateId}>
-                      {p.gateName || p.gateId}
+                      {p.locationName || p.gateId}
                     </option>
                   ))}
                 </select>

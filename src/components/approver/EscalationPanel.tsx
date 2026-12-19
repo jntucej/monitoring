@@ -50,8 +50,8 @@ interface ActiveAlertRow {
   severity: string;
   title: string;
   message: string;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
 }
 
@@ -169,7 +169,7 @@ export function EscalationPanel({ onRefresh }: EscalationPanelProps) {
         type: "alert",
         severity: a.severity.toUpperCase(),
         title: a.title,
-        gate: a.gate_name ?? "Gate",
+        gate: a.location_name ?? "Gate",
         assignedTo: null, // no assigned_to column in schema yet
         age: fmtAge(a.timestamp),
         slaBadge: a.severity === "critical" ? "SLA 30m" : a.severity === "high" ? "SLA 1h" : null,
@@ -625,7 +625,7 @@ export function EscalationPanel({ onRefresh }: EscalationPanelProps) {
       {/* Footer hint */}
       <p className="mt-3 text-xs text-text-muted">
         Data refreshed every 15s. Supervised-gates scope applied server-side
-        via <code className="font-mono">users.supervised_gates</code>.
+        via <code className="font-mono">users.supervised_locations</code>.
       </p>
     </section>
   );

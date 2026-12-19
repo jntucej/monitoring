@@ -4,8 +4,8 @@
  * REUSE + EXTEND strategy (see docs/gate/SPEC-VS-LIVE.md):
  *   - `movement_logs` is the universal person-scan log (movement, hostel_gate).
  *   - `visitor_logs` is the visitor lifecycle.
- *   - `gate_passes` is read-only pass verification.
- *   - `gate_exceptions`, `gate_device_events`, `vehicle_entries`,
+ *   - `location_passes` is read-only pass verification.
+ *   - `location_exceptions`, `location_device_events`, `vehicle_entries`,
  *     `shift_handovers`, `exam_access_log` are the new satellites.
  *   - `security` events fold into the existing `emergency_alerts` table.
  *
@@ -117,7 +117,7 @@ async function isDuplicate(
   if (!subjectId) return false;
   const { rows } = await query(
     `SELECT 1 FROM public.movement_logs
-      WHERE user_id = $1 AND gate_id = $2
+      WHERE user_id = $1 AND location_id = $2
         AND timestamp > $3
       LIMIT 1`,
     [subjectId, gateId, new Date(at.getTime() - 30_000).toISOString()]
@@ -129,7 +129,7 @@ async function resolvePass(qr: string): Promise<Record<string, unknown>> {
   if (!qr) return { pass_status: "invalid" };
   const { rows } = await query(
     `SELECT id, reason, from_datetime, to_datetime, final_status
-       FROM public.gate_passes WHERE qr_code = $1 LIMIT 1`,
+       FROM public.location_passes WHERE qr_code = $1 LIMIT 1`,
     [qr]
   );
   if (rows.length === 0) return { pass_status: "invalid" };
@@ -171,7 +171,7 @@ async function recomputeOccupancy(
   await query(
     `UPDATE public.campus_occupancy
         SET current_status = $1,
-            last_gate_id   = $2,
+            last_location_id   = $2,
             last_updated   = now()
       WHERE user_id = $3`,
     [direction === "IN" ? "in_campus" : "out_campus", gateId, userId]
@@ -188,7 +188,7 @@ const writeMovementLog: Dispatcher = async (input, payload, derived, outcome, oc
     : null;
   const { rows } = await query(
     `INSERT INTO public.movement_logs
-       (user_id, direction, reason, gate_id, operator_id, is_manual,
+       (user_id, direction, reason, location_id, operator_id, is_manual,
         event_type, device_id, shift_id, verification_method, purpose_code,
         outcome, photo_url, geo, subject_ref,
         watchlist_hit, curfew_violation, duplicate_scan, payload, academic_snapshot)
@@ -253,7 +253,7 @@ const writeVisitorLog: Dispatcher = async (input, payload, derived, _outcome, oc
 const writeGatePassVerify: Dispatcher = async (input, payload, derived, outcome, _occurredAt) => {
   const p = payload as Record<string, any>;
   const { rows } = await query(
-    `UPDATE public.gate_passes
+    `UPDATE public.location_passes
         SET verification_method = $1,
             verification_result = $2,
             override_reason     = $3,
@@ -268,14 +268,14 @@ const writeGatePassVerify: Dispatcher = async (input, payload, derived, outcome,
       String(p.pass_qr ?? ""),
     ]
   );
-  return { id: rows[0]?.id ?? "", recordTarget: "gate_passes" };
+  return { id: rows[0]?.id ?? "", recordTarget: "location_passes" };
 };
 
 const writeGateException: Dispatcher = async (input, payload, derived, _outcome, _occurredAt) => {
   const p = payload as Record<string, any>;
   const { rows } = await query(
-    `INSERT INTO public.gate_exceptions
-       (event_type, gate_id, operator_id, subject_type, subject_ref,
+    `INSERT INTO public.location_exceptions
+       (event_type, location_id, operator_id, subject_type, subject_ref,
         exception_category, severity, resolution_action, source_event_id, notes, payload)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
      RETURNING id`,
@@ -293,7 +293,7 @@ const writeGateException: Dispatcher = async (input, payload, derived, _outcome,
       JSON.stringify({ ...p, _derived: derived }),
     ]
   );
-  return { id: rows[0].id, recordTarget: "gate_exceptions" };
+  return { id: rows[0].id, recordTarget: "location_exceptions" };
 };
 
 const writeSecurityEvent: Dispatcher = async (input, payload, derived, _outcome, occurredAt) => {
@@ -319,15 +319,15 @@ const writeDeviceEvent: Dispatcher = async (input, payload, derived, _outcome, o
   const p = payload as Record<string, any>;
   // Upsert the device's state row.
   await query(
-    `INSERT INTO public.gate_devices (gate_id, kind, serial, status, last_heartbeat_at, metadata)
+    `INSERT INTO public.location_devices (location_id, kind, serial, status, last_heartbeat_at, metadata)
      VALUES ($1, 'gate_terminal', $2, $3, now(), $4::jsonb)
-     ON CONFLICT (gate_id, kind)
+     ON CONFLICT (location_id, kind)
      DO UPDATE SET status = $3, last_heartbeat_at = now()`,
     [input.gateId, input.deviceId ?? "unknown", String(p.status ?? "unknown"), JSON.stringify({})]
   );
   const { rows } = await query(
-    `INSERT INTO public.gate_device_events
-       (device_id, gate_id, fault_code, status, payload, occurred_at)
+    `INSERT INTO public.location_device_events
+       (device_id, location_id, fault_code, status, payload, occurred_at)
      VALUES ($1,$2,$3,$4,$5,$6)
      RETURNING id`,
     [
@@ -339,7 +339,7 @@ const writeDeviceEvent: Dispatcher = async (input, payload, derived, _outcome, o
       occurredAt,
     ]
   );
-  return { id: rows[0].id, recordTarget: "gate_device_events" };
+  return { id: rows[0].id, recordTarget: "location_device_events" };
 };
 
 const writeShiftHandover: Dispatcher = async (input, payload, derived, _outcome, _occurredAt) => {
@@ -370,7 +370,7 @@ const writeVehicleEntry: Dispatcher = async (input, payload, derived, _outcome, 
   );
   const { rows } = await query(
     `INSERT INTO public.vehicle_entries
-       (plate, gate_id, direction, purpose_code, photo_url, parking_slot, occurred_at)
+       (plate, location_id, direction, purpose_code, photo_url, parking_slot, occurred_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7)
      RETURNING id`,
     [
@@ -390,7 +390,7 @@ const writeExamAccessLog: Dispatcher = async (input, payload, derived, _outcome,
   const p = payload as Record<string, any>;
   const { rows } = await query(
     `INSERT INTO public.exam_access_log
-       (gate_id, candidate_id, session_id, allowed, hall_ticket_status,
+       (location_id, candidate_id, session_id, allowed, hall_ticket_status,
         eligibility_status, exception_reason, exception_granted_by, occurred_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
      RETURNING id`,
@@ -533,8 +533,8 @@ async function fanOut(
   if (derived.watchlist_hit) {
     try {
       await query(
-        `INSERT INTO public.gate_exceptions
-           (event_type, gate_id, operator_id, subject_type, subject_ref,
+        `INSERT INTO public.location_exceptions
+           (event_type, location_id, operator_id, subject_type, subject_ref,
             exception_category, severity, source_event_id, payload)
          VALUES ($1,$2,$3,$4,$5,'watchlist_hit','high',$6,$7)`,
         [
@@ -558,7 +558,7 @@ async function fanOut(
       try {
         await query(
           `INSERT INTO public.movement_logs
-             (user_id, direction, reason, gate_id, operator_id, is_manual, event_type, payload)
+             (user_id, direction, reason, location_id, operator_id, is_manual, event_type, payload)
            VALUES ($1, 'NA', 'visitor_host_notify', $2, $3, false, 'notification', $4)`,
           [hostRef, input.gateId, input.operatorId, JSON.stringify({ kind: "visitor_checkin", host_ack_pending: true, source_event_id: eventId })]
         );

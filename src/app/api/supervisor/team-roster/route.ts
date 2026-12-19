@@ -8,7 +8,7 @@ import { query } from "@/lib/postgres";
  *
  * Returns every worker/security/staff member the supervisor oversees, with:
  *   - Staff category (security / maintenance / canteen / driver / office_staff)
- *   - Current gate (either assigned via users.gate_id or last scan)
+ *   - Current gate (either assigned via users.location_id or last scan)
  *   - In/out status from campus_occupancy
  *   - First-in time today
  *   - Photo + phone last-4 for quick contact
@@ -27,7 +27,7 @@ async function handleGet(req: NextRequest) {
 
   if (gateFilter) {
     params.push(gateFilter);
-    whereGate = ` AND COALESCE(co.last_gate_id, u.gate_id) = $${params.length}`;
+    whereGate = ` AND COALESCE(co.last_location_id, u.location_id) = $${params.length}`;
   }
   if (categoryFilter && categoryFilter !== "all") {
     params.push(categoryFilter);
@@ -40,8 +40,8 @@ async function handleGet(req: NextRequest) {
     role: string;
     staff_category: string | null;
     designation: string | null;
-    gate_id: string | null;
-    gate_name: string | null;
+    location_id: string | null;
+    location_name: string | null;
     current_status: "IN" | "OUT" | null;
     first_in_time: string | null;
     photo_url: string | null;
@@ -50,8 +50,8 @@ async function handleGet(req: NextRequest) {
     `SELECT
        u.id, u.name, u.role,
        ed.staff_category, ed.designation,
-       COALESCE(co.last_gate_id, u.gate_id) AS gate_id,
-       g.name AS gate_name,
+       COALESCE(co.last_location_id, u.location_id) AS location_id,
+       g.name AS location_name,
        co.current_status,
        (SELECT timestamp FROM movement_logs
         WHERE user_id = u.id AND direction = 'IN'
@@ -62,7 +62,7 @@ async function handleGet(req: NextRequest) {
      FROM users u
      LEFT JOIN employee_details ed ON ed.user_id = u.id
      LEFT JOIN campus_occupancy co ON co.user_id = u.id
-     LEFT JOIN gates g ON g.id = COALESCE(co.last_gate_id, u.gate_id)
+     LEFT JOIN gates g ON g.id = COALESCE(co.last_location_id, u.location_id)
      WHERE u.role = ANY($1)
        AND u.status = 'ACTIVE'
        AND u.deleted_at IS NULL
@@ -92,8 +92,8 @@ async function handleGet(req: NextRequest) {
       role: r.role,
       staffCategory: r.staff_category ?? "other",
       designation: r.designation,
-      gateId: r.gate_id,
-      gateName: r.gate_name,
+      gateId: r.location_id,
+      locationName: r.location_name,
       status:
         r.current_status === "IN"
           ? "INSIDE"

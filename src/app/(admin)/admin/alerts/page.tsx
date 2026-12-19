@@ -316,7 +316,7 @@ function AdminAlertsInner() {
                       </div>
                       <div>
                         <Link
-                          href={`/alerts/${encodeURIComponent(a.id)}`}
+                          href={`/admin/alerts/${encodeURIComponent(a.id)}`}
                           onClick={(e) => e.stopPropagation()}
                           className="font-medium text-text-primary hover:text-action-primary transition-colors hover:underline"
                         >

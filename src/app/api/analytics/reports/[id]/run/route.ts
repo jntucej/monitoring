@@ -33,7 +33,7 @@ async function handlePost(req: NextRequest) {
     // verification_status), so selecting those columns errored and every report was NO_DATA.
     const { data: scans } = await supabase
       .from("movement_logs")
-      .select("id, timestamp, gate_id, gate_name, direction, reason, is_manual")
+      .select("id, timestamp, location_id, location_name, direction, reason, is_manual")
       .order("timestamp", { ascending: false })
       .limit(100);
 
@@ -50,7 +50,7 @@ async function handlePost(req: NextRequest) {
     if (scans && scans.length > 0) {
       for (const s of scans) {
         const time = s.timestamp || now;
-        const gate = s.gate_name || s.gate_id || "Unknown Gate";
+        const gate = s.location_name || s.location_id || "Unknown Gate";
         const dir = s.direction || "IN";
         const reason = s.reason || "-";
         const manual = s.is_manual ? "Y" : "N";

@@ -20,19 +20,39 @@ const ALLOWED_APPOINTERS: Record<string, string[]> = {
   girls: ["principal", "admin", "sysadmin"],
 };
 
-async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
+async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!["hod", "deputy_warden", "hostel_manager", "principal", "admin", "sysadmin"].includes(auth.role)) {
     return fail("FORBIDDEN", "Not allowed", 403);
   }
 
+  const sp = req.nextUrl.searchParams;
+  const roleFilter = sp.get("role");
+  const scopeFilter = sp.get("scope");
+  const rollQuery = sp.get("roll");
+
+  const params: unknown[] = [];
+  const where: string[] = [];
+  if (roleFilter) where.push(`u.role = $${(params.push(roleFilter), params.length)}`);
+  if (scopeFilter) where.push(`r.scope_type = $${(params.push(scopeFilter), params.length)}`);
+  if (rollQuery && rollQuery.trim()) {
+    where.push(`u.unique_id ILIKE $${(params.push(`%${rollQuery.trim()}%`), params.length)}`);
+  }
+  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
   const { rows } = await query(
     `SELECT r.id, r.student_id AS "studentId", u.name AS "studentName", u.unique_id AS "studentRoll",
+            u.department_id AS "departmentId",
+            sd.year AS "year", sd.department AS "departmentCode", sd.class_id AS "classId",
+            sd.section AS "section",
             r.scope_type AS "scopeType", r.scope_id AS "scopeId", r.valid_from AS "validFrom",
             r.valid_to AS "validTo", r.status, r.created_at AS "createdAt"
        FROM public.student_representatives r
        JOIN public.users u ON u.id = r.student_id
+       LEFT JOIN public.student_details sd ON sd.user_id = u.id
+       ${whereSql}
       ORDER BY r.created_at DESC
       LIMIT 200`,
+    params
   );
 
   return ok({ representatives: rows });

@@ -19,7 +19,7 @@
 //     is the query that a candidate checker satisfies that constraint.
 //   * delegation expiry reuses the EXISTING delegations table (the
 //     active-window check is the same query PR-04's authorize() runs).
-//   * revocation reuses the gate_passes / active-pass state.
+//   * revocation reuses the location_passes / active-pass state.
 
 import type {
   Actor,

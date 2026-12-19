@@ -18,7 +18,7 @@ import { Loader2, Plus, RefreshCw, Save } from "lucide-react";
 interface TokenPool {
   id: string;
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   dailyLimit: number;
   issuedToday: number;
   availableToday: number;
@@ -67,7 +67,7 @@ export default function VisitorTokensPage() {
       }
       const data = await res.json();
       setPools(pools.map((p) => (p.gateId === pool.gateId ? { ...data.data, availableToday: Math.max(0, data.data.dailyLimit - data.data.issuedToday) } : p)));
-      addToast({ title: "Saved", message: `Token limit for ${pool.gateName || pool.gateId} set to ${newLimit}`, variant: "success" });
+      addToast({ title: "Saved", message: `Token limit for ${pool.locationName || pool.gateId} set to ${newLimit}`, variant: "success" });
     } catch (err) {
       addToast({ title: "Error", message: err instanceof Error ? err.message : "Failed to save", variant: "error" });
     } finally {
@@ -129,7 +129,7 @@ export default function VisitorTokensPage() {
                   return (
                     <tr key={p.id} className="border-b hover:bg-bg-elevated">
                       <td className="py-2">
-                        <div className="font-medium">{p.gateName || p.gateId}</div>
+                        <div className="font-medium">{p.locationName || p.gateId}</div>
                         <div className="text-xs text-text-muted">{p.gateId}</div>
                       </td>
                       <td className="py-2 text-right">

@@ -484,7 +484,7 @@ async function implGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     async () => {
       const r = await query<{ id: string; reason: string; to_datetime: string }>(
         `SELECT id::text, reason, to_datetime::text
-           FROM public.gate_passes
+           FROM public.location_passes
           WHERE user_id = $1
             AND final_status IN ('APPROVED','APPROVED_ADMIN','APPROVED_PARENT')
             AND to_datetime >= NOW()

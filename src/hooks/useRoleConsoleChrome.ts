@@ -134,8 +134,8 @@ interface SupervisorEscalationsResponse {
     escalatedPermissions?: unknown[];
     activeAlerts?: Array<{
       severity?: string;
-      gate_id?: string | null;
-      gate_name?: string | null;
+      location_id?: string | null;
+      location_name?: string | null;
     }>;
     counts?: { escalated?: number; alerts?: number; decisions?: number };
   };
@@ -452,8 +452,8 @@ export function useRoleConsoleChrome(manifestRole: string): RoleChrome {
           : feed.counts?.alerts ?? 0;
         const gateSet = new Set<string>();
         for (const a of activeAlerts) {
-          if (a.gate_name) gateSet.add(a.gate_name);
-          else if (a.gate_id) gateSet.add(a.gate_id);
+          if (a.location_name) gateSet.add(a.location_name);
+          else if (a.location_id) gateSet.add(a.location_id);
         }
         const critical = activeAlerts.filter((a) => a.severity === "critical").length;
         return {

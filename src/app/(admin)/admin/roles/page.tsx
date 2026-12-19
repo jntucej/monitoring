@@ -13,11 +13,11 @@ import { usePersistentQuery } from "@/hooks/usePersistentQuery";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 /**
- * Admin Roles & Hierarchy — re-skin of the role tree + access matrix.
+ * Admin Roles — re-skin of the role tree + access matrix.
  *
  * Reads `/api/roles-graph` (nodes + edges + live user / on-campus counts) and
- * renders: KPI row (roles / users / on campus) + an expandable hierarchy tree
- * with active-pct bars + a membership-by-role panel that links into the full
+ * renders: KPI row (roles / users / on campus) + a flat role list with search
+ * and a membership-by-role panel that links into the full
  * sysadmin role panel. Glass chrome + Mini* kit.
  */
 
@@ -223,7 +223,7 @@ function AdminRolesInner() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 py-4 md:py-6">
       <PageHeader
-        title="Roles & Hierarchy"
+        title="Roles"
         subtitle="Role graph, membership, and on-campus presence"
         onRefresh={load}
       />
@@ -293,54 +293,40 @@ function AdminRolesInner() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Hierarchy */}
-        <div className="lg:col-span-2">
-          <WidgetBoundary title="Hierarchy">
-            <div className="surface-card p-4">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-3">
-                Role hierarchy
-              </h2>
-
-              {filteredNodes ? (
-                <ul className="space-y-1.5">
-                  {filteredNodes.map((n) => (
-                    <li
-                      key={n.code}
-                      className="surface-card flex items-center justify-between px-2 py-1.5 bg-bg-surface/40 min-h-11"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <ShieldCheck className="w-4 h-4 text-action-primary shrink-0" />
-                        <span className="text-sm text-text-primary truncate">
-                          {n.display_name}
-                        </span>
-                        <span className="surface-card text-xs uppercase px-1.5 py-0.5 bg-bg-surface/80 text-text-muted">
-                          {n.code}
-                        </span>
-                      </div>
-                      <span className="text-xs text-text-muted tabular-nums shrink-0">
-                        {n.user_count} users
+      <div className="grid grid-cols-1 gap-4">
+        {/* Role list (flat, searchable — replaces the removed Hierarchy tree) */}
+        <WidgetBoundary title="Roles">
+          <div className="surface-card p-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-3">
+              All roles
+            </h2>
+            {(data?.nodes ?? filteredNodes ?? []).length ? (
+              <ul className="space-y-1.5 max-h96 overflow-y-auto">
+                {(data?.nodes ?? filteredNodes ?? []).map((n) => (
+                  <li
+                    key={n.code}
+                    className="surface-card flex items-center justify-between px-2 py-1.5 bg-bg-surface/40 min-h-11"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ShieldCheck className="w-4 h-4 text-action-primary shrink-0" />
+                      <span className="text-sm text-text-primary truncate">
+                        {n.display_name}
                       </span>
-                    </li>
-                  ))}
-                  {!filteredNodes.length && (
-                    <li className="text-xs text-text-muted py-4 text-center">
-                      No roles match
-                    </li>
-                  )}
-                </ul>
-              ) : (
-                <div className="overflow-x-auto">
-                  <div className="min-w160 space-y-1">
-                    {tree.map((n) => (
-                      <Node key={n.code} node={n} expanded={expanded} onToggle={toggle} />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </WidgetBoundary>
-        </div>
+                      <span className="surface-card text-xs uppercase px-1.5 py-0.5 bg-bg-surface/80 text-text-muted">
+                        {n.code}
+                      </span>
+                    </div>
+                    <span className="text-xs text-text-muted tabular-nums shrink-0">
+                      {n.user_count} users
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <li className="text-xs text-text-muted py-4 text-center">No roles</li>
+            )}
+          </div>
+        </WidgetBoundary>
 
         {/* Membership */}
         <WidgetBoundary title="Membership">

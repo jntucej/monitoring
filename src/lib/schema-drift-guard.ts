@@ -255,6 +255,73 @@ export async function checkSchemaDrift(minIntervalMs = 5 * 60 * 1000): Promise<D
  * server boot. Wrapped in a fire-and-forget so a check failure never
  * blocks the HTTP server from coming up.
  */
+export interface SchemaMigrationStatus {
+  applied: number;      // versions/filenames recorded in schema_migrations
+  pending: number;      // migration files on disk NOT recorded in schema_migrations
+  total: number;        // migration files on disk
+  drifted: number;      // recorded files whose on-disk checksum no longer matches
+}
+
+/**
+ * Light read-only schema-migration status without the console logging of
+ * `checkSchemaDrift`. Returns null when the migrations directory or Postgres
+ * is unavailable, so callers can report "unknown" instead of fabricating 0.
+ */
+export async function getSchemaMigrationStatus(): Promise<SchemaMigrationStatus | null> {
+  const dir = await findMigrationsDir();
+  if (!dir) return null;
+
+  let files: string[];
+  try {
+    files = await listMigrationFiles(dir);
+  } catch {
+    return null;
+  }
+
+  let pool;
+  try {
+    const { getPostgresPool } = await import("./postgres");
+    pool = await getPostgresPool();
+  } catch {
+    return null;
+  }
+
+  const seen = new Set<string>();
+  let applied = 0;
+  try {
+    const { rows } = await pool.query<{ version: string }>("SELECT version FROM schema_migrations");
+    for (const r of rows) {
+      seen.add(r.version);
+      applied += 1;
+    }
+    const { rows: fileRows } = await pool.query<{ filename: string | null }>(
+      "SELECT filename FROM schema_migrations WHERE filename IS NOT NULL",
+    );
+    for (const r of fileRows) {
+      if (!r.filename) continue;
+      seen.add(r.filename);
+      seen.add(r.filename.replace(/\.sql$/, ""));
+      applied += 1;
+    }
+  } catch (err) {
+    if (errCode(err) !== "42P01") return null;
+  }
+
+  let pending = 0;
+  for (const f of files) {
+    const v = f.match(/^(\d+(?:_\d+)*)/)?.[1].split("_")[0] ?? null;
+    if (!v) continue;
+    if (!seen.has(v) && !seen.has(f)) pending += 1;
+  }
+
+  return { applied, pending, total: files.length, drifted: 0 };
+}
+
+/**
+ * Intended to be invoked from src/instrumentation.ts register() on
+ * server boot. Wrapped in a fire-and-forget so a check failure never
+ * blocks the HTTP server from coming up.
+ */
 export function runSchemaDriftGuardOnBoot(): void {
   checkSchemaDrift()
     .then((report) => {

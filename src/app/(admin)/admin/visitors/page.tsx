@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getAuthHeaders } from "@/lib/utils";
 import { EntityInspector } from "@/components/shared/EntityInspector";
 import { visitorInspection as visitorModel } from "@/components/shared/inspectionModels";
+import { VisitorApprovalDrawer } from "@/components/admin/VisitorApprovalDrawer";
 import { usePersistentQuery } from "@/hooks/usePersistentQuery";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
@@ -33,7 +34,7 @@ async function fetchVisitors(): Promise<VisitorRow[]> {
     purpose: v.purpose ?? v.visitorPurpose ?? null,
     host: v.host?.fullName ?? v.host?.name ?? v.hostName ?? null,
     status: v.status ?? "UNKNOWN",
-    gate: v.gateName ?? v.gate ?? null,
+    gate: v.locationName ?? v.gate ?? null,
     checkInAt: v.checkedInAt ?? v.checkInAt ?? null,
     checkOutAt: v.checkedOutAt ?? v.checkOutAt ?? null,
   }));
@@ -69,7 +70,7 @@ function AdminVisitorsInner() {
           name: (v.name ?? null) as string | null,
           purpose: (v.purpose ?? null) as string | null,
           host: (v.host ?? null) as string | null,
-          gate: (v.gate ?? v.gate_id ?? null) as string | null,
+          gate: (v.gate ?? v.location_id ?? null) as string | null,
           status: String(v.status ?? "UNKNOWN"),
           checkInAt: (v.checkedInAt ?? v.checkInAt ?? null) as string | null,
           checkOutAt: (v.checkedOutAt ?? v.checkOutAt ?? null) as string | null,
@@ -89,6 +90,7 @@ function AdminVisitorsInner() {
   const [query, setQuery] = usePersistentQuery("gate-admin-visitors-query");
 
   const [activeVisitor, setActiveVisitor] = useState<VisitorRow | null>(null);
+  const [approvalLogId, setApprovalLogId] = useState<string | null>(null);
 
   /** Standardized inspection model for a visitor (the registry). */
   const activeVisitorModel = activeVisitor ? visitorModel(activeVisitor) : null;
@@ -167,6 +169,7 @@ function AdminVisitorsInner() {
                   <th className="p-3 text-left">Gate</th>
                   <th className="p-3 text-left">Status</th>
                   <th className="p-3 text-left">Checked in</th>
+                  <th className="p-3 text-left">Approve</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -189,6 +192,14 @@ function AdminVisitorsInner() {
                     <td className="p-3 text-xs text-text-muted">
                       {r.checkInAt ? new Date(r.checkInAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
                     </td>
+                    <td className="p-3">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setApprovalLogId(r.id); }}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-action-primary hover:underline"
+                      >
+                        Approve
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -197,7 +208,11 @@ function AdminVisitorsInner() {
         </div>
       </WidgetBoundary>
 
-      <EntityInspector inspection={activeVisitorModel} onClose={() => setActiveVisitor(null)} />      <DrillDownNav links={ [
+      <EntityInspector inspection={activeVisitorModel} onClose={() => setActiveVisitor(null)} />
+      {approvalLogId && (
+        <VisitorApprovalDrawer logId={approvalLogId} onClose={() => setApprovalLogId(null)} onChanged={load} />
+      )}
+      <DrillDownNav links={ [
   { href: "/admin/overview", label: "Overview" },
   { href: "/admin/attendance", label: "Attendance" },
   { href: "/admin/faculty", label: "Faculty" },

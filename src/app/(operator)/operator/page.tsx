@@ -24,6 +24,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { TerminalHeartbeatStrip } from "@/components/monitoring/TerminalHeartbeatStrip";
 import { MySchedulePanel } from "@/components/operator/MySchedulePanel";
 import { RecentScansShiftSummary } from "@/components/operator/RecentScansShiftSummary";
+import { GateAssignmentBadge } from "@/components/operator/GateAssignmentBadge";
 import {
   OPERATOR_PAGE_CLASS,
   OperatorAlert,
@@ -91,12 +92,15 @@ function OperatorDeskInner() {
         onRefresh={() => void refresh()}
         refreshing={loading}
         actions={
-          gateId ? (
-            <Link href={`/gate/${gateId}`} className={operatorButtonClass("primary", "md")}>
-              <ScanLine className="size-4" aria-hidden="true" />
-              Open gate scanner
-            </Link>
-          ) : undefined
+          <>
+            <GateAssignmentBadge />
+            {gateId ? (
+              <Link href={`/gate/${gateId}`} className={operatorButtonClass("primary", "md")}>
+                <ScanLine className="size-4" aria-hidden="true" />
+                Open gate scanner
+              </Link>
+            ) : undefined}
+          </>
         }
       />
 

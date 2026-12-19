@@ -17,7 +17,7 @@ import { AnalyticsChartCard } from "@/components/admin/shared/analytics/Analytic
 
 interface AdminGate {
   id: string;
-  gateCode: string;
+  locationCode: string;
   name: string;
   location: string;
   type: string;
@@ -78,7 +78,7 @@ export default function AdminGatesPage() {
   // Create form
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [createForm, setCreateForm] = useState({ gateCode: "", name: "", location: "", type: "standard", audience: "all" });
+  const [createForm, setCreateForm] = useState({ locationCode: "", name: "", location: "", type: "standard", audience: "all" });
 
   const fetchDevices = async () => {
     try {
@@ -112,7 +112,14 @@ export default function AdminGatesPage() {
       const data = await res.json();
       if (data.success) {
         const rawGates = Array.isArray(data.data) ? data.data : (Array.isArray(data?.items) ? data.items : (Array.isArray(data?.data?.items) ? data.data.items : []));
-        setGates(rawGates);
+        // Map the API response (location_code) into the AdminGate shape,
+        // filling the legacy locationCode alias expected by GateModel.
+        setGates(
+          rawGates.map((g: Record<string, unknown>) => ({
+            ...g,
+            locationCode: (g.location_code ?? g.locationCode ?? "") as string,
+          })) as AdminGate[]
+        );
       } else {
         const msg = typeof data.error === "string" ? data.error : data.error?.message || "Failed to load gates";
         setError(msg);
@@ -137,8 +144,8 @@ export default function AdminGatesPage() {
         method: "POST",
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         body: JSON.stringify({
-          gateCode: createForm.gateCode.trim(),
-          name: createForm.name.trim() || createForm.gateCode.trim(),
+          locationCode: createForm.locationCode.trim(),
+          name: createForm.name.trim() || createForm.locationCode.trim(),
           location: createForm.location.trim() || "Campus",
           type: createForm.type,
           audience: createForm.audience,
@@ -146,7 +153,7 @@ export default function AdminGatesPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setCreateForm({ gateCode: "", name: "", location: "", type: "standard", audience: "all" });
+        setCreateForm({ locationCode: "", name: "", location: "", type: "standard", audience: "all" });
         setShowCreate(false);
         await fetchGates();
       } else {
@@ -273,8 +280,8 @@ export default function AdminGatesPage() {
               <label className="block">
                 <span className="text-xs font-semibold text-text-muted">Gate Code *</span>
                 <input
-                  value={createForm.gateCode}
-                  onChange={(e) => setCreateForm({ ...createForm, gateCode: e.target.value })}
+                  value={createForm.locationCode}
+                  onChange={(e) => setCreateForm({ ...createForm, locationCode: e.target.value })}
                   required
                   placeholder="e.g. G-MAIN"
                   className="surface-card mt-1 w-full min-h-11 px-3 py-2 bg-bg-elevated text-sm text-text-primary outline-none focus:"
@@ -326,7 +333,7 @@ export default function AdminGatesPage() {
             </div>
             <button
               type="submit"
-              disabled={creating || !createForm.gateCode.trim()}
+              disabled={creating || !createForm.locationCode.trim()}
               className="surface-card px-4 py-2 min-h-11 bg-action-success hover:bg-action-success disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -363,14 +370,14 @@ export default function AdminGatesPage() {
                   </tr>
                 ) : (
                   gates.map((g) => {
-                    const isSentinel = g.gateCode.toUpperCase() === SENTINEL_GATE_CODE;
+                    const isSentinel = g.locationCode.toUpperCase() === SENTINEL_GATE_CODE;
                     return (
                       <tr key={g.id} onClick={() => setActiveGate(g)}
                           className="hover:bg-bg-elevated/50 transition-colors cursor-pointer">
                         <td className="py-3 px-4 font-mono font-bold text-text-primary">
                           <span className="flex items-center gap-1.5">
                             {isSentinel && <Lock className="size-3.5 text-action-warning" />}
-                            {g.gateCode}
+                            {g.locationCode}
                           </span>
                         </td>
                         <td className="py-3 px-4 text-text-primary">{g.name}</td>

@@ -139,7 +139,7 @@ async function countAffected(system: string, operation: string, subjectId: strin
       case "active_passes":
       case "gate_permissions": {
         const { rows } = await query<{ n: number }>(
-          `SELECT COUNT(*)::int AS n FROM public.gate_passes
+          `SELECT COUNT(*)::int AS n FROM public.location_passes
             WHERE student_id = $1 AND status = 'ACTIVE'`,
           [subjectId],
         );
@@ -154,7 +154,7 @@ async function countAffected(system: string, operation: string, subjectId: strin
         return null;
     }
   } catch {
-    // A missing gate_passes table / schema drift must not break the
+    // A missing location_passes table / schema drift must not break the
     // impact preview; the preview still records the systems + effects.
     return null;
   }

@@ -7,8 +7,8 @@ export async function findByDate(
 ): Promise<DailyGateStats | null> {
   const cols = `
     date,
-    gate_id         AS "gateId",
-    gate_code       AS "gateCode",
+    location_id         AS "gateId",
+    location_code       AS "locationCode",
     entries,
     exits,
     peak_hour       AS "peakHour",
@@ -18,7 +18,7 @@ export async function findByDate(
   `;
 
   const sql = gateId
-    ? `SELECT ${cols} FROM daily_stats WHERE date = $1 AND gate_id = $2`
+    ? `SELECT ${cols} FROM daily_stats WHERE date = $1 AND location_id = $2`
     : `SELECT ${cols} FROM daily_stats WHERE date = $1`;
 
   const params = gateId ? [date, gateId] : [date];

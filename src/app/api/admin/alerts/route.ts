@@ -34,7 +34,7 @@ function mAlert(row: Record<string, unknown>): Alert {
     severity: (row.severity as AlertSeverity | undefined) ?? "low",
     title: String(row.title ?? ""),
     message: String(row.message ?? ""),
-    gateId: row.gate_id != null ? String(row.gate_id) : undefined,
+    gateId: row.location_id != null ? String(row.location_id) : undefined,
     studentRoll: row.user_unique_id != null ? String(row.user_unique_id) : undefined,
     timestamp: String(row.timestamp ?? new Date().toISOString()),
     resolved: Boolean(row.resolved),
@@ -48,7 +48,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: { userId: string; role:
     const db = getSupabaseServiceClient();
     const { data: unresolved, error: unErr } = await db
       .from("alerts")
-      .select("id, severity, title, message, gate_id, user_unique_id, timestamp, resolved")
+      .select("id, severity, title, message, location_id, user_unique_id, timestamp, resolved")
       .eq("resolved", false)
       .order("timestamp", { ascending: false })
       .limit(200);
@@ -63,7 +63,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: { userId: string; role:
       ).toISOString();
       const { data: resolved, error: resErr } = await db
         .from("alerts")
-        .select("id, severity, title, message, gate_id, user_unique_id, timestamp, resolved, resolved_at, resolved_by")
+        .select("id, severity, title, message, location_id, user_unique_id, timestamp, resolved, resolved_at, resolved_by")
         .eq("resolved", true)
         .gte("resolved_at", since)
         .order("resolved_at", { ascending: false })

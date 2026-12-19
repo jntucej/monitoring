@@ -193,7 +193,7 @@ export async function restoreDatabaseBackup(
         student_details: 'user_id',
         employee_details: 'user_id',
         device_user_mappings: 'id',
-        gate_holidays: 'id',
+        location_holidays: 'id',
         system_config: 'id',
       };
       const pkColumn = TABLE_PK_MAP[table] || (sampleRecord && sampleRecord.id !== undefined ? 'id' : Object.keys(sampleRecord || {})[0] || 'id');
@@ -317,14 +317,14 @@ export async function verifyLatestBackup(): Promise<BackupVerificationResult> {
   try {
     const { data: orphanScans } = await getDbClient()
       .from('scans')
-      .select('id, gate_id')
-      .not('gate_id', 'is', null)
+      .select('id, location_id')
+      .not('location_id', 'is', null)
       .limit(50);
     
     if (orphanScans && orphanScans.length > 0) {
       const { data: validGates } = await getDbClient().from('gates').select('id');
       const gateIdSet = new Set((validGates || []).map(g => g.id));
-      const invalidRefs = orphanScans.filter(s => !gateIdSet.has(s.gate_id));
+      const invalidRefs = orphanScans.filter(s => !gateIdSet.has(s.location_id));
       if (invalidRefs.length > 0) {
         failures.push(`Foreign key mismatch: ${invalidRefs.length} scan records reference invalid gate IDs`);
       }
