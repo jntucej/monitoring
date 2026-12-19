@@ -8,7 +8,7 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { assertCsrf } from "@/lib/csrf";
 import { ok, fail } from "@/server/http/response";
 import { withTransaction } from "@/lib/postgres";
-import { addAudit } from "@/lib/db";
+import { addAudit, addNotification } from "@/lib/db";
 import { generateCaseNumber, reporterHash, loadAlertConfig, resolveAlertRecipients } from "@/lib/anti-ragging";
 import { sendEmail } from "@/lib/integrations/email";
 import type { AuthContext } from "@/lib/authContext";
@@ -98,6 +98,22 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     console.error("[anti-ragging] Failed to send email alert:", err);
   }
 
+  // Fast in-app escalation to the anti-ragging authority chain. The email
+  // above is optional/async; these notifications are the guaranteed, immediate
+  // signal that the case has landed with the people accountable. Anonymous
+  // reports are still traceable to the authority (the reporter identity stays
+  // hashed, but the case is real and actionable).
+  const AUTHORITY_ROLES = ["anti_ragging_committee", "oie", "principal"];
+  for (const role of AUTHORITY_ROLES) {
+    await addNotification(
+      "role",
+      role,
+      "anti_ragging_case_filed",
+      `[URGENT] Anti-Ragging Case ${caseNumber}`,
+      `A new ${category} report (${severity}${isAnonymous ? ", anonymous" : ""}) was filed and escalated to you for immediate review.`,
+    );
+  }
+
   await addAudit({
     action: "ANTI_RAGGING_CASE_FILED",
     userId: null as any,
@@ -105,7 +121,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     details: { caseNumber, category, severity, isAnonymous },
   });
 
-  return ok({ caseNumber, filed: true });
+  return ok({ caseNumber, filed: true, escalatedTo: AUTHORITY_ROLES });
 }
 
 export const POST = withApiChain(handlePost, {
