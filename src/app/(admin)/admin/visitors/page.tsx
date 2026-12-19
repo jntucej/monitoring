@@ -33,7 +33,7 @@ async function fetchVisitors(): Promise<VisitorRow[]> {
     purpose: v.purpose ?? v.visitorPurpose ?? null,
     host: v.host?.fullName ?? v.host?.name ?? v.hostName ?? null,
     status: v.status ?? "UNKNOWN",
-    gate: v.gateName ?? v.gate ?? null,
+    gate: v.locationName ?? v.gate ?? null,
     checkInAt: v.checkedInAt ?? v.checkInAt ?? null,
     checkOutAt: v.checkedOutAt ?? v.checkOutAt ?? null,
   }));
@@ -69,7 +69,7 @@ function AdminVisitorsInner() {
           name: (v.name ?? null) as string | null,
           purpose: (v.purpose ?? null) as string | null,
           host: (v.host ?? null) as string | null,
-          gate: (v.gate ?? v.gate_id ?? null) as string | null,
+          gate: (v.gate ?? v.location_id ?? null) as string | null,
           status: String(v.status ?? "UNKNOWN"),
           checkInAt: (v.checkedInAt ?? v.checkInAt ?? null) as string | null,
           checkOutAt: (v.checkedOutAt ?? v.checkOutAt ?? null) as string | null,

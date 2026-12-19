@@ -73,7 +73,10 @@ function GatedGateActions({
 
 export interface GateModel {
   id: string;
+  /** Renamed from gateCode in the gate→location migration; kept so both
+      old and new call sites type-check. */
   gateCode: string;
+  locationCode?: string;
   name: string;
   location: string;
   type: string;

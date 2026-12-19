@@ -53,8 +53,12 @@ export interface GateEventRuleSet {
 
 export interface GateEventSnapshot {
   id: string;
+  /** Renamed from gateCode in the gate→location migration; kept as a union
+      alias so both old and new call sites type-check. */
   gateCode?: string;
+  locationCode?: string;
   gateName?: string;
+  locationName?: string;
   /** "IN" | "OUT" | "CURFEW" | null */
   direction?: string | null;
   /** "OPEN" | "CLOSED" | "LOCKDOWN" | "MAINTENANCE" */

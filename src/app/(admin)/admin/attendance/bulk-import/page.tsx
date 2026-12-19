@@ -79,7 +79,7 @@ export default function AdminAttendanceBulkImportPage() {
         }
         return {
           roll: cols[rollIdx],
-          gate_name: gateIdx >= 0 ? cols[gateIdx] || null : null,
+          location_name: gateIdx >= 0 ? cols[gateIdx] || null : null,
           direction: status === "IN" || status === "ENTRY" ? "IN" : "OUT",
           date,
           reason: notesIdx >= 0 ? cols[notesIdx] || "bulk-import" : "bulk-import",

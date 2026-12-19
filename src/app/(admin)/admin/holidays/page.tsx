@@ -21,8 +21,8 @@ interface Holiday {
 
 interface Gate {
   id: string;
-  gateCode?: string;
-  gate_code?: string;
+  locationCode?: string;
+  location_code?: string;
   name: string;
 }
 
@@ -217,7 +217,7 @@ export default function AdminHolidaysPage() {
     if (h.target_type === "campus") return "Whole Campus";
     if (h.target_type === "gate") {
       const g = gates.find((x) => x.id === h.target_id);
-      return g ? g.name || g.gateCode || g.gate_code || h.target_id : h.target_id;
+      return g ? g.name || g.locationCode || g.location_code || h.target_id : h.target_id;
     }
     return h.target_id;
   };
@@ -393,7 +393,7 @@ export default function AdminHolidaysPage() {
                     >
                       <option value="">Select gate…</option>
                       {gates.map((g) => (
-                        <option key={g.id} value={g.id}>{g.name || g.gateCode || g.gate_code || g.id}</option>
+                        <option key={g.id} value={g.id}>{g.name || g.locationCode || g.location_code || g.id}</option>
                       ))}
                     </select>
                   ) : (

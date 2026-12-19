@@ -31,8 +31,8 @@ import { RecordAbilityBanner } from "@/components/shared/RecordAbilityBanner";
 
 interface GateMetrics {
   gateId: string;
-  gateCode: string;
-  gateName: string;
+  locationCode: string;
+  locationName: string;
   location: string;
   type: string;
   status: "ACTIVE" | "INACTIVE" | string;
@@ -65,7 +65,7 @@ export default function GateDetailPage() {
   const [toggleBusy, setToggleBusy] = useState(false);
   const [pivot, setPivot] = useState<CommandPivotTarget | null>(null);
 
-  const isSentinel = data?.gateCode?.toUpperCase() === "UNKNOWN";
+  const isSentinel = data?.locationCode?.toUpperCase() === "UNKNOWN";
 
   // Role-ability layer: why THIS viewer manages / operates this gate.
   const viewer = makeViewer(useAuthStore.getState().role, {
@@ -76,7 +76,7 @@ export default function GateDetailPage() {
     ? resolveGateEventAbility(
         {
           id: gateId,
-          location_code: data.gateCode,
+          location_code: data.locationCode,
           direction: null,
           status: data.status,
           hostel_scope: null,
@@ -146,8 +146,8 @@ export default function GateDetailPage() {
         },
         {
           id: gateId,
-          gateCode: data.gateCode,
-          gateName: data.gateName,
+          locationCode: data.locationCode,
+          locationName: data.locationName,
           status: data.status,
         },
       )
@@ -180,7 +180,7 @@ export default function GateDetailPage() {
             <div>
               <div className="flex items-center gap-2">
                 <p className="text-xl font-bold text-text-primary">
-                  {data?.gateName || `Gate ${gateId}`}
+                  {data?.locationName || `Gate ${gateId}`}
                 </p>
                 {data && (
                   <span
@@ -195,7 +195,7 @@ export default function GateDetailPage() {
                 )}
               </div>
               <p className="text-xs text-text-muted mt-0.5">
-                {data?.gateCode ? `${data.gateCode} — ` : ""}
+                {data?.locationCode ? `${data.locationCode} — ` : ""}
                 Terminal ID: {gateId} — {data?.location || "Campus Access Point"}
               </p>
             </div>
@@ -215,8 +215,8 @@ export default function GateDetailPage() {
                 setPivot({
                   kind: "gate",
                   id: gateId,
-                  title: data?.gateName || `Gate ${gateId}`,
-                  subtitle: `${data?.gateCode ? data.gateCode + " · " : ""}${data?.location || "Campus"} · ${data?.status || ""}`,
+                  title: data?.locationName || `Gate ${gateId}`,
+                  subtitle: `${data?.locationCode ? data.locationCode + " · " : ""}${data?.location || "Campus"} · ${data?.status || ""}`,
                   fullRoute: `/admin/gates/${gateId}`,
                   relatedLinks: [
                     { label: "Gate List", href: "/admin/gates" },
@@ -427,7 +427,7 @@ export default function GateDetailPage() {
           title="Deactivate gate?"
           body={
             data
-              ? `This will mark '${data.gateCode} (${data.gateName})' as inactive. New scans will be flagged but will still be recorded. This action is audited.`
+              ? `This will mark '${data.locationCode} (${data.locationName})' as inactive. New scans will be flagged but will still be recorded. This action is audited.`
               : "Deactivate this gate?"
           }
           confirmText="Deactivate"
