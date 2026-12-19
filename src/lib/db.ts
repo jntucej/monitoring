@@ -2890,6 +2890,89 @@ export async function getStudentGuardianLink(studentUserId: string): Promise<str
 }
 
 /**
+ * Auto-link a guardian-role user to a student for bulk import.
+ *
+ * Looks up an existing guardian/parent user by email or phone; if none
+ * exists, creates a new guardian-role user. Then links it via
+ * student_details.guardian_id (upsert). Non-fatal on failure — import
+ * continues; a failed link never blocks the row.
+ *
+ * Returns the guardian user id when linked, null when no email/phone was
+ * supplied or the link failed.
+ */
+export async function ensureGuardianLink(opts: {
+  studentUserId: string;
+  guardianEmail?: string | null;
+  guardianPhone?: string | null;
+  actorId?: string;
+}): Promise<string | null> {
+  const { studentUserId, guardianEmail, guardianPhone, actorId } = opts;
+  const svc = getSupabaseServiceClient();
+
+  const email = (guardianEmail ?? "").trim().toLowerCase();
+  const phone = (guardianPhone ?? "").trim();
+  if (!email && !phone) return null;
+
+  try {
+    // 1. Look up an existing guardian/parent by email, then by phone.
+    let guardianId: string | null = null;
+
+    if (email) {
+      const { data } = await svc
+        .from("users")
+        .select("id, role")
+        .eq("email", email)
+        .in("role", ["guardian", "parent"])
+        .maybeSingle();
+      if (data?.id) guardianId = data.id;
+    }
+
+    if (!guardianId && phone) {
+      const { data } = await svc
+        .from("users")
+        .select("id, role")
+        .eq("phone", phone)
+        .in("role", ["guardian", "parent"])
+        .maybeSingle();
+      if (data?.id) guardianId = data.id;
+    }
+
+    if (!guardianId) {
+      // No existing guardian — create one.
+      const name =
+        (email ? email.split("@")[0].replace(/[._-]+/g, " ").trim() : "") ||
+        (phone ? `guardian-${phone.slice(-6)}` : "") ||
+        `guardian-${studentUserId.slice(0, 8)}`;
+
+      const { data: newUser, error: insErr } = await svc
+        .from("users")
+        .insert({
+          id: randomUUID(),
+          name,
+          email: email || null,
+          phone: phone || null,
+          role: "guardian",
+          status: "ACTIVE",
+        })
+        .select("id")
+        .single();
+
+      if (insErr || !newUser?.id) {
+        console.warn("[ensureGuardianLink] guardian insert failed:", insErr?.message);
+        return null;
+      }
+      guardianId = newUser.id;
+    }
+
+    await linkParentToStudent(studentUserId, guardianId, actorId);
+    return guardianId;
+  } catch (e) {
+    console.warn("[ensureGuardianLink] link failed:", errMsg(e) ?? e);
+    return null;
+  }
+}
+
+/**
  * Bulk parent listing used by the Parents page — pairs each parent with
  * their linked children so the UI can render the table in one round trip.
  */

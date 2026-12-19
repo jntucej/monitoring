@@ -8,7 +8,7 @@
 import { errMsg } from "@/lib/err-msg";
 import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { Role } from "@/lib/types";
-import { addAudit } from "@/lib/db";
+import { addAudit, ensureGuardianLink } from "@/lib/db";
 import { query } from "@/lib/postgres";
 import bcrypt from "bcryptjs";
 import pLimit from "p-limit";
@@ -950,6 +950,21 @@ async function processSingleRow(
       if (empErr) {
         // surface it in the per-row result instead of silently swallowing
         throw new Error(`employee_details upsert failed: ${empErr.message}`);
+      }
+    }
+
+    // Auto-link guardian when the sheet carries parent contact and no link yet.
+    if (row.role === "student" && (row.parentEmail || row.parentMobile)) {
+      try {
+        await ensureGuardianLink({
+          studentUserId: targetUserId,
+          guardianEmail: row.parentEmail || undefined,
+          guardianPhone: row.parentMobile || undefined,
+          actorId: _actorId,
+        });
+      } catch (e) {
+        // Non-fatal — the row still imports; link is retried on re-upload.
+        console.warn(`[user-import] guardian link failed for row ${rowNum} (non-fatal):`, e);
       }
     }
 

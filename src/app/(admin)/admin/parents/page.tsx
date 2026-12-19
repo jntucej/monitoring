@@ -115,7 +115,10 @@ function AdminParentsInner() {
         contextLabel="Parents & Guardians"
         statusSummary="Review current parents & guardians state and take action below."
         primaryAction={{ label: "Admin Overview", href: "/admin" }}
-        secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
+        secondaryActions={[
+          { label: "Campus Reports", href: "/admin/reports" },
+          { label: "Open in parent portal", href: "/guardian" },
+        ]}
       />
         <Skeleton className="h-10 w-48" />
         <Skeleton className="h-72 rounded-2xl" />

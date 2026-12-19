@@ -1,7 +1,7 @@
 /* eslint-disable */
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
-import { createUser, updateUserRole, updateAccountStatus, findUserById, addAudit } from "@/lib/db";
+import { createUser, updateUserRole, updateAccountStatus, findUserById, addAudit, ensureGuardianLink } from "@/lib/db";
 import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { Role } from "@/lib/types";
 import { withMutationGuard } from "@/server/http/mutation-guard";
@@ -84,6 +84,11 @@ async function handlePost(req: NextRequest) {
         continue;
       }
 
+      // Auto guardian linkage for student rows carrying parent/guardian contact.
+      const raw = item as Record<string, unknown>;
+      const gEmail: string | null = (typeof raw.parent_email === "string" && raw.parent_email) || (typeof raw.guardian_email === "string" && raw.guardian_email) || null;
+      const gPhone: string | null = (typeof raw.parent_mobile === "string" && raw.parent_mobile) || (typeof raw.guardian_mobile === "string" && raw.guardian_mobile) || null;
+
       // Check if user exists by email
       const { data: existingProfiles } = await service
         .from("users")
@@ -101,6 +106,19 @@ async function handlePost(req: NextRequest) {
           await updateAccountStatus(existing.id, status);
         }
 
+        // Auto-link guardian for existing student rows with parent contact.
+        if (role === "student" && (gEmail || gPhone)) {
+          try {
+            const { data: sd } = await (service.from("student_details") as unknown as {
+              select: (cols: string) => { eq: (col: string, val: string) => { maybeSingle: () => Promise<{ data: { guardian_id: string | null } | null }> } };
+            }).select("guardian_id").eq("user_id", existing.id).maybeSingle();
+            if (!sd?.guardian_id) {
+              await ensureGuardianLink({ studentUserId: existing.id, guardianEmail: gEmail, guardianPhone: gPhone, actorId });
+            }
+          } catch (e) {
+            console.warn(`[users/bulk] guardian link failed for ${email}:`, e);
+          }
+        }
         results.push({ email, success: true, id: existing.id });
       } else {
         // Create new identity and profile
@@ -141,6 +159,15 @@ async function handlePost(req: NextRequest) {
           await service.auth.admin.deleteUser(newUserId);
           results.push({ email, success: false, error: "Failed to insert user profile" });
           continue;
+        }
+
+        // Auto-link guardian for newly created student rows with parent contact.
+        if (role === "student" && (gEmail || gPhone)) {
+          try {
+            await ensureGuardianLink({ studentUserId: newUserId, guardianEmail: gEmail, guardianPhone: gPhone, actorId });
+          } catch (e) {
+            console.warn(`[users/bulk] guardian link failed for ${email}:`, e);
+          }
         }
 
         results.push({ email, success: true, id: newUserId });
