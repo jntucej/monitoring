@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import type { KpiTone } from "@/lib/org-map-adapters";
 
 const TONE_BADGE: Record<KpiTone, string> = {
@@ -26,6 +27,7 @@ export function TelemetryKpiCard({
   sub,
   tone = "navy",
   segments,
+  href,
 }: {
   label: string;
   value: string | number;
@@ -33,12 +35,14 @@ export function TelemetryKpiCard({
   sub?: string;
   tone?: KpiTone;
   segments?: number;
+  /** Optional drill-down target. When set the whole card is a keyboard-accessible link. */
+  href?: string;
 }) {
   const activeSegments =
     segments ?? (tone === "rose" ? 2 : tone === "amber" ? 3 : 4);
 
-  return (
-    <div className="bg-white rounded-2xl border border-neutral-200/80 p-4 shadow-sm flex flex-col justify-between">
+  const card = (
+    <div className="bg-white rounded-2xl border border-neutral-200/80 p-4 shadow-sm flex flex-col justify-between h-full">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-neutral-500 truncate">
           {label}
@@ -71,6 +75,22 @@ export function TelemetryKpiCard({
       </div>
     </div>
   );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        title={`Open ${label}`}
+        className="group block rounded-2xl transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+      >
+        <div className="h-full rounded-2xl transition group-hover:border-indigo-300 group-hover:ring-1 group-hover:ring-indigo-200">
+          {card}
+        </div>
+      </Link>
+    );
+  }
+
+  return card;
 }
 
 export function BarcodeRatioCard({

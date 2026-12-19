@@ -1,13 +1,24 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuthStore } from "@/stores/authStore";
 import { useUIStore } from "@/stores/uiStore";
 import { UserEngagementMetric } from "@/lib/user-analytics";
-import { Users, TrendingUp, UserX, Download } from "lucide-react";
+import { Users, TrendingUp, UserX, Download, ArrowRight } from "lucide-react";
+
+/** Drill-down route for a person, based on their system role. */
+function detailHref(role: string, id: string) {
+  const enc = encodeURIComponent(id);
+  if (role === "student") return `/admin/students/${enc}`;
+  if (["faculty", "hod", "principal", "vice_principal", "oie", "exam_branch"].includes(role)) {
+    return `/admin/faculty/${enc}`;
+  }
+  return `/admin/staff/${enc}`;
+}
 
 export function UserAnalytics() {
   const { token } = useAuthStore();
@@ -15,6 +26,16 @@ export function UserAnalytics() {
   const [metrics, setMetrics] = useState<UserEngagementMetric[]>([]);
   const [trends, setTrends] = useState<{ dau: number; mau: number; adoptionByRole: Record<string, number> }>({ dau: 0, mau: 0, adoptionByRole: {} });
   const [loading, setLoading] = useState(true);
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+
+  const roles = useMemo(
+    () => Array.from(new Set(metrics.map((m) => m.role))).sort(),
+    [metrics],
+  );
+  const visibleMetrics = useMemo(
+    () => (roleFilter === "all" ? metrics : metrics.filter((m) => m.role === roleFilter)),
+    [metrics, roleFilter],
+  );
 
   useEffect(() => {
     const fetchData = async () => {
@@ -74,9 +95,22 @@ export function UserAnalytics() {
             Engagement scoring (0-100), adoption trends by role, and active user analytics.
           </p>
         </div>
-        <Button variant="secondary" size="sm" onClick={handleExportCSV} className="gap-2 text-xs">
-          <Download className="h-4 w-4" /> Export CSV
-        </Button>
+        <div className="flex items-center gap-2">
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            aria-label="Filter engagement scores by role"
+            className="surface-card px-2.5 py-1.5 text-xs bg-bg-surface text-text-primary"
+          >
+            <option value="all">All roles</option>
+            {roles.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+          <Button variant="secondary" size="sm" onClick={handleExportCSV} className="gap-2 text-xs">
+            <Download className="h-4 w-4" /> Export CSV
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -119,27 +153,50 @@ export function UserAnalytics() {
                   <th className="p-2">Engagement Score</th>
                   <th className="p-2">Weekly Activity</th>
                   <th className="p-2">Last Active</th>
+                  <th className="p-2 text-right">Profile</th>
                 </tr>
               </thead>
               <tbody>
-                {metrics.map((u) => (
-                  <tr key={u.id} className="border-b border-border hover:bg-[var(--bg-surface-elevated)]">
-                    <td className="p-2">
-                      <div className="font-semibold">{u.name}</div>
-                      <div className="text-text-secondary text-xs">{u.email}</div>
+                {visibleMetrics.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-4 text-center text-xs text-text-secondary">
+                      No engagement records{roleFilter !== "all" ? ` for role “${roleFilter}”` : ""}.
                     </td>
-                    <td className="p-2 font-mono text-text-secondary">{u.role}</td>
-                    <td className="p-2">
-                      <Badge variant={u.engagement_score >= 70 ? "success" : u.engagement_score >= 40 ? "leave" : "error"} className="text-xs">
-                        {u.engagement_score} / 100
-                      </Badge>
-                    </td>
-                    <td className="p-2 text-text-secondary">
-                      {u.login_frequency} logins • {u.scan_frequency} scans
-                    </td>
-                    <td className="p-2 text-text-secondary">{new Date(u.last_active_at).toLocaleDateString()}</td>
                   </tr>
-                ))}
+                ) : visibleMetrics.map((u) => {
+                  const href = detailHref(u.role, u.id);
+                  return (
+                    <tr key={u.id} className="border-b border-border hover:bg-[var(--bg-surface-elevated)]">
+                      <td className="p-2">
+                        <Link href={href} className="group block">
+                          <div className="font-semibold group-hover:text-action-primary">{u.name}</div>
+                          <div className="text-text-secondary text-xs group-hover:underline">{u.email}</div>
+                        </Link>
+                      </td>
+                      <td className="p-2 font-mono text-text-secondary">{u.role}</td>
+                      <td className="p-2">
+                        <Badge variant={u.engagement_score >= 70 ? "success" : u.engagement_score >= 40 ? "leave" : "error"} className="text-xs">
+                          {u.engagement_score} / 100
+                        </Badge>
+                      </td>
+                      <td className="p-2 text-text-secondary">
+                        {u.login_frequency} logins • {u.scan_frequency} scans
+                      </td>
+                      <td className="p-2 text-text-secondary">
+                        {new Date(u.last_active_at).toLocaleDateString()}
+                      </td>
+                      <td className="p-2 text-right">
+                        <Link
+                          href={href}
+                          aria-label={`Open profile for ${u.name}`}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-action-primary hover:underline"
+                        >
+                          Open <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -272,6 +272,12 @@ function AdminStudentsInner() {
   }, [load]);
   usePolling(load, { intervalMs: 60_000 });
 
+  // Deep-link support: /admin/students?dept=CSE pre-selects the department filter.
+  useEffect(() => {
+    const dept = new URLSearchParams(window.location.search).get("dept");
+    if (dept) setDeptFilter([dept.toUpperCase()]);
+  }, []);
+
   const filtered = useMemo(() => {
     if (!data) return [];
     const q = query.trim().toLowerCase();

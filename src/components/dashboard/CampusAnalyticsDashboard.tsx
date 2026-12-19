@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useApiResource } from "@/hooks/useApiResource";
 import { TelemetryKpiCard, UnifiedWorkspaceFrame } from "@/components/dashboard/UnifiedDashboardWidgets";
 import { HorizontalPillBarList } from "@/components/analytics";
@@ -56,6 +57,20 @@ const FUNNEL_TABS: Array<{ id: FunnelTab; label: string }> = [
   { id: "circularNoted", label: "Circular Noted Funnel" },
   { id: "agentDoubt", label: "Agent & Doubt Funnel" },
 ];
+
+/** Drill-down targets for the KPI strip, keyed by the KPI label returned by /api/admin/analytics/alyze. */
+const KPI_LINKS: Record<string, string> = {
+  "Active Sessions & People": "/admin/users",
+  "Avg Approval Time": "/admin/alerts",
+  "Drop-Off / Rejection": "/admin/exceptions",
+  "Circulars Published": "/admin/circulars",
+  "Agent & Chat Actions": "/admin/audit-logs",
+  "Friction & Retries": "/admin/health",
+};
+
+/** Detail route for a person row in the engagement/top-dept breakdowns. */
+const DEPT_ROUTE = "/admin/students";
+const AUDIT_ROUTE = "/admin/audit-logs";
 
 function NoDataBadge({ children }: { children: React.ReactNode }) {
   return (
@@ -171,6 +186,7 @@ export function CampusAnalyticsDashboard({
             delta={kpi.delta}
             sub={kpi.sub}
             tone={kpi.tone}
+            href={KPI_LINKS[kpi.label]}
           />
         ))}
       </div>
@@ -227,20 +243,35 @@ export function CampusAnalyticsDashboard({
           </div>
           {(data?.topDepts?.length ?? 0) > 0 ? (
             <div className="space-y-2.5">
-              {(data?.topDepts ?? []).map((d) => (
-                <div key={d.name}>
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-medium text-neutral-800 truncate">{d.name}</span>
-                    <span className="font-mono text-neutral-500">{d.count}</span>
-                  </div>
-                  <div className="h-1.5 w-full bg-neutral-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-indigo-600 rounded-full"
-                      style={{ width: `${Math.max(8, d.pct)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+              {(data?.topDepts ?? []).map((d) => {
+                const clickable = !!d.name && d.name !== "General";
+                const row = (
+                  <>
+                    <div className="flex items-center justify-between text-xs mb-1">
+                      <span className="font-medium text-neutral-800 truncate">{d.name}</span>
+                      <span className="font-mono text-neutral-500">{d.count}</span>
+                    </div>
+                    <div className="h-1.5 w-full bg-neutral-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-600 rounded-full"
+                        style={{ width: `${Math.max(8, d.pct)}%` }}
+                      />
+                    </div>
+                  </>
+                );
+                return clickable ? (
+                  <Link
+                    key={d.name}
+                    href={`${DEPT_ROUTE}?dept=${encodeURIComponent(d.name)}`}
+                    title={`Open ${d.name} students`}
+                    className="block rounded-lg -mx-1 px-1 py-0.5 hover:bg-indigo-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <div key={d.name}>{row}</div>
+                );
+              })}
             </div>
           ) : (
             <div className="text-xs text-neutral-400">
@@ -257,13 +288,15 @@ export function CampusAnalyticsDashboard({
           {(data?.topActions?.length ?? 0) > 0 ? (
             <div className="space-y-2">
               {(data?.topActions ?? []).map((a) => (
-                <div
+                <Link
                   key={a.action}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-neutral-50 border border-neutral-200/70 text-xs"
+                  href={`${AUDIT_ROUTE}?q=${encodeURIComponent(a.action)}`}
+                  title={`View ${a.action} in audit logs`}
+                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-neutral-50 border border-neutral-200/70 text-xs hover:border-indigo-300 hover:bg-indigo-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
                   <span className="font-mono text-[11px] text-neutral-700 truncate">{a.action}</span>
                   <span className="font-mono font-bold text-neutral-900 shrink-0">{a.count}</span>
-                </div>
+                </Link>
               ))}
             </div>
           ) : (
@@ -361,7 +394,12 @@ export function CampusAnalyticsDashboard({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {(data?.campusZones ?? []).map((z) => (
-              <div key={z.id} className="bg-white rounded-xl border border-neutral-200/80 p-3">
+              <Link
+                key={z.id}
+                href={`/admin/gates/${encodeURIComponent(z.id)}`}
+                title={`Open ${z.label} location detail`}
+                className="bg-white rounded-xl border border-neutral-200/80 p-3 transition hover:border-indigo-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
                 <div className="text-[11px] text-neutral-500">{z.label}</div>
                 <div className="mt-1 text-lg font-bold font-mono text-neutral-900">
                   {z.scans === null ? "—" : z.scans}
@@ -369,7 +407,7 @@ export function CampusAnalyticsDashboard({
                 <div className="text-[10px] font-mono text-neutral-400 mt-0.5">
                   {z.source ?? "no source"}
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

@@ -1,9 +1,10 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, TrendingUp, Users, AlertTriangle, Download, RefreshCw,
+  Activity, TrendingUp, Users, AlertTriangle, Download, RefreshCw, ArrowRight,
 } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
@@ -55,6 +56,26 @@ const CHART_PALETTE = {
   danger: "var(--action-danger)",
   violet: "var(--unit-c)",
 };
+
+/** Role → people directory route for drill-down. */
+const ROLE_ROUTES: Record<string, string> = {
+  student: "/admin/students",
+  faculty: "/admin/faculty",
+  staff: "/admin/staff",
+  worker: "/admin/workers",
+  visitor: "/admin/visitors",
+  parent: "/admin/parents",
+  guardian: "/admin/parents",
+};
+
+const SUB_ANALYTICS_LINKS: Array<{ href: string; label: string }> = [
+  { href: "/admin/analytics/traffic", label: "Traffic" },
+  { href: "/admin/analytics/occupancy", label: "Occupancy" },
+  { href: "/admin/analytics/sustainability", label: "Sustainability" },
+  { href: "/admin/analytics/users", label: "Users" },
+  { href: "/admin/analytics/advanced", label: "Advanced" },
+  { href: "/admin/analytics/predictive", label: "Predictive" },
+];
 
 async function fetchAnalytics(days = 14): Promise<AnalyticsData> {
   const now = new Date();
@@ -141,6 +162,7 @@ function AdminAnalyticsInner() {
   const [trafficType, setTrafficType] = useState<ChartType>("area");
   const [campusType, setCampusType] = useState<ChartType>("line");
   const [roleType, setRoleType] = useState<ChartType>("bar");
+  const [deptType, setDeptType] = useState<ChartType>("bar");
 
   const load = useCallback(async () => {
     try {
@@ -279,66 +301,103 @@ function AdminAnalyticsInner() {
         </div>
       )}
 
+      {/* Quick drill-down nav between analytics surfaces */}
+      <nav aria-label="Analytics sections" className="flex flex-wrap items-center gap-2">
+        {SUB_ANALYTICS_LINKS.map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            className="surface-card inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary hover:border-indigo-300 transition-colors"
+          >
+            {l.label} <ArrowRight className="h-3 w-3" />
+          </Link>
+        ))}
+      </nav>
+
       {/* KPI row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <WidgetBoundary title="Total Entries">
-          <div className="surface-card p-4 space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5 text-action-success" /> Total Entries ({range}d)
-            </p>
-            {data ? (
-              <p className="text-2xl font-black text-text-primary tabular-nums">
-                {data.totals.entries.toLocaleString()}
+          <Link
+            href="/admin/movements"
+            title="Open movement logs"
+            className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+          >
+            <div className="surface-card p-4 space-y-1 transition hover:border-indigo-300 hover:shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5 text-action-success" /> Total Entries ({range}d)
               </p>
-            ) : (
-              <Skeleton className="h-8 w-24" />
-            )}
-          </div>
+              {data ? (
+                <p className="text-2xl font-black text-text-primary tabular-nums">
+                  {data.totals.entries.toLocaleString()}
+                </p>
+              ) : (
+                <Skeleton className="h-8 w-24" />
+              )}
+            </div>
+          </Link>
         </WidgetBoundary>
 
         <WidgetBoundary title="Total Exits">
-          <div className="surface-card p-4 space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5 text-action-danger" /> Total Exits ({range}d)
-            </p>
-            {data ? (
-              <p className="text-2xl font-black text-text-primary tabular-nums">
-                {data.totals.exits.toLocaleString()}
+          <Link
+            href="/admin/movements"
+            title="Open movement logs"
+            className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+          >
+            <div className="surface-card p-4 space-y-1 transition hover:border-indigo-300 hover:shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5 text-action-danger" /> Total Exits ({range}d)
               </p>
-            ) : (
-              <Skeleton className="h-8 w-24" />
-            )}
-          </div>
+              {data ? (
+                <p className="text-2xl font-black text-text-primary tabular-nums">
+                  {data.totals.exits.toLocaleString()}
+                </p>
+              ) : (
+                <Skeleton className="h-8 w-24" />
+              )}
+            </div>
+          </Link>
         </WidgetBoundary>
 
         <WidgetBoundary title="Peak On-Campus">
-          <div className="surface-card p-4 space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-action-primary" /> Peak On-Campus
-            </p>
-            {data ? (
-              <p className="text-2xl font-black text-text-primary tabular-nums">
-                {data.totals.peakOnCampus.toLocaleString()}
+          <Link
+            href="/admin/occupancy"
+            title="Open live occupancy map"
+            className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+          >
+            <div className="surface-card p-4 space-y-1 transition hover:border-indigo-300 hover:shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-action-primary" /> Peak On-Campus
               </p>
-            ) : (
-              <Skeleton className="h-8 w-24" />
-            )}
-          </div>
+              {data ? (
+                <p className="text-2xl font-black text-text-primary tabular-nums">
+                  {data.totals.peakOnCampus.toLocaleString()}
+                </p>
+              ) : (
+                <Skeleton className="h-8 w-24" />
+              )}
+            </div>
+          </Link>
         </WidgetBoundary>
 
         <WidgetBoundary title="Average Daily Volume">
-          <div className="surface-card p-4 space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-unit-c" /> Daily Avg Volume
-            </p>
-            {data ? (
-              <p className="text-2xl font-black text-text-primary tabular-nums">
-                {Math.round((data.totals.entries + data.totals.exits) / Math.max(1, data.daily.length)).toLocaleString()}
+          <Link
+            href="/admin/analytics/traffic"
+            title="Open traffic analytics"
+            className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+          >
+            <div className="surface-card p-4 space-y-1 transition hover:border-indigo-300 hover:shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-unit-c" /> Daily Avg Volume
               </p>
-            ) : (
-              <Skeleton className="h-8 w-24" />
-            )}
-          </div>
+              {data ? (
+                <p className="text-2xl font-black text-text-primary tabular-nums">
+                  {Math.round((data.totals.entries + data.totals.exits) / Math.max(1, data.daily.length)).toLocaleString()}
+                </p>
+              ) : (
+                <Skeleton className="h-8 w-24" />
+              )}
+            </div>
+          </Link>
         </WidgetBoundary>
       </div>
 
@@ -362,7 +421,7 @@ function AdminAnalyticsInner() {
                 height={280}
               />
             ) : (
-              <Skeleton className="h70 w-full rounded-xl" />
+              <Skeleton className="h-[280px] w-full rounded-xl" />
             )}
           </div>
         </WidgetBoundary>
@@ -385,7 +444,7 @@ function AdminAnalyticsInner() {
                 height={280}
               />
             ) : (
-              <Skeleton className="h70 w-full rounded-xl" />
+              <Skeleton className="h-[280px] w-full rounded-xl" />
             )}
           </div>
         </WidgetBoundary>
@@ -397,18 +456,35 @@ function AdminAnalyticsInner() {
                 <h3 className="text-sm font-semibold text-text-primary">Students by Department</h3>
                 <p className="text-xs text-text-muted">Active departmental headcounts</p>
               </div>
-              <ChartTypeSwitcher value={roleType} onChange={setRoleType} />
+              <ChartTypeSwitcher value={deptType} onChange={setDeptType} />
             </div>
             {data ? (
-              <ChartRenderer
-                type={roleType === "composed" ? "bar" : roleType}
-                data={deptData}
-                series={[{ key: "count", label: "Students", color: CHART_PALETTE.primary, type: roleType === "composed" ? "bar" : (roleType === "line" || roleType === "area" || roleType === "bar" ? roleType : "bar") }]}
-                xKey="name"
-                height={280}
-              />
+              <>
+                <ChartRenderer
+                  type={deptType === "composed" ? "bar" : deptType}
+                  data={deptData}
+                  series={[{ key: "count", label: "Students", color: CHART_PALETTE.primary, type: deptType === "line" || deptType === "area" || deptType === "bar" ? deptType : "bar" }]}
+                  xKey="name"
+                  height={280}
+                />
+                {data.byDepartment.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {data.byDepartment.map((d) => (
+                      <Link
+                        key={d.code}
+                        href={`/admin/students?dept=${encodeURIComponent(d.code)}`}
+                        title={`Open ${d.name} students`}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-indigo-300 hover:text-text-primary transition-colors"
+                      >
+                        {d.code} <span className="font-mono font-bold text-text-primary">{d.count}</span>
+                        <ArrowRight className="h-2.5 w-2.5" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
-              <Skeleton className="h70 w-full rounded-xl" />
+              <Skeleton className="h-[280px] w-full rounded-xl" />
             )}
           </div>
         </WidgetBoundary>
@@ -423,15 +499,48 @@ function AdminAnalyticsInner() {
               <ChartTypeSwitcher value={roleType} onChange={setRoleType} />
             </div>
             {data ? (
-              <ChartRenderer
-                type={roleType}
-                data={roleData}
-                series={roleSeries}
-                xKey="role"
-                height={280}
-              />
+              <>
+                <ChartRenderer
+                  type={roleType}
+                  data={roleData}
+                  series={roleSeries}
+                  xKey="role"
+                  height={280}
+                />
+                {data.byRole.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {data.byRole.map((r) => {
+                      const href = ROLE_ROUTES[r.role.toLowerCase()];
+                      const content = (
+                        <>
+                          {r.role}{" "}
+                          <span className="font-mono font-bold text-text-primary">{r.count}</span>
+                          {href && <ArrowRight className="h-2.5 w-2.5" />}
+                        </>
+                      );
+                      return href ? (
+                        <Link
+                          key={r.role}
+                          href={href}
+                          title={`Open ${r.role} directory`}
+                          className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary hover:border-indigo-300 hover:text-text-primary transition-colors"
+                        >
+                          {content}
+                        </Link>
+                      ) : (
+                        <span
+                          key={r.role}
+                          className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-surface px-2.5 py-1 text-[11px] font-medium text-text-secondary"
+                        >
+                          {content}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             ) : (
-              <Skeleton className="h70 w-full rounded-xl" />
+              <Skeleton className="h-[280px] w-full rounded-xl" />
             )}
           </div>
         </WidgetBoundary>

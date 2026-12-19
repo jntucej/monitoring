@@ -31,20 +31,28 @@ export function AdvancedAnalytics() {
   const fetchAnalytics = async () => {
     try {
       const res = await fetch(`/api/analytics/advanced?groupBy=${groupBy}&personType=${personType}`, { headers: getHeaders() });
-      const result = await res.json();
-      if (result.success) setData(result.data);
-    } catch {}
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        throw new Error(typeof result?.error === "string" ? result.error : result?.error?.message || `Request failed (${res.status})`);
+      }
+      setData(result.data);
+    } catch (e) {
+      addToast({ variant: "error", title: "Analytics request failed", message: e instanceof Error ? e.message : "Unable to load advanced analytics" });
+    }
   };
 
   const fetchSavedReports = async () => {
     try {
       const res = await fetch("/api/analytics/reports", { headers: getHeaders() });
-      const result = await res.json();
-      if (result.success) {
-        const r = Array.isArray(result?.data) ? result.data : Array.isArray(result?.data?.items) ? result.data.items : [];
-        setSavedReports(r);
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        throw new Error(typeof result?.error === "string" ? result.error : result?.error?.message || `Request failed (${res.status})`);
       }
-    } catch {}
+      const r = Array.isArray(result?.data) ? result.data : Array.isArray(result?.data?.items) ? result.data.items : [];
+      setSavedReports(r);
+    } catch (e) {
+      addToast({ variant: "error", title: "Saved reports unavailable", message: e instanceof Error ? e.message : "Unable to load saved reports" });
+    }
   };
 
   useEffect(() => { fetchAnalytics(); fetchSavedReports(); }, [groupBy, personType]);
@@ -54,17 +62,43 @@ export function AdvancedAnalytics() {
     if (!reportName) return;
     try {
       const res = await fetch("/api/analytics/reports", { method: "POST", headers: getHeaders(), body: JSON.stringify({ name: reportName, queryJson: { groupBy, personType } }) });
-      const result = await res.json();
-      if (result.success) { addToast({ variant: "success", title: "Saved", message: `Report saved.` }); setReportName(""); setShowSave(false); fetchSavedReports(); }
-    } catch {}
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        throw new Error(typeof result?.error === "string" ? result.error : result?.error?.message || `Save failed (${res.status})`);
+      }
+      addToast({ variant: "success", title: "Saved", message: `Report “${reportName}” saved.` });
+      setReportName("");
+      setShowSave(false);
+      fetchSavedReports();
+    } catch (e) {
+      addToast({ variant: "error", title: "Save failed", message: e instanceof Error ? e.message : "Unable to save report" });
+    }
   };
 
   const handleRunReport = async (id: string) => {
     try {
       const res = await fetch(`/api/analytics/reports/${id}/run`, { method: "POST", headers: getHeaders() });
-      const result = await res.json();
-      if (result.success) addToast({ variant: "success", title: "Executed", message: result.data.message });
-    } catch {}
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        throw new Error(typeof result?.error === "string" ? result.error : result?.error?.message || `Run failed (${res.status})`);
+      }
+      const csv: string | undefined = result.data?.csv;
+      const reportName: string = result.data?.reportName ?? "report";
+      if (csv) {
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${reportName.replace(/[^a-z0-9_-]+/gi, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+      addToast({ variant: "success", title: "Report downloaded", message: result.data?.message ?? "Report executed." });
+    } catch (e) {
+      addToast({ variant: "error", title: "Run failed", message: e instanceof Error ? e.message : "Unable to run report" });
+    }
   };
 
   return (
@@ -142,12 +176,18 @@ export function AdvancedAnalytics() {
 
       <Card className="surface-card p-4">
         <h3 className="font-semibold text-base mb-2">Saved Reports</h3>
-        {savedReports.map((r) => (
-          <div key={r.id} className="surface-card flex justify-between items-center py-2 text-sm">
-            <span>{r.name}</span>
-            <Button onClick={() => handleRunReport(r.id)} size="sm" variant="secondary" className="text-xs">Run Report</Button>
-          </div>
-        ))}
+        {savedReports.length === 0 ? (
+          <p className="text-xs text-text-muted">
+            No saved reports yet. Choose filters above and use “Save Definition” to keep them here.
+          </p>
+        ) : (
+          savedReports.map((r) => (
+            <div key={r.id} className="surface-card flex justify-between items-center py-2 text-sm">
+              <span>{r.name}</span>
+              <Button onClick={() => handleRunReport(r.id)} size="sm" variant="secondary" className="text-xs">Run Report</Button>
+            </div>
+          ))
+        )}
       </Card>
     </div>
   );
