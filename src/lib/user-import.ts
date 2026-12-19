@@ -8,7 +8,7 @@
 import { errMsg } from "@/lib/err-msg";
 import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { Role } from "@/lib/types";
-import { addAudit } from "@/lib/db";
+import { addAudit, linkGuardianToStudentRow } from "@/lib/db";
 import { query } from "@/lib/postgres";
 import bcrypt from "bcryptjs";
 import pLimit from "p-limit";
@@ -925,6 +925,33 @@ async function processSingleRow(
       };
       const { error: stuErr } = await supabase.from("student_details").upsert(studentData, { onConflict: "user_id" });
       if (stuErr) throw new Error(`student_details upsert failed: ${stuErr.message}`);
+
+      // Auto-wire the parent contact fields to a guardian user so the parent
+      // dashboard (getLinkedPersons "children_of") and /api/students/me/guardian
+      // read the link without a separate manual step. Dedupes on
+      // parent_email / parent_mobile so one parent with N children = one row.
+      if (row.role === "student") {
+        const parentEmail = studentData.parent_email ?? row.parentEmail ?? null;
+        const parentMobile = studentData.parent_mobile ?? row.parentMobile ?? null;
+        if (parentEmail || parentMobile) {
+          try {
+            const { guardianId } = await linkGuardianToStudentRow(targetUserId, {
+              parentEmail,
+              parentMobile,
+              guardianName: row.fatherGuardianName || row.fatherName || null,
+            });
+            // Best-effort: a link failure must NOT fail the whole row.
+            if (!guardianId) {
+              // nothing to key on, or insert failed — leave guardian_id null
+            }
+          } catch (linkErr) {
+            console.warn(
+              `[user-import] guardian auto-link skipped for row ${rowNum} (non-fatal):`,
+              errMsg(linkErr) ?? linkErr
+            );
+          }
+        }
+      }
     }
 
     if (["faculty", "staff", "operator", "admin", "sysadmin", "worker"].includes(row.role)) {

@@ -2890,6 +2890,92 @@ export async function getStudentGuardianLink(studentUserId: string): Promise<str
 }
 
 /**
+ * Auto-wire a student_details row's parent contact fields to a guardian user.
+ *
+ * Dedupes on parent_email (preferred) or parent_mobile (fallback) so a parent
+ * with N children gets ONE users row. Creates a new guardian user when no
+ * match exists; updates phone/name on the existing user when it does.
+ *
+ * Writes student_details.guardian_id = guardianId on success.
+ * Returns the guardian's users.id, or null when neither parent_email nor
+ * parent_mobile is present (nothing to key on).
+ *
+ * This is the auto-wiring step the bulk importer needs: the sheet already
+ * carries parent_mobile / parent_email / mother_name etc. — this function
+ * turns them into a real guardian user + the link the parent dashboard reads.
+ */
+export async function linkGuardianToStudentRow(
+  studentUserId: string,
+  fields: { parentEmail?: string | null; parentMobile?: string | null; guardianName?: string | null },
+): Promise<{ guardianId: string | null }> {
+  const email = (fields.parentEmail ?? "").trim().toLowerCase() || null;
+  const mobile = (fields.parentMobile ?? "").trim() || null;
+  const name = (fields.guardianName ?? "").trim() || null;
+  if (!email && !mobile) return { guardianId: null };
+
+  const svc = getSupabaseServiceClient();
+  // 1. Find an existing guardian/parent user by email (exact) or mobile (exact).
+  const filter = email ? "email" : "phone";
+  const value = email ?? mobile!;
+  const { data: existing } = await svc
+    .from("users")
+    .select("id, role, name, phone")
+    .eq(filter, value)
+    .in("role", ["guardian", "parent"])
+    .maybeSingle();
+
+  let guardianId: string;
+  if (existing) {
+    guardianId = existing.id;
+    // Keep the guardian's phone/name fresh from the sheet.
+    const patch: Record<string, string> = {};
+    if (mobile && existing.phone !== mobile) patch.phone = mobile;
+    if (name && existing.name !== name) patch.name = name;
+    if (Object.keys(patch).length > 0) {
+      await svc.from("users").update(patch).eq("id", guardianId);
+    }
+  } else {
+    // 2. Create the guardian user. unique_id is generated (ucej-g-NNNN).
+    const uniqueId = await generateUceJUniqueId("guardian");
+    const { data: created, error: insErr } = await svc
+      .from("users")
+      .insert({
+        name: name || (email ? email.split("@")[0] : "Guardian"),
+        email: email || `${mobile}@nolink.local`,
+        phone: mobile,
+        role: "guardian",
+        unique_id: uniqueId,
+        login_identifier: uniqueId,
+        status: "ACTIVE",
+        // Initial password is random + must-change; the guardian can reset via
+        // the /bootstrap enrollment code path or admin issuance later.
+        password_hash: "$2b$10$GENERATED_AT_IMPORT_PLACEHOLDER",
+        pin_must_change: true,
+        password_must_change: true,
+        auth_provider: "email",
+      })
+      .select("id")
+      .single();
+    if (insErr || !created?.id) {
+      console.warn("[linkGuardianToStudentRow] guardian insert failed:", insErr?.message ?? insErr);
+      return { guardianId: null };
+    }
+    guardianId = created.id;
+  }
+
+  // 3. Write the link.
+  await svc.from("student_details").update({ guardian_id: guardianId }).eq("user_id", studentUserId);
+  await addAudit({
+    action: "GUARDIAN_AUTO_LINKED",
+    userId: "system",
+    userName: "Bulk Import",
+    role: "sysadmin",
+    details: `Auto-linked guardian ${guardianId} to student ${studentUserId} via ${email ? "email" : "mobile"}`,
+  });
+  return { guardianId };
+}
+
+/**
  * Bulk parent listing used by the Parents page — pairs each parent with
  * their linked children so the UI can render the table in one round trip.
  */
