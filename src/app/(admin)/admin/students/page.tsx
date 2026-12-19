@@ -9,6 +9,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MiniStackedBar, MiniCountPills } from "@/components/admin/kit";
+import { StudentRankingPanel } from "@/components/admin/StudentRankingPanel";
 import { EntityInspector, KVPairs, InspectorButton } from "@/components/shared/EntityInspector";
 import { HoverPreview, MetricPreview } from "@/components/shared/HoverPreview";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -519,6 +520,14 @@ function AdminStudentsInner() {
           }
         />
       ) : null}
+
+      {/* Honest attendance ranking from real attendance_records (top-of-class) */}
+      {!error && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <StudentRankingPanel days={30} topN={15} />
+          <StudentRankingPanel days={90} topN={15} />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 section-offscreen">
         {/* Facet rail */}

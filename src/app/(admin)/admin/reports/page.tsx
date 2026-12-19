@@ -16,6 +16,34 @@ interface GeneratedReport {
   source: "auto" | "manual";
 }
 
+/** Report kind beyond the daily/weekly/monthly cadence — what the report
+ *  actually contains. Each kind has a distinct filter set. */
+type ReportKind =
+  | "daily_activity"
+  | "in_out"
+  | "members"
+  | "absentees"
+  | "class_overview";
+
+/** Dimensional filters the report engine supports. Empty string = all. */
+interface ReportFilters {
+  branch: string;
+  role: string;
+  cls: string;
+  hostel: string;
+  gender: string;
+}
+
+const KINDS: Record<ReportKind, { label: string; filters: (keyof ReportFilters)[] }> = {
+  daily_activity: { label: "Daily activity", filters: ["branch", "role", "cls", "hostel", "gender"] },
+  in_out: { label: "In / Out movement", filters: ["branch", "role", "gender"] },
+  members: { label: "Members", filters: ["branch", "role", "cls", "hostel"] },
+  absentees: { label: "Absentees", filters: ["branch", "role", "cls", "hostel", "gender"] },
+  class_overview: { label: "Class overview", filters: ["cls"] },
+};
+
+const KIND_OPTIONS = Object.entries(KINDS).map(([k, v]) => ({ value: k, label: v.label }));
+
 const TYPES: GeneratedReport["type"][] = ["Daily", "Weekly", "Monthly"];
 
 function todayISO() {
@@ -65,6 +93,8 @@ export default function AdminReportsPage() {
   const [loading, setLoading] = useState(true);
   const [generated, setGenerated] = useState<GeneratedReport[]>([]);
   const [busy, setBusy] = useState<GeneratedReport["type"] | null>(null);
+  const [kind, setKind] = useState<ReportKind>("daily_activity");
+  const [filters, setFilters] = useState<ReportFilters>({ branch: "", role: "", cls: "", hostel: "", gender: "" });
 
   useEffect(() => {
     let cancelled = false;
@@ -114,7 +144,14 @@ export default function AdminReportsPage() {
 
   const generate = async (type: GeneratedReport["type"]) => {
     setBusy(type);
-    const title = `${type} Gate Activity Report`;
+    const activeFilters: Record<string, string> = {};
+    for (const f of KINDS[kind].filters) {
+      if (filters[f]) activeFilters[f] = filters[f];
+    }
+    const filterSummary = Object.entries(activeFilters)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(", ");
+    const title = `${KINDS[kind].label} · ${type}${filterSummary ? ` · ${filterSummary}` : ""}`;
     const range = rangeFor(type);
 
     // Snapshot the current dashboard numbers into the report so the CSV we
@@ -128,6 +165,8 @@ export default function AdminReportsPage() {
           todayOut: data.todayOut,
           activeAlerts: data.activeAlerts,
           deptBreakdown: data.deptBreakdown,
+          kind,
+          filters: activeFilters,
         }
       : null;
     const csvBody = payload
@@ -260,6 +299,42 @@ export default function AdminReportsPage() {
       </div>
 
       <div className="bg-bg-surface rounded-xl border border-border">
+        {/* Report kind + dimensional filters */}
+        <div className="surface-card p-4 border-b border-border space-y-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2">Report kind</p>
+            <div className="flex flex-wrap gap-2">
+              {KIND_OPTIONS.map((k) => (
+                <button
+                  key={k.value}
+                  onClick={() => setKind(k.value as ReportKind)}
+                  className={`px-3 py-1.5 text-xs rounded-lg border transition ${
+                    kind === k.value
+                      ? "border-transparent bg-action-primary text-white"
+                      : "border-border text-text-primary hover:bg-bg-elevated"
+                  }`}
+                >
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-text-muted mb-2">Filters</p>
+            <div className="flex flex-wrap gap-3">
+              {KINDS[kind].filters.map((f) => (
+                <input
+                  key={f}
+                  value={filters[f]}
+                  onChange={(e) => setFilters((prev) => ({ ...prev, [f]: e.target.value }))}
+                  placeholder={f}
+                  className="surface-card px-3 py-1.5 text-xs min-h-10 bg-bg-base w-28"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div className="surface-card p-4 flex items-center justify-between gap-2 flex-wrap">
           <h3 className="font-semibold flex items-center gap-2">
             <FileText className="w-6 h-6 text-action-primary" />

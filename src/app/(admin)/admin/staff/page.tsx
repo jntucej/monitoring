@@ -155,6 +155,7 @@ function AdminStaffInner() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = usePersistentQuery("gate-admin-staff-query");
   const [roleFilter, setRoleFilter] = useState<StaffRole[]>([]);
+  const [deptFilter, setDeptFilter] = useState<string[]>([]);
   const [active, setActive] = useState<StaffRow | null>(null);
 
   const load = useCallback(async () => {
@@ -180,6 +181,7 @@ function AdminStaffInner() {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
       if (roleFilter.length && !roleFilter.includes(r.role)) return false;
+      if (deptFilter.length && r.department && !deptFilter.includes(r.department)) return false;
       if (
         q &&
         !`${r.name} ${r.email ?? ""} ${r.department ?? ""} ${r.designation ?? ""}`
@@ -189,7 +191,7 @@ function AdminStaffInner() {
         return false;
       return true;
     });
-  }, [rows, roleFilter, query]);
+  }, [rows, roleFilter, deptFilter, query]);
 
   const roleCounts = useMemo(() => {
     const c: Record<StaffRole, number> = { staff: 0, faculty: 0, worker: 0 };
@@ -197,7 +199,7 @@ function AdminStaffInner() {
     return c;
   }, [rows]);
 
-  const toggleIn = (arr: StaffRole[], v: StaffRole, set: (n: StaffRole[]) => void) => {
+  const toggleIn = <T,>(arr: T[], v: T, set: (n: T[]) => void) => {
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   };
 
@@ -315,19 +317,29 @@ function AdminStaffInner() {
                   {stats?.byDepartment
                     .slice(0, 8)
                     .map((d) => (
-                      <li key={d.code} className="flex items-center justify-between">
-                        <span className="text-text-primary">{d.code}</span>
-                        <span className="tabular-nums text-text-muted">{d.count}</span>
+                      <li key={d.code}>
+                        <button
+                          onClick={() => toggleIn(deptFilter, d.code, setDeptFilter)}
+                          className={`w-full flex items-center justify-between px-2 py-1 rounded transition ${
+                            deptFilter.includes(d.code)
+                              ? "bg-bg-elevated text-text-primary"
+                              : "hover:bg-bg-elevated/50 text-text-primary"
+                          }`}
+                        >
+                          <span>{d.name}</span>
+                          <span className="tabular-nums text-text-muted">{d.count}</span>
+                        </button>
                       </li>
                     ))}
                 </ul>
               </div>
             )}
 
-            {(roleFilter.length || query) && (
+            {(roleFilter.length || deptFilter.length || query) && (
               <button
                 onClick={() => {
                   setRoleFilter([]);
+                  setDeptFilter([]);
                   setQuery("");
                 }}
                 className="text-xs text-action-primary hover:underline flex items-center gap-1"
