@@ -384,6 +384,12 @@ services:
       # (worker has extra_hosts above). Models default qwen3:0.6b / qwen3:1.7b.
       - AI_M1_URL=${AI_M1_URL:-http://100.122.7.62:11434}
       - AI_M3_URL=${AI_M3_URL:-http://100.122.7.62:11434}
+      # Durable outbox relay: the worker marks domain_outbox PENDING → SENT
+      # only when delivery reaches Redis (XADD). Without this the relay
+      # falls back to in-process-only and rows stay PENDING forever.
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
       - CRON_SECRET=${CRON_SECRET:?CRON_SECRET must be set for worker}
       # DR §7: write the last-known-good status snapshot to a named volume
       # shared with Caddy's /status static page. The Caddy container mounts

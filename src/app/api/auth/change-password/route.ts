@@ -56,21 +56,25 @@ async function handleChangePassword(
     return NextResponse.json(err("NOT_FOUND", "User not found").body, { status: 404 });
   }
   const currentHash = rows[0].password_hash;
-  if (!currentHash) {
-    return NextResponse.json(err("BAD_REQUEST", "No password is set for this account").body, { status: 400 });
-  }
+  // SSO-only accounts (HODs, faculty, etc. that logged in via Google/Keycloak)
+  // have no password_hash. Allow them to SET a password without one — skip the
+  // "verify current password" step when currentHash is null.
+  if (currentHash) {
+    // 4. Verify the current password (constant-time bcrypt compare).
+    const valid = await verifyPassword(currentPassword, currentHash);
+    if (!valid) {
+      await addAudit({
+        action: "LOGIN_FAILED",
+        userId: auth.userId,
+        role: auth.role,
+        details: { reason: "bad_current_password", endpoint: "change-password" },
+      }).catch(() => null);
 
-  // 4. Verify the current password (constant-time bcrypt compare).
-  const valid = await verifyPassword(currentPassword, currentHash);
-  if (!valid) {
-    await addAudit({
-      action: "LOGIN_FAILED",
-      userId: auth.userId,
-      role: auth.role,
-      details: { reason: "bad_current_password", endpoint: "change-password" },
-    }).catch(() => null);
-
-    return NextResponse.json(err("UNAUTHORIZED", "Current password is incorrect").body, { status: 401 });
+      return NextResponse.json(err("UNAUTHORIZED", "Current password is incorrect").body, { status: 401 });
+    }
+  } else if (currentPassword) {
+    // Caller supplied a current password but the account has none — reject.
+    return NextResponse.json(err("UNAUTHORIZED", "No password is set for this account; leave the current-password field empty and set a new one").body, { status: 401 });
   }
 
   // 5. Hash + persist. Bump session_version in the SAME UPDATE so the
