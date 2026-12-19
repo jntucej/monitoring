@@ -138,6 +138,8 @@ export function scanInspection(s: ScanModel): EntityInspection {
     kind: "exception",
     title: s.name ?? s.roll ?? "Unknown",
     subtitle: s.roll,
+    detailHref: `/admin/exceptions/${s.id}`,
+    detailLabel: "Open full exception detail",
     status: (
       <span
         className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
