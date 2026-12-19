@@ -48,13 +48,32 @@ async function handleGet(
     );
     const active = new Map(rows.map((r) => [r.scope, r]));
 
+    const { rows: overrideRows } = await query<{
+      scope: string; enforced: boolean; force_grant: boolean;
+    }>(
+      `SELECT scope, enforced, force_grant FROM public.consent_scope_override`,
+    );
+    const overrides = new Map(overrideRows.map((o) => [o.scope, o]));
+
     return ok({
       consents: CONSENT_DEFS.map((def) => {
         const row = active.get(def.scope);
+        const ov = overrides.get(def.scope);
+        // What the admin override does to the student's toggle:
+        //   canGrant   — false when the admin switched the scope OFF
+        //   canRevoke  — false when the admin force-granted the scope
+        const canGrant = !(ov && !ov.enforced);
+        const canRevoke = !ov?.force_grant;
         return {
           ...def,
           granted: !!row,
           grantedAt: row?.granted_at ?? null,
+          adminOverride: {
+            enforced: ov?.enforced ?? true,
+            forceGrant: ov?.force_grant ?? false,
+            canGrant,
+            canRevoke,
+          },
         };
       }),
     });
@@ -77,6 +96,30 @@ async function handlePost(
     const def = CONSENT_DEFS.find((d) => d.scope === scope);
     if (!def) {
       return fail("BAD_REQUEST", `Unknown scope: ${scope}`, 400);
+    }
+
+    // Admin-level override governs the student's self-service toggle:
+    //   admin OFF (enforced=false)   -> student cannot grant
+    //   admin force-grant            -> student cannot revoke
+    //   no override row              -> student keeps full control
+    const { rows: overrideRows } = await query<{ enforced: boolean; force_grant: boolean }>(
+      `SELECT enforced, force_grant FROM public.consent_scope_override WHERE scope = $1`,
+      [scope],
+    );
+    const ov = overrideRows[0];
+    if (granted && ov && !ov.enforced) {
+      return fail(
+        "ADMIN_OVERRIDE",
+        "This consent has been switched off by the administration. Contact IT to change it.",
+        403,
+      );
+    }
+    if (!granted && ov?.force_grant) {
+      return fail(
+        "ADMIN_OVERRIDE",
+        "This consent is mandatory and cannot be withdrawn by you.",
+        403,
+      );
     }
     if (def.required && !granted) {
       return fail(
