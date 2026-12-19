@@ -55,15 +55,15 @@ export async function withOutboxTransaction<T>(
       );
     }
 
-    // 3. Deadline watch
+    // 3. Deadline watch — the live table has no tenant_id/assigned_role
+    //    columns; map entity_id → entity_type (the schema's actual column).
     if (deadlineWatch) {
       await tx.query(
         `INSERT INTO public.deadline_watches
-           (tenant_id, watch_type, entity_id, assigned_role, due_at, status, policy_version_id)
-         VALUES ($1, $2, $3, $4, $5, 'OPEN', $6)`,
-        [deadlineWatch.tenantId, deadlineWatch.watchType, deadlineWatch.entityId,
-         deadlineWatch.assignedRole, deadlineWatch.dueAt,
-         deadlineWatch.policyVersionId || null],
+           (watch_type, entity_type, entity_id, due_at, status, policy_version_id)
+         VALUES ($1, $2, $3, $4, 'OPEN', $5)`,
+        [deadlineWatch.watchType, "uuid", deadlineWatch.entityId,
+         deadlineWatch.dueAt, deadlineWatch.policyVersionId || null],
       );
     }
 
