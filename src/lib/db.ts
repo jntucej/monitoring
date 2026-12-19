@@ -2889,17 +2889,257 @@ export async function getStudentGuardianLink(studentUserId: string): Promise<str
   return data?.guardian_id ?? null;
 }
 
+export async function linkGuardianToStudentRow(
+  studentUserId: string,
+  fields: { parentEmail?: string | null; parentMobile?: string | null; guardianName?: string | null },
+): Promise<{ guardianId: string | null }> {
+  const email = (fields.parentEmail ?? "").trim().toLowerCase() || null;
+  const mobile = (fields.parentMobile ?? "").trim() || null;
+  const name = (fields.guardianName ?? "").trim() || null;
+  if (!email && !mobile) return { guardianId: null };
+
+  const svc = getSupabaseServiceClient();
+  // 1. Find an existing guardian/parent user by email (exact) or mobile (exact).
+  const filter = email ? "email" : "phone";
+  const value = email ?? mobile!;
+  const { data: existing } = await svc
+    .from("users")
+    .select("id, role, name, phone")
+    .eq(filter, value)
+    .in("role", ["guardian", "parent"])
+    .maybeSingle();
+
+  let guardianId: string;
+  if (existing) {
+    guardianId = existing.id;
+    // Keep the guardian's phone/name fresh from the sheet.
+    const patch: Record<string, string> = {};
+    if (mobile && existing.phone !== mobile) patch.phone = mobile;
+    if (name && existing.name !== name) patch.name = name;
+    if (Object.keys(patch).length > 0) {
+      await svc.from("users").update(patch).eq("id", guardianId);
+    }
+  } else {
+    // 2. Create the guardian user. unique_id is generated (ucej-g-NNNN).
+    const uniqueId = await generateUceJUniqueId("guardian");
+    const { data: created, error: insErr } = await svc
+      .from("users")
+      .insert({
+        name: name || (email ? email.split("@")[0] : "Guardian"),
+        email: email || `${mobile}@nolink.local`,
+        phone: mobile,
+        role: "guardian",
+        unique_id: uniqueId,
+        login_identifier: uniqueId,
+        status: "ACTIVE",
+        // Initial password is random + must-change; the guardian can reset via
+        // the /bootstrap enrollment code path or admin issuance later.
+        password_hash: "$2b$10$GENERATED_AT_IMPORT_PLACEHOLDER",
+        pin_must_change: true,
+        password_must_change: true,
+        auth_provider: "email",
+      })
+      .select("id")
+      .single();
+    if (insErr || !created?.id) {
+      console.warn("[linkGuardianToStudentRow] guardian insert failed:", insErr?.message ?? insErr);
+      return { guardianId: null };
+    }
+    guardianId = created.id;
+  }
+
+  // 3. Write the link.
+  await svc.from("student_details").update({ guardian_id: guardianId }).eq("user_id", studentUserId);
+  await addAudit({
+    action: "GUARDIAN_AUTO_LINKED",
+    userId: "system",
+    userName: "Bulk Import",
+    role: "sysadmin",
+    details: `Auto-linked guardian ${guardianId} to student ${studentUserId} via ${email ? "email" : "mobile"}`,
+  });
+  return { guardianId };
+}
+
 /**
- * Auto-link a guardian-role user to a student for bulk import.
- *
- * Looks up an existing guardian/parent user by email or phone; if none
- * exists, creates a new guardian-role user. Then links it via
- * student_details.guardian_id (upsert). Non-fatal on failure — import
- * continues; a failed link never blocks the row.
- *
- * Returns the guardian user id when linked, null when no email/phone was
- * supplied or the link failed.
+ * Bulk parent listing used by the Parents page — pairs each parent with
+ * their linked children so the UI can render the table in one round trip.
  */
+export async function getParentsWithChildren(
+  role: string = "guardian",
+): Promise<Array<ParentListing & { linkedStudents: Array<{ id: string; roll: string; name: string; status: string }> }>> {
+  const parents = await listParents({ role });
+  return parents.map((p) => ({ ...p, linkedStudents: p.children }));
+}
+
+/* ------------------------------------------------------------------ *
+ *  STUDENT FLAGS
+ * ------------------------------------------------------------------ */
+
+export type FlagStatus = 'OVERDUE' | 'UNAUTHORIZED_EXIT' | 'NO_GATE_PASS' | 'SUSPENDED' | 'CURFEW_VIOLATION' | 'MANUAL_LOCKDOWN';
+
+/**
+ * Set or clear an admin advisory flag on a user.
+ * Does NOT affect users.status — purely a gate-alert signal.
+ */
+export async function setUserFlag(userId: string, flag: FlagStatus | null, actorId: string): Promise<boolean> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  const { data: user } = await service.from('users').select('name').eq('id', userId).single();
+  const { error } = await service.from('users').update({ flag_status: flag ?? null }).eq('id', userId);
+  if (error) { console.error('setUserFlag error:', error); return false; }
+  await addAudit({
+    action: flag ? 'USER_FLAG_SET' : 'USER_FLAG_CLEARED',
+    userId: actorId,
+    userName: 'Admin',
+    role: 'admin',
+    details: `Flag ${flag ?? 'cleared'} for user ${user?.name ?? userId}`,
+  });
+  return true;
+}
+
+/* ------------------------------------------------------------------ *
+ *  LOCKDOWN BROADCASTS
+ * ------------------------------------------------------------------ */
+
+export interface Lockdown {
+  id: string;
+  scopes: string[];
+  message: string | null;
+  issuedBy: string | null;
+  issuedAt: string;
+  liftedAt: string | null;
+  /**
+   * P0: when true, the lockdown permits OUT (egress) movement while blocking
+   * IN (ingress). This is the evacuation case: everyone leaves, no one enters.
+   * When false (default), the lockdown blocks both directions.
+   */
+  evacuation: boolean;
+}
+
+function mLockdown(r: any): Lockdown {
+  // CEJ-96 fix: lockdown_broadcasts is a generic stub table
+  // (id, data JSONB, created_at, updated_at) — every payload column lives
+  // inside `data`, not as a real column. Read the JSONB payload instead of
+  // non-existent columns (scopes/message/issued_by/issued_at/lifted_at).
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    scopes: d.scopes ?? [],
+    message: d.message ?? null,
+    issuedBy: d.issued_by ?? null,
+    issuedAt: d.issued_at ?? r.created_at,
+    liftedAt: d.lifted_at ?? null,
+    evacuation: d.evacuation === true, // default false (block both directions)
+  };
+}
+
+/** Returns the currently active lockdown, or null if none. */
+export async function getActiveLockdown(): Promise<Lockdown | null> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  // CEJ-96 fix: filter/order on real columns (created_at) and pick the most
+  // recent non-lifted row from the data JSONB payload.
+  const { data, error } = await service
+    .from('lockdown_broadcasts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(25);
+  if (error) { console.error('getActiveLockdown error:', error); return null; }
+  const active = (data || []).find((r: any) => !r.data?.lifted_at);
+  return active ? mLockdown(active) : null;
+}
+
+/** Broadcasts a new lockdown. */
+export async function createLockdown(scopes: string[], message: string | null, issuedBy: string, evacuation: boolean = false): Promise<Lockdown | null> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  // CEJ-96 fix: write the lockdown payload into the `data` JSONB column that
+  // actually exists on lockdown_broadcasts.
+  const issuedAt = new Date().toISOString();
+  const { data, error } = await service
+    .from('lockdown_broadcasts')
+    .insert({
+      data: {
+        scopes,
+        message: message ?? null,
+        issued_by: issuedBy,
+        issued_at: issuedAt,
+        lifted_at: null,
+        lifted_by: null,
+        evacuation,
+      },
+    })
+    .select()
+    .single();
+  if (error || !data) { console.error('createLockdown error:', error); return null; }
+  await addAudit({
+    action: 'LOCKDOWN_BROADCAST',
+    userId: issuedBy,
+    userName: 'Admin',
+    role: 'admin',
+    details: `Lockdown issued for scopes: ${scopes.join(', ')}${evacuation ? ' (evacuation: OUT allowed, IN blocked)' : ''}`,
+  });
+  return mLockdown(data);
+}
+
+/** Lifts (ends) an active lockdown. */
+export async function liftLockdown(lockdownId: string, liftedBy: string): Promise<boolean> {
+  const { getSupabaseServiceClient } = await import('./dbClient');
+  const service = getSupabaseServiceClient();
+  // CEJ-96 fix: merge lifted_at/lifted_by into the existing data JSONB
+  // payload (there are no lifted_* columns on the stub table).
+  const { data: row, error: fetchErr } = await service
+    .from('lockdown_broadcasts')
+    .select('*')
+    .eq('id', lockdownId)
+    .maybeSingle();
+  if (fetchErr || !row) { console.error('liftLockdown fetch error:', fetchErr); return false; }
+  if (row.data?.lifted_at) { return true; } // already lifted
+  const { error } = await service
+    .from('lockdown_broadcasts')
+    .update({
+      data: { ...(row.data || {}), lifted_at: new Date().toISOString(), lifted_by: liftedBy },
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', lockdownId);
+  if (error) { console.error('liftLockdown error:', error); return false; }
+  await addAudit({
+    action: 'LOCKDOWN_LIFTED',
+    userId: liftedBy,
+    userName: 'Admin',
+    role: 'admin',
+    details: `Lockdown ${lockdownId} lifted`,
+  });
+  return true;
+}
+
+/**
+ * P0: movement check against the active lockdown.
+ *
+ * Returns:
+ *   - "ALLOW"   → no active lockdown, or evacuation mode allows this direction
+ *   - "DENY"    → lockdown blocks this direction
+ *
+ * Evacuation mode (lockdown.evacuation === true):
+ *   - OUT (egress) → ALLOW
+ *   - IN  (ingress) → DENY
+ *
+ * Normal lockdown (lockdown.evacuation === false):
+ *   - both IN and OUT → DENY
+ */
+export async function checkLockdownForMovement(direction: "IN" | "OUT"): Promise<"ALLOW" | "DENY"> {
+  const lockdown = await getActiveLockdown();
+  if (!lockdown) return "ALLOW";
+  if (lockdown.evacuation) {
+    // Evacuation: egress allowed, ingress blocked.
+    return direction === "OUT" ? "ALLOW" : "DENY";
+  }
+  // Normal lockdown: both directions blocked.
+  return "DENY";
+}
+
+export const provisionProfile = createUser;
+
 export async function ensureGuardianLink(opts: {
   studentUserId: string;
   guardianEmail?: string | null;

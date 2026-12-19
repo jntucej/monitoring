@@ -24,5 +24,8 @@ case "$1" in
   faculty-review) L faculty-review ;;
   class-message-release) L class-message-release ;;
   class-issue-aggregation) L class-issue-aggregation ;;
+  class-confirmation-prompts) L class-confirmation-prompts ;;
+  dispatch-notifications) L dispatch-notifications ;;
+  class-reminders) L class-reminders ;;
   *) echo "unknown job: $1" >&2; exit 1 ;;
 esac

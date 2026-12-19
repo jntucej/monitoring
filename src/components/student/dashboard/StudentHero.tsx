@@ -84,48 +84,40 @@ export function StudentHero({
   };
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-action-primary bg-action-primary text-white shadow-[0_18px_45px_-20px_rgba(17,24,39,0.65)]">
+    <section className="relative overflow-hidden rounded-2xl border border-border bg-bg-elevated text-text-primary shadow-[0_18px_45px_-20px_rgba(17,24,39,0.25)]">
+      {/* Soft accent wash — theme-aware, never hard-coded white-on-primary */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(640px circle at 88% -20%, rgba(29,78,216,0.42), transparent 58%), radial-gradient(520px circle at -5% 115%, rgba(20,108,50,0.35), transparent 55%)",
-        }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.08]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px)",
-          backgroundSize: "42px 42px",
+            "radial-gradient(640px circle at 88% -20%, color-mix(in srgb, var(--color-action-primary) 14%, transparent), transparent 58%), radial-gradient(520px circle at -5% 115%, color-mix(in srgb, var(--color-action-success) 10%, transparent), transparent 55%)",
         }}
       />
       <div className="relative flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/65">
-              <span className="size-1.5 rounded-full bg-emerald-300" aria-hidden />
+            <p className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-action-primary">
+              <span className="size-1.5 rounded-full bg-action-success" aria-hidden />
               Student command centre
             </p>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
               Welcome back, {firstName}
             </h1>
-            <p className="mt-1 truncate text-xs text-white/70 sm:text-sm">
+            <p className="mt-1 truncate text-xs text-text-muted sm:text-sm">
               {metaParts.length > 0 ? metaParts.join(" · ") : "Profile details pending"}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
-              <span className="size-1.5 rounded-full bg-emerald-300" aria-hidden />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-surface px-2.5 py-1 text-[11px] text-text-secondary">
+              <span className="size-1.5 rounded-full bg-action-success" aria-hidden />
               {generatedAt ? `Updated ${fmtRelative(generatedAt)}` : "Syncing live data"}
             </span>
             {onRefresh && (
               <button
                 type="button"
                 onClick={onRefresh}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-surface px-2.5 py-1 text-[11px] font-semibold text-text-primary transition-colors hover:border-action-primary/40 hover:bg-bg-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 aria-label="Refresh dashboard data"
               >
                 <RefreshCw className="size-3" aria-hidden />
@@ -140,10 +132,10 @@ export function StudentHero({
             className={
               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold " +
               (hallTicketRisk
-                ? "border-red-300/40 bg-red-500/20 text-red-100"
+                ? "border-action-danger/40 bg-action-danger/10 text-action-danger"
                 : attendancePct != null && threshold != null
-                  ? "border-emerald-300/40 bg-emerald-500/15 text-emerald-100"
-                  : "border-white/15 bg-white/10 text-white/80")
+                  ? "border-action-success/40 bg-action-success/10 text-action-success"
+                  : "border-border bg-bg-surface text-text-secondary")
             }
           >
             {hallTicketRisk
@@ -152,7 +144,7 @@ export function StudentHero({
                 ? `Hall ticket safe · ${attendancePct}% vs ${threshold}% gate`
                 : "Attendance threshold not configured"}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] text-white/80">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-surface px-2.5 py-1 text-[11px] text-text-secondary">
             {persona === "hosteller"
               ? `Hosteller${hostelBlock ? ` · ${hostelBlock}` : ""}`
               : "Day scholar"}
@@ -162,8 +154,8 @@ export function StudentHero({
               className={
                 "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] " +
                 (disciplinaryClearance
-                  ? "border-white/15 bg-white/10 text-white/80"
-                  : "border-amber-300/40 bg-amber-500/20 text-amber-100")
+                  ? "border-border bg-bg-surface text-text-secondary"
+                  : "border-action-warning/40 bg-action-warning/10 text-action-warning")
               }
             >
               {disciplinaryClearance ? "Academic status active" : "Academic status on hold"}
@@ -185,7 +177,7 @@ export function StudentHero({
             type="button"
             onClick={exportHistory}
             disabled={!roll}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-text-primary transition-colors hover:border-action-primary/40 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <Download className="size-3.5" aria-hidden />
             Export gate history

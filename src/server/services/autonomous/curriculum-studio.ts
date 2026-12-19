@@ -365,7 +365,7 @@ export interface StudentSubmitResult {
 }
 
 export async function submitStudentRegistration(
-  input: StudentSubmitInput,
+  input: StudentSubmitInput & { regulationId?: string; semesterNo?: number },
   actorId: string,
   actorRole: string
 ): Promise<StudentSubmitResult> {
@@ -463,12 +463,20 @@ export async function submitStudentRegistration(
           [registrationId]
         );
       } else {
+        // regulation_id / semester_no are NOT NULL on the table — derive them
+        // from the window's section when the caller didn't supply them.
+        const sectRow = await tx.query<{ regulation_code: string; semester_no: number }>(
+          `SELECT regulation_code, semester_no FROM public.class_sections WHERE section_id = $1::uuid LIMIT 1`,
+          [sectionId]
+        );
+        const regulationId = input.regulationId ?? sectRow.rows[0]?.regulation_code ?? "JJR23";
+        const semesterNo = input.semesterNo ?? sectRow.rows[0]?.semester_no ?? 1;
         const ins = await tx.query<{ id: string }>(
           `INSERT INTO public.student_course_registrations
-               (student_id, course_offering_id, status, submitted_at)
-            VALUES ($1::uuid, $2::uuid, 'PENDING_ADVISOR', NOW())
+               (student_id, regulation_id, semester_no, course_offering_id, status, submitted_at)
+            VALUES ($1::uuid, $2, $3, $4::uuid, 'PENDING_ADVISOR', NOW())
             RETURNING id::text`,
-          [input.studentId, selectedOfferingIds[0]]
+          [input.studentId, regulationId, semesterNo, selectedOfferingIds[0]]
         );
         registrationId = ins.rows[0].id;
       }

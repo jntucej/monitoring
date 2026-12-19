@@ -27,6 +27,7 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
   const [timedOut] = useState(false);
   const redirectCountRef = useRef(0);
   const handledRef = useRef(false);
+  const recoveryTriedRef = useRef(false);
 
   // Track actual mount to keep SSR + first client paint identical (both render
   // the loading spinner). React error 321 (hydration mismatch) fires when SSR
@@ -65,8 +66,19 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
     // If not authenticated or no user set, redirect to login — guard against loops
     if (!authenticated || !userId) {
       if (handledRef.current) return;
-      handledRef.current = true;
 
+      // A session may live only in the HttpOnly access_token cookie (SSO
+      // callbacks mint cookies without touching localStorage). Try to
+      // recover it before bouncing the user to /login: run checkSession
+      // once, then let the redirect proceed on the next render if it
+      // didn't authenticate.
+      if (!recoveryTriedRef.current) {
+        recoveryTriedRef.current = true;
+        void checkSession();
+        return;
+      }
+
+      handledRef.current = true;
       let targetRole: Role | null = null;
 
       if (typeof window !== "undefined") {
@@ -116,7 +128,7 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
     }
 
     setIsChecking(false);
-  }, [hasHydrated, authenticated, userId, userRole, gateId, allowedRoles, router]);
+  }, [hasHydrated, authenticated, userId, userRole, gateId, allowedRoles, router, checkSession]);
 
   // Revalidate session asynchronously
   useEffect(() => {

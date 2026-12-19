@@ -16,8 +16,12 @@ export function AcademicPersonalSection() {
 
   if (!sd) return null;
 
+  // The store carries the DB row as-is (snake_case keys); some callers hand us
+  // a camelCase view. Resolve each field from whichever casing is present.
   const value = (k: string): string => {
-    const raw = sd?.[k];
+    const camel = k
+      .replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
+    const raw = sd?.[k] ?? sd?.[camel];
     if (raw === null || raw === undefined || raw === "") return "—";
     return String(raw);
   };
@@ -49,11 +53,11 @@ export function AcademicPersonalSection() {
     { key: "dob", label: "Date of Birth" },
   ];
 
-  const family: Array<{ key: string; label: string }> = [
+  const family: Array<{ key: string; label: string; action?: "tel" | "mailto" }> = [
     { key: "fatherGuardianName", label: "Father / Guardian" },
     { key: "motherName", label: "Mother" },
-    { key: "parentMobile", label: "Parent Mobile" },
-    { key: "parentEmail", label: "Parent Email" },
+    { key: "parentMobile", label: "Parent Mobile", action: "tel" },
+    { key: "parentEmail", label: "Parent Email", action: "mailto" },
     { key: "fatherOccupation", label: "Father Occupation" },
     { key: "incomePerAnnum", label: "Income / Annum" },
   ];
@@ -66,10 +70,29 @@ export function AcademicPersonalSection() {
     { key: "pincode", label: "Pincode" },
   ];
 
+  // Tap-to-contact + tap-to-locate: parent_mobile → tel:, parent_email →
+  // mailto:, address → Google Maps query (one-click open on mobile).
+  const linkFor = (r: { key: string; label: string; action?: "tel" | "mailto" }): string | null => {
+    const v = value(r.key);
+    if (v === "—") return null;
+    if (r.action === "tel") return `tel:${v.replace(/[^\d+]/g, "")}`;
+    if (r.action === "mailto") return `mailto:${v}`;
+    if (r.key === "address") {
+      const parts = [
+        value("address"),
+        value("city") !== "—" ? value("city") : null,
+        value("pincode") !== "—" ? value("pincode") : null,
+      ].filter((p) => p && p !== "—");
+      const q = parts.join(", ");
+      return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
+    }
+    return null;
+  };
+
   const group = (
     title: string,
     icon: React.ReactNode,
-    rows: Array<{ key: string; label: string }>,
+    rows: Array<{ key: string; label: string; action?: "tel" | "mailto" }>,
     id: string
   ) => {
     const filled = rows.filter((r) => value(r.key) !== "—");
@@ -81,14 +104,31 @@ export function AcademicPersonalSection() {
           <h3 className="text-xs font-bold uppercase tracking-wider text-text-secondary">{title}</h3>
         </div>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-          {filled.map((r) => (
-            <div key={r.key} className="surface-card flex items-baseline justify-between gap-3 py-1 last:">
-              <dt className="text-xs sm:text-xs font-medium text-text-muted">{r.label}</dt>
+          {filled.map((r) => {
+            const href = linkFor(r);
+            const content = (
               <dd className="text-xs sm:text-xs font-semibold text-text-primary text-right break-words">
                 {value(r.key)}
               </dd>
-            </div>
-          ))}
+            );
+            return (
+              <div key={r.key} className="surface-card flex items-baseline justify-between gap-3 py-1 last:">
+                <dt className="text-xs sm:text-xs font-medium text-text-muted">{r.label}</dt>
+                {href ? (
+                  <a
+                    href={href}
+                    target={r.key === "address" ? "_blank" : undefined}
+                    rel={r.key === "address" ? "noopener noreferrer" : undefined}
+                    className="text-xs sm:text-xs font-semibold text-action-primary underline decoration-action-primary/40 underline-offset-2 hover:decoration-action-primary text-right break-words"
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  content
+                )}
+              </div>
+            );
+          })}
         </dl>
       </div>
     );
