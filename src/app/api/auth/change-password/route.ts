@@ -30,9 +30,12 @@ async function handleChangePassword(
     body.newPassword ?? body.new_password ?? body.password ?? ""
   );
 
-  if (!currentPassword || !newPassword) {
-    // Belt-and-suspenders: schema already enforces presence.
-    return NextResponse.json(err("BAD_REQUEST", "Current password and new password are required").body, { status: 400 });
+  if (!newPassword) {
+    // Belt-and-suspenders: schema enforces newPassword presence.
+    // currentPassword is now optional — SSO-only accounts (no stored hash)
+    // set their first password with a blank current field; the hash check
+    // below (step 4) still enforces verification whenever one exists.
+    return NextResponse.json(err("BAD_REQUEST", "New password is required").body, { status: 400 });
   }
   try {
     assertPasswordPolicy(newPassword, auth.role, {
@@ -41,7 +44,7 @@ async function handleChangePassword(
   } catch (e) {
     return NextResponse.json(err("BAD_REQUEST", e instanceof Error ? e.message : "Password does not meet policy").body, { status: 400 });
   }
-  if (newPassword === currentPassword) {
+  if (currentPassword && newPassword === currentPassword) {
     return NextResponse.json(err("BAD_REQUEST", "New password must be different from current password").body, { status: 400 });
   }
 
