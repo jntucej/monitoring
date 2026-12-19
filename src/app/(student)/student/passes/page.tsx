@@ -25,9 +25,12 @@ import { MyDocuments } from "@/components/shared/documents/MyDocuments";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { SelfActionLoop, type NextActionStep } from "@/components/nav/level0/SelfActionLoop";
 import { FileText } from "lucide-react";
+import { DayScholarGateWidget } from "@/components/student/DayScholarGateWidget";
+import { HostellerGateTicket } from "@/components/student/HostellerGateTicket";
 
 export default function StudentPassesPage() {
   const hasHydrated = useHasHydrated();
+  const persona = usePersona();
   // Level-0 record pivot: the pass/ticket currently in focus. Set by
   // clicking an active pass row (Full Timeline step routes by ticket id).
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
@@ -112,7 +115,21 @@ export default function StudentPassesPage() {
         secondaryAction={{ label: "My Requests", href: "/student/permissions" }}
       />
 
-      {/* PassHub (active + curfew + quota + create + history toggle) */}
+      {/* Persona-scoped gate surface (gate-pass rework):
+          - day scholar → in/out history ONLY, no pass/quarta UI
+          - hosteller   → gate ticket (day-out / home-out / overnight-out)
+                          with auto-filled from/to/address + warden chain */}
+      {persona === "hosteller" ? (
+        <WidgetBoundary name="hosteller-gate-ticket">
+          <HostellerGateTicket />
+        </WidgetBoundary>
+      ) : (
+        <WidgetBoundary name="day-scholar-gate-history">
+          <DayScholarGateWidget />
+        </WidgetBoundary>
+      )}
+
+      {/* PassHub (active passes + curfew + quota + create + history toggle) */}
       <WidgetBoundary name="pass-hub">
         <Suspense fallback={<PageLoading />}>
           <div className="space-y-1.5">
