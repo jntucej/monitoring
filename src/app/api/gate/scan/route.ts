@@ -83,7 +83,7 @@ export const POST = withApiChain(async (req: NextRequest, { auth }: { auth: Auth
         }
       }
 
-      // clientEventId must be a UUID for the Postgres process_gate_scan
+      // clientEventId must be a UUID for the Postgres process_location_scan
       // function; normalise non-UUID values (e.g. test IDs) to a fresh UUID.
       const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       const clientEventId = UUID_RE.test(body.clientEventId || "")

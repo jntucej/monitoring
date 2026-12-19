@@ -1004,7 +1004,7 @@ const ALLOWED_RPC_FUNCTIONS = new Set([
   "get_current_occupancy",
   "verify_pin",
   "validate_gate_pass",
-  "process_gate_scan"
+  "process_location_scan"
 ]);
 
 /**
@@ -1032,9 +1032,9 @@ export const db = {
         await query("UPDATE users SET session_version = session_version + 1, handle = gen_random_uuid()::text WHERE id::text = $1", [userId]);
         return { data: true, error: null };
       }
-      if (fnName === "process_gate_scan") {
+      if (fnName === "process_location_scan") {
         const res = await query(
-          `SELECT * FROM process_gate_scan(
+          `SELECT * FROM process_location_scan(
              $1::uuid, $2::uuid, $3::varchar, $4::varchar,
              $5::uuid, $6::varchar, $7::uuid, $8::varchar,
              $9::timestamptz, $10::boolean, $11::int

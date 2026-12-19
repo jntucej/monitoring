@@ -21,7 +21,7 @@ export interface CreateScanResult {
 }
 
 export async function createScan(input: CreateScanInput, client?: PoolClient): Promise<CreateScanResult> {
-  // The Postgres process_gate_scan is SECURITY DEFINER and re-derives the
+  // The Postgres process_location_scan is SECURITY DEFINER and re-derives the
   // caller from the app.current_user_id GUC; it must equal operator_id.
   // When called inside withSameDirectionGuard's transaction, the RPC MUST
   // run on that same client: the guard holds FOR UPDATE on the occupancy
@@ -35,7 +35,7 @@ export async function createScan(input: CreateScanInput, client?: PoolClient): P
     : (sql: string, params: unknown[]) => query(sql, params, { currentUserId: input.operatorId });
   const { rows } = await run(
     `SELECT inserted_log, is_duplicate
-       FROM process_gate_scan($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+       FROM process_location_scan($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [
       input.scanId,
       input.userId,

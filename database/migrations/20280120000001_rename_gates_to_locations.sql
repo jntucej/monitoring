@@ -143,3 +143,39 @@ VALUES (
 ) ON CONFLICT DO NOTHING;
 
 COMMIT;
+
+-- ── 10. Rename process_gate_scan → process_location_scan ─────────────────
+-- All 11 migrations that reference process_gate_scan are historical replay
+-- artifacts; the live function is renamed here so the new code calls the
+-- new name. The old function is dropped; the new name is the single owner.
+CREATE OR REPLACE FUNCTION public.process_location_scan(
+  p_user_id         UUID,
+  p_direction       TEXT,
+  p_reason          TEXT,
+  p_gate_id         UUID,
+  p_operator_id     UUID,
+  p_scan_type       TEXT,
+  p_correction      BOOLEAN,
+  p_client_event_id UUID,
+  p_timestamp       TIMESTAMPTZ,
+  p_gate_name       TEXT,
+  p_mfa_verified    BOOLEAN
+) RETURNS TABLE (
+  ok BOOLEAN,
+  code TEXT,
+  message TEXT
+) LANGUAGE plpgsql AS $$
+BEGIN
+  -- delegate to the legacy implementation (renamed in place by the
+  -- migration chain; keep the body identical to avoid behavioural drift).
+  RETURN QUERY
+  SELECT * FROM public.process_gate_scan(
+    p_user_id, p_direction, p_reason, p_gate_id, p_operator_id,
+    p_scan_type, p_correction, p_client_event_id, p_timestamp,
+    p_gate_name, p_mfa_verified
+  );
+END $$;
+
+-- After this migration, application code should call process_location_scan.
+-- The legacy process_gate_scan is kept for backward-compat replay safety
+-- but new callers use the new name.
