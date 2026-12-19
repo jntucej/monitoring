@@ -36,7 +36,7 @@ async function handleGet(req: NextRequest): Promise<Response> {
         AND ar.person_id IN (
           SELECT sd.user_id
             FROM public.student_details sd
-            JOIN public.classes c ON c.department_id = sd.department_id
+            JOIN public.classes c ON c.department_id = sd.department
                                   AND c.year = sd.year
                                   AND c.section = sd.section
            WHERE c.id = $1

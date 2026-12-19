@@ -34,22 +34,22 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   // Resolve student's class
   const { rows: sdRows } = await query<{
-    department_id: string | null; year: number | null; section: string | null;
+    department: string | null; year: number | null; section: string | null;
   }>(
-    `SELECT sd.department_id, sd.year, sd.section
+    `SELECT sd.department, sd.year, sd.section
        FROM public.student_details sd
       WHERE sd.user_id = $1::uuid
       LIMIT 1`,
     [userId],
   );
   const sd = sdRows[0];
-  if (!sd?.department_id || !sd.year || !sd.section) {
+  if (!sd?.department || !sd.year || !sd.section) {
     return ok({ sessions: [], summary: { total: 0, present: 0, absent: 0 } });
   }
 
   const { rows: classRows } = await query<{ id: string }>(
     `SELECT id FROM public.classes WHERE department_id = $1 AND year = $2 AND section = $3 LIMIT 1`,
-    [sd.department_id, sd.year, sd.section],
+    [sd.department, sd.year, sd.section],
   );
   const classId = classRows[0]?.id;
   if (!classId) {
@@ -87,10 +87,10 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       WHERE ar.date >= $1::date AND ar.date <= $2::date
         AND ar.person_id IN (
           SELECT sd.user_id FROM public.student_details sd
-           WHERE sd.department_id = $3 AND sd.year = $4 AND sd.section = $5
+           WHERE sd.department = $3 AND sd.year = $4 AND sd.section = $5
         )
       GROUP BY ar.date`,
-    [fromStr, toStr, sd.department_id, sd.year, sd.section],
+    [fromStr, toStr, sd.department, sd.year, sd.section],
   );
   const dailyCountMap = new Map(dailyCounts.map((r) => [r.date, parseInt(r.count, 10)]));
 

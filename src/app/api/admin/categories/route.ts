@@ -24,7 +24,7 @@ async function handleGet(_req: NextRequest) {
     `SELECT d.code, d.name,
             COUNT(sd.user_id) AS students
        FROM public.departments d
-       LEFT JOIN public.student_details sd ON sd.department_id = d.code
+       LEFT JOIN public.student_details sd ON sd.department = d.code
       GROUP BY d.code, d.name
       ORDER BY students DESC, d.code`,
   ).catch(() => ({ rows: [] as { code: string; name: string; students: number }[] }));

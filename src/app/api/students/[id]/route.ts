@@ -125,12 +125,12 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
       const wantsClass =
         body.year !== undefined || body.section !== undefined || body.department !== undefined;
       if (wantsClass) {
-        const { rows: sRows } = await query<{ department_id: string | null; year: number | null; section: string | null }>(
-          `SELECT department_id, year, section FROM public.student_details WHERE user_id = $1 LIMIT 1`,
+        const { rows: sRows } = await query<{ department: string | null; year: number | null; section: string | null }>(
+          `SELECT department, year, section FROM public.student_details WHERE user_id = $1 LIMIT 1`,
           [student.id],
         );
         const cur = sRows[0] ?? {};
-        const effDept = body.department ?? cur.department_id;
+        const effDept = body.department ?? cur.department;
         const effYear = body.year ?? cur.year;
         const effSection = body.section ?? cur.section;
         if (effDept && effYear != null && effSection) {
