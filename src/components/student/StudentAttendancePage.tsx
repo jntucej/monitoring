@@ -354,9 +354,9 @@ export function StudentAttendancePage() {
               type="button"
               onClick={handleExport}
               disabled={!data || data.daily.length === 0}
-              className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-action-primary disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-bg-surface border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary hover:border-action-primary/40 disabled:opacity-40 transition"
             >
-              <FileDown className="h-3.5 w-3.5" /> Export
+              <FileDown className="h-4 w-4" /> Export
             </button>
           </div>
         </div>
