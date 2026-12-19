@@ -10,7 +10,7 @@ import { useLiveRefresh } from "@/hooks/useLiveRefresh"
 import { CampusStatusBar } from "@/components/admin/CampusStatusBar";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
-import { WorkerTypeAndBlockPanel } from "@/components/admin/WorkerTypeAndBlockPanel";
+import { ArrowRight } from "lucide-react";
 
 const WorkerMonthlyReviewPanel = lazy(
   () => import("@/components/admin/WorkerMonthlyReviewPanel")
@@ -98,7 +98,12 @@ const api = useApi();
           <Suspense fallback={null}>
             <WorkerMonthlyReviewPanel />
           </Suspense>
-          <WorkerTypeAndBlockPanel />
+          <a
+            href="/admin/workers/config"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-action-primary hover:underline"
+          >
+            Worker type & block configuration <ArrowRight className="w-3.5 h-3.5" />
+          </a>
         </>
       )}
     </div>
