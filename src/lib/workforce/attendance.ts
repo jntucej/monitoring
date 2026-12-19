@@ -121,7 +121,7 @@ interface MovementRow {
   user_id: string;
   direction: string;
   reason: string | null;
-  gate_name: string | null;
+  location_name: string | null;
   timestamp: string;
   is_manual: boolean | null;
   is_correction: boolean | null;
@@ -190,7 +190,7 @@ export async function loadWorkforceAttendance({
               user_id::text AS user_id,
               direction,
               reason,
-              gate_name,
+              location_name,
               timestamp,
               is_manual,
               is_correction,
@@ -207,7 +207,7 @@ export async function loadWorkforceAttendance({
               worker_id::text AS user_id,
               direction,
               notes AS reason,
-              block_id AS gate_name,
+              block_id AS location_name,
               logged_at AS timestamp,
               FALSE AS is_manual,
               FALSE AS is_correction,
@@ -251,7 +251,7 @@ export async function loadWorkforceAttendance({
       id: m.id,
       direction: m.direction === "OUT" ? "OUT" : "IN",
       timestamp: m.timestamp,
-      gateName: m.gate_name ?? null,
+      gateName: m.location_name ?? null,
       reason: m.reason ?? null,
       isManual: Boolean(m.is_manual),
       isCorrection: Boolean(m.is_correction),

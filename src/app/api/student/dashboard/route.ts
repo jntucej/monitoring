@@ -93,7 +93,7 @@ async function loadActivePasses(userId: string) {
       final_status: string; qr_code: string;
     }>(
       `SELECT id, reason, from_datetime, to_datetime, final_status, qr_code
-         FROM gate_passes
+         FROM location_passes
         WHERE user_id = $1
           AND final_status IN ('APPROVED','APPROVED_ADMIN','APPROVED_PARENT')
           AND to_datetime >= NOW()
@@ -116,9 +116,9 @@ async function loadActivePasses(userId: string) {
 async function loadLastScan(userId: string) {
   try {
     const r = await query<{
-      id: string; direction: "IN" | "OUT"; gate_name: string; reason: string | null; timestamp: string;
+      id: string; direction: "IN" | "OUT"; location_name: string; reason: string | null; timestamp: string;
     }>(
-      `SELECT id, direction, gate_name, reason, timestamp
+      `SELECT id, direction, location_name, reason, timestamp
          FROM movement_logs
         WHERE user_id = $1
         ORDER BY timestamp DESC
@@ -129,7 +129,7 @@ async function loadLastScan(userId: string) {
     return {
       id: r.rows[0].id,
       direction: r.rows[0].direction,
-      gateName: r.rows[0].gate_name,
+      gateName: r.rows[0].location_name,
       reason: r.rows[0].reason,
       timestamp: r.rows[0].timestamp,
     };

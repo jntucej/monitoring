@@ -80,7 +80,7 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
     if (userIds.length > 0) {
       const { data: logData, error: logErr } = await service
         .from("movement_logs")
-        .select("id, user_id, direction, timestamp, gate_name, gates(name)")
+        .select("id, user_id, direction, timestamp, location_name, gates(name)")
         .in("user_id", userIds)
         .gte("timestamp", thirtyDaysAgo.toISOString())
         .order("timestamp", { ascending: true });
@@ -157,7 +157,7 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
       const firstInTime = formatTime(firstInLog?.timestamp);
       const lastOutTime = formatTime(lastOutLog?.timestamp);
       const activeLog = latestLogToday || latestLogOverall;
-      const gateLocation = activeLog?.gate_name || activeLog?.gates?.name || null;
+      const gateLocation = activeLog?.location_name || activeLog?.gates?.name || null;
 
       // Build 30-day attendance heatmap & statistics from real database logs
       const attendanceHeatmap: HeatmapDay[] = [];
@@ -256,7 +256,7 @@ async function handleGet(req: NextRequest, context: { auth: any }) {
           id: l.id,
           timestamp: formatTime(l.timestamp) || l.timestamp,
           direction: l.direction,
-          gate: l.gate_name || l.gates?.name || "Main Gate",
+          gate: l.location_name || l.gates?.name || "Main Gate",
         }));
 
       return {

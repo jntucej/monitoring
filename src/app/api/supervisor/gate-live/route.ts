@@ -11,7 +11,7 @@ import type { AuthContext } from "@/lib/authContext";
 async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   const { rows } = await query<{
     id: string;
-    gate_code: string;
+    location_code: string;
     name: string;
     location: string | null;
     is_active: boolean;
@@ -21,7 +21,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     recent_exits: string;
   }>(
     `SELECT
-       g.id, g.gate_code, g.name, g.location, g.is_active,
+       g.id, g.location_code, g.name, g.location, g.is_active,
        (SELECT COUNT(*) FROM users u
         WHERE u.gate_id = g.id AND u.status = 'ACTIVE'
           AND u.role IN ('operator','supervisor','worker','staff')) AS on_post_count,
@@ -42,11 +42,11 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   let finalRows = rows;
   if (rows.length === 0) {
     const retry = await query<{
-      id: string; gate_code: string; name: string; location: string | null;
+      id: string; location_code: string; name: string; location: string | null;
       is_active: boolean; on_post_count: string; last_activity: string | null;
       recent_entries: string; recent_exits: string;
     }>(
-      `SELECT g.id, g.gate_code, g.name, g.location, g.is_active,
+      `SELECT g.id, g.location_code, g.name, g.location, g.is_active,
          (SELECT COUNT(*) FROM users u WHERE u.gate_id = g.id AND u.status = 'ACTIVE' AND u.role IN ('operator','supervisor','worker','staff')) AS on_post_count,
          (SELECT MAX(timestamp) FROM movement_logs WHERE gate_id = g.id) AS last_activity,
          (SELECT COUNT(*) FROM movement_logs WHERE gate_id = g.id AND direction = 'IN' AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_entries,
@@ -61,7 +61,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   return ok({
     gates: finalRows.map((g) => ({
       id: g.id,
-      gateCode: g.gate_code,
+      gateCode: g.location_code,
       name: g.name,
       location: g.location,
       isActive: g.is_active,

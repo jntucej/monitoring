@@ -11,7 +11,7 @@ export interface SustainabilityMetrics {
 
 export async function getSustainabilityMetrics(): Promise<SustainabilityMetrics> {
   try {
-    const { count: passCount } = await getDbClient().from("gate_passes").select("*", { count: "exact", head: true });
+    const { count: passCount } = await getDbClient().from("location_passes").select("*", { count: "exact", head: true });
     const digitalPasses = passCount || 0;
     const paperSaved = digitalPasses * 2; // 2 sheets per physical pass
     const carbonSaved = Math.round(paperSaved * 0.005 * 100) / 100; // ~5g CO2 per sheet of paper
@@ -43,7 +43,7 @@ export async function getSustainabilityHistory(): Promise<Array<{ month: string;
         TO_CHAR(requested_at, 'Mon') as month,
         COUNT(*)::int * 2 as paper_saved,
         ROUND((COUNT(*)::numeric * 2 * 0.005), 2) as carbon_saved
-      FROM gate_passes
+      FROM location_passes
       WHERE requested_at >= NOW() - INTERVAL '6 months'
       GROUP BY TO_CHAR(requested_at, 'Mon'), DATE_TRUNC('month', requested_at)
       ORDER BY DATE_TRUNC('month', requested_at) ASC

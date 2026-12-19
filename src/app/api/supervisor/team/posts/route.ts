@@ -13,7 +13,7 @@ async function handleGet(_req: NextRequest) {
     id: string;
     title: string;
     gate_id: string | null;
-    gate_name: string | null;
+    location_name: string | null;
     assigned_user_id: string | null;
     assigned_name: string | null;
     status: string;
@@ -22,7 +22,7 @@ async function handleGet(_req: NextRequest) {
        gp.id,
        gp.title,
        gp.gate_id,
-       g.name AS gate_name,
+       g.name AS location_name,
        gp.assigned_user_id,
        u.name AS assigned_name,
        gp.status
@@ -38,7 +38,7 @@ async function handleGet(_req: NextRequest) {
       id: p.id,
       title: p.title,
       gateId: p.gate_id ?? null,
-      gateName: p.gate_name ?? null,
+      gateName: p.location_name ?? null,
       assignedUserId: p.assigned_user_id ?? null,
       assignedName: p.assigned_name ?? null,
       status: p.status,

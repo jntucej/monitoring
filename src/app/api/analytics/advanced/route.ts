@@ -53,7 +53,7 @@ async function handleGet(req: NextRequest) {
       // busiest gate: count by source if the log has one
       const byGate: Record<string, number> = {};
       logs.forEach((log: any) => {
-        const g = log.gate_name || log.source || "Unknown";
+        const g = log.location_name || log.source || "Unknown";
         byGate[g] = (byGate[g] || 0) + 1;
       });
       if (Object.keys(byGate).length > 0) {

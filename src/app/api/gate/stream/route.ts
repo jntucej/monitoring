@@ -192,7 +192,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
           // Get scoped gates (all gates for campus-wide roles)
           let gateQuery = client
             .from('gates')
-            .select('id, gate_code, name, location, type, is_active');
+            .select('id, location_code, name, location, type, is_active');
           if (scopedGateIds === null) {
             // campus-wide: no filter
           } else if (scopedGateIds.length === 0) {

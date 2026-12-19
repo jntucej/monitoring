@@ -43,10 +43,10 @@ export async function POST(req: NextRequest) {
         RETURNING p.id, p.ticket_number`,
     );
 
-    // 3. Expire gate_passes (legacy store) past to_datetime + grace and sync
-    //    the mirror. Approved gate_passes previously never expired anywhere.
+    // 3. Expire location_passes (legacy store) past to_datetime + grace and sync
+    //    the mirror. Approved location_passes previously never expired anywhere.
     const expiredGatePasses = await query<{ id: string; roll: string | null }>(
-      `UPDATE public.gate_passes gp
+      `UPDATE public.location_passes gp
           SET final_status = 'EXPIRED',
               payload = COALESCE(gp.payload, '{}'::jsonb) || jsonb_build_object(
                 'expiredAt', NOW(), 'expiredBy', 'cron/expire-passes')
@@ -55,14 +55,14 @@ export async function POST(req: NextRequest) {
           AND gp.to_datetime IS NOT NULL
           AND gp.to_datetime < NOW() - INTERVAL '60 minutes'
         RETURNING gp.id, gp.roll`,
-    ).catch((e) => { console.error('[cron/expire-passes] gate_passes sweep failed:', e); return { rows: [] as Array<{id:string; roll:string|null}>, rowCount: 0 }; });
+    ).catch((e) => { console.error('[cron/expire-passes] location_passes sweep failed:', e); return { rows: [] as Array<{id:string; roll:string|null}>, rowCount: 0 }; });
 
     // Keep mirrors in sync for consumed passes (scan stamps permissions;
-    // gate_passes.used_at is the passes-API view of the same fact).
+    // location_passes.used_at is the passes-API view of the same fact).
     try {
       const { syncGatePassConsumption } = await import('@/lib/gate-pass-mirror');
       const { rows: approvedPasses } = await query<{ id: string }>(
-        `SELECT id FROM public.gate_passes WHERE final_status = 'APPROVED' AND used_at IS NULL LIMIT 200`,
+        `SELECT id FROM public.location_passes WHERE final_status = 'APPROVED' AND used_at IS NULL LIMIT 200`,
       );
       for (const p of approvedPasses) await syncGatePassConsumption(p.id);
     } catch (e) {

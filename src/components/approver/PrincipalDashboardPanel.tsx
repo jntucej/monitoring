@@ -31,8 +31,8 @@ interface AlertRow {
   severity: string;
   title: string;
   message?: string;
-  gate_id?: string | null;
-  gate_name?: string | null;
+  location_id?: string | null;
+  location_name?: string | null;
   timestamp: string;
   resolved?: boolean;
 }
@@ -144,7 +144,7 @@ export function PrincipalDashboardPanel() {
                   {a.title || a.message || "Alert"}
                 </p>
                 <p className="text-xs font-mono text-text-muted truncate">
-                  {a.gate_name || a.gate_id || "campus"} · {a.severity}
+                  {a.location_name || a.location_id || "campus"} · {a.severity}
                 </p>
               </div>
               <div className="shrink-0 text-right">

@@ -2,7 +2,7 @@ import type { TrafficDataset, TrafficPrediction, TrafficAnomaly } from "@/lib/tr
 import { countEventsByDay, findAnomalies, type TrafficEventRow } from "@/server/repositories/analytics/traffic";
 
 /**
- * Real traffic dataset built from `gate_exceptions` (the production gate-event log).
+ * Real traffic dataset built from `location_exceptions` (the production gate-event log).
  *
  * `predictions` — the trailing-14-day actual event counts, framed as a moving
  * baseline (low≈high band around the running mean; no fabricated ML forecast).
@@ -29,14 +29,14 @@ export async function getTrafficDataset(days = 14): Promise<TrafficDataset> {
   }));
 
   const anomalyRows: TrafficAnomaly[] = anomalies.map((r: TrafficEventRow) => ({
-    id: r.created_at + ":" + r.gate_id,
+    id: r.created_at + ":" + r.location_id,
     metric: r.event_type,
     actual_value: 1,
     expected_value: 0,
     z_score: r.severity === "critical" ? 3.0 : 2.0,
     severity: r.severity === "critical" ? "critical" : r.severity === "high" ? "high" : "medium",
     timestamp: r.created_at,
-    message: `Gate exception (${r.severity}) on gate ${r.gate_id}`,
+    message: `Gate exception (${r.severity}) on gate ${r.location_id}`,
   }));
 
   return { predictions, anomalies: anomalyRows };

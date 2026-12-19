@@ -51,11 +51,11 @@ async function handleGet(_req: NextRequest) {
 
   // Gates (active, by code).
   const { rows: gateRows } = await query<{ code: string; name: string; active: number }>(
-    `SELECT gate_code AS code, name,
+    `SELECT location_code AS code, name,
             COUNT(*) FILTER (WHERE is_active) AS active
        FROM public.gates
-      GROUP BY gate_code, name
-      ORDER BY gate_code`,
+      GROUP BY location_code, name
+      ORDER BY location_code`,
   ).catch(() => ({ rows: [] as { code: string; name: string; active: number }[] }));
 
   const gates: Cat<string>[] = gateRows.map((r) => ({

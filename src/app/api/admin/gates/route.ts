@@ -23,7 +23,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
   try {
     const res = await query<{
       id: string;
-      gate_code: string;
+      location_code: string;
       name: string;
       location: string;
       type: string;
@@ -31,16 +31,16 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       audience: string | null;
       created_at: string;
     }>(
-      `SELECT id, gate_code, name, location, type, is_active, audience, created_at
+      `SELECT id, location_code, name, location, type, is_active, audience, created_at
          FROM public.gates
-        ORDER BY gate_code`
+        ORDER BY location_code`
     );
 
     return NextResponse.json({
       success: true,
       data: res.rows.map((g) => ({
         id: g.id,
-        gateCode: g.gate_code,
+        gateCode: g.location_code,
         name: g.name,
         location: g.location,
         type: g.type,
@@ -88,7 +88,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     }
 
     const exists = await query<{ id: string }>(
-      `SELECT id FROM public.gates WHERE gate_code = $1 LIMIT 1`,
+      `SELECT id FROM public.gates WHERE location_code = $1 LIMIT 1`,
       [gateCode]
     );
     if (exists.rows.length > 0) {
@@ -106,16 +106,16 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
 
     const res = await query<{
       id: string;
-      gate_code: string;
+      location_code: string;
       name: string;
       location: string;
       type: string;
       is_active: boolean;
       audience: string | null;
     }>(
-      `INSERT INTO public.gates (gate_code, name, location, type, audience, is_active)
+      `INSERT INTO public.gates (location_code, name, location, type, audience, is_active)
        VALUES ($1, $2, $3, $4, $5, TRUE)
-       RETURNING id, gate_code, name, location, type, is_active, audience`,
+       RETURNING id, location_code, name, location, type, is_active, audience`,
       [gateCode, name || gateCode, location, type, audience]
     );
 
@@ -132,7 +132,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
       userId: actorId,
       userName: ctx.auth.email,
       role: actorRole,
-      details: `Created gate ${gate.gate_code} (${gate.id})`,
+      details: `Created gate ${gate.location_code} (${gate.id})`,
     });
 
     return NextResponse.json(
@@ -140,7 +140,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
         success: true,
         data: {
           id: gate.id,
-          gateCode: gate.gate_code,
+          gateCode: gate.location_code,
           name: gate.name,
           location: gate.location,
           type: gate.type,

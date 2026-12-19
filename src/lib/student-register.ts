@@ -93,7 +93,7 @@ export async function getStudentRegister(
 
   const { data: mvts, error: mvtsErr } = await db
     .from("movement_logs")
-    .select("id, user_id, direction, reason, timestamp, gate_name, operator_name")
+    .select("id, user_id, direction, reason, timestamp, location_name, operator_name")
     .in("user_id", userIds)
     .gte("timestamp", dayStart)
     .lte("timestamp", dayEnd)
@@ -114,7 +114,7 @@ export async function getStudentRegister(
     direction: string;
     reason: string | null;
     timestamp: string;
-    gate_name: string | null;
+    location_name: string | null;
     operator_name: string | null;
   };
   const mvtsTyped = (mvts as unknown) as MvtRow[];
@@ -184,7 +184,7 @@ export async function getStudentRegister(
       currentStatus,
       durationMinutes,
       isOverdue,
-      gateName: lastMvt?.gate_name || null,
+      gateName: lastMvt?.location_name || null,
       operatorName: lastMvt?.operator_name || null,
     });
   }

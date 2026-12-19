@@ -21,7 +21,7 @@ import type { AuthContext } from "@/lib/authContext";
  *     data: {
  *       escalatedPermissions: [{ ticket_number, workflow_type, status, current_stage,
  *                                 sla_deadline, student_name, created_at }],
- *       activeAlerts: [{ id, severity, title, message, gate_id, gate_name, timestamp }],
+ *       activeAlerts: [{ id, severity, title, message, gate_id, location_name, timestamp }],
  *       recentDecisions: [{ action, user_name, user_role, details, timestamp }],
  *       counts: { escalated, alerts, decisions }
  *     }
@@ -45,7 +45,7 @@ interface ActiveAlertRow {
   title: string;
   message: string;
   gate_id: string | null;
-  gate_name: string | null;
+  location_name: string | null;
   timestamp: string;
 }
 
@@ -87,7 +87,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                   a.title,
                   a.message,
                   a.gate_id,
-                  g.name AS gate_name,
+                  g.name AS location_name,
                   a.timestamp
              FROM alerts a
              LEFT JOIN gates g ON g.id = a.gate_id
@@ -101,7 +101,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                   a.title,
                   a.message,
                   a.gate_id,
-                  g.name AS gate_name,
+                  g.name AS location_name,
                   a.timestamp
              FROM alerts a
              LEFT JOIN gates g ON g.id = a.gate_id

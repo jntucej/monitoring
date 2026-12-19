@@ -174,7 +174,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       title: i.title,
       severity: i.severity,
       gateId: i.gate_id ?? null,
-      gateName: i.gate_name ?? null,
+      gateName: i.location_name ?? null,
       createdAt: i.created_at,
       age: relativeAge(i.created_at, now),
     })),

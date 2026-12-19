@@ -5,21 +5,21 @@ export interface MovementRow {
   user_id: string;
   direction: "IN" | "OUT";
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string;
+  location_id: string | null;
+  location_name: string;
   timestamp: string;
 }
 
 export async function findTodayByGate(gateId?: string): Promise<MovementRow[]> {
   const sql = gateId
-    ? `SELECT id, user_id, direction, reason, gate_id, gate_name, timestamp
+    ? `SELECT id, user_id, direction, reason, location_id, location_name, timestamp
        FROM movement_logs
        WHERE (timestamp AT TIME ZONE 'Asia/Kolkata')::date =
              (now() AT TIME ZONE 'Asia/Kolkata')::date
-         AND gate_id = $1
+         AND location_id = $1
        ORDER BY timestamp ASC
        LIMIT 2000`
-    : `SELECT id, user_id, direction, reason, gate_id, gate_name, timestamp
+    : `SELECT id, user_id, direction, reason, location_id, location_name, timestamp
        FROM movement_logs
        WHERE (timestamp AT TIME ZONE 'Asia/Kolkata')::date =
              (now() AT TIME ZONE 'Asia/Kolkata')::date

@@ -8,8 +8,8 @@ import type { AuthContext } from "@/lib/authContext";
 // campus_occupancy has no created_at — it's a live-state table with
 // last_updated instead, so the sweep uses that for the window filter.
 const RULE_SOURCES: Record<string, { table: string; time_col: string }> = {
-  "gate_exceptions": { table: "gate_exceptions", time_col: "created_at" },
-  "gate_devices": { table: "gate_devices", time_col: "created_at" },
+  "location_exceptions": { table: "location_exceptions", time_col: "created_at" },
+  "location_devices": { table: "location_devices", time_col: "created_at" },
   "campus_occupancy": { table: "campus_occupancy", time_col: "last_updated" },
   "login_attempts": { table: "login_attempts", time_col: "last_attempt_at" },
   "audit_logs": { table: "audit_logs", time_col: "created_at" },

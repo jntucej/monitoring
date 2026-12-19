@@ -30,8 +30,8 @@ interface ActiveAlertRow {
   severity: string;
   title: string;
   message: string;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
 }
 
@@ -97,7 +97,7 @@ export function LiveActivityPanel({ onRefresh: _onRefresh }: LiveActivityPanelPr
       items.push({
         key: `alert-${a.id}`,
         type: "alert",
-        team: a.gate_name ?? "Gate",
+        team: a.location_name ?? "Gate",
         priority: a.severity.toUpperCase(),
         status: "ACTIVE",
         lastUpdate: a.timestamp,

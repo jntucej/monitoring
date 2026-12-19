@@ -16,7 +16,7 @@ import type { AuthContext } from "@/lib/authContext";
  * Real schema (verified):
  *   departments(code UNIQUE, name)
  *   classes(department_id, year, section UNIQUE)
- *   gates(gate_code UNIQUE, name, location, type, is_active)
+ *   gates(location_code UNIQUE, name, location, type, is_active)
  *   audit_logs(action, user_id, role, details JSONB, timestamp)
  *
  * Hostels are DATA-driven (student_details.hostel_block), not a table, so a
@@ -89,9 +89,9 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
 
     if (body.action === "add_gate") {
       await client.query(
-        `INSERT INTO public.gates (gate_code, name, location, type, is_active)
+        `INSERT INTO public.gates (location_code, name, location, type, is_active)
          VALUES ($1, $2, $3, 'main', true)
-         ON CONFLICT (gate_code) DO UPDATE SET name = EXCLUDED.name`,
+         ON CONFLICT (location_code) DO UPDATE SET name = EXCLUDED.name`,
         [body.code.toUpperCase(), body.name, body.location],
       );
     }

@@ -5,14 +5,14 @@ import { ok } from "@/server/http/response";
 async function handleGet() {
   const { rows } = await query<{
     gate_id: string;
-    gate_name: string;
+    location_name: string;
     gate_type: string;
     in_today: number;
     out_today: number;
     net_inside: number;
   }>(
     `SELECT g.id AS gate_id,
-            g.name AS gate_name,
+            g.name AS location_name,
             g.type AS gate_type,
             COUNT(ml.id) FILTER (WHERE ml.direction = 'IN')::int AS in_today,
             COUNT(ml.id) FILTER (WHERE ml.direction = 'OUT')::int AS out_today,

@@ -114,7 +114,7 @@ async function wardAcademicPulse(wardUserId: string) {
 async function pendingConsents(wardUserId: string, allowedTypes: string[] | null) {
   const res = await query<Record<string, unknown>>(
     `SELECT gp.id, gp.reason, gp.from_datetime, gp.to_datetime, gp.guardian_status, gp.admin_status, gp.qr_code
-       FROM gate_passes gp
+       FROM location_passes gp
       WHERE gp.user_id=$1 AND gp.guardian_status='PENDING'
       ${allowedTypes ? "AND gp.reason = ANY($2::text[])" : ""}
       ORDER BY gp.requested_at DESC LIMIT 20`,
@@ -131,7 +131,7 @@ async function passHistory(wardUserId: string) {
   const res = await query<Record<string, unknown>>(
     `SELECT id, reason, from_datetime, to_datetime, guardian_status, admin_status, final_status,
             requested_at
-       FROM gate_passes WHERE user_id=$1
+       FROM location_passes WHERE user_id=$1
       ORDER BY requested_at DESC NULLS LAST LIMIT 20`,
     [wardUserId],
   ).catch(() => ({ rows: [] as Record<string, unknown>[] }));

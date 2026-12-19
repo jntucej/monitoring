@@ -16,7 +16,7 @@ import type { AuthContext } from "@/lib/authContext";
  * Real schema (verified):
  *   student_details(user_id, roll, year, section, student_type, hostel_block, room_number)
  *   attendance_records(person_id, status, direction, ...)  [no subject_code]
- *   gate_passes(user_id, roll, reason, qr_code, to_datetime, final_status)
+ *   location_passes(user_id, roll, reason, qr_code, to_datetime, final_status)
  *   classes(id, department_id, year, section)
  *   assignments(class_id, ...) + assignment_submissions
  *   lockdown_broadcasts(id, data JSONB, status in data)
@@ -91,7 +91,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       query<PassRow>(
         `SELECT qr_code AS ticket, reason, final_status AS status,
                 to_datetime AS expected_return_at
-           FROM public.gate_passes
+           FROM public.location_passes
           WHERE user_id = $1::uuid
             AND final_status IN ('APPROVED','APPROVED_ADMIN','APPROVED_PARENT')
           ORDER BY to_datetime DESC NULLS LAST

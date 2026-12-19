@@ -206,5 +206,5 @@ export const GET = withApiChain(handleGet, {
   route: "/api/gate/devices",
   auth: "user",
   requiredRole: ["admin", "sysadmin"],
-  rateLimit: { keyPrefix: "gate_devices", maxRequests: 60 },
+  rateLimit: { keyPrefix: "location_devices", maxRequests: 60 },
 });

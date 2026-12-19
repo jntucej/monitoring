@@ -125,8 +125,8 @@ export interface ScanModel {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   is_correction: boolean | null;
@@ -161,8 +161,8 @@ export function scanInspection(s: ScanModel): EntityInspection {
             items={[
               {
                 label: "Gate",
-                value: s.gate_name ? (
-                  <span className={MONO}>{s.gate_name}</span>
+                value: s.location_name ? (
+                  <span className={MONO}>{s.location_name}</span>
                 ) : (
                   "—"
                 ),
@@ -235,8 +235,8 @@ function GatedScanActions({ s }: { s: ScanModel }) {
             <ExternalLink className="size-3.5" /> Student record
           </InspectorButton>
         ) : null}
-        {s.gate_id ? (
-          <InspectorButton href={`/admin/gates/${s.gate_id}`} variant="ghost">
+        {s.location_id ? (
+          <InspectorButton href={`/admin/gates/${s.location_id}`} variant="ghost">
             <ExternalLink className="size-3.5" /> Gate detail
           </InspectorButton>
         ) : null}

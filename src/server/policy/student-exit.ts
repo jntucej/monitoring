@@ -32,7 +32,7 @@ export async function validateStudentExit(
   // Requires a pass — look it up
   const supabase = getSupabaseServiceClient();
   const { data: pass, error } = await supabase
-    .from("gate_passes")
+    .from("location_passes")
     .select("id, from_datetime, to_datetime, final_status, reason")
     .eq("roll", roll)
     .eq("final_status", "APPROVED")

@@ -25,8 +25,8 @@ interface ExceptionRow {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   is_correction: boolean | null;
@@ -222,7 +222,7 @@ function AdminExceptionsInner() {
                             )}
                           </p>
                           <p className="text-xs text-text-muted mt-0.5">
-                            {fmtTime(r.timestamp)} · {safeText(r.gate_name ?? r.gate_id)}
+                            {fmtTime(r.timestamp)} · {safeText(r.location_name ?? r.location_id)}
                           </p>
                         </div>
                         <div className="flex flex-wrap gap-1 shrink-0">
@@ -296,7 +296,7 @@ function AdminExceptionsInner() {
                             {r.reason || "—"}
                           </td>
                           <td className="px-3 py-2.5 text-text-muted text-xs whitespace-nowrap">
-                            {safeText(r.gate_name ?? r.gate_id)}
+                            {safeText(r.location_name ?? r.location_id)}
                           </td>
                         </tr>
                       );

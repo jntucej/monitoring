@@ -47,7 +47,7 @@ export async function exportRangeReport(filters: ExportFilters | string, toDate?
       role: user?.role || scan.person_type || "student",
       department: dept,
       direction: scan.direction || "OUT",
-      gate: scan.gate_id || "Main Gate",
+      gate: scan.location_id || "Main Gate",
       reason: scan.reason || "General Outing",
       timestamp: scan.timestamp,
     };

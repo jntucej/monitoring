@@ -32,7 +32,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     person_name: string | null;
     direction: string | null;
     category: string | null;
-    gate_name: string | null;
+    location_name: string | null;
     operator_name: string | null;
     outcome: string | null;
     curfew_violation: boolean | null;
@@ -42,7 +42,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             u.name AS person_name,
             ml.direction,
             ml.category,
-            ml.gate_name,
+            ml.location_name,
             ml.operator_name,
             ml.outcome,
             ml.curfew_violation
@@ -67,7 +67,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     "person_name",
     "direction",
     "category",
-    "gate_name",
+    "location_name",
     "operator_name",
     "outcome",
     "curfew_violation",
@@ -81,7 +81,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           r.person_name,
           r.direction,
           r.category,
-          r.gate_name,
+          r.location_name,
           r.operator_name,
           r.outcome,
           Boolean(r.curfew_violation) ? "1" : "0",

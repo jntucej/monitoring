@@ -83,7 +83,7 @@ async function handleGet(req: NextRequest) {
         direction: row.direction,
         reason: row.reason ?? null,
         gateId: row.gate_id ?? null,
-        gateName: row.gate_name ?? null,
+        gateName: row.location_name ?? null,
         operatorName: row.operator_name ?? null,
         timestamp: row.timestamp,
         isManual: Boolean(row.is_manual),

@@ -86,7 +86,7 @@ async function handlePost(req: NextRequest) {
   let targetGateId = body.gate_id || mapped.gate_id;
   if (!targetGateId) {
     const { rows: defaultGate } = await query<{ id: string }>(
-      `SELECT id FROM public.gates WHERE is_active = TRUE ORDER BY CASE WHEN upper(gate_code) = 'MAIN' THEN 1 ELSE 2 END ASC LIMIT 1`
+      `SELECT id FROM public.gates WHERE is_active = TRUE ORDER BY CASE WHEN upper(location_code) = 'MAIN' THEN 1 ELSE 2 END ASC LIMIT 1`
     );
     targetGateId = defaultGate[0]?.id;
   }

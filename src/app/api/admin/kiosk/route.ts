@@ -25,9 +25,9 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       email: string | null;
       gate_id: string | null;
       status: string;
-      gate_name: string | null;
+      location_name: string | null;
     }>(
-      `SELECT u.id, u.name, u.email, u.gate_id, u.status, g.name AS gate_name
+      `SELECT u.id, u.name, u.email, u.gate_id, u.status, g.name AS location_name
          FROM public.users u
          LEFT JOIN public.gates g ON g.id = u.gate_id
         WHERE u.is_kiosk_default = TRUE

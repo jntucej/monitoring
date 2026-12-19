@@ -1,9 +1,9 @@
 /**
  * Gate-pass → permission mirror (Architecture: one gate-consumable store).
  *
- * History: POST /api/passes writes `gate_passes`; the gate scan consumes and
+ * History: POST /api/passes writes `location_passes`; the gate scan consumes and
  * the expiry cron sweeps `permissions` (workflow_type='hostel'). Approved
- * gate_passes were reusable forever, never expired, and had no escalation.
+ * location_passes were reusable forever, never expired, and had no escalation.
  *
  * Fix (option a — mirror, don't migrate): whenever a gate pass reaches
  * final_status='APPROVED', upsert a matching permissions row:
@@ -17,7 +17,7 @@
  *
  * Linkage: permission description carries `gate_pass:<id>`; lookup helper
  * findPermissionForGatePass() is the single join point (no FK column —
- * permissions is owned by the workflow engine, gate_passes by passes API).
+ * permissions is owned by the workflow engine, location_passes by passes API).
  */
 
 import { query } from "@/lib/postgres";
@@ -117,7 +117,7 @@ export async function cancelGatePassMirror(passId: string): Promise<boolean> {
 
 /**
  * Reflect scan consumption back onto the gate pass: when the mirror row was
- * consumed by a scan (status COMPLETED / used_at set), stamp gate_passes
+ * consumed by a scan (status COMPLETED / used_at set), stamp location_passes
  * used_at so both stores agree and the pass cannot be presented twice.
  */
 export async function syncGatePassConsumption(passId: string): Promise<boolean> {
@@ -129,7 +129,7 @@ export async function syncGatePassConsumption(passId: string): Promise<boolean> 
   const perm = rows[0];
   if (!perm?.used_at && perm?.status !== "COMPLETED") return false;
   await query(
-    `UPDATE public.gate_passes SET used_at = COALESCE(used_at, $2::timestamptz)
+    `UPDATE public.location_passes SET used_at = COALESCE(used_at, $2::timestamptz)
       WHERE id = $1::uuid AND used_at IS NULL`,
     [passId, perm.used_at],
   );

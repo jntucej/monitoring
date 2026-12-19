@@ -56,7 +56,7 @@ async function handleGet(_req: NextRequest) {
     if (userIds.length > 0) {
       const { data: logData } = await service
         .from("movement_logs")
-        .select("id, user_id, direction, timestamp, gate_name, gates(name)")
+        .select("id, user_id, direction, timestamp, location_name, gates(name)")
         .in("user_id", userIds)
         .gte("timestamp", todayStart.toISOString())
         .order("timestamp", { ascending: true });

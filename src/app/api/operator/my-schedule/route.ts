@@ -132,7 +132,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   // 3) Recurrent weekly duty pattern — the caller's default working hours.
   const recurrentR = await query<any>(
     `SELECT s.weekday, s.start_time::text AS start_time, s.end_time::text AS end_time,
-            s.role_label, s.enabled, g.name AS gate_name
+            s.role_label, s.enabled, g.name AS location_name
        FROM public.shifts s
        LEFT JOIN public.gates g ON g.id = s.gate_id
       WHERE s.user_id = $1::uuid AND s.enabled

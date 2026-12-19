@@ -15,12 +15,12 @@ async function handleGet(_req: NextRequest) {
     role: string;
     unique_id: string | null;
     gate_id: string | null;
-    gate_name: string | null;
+    location_name: string | null;
     current_status: "IN" | "OUT" | null;
   }>(
     `SELECT
        u.id, u.name, u.role, u.unique_id, u.gate_id,
-       g.name AS gate_name,
+       g.name AS location_name,
        co.current_status
      FROM users u
      LEFT JOIN gates g ON g.id = u.gate_id
@@ -37,7 +37,7 @@ async function handleGet(_req: NextRequest) {
       role: u.role,
       uniqueId: u.unique_id ?? null,
       gateId: u.gate_id ?? null,
-      gateName: u.gate_name ?? null,
+      gateName: u.location_name ?? null,
       status: u.current_status ?? null,
     })),
   });

@@ -5,7 +5,7 @@ import { getAuthHeaders, cn } from "@/lib/utils";
 
 interface HbRow {
   device_id: string;
-  gate_id: string | null;
+  location_id: string | null;
   status: string;
   last_seen_at: string;
   offline_buffer_depth: number;

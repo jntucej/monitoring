@@ -73,7 +73,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
   const deviceId = (body.deviceId as string | undefined) ?? null;
   if (deviceId) {
     const { rows: devRows } = await query<{ station_type: string }>(
-      `SELECT station_type FROM public.gate_devices WHERE id = $1::uuid LIMIT 1`,
+      `SELECT station_type FROM public.location_devices WHERE id = $1::uuid LIMIT 1`,
       [deviceId],
     ).catch(() => ({ rows: [] as { station_type: string }[] }));
     if (devRows[0]?.station_type === "mess") {

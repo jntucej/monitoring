@@ -123,15 +123,15 @@ export async function toggleAlertRule(id: string, enabled: boolean): Promise<Ale
 export async function getAlertHistory(): Promise<AlertHistory[]> {
   try {
     const { rows } = await query<{
-      id: string; gate_id: string | null; title: string; severity: string;
+      id: string; location_id: string | null; title: string; severity: string;
       message: string; timestamp: string; resolved: boolean;
     }>(
-      `SELECT id, gate_id, title, severity, message, timestamp, resolved
+      `SELECT id, location_id, title, severity, message, timestamp, resolved
        FROM public.alerts ORDER BY timestamp DESC LIMIT 50`
     );
     return rows.map((a) => ({
       id: a.id,
-      ruleId: a.gate_id || "rule-system",
+      ruleId: a.location_id || "rule-system",
       ruleName: a.title || "System Alert",
       severity: a.severity,
       message: a.message,

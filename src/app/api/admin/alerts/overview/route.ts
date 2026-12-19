@@ -127,7 +127,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         severity: string;
         title: string;
         message: string;
-        gate_code: string | null;
+        location_code: string | null;
         timestamp: string;
         resolved: boolean;
       }>(
@@ -137,7 +137,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           a.severity,
           a.title,
           a.message,
-          g.gate_code,
+          g.location_code,
           a.timestamp::text AS timestamp,
           a.resolved
         FROM alerts a
@@ -153,7 +153,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         severity: string;
         title: string;
         message: string;
-        gate_code: string | null;
+        location_code: string | null;
         timestamp: string;
         resolved: boolean;
       }>(
@@ -163,7 +163,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           a.severity,
           a.title,
           a.message,
-          g.gate_code,
+          g.location_code,
           a.timestamp::text AS timestamp,
           a.resolved
         FROM alerts a
@@ -181,7 +181,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           severity: row.severity,
           title: String(row.title ?? ""),
           message: String(row.message ?? ""),
-          gate: row.gate_code ? String(row.gate_code) : undefined,
+          gate: row.location_code ? String(row.location_code) : undefined,
           timestamp: String(row.timestamp ?? ""),
           resolved: Boolean(row.resolved),
           heat30: Array(6).fill(0) as number[],
@@ -191,7 +191,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           severity: row.severity,
           title: String(row.title ?? ""),
           message: String(row.message ?? ""),
-          gate: row.gate_code ? String(row.gate_code) : undefined,
+          gate: row.location_code ? String(row.location_code) : undefined,
           timestamp: String(row.timestamp ?? ""),
           resolved: true,
           heat30: Array(6).fill(0) as number[],

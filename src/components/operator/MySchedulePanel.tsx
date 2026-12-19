@@ -43,7 +43,7 @@ interface RecurrentRow {
   end_time: string;
   role_label: string | null;
   enabled: boolean;
-  gate_name: string | null;
+  location_name: string | null;
 }
 
 interface RecentRow {
@@ -60,7 +60,7 @@ interface DefaultPost {
   post_name: string;
   post_kind: string;
   location_name: string | null;
-  gate_id: string | null;
+  location_id: string | null;
   source: string;
 }
 

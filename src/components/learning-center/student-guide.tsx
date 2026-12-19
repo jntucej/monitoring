@@ -436,7 +436,7 @@ export function OperatorPrivacyHeader({
         Gate / shift scope &amp; privacy boundary
       </h2>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-        Scope: {role.scope}. Data scope: {dataScope.scope || "assigned gate (users.gate_id)"}.
+        Scope: {role.scope}. Data scope: {dataScope.scope || "assigned gate (users.location_id)"}.
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <div className="rounded-md bg-bg-subtle p-2.5">

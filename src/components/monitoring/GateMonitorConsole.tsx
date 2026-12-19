@@ -147,7 +147,7 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
       id: `SCN-${i + 1}`,
       person: String((e as Record<string, unknown>).person_id ?? "—"),
       role: String((e as Record<string, unknown>).candidate_type ?? "—"),
-      gate: String((e as Record<string, unknown>).last_gate_id ?? "—"),
+      gate: String((e as Record<string, unknown>).last_location_id ?? "—"),
       dir: String((e as Record<string, unknown>).current_presence_state ?? "—"),
       time: String((e as Record<string, unknown>).last_punch_at ?? "—").slice(11, 19),
     }));

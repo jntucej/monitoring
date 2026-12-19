@@ -18,7 +18,7 @@ import type { AuthContext } from "@/lib/authContext";
  *     success: true,
  *     data: {
  *       transactions: [{ id, roll, name, person_type, direction, reason,
- *                        gate_id, gate_name, timestamp, scan_type, created_at }],
+ *                        gate_id, location_name, timestamp, scan_type, created_at }],
  *       counts: { total, entries, exits, manual, flagged },
  *       gateScoped: boolean
  *     }
@@ -35,7 +35,7 @@ interface TransactionRow {
   direction: string;
   reason: string | null;
   gate_id: string | null;
-  gate_name: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   created_at: string | null;
@@ -74,7 +74,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
                 ml.direction,
                 ml.reason,
                 ml.gate_id,
-                ml.gate_name,
+                ml.location_name,
                 ml.timestamp,
                 ml.is_manual AS scan_type,
                 ml.is_correction AS is_correction,

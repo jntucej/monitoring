@@ -31,8 +31,8 @@ import { transactionInspection, useRoleInspectorHost } from "@/components/shared
 interface MovementRow {
   id: string;
   direction: string;
-  gate_name?: string;
-  gate_id?: string | null;
+  location_name?: string;
+  location_id?: string | null;
   is_manual?: boolean;
   timestamp: string;
   roll?: string | null;
@@ -176,8 +176,8 @@ function WorkerShiftsInner() {
                           person_type: m.person_type ?? null,
                           direction: m.direction,
                           reason: m.reason ?? null,
-                          gate_id: m.gate_id ?? null,
-                          gate_name: m.gate_name ?? null,
+                          location_id: m.location_id ?? null,
+                          location_name: m.location_name ?? null,
                           timestamp: m.timestamp,
                           scan_type: m.scan_type ?? (m.is_manual ? "manual" : null),
                           is_correction: m.is_correction ?? null,
@@ -193,7 +193,7 @@ function WorkerShiftsInner() {
                       style={m.direction === "OUT" ? { transform: "scaleX(-1)" } : undefined}
                     />
                     <span className="text-sm text-text-secondary truncate">
-                      {m.gate_name ?? "Gate"}
+                      {m.location_name ?? "Location"}
                       {m.is_manual ? " (manual)" : ""}
                     </span>
                   </div>

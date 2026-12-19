@@ -119,7 +119,7 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
       id: string;
       direction: string;
       reason: string | null;
-      gate_name: string | null;
+      location_name: string | null;
       timestamp: string;
       category: string | null;
       curfew_violation: boolean;
@@ -323,7 +323,7 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
                           {m.category ?? (isIn ? "Entered" : "Exited")}
                           {m.reason ? ` · ${m.reason}` : ""}
                         </div>
-                        <div className="text-text-muted truncate">{m.gate_name ?? "—"} · {new Date(m.timestamp).toLocaleString()}</div>
+                        <div className="text-text-muted truncate">{m.location_name ?? "—"} · {new Date(m.timestamp).toLocaleString()}</div>
                       </div>
                     </div>
                     <div className="flex flex-col items-end shrink-0">

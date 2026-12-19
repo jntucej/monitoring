@@ -41,8 +41,8 @@ interface TransactionRow {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   is_correction: boolean | null;
@@ -329,7 +329,7 @@ function OperatorTransactionsInner() {
                           )}
                         </p>
                         <p className="mt-0.5 text-xs text-text-muted">
-                          {fmtTime(r.timestamp)} · {r.gate_name || r.gate_id || "—"}
+                          {fmtTime(r.timestamp)} · {r.location_name || r.location_id || "—"}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
@@ -411,7 +411,7 @@ function OperatorTransactionsInner() {
                         {r.reason || "—"}
                       </td>
                       <td className={`${OPERATOR_TD_CLASS} text-xs text-text-muted`}>
-                        {r.gate_name || r.gate_id || "—"}
+                        {r.location_name || r.location_id || "—"}
                       </td>
                       <td className={`${OPERATOR_TD_CLASS} text-xs`}>
                         {r.scan_type ? (

@@ -19,7 +19,7 @@ interface ActiveRuleView {
 }
 interface AttemptView {
   roll: string | null;
-  gate_id: string | null;
+  location_id: string | null;
   direction: string | null;
   attempted_at: string;
   attempts: number;
@@ -160,18 +160,18 @@ export function LockdownCommandCenter() {
                       const unacked = unacknowledged.some(
                         (u) =>
                           u.roll === a.roll &&
-                          u.gate_id === a.gate_id &&
+                          u.location_id === a.location_id &&
                           u.direction === a.direction,
                       );
                       return (
                         <tr
-                          key={`${a.roll}-${a.gate_id}-${i}`}
+                          key={`${a.roll}-${a.location_id}-${i}`}
                           className={repeat ? "bg-action-warning/5" : undefined}
                         >
                           <td className="px-2 py-1.5 font-medium text-text-primary">
                             {humanizeRoll(a.roll)}
                           </td>
-                          <td className="px-2 py-1.5 text-text-secondary">{humanizeGate(a.gate_id)}</td>
+                          <td className="px-2 py-1.5 text-text-secondary">{humanizeGate(a.location_id)}</td>
                           <td className="px-2 py-1.5 text-text-secondary">{a.direction}</td>
                           <td className="px-2 py-1.5 text-text-secondary tabular-nums">
                             {a.attempts}
@@ -294,7 +294,7 @@ function relTime(iso: string, now: number): string {
 /**
  * Never render a raw gate UUID or user UUID on this non-sysadmin surface.
  * A roll number is a human identifier (fine); a gate is shown by its code
- * (the attempts endpoint returns gate_id which is a gate code, not a UUID).
+ * (the attempts endpoint returns location_id which is a gate code, not a UUID).
  */
 function humanizeRoll(roll: string | null): string {
   if (!roll) return "Unknown";

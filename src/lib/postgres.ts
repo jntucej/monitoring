@@ -638,9 +638,9 @@ export class PostgresQueryBuilder<T = any> {
   private static FK_MAP: Record<string, Record<string, string>> = {
     movement_logs: {
       users: "user_id",
-      gates: "gate_id",
+      gates: "location_id",
     },
-    gate_passes: {
+    location_passes: {
       users: "user_id",
     },
     visitor_logs: {
@@ -741,8 +741,8 @@ export class PostgresQueryBuilder<T = any> {
       }
       let joinCondition = "";
       if (parentTable === "movement_logs" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
-      else if (parentTable === "movement_logs" && targetTable === "gates") joinCondition = `gates.id = ${parentTable}.gate_id`;
-      else if (parentTable === "gate_passes" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
+      else if (parentTable === "movement_logs" && targetTable === "gates") joinCondition = `gates.id = ${parentTable}.location_id`;
+      else if (parentTable === "location_passes" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
       else if (parentTable === "student_details" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
       else if (parentTable === "users" && targetTable === "student_details") joinCondition = `student_details.user_id = ${parentTable}.id`;
       else if (parentTable === "users" && targetTable === "employee_details") joinCondition = `employee_details.user_id = ${parentTable}.id`;
@@ -1041,7 +1041,7 @@ export const db = {
            )`,
           [
             args.p_scan_id, args.p_user_id, args.p_direction, args.p_reason,
-            args.p_gate_id, args.p_gate_name, args.p_operator_id, args.p_operator_name,
+            args.p_location_id, args.p_location_name, args.p_operator_id, args.p_operator_name,
             args.p_timestamp, args.p_is_manual, args.p_dup_window_minutes ?? 5,
           ]
         );

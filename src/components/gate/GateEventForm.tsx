@@ -2,7 +2,7 @@
 /**
  * GateEventForm — blueprint-driven gate-event form.
  *
- * Renders fields from the `gate_field_blueprints` table for the current
+ * Renders fields from the `location_field_blueprints` table for the current
  * role / gate / event type. No field is hard-coded here: the server is the
  * single source of truth for which fields a role sees and how each is
  * filled (auto, scan, premade, capture, required, optional, derived).

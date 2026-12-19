@@ -60,7 +60,7 @@ export const PATCH = withMutationGuard(
       // Verify gate exists and is active
       const { data: gate, error: gateErr } = await client
         .from("gates")
-        .select("id, gate_code, name, is_active")
+        .select("id, location_code, name, is_active")
         .eq("id", gateId)
         .single();
 

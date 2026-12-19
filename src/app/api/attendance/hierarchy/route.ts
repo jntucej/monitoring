@@ -84,10 +84,10 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     department_id: string | null;
     direction: string | null;
     timestamp: string | null;
-    gate_name: string | null;
+    location_name: string | null;
   }>(`
     SELECT l.user_id, u.name, u.role, u.unique_id, u.department_id,
-           l.direction, l.timestamp, g.name AS gate_name
+           l.direction, l.timestamp, g.name AS location_name
     FROM public.movement_logs l
     JOIN public.users u ON u.id = l.user_id
     LEFT JOIN public.gates g ON g.id = l.gate_id

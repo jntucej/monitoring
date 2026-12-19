@@ -301,7 +301,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
     }
   }
 
-  // 2. Operator must hold a gate (supervisors via supervised_gates are exempt)
+  // 2. Operator must hold a gate (supervisors via supervised_locations are exempt)
   await assertOperatorHasGate(input.operatorRole, input.operatorGateId);
 
   // 3. Roll identifier must be present and well-formed
@@ -322,7 +322,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
     throw new LockedError("Gate is inactive or decommissioned", "GATE_INACTIVE");
   }
 
-  // 4.5. Gate schedule enforcement (gate_schedules, gate_holidays, gate_access_rules)
+  // 4.5. Gate schedule enforcement (location_schedules, location_holidays, location_access_rules)
   const scheduleCheck = await checkGateSchedule({
     gateId: gate.id,
     at: new Date(),
@@ -342,7 +342,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
     input.operatorRole,
     input.operatorGateId,
     gate.id,
-    gate.gate_code,
+    gate.location_code,
     input.supervisedGates ?? null,
   );
 
@@ -355,7 +355,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
       role: input.operatorRole,
       details: {
         gateId: gate.id,
-        gateCode: gate.gate_code,
+        gateCode: gate.location_code,
         distanceMeters: geoCheck.distanceMeters,
       },
     });
@@ -642,7 +642,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
                AND p.reason = $2
                AND p.used_at IS NULL
                AND (p.current_stage = 'main_gate' OR p.current_stage = 'completed')
-               AND (p.allowed_gate_ids IS NULL OR $3 = ANY(p.allowed_gate_ids))
+               AND (p.allowed_location_ids IS NULL OR $3 = ANY(p.allowed_location_ids))
              ORDER BY p.created_at DESC
              LIMIT 1
           )

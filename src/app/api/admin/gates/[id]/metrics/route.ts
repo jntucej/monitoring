@@ -34,13 +34,13 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
   try {
     const gateRes = await query<{
       id: string;
-      gate_code: string;
+      location_code: string;
       name: string;
       location: string;
       type: string;
       is_active: boolean;
       audience: string | null;
-    }>(`SELECT id, gate_code, name, location, type, is_active, audience
+    }>(`SELECT id, location_code, name, location, type, is_active, audience
           FROM public.gates WHERE id = $1::uuid`, [id]);
     const gate = gateRes.rows[0];
 
@@ -134,7 +134,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       success: true,
       data: {
         gateId: gate.id,
-        gateCode: gate.gate_code,
+        gateCode: gate.location_code,
         gateName: gate.name,
         location: gate.location,
         type: gate.type,

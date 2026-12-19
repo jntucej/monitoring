@@ -9,7 +9,7 @@ import type { AuthContext } from "@/lib/authContext";
  * Hostel & Security dashboard (Chief Warden / Deputy Warden / Hostel Manager).
  *
  * Everything is read live from the real schema:
- *   - `gate_passes` — the 5-step authorization chain (guardian / admin
+ *   - `location_passes` — the 5-step authorization chain (guardian / admin
  *     status columns are the live chain state).
  *   - `curfew_returns` + `student_curfew_scores` — curfew compliance.
  *   - `facilities.config` (CAMPUS_TELEMETRY_POLICY + HOSTEL_* gates) — curfew
@@ -94,7 +94,7 @@ async function occupancy() {
     `SELECT COUNT(*)::int AS n FROM public.hostel_room_allotments WHERE vacated_at IS NULL`,
   ).catch(() => ({ rows: [] as { n: number }[] }));
   const outside = await query<{ n: number }>(
-    `SELECT COUNT(*)::int AS n FROM public.gate_passes
+    `SELECT COUNT(*)::int AS n FROM public.location_passes
        WHERE final_status IN ('APPROVED','APPROVED_PARENT','APPROVED_ADMIN')
          AND to_datetime >= NOW()`,
   ).catch(() => ({ rows: [] as { n: number }[] }));
@@ -111,7 +111,7 @@ async function gatePasses(teleOneClick: Set<string>) {
     `SELECT id::text, roll, reason, guardian_status, admin_status, final_status,
             from_datetime::date::text AS from_datetime, to_datetime::date::text AS to_datetime,
             qr_code
-       FROM public.gate_passes
+       FROM public.location_passes
       ORDER BY requested_at DESC NULLS LAST LIMIT 50`,
   ).catch(() => ({ rows: [] as { id: string; roll: string; reason: string; guardian_status: string; admin_status: string; final_status: string; from_datetime: string; to_datetime: string; qr_code: string | null }[] }));
   return rows.rows.map((r) => ({

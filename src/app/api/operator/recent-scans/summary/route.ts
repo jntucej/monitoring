@@ -84,8 +84,8 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   );
 
   // Per-gate breakdown
-  const perGateR = await query<{ gate_name: string; entries: string; exits: string; total: string }>(
-    `SELECT m.gate_name,
+  const perGateR = await query<{ location_name: string; entries: string; exits: string; total: string }>(
+    `SELECT m.location_name,
             COALESCE(SUM(CASE WHEN m.direction = 'IN' THEN 1 ELSE 0 END), 0)::text AS entries,
             COALESCE(SUM(CASE WHEN m.direction = 'OUT' THEN 1 ELSE 0 END), 0)::text AS exits,
             COUNT(*)::text AS total
@@ -93,7 +93,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       WHERE m.operator_id = $1::uuid
         AND m.timestamp::date >= $2::date AND m.timestamp::date <= $3::date
         ${gateId ? "AND m.gate_id = $4::uuid" : ""}
-      GROUP BY m.gate_name
+      GROUP BY m.location_name
       ORDER BY total DESC`,
     params
   );
@@ -127,7 +127,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       exits: Number(r.exits),
     })),
     perGate: perGateR.rows.map((r) => ({
-      gate: r.gate_name,
+      gate: r.location_name,
       entries: Number(r.entries),
       exits: Number(r.exits),
       total: Number(r.total),

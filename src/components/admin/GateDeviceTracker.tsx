@@ -26,7 +26,7 @@ export interface GateDevice {
     attributed: boolean;
     at: string;
   } | null;
-  /** Operator actually assigned to this gate (users.gate_id). Empty when unassigned. */
+  /** Operator actually assigned to this gate (users.location_id). Empty when unassigned. */
   assignedOperators: Array<{ id: string; name: string; email: string; role: string }>;
   lastScanTime: string;
   totalScansToday: number;
@@ -97,7 +97,7 @@ export function GateDeviceTracker({ devices, onRefresh }: GateDeviceTrackerProps
                 </span>
               </div>
 
-              {/* Assigned operators (from users.gate_id) */}
+              {/* Assigned operators (from users.location_id) */}
               <div className="surface-card bg-bg-elevated p-3 space-y-1.5">
                 <div className="flex items-center gap-1 text-xs text-text-muted font-medium">
                   <User className="w-3.5 h-3.5 text-action-primary" />

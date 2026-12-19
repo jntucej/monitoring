@@ -38,7 +38,7 @@ async function handlePost(
 
   try {
     const { rows } = await query(
-        `SELECT vp.*, g.name AS gate_name
+        `SELECT vp.*, g.name AS location_name
          FROM public.visitor_passes vp
          LEFT JOIN public.gates g ON g.id = vp.gate_id
          WHERE vp.token = $1`,
@@ -88,7 +88,7 @@ async function handlePost(
           hostName: pass.host_name,
           hostDepartment: pass.host_department,
           gateId: pass.gate_id,
-          gateName: pass.gate_name,
+          gateName: pass.location_name,
           status: pass.status,
           currentUses: pass.current_uses,
           maxUses: pass.max_uses,

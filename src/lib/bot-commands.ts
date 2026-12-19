@@ -565,12 +565,12 @@ async function cmdHandover(ctx: BotContext): Promise<string> {
 
 async function cmdGates(ctx: BotContext): Promise<string> {
   const { rows } = await ctx.client.query<{
-    gate_name: string; last_scan: string | null;
+    location_name: string; last_scan: string | null;
   }>(
-    `SELECT g.name AS gate_name,
+    `SELECT g.name AS location_name,
             MAX(sc.created_at) AS last_scan
        FROM public.gates g
-       LEFT JOIN public.scans sc ON sc.gate_id = g.id AND sc.created_at > NOW() - INTERVAL '1 hour'
+       LEFT JOIN public.scans sc ON sc.location_id = g.id AND sc.created_at > NOW() - INTERVAL '1 hour'
       GROUP BY g.id, g.name
       ORDER BY g.name`,
     [],
@@ -578,7 +578,7 @@ async function cmdGates(ctx: BotContext): Promise<string> {
   if (!rows.length) return "No gates found.";
   return (
     "🚪 *Gate Status (last 1h)*\n\n" +
-    rows.map((g) => `• ${g.gate_name} ${g.last_scan ? `(last scan ${new Date(g.last_scan).toLocaleTimeString()})` : "(no scans)"}`).join("\n")
+    rows.map((g) => `• ${g.location_name} ${g.last_scan ? `(last scan ${new Date(g.last_scan).toLocaleTimeString()})` : "(no scans)"}`).join("\n")
   );
 }
 

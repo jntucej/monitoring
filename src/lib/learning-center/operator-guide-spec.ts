@@ -148,7 +148,7 @@ export async function loadOperatorGuideData(): Promise<OperatorGuideData> {
     tier: Number(operatorYaml.tier ?? 5),
     who: String(persona.who ?? "gate desk / turnstile attendant"),
     goals: String(persona.goals ?? ""),
-    scope: String(identity.scope ?? "gated to assigned physical gate (users.gate_id)"),
+    scope: String(identity.scope ?? "gated to assigned physical gate (users.location_id)"),
     modules: asStringArray(access.modules ?? []),
     uiRoutes: asStringArray(access.ui_routes ?? []),
     securityCaps: asStringArray(caps.security ?? []),
@@ -178,7 +178,7 @@ export async function loadOperatorGuideData(): Promise<OperatorGuideData> {
   // ---- live-system caveats (from repo evidence, cited) ----
   const caveats = {
     passStateSplit:
-      "Gate scans read the authoritative permissions/pass row, not the UI state. A PENDING pass at an approval stage never opens a gate. The gate_passes store and the permissions approval workflow are separate records — a scan is valid only when both agree.",
+      "Gate scans read the authoritative permissions/pass row, not the UI state. A PENDING pass at an approval stage never opens a gate. The location_passes store and the permissions approval workflow are separate records — a scan is valid only when both agree.",
     operatorRouteNotes:
       "Route shape note: /api/operator/lookup takes a single ?id= param (roll | name | employee-id), not ?roll=. /api/operator/my-schedule serves the shift plan. /api/operator/gate-records streams via SSE at /api/operator/… (SSE feed); supervisor gate/shift surfaces live under /api/supervisor/gates/* and /api/supervisor/shift/*. If a surface 404s, it is a route-name mismatch, not a missing feature.",
     auditAllowlistNote:
@@ -259,11 +259,11 @@ export async function loadOperatorGuideData(): Promise<OperatorGuideData> {
         id: "gate-claim",
         title: "Claim or confirm your gate",
         paragraphs: [
-          "You are bound to one physical gate (users.gate_id). If unassigned, claim with a code or a supervisor assignment. The landing rule is your gate, never the first active gate.",
+          "You are bound to one physical gate (users.location_id). If unassigned, claim with a code or a supervisor assignment. The landing rule is your gate, never the first active gate.",
         ],
         bullets: [
           "Claim: POST /api/operator/claim-gate with a claim code or supervisor assignment",
-          "Result: users.gate_id is set; the console lands on Your gate",
+          "Result: users.location_id is set; the console lands on Your gate",
           "Never auto-redirect to a random gate",
         ],
         callouts: [
@@ -444,13 +444,13 @@ export async function loadOperatorGuideData(): Promise<OperatorGuideData> {
       },
       {
         id: "split-store",
-        title: "Split pass store (gate_passes vs permissions)",
+        title: "Split pass store (location_passes vs permissions)",
         paragraphs: [
-          "Two stores back gate authorization: the gate_passes record and the permissions approval workflow. A scan reconciles both — if they disagree, the gate stays closed.",
+          "Two stores back gate authorization: the location_passes record and the permissions approval workflow. A scan reconciles both — if they disagree, the gate stays closed.",
         ],
         bullets: [
-          "APPROVED in the approval workflow but no gate_passes row → PENDING",
-          "gate_passes present but approval PENDING → not authorized",
+          "APPROVED in the approval workflow but no location_passes row → PENDING",
+          "location_passes present but approval PENDING → not authorized",
           "Both agree → the gate opens on the deliberate tap",
         ],
         callouts: [
@@ -553,7 +553,7 @@ export async function loadOperatorGuideData(): Promise<OperatorGuideData> {
         ],
         bullets: [
           "Uncovered post → Supervisor assigns coverage",
-          "Binding problem → Admin re-binds users.gate_id",
+          "Binding problem → Admin re-binds users.location_id",
           "Emergency at an open post → Supervisor control room",
         ],
         callouts: [
@@ -744,7 +744,7 @@ export async function loadOperatorGuideData(): Promise<OperatorGuideData> {
   matrixBullets.push("ESCALATION — operator → supervisor → admin (live from routing_policies)");
   matrixBullets.push("UNCOVERED POST — escalate to Supervisor (coverage), Admin (binding)");
   matrixBullets.push("DEVICE FAULT — escalate to SysAdmin via device-health / cctv.fault");
-  matrixBullets.push("DENIED SCAN — check split store (gate_passes + permissions) before re-scanning");
+  matrixBullets.push("DENIED SCAN — check split store (location_passes + permissions) before re-scanning");
   matrixBullets.push("404 ROUTE — verify route/param shape (lookup ?id=, my-schedule) before assuming missing");
   matrixBullets.push("DUPLICATE PUNCH — monotonic punch_at vs last gate_at; UNMATCHED bucket");
   matrixBullets.push("WATCHLIST / PHOTO MATCH — manual today (no auto check); log it");

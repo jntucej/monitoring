@@ -23,20 +23,20 @@ const backfillDailyStats: JobHandler = async () => {
     // via per-gate upserts — acceptable at campus scale (< few hundred gates).
     const { data: logs, error: logErr } = await supabase
       .from("movement_logs")
-      .select("gate_id, gate_name, direction")
+      .select("location_id, location_name, direction")
       .gte("timestamp", `${today}T00:00:00Z`);
     if (logErr) throw new Error(logErr.message);
-    const byGate = new Map<string, { gate_name: string; entries: number; exits: number }>();
+    const byGate = new Map<string, { location_name: string; entries: number; exits: number }>();
     for (const l of logs || []) {
-      const g = byGate.get(l.gate_id) || { gate_name: l.gate_name, entries: 0, exits: 0 };
+      const g = byGate.get(l.location_id) || { location_name: l.location_name, entries: 0, exits: 0 };
       if (l.direction === "IN") g.entries += 1; else g.exits += 1;
-      byGate.set(l.gate_id, g);
+      byGate.set(l.location_id, g);
     }
     let affected = 0;
     for (const [gateId, agg] of byGate) {
       const { error: upErr } = await supabase.from("daily_stats").upsert(
-        { date: today, gate_id: gateId, gate_code: null, entries: agg.entries, exits: agg.exits },
-        { onConflict: "date,gate_id" }
+        { date: today, location_id: gateId, location_code: null, entries: agg.entries, exits: agg.exits },
+        { onConflict: "date,location_id" }
       );
       if (upErr) throw new Error(upErr.message);
       affected += agg.entries + agg.exits;
@@ -52,7 +52,7 @@ const cleanupExpiredPasses: JobHandler = async () => {
 
   // Update returns the affected rows; their count IS records affected.
   const { data, error } = await supabase
-    .from("gate_passes")
+    .from("location_passes")
     .update({ final_status: "COMPLETED" })
     .lt("to_datetime", now)
     .eq("final_status", "APPROVED")

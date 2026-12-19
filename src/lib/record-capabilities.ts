@@ -471,7 +471,7 @@ export function resolveRecordView(
   if (kind === "gate" || kind === "scan") {
     const status = String(record.status ?? "OPEN").toUpperCase();
     const isLockdown = status === "LOCKDOWN";
-    const gateCode = String(record.gate_code ?? record.code ?? id);
+    const gateCode = String(record.location_code ?? record.code ?? id);
     const gateHref = viewer.gateId
       ? `/gate/${viewer.gateId}`
       : gateCode

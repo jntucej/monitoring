@@ -32,7 +32,7 @@ async function handleGet(req: NextRequest) {
   if (!uid) return NextResponse.json({ success: true, data: null });
   const { rows: scan } = await query(
     `SELECT ml.id, ml.direction, ml.gate_id, ml.is_manual, ml.timestamp,
-            g.name AS gate_name
+            g.name AS location_name
        FROM movement_logs ml
        LEFT JOIN gates g ON g.id = ml.gate_id
       WHERE ml.user_id = $1
@@ -59,7 +59,7 @@ async function handleGet(req: NextRequest) {
     data: r
       ? {
           direction: r.direction,
-          gateName: r.gate_name ?? null,
+          gateName: r.location_name ?? null,
           gateId: r.gate_id,
           isManual: r.is_manual,
           at: r.timestamp,

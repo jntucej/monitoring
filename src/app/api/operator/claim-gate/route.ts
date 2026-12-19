@@ -57,11 +57,11 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
   const res = await query<{
     id: string;
     gate_id: string;
-    gate_name: string;
+    location_name: string;
     expires_at: string;
   }>(
-    `SELECT c.id, c.gate_id, g.name AS gate_name, c.expires_at
-       FROM public.gate_claim_codes c
+    `SELECT c.id, c.gate_id, g.name AS location_name, c.expires_at
+       FROM public.location_claim_codes c
        JOIN public.gates g ON g.id = c.gate_id
       WHERE c.code_hash = $1
         AND c.revoked = FALSE
@@ -93,7 +93,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     [row.gate_id, auth.userId]
   );
   await query(
-    `UPDATE public.gate_claim_codes
+    `UPDATE public.location_claim_codes
         SET used_at = NOW(), used_by = $2
       WHERE id = $1`,
     [row.id, auth.userId]
@@ -108,14 +108,14 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     userId: auth.userId,
     userName: auth.email,
     role: auth.role as Role,
-    details: JSON.stringify({ claimCodeId: row.id, gateId: row.gate_id, gateName: row.gate_name }),
+    details: JSON.stringify({ claimCodeId: row.id, gateId: row.gate_id, gateName: row.location_name }),
   });
 
   return NextResponse.json({
     success: true,
     data: {
       gateId: row.gate_id,
-      gateName: row.gate_name,
+      gateName: row.location_name,
       note: "Gate assigned. You can now start at that gate.",
     },
   });

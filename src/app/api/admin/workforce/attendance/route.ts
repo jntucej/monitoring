@@ -126,7 +126,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   // keeps campus_occupancy and daily_stats in sync on insert.
   const ins = await query(
     `INSERT INTO public.movement_logs
-       (user_id, direction, reason, gate_id, gate_name, operator_id, operator_name,
+       (user_id, direction, reason, gate_id, location_name, operator_id, operator_name,
         is_manual, is_correction, original_log_id, correction_reason)
      VALUES ($1::uuid, $2, $3, NULL, $4, $5::uuid, $6, TRUE, $7, $8::uuid, $9)
      RETURNING id::text AS id, direction, timestamp`,

@@ -21,7 +21,7 @@ async function handleGet(_req: NextRequest) {
     // 1. Active gates
     const { data: gates } = await svc
       .from("gates")
-      .select("id, gate_code, name, audience, type")
+      .select("id, location_code, name, audience, type")
       .eq("is_active", true);
 
     // 2. Most recent movement per user (limit keeps the query cheap; the
@@ -72,7 +72,7 @@ async function handleGet(_req: NextRequest) {
         gates: (gates || []).map((g: any) => ({
           id: g.id,
           name: g.name,
-          code: g.gate_code,
+          code: g.location_code,
           audience: g.audience,
           type: g.type,
         })),

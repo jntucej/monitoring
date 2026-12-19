@@ -172,7 +172,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   }>(
     `SELECT id, reason, from_datetime, to_datetime, final_status, qr_code,
             guardian_status, admin_status
-       FROM public.gate_passes
+       FROM public.location_passes
       WHERE user_id = $1
         AND final_status IN ('APPROVED','APPROVED_ADMIN','APPROVED_PARENT')
         AND to_datetime >= NOW()
@@ -300,7 +300,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
             // approvalStep = how far the pass has advanced through the
             // 5-step chain (request → parent → deputy warden → chief warden →
             // gate exit), derived from the real guardian/admin approval state
-            // columns on gate_passes — never a hardcoded 5.
+            // columns on location_passes — never a hardcoded 5.
             approvalStep:
               p.guardian_status === "PENDING"
                 ? 1

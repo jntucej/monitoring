@@ -76,7 +76,7 @@ export default function GateDetailPage() {
     ? resolveGateEventAbility(
         {
           id: gateId,
-          gate_code: data.gateCode,
+          location_code: data.gateCode,
           direction: null,
           status: data.status,
           hostel_scope: null,

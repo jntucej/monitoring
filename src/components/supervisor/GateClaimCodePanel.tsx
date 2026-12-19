@@ -17,13 +17,13 @@ interface ClaimGate {
   id: string;
   name: string;
   gateCode?: string;
-  gate_code?: string;
+  location_code?: string;
 }
 
 interface ClaimRow {
   id: string;
-  gate_id: string;
-  gate_name: string | null;
+  location_id: string;
+  location_name: string | null;
   operator_name_label: string | null;
   expires_at: string;
   used_at: string | null;
@@ -193,7 +193,7 @@ export function GateClaimCodePanel() {
               {gates.length === 0 && <option value="">No active gates</option>}
               {gates.map((g) => (
                 <option key={g.id} value={g.id}>
-                  {g.name} {g.gateCode || g.gate_code ? `(${g.gateCode || g.gate_code})` : ""}
+                  {g.name} {g.gateCode || g.location_code ? `(${g.gateCode || g.location_code})` : ""}
                 </option>
               ))}
             </select>
@@ -277,7 +277,7 @@ export function GateClaimCodePanel() {
               <li key={c.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-sm text-text-primary font-medium truncate">
-                    {c.gate_name || c.gate_id}
+                    {c.location_name || c.location_id}
                     {c.operator_name_label ? (
                       <span className="ml-2 text-xs text-text-muted">for {c.operator_name_label}</span>
                     ) : null}

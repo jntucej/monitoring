@@ -26,14 +26,14 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     station_type: string;
     counter_id: string | null;
   }>(
-    `SELECT id, gate_id, kind, station_type, counter_id FROM public.gate_devices WHERE id = $1::uuid LIMIT 1`,
+    `SELECT id, gate_id, kind, station_type, counter_id FROM public.location_devices WHERE id = $1::uuid LIMIT 1`,
     [oldDeviceId],
   );
   const oldDev = oldRows[0];
   if (!oldDev) return fail("NOT_FOUND", "Old device not found", 404);
 
   const { rows: newRows } = await query<{ id: string }>(
-    `INSERT INTO public.gate_devices (serial, kind, gate_id, station_type, counter_id, status)
+    `INSERT INTO public.location_devices (serial, kind, gate_id, station_type, counter_id, status)
      VALUES ($1, $2, $3::uuid, $4, $5::uuid, 'active')
      RETURNING id`,
     [newSerial, oldDev.kind, oldDev.gate_id, oldDev.station_type, oldDev.counter_id],
@@ -41,7 +41,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const newDeviceId = newRows[0].id;
 
   await query(
-    `UPDATE public.gate_devices
+    `UPDATE public.location_devices
         SET status = 'retired', retired_at = NOW(), replaced_by = $2::uuid
       WHERE id = $1::uuid`,
     [oldDeviceId, newDeviceId],

@@ -51,13 +51,13 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
         const userId = userRes.rows[0].id as string;
         await client.query(
           `INSERT INTO public.movement_logs
-             (user_id, direction, reason, gate_name, timestamp, is_manual, is_correction)
+             (user_id, direction, reason, location_name, timestamp, is_manual, is_correction)
            VALUES ($1, $2, $3, $4, $5, true, false)`,
           [
             userId,
             r.direction,
             r.reason ?? "bulk-import",
-            r.gate_name ?? "Bulk Import",
+            r.location_name ?? "Bulk Import",
             new Date(`${r.date}T09:00:00+05:30`).toISOString(),
           ]
         );

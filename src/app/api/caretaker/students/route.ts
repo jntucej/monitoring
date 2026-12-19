@@ -52,7 +52,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       from_date: string | null; to_date: string | null; reason: string | null;
     }>(
       `SELECT gp.id, gp.user_id, gp.status, gp.from_date, gp.to_date, gp.reason
-         FROM public.gate_passes gp
+         FROM public.location_passes gp
         WHERE gp.user_id = ANY($1::uuid[])
         ORDER BY gp.created_at DESC`,
       [ids],

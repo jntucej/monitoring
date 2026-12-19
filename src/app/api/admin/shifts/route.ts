@@ -38,7 +38,7 @@ export const GET = withApiChain(async (_req: NextRequest, ctx: { auth: AuthConte
   try {
     const { rows } = await query(
       `SELECT s.id, s.user_id, u.name AS user_name, u.unique_id AS user_unique_id,
-              s.gate_id, g.gate_code, g.name AS gate_name,
+              s.gate_id, g.location_code, g.name AS location_name,
               s.role_label, s.weekday, s.start_time, s.end_time, s.notes,
               s.enabled, s.created_at, s.updated_at
          FROM shifts s

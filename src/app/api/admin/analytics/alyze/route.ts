@@ -118,7 +118,7 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
     ).catch(() => ({ rows: [] })),
 
     query<{ total: string }>(
-      `SELECT COUNT(*) AS total FROM gate_device_events`
+      `SELECT COUNT(*) AS total FROM location_device_events`
     ).catch(() => ({ rows: [{ total: "0" }] })),
 
     // Device/browser mix from the real user_agent strings on active sessions.

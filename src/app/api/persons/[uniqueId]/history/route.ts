@@ -50,14 +50,14 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     if (history.length === 0) {
       const { rows: mRows } = await query<{
         id: string; direction: string; reason: string | null;
-        gate_id: string; gate_name: string | null;
+        gate_id: string; location_name: string | null;
         operator_id: string; operator_name: string | null;
         timestamp: string; is_manual: boolean; is_correction: boolean;
         original_log_id: string | null; user_id: string;
         unique_id: string | null; name: string | null; role: string | null;
       }>(
         `SELECT m.id::text, m.direction, m.reason,
-                m.gate_id::text, m.gate_name, m.operator_id::text, m.operator_name,
+                m.gate_id::text, m.location_name, m.operator_id::text, m.operator_name,
                 to_char(m.timestamp AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD HH24:MI:SS') AS timestamp,
                 m.is_manual, m.is_correction, m.original_log_id::text, m.user_id::text,
                 u.unique_id, u.name, u.role
@@ -72,7 +72,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           ({
             rows: [] as {
               id: string; direction: string; reason: string | null;
-              gate_id: string; gate_name: string | null;
+              gate_id: string; location_name: string | null;
               operator_id: string; operator_name: string | null;
               timestamp: string; is_manual: boolean; is_correction: boolean;
               original_log_id: string | null; user_id: string;
@@ -90,7 +90,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           direction: m.direction as "IN" | "OUT",
           reason: m.reason ?? undefined,
           gateId: m.gate_id,
-          gateName: m.gate_name ?? "Unknown gate",
+          gateName: m.location_name ?? "Unknown gate",
           operatorId: m.operator_id,
           operatorName: m.operator_name ?? undefined,
           timestamp: m.timestamp,

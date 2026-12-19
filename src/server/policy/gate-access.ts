@@ -38,7 +38,7 @@ export interface GeoInput {
 }
 
 export interface GateGeo {
-  gate_code: string;
+  location_code: string;
   name: string;
   latitude: number | null;
   longitude: number | null;
@@ -76,7 +76,7 @@ export function assertOperatorGateMatch(
     throw new ForbiddenError("No gate assigned to operator");
   }
   if (operatorGateId === targetGateId) return;
-  // Fallback: match by gate_code so a stale gate_id assignment still works
+  // Fallback: match by location_code so a stale location_id assignment still works
   if (targetGateCode && operatorGateId === targetGateCode) return;
   throw new ForbiddenError("Operator not assigned to this gate");
 }
@@ -112,10 +112,10 @@ export interface BackGateCheck {
  * can log the mismatch and allow or reject the scan.
  */
 export function checkBackGateGeo(
-  gate: Pick<GateGeo, "gate_code" | "latitude" | "longitude" | "allowed_radius_meters">,
+  gate: Pick<GateGeo, "location_code" | "latitude" | "longitude" | "allowed_radius_meters">,
   geo: GeoInput | undefined,
 ): BackGateCheck {
-  if (gate.gate_code !== "BACK") return { ok: true };
+  if (gate.location_code !== "BACK") return { ok: true };
   if (!geo?.latitude || !geo?.longitude || gate.latitude == null || gate.longitude == null) {
     return { ok: true, reason: "no_geo" };
   }

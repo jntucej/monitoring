@@ -12,7 +12,7 @@ import type { Role } from "@/lib/types";
 
 /**
  * GET    /api/admin/gates/schedule — gate open/close windows per day-of-week
- *          (public.gate_schedules joined with public.gates).
+ *          (public.location_schedules joined with public.gates).
  * POST   /api/admin/gates/schedule — create a schedule window (audit GATE_UPDATED).
  * PATCH  /api/admin/gates/schedule — update an existing window via { id } or
  *          { gateId, dayOfWeek } (audit GATE_UPDATED).
@@ -47,25 +47,25 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
     const res = await query<{
       id: string;
       gate_id: string | null;
-      gate_code: string | null;
-      gate_name: string | null;
+      location_code: string | null;
+      location_name: string | null;
       day_of_week: number;
       open_time: string;
       close_time: string;
       is_active: boolean;
     }>(
-      `SELECT s.id, s.gate_id, g.gate_code, g.name AS gate_name,
+      `SELECT s.id, s.gate_id, g.location_code, g.name AS location_name,
               s.day_of_week, s.open_time, s.close_time, s.is_active
-         FROM public.gate_schedules s
+         FROM public.location_schedules s
          LEFT JOIN public.gates g ON g.id = s.gate_id
-        ORDER BY COALESCE(g.gate_code, ''), s.day_of_week, s.open_time`
+        ORDER BY COALESCE(g.location_code, ''), s.day_of_week, s.open_time`
     );
 
     const schedules = res.rows.map((s) => ({
       id: s.id,
       gateId: s.gate_id,
-      gateCode: s.gate_code,
-      gateName: s.gate_name,
+      gateCode: s.location_code,
+      gateName: s.location_name,
       dayOfWeek: s.day_of_week,
       openTime: s.open_time,
       closeTime: s.close_time,
@@ -120,7 +120,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
       close_time: string;
       is_active: boolean;
     }>(
-      `INSERT INTO public.gate_schedules (gate_id, day_of_week, open_time, close_time, is_active)
+      `INSERT INTO public.location_schedules (gate_id, day_of_week, open_time, close_time, is_active)
        VALUES ($1, $2, $3, $4, TRUE)
        RETURNING id, gate_id, day_of_week, open_time, close_time, is_active`,
       [gateId ? gateId : null, day, openTime, closeTime]
@@ -206,7 +206,7 @@ async function handlePatch(req: NextRequest, ctx: { auth: AuthContext }): Promis
       close_time: string;
       is_active: boolean;
     }>(
-      `UPDATE public.gate_schedules s SET ${cols}
+      `UPDATE public.location_schedules s SET ${cols}
           WHERE ${where}
          RETURNING s.id, s.gate_id, s.day_of_week, s.open_time, s.close_time, s.is_active`,
       params

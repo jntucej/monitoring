@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { displayId } from "@/lib/utils";
 
 interface GateHeadcount {
-  gate_id: string;
-  gate_name: string;
+  location_id: string;
+  location_name: string;
   in_today: number;
   out_today: number;
   net_inside: number;
@@ -15,7 +15,7 @@ interface DeviceHealth {
   id: string;
   serial: string;
   station_type: string;
-  gate_name: string | null;
+  location_name: string | null;
   health_state: string;
 }
 
@@ -124,8 +124,8 @@ export function OpsCompliancePanel() {
 
       <div className="divide-y divide-border">
         {headcount.map((g) => (
-          <div key={g.gate_id} className="flex justify-between py-1.5 text-xs text-text-primary">
-            <span>{g.gate_name}</span>
+          <div key={g.location_id} className="flex justify-between py-1.5 text-xs text-text-primary">
+            <span>{g.location_name}</span>
             <span className="font-mono">
               IN: {g.in_today} • OUT: {g.out_today} • Net: {g.net_inside}
             </span>
@@ -139,7 +139,7 @@ export function OpsCompliancePanel() {
           {devices.map((d) => (
             <div key={d.id} className="flex justify-between py-1.5 text-xs text-text-primary">
               <span>
-                {d.serial} ({d.station_type}) — {d.gate_name ?? "Unassigned"}
+                {d.serial} ({d.station_type}) — {d.location_name ?? "Unassigned"}
               </span>
               <span className="flex items-center gap-2">
                 <span className="uppercase text-primary">{d.health_state}</span>

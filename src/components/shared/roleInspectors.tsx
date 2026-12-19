@@ -73,8 +73,8 @@ export interface TxnRow {
   person_type?: string | null;
   direction: string;
   reason?: string | null;
-  gate_id?: string | null;
-  gate_name?: string | null;
+  location_id?: string | null;
+  location_name?: string | null;
   timestamp: string;
   scan_type?: string | boolean | null;
   is_correction?: boolean | null;
@@ -101,7 +101,7 @@ export function transactionInspection(t: TxnRow, role?: string | null): EntityIn
         content: (
           <KVPairs
             items={[
-              { label: "Gate", value: t.gate_name ? <span className={MONO}>{String(t.gate_name)}</span> : "—" },
+              { label: "Gate", value: t.location_name ? <span className={MONO}>{String(t.location_name)}</span> : "—" },
               { label: "Direction", value: String(t.direction) },
               { label: "Recorded", value: new Date(t.timestamp).toLocaleString() },
               ...(t.reason ? [{ label: "Reason", value: t.reason }] : []),
@@ -127,8 +127,8 @@ export function transactionInspection(t: TxnRow, role?: string | null): EntityIn
         title: "Actions",
         content: (
           <div className="flex flex-col gap-2">
-            {canReadGates && t.gate_id ? (
-              <InspectorButton href={`/admin/gates/${encodeURIComponent(t.gate_id)}`} variant="ghost">
+            {canReadGates && t.location_id ? (
+              <InspectorButton href={`/admin/gates/${encodeURIComponent(t.location_id)}`} variant="ghost">
                 Gate status &amp; telemetry
               </InspectorButton>
             ) : null}

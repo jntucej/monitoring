@@ -12,7 +12,7 @@ export interface GateListRow {
 export async function findAll(): Promise<GateListRow[]> {
   const { rows } = await query<GateListRow>(
     `SELECT id,
-            gate_code AS "gateCode",
+            location_code AS "gateCode",
             name,
             location,
             type,

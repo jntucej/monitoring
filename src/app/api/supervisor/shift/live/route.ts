@@ -16,7 +16,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     name: string;
     role: string;
     gate_id: string | null;
-    gate_name: string | null;
+    location_name: string | null;
     current_status: "IN" | "OUT" | null;
     first_in_time: string | null;
     last_out_time: string | null;
@@ -24,7 +24,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT
        u.id, u.name, u.role,
        u.gate_id,
-       g.name AS gate_name,
+       g.name AS location_name,
        co.current_status,
        (SELECT timestamp FROM movement_logs
         WHERE user_id = u.id AND direction = 'IN'
@@ -48,7 +48,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       name: u.name,
       role: u.role,
       gateId: u.gate_id,
-      gateName: u.gate_name ?? null,
+      gateName: u.location_name ?? null,
       status: u.current_status,
       firstIn: u.first_in_time,
       lastOut: u.last_out_time,

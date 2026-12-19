@@ -11,21 +11,21 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const hour = url.searchParams.get("hour");
   const date = url.searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
 
-  const events = await query<{ person_id: string; candidate_type: string; department_code: string | null; first_in_at: string | null; last_out_at: string | null; last_gate_id: string | null; compliance_state: string }>(
-    `SELECT person_id::text, candidate_type, department_code, first_in_at::text, last_out_at::text, last_gate_id, compliance_state
+  const events = await query<{ person_id: string; candidate_type: string; department_code: string | null; first_in_at: string | null; last_out_at: string | null; last_location_id: string | null; compliance_state: string }>(
+    `SELECT person_id::text, candidate_type, department_code, first_in_at::text, last_out_at::text, last_location_id, compliance_state
      FROM public.daily_face_time_ledger WHERE ledger_date = $1::date
-       AND ($2::text IS NULL OR last_gate_id = $2)
+       AND ($2::text IS NULL OR last_location_id = $2)
      ORDER BY last_punch_at DESC NULLS LAST LIMIT 500`,
     [date, gate],
   ).catch(() => ({ rows: [] }));
 
   const heatmap = await query<{ gate: string; hour: number; count: number }>(
-    `SELECT COALESCE(last_gate_id, 'unknown') AS gate,
+    `SELECT COALESCE(last_location_id, 'unknown') AS gate,
             EXTRACT(HOUR FROM punch) AS hour, COUNT(*)::int AS count
      FROM (
-       SELECT last_gate_id, first_in_at AS punch FROM public.daily_face_time_ledger WHERE ledger_date = $1::date AND first_in_at IS NOT NULL
+       SELECT last_location_id, first_in_at AS punch FROM public.daily_face_time_ledger WHERE ledger_date = $1::date AND first_in_at IS NOT NULL
        UNION ALL
-       SELECT last_gate_id, last_out_at AS punch FROM public.daily_face_time_ledger WHERE ledger_date = $1::date AND last_out_at IS NOT NULL
+       SELECT last_location_id, last_out_at AS punch FROM public.daily_face_time_ledger WHERE ledger_date = $1::date AND last_out_at IS NOT NULL
      ) s GROUP BY 1, 2 ORDER BY 1, 2`,
     [date],
   ).catch(() => ({ rows: [] }));

@@ -16,12 +16,12 @@ import type { AuthContext } from "@/lib/authContext";
  * Live sources (verified schema):
  *   departments            (code, name)
  *   student_details        (DISTINCT hostel_block, year, section)
- *   gates                  (gate_code, name, type, is_active)
+ *   gates                  (location_code, name, type, is_active)
  *   config_pass_types      (id, code, name, description, rules JSONB)
  *   config_roles           (role, display_name)
  *   complaints             (DISTINCT category, if present)
  *
- * Privacy: gate_code / department code / role code are human identifiers —
+ * Privacy: location_code / department code / role code are human identifiers —
  * safe to expose to all roles. Raw DB UUIDs are never serialized.
  *
  * Caching: short in-process TTL so the N+1 dashboard widgets share one
@@ -1009,11 +1009,11 @@ async function buildCatalog(): Promise<CatalogPayload> {
           ORDER BY sd.year, sd.section`,
       ).catch(() => ({ rows: [] as { year: number; section: string }[] })),
       query<{ code: string; name: string; active: number }>(
-        `SELECT gate_code AS code, name,
+        `SELECT location_code AS code, name,
                 COUNT(*) FILTER (WHERE is_active) AS active
            FROM public.gates
-          GROUP BY gate_code, name
-          ORDER BY gate_code`,
+          GROUP BY location_code, name
+          ORDER BY location_code`,
       ).catch(() => ({ rows: [] as { code: string; name: string; active: number }[] })),
       query<{ code: string; name: string; requires_approval: boolean; approval_flow: string | null }>(
         `SELECT code, name, requires_approval, approval_flow

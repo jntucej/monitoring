@@ -18,7 +18,7 @@ import type {
 
 interface GateRow extends QueryResultRow {
   id: string;
-  gate_code: string;
+  location_code: string;
 }
 
 interface AlertRow extends QueryResultRow {
@@ -55,10 +55,10 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       void ctx;
 
       const gates = await safeQuery<GateRow>(`
-        SELECT id::text AS id, gate_code
+        SELECT id::text AS id, location_code
         FROM gates
         WHERE is_active = true
-        ORDER BY gate_code ASC
+        ORDER BY location_code ASC
       `);
 
       const alerts = await safeQuery<AlertRow>(`
@@ -100,7 +100,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         const state: SafetyGateState =
           sev === "critical" ? "critical" : sev === "high" ? "elevated" : "secure";
         return {
-          gate_code: g.gate_code,
+          location_code: g.location_code,
           state,
         };
       });

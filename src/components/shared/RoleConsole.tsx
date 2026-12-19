@@ -690,11 +690,11 @@ export function RoleConsole({ role, roleRoot, groups, children, bare }: RoleCons
   // as “—”).
   //
   // Supervised-gates scoping note: the /api/supervisor/escalations route
-  // should self-scope to the caller's users.supervised_gates array.
+  // should self-scope to the caller's users.supervised_locations array.
   // Follow-up: add server-side scoping when the route is extended.
   interface SupervisorEscalationsFeed {
     escalatedPermissions?: Array<{ status: string; sla_deadline: string | null }>;
-    activeAlerts?: Array<{ severity: string; gate_id: string | null; gate_name: string | null }>;
+    activeAlerts?: Array<{ severity: string; location_id: string | null; location_name: string | null }>;
     counts?: { escalated?: number; alerts?: number; decisions?: number };
   }
   const supervisorFeed =
@@ -714,8 +714,8 @@ export function RoleConsole({ role, roleRoot, groups, children, bare }: RoleCons
     const gateSet = new Set<string>();
     if (Array.isArray(activeAlerts)) {
       for (const a of activeAlerts) {
-        if (a.gate_name) gateSet.add(a.gate_name);
-        else if (a.gate_id) gateSet.add(a.gate_id);
+        if (a.location_name) gateSet.add(a.location_name);
+        else if (a.location_id) gateSet.add(a.location_id);
       }
     }
     const critical = Array.isArray(activeAlerts)

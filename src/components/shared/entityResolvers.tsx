@@ -70,7 +70,7 @@ import {
 
 interface GateRow {
   id: string;
-  gate_code: string;
+  location_code: string;
   name: string;
   location?: string;
   type?: string;
@@ -268,12 +268,12 @@ register({
     const active = gate.is_active;
     return {
       kind: "gate",
-      title: gate.name || gate.gate_code,
-      subtitle: gate.gate_code,
+      title: gate.name || gate.location_code,
+      subtitle: gate.location_code,
       status: <StatusBadge text={active ? "ACTIVE" : "INACTIVE"} tone={active ? "ok" : "neutral"} />,
       sections: [
         overviewSection([
-          { label: "Code", value: <code className="font-mono">{gate.gate_code}</code> },
+          { label: "Code", value: <code className="font-mono">{gate.location_code}</code> },
           { label: "Location", value: gate.location ?? "—" },
           { label: "Type", value: gate.type ?? "—" },
           { label: "Audience", value: gate.audience ?? "all" },
@@ -891,7 +891,7 @@ register({
 
 /* person_exception — /api/admin/exceptions (today's gate exceptions; filter by gate). */
 interface GateExceptionRow {
-  gate_id: string;
+  location_id: string;
   unique_id: string;
   name: string;
   scan_type: string;
@@ -905,7 +905,7 @@ async function fetchGateExceptionPerson(id: string): Promise<GateExceptionRow> {
     { ttlMs: 15_000 },
   );
   const list = res.data?.transactions ?? [];
-  const found = list.find((t) => t.unique_id === id || t.gate_id === id);
+  const found = list.find((t) => t.unique_id === id || t.location_id === id);
   if (!found) throw new Error(`Gate exception ${id} not found`);
   return found;
 }
@@ -920,7 +920,7 @@ register({
       status: <StatusBadge text={(x.reason ?? "exception").toUpperCase()} tone="danger" />,
       sections: [
         overviewSection([
-          { label: "Gate", value: x.gate_id },
+          { label: "Gate", value: x.location_id },
           { label: "Scan type", value: x.scan_type },
           { label: "Correction", value: x.is_correction ? "Yes" : "No" },
           { label: "Reason", value: x.reason ?? "—" },

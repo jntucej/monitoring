@@ -8,7 +8,7 @@ import type { AuthContext } from "@/lib/authContext";
 async function handleGet() {
   const { rows: posts } = await query(
     `SELECT gp.id, gp.code, gp.name, gp.location, gp.hostel_id, gp.gender_scope, gp.gate_id,
-            g.name AS gate_name, gp.is_temporary, gp.assigned_guard_id, u.name AS assigned_guard_name,
+            g.name AS location_name, gp.is_temporary, gp.assigned_guard_id, u.name AS assigned_guard_name,
             cb.name AS created_by_name, gp.created_at, gp.updated_at
        FROM public.guard_posts gp
        LEFT JOIN public.users u ON u.id = gp.assigned_guard_id
