@@ -27,6 +27,7 @@ import {
   TodayRail,
   TimetablePanel,
 } from "@/components/student/dashboard/TodayRail";
+import type { ConfirmationState } from "@/app/api/student/class-confirmations/today/route";
 import type {
   CatalogData,
   DashboardData,
@@ -97,6 +98,22 @@ export default function StudentDashboardPage() {
   } = useApiResource<{ data?: CatalogData }>("/api/config/catalog", {
     ttlMs: 60 * 60_000,
   });
+  const {
+    data: confEn,
+    refresh: refreshConf,
+  } = useApiResource<{
+    data?: { date: string; periods: Array<{ periodNo: number; state: ConfirmationState; facultyName: string | null }> };
+  }>(
+    "/api/student/class-confirmations/today",
+    { ttlMs: 5 * 60_000 },
+  );
+  const confirmations = useMemo(() => {
+    const map: Record<number, { state: ConfirmationState; faculty: string | null }> = {};
+    for (const p of confEn?.data?.periods ?? []) {
+      map[p.periodNo] = { state: p.state, faculty: p.facultyName };
+    }
+    return map;
+  }, [confEn?.data]);
   const user = useAuthStore((s) => s.user);
 
   const hub = hubEn?.data ?? null;
@@ -114,9 +131,11 @@ export default function StudentDashboardPage() {
       refreshOverview(),
       refreshFees(),
       refreshCatalog(),
+      refreshConf(),
     ]);
   }, [
     refreshCatalog,
+    refreshConf,
     refreshDash,
     refreshFees,
     refreshHub,
@@ -267,6 +286,7 @@ export default function StudentDashboardPage() {
           <TimetablePanel
             periods={timetable.periods}
             flexible={timetable.flexible}
+            confirmations={confirmations}
           />
         </DashSurface>
       </WidgetBoundary>

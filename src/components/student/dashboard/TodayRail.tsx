@@ -5,9 +5,11 @@ import {
   ArrowRight,
   CalendarClock,
   CalendarDays,
+  CheckCircle2,
   MapPin,
   Ticket,
   UserCheck,
+  XCircle,
 } from "lucide-react";
 import { AcademicDayStatus } from "@/components/shared/AcademicDayStatus";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -19,6 +21,7 @@ import type {
   InsightsData,
   NextClass,
 } from "./types";
+import type { ConfirmationState } from "@/app/api/student/class-confirmations/today/route";
 
 interface TodayRailProps {
   insights: InsightsData | null;
@@ -191,11 +194,28 @@ export function TodayRail({ insights, hub, dash, periods }: TodayRailProps) {
 export function TimetablePanel({
   periods,
   flexible,
+  confirmations,
 }: {
   periods: NextClass[];
   flexible: Array<{ type: string; start: string; end: string; hall: string }>;
+  /** Optional per-period faculty confirmation state (from
+   *  /api/student/class-confirmations/today). Keyed by period number. */
+  confirmations?: Record<number, { state: ConfirmationState; faculty: string | null }>;
 }) {
   const hasAny = periods.length > 0 || flexible.length > 0;
+  const stateFor = (p: NextClass) => confirmations?.[p.periodNo] ?? null;
+  const CONF_LABEL: Record<ConfirmationState, string> = {
+    CONFIRMED: "Confirmed",
+    CANCELLED: "Cancelled",
+    SUBSTITUTE_REQ: "Substitute",
+    PENDING: "Awaiting confirmation",
+  };
+  const CONF_TONE: Record<ConfirmationState, string> = {
+    CONFIRMED: "bg-action-success/10 text-action-success",
+    CANCELLED: "bg-action-danger/10 text-action-danger",
+    SUBSTITUTE_REQ: "bg-action-warning/10 text-action-warning",
+    PENDING: "bg-bg-elevated text-text-muted",
+  };
   return (
     <div className="space-y-3">
       {!hasAny ? (
@@ -243,15 +263,33 @@ export function TimetablePanel({
                         {period.faculty ? ` · ${period.faculty}` : ""}
                       </p>
                     </div>
-                    {isLive ? (
-                      <span className="shrink-0 rounded-full bg-action-success/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-action-success">
-                        Live now
-                      </span>
-                    ) : !isPast && mins > 0 ? (
-                      <span className="shrink-0 rounded-full bg-action-info/10 px-2 py-0.5 text-[10px] font-semibold text-action-info">
-                        in {mins}m
-                      </span>
-                    ) : null}
+                    {(() => {
+                      const conf = stateFor(period);
+                      const cancelled = conf?.state === "CANCELLED";
+                      return (
+                        <>
+                          {conf && (
+                            <span
+                              className={cn(
+                                "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                                CONF_TONE[conf.state],
+                              )}
+                            >
+                              {CONF_LABEL[conf.state]}
+                            </span>
+                          )}
+                          {isLive && !cancelled ? (
+                            <span className="shrink-0 rounded-full bg-action-success/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-action-success">
+                              Live now
+                            </span>
+                          ) : !cancelled && !isPast && mins > 0 ? (
+                            <span className="shrink-0 rounded-full bg-action-info/10 px-2 py-0.5 text-[10px] font-semibold text-action-info">
+                              in {mins}m
+                            </span>
+                          ) : null}
+                        </>
+                      );
+                    })()}
                   </li>
                 );
               })}
