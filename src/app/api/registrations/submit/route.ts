@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
+import { query } from "@/lib/postgres";
 import {
   submitStudentRegistration,
 } from "@/server/services/autonomous/curriculum-studio";
@@ -34,22 +35,31 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   // Pre-flight: validate the selected codes against the existing
   // registration engine (prereqs, capacity, standing, credit bounds).
-  // The selected codes map to course_offering ids — we look them up
-  // by course_code within the window's section.
+  // selectedCodes carries course_code strings (e.g. CS501); resolve them to
+  // offering UUIDs from the window's section before calling verifyStudentRegistration.
   if (body.selectedCodes?.length && body.regulationId && body.semesterNo) {
-    const { blockers } = await verifyStudentRegistration(
-      body.studentId,
-      body.regulationId,
-      body.semesterNo,
-      body.selectedCodes
+    const sectionId = (await query<{ curriculum_section_id: string }>(
+      `SELECT curriculum_section_id FROM public.allocation_windows WHERE window_id = $1::uuid`,
+      [body.windowId]
+    )).rows[0]?.curriculum_section_id;
+    const { rows: secs } = await query<{ course_code: string; id: string }>(
+      `SELECT course_code, id::text FROM public.course_offerings
+        WHERE section_id = $1::uuid AND status = 'OFFERED'`,
+      [sectionId]
     );
-    if (blockers.length > 0) {
-      return fail(
-        "VALIDATION_BLOCKED",
-        blockers.join(" | "),
-        409,
-        { blockers }
+    const offeringIds = body.selectedCodes
+      .map((c) => secs.find((s) => s.course_code === c)?.id)
+      .filter((x): x is string => Boolean(x));
+    if (offeringIds.length > 0) {
+      const { blockers } = await verifyStudentRegistration(
+        body.studentId,
+        body.regulationId,
+        body.semesterNo,
+        offeringIds
       );
+      if (blockers.length > 0) {
+        return fail("VALIDATION_BLOCKED", blockers.join(" | "), 409, { blockers });
+      }
     }
   }
 
