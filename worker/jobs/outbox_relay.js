@@ -266,7 +266,11 @@ export async function runOutboxRelay(limit = MAX_BATCH) {
   }
 
   if (redis) {
-    redis.disconnect?.().catch?.(() => {});
+    // ioredis quit() returns undefined (not a Promise) — guard against it.
+    const q = redis.quit?.();
+    if (q && typeof q.catch === "function") {
+      q.catch?.(() => {});
+    }
   }
 
   if (sent || deadLettered || rows.length) {
