@@ -4,7 +4,7 @@ export interface GreetingInput {
   pendingCount?: number;
   urgentCount?: number;
   wardName?: string | null;
-  gateCode?: string | null;
+  locationCode?: string | null;
   specialOccasionLabel?: string | null;
   now?: Date;
 }
@@ -64,8 +64,8 @@ export function buildCustomGreeting(input: GreetingInput): CustomGreetingResult 
     const target = input.wardName ? `${input.wardName}'s` : "your ward's";
     subline = `Viewing ${target} live gate movement, attendance, and request status.`;
   } else if (role === "operator") {
-    subline = input.gateCode
-      ? `Gate ${input.gateCode} desk ready for rapid IN/OUT verification.`
+    subline = input.locationCode
+      ? `Gate ${input.locationCode} desk ready for rapid IN/OUT verification.`
       : "Select or claim your assigned gate to begin scanning.";
   } else if (["caretaker", "worker", "mess_incharge"].includes(role)) {
     subline =

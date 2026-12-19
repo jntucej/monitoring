@@ -7,7 +7,7 @@ export interface CreateScanInput {
   direction: "IN" | "OUT";
   reason: string | null;
   gateId: string;
-  gateName: string;
+  locationName: string;
   operatorId: string;
   operatorName: string;
   timestamp: string;
@@ -42,7 +42,7 @@ export async function createScan(input: CreateScanInput, client?: PoolClient): P
       input.direction,
       input.reason,
       input.gateId,
-      input.gateName,
+      input.locationName,
       input.operatorId,
       input.operatorName,
       input.timestamp,

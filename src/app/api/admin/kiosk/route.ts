@@ -23,13 +23,13 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       id: string;
       name: string;
       email: string | null;
-      gate_id: string | null;
+      location_id: string | null;
       status: string;
       location_name: string | null;
     }>(
-      `SELECT u.id, u.name, u.email, u.gate_id, u.status, g.name AS location_name
+      `SELECT u.id, u.name, u.email, u.location_id, u.status, g.name AS location_name
          FROM public.users u
-         LEFT JOIN public.gates g ON g.id = u.gate_id
+         LEFT JOIN public.gates g ON g.id = u.location_id
         WHERE u.is_kiosk_default = TRUE
         ORDER BY u.created_at ASC`
     );

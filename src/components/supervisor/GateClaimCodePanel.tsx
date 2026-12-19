@@ -16,7 +16,7 @@ import { useAuthStore } from "@/stores/authStore";
 interface ClaimGate {
   id: string;
   name: string;
-  gateCode?: string;
+  locationCode?: string;
   location_code?: string;
 }
 
@@ -56,7 +56,7 @@ export function GateClaimCodePanel() {
   const [label, setLabel] = useState("");
   const [generating, setGenerating] = useState(false);
 
-  const [freshCode, setFreshCode] = useState<{ code: string; gateName: string; expiresAt: string } | null>(null);
+  const [freshCode, setFreshCode] = useState<{ code: string; locationName: string; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const [codes, setCodes] = useState<ClaimRow[]>([]);
@@ -116,7 +116,7 @@ export function GateClaimCodePanel() {
       if (body?.success) {
         setFreshCode({
           code: body.data.code,
-          gateName: body.data.gateName ?? selectedGateId,
+          locationName: body.data.locationName ?? selectedGateId,
           expiresAt: body.data.expiresAt,
         });
         setLabel("");
@@ -193,7 +193,7 @@ export function GateClaimCodePanel() {
               {gates.length === 0 && <option value="">No active gates</option>}
               {gates.map((g) => (
                 <option key={g.id} value={g.id}>
-                  {g.name} {g.gateCode || g.location_code ? `(${g.gateCode || g.location_code})` : ""}
+                  {g.name} {g.locationCode || g.location_code ? `(${g.locationCode || g.location_code})` : ""}
                 </option>
               ))}
             </select>
@@ -233,7 +233,7 @@ export function GateClaimCodePanel() {
           <div className="surface-card p-4 bg-emerald-500/10 space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-action-success">
               <ShieldCheck className="w-4 h-4" />
-              New 6-digit code for <span className="font-bold">{freshCode.gateName}</span> — valid until{" "}
+              New 6-digit code for <span className="font-bold">{freshCode.locationName}</span> — valid until{" "}
               {formatExpiry(freshCode.expiresAt)}
             </div>
             <div className="flex flex-col sm:flex-row gap-2 sm:items-center">

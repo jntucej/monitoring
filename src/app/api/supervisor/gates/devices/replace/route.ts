@@ -21,22 +21,22 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   const { rows: oldRows } = await query<{
     id: string;
-    gate_id: string | null;
+    location_id: string | null;
     kind: string;
     station_type: string;
     counter_id: string | null;
   }>(
-    `SELECT id, gate_id, kind, station_type, counter_id FROM public.location_devices WHERE id = $1::uuid LIMIT 1`,
+    `SELECT id, location_id, kind, station_type, counter_id FROM public.location_devices WHERE id = $1::uuid LIMIT 1`,
     [oldDeviceId],
   );
   const oldDev = oldRows[0];
   if (!oldDev) return fail("NOT_FOUND", "Old device not found", 404);
 
   const { rows: newRows } = await query<{ id: string }>(
-    `INSERT INTO public.location_devices (serial, kind, gate_id, station_type, counter_id, status)
+    `INSERT INTO public.location_devices (serial, kind, location_id, station_type, counter_id, status)
      VALUES ($1, $2, $3::uuid, $4, $5::uuid, 'active')
      RETURNING id`,
-    [newSerial, oldDev.kind, oldDev.gate_id, oldDev.station_type, oldDev.counter_id],
+    [newSerial, oldDev.kind, oldDev.location_id, oldDev.station_type, oldDev.counter_id],
   );
   const newDeviceId = newRows[0].id;
 

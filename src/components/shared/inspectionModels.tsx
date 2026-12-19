@@ -39,7 +39,7 @@ const MONO = "font-mono text-xs";
  * gating is done by the `GatedGateActions` React component (hook runs
  * in the JSX render pass, not in this pure builder).
  */
-function gateActions(gateId: string, _gateName: string) {
+function gateActions(gateId: string, _locationName: string) {
   return {
     title: "Actions",
     content: <GatedGateActions gateId={gateId} />,
@@ -73,10 +73,7 @@ function GatedGateActions({
 
 export interface GateModel {
   id: string;
-  /** Renamed from gateCode in the gate→location migration; kept so both
-      old and new call sites type-check. */
-  gateCode: string;
-  locationCode?: string;
+  locationCode: string;
   name: string;
   location: string;
   type: string;
@@ -88,7 +85,7 @@ export function gateInspection(g: GateModel): EntityInspection {
   return {
     kind: "gate",
     title: g.name,
-    subtitle: g.gateCode,
+    subtitle: g.locationCode,
     status: (
       <span
         className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
@@ -104,7 +101,7 @@ export function gateInspection(g: GateModel): EntityInspection {
         content: (
           <KVPairs
             items={[
-              { label: "Code", value: <span className={MONO}>{g.gateCode}</span> },
+              { label: "Code", value: <span className={MONO}>{g.locationCode}</span> },
               { label: "Location", value: g.location },
               { label: "Type", value: g.type },
               { label: "Audience", value: g.audience ?? "all" },

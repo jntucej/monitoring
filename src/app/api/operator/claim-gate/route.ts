@@ -16,11 +16,11 @@ import { hashClaimCode, normalizeClaimCode } from "@/lib/claim-codes";
  *   An operator with NO assigned gate enters the claim string a supervisor
  *   generated (via /api/supervisor/claim-codes). The code is hashed, matched
  *   against an active / unexpired / unused / unrevoked row, and on a match the
- *   operator's users.gate_id is bound to that gate. One-use: the code row is
+ *   operator's users.location_id is bound to that gate. One-use: the code row is
  *   marked used_at/used_by and cannot be replayed.
  *
  * On success the operator's auth row cache is evicted so the very next request
- * (and the in-memory auth store) sees the freshly-assigned gate_id.
+ * (and the in-memory auth store) sees the freshly-assigned location_id.
  */
 
 const limit: RateLimitConfig = { ...RATE_LIMITS.admin, keyPrefix: "operator_claim_gate" };
@@ -56,13 +56,13 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
   // Find the matching active claim row (scoped to active, unexpired, unused).
   const res = await query<{
     id: string;
-    gate_id: string;
+    location_id: string;
     location_name: string;
     expires_at: string;
   }>(
-    `SELECT c.id, c.gate_id, g.name AS location_name, c.expires_at
+    `SELECT c.id, c.location_id, g.name AS location_name, c.expires_at
        FROM public.location_claim_codes c
-       JOIN public.gates g ON g.id = c.gate_id
+       JOIN public.gates g ON g.id = c.location_id
       WHERE c.code_hash = $1
         AND c.revoked = FALSE
         AND c.used_at IS NULL
@@ -89,8 +89,8 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
   // Bind the gate to this operator and mark the code used, in one statement
   // so a partial state can't be observed.
   await query(
-    `UPDATE public.users SET gate_id = $1 WHERE id = $2`,
-    [row.gate_id, auth.userId]
+    `UPDATE public.users SET location_id = $1 WHERE id = $2`,
+    [row.location_id, auth.userId]
   );
   await query(
     `UPDATE public.location_claim_codes
@@ -100,7 +100,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
   );
 
   // Evict the cached user row so the next authenticated request carries the
-  // fresh gate_id (and so any in-flight UI re-check sees the assignment).
+  // fresh location_id (and so any in-flight UI re-check sees the assignment).
   invalidateAuthCache(auth.userId);
 
   await addAudit({
@@ -108,14 +108,14 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     userId: auth.userId,
     userName: auth.email,
     role: auth.role as Role,
-    details: JSON.stringify({ claimCodeId: row.id, gateId: row.gate_id, gateName: row.location_name }),
+    details: JSON.stringify({ claimCodeId: row.id, gateId: row.location_id, locationName: row.location_name }),
   });
 
   return NextResponse.json({
     success: true,
     data: {
-      gateId: row.gate_id,
-      gateName: row.location_name,
+      gateId: row.location_id,
+      locationName: row.location_name,
       note: "Gate assigned. You can now start at that gate.",
     },
   });

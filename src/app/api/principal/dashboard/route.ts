@@ -139,15 +139,15 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
         severity: string;
         title: string;
         message: string | null;
-        gate_id: string | null;
+        location_id: string | null;
         location_name: string | null;
         timestamp: string;
         resolved: boolean;
       }>(
-        `SELECT a.id, a.severity, a.title, a.message, a.gate_id,
+        `SELECT a.id, a.severity, a.title, a.message, a.location_id,
                 g.name AS location_name, a.timestamp, a.resolved
            FROM alerts a
-           LEFT JOIN gates g ON g.id = a.gate_id
+           LEFT JOIN gates g ON g.id = a.location_id
           WHERE a.resolved = FALSE
           ORDER BY a.timestamp DESC
           LIMIT 5`

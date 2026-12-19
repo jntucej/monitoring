@@ -269,7 +269,7 @@ export function KpiDeck({
           value={presenceLabel}
           sub={
             scan
-              ? `${scan.gateName} · ${fmtRelative(scan.timestamp)}`
+              ? `${scan.locationName} · ${fmtRelative(scan.timestamp)}`
               : "No gate scan recorded yet"
           }
         />

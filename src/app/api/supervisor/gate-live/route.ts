@@ -23,14 +23,14 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT
        g.id, g.location_code, g.name, g.location, g.is_active,
        (SELECT COUNT(*) FROM users u
-        WHERE u.gate_id = g.id AND u.status = 'ACTIVE'
+        WHERE u.location_id = g.id AND u.status = 'ACTIVE'
           AND u.role IN ('operator','supervisor','worker','staff')) AS on_post_count,
-       (SELECT MAX(timestamp) FROM movement_logs WHERE gate_id = g.id) AS last_activity,
+       (SELECT MAX(timestamp) FROM movement_logs WHERE location_id = g.id) AS last_activity,
        (SELECT COUNT(*) FROM movement_logs
-        WHERE gate_id = g.id AND direction = 'IN'
+        WHERE location_id = g.id AND direction = 'IN'
           AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_entries,
        (SELECT COUNT(*) FROM movement_logs
-        WHERE gate_id = g.id AND direction = 'OUT'
+        WHERE location_id = g.id AND direction = 'OUT'
           AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_exits
      FROM gates g
      WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))
@@ -47,10 +47,10 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       recent_entries: string; recent_exits: string;
     }>(
       `SELECT g.id, g.location_code, g.name, g.location, g.is_active,
-         (SELECT COUNT(*) FROM users u WHERE u.gate_id = g.id AND u.status = 'ACTIVE' AND u.role IN ('operator','supervisor','worker','staff')) AS on_post_count,
-         (SELECT MAX(timestamp) FROM movement_logs WHERE gate_id = g.id) AS last_activity,
-         (SELECT COUNT(*) FROM movement_logs WHERE gate_id = g.id AND direction = 'IN' AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_entries,
-         (SELECT COUNT(*) FROM movement_logs WHERE gate_id = g.id AND direction = 'OUT' AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_exits
+         (SELECT COUNT(*) FROM users u WHERE u.location_id = g.id AND u.status = 'ACTIVE' AND u.role IN ('operator','supervisor','worker','staff')) AS on_post_count,
+         (SELECT MAX(timestamp) FROM movement_logs WHERE location_id = g.id) AS last_activity,
+         (SELECT COUNT(*) FROM movement_logs WHERE location_id = g.id AND direction = 'IN' AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_entries,
+         (SELECT COUNT(*) FROM movement_logs WHERE location_id = g.id AND direction = 'OUT' AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_exits
        FROM gates g WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))
        ORDER BY g.name`,
       [auth.supervisedGates && auth.supervisedGates.length > 0 ? auth.supervisedGates : null]
@@ -61,7 +61,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   return ok({
     gates: finalRows.map((g) => ({
       id: g.id,
-      gateCode: g.location_code,
+      locationCode: g.location_code,
       name: g.name,
       location: g.location,
       isActive: g.is_active,

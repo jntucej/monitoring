@@ -38,12 +38,12 @@ export const GET = withApiChain(async (_req: NextRequest, ctx: { auth: AuthConte
   try {
     const { rows } = await query(
       `SELECT s.id, s.user_id, u.name AS user_name, u.unique_id AS user_unique_id,
-              s.gate_id, g.location_code, g.name AS location_name,
+              s.location_id, g.location_code, g.name AS location_name,
               s.role_label, s.weekday, s.start_time, s.end_time, s.notes,
               s.enabled, s.created_at, s.updated_at
          FROM shifts s
          LEFT JOIN users u ON u.id = s.user_id
-         LEFT JOIN gates g ON g.id = s.gate_id
+         LEFT JOIN gates g ON g.id = s.location_id
         ORDER BY s.weekday, s.start_time, u.name
         LIMIT 500`,
     );
@@ -60,16 +60,16 @@ export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthConte
   const denied = requireShiftsAuth(ctx.auth);
   if (denied) return denied;
   const b = (await req.json().catch(() => ({}))) as {
-    user_id?: string; gate_id?: string; weekday?: number; start_time?: string; end_time?: string; role_label?: string;
+    user_id?: string; location_id?: string; weekday?: number; start_time?: string; end_time?: string; role_label?: string;
   };
   if (!b.user_id || b.weekday == null || !b.start_time || !b.end_time) {
     return fail("VALIDATION_ERROR", "user_id, weekday, start_time, end_time are required.", 400);
   }
   const id = randomUUID();
   const out = await safeInsert(
-    `INSERT INTO shifts (id, user_id, gate_id, role_label, weekday, start_time, end_time)
+    `INSERT INTO shifts (id, user_id, location_id, role_label, weekday, start_time, end_time)
      VALUES ($1, $2::uuid, $3, $4, $5, $6, $7) RETURNING id`,
-    [id, b.user_id, b.gate_id ?? null, b.role_label ?? null, b.weekday, b.start_time, b.end_time],
+    [id, b.user_id, b.location_id ?? null, b.role_label ?? null, b.weekday, b.start_time, b.end_time],
   );
   if (out.error) return fail("UNAVAILABLE", out.error, 503);
   return ok({ id, created: true }, 201);
@@ -78,7 +78,7 @@ export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthConte
 export const PATCH = withApiChain(async (req: NextRequest, ctx: { auth: AuthContext }): Promise<Response> => {
   const denied = requireShiftsAuth(ctx.auth);
   if (denied) return denied;
-  const b = (await req.json().catch(() => ({}))) as { id?: string; enabled?: boolean; weekday?: number; start_time?: string; end_time?: string; gate_id?: string };
+  const b = (await req.json().catch(() => ({}))) as { id?: string; enabled?: boolean; weekday?: number; start_time?: string; end_time?: string; location_id?: string };
   if (!b.id) return fail("VALIDATION_ERROR", "id is required.", 400);
   try {
     const { rowCount } = await query(
@@ -87,10 +87,10 @@ export const PATCH = withApiChain(async (req: NextRequest, ctx: { auth: AuthCont
          weekday = COALESCE($3, weekday),
          start_time = COALESCE($4, start_time),
          end_time = COALESCE($5, end_time),
-         gate_id = COALESCE($6, gate_id),
+         location_id = COALESCE($6, location_id),
          updated_at = NOW()
        WHERE id = $1::uuid`,
-      [b.id, b.enabled ?? null, b.weekday ?? null, b.start_time ?? null, b.end_time ?? null, b.gate_id ?? null],
+      [b.id, b.enabled ?? null, b.weekday ?? null, b.start_time ?? null, b.end_time ?? null, b.location_id ?? null],
     );
     if (!rowCount) return fail("NOT_FOUND", "Shift not found.", 404);
     return ok({ id: b.id, updated: true });

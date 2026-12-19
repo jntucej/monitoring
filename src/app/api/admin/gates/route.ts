@@ -40,7 +40,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       success: true,
       data: res.rows.map((g) => ({
         id: g.id,
-        gateCode: g.location_code,
+        locationCode: g.location_code,
         name: g.name,
         location: g.location,
         type: g.type,
@@ -61,20 +61,20 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
 async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise<Response> {
   try {
     const body = await req.json().catch(() => ({}));
-    const gateCode = typeof body.gateCode === "string" ? body.gateCode.trim() : "";
+    const locationCode = typeof body.locationCode === "string" ? body.locationCode.trim() : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const location = typeof body.location === "string" ? (body.location.trim() || "Campus") : "Campus";
     const type = typeof body.type === "string" && body.type.trim() ? body.type.trim() : "standard";
     const audience = typeof body.audience === "string" && body.audience.trim() ? body.audience.trim() : "all";
 
-    if (!gateCode) {
+    if (!locationCode) {
       return NextResponse.json(
-        { success: false, error: { code: "INVALID_BODY", message: "gateCode is required" } },
+        { success: false, error: { code: "INVALID_BODY", message: "locationCode is required" } },
         { status: 400 }
       );
     }
 
-    if (gateCode.toUpperCase() === "UNKNOWN") {
+    if (locationCode.toUpperCase() === "UNKNOWN") {
       return NextResponse.json(
         {
           success: false,
@@ -89,13 +89,13 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
 
     const exists = await query<{ id: string }>(
       `SELECT id FROM public.gates WHERE location_code = $1 LIMIT 1`,
-      [gateCode]
+      [locationCode]
     );
     if (exists.rows.length > 0) {
       return NextResponse.json(
         {
           success: false,
-          error: { code: "GATE_CODE_EXISTS", message: `gateCode '${gateCode}' is already in use.` },
+          error: { code: "GATE_CODE_EXISTS", message: `locationCode '${locationCode}' is already in use.` },
         },
         { status: 409 }
       );
@@ -116,7 +116,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
       `INSERT INTO public.gates (location_code, name, location, type, audience, is_active)
        VALUES ($1, $2, $3, $4, $5, TRUE)
        RETURNING id, location_code, name, location, type, is_active, audience`,
-      [gateCode, name || gateCode, location, type, audience]
+      [locationCode, name || locationCode, location, type, audience]
     );
 
     const gate = res.rows[0];
@@ -140,7 +140,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
         success: true,
         data: {
           id: gate.id,
-          gateCode: gate.location_code,
+          locationCode: gate.location_code,
           name: gate.name,
           location: gate.location,
           type: gate.type,

@@ -21,7 +21,7 @@ interface RunbookAuditRow extends QueryResultRow {
   ip_address: string | null;
   user_agent: string | null;
   timestamp: string;
-  gate_id: string | null;
+  location_id: string | null;
 }
 
 async function safeQuery<T extends QueryResultRow>(
@@ -59,7 +59,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           ip_address,
           user_agent,
           timestamp::text AS timestamp,
-          gate_id::text AS gate_id
+          location_id::text AS location_id
         FROM audit_logs
         WHERE action LIKE 'RUNBOOK_%'
         ORDER BY timestamp DESC

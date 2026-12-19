@@ -2,7 +2,7 @@ import { query } from "@/lib/postgres";
 
 export interface GateListRow {
   id: string;
-  gateCode: string;
+  locationCode: string;
   name: string;
   location: string;
   type: string;
@@ -12,7 +12,7 @@ export interface GateListRow {
 export async function findAll(): Promise<GateListRow[]> {
   const { rows } = await query<GateListRow>(
     `SELECT id,
-            location_code AS "gateCode",
+            location_code AS "locationCode",
             name,
             location,
             type,

@@ -50,7 +50,7 @@ interface AdvancedResponse {
     operator?: {
       id?: string;
       name?: string;
-      gateName?: string;
+      locationName?: string;
       shiftTime?: string;
       status?: string;
     };
@@ -138,8 +138,8 @@ export default function AdvancedOperatorDashboard() {
         statusTone={error ? "critical" : "info"}
         statusPill={op?.status ?? (loading ? "Loading" : "Not reported")}
         statusSummary={
-          op?.gateName || op?.shiftTime
-            ? [op.gateName ? `Gate: ${op.gateName}` : null, op.shiftTime ? `Shift: ${op.shiftTime}` : null]
+          op?.locationName || op?.shiftTime
+            ? [op.locationName ? `Gate: ${op.locationName}` : null, op.shiftTime ? `Shift: ${op.shiftTime}` : null]
                 .filter(Boolean)
                 .join(" · ")
             : "This console reports only fields returned by the advanced operator endpoint."
@@ -234,7 +234,7 @@ export default function AdvancedOperatorDashboard() {
                 Gate
               </dt>
               <dd className="mt-0.5 truncate font-medium text-text-primary">
-                {op?.gateName ?? "—"}
+                {op?.locationName ?? "—"}
               </dd>
             </div>
             <div className="min-w-0">

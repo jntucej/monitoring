@@ -28,8 +28,8 @@ export interface AlertItem {
   timestamp?: string;
   status?: string;
   resolved?: boolean;
-  gate_id?: string | null;
-  gate_name?: string | null;
+  location_id?: string | null;
+  location_name?: string | null;
   gateId?: string | null;
   studentRoll?: string;
 }
@@ -202,8 +202,8 @@ export function IncidentsView() {
             {
               header: "Gate",
               accessor: (r) => {
-                const gId = r.gate_id ?? r.gateId;
-                const label = r.gate_name ?? gId;
+                const gId = r.location_id ?? r.gateId;
+                const label = r.location_name ?? gId;
                 return gId ? (
                   <Link
                     href={`/principal/operations/gates/${gId}`}

@@ -72,7 +72,7 @@ export interface PrincipalState {
     id: string;
     officerName: string | null;
     officerRole: string | null;
-    delegateName: string | null;
+    delelocationName: string | null;
     status: string;
     timeoutHours: number | null;
     autoExpiry: string | null;
@@ -324,7 +324,7 @@ async function delegations() {
     id: r.id,
     officerName: r.faculty_name,
     officerRole: "faculty",
-    delegateName: r.sub_name,
+    delelocationName: r.sub_name,
     status: r.status,
     timeoutHours: null,
     autoExpiry: r.to_date ?? null,

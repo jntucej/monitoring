@@ -31,12 +31,12 @@ export async function POST(req: NextRequest) {
     // case the reconciliation agent resolves.
     const { rows } = await query<{
       gate_log_id: string;
-      gate_id: string;
+      location_id: string;
       unique_id_attempted: string | null;
       timestamp_local: string;
     }>(
       `SELECT ml.id::text AS gate_log_id,
-              ml.gate_id::text AS gate_id,
+              ml.location_id::text AS location_id,
               u.unique_id AS unique_id_attempted,
               to_char(ml.timestamp, 'YYYY-MM-DD HH24:MI') AS timestamp_local
          FROM public.movement_logs ml

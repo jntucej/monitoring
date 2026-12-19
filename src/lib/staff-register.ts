@@ -12,7 +12,7 @@ export interface StaffMovement {
   direction: "IN" | "OUT";
   reason: string | null;
   timestamp: string;
-  gateName: string;
+  locationName: string;
   operatorName: string | null;
 }
 
@@ -145,7 +145,7 @@ export async function getStaffRegister(
         direction: m.direction,
         reason: m.reason,
         timestamp: m.timestamp,
-        gateName: m.location_name,
+        locationName: m.location_name,
         operatorName: m.operator_name,
       })),
     };

@@ -138,8 +138,8 @@ function StaffMydayInner() {
                             day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
                           })}
                         </span>
-                        {m.gate_id && (
-                          <span className="text-xs text-text-muted font-mono truncate">gate {m.gate_id}</span>
+                        {m.location_id && (
+                          <span className="text-xs text-text-muted font-mono truncate">gate {m.location_id}</span>
                         )}
                       </div>
                     ))}

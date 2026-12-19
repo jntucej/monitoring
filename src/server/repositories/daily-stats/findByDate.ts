@@ -8,7 +8,7 @@ export async function findByDate(
   const cols = `
     date,
     location_id         AS "gateId",
-    location_code       AS "gateCode",
+    location_code       AS "locationCode",
     entries,
     exits,
     peak_hour       AS "peakHour",

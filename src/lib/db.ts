@@ -282,7 +282,7 @@ function mScan(r: any): Scan {
     direction: r.direction,
     reason: r.reason,
     gateId: r.location_id,
-    gateName: r.location_name,
+    locationName: r.location_name,
     operatorId: r.operator_id,
     operatorName: r.operator_name,
     timestamp: r.timestamp,
@@ -1024,7 +1024,7 @@ export async function getAllGatesLive(): Promise<Gate[]> {
 
     return {
       id: g.id,
-      gateCode: g.location_code,
+      locationCode: g.location_code,
       name: g.name,
       location: g.location,
       type: g.type,
@@ -1441,7 +1441,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
                    (query === "3" || query === "gate-3" ? (code === "gate-03" || code === "back" || code === "gate-3" || code === "3") : false);
           });
           if (match) {
-            return { id: match.id, gateCode: match.location_code || match.gateCode, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== undefined ? !!match.is_active : !!match.isActive };
+            return { id: match.id, locationCode: match.location_code || match.locationCode, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== undefined ? !!match.is_active : !!match.isActive };
           }
         }
       }
@@ -1458,7 +1458,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
   if (isUuid) {
     const { data, error } = await client.from('gates').select('*').eq('id', id).maybeSingle();
     if (!error && data) {
-      return { id: data.id, gateCode: data.location_code, name: data.name, location: data.location, type: data.type, isActive: data.is_active !== false };
+      return { id: data.id, locationCode: data.location_code, name: data.name, location: data.location, type: data.type, isActive: data.is_active !== false };
     }
   }
 
@@ -1477,7 +1477,7 @@ export async function findGateById(id: string): Promise<Gate | null> {
              (query === "3" || query === "gate-3" ? (code === "gate-03" || code === "back" || code === "gate-3" || code === "3") : false);
     });
     if (match) {
-      return { id: match.id, gateCode: match.location_code, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== false };
+      return { id: match.id, locationCode: match.location_code, name: match.name, location: match.location, type: match.type, isActive: match.is_active !== false };
     }
   }
 
@@ -2481,7 +2481,7 @@ export async function getDailyStats(date?: string, gateId?: string): Promise<Dai
   const rows: DailyGateStats[] = data.map((r: any) => ({
     date: r.date,
     gateId: r.location_id,
-    gateCode: r.location_code,
+    locationCode: r.location_code,
     entries: Number(r.entries || 0),
     exits: Number(r.exits || 0),
     peakHour: r.peak_hour ?? undefined,

@@ -8,7 +8,7 @@ import { getTimeAgo } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface DashboardPayload {
-  lastScan: { direction: "IN" | "OUT"; gateName: string; timestamp: string } | null;
+  lastScan: { direction: "IN" | "OUT"; locationName: string; timestamp: string } | null;
   curfew: { today: { score: number; late: number } };
   activePasses: Array<{ id: string }>;
 }

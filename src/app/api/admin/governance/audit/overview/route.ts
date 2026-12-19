@@ -4,7 +4,7 @@
 // KPIs { total, unique_users, high_risk_actions }, and recent audit event log.
 //
 // Table: audit_logs
-// Columns: id, action, user_id, user_name, user_role, details, ip_address, user_agent, timestamp, gate_id
+// Columns: id, action, user_id, user_name, user_role, details, ip_address, user_agent, timestamp, location_id
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
@@ -68,7 +68,7 @@ interface AuditLogRow {
   ip_address: string | null;
   user_agent: string | null;
   timestamp: string;
-  gate_id: string | null;
+  location_id: string | null;
 }
 
 export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthContext }): Promise<Response> => {
@@ -105,7 +105,7 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
             ip_address,
             user_agent,
             timestamp::text AS timestamp,
-            gate_id::text
+            location_id::text
           FROM audit_logs
           ORDER BY timestamp DESC
           LIMIT 100

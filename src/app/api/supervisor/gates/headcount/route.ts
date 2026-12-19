@@ -4,14 +4,14 @@ import { ok } from "@/server/http/response";
 
 async function handleGet() {
   const { rows } = await query<{
-    gate_id: string;
+    location_id: string;
     location_name: string;
     gate_type: string;
     in_today: number;
     out_today: number;
     net_inside: number;
   }>(
-    `SELECT g.id AS gate_id,
+    `SELECT g.id AS location_id,
             g.name AS location_name,
             g.type AS gate_type,
             COUNT(ml.id) FILTER (WHERE ml.direction = 'IN')::int AS in_today,
@@ -19,7 +19,7 @@ async function handleGet() {
             (COUNT(ml.id) FILTER (WHERE ml.direction = 'IN') - COUNT(ml.id) FILTER (WHERE ml.direction = 'OUT'))::int AS net_inside
        FROM public.gates g
        LEFT JOIN public.movement_logs ml
-         ON ml.gate_id = g.id AND ml.timestamp >= CURRENT_DATE
+         ON ml.location_id = g.id AND ml.timestamp >= CURRENT_DATE
       WHERE g.is_active = true
       GROUP BY g.id
       ORDER BY g.name ASC`,

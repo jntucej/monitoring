@@ -5,7 +5,7 @@
  * Returns ONLY the caller's own schedule data — never other operators'.
  *
  * Sections:
- *   default_post     — the post at the caller's home gate (users.gate_id),
+ *   default_post     — the post at the caller's home gate (users.location_id),
  *                      their auto-configured fallback duty location. Operators
  *                      are security staff: their post is normally posted by a
  *                      supervisor; when they are NOT explicitly posted, this is
@@ -37,11 +37,11 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const limit = Math.min(30, Math.max(1, Number(req.nextUrl.searchParams.get("limit") ?? 7) || 7));
 
   // 0) The caller's home gate (their onboarding/posting default).
-  const gateR = await query<{ gate_id: string | null }>(
-    `SELECT gate_id FROM public.users WHERE id = $1::uuid`,
+  const gateR = await query<{ location_id: string | null }>(
+    `SELECT location_id FROM public.users WHERE id = $1::uuid`,
     [auth.userId]
   );
-  const callerGateId = gateR.rows[0]?.gate_id ?? null;
+  const callerGateId = gateR.rows[0]?.location_id ?? null;
 
   // 0b) Default post at the caller's home gate — the auto-allocated duty
   //     location when the operator is security staff but has not been
@@ -54,11 +54,11 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (callerGateId) {
     const defaultPostR = await query<any>(
       `SELECT sp.id, sp.code AS post_code, sp.name AS post_name, sp.kind AS post_kind,
-              cl.name AS location_name, cl.gate_id
+              cl.name AS location_name, cl.location_id
          FROM public.security_posts sp
          JOIN public.campus_locations cl ON cl.id = sp.location_id
         WHERE sp.active = true
-          AND cl.gate_id = $1::uuid
+          AND cl.location_id = $1::uuid
         ORDER BY CASE sp.kind
                    WHEN 'gate' THEN 0 WHEN 'patrol' THEN 1 WHEN 'control_room' THEN 2
                    WHEN 'visitor_desk' THEN 3 WHEN 'sos_only' THEN 4 ELSE 5 END,
@@ -134,7 +134,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT s.weekday, s.start_time::text AS start_time, s.end_time::text AS end_time,
             s.role_label, s.enabled, g.name AS location_name
        FROM public.shifts s
-       LEFT JOIN public.gates g ON g.id = s.gate_id
+       LEFT JOIN public.gates g ON g.id = s.location_id
       WHERE s.user_id = $1::uuid AND s.enabled
       ORDER BY s.weekday ASC`,
     [auth.userId]
@@ -150,7 +150,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             MIN(CASE WHEN direction = 'IN' THEN timestamp END) AS check_in,
             MAX(CASE WHEN direction = 'OUT' THEN timestamp END) AS check_out,
             COUNT(*)::int AS scans,
-            COUNT(DISTINCT gate_id) FILTER (WHERE gate_id IS NOT NULL)::int AS gates
+            COUNT(DISTINCT location_id) FILTER (WHERE location_id IS NOT NULL)::int AS gates
        FROM public.movement_logs
       WHERE operator_id = $1::uuid
         AND timestamp >= date_trunc('day', NOW()) - ($2 || ' days')::interval

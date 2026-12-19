@@ -85,8 +85,8 @@ describe("record-capabilities & tier rules", () => {
   });
 
   it("getGateEventRulesForRole blocks scans during LOCKDOWN", () => {
-    const openGate = { id: "g-1", gateCode: "GATE-01", status: "OPEN" };
-    const lockedGate = { id: "g-1", gateCode: "GATE-01", status: "LOCKDOWN" };
+    const openGate = { id: "g-1", locationCode: "GATE-01", status: "OPEN" };
+    const lockedGate = { id: "g-1", locationCode: "GATE-01", status: "LOCKDOWN" };
 
     const opOpen = getGateEventRulesForRole({ role: "operator" }, openGate);
     expect(opOpen.mode).toBe("gate-verify");
@@ -240,7 +240,7 @@ describe("record-capabilities & tier rules", () => {
     const nightOp = buildCustomGreeting({
       name: "Ravi",
       role: "operator",
-      gateCode: "GATE-01",
+      locationCode: "GATE-01",
       now: new Date("2026-11-23T22:30:00"),
     });
     expect(nightOp.timePeriod).toBe("night");

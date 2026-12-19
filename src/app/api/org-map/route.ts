@@ -662,14 +662,14 @@ async function handleGet(req: NextRequest, context?: { auth: AuthContext }) {
   const vpPrivacyEnforced = role === "vice_principal" && areaId === "hostel";
 
   const scopeRes = auth?.userId
-    ? await query<{ department_id: string | null; assigned_hostel: string | null; gate_id: string | null }>(
-        `SELECT department_id, assigned_hostel, gate_id::text AS gate_id FROM users WHERE id = $1::uuid LIMIT 1`,
+    ? await query<{ department_id: string | null; assigned_hostel: string | null; location_id: string | null }>(
+        `SELECT department_id, assigned_hostel, location_id::text AS location_id FROM users WHERE id = $1::uuid LIMIT 1`,
         [auth.userId],
       ).catch(() => ({
-        rows: [] as Array<{ department_id: string | null; assigned_hostel: string | null; gate_id: string | null }>,
+        rows: [] as Array<{ department_id: string | null; assigned_hostel: string | null; location_id: string | null }>,
       }))
-    : { rows: [] as Array<{ department_id: string | null; assigned_hostel: string | null; gate_id: string | null }> };
-  const userScope = scopeRes.rows[0] ?? { department_id: null, assigned_hostel: null, gate_id: null };
+    : { rows: [] as Array<{ department_id: string | null; assigned_hostel: string | null; location_id: string | null }> };
+  const userScope = scopeRes.rows[0] ?? { department_id: null, assigned_hostel: null, location_id: null };
 
   let liveAdapter: AreaAdapter;
   try {
@@ -716,7 +716,7 @@ async function handleGet(req: NextRequest, context?: { auth: AuthContext }) {
     scope: {
       departmentId: userScope.department_id,
       hostelScope: userScope.assigned_hostel,
-      gateId: userScope.gate_id,
+      gateId: userScope.location_id,
     },
     isSuperAdmin,
     vpPrivacyEnforced,

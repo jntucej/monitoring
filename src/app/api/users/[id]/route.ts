@@ -114,7 +114,7 @@ const {flagStatus, flag_status, flags} = body || {};
             );
           }
         }
-        profileUpdates.gate_id = gid || null;
+        profileUpdates.location_id = gid || null;
       }
 
       // Designate kiosk default operator (admin/sysadmin only)

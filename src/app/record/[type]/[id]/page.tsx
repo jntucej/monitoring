@@ -250,7 +250,7 @@ async function fetchRecord(type: RecordType, id: string, userId: string): Promis
         subtitle: `${s.user_unique_id ? `${String(s.user_unique_id)} · ` : ""}Weekday ${String(s.weekday ?? "?")}`,
         meta: [
           { label: "Time", value: `${String(s.start_time ?? "")}–${String(s.end_time ?? "")}` },
-          { label: "Gate", value: String(s.gate_code ?? "—") },
+          { label: "Gate", value: String(s.location_code ?? "—") },
           { label: "Enabled", value: String(s.enabled ?? "—") },
         ],
       };
@@ -413,7 +413,7 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
   const r = record as {
     person?: { role?: string };
     presence?: { state: string; lastGate: string | null; since: string } | null;
-    movement?: Array<{ direction: string; gate_name: string; timestamp: string }>;
+    movement?: Array<{ direction: string; location_name: string; timestamp: string }>;
     shifts?: Array<Record<string, unknown>>;
     nextShifts?: Array<Record<string, unknown>>;
   };
@@ -447,7 +447,7 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
                   {weekdays[Number(s.weekday)]} · {String(s.start_time)}–{String(s.end_time)}
                 </span>
                 <span className="text-text-muted font-mono text-[10px]">
-                  {s.gate_code ? `${String(s.gate_code)} · ` : ""}
+                  {s.location_code ? `${String(s.location_code)} · ` : ""}
                   {s.role_label ? roleLabel(String(s.role_label)) : ""}
                 </span>
               </div>
@@ -486,7 +486,7 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
             {r.movement.slice(0, 8).map((m, i) => (
               <li key={i} className="flex items-center justify-between text-xs">
                 <span className={m.direction === "IN" ? "text-action-success" : "text-action-danger"}>
-                  {m.direction === "IN" ? "In" : "Out"} · {m.gate_name}
+                  {m.direction === "IN" ? "In" : "Out"} · {m.location_name}
                 </span>
                 <span className="text-text-muted">{new Date(m.timestamp).toLocaleString()}</span>
               </li>
@@ -503,7 +503,7 @@ function PersonRecordBody({ record }: { record: Record<string, unknown> }) {
             {(r.shifts ?? []).map((s, i) => (
               <li key={i}>
                 {weekdays[Number(s.weekday)]} · {String(s.start_time)}–{String(s.end_time)}
-                {s.gate_code ? ` · ${String(s.gate_code)}` : ""}
+                {s.location_code ? ` · ${String(s.location_code)}` : ""}
               </li>
             ))}
             {(r.nextShifts ?? []).map((s, i) => (

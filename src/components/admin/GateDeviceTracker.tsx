@@ -7,7 +7,7 @@ export interface GateDevice {
   id: string;
   name: string;
   location: string;
-  gateCode?: string;
+  locationCode?: string;
   status: "online" | "offline" | "maintenance";
   /** True only when the gate is configured active AND was scanned in the last 5 min. */
   isOnline: boolean;

@@ -71,7 +71,7 @@ describe("role-register-guardian inspection builders", () => {
       const statusSnapshot = {
         campusStatus: "IN",
         lastScan: {
-          gateName: "Main Gate",
+          locationName: "Main Gate",
           timestamp: "2026-11-23T07:45:00Z",
         },
       };
@@ -117,8 +117,8 @@ describe("role-register-guardian inspection builders", () => {
         name: "Aarav Sharma",
         personType: "student",
         direction: "IN",
-        gateId: "gate-1",
-        gateName: "North Gate",
+        locationId: "gate-1",
+        locationName: "North Gate",
         operatorId: "op-1",
         operatorName: "Guard Officer",
         timestamp: "2026-11-23T10:15:00Z",

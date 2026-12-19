@@ -90,7 +90,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
            l.direction, l.timestamp, g.name AS location_name
     FROM public.movement_logs l
     JOIN public.users u ON u.id = l.user_id
-    LEFT JOIN public.gates g ON g.id = l.gate_id
+    LEFT JOIN public.gates g ON g.id = l.location_id
     ${movementWhere}
   `, movementParams);
 

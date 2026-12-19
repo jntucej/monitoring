@@ -74,7 +74,7 @@ export async function findKioskDefaultOperator(): Promise<KioskOperatorRow | nul
 export async function resolveKioskGateId(
   requestedGateId: string | null,
   operatorGateId: string | null
-): Promise<{ gateId: string; gateName: string } | null> {
+): Promise<{ gateId: string; locationName: string } | null> {
   const candidates: string[] = [];
   if (requestedGateId) candidates.push(requestedGateId);
   if (operatorGateId && operatorGateId !== requestedGateId) candidates.push(operatorGateId);
@@ -86,7 +86,7 @@ export async function resolveKioskGateId(
     );
     const gate = res.rows[0];
     if (gate && gate.is_active) {
-      return { gateId: gate.id, gateName: gate.name };
+      return { gateId: gate.id, locationName: gate.name };
     }
   }
   return null;
@@ -104,7 +104,7 @@ export async function resolveKioskGateId(
 export async function resolveKioskGateIdForOperator(
   operator: KioskOperatorRow,
   requestedGateId: string | null
-): Promise<{ gateId: string; gateName: string } | null> {
+): Promise<{ gateId: string; locationName: string } | null> {
   let candidate: string | null = null;
 
   if (requestedGateId) {
@@ -129,7 +129,7 @@ export async function resolveKioskGateIdForOperator(
   );
   const gate = res.rows[0];
   if (gate && gate.is_active) {
-    return { gateId: gate.id, gateName: gate.name };
+    return { gateId: gate.id, locationName: gate.name };
   }
   return null;
 }

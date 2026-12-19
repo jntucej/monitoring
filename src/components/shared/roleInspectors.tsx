@@ -146,7 +146,7 @@ export function transactionInspection(t: TxnRow, role?: string | null): EntityIn
 
 export interface GateLiveRow {
   id: string;
-  gateCode?: string;
+  locationCode?: string;
   name: string;
   location?: string | null;
   isActive: boolean;
@@ -161,7 +161,7 @@ export function gateLiveInspection(g: GateLiveRow, role?: string | null): Entity
   return {
     kind: "gate",
     title: g.name,
-    subtitle: g.gateCode || g.id,
+    subtitle: g.locationCode || g.id,
     status: (
       <Pill
         text={g.isActive ? (g.onPost && g.onPost > 0 ? "Staffed" : "Unstaffed") : "Inactive"}

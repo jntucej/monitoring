@@ -13,7 +13,7 @@ import { CommandPivotDrawer, type CommandPivotTarget } from "@/components/nav/le
 
 interface GateLiveItem {
   id: string;
-  gateCode: string;
+  locationCode: string;
   name: string;
   location: string | null;
   isActive: boolean;
@@ -44,7 +44,7 @@ export function GateActivityView() {
       kind: "gate",
       id: g.id,
       title: g.name,
-      subtitle: `${g.gateCode} · ${g.location ?? ""} · ${g.onPost} guards · In: ${g.recentEntries} / Out: ${g.recentExits}`,
+      subtitle: `${g.locationCode} · ${g.location ?? ""} · ${g.onPost} guards · In: ${g.recentEntries} / Out: ${g.recentExits}`,
       fullRoute: `/admin/gates/${g.id}`,
       relatedLinks: [
         { label: "Gate Wall", href: "/supervisor/gates/wall" },
@@ -100,7 +100,7 @@ export function GateActivityView() {
           <div className="hidden md:block">
             <DataTable<GateLiveItem>
               columns={[
-                { header: "Gate Code", accessor: (g) => g.gateCode },
+                { header: "Gate Code", accessor: (g) => g.locationCode },
                 { header: "Gate Name", accessor: (g) => g.name },
                 {
                   header: "Guards on Post",

@@ -14,16 +14,16 @@ async function handleGet(_req: NextRequest) {
     name: string;
     role: string;
     unique_id: string | null;
-    gate_id: string | null;
+    location_id: string | null;
     location_name: string | null;
     current_status: "IN" | "OUT" | null;
   }>(
     `SELECT
-       u.id, u.name, u.role, u.unique_id, u.gate_id,
+       u.id, u.name, u.role, u.unique_id, u.location_id,
        g.name AS location_name,
        co.current_status
      FROM users u
-     LEFT JOIN gates g ON g.id = u.gate_id
+     LEFT JOIN gates g ON g.id = u.location_id
      LEFT JOIN campus_occupancy co ON co.user_id = u.id
     WHERE u.role IN ('worker','staff','operator')
     ORDER BY u.name`,
@@ -36,8 +36,8 @@ async function handleGet(_req: NextRequest) {
       name: u.name,
       role: u.role,
       uniqueId: u.unique_id ?? null,
-      gateId: u.gate_id ?? null,
-      gateName: u.location_name ?? null,
+      gateId: u.location_id ?? null,
+      locationName: u.location_name ?? null,
       status: u.current_status ?? null,
     })),
   });

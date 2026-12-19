@@ -21,7 +21,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
     role: string;
     category: string | null;
     designation: string | null;
-    gate_id: string | null;
+    location_id: string | null;
     location_name: string | null;
     current_status: "IN" | "OUT" | null;
     first_in_time: string | null;
@@ -31,7 +31,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
        u.id, u.name, u.role,
        ed.staff_category,
        ed.designation,
-       COALESCE(co.last_location_id, u.gate_id) AS gate_id,
+       COALESCE(co.last_location_id, u.location_id) AS location_id,
        g.name AS location_name,
        co.current_status,
        (SELECT timestamp FROM movement_logs
@@ -40,7 +40,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
         WHERE user_id = u.id AND direction = 'OUT' AND timestamp::date = CURRENT_DATE ORDER BY timestamp DESC LIMIT 1) AS last_out_time
      FROM users u
      LEFT JOIN campus_occupancy co ON co.user_id = u.id
-     LEFT JOIN gates g ON g.id = COALESCE(co.last_location_id, u.gate_id)
+     LEFT JOIN gates g ON g.id = COALESCE(co.last_location_id, u.location_id)
      WHERE u.role IN ('operator','supervisor','worker','staff')
      ORDER BY u.name`,
     []
@@ -53,8 +53,8 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
       role: u.role,
       category: u.staff_category ?? null,
       designation: u.designation ?? null,
-      gateId: u.gate_id ?? null,
-      gateName: u.location_name ?? null,
+      gateId: u.location_id ?? null,
+      locationName: u.location_name ?? null,
       status: u.current_status ?? null,
       firstIn: u.first_in_time ?? null,
       lastOut: u.last_out_time ?? null,

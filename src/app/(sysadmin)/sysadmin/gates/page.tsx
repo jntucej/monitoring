@@ -35,8 +35,8 @@ function GateCardInspector({ gate, onInspect }: { gate: Gate; onInspect: (m: Ent
 
 interface Gate {
   id: string;
-  gate_code?: string;
-  gateCode?: string;
+  location_code?: string;
+  locationCode?: string;
   name: string;
   location?: string;
   type?: string;
@@ -92,7 +92,7 @@ const api = useApi();
   /** The gate card whose inspector child is currently fetching. */
   const [inspectingGate, setInspectingGate] = useState<Gate | null>(null);
 
-  const [form, setForm] = useState({ gateCode: "", name: "", location: "", type: "main", audience: "all" });
+  const [form, setForm] = useState({ locationCode: "", name: "", location: "", type: "main", audience: "all" });
 
   const [userQuery, setUserQuery] = useState("");
   const [userResults, setUserResults] = useState<AssignableUser[]>([]);
@@ -196,7 +196,7 @@ const api = useApi();
   const saveGate = async (e: React.FormEvent) => {
     e.preventDefault();
     const headers = { ...api.getHeaders(), "Content-Type": "application/json" };
-    const payload = { gateCode: form.gateCode, name: form.name, location: form.location, type: form.type, audience: form.audience };
+    const payload = { locationCode: form.locationCode, name: form.name, location: form.location, type: form.type, audience: form.audience };
     let ok = false;
     if (editing) {
       const res = await fetch(`/api/gates/${encodeURIComponent(editing.id)}`, { method: "PATCH", headers, body: JSON.stringify(payload) });
@@ -208,7 +208,7 @@ const api = useApi();
     if (ok) {
       addToast({ variant: "success", title: "Saved", message: editing ? "Gate updated." : "Gate created." });
       setShowAdd(false); setEditing(null);
-      setForm({ gateCode: "", name: "", location: "", type: "main", audience: "all" });
+      setForm({ locationCode: "", name: "", location: "", type: "main", audience: "all" });
       loadGates();
     } else {
       addToast({ variant: "error", title: "Error", message: "Failed to save gate." });
@@ -256,7 +256,7 @@ const api = useApi();
     }
   };
 
-  const gateCodeOf = (g: Gate) => g.gate_code || g.gateCode || "";
+  const locationCodeOf = (g: Gate) => g.location_code || g.locationCode || "";
 
   // Card click → mount the per-row resolver child, which fetches the full
   // "gate" inspection and hands it to the shared inspector state.
@@ -281,7 +281,7 @@ const api = useApi();
             </p>
             <p className="text-sm text-text-muted mt-1">{gates.length} gates · add / edit / assign operators · all DB-driven</p>
           </div>
-          <button onClick={() => { setEditing(null); setForm({ gateCode: "", name: "", location: "", type: "main", audience: "all" }); setShowAdd(true); }}
+          <button onClick={() => { setEditing(null); setForm({ locationCode: "", name: "", location: "", type: "main", audience: "all" }); setShowAdd(true); }}
             className="surface-card flex items-center gap-2 px-4 py-2.5 min-h-11 bg-action-success text-white text-sm font-semibold hover:bg-action-success self-start">
             <Plus className="w-4 h-4" /> Add Gate
           </button>
@@ -301,12 +301,12 @@ const api = useApi();
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5 text-xs">
-                <span className="surface-card px-2 py-0.5 bg-sky-500/10 text-action-info font-mono">{gateCodeOf(g) || g.id.slice(0, 8)}</span>
+                <span className="surface-card px-2 py-0.5 bg-sky-500/10 text-action-info font-mono">{locationCodeOf(g) || g.id.slice(0, 8)}</span>
                 <span className="surface-card px-2 py-0.5 bg-purple-500/10 text-purple-300">{g.type || "—"}</span>
                 {g.audience && <span className="surface-card px-2 py-0.5 bg-amber-500/10 text-action-warning capitalize">{g.audience}</span>}
               </div>
               <div className="flex flex-wrap items-center gap-1.5 pt-1" onClick={(e) => e.stopPropagation()}>
-                <button type="button" onClick={() => { setEditing(g); setForm({ gateCode: gateCodeOf(g), name: g.name, location: g.location || "", type: g.type || "main", audience: g.audience || "all" }); setShowAdd(true); }}
+                <button type="button" onClick={() => { setEditing(g); setForm({ locationCode: locationCodeOf(g), name: g.name, location: g.location || "", type: g.type || "main", audience: g.audience || "all" }); setShowAdd(true); }}
                   className="surface-card p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-bg-elevated text-action-info" title="Edit"><Pencil className="w-4 h-4" /></button>
                 <button type="button" onClick={() => setAssigningGate(g)} className="surface-card p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-bg-elevated text-action-success" title="Assign user to this gate"><UserCog className="w-4 h-4" /></button>
                 <button type="button" onClick={() => toggleActive(g)} className="surface-card p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-bg-elevated text-action-warning" title={g.is_active ? "Deactivate" : "Activate"}><Power className="w-4 h-4" /></button>
@@ -330,7 +330,7 @@ const api = useApi();
               <div className="space-y-3 text-xs">
                 <div>
                   <label className="text-text-muted block mb-1">Gate code *</label>
-                  <input required value={form.gateCode} onChange={(e) => setForm({ ...form, gateCode: e.target.value })}
+                  <input required value={form.locationCode} onChange={(e) => setForm({ ...form, locationCode: e.target.value })}
                     placeholder="e.g. MAIN_BOYS" className="surface-card w-full min-h-11 px-3 py-2 bg-bg-surface text-text-primary font-mono focus:outline-none focus:" />
                 </div>
                 <div>

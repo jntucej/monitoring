@@ -26,7 +26,7 @@ interface VisitorPass {
   purpose: string;
   hostName: string;
   hostDepartment: string | null;
-  gateName: string | null;
+  locationName: string | null;
   validUntil: string;
   status: string;
   currentUses: number;
@@ -36,7 +36,7 @@ interface VisitorPass {
 
 interface TokenPool {
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   dailyLimit: number;
   issuedToday: number;
   availableToday: number;
@@ -201,7 +201,7 @@ export default function VisitorPassesPage() {
             {pools.map((pool) => (
               <div key={pool.gateId} className="p-3 rounded-lg border bg-bg-surface">
                 <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-medium">{pool.gateName || pool.gateId}</span>
+                  <span className="text-sm font-medium">{pool.locationName || pool.gateId}</span>
                   <span className="text-xs text-text-muted">{pool.availableToday}/{pool.dailyLimit} left today</span>
                 </div>
                 <div className="w-full bg-bg-elevated h-1.5 rounded-full overflow-hidden">
@@ -272,7 +272,7 @@ export default function VisitorPassesPage() {
                       <div className="font-medium">{p.purpose}</div>
                       <div className="text-xs text-text-muted">{p.hostName}{p.hostDepartment ? ` · ${p.hostDepartment}` : ""}</div>
                     </td>
-                    <td className="py-2 text-xs text-text-muted">{p.gateName || "—"}</td>
+                    <td className="py-2 text-xs text-text-muted">{p.locationName || "—"}</td>
                     <td className="py-2">
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${
@@ -439,7 +439,7 @@ export default function VisitorPassesPage() {
                   <option value="">Select gate</option>
                   {pools.map((p) => (
                     <option key={p.gateId} value={p.gateId}>
-                      {p.gateName || p.gateId}
+                      {p.locationName || p.gateId}
                     </option>
                   ))}
                 </select>

@@ -82,8 +82,8 @@ async function handleGet(req: NextRequest) {
         personDepartment: row.person_department ?? null,
         direction: row.direction,
         reason: row.reason ?? null,
-        gateId: row.gate_id ?? null,
-        gateName: row.location_name ?? null,
+        gateId: row.location_id ?? null,
+        locationName: row.location_name ?? null,
         operatorName: row.operator_name ?? null,
         timestamp: row.timestamp,
         isManual: Boolean(row.is_manual),
@@ -144,7 +144,7 @@ async function handlePatch(
   const supabase = getSupabaseServiceClient();
   const { data: original, error: findErr } = await supabase
     .from("movement_logs")
-    .select("id, gate_id, operator_id, is_correction")
+    .select("id, location_id, operator_id, is_correction")
     .eq("id", scanId)
     .limit(1)
     .maybeSingle();
@@ -171,7 +171,7 @@ async function handlePatch(
     auth.userId,
     auth.email ?? auth.userId,
     auth.role,
-    original.gate_id ?? undefined
+    original.location_id ?? undefined
   );
 
   if (!corrected) {

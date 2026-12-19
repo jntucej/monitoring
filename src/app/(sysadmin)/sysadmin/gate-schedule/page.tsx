@@ -46,7 +46,7 @@ function periodWindow(key: PeriodKey): { from: string; to: string } {
 interface RuleRow {
   id: string;
   name: string;
-  gate_id: string | null;
+  location_id: string | null;
   day_of_week: number | null;
   start_time: string | null;
   end_time: string | null;
@@ -78,7 +78,7 @@ function SysadminGateScheduleInner() {
     exportCSV(
       rules.map((r) => ({
         name: r.name,
-        gate: r.gate_id ?? "all",
+        gate: r.location_id ?? "all",
         day: r.day_of_week != null ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][r.day_of_week] : "every",
         window: r.start_time ? `${r.start_time}–${r.end_time ?? ""}` : "—",
         policy: r.policy ?? "—",
@@ -106,7 +106,7 @@ function SysadminGateScheduleInner() {
         { key: "date", header: "Date" },
         { key: "name", header: "Holiday" },
       ],
-      `gate_holidays_${from}_${to}.csv`
+      `location_holidays_${from}_${to}.csv`
     );
   };
 
@@ -231,7 +231,7 @@ function SysadminGateScheduleInner() {
                   {rules.map((r) => (
                     <tr key={r.id} className="hover:bg-bg-elevated/40">
                       <td className="p-3 font-medium text-text-primary">{r.name}</td>
-                      <td className="p-3 font-mono text-xs text-text-muted">{r.gate_id ?? "all"}</td>
+                      <td className="p-3 font-mono text-xs text-text-muted">{r.location_id ?? "all"}</td>
                       <td className="p-3 text-xs text-text-muted">
                         {r.day_of_week != null ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][r.day_of_week] : "—"}
                       </td>
@@ -284,7 +284,7 @@ function SysadminGateScheduleInner() {
             r.start_time || r.end_time
               ? `${r.start_time ?? "—"}–${r.end_time ?? "—"}`
               : null,
-          location: r.gate_id ?? "All Gates",
+          location: r.location_id ?? "All Gates",
           status: "active",
         }))}
         quickLinks={[

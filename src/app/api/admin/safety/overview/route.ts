@@ -4,7 +4,7 @@
 //
 // Tables (confirmed against database/schema.sql + admin/gates + admin/lockdown):
 //   gates            — id, location_code, name, location, type, is_active
-//   security_alerts  — id, gate_id, severity, message, status ('open'/...),
+//   security_alerts  — id, location_id, severity, message, status ('open'/...),
 //                      created_at
 //
 // Real vs stubbed:
@@ -57,7 +57,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         gates = res.rows as Array<{ id: string; location_code: string; is_active: boolean }>;
       } catch { /* empty on fresh install */ }
 
-      // ── open security alerts grouped by gate_id (REAL) ────────
+      // ── open security alerts grouped by location_id (REAL) ────────
       // critical: high/critical severity open
       // elevated: medium/low open (but no critical/high open)
       const openByGate = new Map<string, { critical: number; elevated: number }>();
@@ -66,12 +66,12 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         const res = await query(
           `
           SELECT
-            COALESCE(gate_id::text, '') AS gate_key,
+            COALESCE(location_id::text, '') AS gate_key,
             COUNT(*) FILTER (WHERE severity IN ('high','critical')) AS critical,
             COUNT(*) FILTER (WHERE severity IN ('medium','low'))   AS elevated
           FROM security_alerts
           WHERE status = 'open'
-          GROUP BY COALESCE(gate_id::text, '')
+          GROUP BY COALESCE(location_id::text, '')
           `
         );
         for (const r of res.rows as Array<{
@@ -84,7 +84,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
             elevated: Number(r.elevated ?? 0),
           });
         }
-        // Total open count across all gates (including gate_id NULL).
+        // Total open count across all gates (including location_id NULL).
         const totalRes = await query(
           `SELECT COUNT(*)::int AS count FROM security_alerts WHERE status = 'open'`
         );

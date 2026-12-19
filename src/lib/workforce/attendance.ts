@@ -66,7 +66,7 @@ export interface WorkforceMovement {
   id: string;
   direction: "IN" | "OUT";
   timestamp: string;
-  gateName: string | null;
+  locationName: string | null;
   reason: string | null;
   isManual: boolean;
   isCorrection: boolean;
@@ -251,7 +251,7 @@ export async function loadWorkforceAttendance({
       id: m.id,
       direction: m.direction === "OUT" ? "OUT" : "IN",
       timestamp: m.timestamp,
-      gateName: m.location_name ?? null,
+      locationName: m.location_name ?? null,
       reason: m.reason ?? null,
       isManual: Boolean(m.is_manual),
       isCorrection: Boolean(m.is_correction),

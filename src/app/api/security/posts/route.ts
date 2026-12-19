@@ -6,7 +6,7 @@ import { ok, fail } from "@/server/http/response";
 
 async function handleGet() {
   const { rows } = await query(
-    `SELECT p.*, cl.name AS location_name, cl.code AS location_code, cl.gate_id
+    `SELECT p.*, cl.name AS location_name, cl.code AS location_code, cl.location_id
        FROM public.security_posts p
        JOIN public.campus_locations cl ON cl.id = p.location_id
       ORDER BY p.name ASC`,

@@ -113,7 +113,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       );
       if (t.rows.length === 0) return fail("NO_DATA", "no APPROVED pass to check in", 404);
       await query(
-        `UPDATE visitor_passes SET status='CHECKED_IN', gate_in_at=now(), operator_gate_id=$2
+        `UPDATE visitor_passes SET status='CHECKED_IN', gate_in_at=now(), operator_location_id=$2
          WHERE id=$1`,
         [t.rows[0].id, String(body.location_code ?? "MAIN")],
       );
@@ -146,7 +146,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
         `SELECT id FROM visitor_passes WHERE status='CHECKED_IN' ORDER BY gate_in_at DESC LIMIT 1`,
       );
       if (t.rows.length === 0) return fail("NO_DATA", "no CHECKED_IN pass to check out", 404);
-      await query(`UPDATE visitor_passes SET status='CHECKED_OUT', gate_out_at=now(), operator_gate_id=$2 WHERE id=$1`, [t.rows[0].id, String(body.location_code ?? "MAIN")]);
+      await query(`UPDATE visitor_passes SET status='CHECKED_OUT', gate_out_at=now(), operator_location_id=$2 WHERE id=$1`, [t.rows[0].id, String(body.location_code ?? "MAIN")]);
       await query(`UPDATE deadline_watches SET status='RESOLVED', resolved_at=now() WHERE entity_type='visitor_pass' AND entity_id=$1::uuid AND status='OPEN'`, [t.rows[0].id]).catch(() => {});
       return ok({ note: "CHECKED_IN -> CHECKED_OUT, overstay watch resolved, appended to history", passId: t.rows[0].id });
     }

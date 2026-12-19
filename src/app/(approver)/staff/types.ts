@@ -7,7 +7,7 @@
 export interface MovementRow {
   id: string;
   user_id: string;
-  gate_id: string | null;
+  location_id: string | null;
   direction: string;
   timestamp: string;
 }

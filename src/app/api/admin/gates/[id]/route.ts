@@ -51,7 +51,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       success: true,
       data: {
         id: gate.id,
-        gateCode: gate.location_code,
+        locationCode: gate.location_code,
         name: gate.name,
         location: gate.location,
         type: gate.type,
@@ -127,7 +127,7 @@ async function handlePatch(req: NextRequest, ctx: { auth: AuthContext }): Promis
       success: true,
       data: {
         id: gate.id,
-        gateCode: gate.location_code,
+        locationCode: gate.location_code,
         name: gate.name,
         location: gate.location,
         type: gate.type,

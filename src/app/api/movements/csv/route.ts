@@ -19,10 +19,10 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   let paramIdx = 1;
 
   if (authRole === "operator") {
-    where = `WHERE ml.gate_id = $${paramIdx++}`;
+    where = `WHERE ml.location_id = $${paramIdx++}`;
     params.push(auth.gateId);
   } else if (gateId) {
-    where = `WHERE ml.gate_id = $${paramIdx++}`;
+    where = `WHERE ml.location_id = $${paramIdx++}`;
     params.push(gateId);
   }
 

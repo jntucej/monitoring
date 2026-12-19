@@ -42,7 +42,7 @@ async function handleGet(_req: NextRequest) {
       user_id: string;
       direction: string;
       timestamp: string;
-      gate_id?: string | null;
+      location_id?: string | null;
     };
     type ShiftEntry = {
       status: string;
@@ -76,7 +76,7 @@ async function handleGet(_req: NextRequest) {
         checkIn: firstIn ? new Date(firstIn.timestamp).toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit', timeZone: "Asia/Kolkata" }) : null,
         checkOut: lastOut ? new Date(lastOut.timestamp).toLocaleTimeString("en-US", { hour: '2-digit', minute: '2-digit', timeZone: "Asia/Kolkata" }) : null,
         status: isOnShift ? "on_shift" : "off_shift",
-        gate: firstIn?.gate_id || "Main Gate",
+        gate: firstIn?.location_id || "Main Gate",
         shiftAdherence: isLate ? "late" : "on_time",
         hoursLogged: parseFloat(hoursLogged.toFixed(1)),
       };

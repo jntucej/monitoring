@@ -34,7 +34,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       query<{ location_code: string; day_of_week: number; open_time: string; close_time: string; is_active: boolean }>(
         `SELECT g.location_code, s.day_of_week, s.open_time, s.close_time, s.is_active
            FROM public.location_schedules s
-           JOIN public.gates g ON g.id = s.gate_id
+           JOIN public.gates g ON g.id = s.location_id
           ORDER BY g.location_code, s.day_of_week`
       ),
       query<{ device_type: string; enabled: boolean; scope: string; scope_id: string | null }>(

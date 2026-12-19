@@ -16,7 +16,7 @@ export interface StudentRegisterEntry {
   currentStatus: "IN" | "OUT";
   durationMinutes: number | null;
   isOverdue: boolean;
-  gateName: string | null;
+  locationName: string | null;
   operatorName: string | null;
 }
 
@@ -184,7 +184,7 @@ export async function getStudentRegister(
       currentStatus,
       durationMinutes,
       isOverdue,
-      gateName: lastMvt?.location_name || null,
+      locationName: lastMvt?.location_name || null,
       operatorName: lastMvt?.operator_name || null,
     });
   }

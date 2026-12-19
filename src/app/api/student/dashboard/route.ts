@@ -129,7 +129,7 @@ async function loadLastScan(userId: string) {
     return {
       id: r.rows[0].id,
       direction: r.rows[0].direction,
-      gateName: r.rows[0].location_name,
+      locationName: r.rows[0].location_name,
       reason: r.rows[0].reason,
       timestamp: r.rows[0].timestamp,
     };

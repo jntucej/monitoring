@@ -15,7 +15,7 @@ import { Loader2, DoorOpen, ArrowDownLeft, ArrowUpRight, Search, Filter } from "
 
 interface GateRow {
   id: string;
-  gateCode?: string;
+  locationCode?: string;
   name: string;
   location?: string | null;
   isActive?: boolean;
@@ -36,7 +36,7 @@ interface MovementLog {
   direction: string;
   reason?: string;
   gateId?: string;
-  gateName?: string;
+  locationName?: string;
   operatorName?: string;
   timestamp: string;
   isManual?: boolean;
@@ -127,7 +127,7 @@ function GateMonitoringInner() {
                   </Badge>
                 </div>
                 <div className="mt-2 text-xs text-text-muted">
-                  {g.gateCode} · {g.location ?? "—"}
+                  {g.locationCode} · {g.location ?? "—"}
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs">
                   <span className="text-text-secondary">
@@ -256,7 +256,7 @@ function GateMonitoringInner() {
                           {l.isCorrection && <span className="ml-1 text-rose-600">(correction)</span>}
                         </td>
                         <td className="py-2 pr-3 text-xs text-text-secondary">
-                          {l.gateName ?? l.gateId ?? "—"}
+                          {l.locationName ?? l.gateId ?? "—"}
                         </td>
                         <td className="py-2 text-xs text-text-secondary">
                           {l.operatorName ?? "—"}

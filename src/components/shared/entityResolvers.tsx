@@ -843,7 +843,7 @@ interface GateDeviceRow {
   id: string;
   name: string;
   location: string;
-  gateCode: string;
+  locationCode: string;
   status: "online" | "offline" | "maintenance";
   isOnline: boolean;
   entriesToday: number;
@@ -869,7 +869,7 @@ register({
     return {
       kind: "asset",
       title: a.name,
-      subtitle: a.gateCode,
+      subtitle: a.locationCode,
       status: <StatusBadge text={a.status.toUpperCase()} tone={tone} />,
       sections: [
         overviewSection([

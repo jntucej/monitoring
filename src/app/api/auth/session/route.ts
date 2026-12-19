@@ -167,7 +167,7 @@ async function handleSessionCheck(req: NextRequest) {
     }
 
     const userRes = await query(
-      "SELECT id, unique_id, email, name, role, status, department_id, photo_url, supervised_locations, assigned_hostel, gate_id FROM users WHERE id = $1 LIMIT 1",
+      "SELECT id, unique_id, email, name, role, status, department_id, photo_url, supervised_locations, assigned_hostel, location_id FROM users WHERE id = $1 LIMIT 1",
       [payload.sub]
     );
 
@@ -248,7 +248,7 @@ async function handleSessionCheck(req: NextRequest) {
         photoUrl: user.photo_url,
         supervisedGates: user.supervised_locations,
         assignedHostel: user.assigned_hostel,
-        gateId: user.gate_id,
+        gateId: user.location_id,
         ...studentMeta,
       },
       ...(newToken ? { accessToken: newToken } : {}),

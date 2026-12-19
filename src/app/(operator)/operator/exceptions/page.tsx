@@ -35,8 +35,8 @@ interface TransactionRow {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: boolean | null;
   is_correction: boolean | null;
@@ -308,7 +308,7 @@ function ExceptionsInner() {
                             )}
                           </p>
                           <p className="mt-0.5 text-xs text-text-muted">
-                            {fmtTime(r.timestamp)} · {safeText(r.gate_name ?? r.gate_id)}
+                            {fmtTime(r.timestamp)} · {safeText(r.location_name ?? r.location_id)}
                           </p>
                         </div>
                         <div className="flex shrink-0 flex-wrap justify-end gap-1">
@@ -384,7 +384,7 @@ function ExceptionsInner() {
                           {r.reason || "—"}
                         </td>
                         <td className={`${OPERATOR_TD_CLASS} whitespace-nowrap text-xs text-text-muted`}>
-                          {safeText(r.gate_name ?? r.gate_id)}
+                          {safeText(r.location_name ?? r.location_id)}
                         </td>
                         <td className={`${OPERATOR_TD_CLASS} text-right`}>
                           <button

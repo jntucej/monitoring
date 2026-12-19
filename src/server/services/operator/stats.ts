@@ -50,7 +50,7 @@ export async function getOperatorStats(input: OperatorStatsInput) {
         direction: l.direction as ScanDirection,
         reason: (l.reason ?? undefined) as ExitReason | undefined,
         gateId: l.location_id ?? scope ?? "",
-        gateName: l.location_name,
+        locationName: l.location_name,
         operatorId: "",
         operatorName: "",
         timestamp: l.timestamp,

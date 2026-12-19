@@ -54,19 +54,19 @@ async function handlePost(
   const buf = Buffer.from(await file.arrayBuffer());
 
   // Verify the pass exists and the operator can access it.
-  const { rows: passes } = await query<{ id: string; gate_id: string }>(
-    "SELECT id, gate_id FROM public.visitor_passes WHERE id = $1 LIMIT 1",
+  const { rows: passes } = await query<{ id: string; location_id: string }>(
+    "SELECT id, location_id FROM public.visitor_passes WHERE id = $1 LIMIT 1",
     [passId],
   );
   if (!passes[0]) return fail("NOT_FOUND", "Visitor pass not found", 404);
 
   // Gate scoping for non-admin.
   if (auth.role !== "sysadmin" && auth.role !== "admin") {
-    const { rows: users } = await query<{ gate_id: string }>(
-      "SELECT gate_id FROM public.users WHERE id = $1",
+    const { rows: users } = await query<{ location_id: string }>(
+      "SELECT location_id FROM public.users WHERE id = $1",
       [auth.userId],
     );
-    if (!users[0] || users[0].gate_id !== passes[0].gate_id) {
+    if (!users[0] || users[0].location_id !== passes[0].location_id) {
       return fail("FORBIDDEN", "Not your gate", 403);
     }
   }

@@ -149,7 +149,7 @@ async function visitorState(auth: AuthContext) {
 
   const active = await query<Record<string, unknown>>(
     `SELECT id, qr_token, host_name, host_department, destination_block, purpose, status,
-            valid_until, gate_in_at, gate_out_at, operator_gate_id, hostel_permission_code
+            valid_until, gate_in_at, gate_out_at, operator_location_id, hostel_permission_code
        FROM visitor_passes
       WHERE visitor_phone=$1 AND status IN ('PENDING_HOST','APPROVED','CHECKED_IN')
       ORDER BY requested_at DESC LIMIT 1`,
@@ -157,7 +157,7 @@ async function visitorState(auth: AuthContext) {
   ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
 
   const history = await query<Record<string, unknown>>(
-    `SELECT id, purpose, destination_block, status, gate_in_at, gate_out_at, operator_gate_id
+    `SELECT id, purpose, destination_block, status, gate_in_at, gate_out_at, operator_location_id
        FROM visitor_passes WHERE visitor_phone=$1
       ORDER BY requested_at DESC LIMIT 10`,
     [visitorPhone],

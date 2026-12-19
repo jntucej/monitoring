@@ -25,7 +25,7 @@ interface AlertRow extends QueryResultRow {
   id: string;
   title: string;
   severity: string;
-  gate_id: string | null;
+  location_id: string | null;
   created_at: string;
   resolved: boolean;
 }
@@ -66,7 +66,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           a.id::text AS id,
           a.title,
           a.severity,
-          a.gate_id::text AS gate_id,
+          a.location_id::text AS location_id,
           a.timestamp::text AS created_at,
           a.resolved
         FROM alerts a
@@ -86,12 +86,12 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
 
       const gateAlertSeverity = new Map<string, "critical" | "high">();
       for (const a of alerts) {
-        if (!a.gate_id) continue;
-        const current = gateAlertSeverity.get(a.gate_id);
+        if (!a.location_id) continue;
+        const current = gateAlertSeverity.get(a.location_id);
         if (a.severity === "critical") {
-          gateAlertSeverity.set(a.gate_id, "critical");
+          gateAlertSeverity.set(a.location_id, "critical");
         } else if (a.severity === "high" && current !== "critical") {
-          gateAlertSeverity.set(a.gate_id, "high");
+          gateAlertSeverity.set(a.location_id, "high");
         }
       }
 

@@ -355,7 +355,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
       role: input.operatorRole,
       details: {
         gateId: gate.id,
-        gateCode: gate.location_code,
+        locationCode: gate.location_code,
         distanceMeters: geoCheck.distanceMeters,
       },
     });
@@ -569,7 +569,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
         direction: input.direction,
         reason: input.reason ?? null,
         gateId: gate.id,
-        gateName: gate.name,
+        locationName: gate.name,
         operatorId: input.operatorId,
         operatorName: input.operatorName,
         timestamp: new Date().toISOString(),
@@ -786,7 +786,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
         personUniqueId: person.unique_id,
         direction: input.direction,
         gateId: gate.id,
-        gateName: gate.name,
+        locationName: gate.name,
       },
     });
 
@@ -815,7 +815,7 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
           personUniqueId: person.unique_id,
           entryType: input.entryType,
           gateId: gate.id,
-          gateName: gate.name,
+          locationName: gate.name,
           scanId,
         },
       });

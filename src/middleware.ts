@@ -52,10 +52,10 @@ function decodeRoleFromJwt(
       .padEnd(Math.ceil(parts[1].length / 4) * 4, '=');
     const decoded = JSON.parse(atob(base64));
     if (typeof decoded.role === 'string') {
-      return { role: decoded.role, gateId: decoded.gateId ?? decoded.gate_id };
+      return { role: decoded.role, gateId: decoded.gateId ?? decoded.location_id };
     }
     if (Array.isArray(decoded.roles) && decoded.roles.length > 0) {
-      return { role: decoded.roles[0], gateId: decoded.gateId ?? decoded.gate_id };
+      return { role: decoded.roles[0], gateId: decoded.gateId ?? decoded.location_id };
     }
     return null;
   } catch {

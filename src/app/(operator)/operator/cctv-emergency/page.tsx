@@ -28,7 +28,7 @@ interface SecurityPost {
   max_guards: number;
   location_name: string | null;
   location_code: string | null;
-  gate_id: string | null;
+  location_id: string | null;
 }
 
 // Open emergency alerts come from GET /api/emergency/alerts.

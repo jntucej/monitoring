@@ -14,7 +14,7 @@ interface Worker {
   staffCategory: string;
   designation: string | null;
   gateId: string | null;
-  gateName: string | null;
+  locationName: string | null;
   status: "INSIDE" | "OUTSIDE" | "ABSENT";
   firstInTime: string | null;
   photoUrl: string | null;
@@ -70,7 +70,7 @@ export function WorkersView() {
   const gates = useMemo(() => {
     const set = new Map<string, string>();
     for (const w of workers) {
-      if (w.gateId && w.gateName) set.set(w.gateId, w.gateName);
+      if (w.gateId && w.locationName) set.set(w.gateId, w.locationName);
     }
     return Array.from(set.entries()).map(([id, name]) => ({ id, name }));
   }, [workers]);
@@ -179,7 +179,7 @@ export function WorkersView() {
                         name: w.name,
                         category: w.designation ?? w.staffCategory,
                         status: w.status,
-                        location: w.gateName ?? undefined,
+                        location: w.locationName ?? undefined,
                       }),
                     )
                   }
@@ -196,7 +196,7 @@ export function WorkersView() {
                   <div className="flex items-center gap-2">
                     <span className="surface-card flex items-center gap-1 bg-bg-elevated px-2 py-0.5 text-xs text-text-secondary">
                       <MapPin className="size-4" />
-                      {w.gateName ?? "Unassigned"}
+                      {w.locationName ?? "Unassigned"}
                     </span>
                     {w.phoneTail && (
                       <a

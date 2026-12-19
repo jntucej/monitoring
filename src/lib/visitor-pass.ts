@@ -30,7 +30,7 @@ export interface VisitorPass {
   hostName: string;
   hostDepartment: string | null;
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   issuedBy: string;
   issuedByName: string | null;
   validFrom: string;
@@ -66,7 +66,7 @@ export interface ScanVisitorPassInput {
 export interface TokenPool {
   id: string;
   gateId: string;
-  gateName: string | null;
+  locationName: string | null;
   dailyLimit: number;
   issuedToday: number;
   availableToday: number;
@@ -145,8 +145,8 @@ export async function issueVisitorPass(
   }
 
   // Validate gate exists and is active.
-  const gateName = await getGateName(gateId);
-  if (!gateName) {
+  const locationName = await getGateName(gateId);
+  if (!locationName) {
     throw new NotFoundError("Gate not found", "GATE_NOT_FOUND");
   }
 
@@ -231,7 +231,7 @@ export async function issueVisitorPass(
 
       return {
         ...insert.rows[0],
-        gateName,
+        locationName,
         visitorName: insert.rows[0].visitor_name,
         visitorPhone: insert.rows[0].visitor_phone,
         visitorPhotoUrl: insert.rows[0].visitor_photo_url,
@@ -263,7 +263,7 @@ export async function issueVisitorPass(
       purpose: pass.purpose,
       hostName: pass.hostName,
       gateId: pass.gateId,
-      gateName: pass.gateName,
+      locationName: pass.locationName,
       validUntil: pass.validUntil,
     },
   });
@@ -421,7 +421,7 @@ export async function scanVisitorPass(
     resolvedPass = mapDbPass(rows[0]);
   }
 
-  const gateName = await getGateName(input.gateId);
+  const locationName = await getGateName(input.gateId);
   const visitorName = (input.visitorName ?? resolvedPass.visitorName).trim() || resolvedPass.visitorName;
   const now = new Date().toISOString();
 
@@ -445,7 +445,7 @@ export async function scanVisitorPass(
           direction,
           reason,
           input.gateId,
-          gateName ?? input.gateId,
+          locationName ?? input.gateId,
           auth.userId,
           auth.email,
           now,
@@ -491,7 +491,7 @@ export async function scanVisitorPass(
       return {
         pass: mapDbPass({
           ...update.rows[0],
-          location_name: gateName,
+          location_name: locationName,
         }),
         movementLogId: movementId,
       };
@@ -511,7 +511,7 @@ export async function scanVisitorPass(
       visitorName,
       direction: input.direction,
       gateId: input.gateId,
-      gateName,
+      locationName,
       movementLogId: result.movementLogId,
     },
   });
@@ -557,7 +557,7 @@ export async function getTokenPools(auth: AuthContext): Promise<TokenPool[]> {
     return {
       id: r.id,
       gateId: r.location_id,
-      gateName: r.location_name,
+      locationName: r.location_name,
       dailyLimit: Number(r.daily_limit),
       issuedToday,
       availableToday: Math.max(0, Number(r.daily_limit) - issuedToday),
@@ -579,8 +579,8 @@ export async function setTokenPool(
     throw new BadRequestError("daily_limit must be >= 1", "VISITOR_TOKEN_INVALID_LIMIT");
   }
 
-  const gateName = await getGateName(input.gateId);
-  if (!gateName) {
+  const locationName = await getGateName(input.gateId);
+  if (!locationName) {
     throw new NotFoundError("Gate not found", "GATE_NOT_FOUND");
   }
 
@@ -611,7 +611,7 @@ export async function setTokenPool(
     role: auth.role,
     details: {
       gateId: r.location_id,
-      gateName: r.location_name,
+      locationName: r.location_name,
       dailyLimit: Number(r.daily_limit),
     },
   });
@@ -619,7 +619,7 @@ export async function setTokenPool(
   return {
     id: r.id,
     gateId: r.location_id,
-    gateName: r.location_name,
+    locationName: r.location_name,
     dailyLimit: Number(r.daily_limit),
     issuedToday,
     availableToday: Math.max(0, Number(r.daily_limit) - issuedToday),
@@ -664,7 +664,7 @@ function mapDbPass(r: {
     hostName: r.host_name,
     hostDepartment: r.host_department,
     gateId: r.location_id,
-    gateName: r.location_name,
+    locationName: r.location_name,
     issuedBy: r.issued_by,
     issuedByName: r.issued_by_name,
     validFrom: r.valid_from,

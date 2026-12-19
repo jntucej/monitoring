@@ -65,7 +65,7 @@ const api = useApi();
   const outCount = scans.length - inCount;
   const gateCounts = new Map<string, number>();
   for (const s of scans) {
-    const gate = s.gateName || "Unknown gate";
+    const gate = s.locationName || "Unknown gate";
     gateCounts.set(gate, (gateCounts.get(gate) ?? 0) + 1);
   }
   const gateBars = Array.from(gateCounts.entries())
@@ -105,7 +105,7 @@ const api = useApi();
       list = list.filter((s) => new Date(s.timestamp).toISOString().slice(0, 10) === dayFilter);
     }
     if (gateFilter) {
-      list = list.filter((s) => (s.gateName || "Unknown gate") === gateFilter);
+      list = list.filter((s) => (s.locationName || "Unknown gate") === gateFilter);
     }
     return list;
   }, [scans, filter, dayFilter, gateFilter]);
@@ -359,7 +359,7 @@ const api = useApi();
                       {isIn ? "Entry" : "Exit"} {s.reason ? `(${s.reason})` : ""}
                     </p>
                     <p className="text-xs text-text-muted mt-0.5">
-                      {s.gateName} {s.operatorName ? `• Operator: ${s.operatorName}` : ""}
+                      {s.locationName} {s.operatorName ? `• Operator: ${s.operatorName}` : ""}
                     </p>
                   </div>
                   <div className="text-right text-sm">

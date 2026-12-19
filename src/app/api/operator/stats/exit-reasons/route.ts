@@ -51,7 +51,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const gateId = sp.get("gateId");
   const { from, to } = periodBounds(period);
 
-  const gateWhere = gateId ? "AND m.gate_id = $3::uuid" : "";
+  const gateWhere = gateId ? "AND m.location_id = $3::uuid" : "";
   const params: unknown[] = [from, to];
   if (gateId) params.push(gateId);
 
@@ -60,7 +60,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
        FROM movement_logs m
       WHERE m.direction = 'OUT'
         AND m.timestamp::date >= $1::date AND m.timestamp::date <= $2::date
-        ${gateId ? "AND m.gate_id = $3::uuid" : ""}
+        ${gateId ? "AND m.location_id = $3::uuid" : ""}
       GROUP BY m.reason
       ORDER BY COUNT(*) DESC`,
     params
@@ -71,7 +71,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
        FROM movement_logs m
       WHERE m.direction = 'OUT'
         AND m.timestamp::date >= $1::date AND m.timestamp::date <= $2::date
-        ${gateId ? "AND m.gate_id = $3::uuid" : ""}
+        ${gateId ? "AND m.location_id = $3::uuid" : ""}
       GROUP BY m.location_name, m.reason
       ORDER BY m.location_name, COUNT(*) DESC`,
     params

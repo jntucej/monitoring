@@ -677,7 +677,7 @@ function CommandView({
                 state.delegations.map((d) => (
                   <div key={d.id} className="mb-2 flex items-center justify-between rounded-md border border-border bg-bg-base px-3 py-2">
                     <span className="text-xs">
-                      <strong>{d.officerName ?? "Unknown officer"}</strong> → {d.delegateName ?? "unassigned"}
+                      <strong>{d.officerName ?? "Unknown officer"}</strong> → {d.delelocationName ?? "unassigned"}
                       {d.autoExpiry && <span className="ml-2 text-text-secondary">expires {d.autoExpiry}</span>}
                     </span>
                     <Button

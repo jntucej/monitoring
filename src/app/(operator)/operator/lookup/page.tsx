@@ -51,7 +51,7 @@ interface LastScan {
   id: string;
   direction: string;
   timestamp: string;
-  gate_name: string | null;
+  location_name: string | null;
   reason: string | null;
 }
 
@@ -588,7 +588,7 @@ function OperatorLookupInner() {
                       </p>
                     </div>
                     <p className="mt-0.5 text-xs text-text-muted">
-                      {lastScanData.data.gate_name || "—"}
+                      {lastScanData.data.location_name || "—"}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">

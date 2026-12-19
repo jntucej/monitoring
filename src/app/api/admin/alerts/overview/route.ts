@@ -3,7 +3,7 @@
 // Alert KPIs + rule heat + a live feed for the ALERTS console page.
 //
 // Tables (confirmed against database/schema.sql + src/app/api/admin/*):
-//   alerts        — id, severity, title, message, gate_id, user_unique_id,
+//   alerts        — id, severity, title, message, location_id, user_unique_id,
 //                   timestamp, resolved, resolved_at
 //   alert_rules   — id, name, metric, threshold, duration_minutes, severity,
 //                   channel, enabled, created_at
@@ -141,7 +141,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           a.timestamp::text AS timestamp,
           a.resolved
         FROM alerts a
-        LEFT JOIN gates g ON g.id = a.gate_id
+        LEFT JOIN gates g ON g.id = a.location_id
         WHERE a.resolved = false
         ORDER BY a.timestamp DESC
         LIMIT 50
@@ -167,7 +167,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           a.timestamp::text AS timestamp,
           a.resolved
         FROM alerts a
-        LEFT JOIN gates g ON g.id = a.gate_id
+        LEFT JOIN gates g ON g.id = a.location_id
         WHERE a.resolved = true
           AND a.resolved_at >= NOW() - INTERVAL '24 hours'
         ORDER BY a.resolved_at DESC NULLS LAST

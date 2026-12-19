@@ -55,7 +55,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       query<{ entries: number | null; exits: number | null; peak_hour: number | null; peak_count: number | null }>(
         `SELECT entries, exits, peak_hour, peak_count
            FROM public.daily_stats
-          WHERE gate_id = $1::uuid AND date = CURRENT_DATE
+          WHERE location_id = $1::uuid AND date = CURRENT_DATE
           LIMIT 1`,
         [id]
       ),
@@ -63,7 +63,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
         `SELECT u.id, u.name, u.email, ml.timestamp AS operator_since
            FROM public.movement_logs ml
            JOIN public.users u ON u.id = ml.operator_id
-          WHERE ml.gate_id = $1::uuid AND ml.direction = 'IN'
+          WHERE ml.location_id = $1::uuid AND ml.direction = 'IN'
             AND ml.timestamp >= CURRENT_DATE
           ORDER BY ml.timestamp DESC
           LIMIT 1`,
@@ -84,7 +84,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
                 ml.reason, ml.operator_name, ml.timestamp
            FROM public.movement_logs ml
            LEFT JOIN public.users u ON u.id = ml.user_id
-          WHERE ml.gate_id = $1::uuid
+          WHERE ml.location_id = $1::uuid
           ORDER BY ml.timestamp DESC
           LIMIT 20`,
         [id]
@@ -101,7 +101,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
     } else {
       const countRes = await query<{ count: string }>(
         `SELECT COUNT(*)::text AS count FROM public.movement_logs
-          WHERE gate_id = $1::uuid AND timestamp >= CURRENT_DATE`,
+          WHERE location_id = $1::uuid AND timestamp >= CURRENT_DATE`,
         [id]
       );
       scansToday = parseInt(countRes.rows[0]?.count ?? "0", 10) || 0;
@@ -113,7 +113,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       const hourRes = await query<{ hour: number; cnt: number }>(
         `SELECT EXTRACT(HOUR FROM timestamp) AS hour, COUNT(*) AS cnt
            FROM public.movement_logs
-          WHERE gate_id = $1::uuid
+          WHERE location_id = $1::uuid
             AND direction = 'IN'
             AND timestamp >= NOW() - INTERVAL '7 days'
           GROUP BY 1
@@ -134,8 +134,8 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       success: true,
       data: {
         gateId: gate.id,
-        gateCode: gate.location_code,
-        gateName: gate.name,
+        locationCode: gate.location_code,
+        locationName: gate.name,
         location: gate.location,
         type: gate.type,
         audience: gate.audience,

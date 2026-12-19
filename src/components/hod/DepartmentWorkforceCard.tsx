@@ -193,7 +193,7 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
                       </span>
                       <span className="font-mono text-text-secondary">{fmtTime(m.timestamp)}</span>
                       <span className="min-w-0 flex-1 truncate text-right text-text-muted">
-                        {m.gateName || m.reason || m.source}
+                        {m.locationName || m.reason || m.source}
                       </span>
                     </li>
                   ))}

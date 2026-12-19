@@ -28,7 +28,7 @@ async function handleGet(_req: NextRequest) {
     //    "IN" users from the latest scan batch are what drives the heatmap)
     const { data: recentLogs } = await svc
       .from("movement_logs")
-      .select("user_id, gate_id, direction, timestamp")
+      .select("user_id, location_id, direction, timestamp")
       .order("timestamp", { ascending: false })
       .limit(2000);
 
@@ -37,7 +37,7 @@ async function handleGet(_req: NextRequest) {
     for (const log of recentLogs || []) {
       if (!log.user_id) continue;
       if (!lastByUser.has(log.user_id)) {
-        lastByUser.set(log.user_id, { gateId: log.gate_id, direction: String(log.direction || "").toUpperCase() });
+        lastByUser.set(log.user_id, { gateId: log.location_id, direction: String(log.direction || "").toUpperCase() });
       }
     }
 

@@ -42,7 +42,7 @@ async function handlePost(req: NextRequest) {
         id: `hol-${Date.now()}`,
         date: body.date,
         name: body.name,
-        gate_id: body.gate_id || "ALL",
+        location_id: body.location_id || "ALL",
         restricted: true,
         created_at: new Date().toISOString(),
       };
@@ -55,7 +55,7 @@ async function handlePost(req: NextRequest) {
 
     const row = {
       id: `rule-${Date.now()}`,
-      gate_id: body.gate_id || "ALL",
+      location_id: body.location_id || "ALL",
       rule_name: body.rule_name,
       days_of_week: body.days_of_week || [0,1,2,3,4,5,6],
       start_time: body.start_time || "06:00",

@@ -18,7 +18,6 @@ import { AnalyticsChartCard } from "@/components/admin/shared/analytics/Analytic
 interface AdminGate {
   id: string;
   locationCode: string;
-  gateCode: string; // legacy alias required by GateModel; mirrors locationCode
   name: string;
   location: string;
   type: string;
@@ -114,12 +113,11 @@ export default function AdminGatesPage() {
       if (data.success) {
         const rawGates = Array.isArray(data.data) ? data.data : (Array.isArray(data?.items) ? data.items : (Array.isArray(data?.data?.items) ? data.data.items : []));
         // Map the API response (location_code) into the AdminGate shape,
-        // filling the legacy gateCode alias expected by GateModel.
+        // filling the legacy locationCode alias expected by GateModel.
         setGates(
           rawGates.map((g: Record<string, unknown>) => ({
             ...g,
-            locationCode: (g.location_code ?? g.locationCode ?? g.gateCode ?? "") as string,
-            gateCode: (g.location_code ?? g.locationCode ?? g.gateCode ?? "") as string,
+            locationCode: (g.location_code ?? g.locationCode ?? "") as string,
           })) as AdminGate[]
         );
       } else {
