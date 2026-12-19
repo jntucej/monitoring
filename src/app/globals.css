@@ -519,133 +519,86 @@ p, li, .text-body { color: var(--color-text-secondary); }
 .max-w-viewport { max-width: 100dvw; }
 
 /* ── HOME (marketing landing) ────────────────────────────────────
-   The / landing page uses a near-black "Archway" canvas with warm gold
-   accents and light text — a deliberate dark theme that differs from the
-   light console theme. All colors are static — no theme keying, no
-   per-theme overrides. The login page (src/app/login/page.tsx) is
-   scoped separately to match this same dark canvas. */
-[data-home] {
-  /* Archway dark canvas */
-  --color-canvas:        #0A0E17;
-  --color-surface:       #111827;
-  --color-surface-muted: #0D1424;
-  --color-border:        rgba(251, 191, 36, 0.16);
-  --color-border-strong: rgba(251, 191, 36, 0.32);
+   The / landing page uses the same light "Graphite" palette as the
+   white login page: near-white canvas, white surfaces, dark graphite
+   text and warm amber accents. The values are static and scoped to
+   [data-home] so a per-user console theme cannot tint the landing. */
+[data-home],
+[data-login-light] {
+  color-scheme: light;
+  /* Archway light canvas */
+  --color-canvas:        #F3F4F6;
+  --color-surface:       #FFFFFF;
+  --color-surface-muted: #F9FAFB;
+  --color-border:        #C2C8D0;
+  --color-border-strong: #9CA3AF;
 
-  --color-text-primary:      #F5F0E8;
-  --color-text-secondary:    #C9CFD8;
-  --color-text-muted:        #8A93A3;
-  --color-text-muted-strong: #A5AEBC;
+  --color-text-primary:      #111827;
+  --color-text-secondary:    #374151;
+  --color-text-muted:        #5A6472;
+  --color-text-muted-strong: #4A5462;
 
-  --color-action-primary:       #FBBF24;
-  --color-action-primary-hover: #FCD34D;
-  --color-action-danger:        #F43F5E;
+  --color-action-primary:       #111827;
+  --color-action-primary-hover: #1F2937;
+  --color-action-danger:        #B91C1C;
   --color-action-warning:       #B45309;
 
-  /* Background layers */
-  --color-bg-base:   #0A0E17;
-  --color-bg-elev-1: #111827;
-  --color-bg-elev-2: #0D1424;
-  --color-bg-card:   #111827;
+  /* Background layers (incl. legacy aliases so per-user console themes
+     cannot bleed their dark/sakura values into the landing). */
+  --color-bg-base:       #F3F4F6;
+  --color-bg-surface:    #FFFFFF;
+  --color-bg-elev-1:     #FFFFFF;
+  --color-bg-elev-2:     #F9FAFB;
+  --color-bg-elevated:   #F9FAFB;
+  --color-bg-card:       #FFFFFF;
 
-  /* accent tokens — gold is the primary warm accent */
-  --home-accent-gold:   #FBBF24;
-  --home-accent-mint:   #34D399;
-  --home-accent-rose:   #F43F5E;
-  --home-accent-amber:  #FBBF24;
-  --home-accent-indigo: #FBBF24;
-  --home-accent-steel:  #34D399;
-  --home-accent-crimson:#F43F5E;
-  --home-accent-navy:   #0A0E17;
+  /* accent tokens — warm bronze is the accessible primary accent on white */
+  --home-accent-gold:   #B45309;
+  --home-accent-gold-hover: #92400E;
+  --home-accent-contrast:   #FFFFFF;
+  --home-accent-mint:   #047857;
+  --home-accent-rose:   #BE123C;
+  --home-accent-amber:  #B45309;
+  --home-accent-indigo: #B45309;
+  --home-accent-steel:  #047857;
+  --home-accent-crimson:#BE123C;
+  --home-accent-navy:   #111827;
 
-  --home-text-primary:   #F5F0E8;
-  --home-text-secondary: #C9CFD8;
-  --home-text-muted:     #8A93A3;
+  --home-text-primary:   #111827;
+  --home-text-secondary: #374151;
+  --home-text-muted:     #5A6472;
 
-  --home-bg-base:   #0A0E17;
-  --home-bg-elev-1: #111827;
-  --home-bg-elev-2: #0D1424;
-  --home-border-soft: rgba(251, 191, 36, 0.14);
-  --home-border-hard: rgba(251, 191, 36, 0.30);
-  --home-border-gold: rgba(251, 191, 36, 0.40);
+  --home-bg-base:   #F3F4F6;
+  --home-bg-elev-1: #FFFFFF;
+  --home-bg-elev-2: #F9FAFB;
+  --home-bg-hover:  rgba(180, 83, 9, 0.08);
+  --home-border-soft: #D5DAE1;
+  --home-border-hard: #6B7280;
+  --home-border-gold: rgba(180, 83, 9, 0.40);
 }
 
 /* ── Theme immunity for the home page ────────────────────────────────
-   The marketing home keeps its static Archway dark palette via the
-   --home-* vars above. But some home elements still read the GLOBAL
-   token vars — either through bare Tailwind token classes (text-primary,
-   bg-surface, bg-bg-base, text-text-muted) or through the var() fallback
-   chain var(--home-x, var(--global-y)) when a --home-x var is out of
-   scope. A per-user theme (html[data-theme="sakuga"]) re-declares those
-   global vars, which bled into the home and re-sketched it in the user's
-   theme ("the home was influenced by a global variable / their UI theme").
-   Shield: re-declare the global token vars the home depends on with the
-   home's static Archway values, scoped to [data-home], so a themed user's
-   home stays in its own palette. Cascade wins because [data-home] is a
-   descendant of html[data-theme] — the more-specific selector overrides the
-   theme's html-level var declarations. */
-/* Document canvas follows the home palette while `/` is mounted. The app shell
-   paints `bg-bg-base` on an ancestor of [data-home], so it resolves to the
-   light/dark app canvas — invisible behind the page, but visible as a light
-   band during rubber-band overscroll at the top of the page. Keying off the
-   mounted wrapper (rather than /'s route) keeps console pages untouched. */
+   The landing keeps its own static light palette via the --home-* vars
+   and the global token declarations above. Re-declaring them under
+   [data-home] keeps a per-user console theme from tinting the home.
+   Cascade wins because [data-home] is a descendant of html[data-theme]. */
+/* Document canvas follows the home palette while `/` is mounted, so the
+   rubber-band overscroll area matches the near-white landing canvas. */
 html:has([data-home]),
-html:has([data-home]) body {
-  background-color: #0A0E17;
-}
-[data-home] {
-  --color-canvas:        #0A0E17;
-  --color-surface:       #111827;
-  --color-surface-muted: #0D1424;
-  --color-border:        rgba(251, 191, 36, 0.16);
-  --color-border-strong: rgba(251, 191, 36, 0.32);
-
-  --color-text-primary:      #F5F0E8;
-  --color-text-secondary:    #C9CFD8;
-  --color-text-muted:        #8A93A3;
-  --color-text-muted-strong: #A5AEBC;
-
-  --color-action-primary:       #FBBF24;
-  --color-action-primary-hover: #FCD34D;
-  --color-action-danger:        #F43F5E;
-  --color-action-warning:       #B45309;
-
-  /* Background layers */
-  --color-bg-base:   #0A0E17;
-  --color-bg-elev-1: #111827;
-  --color-bg-elev-2: #0D1424;
-  --color-bg-card:   #111827;
-
-  /* accent / action tokens kept from original so downstream var() fallbacks still resolve */
-  --home-accent-gold:   #FBBF24;
-  --home-accent-mint:   #34D399;
-  --home-accent-rose:   #F43F5E;
-  --home-accent-amber:  #FBBF24;
-  --home-accent-indigo: #FBBF24;
-  --home-accent-steel:  #34D399;
-  --home-accent-crimson:#F43F5E;
-  --home-accent-navy:   #0A0E17;
-
-  --home-text-primary:   #F5F0E8;
-  --home-text-secondary: #C9CFD8;
-  --home-text-muted:     #8A93A3;
-
-  --home-bg-base:   #0A0E17;
-  --home-bg-elev-1: #111827;
-  --home-bg-elev-2: #0D1424;
-  --home-border-soft: rgba(251, 191, 36, 0.14);
-  --home-border-hard: rgba(251, 191, 36, 0.30);
-  --home-border-gold: rgba(251, 191, 36, 0.40);
+html:has([data-home]) body,
+html:has([data-login-light]),
+html:has([data-login-light]) body {
+  background-color: #F3F4F6;
 }
 
 /* Home section surfaces (flat, no backdrop-filter) */
 [data-home] .home-glass-pane {
-  background: rgba(15, 23, 42, 0.72);
+  background: #FFFFFF;
   border: 1px solid var(--home-border-soft);
   border-radius: 1.5rem;
 }
 [data-home] .home-cta-glass {
-  background: #111827;
+  background: #FFFFFF;
   border: 1px solid var(--home-border-gold);
   border-radius: 1.5rem;
 }
@@ -654,55 +607,9 @@ html:has([data-home]) body {
 [data-home] .home-access-flow,
 [data-home] .home-role-card { color: var(--home-text-secondary); }
 
-/* ── LOGIN (dark mirror of the home canvas) ───────────────────────
-   /login renders on the same near-black Archway canvas as [data-home] so the
-   public entry point and the landing page read as one surface. The form
-   (LoginForm) is authored against the light console tokens (surface-card
-   bg-bg-surface, text-text-primary), so re-key those tokens to the dark
-   palette inside [data-login-dark] — the form's inputs, labels and buttons
-   then resolve dark-on-dark with gold accents instead of a white card
-   floating on black. Scoped to the attribute so the rest of the app keeps
-   its light console theme. */
-[data-login-dark] {
-  --color-canvas:        #0A0E17;
-  --color-surface:       #111827;
-  --color-surface-muted: #0D1424;
-  --color-border:        rgba(251, 191, 36, 0.16);
-  --color-border-strong: rgba(251, 191, 36, 0.32);
-
-  --color-text-primary:      #F5F0E8;
-  --color-text-secondary:    #C9CFD8;
-  --color-text-muted:        #8A93A3;
-  --color-text-muted-strong: #A5AEBC;
-
-  --color-action-primary:       #FBBF24;
-  --color-action-primary-hover: #FCD34D;
-
-  --color-bg-base:   #0A0E17;
-  --color-bg-elev-1: #111827;
-  --color-bg-elev-2: #0D1424;
-  --color-bg-card:   #111827;
-}
-[data-login-dark] .surface-card {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-}
-
-/* Home surface-cards must stay dark: .surface-card sets a white background
-   (var(--color-surface)) which wins the cascade over the home bg utilities
-   (both live in @layer utilities, .surface-card is declared later). Without
-   this override the RoleMap / Modules / SystemHealth / HomeFooter cards
-   render white and the dark-theme text (#CBD5E1 / #94A3B8 / zinc-400)
-   fails WCAG AA contrast on white. Scoped to [data-home] so the console
-   surface-cards keep their white bg. */
-[data-home] .surface-card {
-  background: var(--home-bg-elev-1, #111827);
-  border-color: var(--home-border-soft, rgba(251, 191, 36, 0.14));
-}
-/* The footer is the only home surface-card that should stay on the base bg. */
-[data-home] footer.surface-card {
-  background: var(--home-bg-base, #0A0E17);
-}
+/* Home and login surface-cards resolve to the light .surface-card primitive
+   from [data-home] / [data-login-light] token declarations, so per-element
+   utilities (validation borders, alert tints) keep winning the cascade. */
 
 /* ── A11Y ──────────────────────────────────────────────────────── */
 /* Tactile button press: a fast, subtle scale on :active gives operational
@@ -838,7 +745,9 @@ html[data-mode="dark"] {
   --sk-on-pri: #ffffff;
 }
 
-[data-theme="sakuga"] .surface-card {
+/* Keep the public home/login entry points on their own light palette even
+   when an authenticated browser still carries html[data-theme="sakuga"]. */
+[data-theme="sakuga"]:not(:has([data-home], [data-login-light])) .surface-card {
   border: 2.4px solid var(--sk-ink);
   box-shadow: 4px 5px 0 var(--sk-soft);
   border-radius: var(--sk-r, 15px);

@@ -54,7 +54,7 @@ export function HomeHeader() {
           </Link>
           <Link
             href="/login"
-            className={`inline-flex items-center gap-1.5 rounded-lg bg-[var(--home-accent-gold)] px-3.5 py-2 text-[13px] font-semibold text-[var(--home-bg-base)] transition-colors hover:bg-[#FCD34D] ${FOCUS}`}
+            className={`inline-flex items-center gap-1.5 rounded-lg bg-[var(--home-accent-gold)] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--home-accent-gold-hover)] ${FOCUS}`}
           >
             Sign in
             <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

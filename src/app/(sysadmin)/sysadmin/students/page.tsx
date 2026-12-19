@@ -560,7 +560,7 @@ const api = useApi();
   const buildStudentInspection = useCallback((s: StudentRecord): EntityInspection => {
     const d = s.studentDetails ?? {};
     const overview: Array<{ label: string; value: React.ReactNode }> = [
-      { label: "Roll / Unique ID", value: <code className="font-mono">{s.roll || s.uniqueId || s.id}</code> },
+      { label: "Roll", value: <code className="font-mono">{s.roll || "—"}</code> },
       { label: "Course", value: courseOf(s) },
       { label: "Branch", value: branchOf(s) },
       { label: "Year", value: s.year != null ? `Year ${s.year}` : "—" },
