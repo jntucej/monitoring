@@ -65,7 +65,6 @@ async function deliverEvent(pool, row, redis) {
     try {
       await redis.xadd(
         "gate_domain_outbox",
-        ["MAXLEN", "~10000"],
         "outbox_id",
         eventId,
         "event_type",
