@@ -56,13 +56,17 @@ async function deliverEvent(pool, row, redis) {
   };
 
   // 1. Redis stream (cross-process, durable).
+  // ioredis XADD signature: xadd(stream, [appliedOptions], "id", field, value, ...)
+  // The old call passed MAXLEN/~10000 as a bare string argument, which Redis
+  // rejects ("ERR value is not an integer or out of range"). MAXLEN now goes
+  // in the appliedOptions array; the "id" field is dropped — the consumer
+  // dedupes on the envelope's outbox_id, not a stream field.
   if (redis) {
     try {
       await redis.xadd(
         "gate_domain_outbox",
-        "MAXLEN",
-        "~10000",
-        "id",
+        ["MAXLEN", "~10000"],
+        "outbox_id",
         eventId,
         "event_type",
         row.event_type,
@@ -167,7 +171,7 @@ export async function runOutboxRelay(limit = MAX_BATCH) {
   try {
     if (process.env.REDIS_URL) {
       const { default: createRedis } = await import("ioredis");
-      redis = createRedis(process.env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
+      redis = new createRedis(process.env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
       await redis.connect().catch(() => {
         console.warn("[outbox-relay] Redis connect failed; using in-process only");
         redis = null;
