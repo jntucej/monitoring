@@ -171,7 +171,17 @@ describe('GET /api/anomalies/[id] — incident detail', () => {
 
   it('403s an HOD viewing a flag outside their department', async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ id: ANOM_ID, person_id: '22222222-2222-4222-8222-222222222222', anomaly_type: 'PROXY_RISK', status: 'OPEN', department_code: 'ECE', person_department_code: 'ECE' }],
+      rows: [{ id: ANOM_ID, person_id: '22222222-2222-4222-8222-222222222222', anomaly_type: 'PROXY_RISK', status: 'OPEN', person_department_code: 'ECE' }],
+    });
+    mockQuery.mockResolvedValueOnce({ rows: [{ department_code: 'CSE' }] }); // profile
+    const res = await detailGet(req(`/api/anomalies/${ANOM_ID}`), { auth: auth('hod') });
+    expect(res.status).toBe(403);
+    expect(mockAudit).not.toHaveBeenCalled();
+  });
+
+  it('403s an HOD when the flagged person has no department (no cross-dept leak)', async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [{ id: ANOM_ID, person_id: '22222222-2222-4222-8222-222222222222', anomaly_type: 'PROXY_RISK', status: 'OPEN', person_department_code: null }],
     });
     mockQuery.mockResolvedValueOnce({ rows: [{ department_code: 'CSE' }] }); // profile
     const res = await detailGet(req(`/api/anomalies/${ANOM_ID}`), { auth: auth('hod') });

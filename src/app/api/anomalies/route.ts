@@ -74,7 +74,7 @@ function parseFilters(url: URL, ctx: { auth: AuthContext }): {
 
   const role = ctx.auth.role;
   if (role === "operator" || role === "worker") {
-    add("f.assigned_role = $", role);
+    add("f.assigned_role = $ AND f.assigned_role IS NOT NULL", role);
   }
 
   return { where, params };

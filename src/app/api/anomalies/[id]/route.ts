@@ -26,7 +26,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const id = req.nextUrl.pathname.split("/").pop() ?? "";
   if (!UUID_RE.test(id)) return fail("VALIDATION", "anomaly id must be a UUID", 400);
 
-  const roleClause = role === "operator" || role === "worker" ? "AND f.assigned_role = $2" : "AND 1=1";
+  const roleClause = role === "operator" || role === "worker" ? "AND f.assigned_role = $2 AND f.assigned_role IS NOT NULL" : "AND 1=1";
 
   const r = await query(
     `SELECT f.id::text, f.person_id::text, f.anomaly_type, f.severity, f.status,
@@ -44,10 +44,16 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   if (r.rows.length === 0) return fail("NOT_FOUND", "anomaly not found", 404);
   const flag = r.rows[0] as Record<string, unknown>;
 
+  // HOD department isolation: the flag row alone does not prove the flag's
+  // person belongs to the caller's department. Resolve the flagged person's
+  // own department (trusted server-side, from the user profile joined above)
+  // before allowing the read. A NULL department never matches — cross-dept
+  // leakage is blocked, not allowed through.
   if (role === "hod") {
     const prof = await query(`SELECT department_code FROM public.users WHERE id = $1::uuid LIMIT 1`, [ctx.auth.userId]);
     const dept = String((prof.rows[0] as { department_code?: string } | undefined)?.department_code ?? "");
-    if (dept && flag["department_code"] !== dept && flag["person_department_code"] !== dept) {
+    const personDept = flag["person_department_code"];
+    if (!dept || personDept === null || personDept === undefined || personDept !== dept) {
       return fail("FORBIDDEN", "anomaly outside HOD department scope", 403);
     }
   }
@@ -60,7 +66,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
        FROM public.movement_logs ml
       WHERE ml.user_id = $1::uuid
         AND ml.timestamp::date = $2::date
-      ORDER BY ml.timestamp
+      ORDER BY ml.timestamp, ml.id
       LIMIT 50`,
     [String(flag["person_id"]), flagDate],
   ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
@@ -89,6 +95,9 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
     incident: flag,
     correlatedEvents: eventsR.rows,
     evidenceProvenance: {
+      // Historical snapshot captured at flag creation — NOT live-verified
+      // evidence. Consumers must not treat this as a current-state read.
+      snapshotAt: flag["created_at"],
       evidenceJson: flag["evidence_json"],
       auditTrail: auditR.rows,
     },
