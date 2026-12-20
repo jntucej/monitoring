@@ -448,51 +448,85 @@ export function SysAdminRolesHierarchyMap() {
                   <span className="font-mono">config_roles</span>.
                 </div>
               ) : (
-                <ol className="space-y-3">
-                  {graphNodes.map((n, idx) => {
-                    const kids = childrenByParent[n.code] || [];
-                    const uc = counts[n.code] ?? n.user_count ?? 0;
-                    return (
-                      <li
-                        key={n.code}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-slate-50 p-4 border border-slate-200/80 hover:border-indigo-400 transition-all"
-                      >
-                        <div className="flex items-start gap-4">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 font-black text-white text-xs">
-                            {String(idx + 1).padStart(2, "0")}
+                <div className="space-y-3" id="sequential-dag">
+                  {/* Sequential Escalation Tree — data-driven from /api/roles-graph */}
+                  <div className="relative flex items-start gap-2 pl-4 border-l border-slate-200/60 ml-2">
+                    <div className="flex flex-col items-center h-full space-y-1 ml-[1px]">
+                      {graphNodes.map((n, idx) => (
+                        <div key={n.code} className="flex items-center h-[36px] relative z-10">
+                          <div className="absolute -left-1/2 w-px h-full bg-slate-200/50" />
+                          <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] font-bold text-white shadow-sm">
+                            {n.code.charAt(0).toUpperCase()}
                           </div>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="text-sm font-bold text-slate-900">{n.display_name}</h4>
-                              <span className="font-mono text-[11px] text-indigo-600 font-semibold">@{n.code}</span>
-                              {n.code === graphRoot && (
-                                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700">ROOT</span>
-                              )}
+                          <div className="absolute left-1/2 top-[2px] w-px h-[32px] bg-slate-200/50" />
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex-1 space-y-2 ml-3">
+                      {graphNodes.map((n, idx) => {
+                        const kids = childrenByParent[n.code] || [];
+                        const uc = counts[n.code] ?? n.user_count ?? 0;
+                        const oc = onCampus[n.code] ?? n.on_campus ?? 0;
+                        const occPct = uc > 0 ? Math.round((oc / uc) * 100) : 0;
+                        return (
+                          <div
+                            key={n.code}
+                            className="flex items-center gap-4 rounded-2xl bg-white border border-slate-200/80 p-4 shadow-sm transition-all hover:border-indigo-400 hover:shadow-md"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 font-black text-white text-xs">
+                                {String(idx + 1).padStart(2, "0")}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h4 className="text-sm font-bold text-slate-900">{n.display_name}</h4>
+                                  <span className="font-mono text-[11px] text-indigo-600 font-semibold">
+                                    @{n.code}
+                                  </span>
+                                  {n.code === graphRoot && (
+                                    <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+                                      ROOT
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] text-slate-500 mt-0.5">
+                                  {n.description ?? "Role context node"}
+                                </p>
+                              </div>
                             </div>
-                            <p className="text-xs text-slate-500 mt-0.5">
-                              {kids.length > 0
-                                ? `escalates to → ${kids.join(", ")}`
-                                : "terminal role (no downstream escalation)"}
-                            </p>
+                            <div className="flex items-center gap-2 min-w-[120px]">
+                              <div className="flex items-center gap-1 text-[11px]">
+                                <span className="text-slate-500">Users</span>
+                                <span className="font-semibold text-slate-900 tabular-nums">{uc}</span>
+                              </div>
+                              <div className="flex items-center gap-1 text-[11px]">
+                                <span className="text-slate-500">On campus</span>
+                                <span className={`font-semibold tabular-nums ${occPct < 50 ? "text-action-warning" : "text-action-success"}`}>
+                                  {oc}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {kids.length > 0 ? (
+                                <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                                  {kids.length} children
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="rounded-xl bg-white px-3 py-1 text-xs font-bold text-slate-700 border border-slate-200 tabular-nums">
-                            {uc.toLocaleString()} users
-                          </span>
-                          {n.default_redirect && (
-                            <Link
-                              href={n.default_redirect}
-                              className="rounded-xl bg-slate-900 px-3 py-1 text-xs font-bold text-white hover:bg-indigo-600 transition"
-                            >
-                              Console →
-                            </Link>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <p className="text-[10px] text-slate-400 mt-2 max-w-md italic">
+                    Edges resolved live from{" "}
+                    <span className="font-mono">/api/roles-graph</span> · root{" "}
+                    <span className="font-mono">@{graphRoot}</span> ·
+                    {graphNodes.length} nodes / {graphEdges.length} edges
+                    {graphLoading ? " · loading…" : ""}
+                  </p>
+                </div>
               )}
             </div>
 

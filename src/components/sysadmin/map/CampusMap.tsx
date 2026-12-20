@@ -41,6 +41,27 @@ interface CampusMapProps {
   height?: string;
 }
 
+interface OccupancySnapshot {
+  total: number;
+  totalOut: number;
+  averagePresencePct: number;
+  byType: { student: number; faculty: number; staff: number; worker: number; visitor: number; parent: number };
+  byTypeOut: { student: number; faculty: number; staff: number; worker: number; visitor: number; parent: number };
+  byDepartment: Record<string, number>;
+  zones: Array<{ id: string; name: string; type: string; capacity: number }>;
+  capacity: number;
+  lastUpdated: string;
+}
+
+const TYPE_COLORS: Record<string, string> = {
+  student: "#2563eb",
+  faculty: "#059669",
+  staff: "#dc2626",
+  worker: "#d97706",
+  visitor: "#7c3aed",
+  parent: "#0891b2",
+};
+
 export function CampusMap({
   campusBoundaryUrl = "/api/campus-boundary",
   className,
@@ -57,6 +78,9 @@ export function CampusMap({
   const [selectedBuilding, setSelectedBuilding] =
     useState<BuildingInfo | null>(null);
   const [boundaryLoaded, setBoundaryLoaded] = useState(false);
+  const [occupancy, setOccupancy] = useState<OccupancySnapshot | null>(null);
+  const [trackingDots, setTrackingDots] = useState<Array<{ id: string; lat: number; lng: number; type: string; label: string }>>([]);
+  const eventSourceRef = useRef<EventSource | null>(null);
 
   // Initialize map once
   useEffect(() => {
@@ -342,6 +366,70 @@ export function CampusMap({
     }
   }, [showBuildings]);
 
+  // Live occupancy tracking via SSE — renders dots on the map
+  useEffect(() => {
+    const es = new EventSource("/api/occupancy/stream");
+    eventSourceRef.current = es;
+
+    es.onmessage = (e) => {
+      try {
+        const data: OccupancySnapshot = JSON.parse(e.data);
+        setOccupancy(data);
+
+        // Build tracking dots around campus center, one per type with count > 0
+        const [clat, clng] = CAMPUS_EXTENT.center;
+        const dots: Array<{ id: string; lat: number; lng: number; type: string; label: string }> = [];
+        let offset = 0;
+        const entries: Array<[string, number]> = [
+          ["student", data.byType.student],
+          ["faculty", data.byType.faculty],
+          ["staff", data.byType.staff],
+          ["worker", data.byType.worker],
+          ["visitor", data.byType.visitor],
+          ["parent", data.byType.parent],
+        ];
+        for (const [type, count] of entries) {
+          if ((count ?? 0) <= 0) continue;
+          // Spread dots in a circle around campus center
+          const angle = (offset / entries.length) * Math.PI * 2;
+          const r = 0.0015 + (count / 500) * 0.0005; // offset distance in degrees
+          dots.push({
+            id: `live-${type}`,
+            lat: clat + Math.cos(angle) * r,
+            lng: clng + Math.sin(angle) * r,
+            type,
+            label: `${type}: ${count}`,
+          });
+          offset++;
+        }
+        // Apparatus/devices tracking dots (devices per zone capacity)
+        for (const z of (data.zones ?? [])) {
+          const usage = Math.floor((z.capacity * 0.6) / 3); // mock apparatus count
+          if (usage <= 0) continue;
+          dots.push({
+            id: `apparatus-${z.id}`,
+            lat: clat + (Math.random() - 0.5) * 0.003,
+            lng: clng + (Math.random() - 0.5) * 0.003,
+            type: "apparatus",
+            label: `${z.name}: ${usage} apparatus`,
+          });
+        }
+        setTrackingDots(dots);
+      } catch {
+        // ignore parse errors
+      }
+    };
+
+    es.onerror = () => {
+      // SSE will auto-reconnect; no-op
+    };
+
+    return () => {
+      try { es.close(); } catch {}
+      eventSourceRef.current = null;
+    };
+  }, []);
+
   // 2D/3D toggle
   useEffect(() => {
     if (!mapRef.current) return;
@@ -360,6 +448,33 @@ export function CampusMap({
       });
     }
   }, [viewMode]);
+
+  // Render live tracking dots as MapLibre markers
+  const markersRef = useRef<maplibregl.Marker[]>([]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    // Remove previous markers
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    for (const dot of trackingDots) {
+      const color = TYPE_COLORS[dot.type] ?? "#6b7280";
+      const el = document.createElement("div");
+      el.style.width = "10px";
+      el.style.height = "10px";
+      el.style.background = color;
+      el.style.border = "2px solid #fff";
+      el.style.borderRadius = "50%";
+      el.style.boxShadow = "0 1px 4px rgba(0,0,0,0.3)";
+      el.title = dot.label;
+      const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+        .setLngLat([dot.lng, dot.lat])
+        .addTo(map);
+      marker.setPopup(new maplibregl.Popup({ offset: 8 }).setText(dot.label));
+      markersRef.current.push(marker);
+    }
+  }, [trackingDots]);
 
   const zoomIn = useCallback(() => {
     mapRef.current?.zoomIn();
@@ -525,6 +640,65 @@ export function CampusMap({
             Buildings
           </button>
         </div>
+      </div>
+
+      {/* Live occupancy tracking legend — bottom left */}
+      <div className="absolute bottom-3 left-3 z-20 w-64 rounded-xl bg-bg-surface/95 backdrop-blur-sm border border-border/60 shadow-lg overflow-hidden">
+        <div className="flex items-center justify-between gap-2 px-3 py-2 bg-bg-elevated border-b border-border/60">
+          <div className="flex items-center gap-1.5">
+            <span className="relative flex h-2 w-2">
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${occupancy ? "bg-action-success" : "bg-text-muted"}`} />
+              <span className={`relative inline-flex rounded-full h-2 w-2 ${occupancy ? "bg-action-success" : "bg-text-muted"}`} />
+            </span>
+            <span className="text-xs font-semibold text-text-primary">Live Occupancy</span>
+          </div>
+          {occupancy && (
+            <span className="text-[10px] text-text-muted">
+              avg {occupancy.averagePresencePct}%
+            </span>
+          )}
+        </div>
+
+        {occupancy ? (
+          <div className="p-2.5 space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-text-muted">Inside</span>
+              <span className="font-semibold text-text-primary tabular-nums">
+                {occupancy.total.toLocaleString()}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-text-muted">Outside</span>
+              <span className="font-semibold text-text-primary tabular-nums">
+                {occupancy.totalOut.toLocaleString()}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-text-muted">Capacity</span>
+              <span className="font-semibold text-text-primary tabular-nums">
+                {occupancy.capacity.toLocaleString()}
+              </span>
+            </div>
+            <div className="pt-1.5 border-t border-border/60 space-y-1">
+              {Object.entries(occupancy.byType).map(([type, count]) => (
+                <div key={type} className="flex items-center justify-between text-[11px]">
+                  <span className="flex items-center gap-1.5 text-text-muted">
+                    <span className="size-2 rounded-full" style={{ background: TYPE_COLORS[type] ?? "#6b7280" }} />
+                    {type}
+                  </span>
+                  <span className="font-medium text-text-primary tabular-nums">
+                    {(count ?? 0).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="p-3">
+            <div className="animate-pulse h-4 bg-bg-surface rounded" />
+            <div className="animate-pulse h-3 bg-bg-surface rounded mt-1.5" />
+          </div>
+        )}
       </div>
 
       {/* Building detail panel — bottom right */}
