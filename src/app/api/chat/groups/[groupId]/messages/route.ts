@@ -183,8 +183,15 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!text || text.length > 4000) {
     return fail("BAD_REQUEST", "Message body is required (max 4000 chars).", 400);
   }
-  if (!["text", "circular_card", "approval_card", "status_card", "sticker"].includes(messageType)) {
+  if (!["text", "circular_card", "approval_card", "status_card", "sticker", "poll"].includes(messageType)) {
     return fail("BAD_REQUEST", "Invalid message_type.", 400);
+  }
+  if (messageType === "poll") {
+    // Polls are created through /api/class-polls (the dedicated lane that
+    // validates the metadata.poll shape + enforces coordinator authority).
+    // Posting one through the generic message composer would bypass those
+    // checks — refuse it here so the poll lane stays the single source.
+    return fail("BAD_REQUEST", "Polls must be posted through the class-poll lane, not the chat composer.", 400);
   }
 
   const { rows } = await query<{ id: string; created_at: string }>(

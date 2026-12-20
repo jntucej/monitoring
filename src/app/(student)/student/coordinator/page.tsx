@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders } from "@/lib/utils";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import { ClassPollsPanel } from "@/components/student/dashboard/ClassPollsPanel";
 
 interface Coordinator {
   id: string;
@@ -192,6 +193,15 @@ export default function CoordinatorPage() {
             Raise concern
           </button>
         </form>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Class polls</h2>
+        <p className="text-xs text-text-muted">
+          Post a poll to the class (anonymous or open). Students vote from the class room;
+          anonymous polls show only counts + percentages, open polls reveal who voted what.
+        </p>
+        <ClassPollsPanel groupId={scopeId ?? ""} isCoord />
       </section>
 
       {/* Class's open requests (read-only) */}
