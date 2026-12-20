@@ -1,6 +1,11 @@
 // /api/hostel-manager/rooms/allot/route.ts
-// Room allotment + vacate (STEP 3.7): hostel_manager / deputy_warden
-// assign rooms within their block scope. Vacate writes audit.
+// Room allotment + vacate (STEP 3.7): hostel_manager / deputy_warden /
+// chief_warden assign rooms within their block + gender scope. Vacate and
+// allot both write audit.
+//
+// Schema (20270131000032): hostel_room_allotments has block_id, room_number,
+// status ('pending'|'allotted'|'vacated'), allotted_by, allotted_at — there
+// is no separate vacated_at/reason column; a vacate sets status='vacated'.
 
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
@@ -8,21 +13,13 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByUserId,
+  scopeAllowsStudent,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import { recordMutationAudit } from "@/middleware/entityAuthorization";
-
-// deputy_warden is block-scoped: the auth layer carries hostel_block
-// when the session is bound to a block; admin/sysadmin see all.
-async function blockScope(auth: AuthContext): Promise<string | null> {
-  if (auth.role === "deputy_warden") {
-    // The deputy warden's block is on their user profile (hostel_block column
-    // added below if missing; null = not block-bound yet → forbid mutation).
-    const res = await query<{ hostel_block: string | null }>(
-      `SELECT hostel_block FROM public.users WHERE id = $1`, [auth.userId]);
-    return res.rows[0]?.hostel_block ?? null;
-  }
-  return null; // campus-wide
-}
 
 async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   const { auth } = ctx;
@@ -33,44 +30,80 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
     vacate?: boolean;
     reason?: string;
   } | null;
-  if (!body?.studentId || !body.hostelBlock) {
-    return fail("VALIDATION_ERROR", "studentId and hostelBlock required", 400);
+  if (!body?.studentId) {
+    return fail("VALIDATION_ERROR", "studentId required", 400);
   }
-  const block = await blockScope(auth);
-  if (block && block !== body.hostelBlock) {
-    return fail("FORBIDDEN", `You are scoped to block ${block}`, 403);
+
+  // Block + gender scope: admin/sysadmin are campus-wide; every other role
+  // here is hostel-scoped and may only act on students inside their
+  // block + gender (fail-closed on unknown block/gender).
+  const scope = await resolveHostelScope(auth);
+  const info = await resolveStudentHostelByUserId(body.studentId);
+  if (!scope.isPrivileged && !scopeAllowsStudent(scope, info)) {
+    return fail("FORBIDDEN_HOSTEL_SCOPE", "Student is outside your hostel block/gender scope", 403);
+  }
+
+  // The student's current block is authoritative; the body block is honored
+  // only for privileged callers acting on students without an assigned block.
+  const block = info.block ?? body.hostelBlock;
+  if (!block) {
+    return fail("VALIDATION_ERROR", "Student has no hostel block and no hostelBlock supplied", 400);
   }
 
   if (body.vacate) {
     const { rows } = await query(
       `UPDATE public.hostel_room_allotments
-          SET vacated_at = now(), vacated_by = $3, reason = $4
-        WHERE student_id = $1 AND block = $2 AND vacated_at IS NULL
+          SET status = 'vacated', allotted_at = now()
+        WHERE student_id = $1::uuid AND block_id = $2 AND status <> 'vacated'
         RETURNING id`,
-      [body.studentId, body.hostelBlock, auth.userId, body.reason?.trim() || null],
+      [body.studentId, block],
     );
     if (rows.length === 0) return fail("NOT_FOUND", "No active allotment found", 404);
     await recordMutationAudit({
       actorId: auth.userId, roleContext: auth.role, action: "room_vacate",
       resource: "hostel_room_allotments", resourceId: body.studentId,
-      afterState: { block: body.hostelBlock, reason: body.reason ?? null },
+      afterState: { block, reason: body.reason?.trim() || null },
     });
     return ok({ vacated: body.studentId });
   }
 
-  const { rows } = await query(
-    `INSERT INTO public.hostel_room_allotments (student_id, room_number, block, allotted_by)
-     VALUES ($1, $2, $3, $4)
-     ON CONFLICT (student_id, block) WHERE vacated_at IS NULL
-     DO UPDATE SET room_number = EXCLUDED.room_number, allotted_by = EXCLUDED.allotted_by,
-                  allotted_at = now()
-     RETURNING id`,
-    [body.studentId, body.roomNumber ?? null, body.hostelBlock, auth.userId],
+  if (!body.roomNumber) {
+    return fail("VALIDATION_ERROR", "roomNumber required for allot", 400);
+  }
+
+  // One active allotment per student + block: update in place when one
+  // exists, otherwise insert (the table has no unique constraint to rely
+  // on, so the conflict is handled explicitly).
+  const { rows: existing } = await query<{ id: string }>(
+    `SELECT id FROM public.hostel_room_allotments
+      WHERE student_id = $1::uuid AND block_id = $2 AND status <> 'vacated'
+      LIMIT 1`,
+    [body.studentId, block],
   );
+  let rows: { id: string }[];
+  if (existing.length > 0) {
+    const qUpdate = await query(
+      `UPDATE public.hostel_room_allotments
+          SET room_number = $3, status = 'allotted', allotted_by = $4::uuid, allotted_at = now()
+        WHERE id = $1
+        RETURNING id`,
+      [existing[0].id, body.studentId, block, body.roomNumber, auth.userId],
+    );
+    rows = qUpdate.rows;
+  } else {
+    const qInsert = await query(
+      `INSERT INTO public.hostel_room_allotments
+           (student_id, block_id, room_number, status, allotted_by)
+         VALUES ($1::uuid, $2, $3, 'allotted', $4::uuid)
+         RETURNING id`,
+      [body.studentId, block, body.roomNumber, auth.userId],
+    );
+    rows = qInsert.rows;
+  }
   await recordMutationAudit({
     actorId: auth.userId, roleContext: auth.role, action: "room_allot",
     resource: "hostel_room_allotments", resourceId: body.studentId,
-    afterState: { block: body.hostelBlock, roomNumber: body.roomNumber ?? null },
+    afterState: { block, roomNumber: body.roomNumber },
   });
   return ok(rows[0]);
 }

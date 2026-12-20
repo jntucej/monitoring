@@ -8,7 +8,7 @@ export async function getUserScopes(userId: string): Promise<string[]> {
     hostel_block: string | null;
   }>(
     `SELECT sd.department, sd.semester, sd.section,
-            COALESCE(sd.hostel_block, u.hostel_block) AS hostel_block
+            COALESCE(sd.hostel_block, u.assigned_hostel) AS hostel_block
        FROM public.users u
        LEFT JOIN public.student_details sd ON sd.user_id = u.id
       WHERE u.id = $1::uuid LIMIT 1`,

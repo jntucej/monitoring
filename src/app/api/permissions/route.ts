@@ -334,7 +334,7 @@ async function handleGet(
     // see everything
   } else if (["principal", "vice_principal"].includes(role)) {
     // see everything
-  } else if (["caretaker", "deputy_warden", "hostel_manager"].includes(role)) {
+  } else if (["caretaker", "deputy_warden", "hostel_manager", "chief_warden"].includes(role)) {
     // Block + gender isolation: scoped roles see non-hostel workflows they
     // already had access to, plus only hostel tickets matching their gender
     // scope and (when assigned) their block. NULL hostel_scope rows are NOT

@@ -15,32 +15,28 @@ import {
 } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
-async function getMyBlock(auth: AuthContext): Promise<string | null> {
-  const { rows } = await query<{ hostel_block: string | null; assigned_hostel: string | null }>(
-    `SELECT hostel_block, assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
-    [auth.userId],
-  );
-  return rows[0]?.hostel_block ?? rows[0]?.assigned_hostel ?? null;
-}
-
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
-  const myBlock = await getMyBlock(auth);
-  if (auth.role === "caretaker" && !myBlock) {
-    return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
+  // Block + gender scoping via the shared resolver:
+  //  - admin / sysadmin → privileged, any ?block_id= is honored;
+  //  - caretaker / hostel_manager → confined to their assigned block and,
+  //    when the scope is gender-specific, to matching-gender residents.
+  const scope = await resolveHostelScope(auth);
+  if (!scope.isPrivileged && !scope.allowed) {
+    return fail("NO_BLOCK_ASSIGNED", "No hostel block assigned to this account", 403);
   }
 
-  const blockId = req.nextUrl.searchParams.get("block_id") ?? myBlock;
+  const requestedBlock = req.nextUrl.searchParams.get("block_id");
+  if (!scope.isPrivileged && requestedBlock && scope.block
+      && requestedBlock.trim().toUpperCase() !== scope.block.trim().toUpperCase()) {
+    return fail("FORBIDDEN_BLOCK", "You can only view your assigned hostel block", 403);
+  }
+
+  const blockId = requestedBlock ?? (scope.isPrivileged ? null : scope.block);
   if (!blockId) return fail("MISSING_BLOCK", "block_id is required", 400);
 
-  if (auth.role === "caretaker" && blockId.toUpperCase() !== (myBlock ?? "").toUpperCase()) {
-    return fail("FORBIDDEN_BLOCK", "Caretaker can only view their own hostel block", 403);
-  }
-
-  // Gender scoping: a caretaker with a boys/girls hostel_scope (explicit or
-  // derived from a gendered block) sees only residents matching that gender.
-  // Mixed/unassigned blocks keep seeing all residents.
-  const scope = await resolveHostelScope(auth);
-  const genderFilter = !scope.isPrivileged && scope.allowed && scope.gender !== "both";
+  // Fail closed when a gender filter is active: unknown gender is hidden,
+  // matching the scope resolver.
+  const genderFilter = !scope.isPrivileged && scope.gender !== "both";
 
   // Residents in this block
   const { rows: allResidents } = await query<{

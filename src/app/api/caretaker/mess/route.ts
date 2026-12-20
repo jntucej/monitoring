@@ -2,35 +2,36 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
+import { resolveHostelScope, scopeToStudentGender } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
  * GET /api/caretaker/mess?block_id=&session_id=
- * Block-scoped lens for caretaker: 403 if block_id != caretaker's assigned block.
+ * Block + gender scoped lens: admin/sysadmin see any block; caretaker and
+ * hostel_manager are confined to their assigned block and, when the scope is
+ * gender-specific, to matching-gender residents (fail-closed on unknown
+ * gender).
  */
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const requestedBlock = req.nextUrl.searchParams.get("block_id");
   const sessionIdParam = req.nextUrl.searchParams.get("session_id");
 
-  const { rows: uRows } = await query<{ hostel_block: string | null; assigned_hostel: string | null }>(
-    `SELECT hostel_block, assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
-    [auth.userId],
-  );
-  const myBlock = uRows[0]?.hostel_block ?? uRows[0]?.assigned_hostel ?? null;
-
-  if (auth.role === "caretaker") {
-    if (!myBlock) {
-      return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
-    }
-    if (requestedBlock && requestedBlock !== myBlock) {
-      return fail("FORBIDDEN_BLOCK", "Caretaker can only view their own hostel block", 403);
-    }
+  const scope = await resolveHostelScope(auth);
+  if (!scope.isPrivileged && !scope.allowed) {
+    return fail("NO_BLOCK_ASSIGNED", "No hostel block assigned to this account", 403);
+  }
+  if (!scope.isPrivileged && requestedBlock && scope.block
+      && requestedBlock.trim().toUpperCase() !== scope.block.trim().toUpperCase()) {
+    return fail("FORBIDDEN_BLOCK", "You can only view your assigned hostel block", 403);
   }
 
-  const blockId = requestedBlock ?? myBlock;
+  const blockId = requestedBlock ?? (scope.isPrivileged ? null : scope.block);
   if (!blockId) {
     return fail("MISSING_BLOCK", "block_id is required", 400);
   }
+
+  // Fail-closed gender filter for gender-specific scopes.
+  const studentGender = scope.isPrivileged ? null : scopeToStudentGender(scope.gender);
 
   const { rows: sessionRows } = await query<{
     id: string;
@@ -56,16 +57,18 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     hostel_block: string;
     last_scan: string | null;
   }>(
-    `SELECT u.id, u.unique_id AS roll_no, u.name, u.hostel_block,
+    `SELECT u.id, u.unique_id AS roll_no, u.name, sd.hostel_block,
             MAX(mse.scanned_at) FILTER (WHERE mse.session_id = $1::uuid AND mse.outcome = 'ok') AS last_scan
        FROM public.users u
+       JOIN public.student_details sd ON sd.user_id = u.id
        LEFT JOIN public.mess_scan_events mse ON mse.student_id = u.id
-      WHERE u.hostel_block = $2
+      WHERE sd.hostel_block = $2
         AND u.role = 'student'
         AND u.deleted_at IS NULL
-      GROUP BY u.id
+        ${studentGender ? `AND sd.gender = $3` : ""}
+      GROUP BY u.id, sd.hostel_block
       ORDER BY last_scan NULLS FIRST, u.unique_id ASC`,
-    [session.id, blockId],
+    studentGender ? [session.id, blockId, studentGender] : [session.id, blockId],
   );
 
   const { rows: feed } = await query(
@@ -73,11 +76,13 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             u.unique_id AS roll_no, u.name AS student_name
        FROM public.mess_scan_events mse
        JOIN public.users u ON u.id = mse.student_id
+       JOIN public.student_details sd ON sd.user_id = u.id
       WHERE mse.session_id = $1::uuid
-        AND u.hostel_block = $2
+        AND sd.hostel_block = $2
+        ${studentGender ? `AND sd.gender = $3` : ""}
       ORDER BY mse.scanned_at DESC
       LIMIT 30`,
-    [session.id, blockId],
+    studentGender ? [session.id, blockId, studentGender] : [session.id, blockId],
   );
 
   const scannedCount = residents.filter((r) => r.last_scan !== null).length;

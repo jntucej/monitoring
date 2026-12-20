@@ -1,8 +1,10 @@
 // src/lib/hostel-scope.ts
 // Block + gender scoped hostel data isolation.
 //
-// A user with `users.assigned_hostel` (or `users.hostel_block`) set may only
-// see that block. Gender scope comes from `users.hostel_scope` when present,
+// A user with `users.assigned_hostel` set may only see that block.
+// (`users.hostel_block` does not exist in the schema; the block's gender
+// lives on `hostel_buildings.gender`, the student's on `student_details`.)
+// Gender scope comes from `users.hostel_scope` when present,
 // otherwise from the block's `hostel_buildings.gender`. Privileged roles
 // (admin / sysadmin / principal) see every block and every gender. Anyone
 // else with no block and no gender scope sees nothing (fail-closed).
@@ -79,6 +81,32 @@ export function normalizeGenderScope(
   return null;
 }
 
+/** DB gender value matching a boys/girls scope (null for "both"). */
+export function scopeToStudentGender(
+  scope: HostelGenderScope,
+): "male" | "female" | null {
+  if (scope === "boys") return "male";
+  if (scope === "girls") return "female";
+  return null;
+}
+
+/** Build StudentHostelInfo from an embedded student_details row. */
+export function studentInfoFromDetails(
+  details:
+    | { hostel_block?: string | null; gender?: string | null }
+    | null
+    | undefined,
+): StudentHostelInfo {
+  const block =
+    details?.hostel_block && details.hostel_block.trim()
+      ? details.hostel_block.trim()
+      : null;
+  return {
+    block,
+    gender: mapStudentGenderToScope(details?.gender),
+  };
+}
+
 /** Pure scope check used by every hostel/pass read and write path. */
 export function scopeAllowsStudent(
   scope: HostelScope,
@@ -108,7 +136,7 @@ export function scopeAllowsStudent(
  * Resolve the caller's hostel scope (block + gender).
  *
  * Privileged roles get an unrestricted scope. Scoped roles get their block
- * (hostel_block ?? assigned_hostel) and gender (explicit hostel_scope, else
+ * (users.assigned_hostel) and gender (explicit users.hostel_scope, else
  * derived from the block's building gender). A scoped role with neither is
  * `allowed: false`.
  */
@@ -120,10 +148,9 @@ export async function resolveHostelScope(auth: AuthContext): Promise<HostelScope
 
   const { rows } = await query<{
     assigned_hostel: string | null;
-    hostel_block: string | null;
     hostel_scope: string | null;
   }>(
-    `SELECT assigned_hostel, hostel_block, hostel_scope
+    `SELECT assigned_hostel, hostel_scope
        FROM public.users
       WHERE id = $1::uuid
       LIMIT 1`,
@@ -139,7 +166,7 @@ export async function resolveHostelScope(auth: AuthContext): Promise<HostelScope
     return { isPrivileged: false, allowed: false, block: null, gender: "both" };
   }
 
-  const rawBlock = user.hostel_block ?? user.assigned_hostel ?? null;
+  const rawBlock = user.assigned_hostel;
   const block = rawBlock && rawBlock.trim() ? rawBlock.trim() : null;
 
   let gender: HostelGenderScope | null = normalizeGenderScope(user.hostel_scope);

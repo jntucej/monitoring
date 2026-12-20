@@ -13,6 +13,12 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { logAuditEvent } from "@/lib/audit";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByUserId,
+  scopeAllowsStudent,
+  scopeToStudentGender,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import { RATE_LIMITS } from "@/config/app-constants";
 
@@ -32,44 +38,51 @@ interface LeaveRow {
   created_at: string;
 }
 
-async function wardenHostel(auth: AuthContext): Promise<string | null> {
-  const { rows } = await query<{ assigned_hostel: string | null }>(
-    `SELECT assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
-    [auth.userId],
-  );
-  return rows[0]?.assigned_hostel ?? null;
-}
-
 async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!READ_ROLES.includes(auth.role)) return fail("FORBIDDEN", "No leave-list visibility", 403);
 
   const status = req.nextUrl.searchParams.get("status"); // DRAFT | WARDEN_APPROVED | ...
   const today = new Date().toISOString().slice(0, 10);
 
-  let hostelFilter: string | null = null;
+  // Block + gender scoping via the shared resolver: admin/sysadmin see all
+  // leaves; every other role sees only leaves for students in their block
+  // and, when the scope is gender-specific, of the matching gender
+  // (fail-closed on unknown gender). An unassigned scope is an empty list,
+  // not a 403 — the caller legitimately has no hostel to manage.
+  let block: string | null = null;
+  let studentGender: "male" | "female" | null = null;
   if (!["admin", "sysadmin"].includes(auth.role)) {
-    hostelFilter = await wardenHostel(auth);
-    if (!hostelFilter) {
-      // No assigned hostel: empty scope is correct, not a 403 — the caller
-      // legitimately has no hostel to manage.
+    const scope = await resolveHostelScope(auth);
+    if (!scope.allowed) {
       return ok({ items: [], total: 0, pending: 0 });
     }
+    block = scope.block;
+    studentGender = scopeToStudentGender(scope.gender);
   }
 
   const params: unknown[] = [];
   const where: string[] = [];
-  if (hostelFilter) {
-    params.push(hostelFilter);
-    where.push(`lr.hostel_block = $${params.length}`);
+  const pushParam = (value: unknown): string => {
+    params.push(value);
+    return `$${params.length}`;
+  };
+
+  if (block) where.push(`lr.hostel_block = ${pushParam(block)}`);
+  if (studentGender) {
+    where.push(
+      `EXISTS (SELECT 1 FROM public.student_details sd ` +
+        `WHERE sd.user_id = lr.student_id AND sd.gender = ${pushParam(studentGender)})`,
+    );
   }
   if (status) {
-    params.push(status);
-    where.push(`lr.status = $${params.length}`);
+    where.push(`lr.status = ${pushParam(status)}`);
   } else {
     // Default: actionable + recently completed, exclude terminal noise.
-    params.push(["DRAFT", "WARDEN_APPROVED", "PARENT_ACKNOWLEDGED", "GATE_ISSUED"]);
-    where.push(`lr.status = ANY($${params.length})`);
+    where.push(
+      `lr.status = ANY(${pushParam(["DRAFT", "WARDEN_APPROVED", "PARENT_ACKNOWLEDGED", "GATE_ISSUED"])})`,
+    );
   }
+  const todayRef = pushParam(today);
 
   const { rows } = await query<LeaveRow>(
     `SELECT
@@ -83,17 +96,12 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       FROM public.leave_requests lr
       JOIN public.users u ON u.id = lr.student_id
       LEFT JOIN public.student_details sd ON sd.user_id = u.id
-     WHERE ${where.join(" AND ")}
-       AND lr.from_ts::date <= ($2::date + interval '7 days')
-     ORDER BY lr.from_ts ASC
-     LIMIT 200`,
-    // $1 = hostel/status filter, $2 = today anchor for the window bound.
-    [
-      ...(hostelFilter ? [hostelFilter] : []),
-      today,
-      ...(status ? [status] : ["DRAFT", "WARDEN_APPROVED", "PARENT_ACKNOWLEDGED", "GATE_ISSUED"]),
-    ].length ? undefined : [],
-  ).catch(() => ({ rows: [] as LeaveRow[] }));
+      WHERE ${where.join(" AND ")}
+        AND lr.from_ts::date <= (${todayRef}::date + interval '7 days')
+      ORDER BY lr.from_ts ASC
+      LIMIT 200`,
+    params,
+  );
 
   return ok({ items: rows, total: rows.length, pending: rows.filter((r) => r.status === "DRAFT").length });
 }
@@ -110,16 +118,19 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     return fail("FORBIDDEN", "Only warden-class roles may approve/reject hostel leave", 403);
   }
 
-  // Ownership: the request must belong to the warden's hostel (admin is unscoped).
+  // Ownership: the request's student must be inside the caller's block +
+  // gender scope (fail-closed on unknown student block/gender). admin/sysadmin
+  // are unscoped.
   if (auth.role !== "admin" && auth.role !== "sysadmin") {
-    const hostel = await wardenHostel(auth);
-    const { rows: lrRows } = await query<{ hostel_block: string | null; status: string }>(
-      `SELECT hostel_block, status FROM public.leave_requests WHERE id = $1::uuid LIMIT 1`,
+    const { rows: lrRows } = await query<{ student_id: string; status: string }>(
+      `SELECT student_id, status FROM public.leave_requests WHERE id = $1::uuid LIMIT 1`,
       [body.leaveRequestId],
     );
     if (lrRows.length === 0) return fail("NOT_FOUND", "Leave request not found", 404);
-    if (lrRows[0].hostel_block !== hostel) {
-      return fail("FORBIDDEN", "Not your hostel's leave request", 403);
+    const scope = await resolveHostelScope(auth);
+    const student = await resolveStudentHostelByUserId(lrRows[0].student_id);
+    if (!scopeAllowsStudent(scope, student)) {
+      return fail("FORBIDDEN_HOSTEL_SCOPE", "Leave request is outside your hostel block/gender scope", 403);
     }
     if (lrRows[0].status !== "DRAFT") {
       return fail("CONFLICT", `Leave request is ${lrRows[0].status}, not DRAFT`, 409);
