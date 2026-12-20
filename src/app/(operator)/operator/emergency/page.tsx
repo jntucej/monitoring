@@ -14,7 +14,7 @@ import {
 } from "@/components/operator/shared/OperatorUI";
 import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders } from "@/lib/utils";
-import { AlertCircle, MapPin, ScanLine, ShieldCheck, XCircle } from "lucide-react";
+import { AlertCircle, ExternalLink, MapPin, ScanLine, ShieldCheck, XCircle } from "lucide-react";
 
 interface EmergencyPing {
   id: string;
@@ -31,10 +31,27 @@ interface EmergencyPing {
   bearing: string | null;
 }
 
+interface SosAlert {
+  id: string;
+  studentId: string;
+  name: string | null;
+  uniqueId: string | null;
+  alertType: string;
+  location: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  message: string | null;
+  acknowledgedBy: string | null;
+  acknowledgedAt: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+
 export default function OperatorEmergencyPage() {
   const user = useAuthStore((s) => s.user);
   const gateId = user?.gateId ?? null;
   const [pings, setPings] = useState<EmergencyPing[]>([]);
+  const [sosAlerts, setSosAlerts] = useState<SosAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,12 +59,15 @@ export default function OperatorEmergencyPage() {
     let cancelled = false;
     async function load() {
       try {
-        const res = await fetch("/api/operator/security-presence", {
-          headers: getAuthHeaders(),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) throw new Error(data.error || "Failed to load pings");
-        setPings((data.data ?? []).map((p: any) => ({
+        // Two streams: nearby security-presence pings (operator lane) and the
+        // campus-wide SOS alerts (authority lane, includes the student's GPS).
+        const [pingRes, sosRes] = await Promise.all([
+          fetch("/api/operator/security-presence", { headers: getAuthHeaders() }),
+          fetch("/api/emergency/alerts", { headers: getAuthHeaders() }).catch(() => null),
+        ]);
+        const pingData = await pingRes.json();
+        if (!pingRes.ok || !pingData.success) throw new Error(pingData.error || "Failed to load pings");
+        setPings((pingData.data ?? []).map((p: any) => ({
           id: p.id,
           requester_name: p.requester_name ?? "Unknown",
           req_lat: p.req_lat,
@@ -61,6 +81,12 @@ export default function OperatorEmergencyPage() {
           distance_m: p.distance_m,
           bearing: p.bearing,
         })));
+        // SOS alerts are authority-gated; a non-authority operator still sees
+        // the ping lane, so tolerate a 403 on this stream.
+        if (sosRes) {
+          const sosData = await sosRes.json();
+          if (sosRes.ok && sosData.success) setSosAlerts(sosData.data?.alerts ?? []);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load emergency pings");
       } finally {
@@ -68,7 +94,8 @@ export default function OperatorEmergencyPage() {
       }
     }
     load();
-    return () => { cancelled = true; };
+    const iv = setInterval(() => { void load(); }, 30_000);
+    return () => { cancelled = true; clearInterval(iv); };
   }, []);
 
   const claimPing = async (ping: EmergencyPing) => {
@@ -101,12 +128,47 @@ export default function OperatorEmergencyPage() {
     }
   };
 
+  const ackSos = async (alert: SosAlert) => {
+    try {
+      const res = await fetch(`/api/emergency/alerts/${alert.id}/acknowledge`, {
+        method: "PATCH",
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to acknowledge");
+      setSosAlerts((prev) => prev.map((a) => a.id === alert.id ? { ...a, acknowledgedBy: user?.id ?? null, acknowledgedAt: new Date().toISOString() } : a));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to acknowledge SOS");
+    }
+  };
+
+  const resolveSos = async (alert: SosAlert) => {
+    try {
+      const res = await fetch(`/api/emergency/alerts/${alert.id}/resolve`, {
+        method: "PATCH",
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to resolve");
+      setSosAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to resolve SOS");
+    }
+  };
+
   const router = useRouter();
 
   const openGateScanner = () => {
     if (!gateId) return;
     router.push(`/gate/${gateId}`);
   };
+
+  const mapLinkFor = (alert: SosAlert) =>
+    alert.latitude && alert.longitude
+      ? `https://www.google.com/maps?q=${alert.latitude},${alert.longitude}`
+      : null;
 
   return (
     <div className={OPERATOR_PAGE_CLASS}>
@@ -157,72 +219,140 @@ export default function OperatorEmergencyPage() {
         <OperatorPageLoading />
       ) : error ? (
         <OperatorAlert tone="danger">Failed to load emergency pings: {error}</OperatorAlert>
-      ) : pings.length === 0 ? (
-        <OperatorCard title="No Emergency Pings" description="No nearby students or staff have requested assistance right now.">
-          <div className="flex flex-col items-center gap-2">
-            <AlertCircle className="size-12 text-text-muted" aria-hidden="true" />
-            <p className="text-sm text-text-muted">Pings will appear here when someone requests emergency assistance.</p>
-          </div>
-        </OperatorCard>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {pings.map((ping) => (
-            <OperatorCard key={ping.id} title={`Ping from ${ping.requester_name}`} description={new Date(ping.created_at).toLocaleTimeString()}>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-text-muted">Distance</span>
-                  <span className={`font-semibold ${ping.distance_m != null ? "text-action-success" : "text-text-muted"}`}>
-                    {ping.distance_m != null ? `${ping.distance_m}m` : "—"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-text-muted">Status</span>
-                  <span
-                    className={`font-semibold ${
-                      ping.status === "assigned" ? "text-action-success" : ping.status === "open" ? "text-action-warning" : "text-action-secondary"
-                    }`}
+        <>
+          {/* Campus-wide SOS alerts (student GPS + authority acknowledge/resolve) */}
+          {sosAlerts.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Campus SOS alerts</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {sosAlerts.map((alert) => (
+                  <OperatorCard
+                    key={alert.id}
+                    title={`SOS · ${alert.name ?? alert.uniqueId ?? "Student"}`}
+                    description={`${alert.alertType} · ${new Date(alert.createdAt).toLocaleTimeString()}`}
                   >
-                    {ping.status === "assigned" ? "Assigned" : ping.status === "open" ? "Open" : "Resolved"}
-                  </span>
-                </div>
-                {ping.distance_m != null && (
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-text-muted">Bearing</span>
-                    <span className="font-semibold text-text-secondary">{ping.bearing ?? "—"}</span>
-                  </div>
-                )}
-                {ping.assigned_guard_id && (
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="text-text-muted">Assigned to</span>
-                    <span className="font-semibold text-action-success">You</span>
-                  </div>
-                )}
-                {!ping.assigned_guard_id && ping.status === "open" && (
-                  <button
-                    type="button"
-                    onClick={() => claimPing(ping)}
-                    className={operatorButtonClass("primary", "md")}
-                    disabled={loading}
-                  >
-                    <ShieldCheck className="size-4" aria-hidden="true" />
-                    Claim this ping
-                  </button>
-                )}
-                {ping.assigned_guard_id && ping.status === "assigned" && (
-                  <button
-                    type="button"
-                    onClick={() => resolvePing(ping)}
-                    className={operatorButtonClass("secondary", "md")}
-                    disabled={loading}
-                  >
-                    <XCircle className="size-4" aria-hidden="true" />
-                    Resolve
-                  </button>
-                )}
+                    <div className="space-y-2">
+                      {alert.message && <p className="text-xs text-text-primary whitespace-pre-wrap">{alert.message}</p>}
+                      {alert.location && (
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-text-muted">Location</span>
+                          <span className="font-semibold text-text-secondary">{alert.location}</span>
+                        </div>
+                      )}
+                      {alert.latitude && alert.longitude && (
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-text-muted">GPS</span>
+                          <span className="font-mono text-text-secondary">
+                            {Number(alert.latitude).toFixed(4)}, {Number(alert.longitude).toFixed(4)}
+                          </span>
+                        </div>
+                      )}
+                      {alert.acknowledgedBy ? (
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-text-muted">Acknowledged</span>
+                          <span className="font-semibold text-action-success">Yes</span>
+                        </div>
+                      ) : null}
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {mapLinkFor(alert) && (
+                          <a
+                            href={mapLinkFor(alert)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={operatorButtonClass("ghost", "sm")}
+                          >
+                            <ExternalLink className="size-3.5" aria-hidden="true" /> Open in Maps
+                          </a>
+                        )}
+                        {!alert.acknowledgedBy && (
+                          <button type="button" onClick={() => void ackSos(alert)} className={operatorButtonClass("primary", "sm")}>
+                            <ShieldCheck className="size-3.5" aria-hidden="true" /> Acknowledge
+                          </button>
+                        )}
+                        <button type="button" onClick={() => void resolveSos(alert)} className={operatorButtonClass("secondary", "sm")}>
+                          <XCircle className="size-3.5" aria-hidden="true" /> Resolve
+                        </button>
+                      </div>
+                    </div>
+                  </OperatorCard>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Nearby security-presence pings (operator lane) */}
+          {pings.length === 0 ? (
+            <OperatorCard title="No Emergency Pings" description="No nearby students or staff have requested assistance right now.">
+              <div className="flex flex-col items-center gap-2">
+                <AlertCircle className="size-12 text-text-muted" aria-hidden="true" />
+                <p className="text-sm text-text-muted">Pings will appear here when someone requests emergency assistance.</p>
               </div>
             </OperatorCard>
-          ))}
-        </div>
+          ) : (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Nearby pings</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pings.map((ping) => (
+                  <OperatorCard key={ping.id} title={`Ping from ${ping.requester_name}`} description={new Date(ping.created_at).toLocaleTimeString()}>
+                    <div className="space-y-2">
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-text-muted">Distance</span>
+                        <span className={`font-semibold ${ping.distance_m != null ? "text-action-success" : "text-text-muted"}`}>
+                          {ping.distance_m != null ? `${ping.distance_m}m` : "—"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-xs">
+                        <span className="text-text-muted">Status</span>
+                        <span
+                          className={`font-semibold ${
+                            ping.status === "assigned" ? "text-action-success" : ping.status === "open" ? "text-action-warning" : "text-action-secondary"
+                          }`}
+                        >
+                          {ping.status === "assigned" ? "Assigned" : ping.status === "open" ? "Open" : "Resolved"}
+                        </span>
+                      </div>
+                      {ping.distance_m != null && (
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-text-muted">Bearing</span>
+                          <span className="font-semibold text-text-secondary">{ping.bearing ?? "—"}</span>
+                        </div>
+                      )}
+                      {ping.assigned_guard_id && (
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-text-muted">Assigned to</span>
+                          <span className="font-semibold text-action-success">You</span>
+                        </div>
+                      )}
+                      {!ping.assigned_guard_id && ping.status === "open" && (
+                        <button
+                          type="button"
+                          onClick={() => claimPing(ping)}
+                          className={operatorButtonClass("primary", "md")}
+                          disabled={loading}
+                        >
+                          <ShieldCheck className="size-4" aria-hidden="true" />
+                          Claim this ping
+                        </button>
+                      )}
+                      {ping.assigned_guard_id && ping.status === "assigned" && (
+                        <button
+                          type="button"
+                          onClick={() => resolvePing(ping)}
+                          className={operatorButtonClass("secondary", "md")}
+                          disabled={loading}
+                        >
+                          <XCircle className="size-4" aria-hidden="true" />
+                          Resolve
+                        </button>
+                      )}
+                    </div>
+                  </OperatorCard>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
     </div>
   );
