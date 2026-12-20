@@ -58,7 +58,7 @@ ${r.completedGoals}/${r.totalGoals} goals completed`;
     else await navigator.clipboard.writeText(text);
   };
   return (
-    <div className="mx-auto max-w-md space-y-4 p-4">
+    <div className="mx-auto w-full max-w-md space-y-4 p-3 sm:p-4">
       <ContextSituationBar
         roleLabel="Student"
         purpose="Review semester milestones, events attended, goals achieved, and share your recap summary"
@@ -81,15 +81,15 @@ ${r.completedGoals}/${r.totalGoals} goals completed`;
         <dl className="mt-6 grid grid-cols-3 gap-2 text-center">
           <div>
             <dt className="text-xs text-text-muted">Events</dt>
-            <dd className="text-xl font-bold">{r.eventsRegistered}</dd>
+            <dd className="text-xl font-bold sm:text-2xl">{r.eventsRegistered}</dd>
           </div>
           <div>
             <dt className="text-xs text-text-muted">Achievements</dt>
-            <dd className="text-xl font-bold">{r.earnedAchievements.length}</dd>
+            <dd className="text-xl font-bold sm:text-2xl">{r.earnedAchievements.length}</dd>
           </div>
           <div>
             <dt className="text-xs text-text-muted">Goals</dt>
-            <dd className="text-xl font-bold">
+            <dd className="text-xl font-bold sm:text-2xl">
               {r.completedGoals}/{r.totalGoals}
             </dd>
           </div>
