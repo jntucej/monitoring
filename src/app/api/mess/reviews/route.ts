@@ -10,7 +10,13 @@ import type { AuthContext } from "@/lib/authContext";
 import { MEAL_TYPES, SATISFACTION_LEVELS, type MealType, type Satisfaction } from "@/lib/mess-reviews";
 import { isCleanComment } from "@/lib/profanity";
 
-const IN_CHARGE = new Set(["mess_incharge", "principal", "admin", "sysadmin"]);
+const IN_CHARGE = new Set([
+  "mess_incharge",
+  "hostel_manager",
+  "principal",
+  "admin",
+  "sysadmin",
+]);
 const MEAL_SET = new Set(MEAL_TYPES);
 const SAT_SET = new Set(SATISFACTION_LEVELS.map((s) => s.value));
 const REVIEW_WINDOW_DAYS = 1;
@@ -42,7 +48,11 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const sql = `
     SELECT r.id, r.user_id, u.name AS user_name, u.unique_id,
            r.review_date, r.meal_type, r.satisfaction, r.comment,
-           r.created_at, r.updated_at, r.edit_count
+           r.created_at, r.updated_at, r.edit_count,
+           (SELECT rr.body FROM public.mess_review_replies rr
+             WHERE rr.review_id = r.id ORDER BY rr.created_at DESC LIMIT 1) AS latest_reply,
+           (SELECT rr.replier_role FROM public.mess_review_replies rr
+             WHERE rr.review_id = r.id ORDER BY rr.created_at DESC LIMIT 1) AS latest_replier_role
       FROM public.mess_meal_reviews r
       JOIN public.users u ON u.id = r.user_id
      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
@@ -58,7 +68,16 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const csrf = assertCsrf(req);
   if (csrf) return csrf;
 
-  if (!["student", "mess_incharge", "principal", "admin", "sysadmin"].includes(auth.role)) {
+  if (
+    ![
+      "student",
+      "mess_incharge",
+      "hostel_manager",
+      "principal",
+      "admin",
+      "sysadmin",
+    ].includes(auth.role)
+  ) {
     return fail("FORBIDDEN", "Not allowed", 403);
   }
   const body = (await req.json().catch(() => null)) as

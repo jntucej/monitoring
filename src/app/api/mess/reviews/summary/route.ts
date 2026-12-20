@@ -7,7 +7,7 @@ import { getIstDateString } from "@/server/policy/dates";
 import type { AuthContext } from "@/lib/authContext";
 import { MEAL_TYPES, SATISFACTION_LEVELS, type MealType, type Satisfaction, satisfactionScore } from "@/lib/mess-reviews";
 
-const IN_CHARGE = new Set(["mess_incharge", "admin", "sysadmin"]);
+const IN_CHARGE = new Set(["mess_incharge", "hostel_manager", "admin", "sysadmin"]);
 // R9: anonymity is enforced at the API layer. The mess-incharge dashboard keeps
 // identity hidden so negative feedback is more likely to be honest; only
 // sysadmin / principal retain the name for moderation.

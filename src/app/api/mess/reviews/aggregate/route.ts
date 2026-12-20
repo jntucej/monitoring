@@ -62,7 +62,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const mealFilter = sp.get("meal")?.toUpperCase() || null;
 
   // Validate access
-  const allowedRoles = ["mess_incharge", "principal", "admin", "sysadmin"];
+  const allowedRoles = ["mess_incharge", "hostel_manager", "principal", "admin", "sysadmin"];
   if (!allowedRoles.includes(auth.role)) {
     return fail("FORBIDDEN", "Not allowed", 403);
   }
