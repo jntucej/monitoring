@@ -335,6 +335,11 @@
               "icon": "BookOpen"
             },
             {
+              "label": "Regulations",
+              "href": "/admin/regulations",
+              "icon": "ScrollText"
+            },
+            {
               "label": "Faculty Assignments",
               "href": "/admin/faculty-assignments",
               "icon": "Link2"

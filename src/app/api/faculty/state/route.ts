@@ -97,6 +97,18 @@ export interface FacultyState {
       className: string;
     }>;
   }>;
+  upcomingEvents: Array<{
+    id: string;
+    title: string;
+    description: string | null;
+    category: string | null;
+    location: string | null;
+    startsAt: string;
+    endsAt: string | null;
+    capacity: number | null;
+    registrations: number;
+    isRegistered: boolean;
+  }>;
 }
 
 /** The faculty's assigned class ids (faculty_assignments ACTIVE + class_teacher). */
@@ -313,6 +325,68 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
 
   const atRiskCount = menteeEnriched.filter((m) => m.atRisk).length;
 
+  // ── Upcoming campus events (published, public, not yet started) ──────
+  const eventsRes = await query<{
+    id: string;
+    title: string;
+    description: string | null;
+    category: string | null;
+    location: string | null;
+    starts_at: string;
+    ends_at: string | null;
+    capacity: number | null;
+  }>(
+    `SELECT id::text AS id, title, description, category, location,
+            starts_at::text AS starts_at, ends_at::text AS ends_at, capacity
+       FROM public.campus_events
+      WHERE is_published = true AND is_public = true AND starts_at >= NOW()
+      ORDER BY starts_at ASC
+      LIMIT 20`,
+  ).catch(() => ({
+    rows: [] as {
+      id: string;
+      title: string;
+      description: string | null;
+      category: string | null;
+      location: string | null;
+      starts_at: string;
+      ends_at: string | null;
+      capacity: number | null;
+    }[],
+  }));
+
+  const eventIds = eventsRes.rows.map((e) => e.id);
+  const eventCounts = new Map<string, number>();
+  const myEventRegs = new Set<string>();
+  if (eventIds.length > 0) {
+    const regs = await query<{ event_id: string; user_id: string; status: string }>(
+      `SELECT event_id::text AS event_id, user_id::text AS user_id, status
+         FROM public.event_registrations
+        WHERE event_id::text = ANY($1::text[])`,
+      [eventIds],
+    ).catch(() => ({ rows: [] as { event_id: string; user_id: string; status: string }[] }));
+    for (const r of regs.rows) {
+      if (r.status === "cancelled") continue;
+      eventCounts.set(r.event_id, (eventCounts.get(r.event_id) ?? 0) + 1);
+      if (r.user_id === auth.userId && (r.status === "registered" || r.status === "attended")) {
+        myEventRegs.add(r.event_id);
+      }
+    }
+  }
+
+  const upcomingEvents: FacultyState["upcomingEvents"] = eventsRes.rows.map((e) => ({
+    id: e.id,
+    title: e.title,
+    description: e.description,
+    category: e.category,
+    location: e.location,
+    startsAt: e.starts_at,
+    endsAt: e.ends_at,
+    capacity: e.capacity,
+    registrations: eventCounts.get(e.id) ?? 0,
+    isRegistered: myEventRegs.has(e.id),
+  }));
+
   return ok({
     identity,
     scope: { classes, hasScope: classes.length > 0 },
@@ -354,6 +428,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       dueAt: v.due_at,
     })),
     schedule,
+    upcomingEvents,
   } satisfies FacultyState);
 }
 
