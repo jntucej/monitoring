@@ -65,11 +65,13 @@ async function handleGet(
       END AS fill_status
     FROM public.hostel_buildings hb
     LEFT JOIN (
+      -- Count every configured room, whatever its status: a room under
+      -- maintenance or reserved still holds beds, and filtering on a status
+      -- value rooms don't have ('active') made capacity come back zero.
       SELECT building_id,
              SUM(bed_capacity)::int AS capacity,
              SUM(current_occupancy)::int AS current_occupancy
       FROM public.hostel_rooms
-      WHERE status = 'active'
       GROUP BY building_id
     ) rm ON rm.building_id = hb.id
     LEFT JOIN (

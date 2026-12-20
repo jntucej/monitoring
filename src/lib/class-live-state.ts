@@ -13,7 +13,7 @@
 // `?scope=` param — a HOD requesting scope=campus gets department scope.
 
 import { query } from "@/lib/postgres";
-import { toISTDateForCron } from "@/lib/class-session";
+import { toISTDateForCron, sessionIdFor } from "@/lib/class-session";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/roles";
 
@@ -23,6 +23,7 @@ export interface LiveSession {
   sessionId: string;
   classId: string;
   className: string;
+  section: string | null;
   subjectCode: string | null;
   periodNo: number;
   facultyId: string | null;
@@ -40,6 +41,8 @@ export interface LiveScope {
   /** faculty the caller is allowed to see; null = all, [] = none */
   facultyIds: string[] | null;
   departmentId?: string;
+  /** multi-department HOD scope — the departments they chair (home + junction). */
+  departmentIds?: string[];
   /** a student's own class(es) — the student-facing scope (their MyDay). */
   classIds?: string[];
 }
@@ -73,6 +76,7 @@ export function resolveLiveScope(auth: AuthContext): LiveScope {
     case "principal":
     case "admin":
     case "sysadmin":
+    case "supervisor":
       return { facultyIds: null };
     case "vice_principal":
       return { facultyIds: null }; // VP sees the whole academic surface
@@ -86,9 +90,9 @@ export function resolveLiveScope(auth: AuthContext): LiveScope {
 }
 
 interface SessionRow {
-  session_id: string;
   class_id: string;
   class_name: string;
+  section: string | null;
   subject_code: string | null;
   period_no: number;
   faculty_id: string | null;
@@ -145,6 +149,11 @@ export async function getLiveSessions(
     clause.push(`c.department_id::text = $${n}`);
     params.push(scope.departmentId);
   }
+  if (scope.departmentIds && scope.departmentIds.length > 0) {
+    n += 1;
+    clause.push(`c.department_id::text = ANY($${n}::text[])`);
+    params.push(scope.departmentIds);
+  }
   if (scope.classIds) {
     if (scope.classIds.length === 0) {
       clause.push("1=0"); // student with no enrolled class → nothing to show
@@ -156,66 +165,80 @@ export async function getLiveSessions(
   }
 
   const rows = await query<SessionRow>(
-    `WITH base AS (
-       SELECT
-         md5(concat('live::', cp.class_id::text, '::', COALESCE(cp.hall,'none'), '::', $1::text, '::', cp.period_no)) AS session_id,
-         cp.class_id::text AS class_id,
-         c.name AS class_name,
-         cp.hall AS subject_code,
-         cp.period_no,
-         cp.faculty_id::text AS faculty_id,
-         u.name AS faculty_name,
-         c.department_id::text AS department_id,
-         cp.hall,
-         cp.start_time::text AS start_at,
-         cp.end_time::text AS end_at
+    `SELECT
+        cp.class_id::text AS class_id,
+        c.name AS class_name,
+        c.section::text AS section,
+        (SELECT fa.subject_code
+           FROM public.faculty_assignments fa
+          WHERE fa.class_id = cp.class_id
+            AND fa.faculty_id = cp.faculty_id
+          LIMIT 1) AS subject_code,
+        cp.period_no,
+        cp.faculty_id::text AS faculty_id,
+        u.name AS faculty_name,
+        c.department_id::text AS department_id,
+        cp.hall,
+        cp.start_time::text AS start_at,
+        cp.end_time::text AS end_at,
+        (
+          SELECT co.current_status = 'IN' FROM public.campus_occupancy co
+           WHERE co.user_id = cp.faculty_id
+        ) AS on_campus
        FROM public.class_periods cp
        JOIN public.classes c ON c.id = cp.class_id
        LEFT JOIN public.users u ON u.id = cp.faculty_id
       WHERE ${clause.join(" AND ")}
-     ),
-     confirmed AS (
-       SELECT cc.session_id, max(cc.updated_at) AS latest
-         FROM public.class_confirmations cc
-        WHERE cc.session_date = $1::date
-        GROUP BY cc.session_id
-     )
-     SELECT
-       b.session_id, b.class_id, b.class_name, b.subject_code, b.period_no,
-       b.faculty_id, b.faculty_name, b.department_id, b.hall, b.start_at, b.end_at,
-       cc.status AS confirmation_status,
-       (
-         SELECT co.current_status = 'IN' FROM public.campus_occupancy co
-          WHERE co.user_id = b.faculty_id::uuid
-       ) AS on_campus
-     FROM base b
-     LEFT JOIN (
-       SELECT cc.session_id, cc.status FROM public.class_confirmations cc
-       JOIN confirmed cf ON cf.session_id = cc.session_id AND cf.latest = cc.updated_at
-     ) cc ON cc.session_id = b.session_id
-     ORDER BY b.start_at`,
+      ORDER BY cp.class_id, cp.period_no`,
     params,
+
+  );
+
+  // Latest confirmation per session for today (same "latest row wins"
+  // semantics as the old inline JOIN). The session id is the deterministic
+  // class-session.ts hash - the SAME id the confirmation cron writes into
+  // class_confirmations / class_session_markers - so the match is real.
+  const { rows: confRows } = await query<{ session_id: string; status: string }>(
+    `SELECT session_id, status
+       FROM (
+         SELECT DISTINCT ON (cc.session_id)
+           cc.session_id, cc.status
+          FROM public.class_confirmations cc
+         WHERE cc.session_date = $1::date
+         ORDER BY cc.session_id, cc.updated_at DESC
+       ) x`,
+    [today],
+  );
+  const confirmationById = new Map<string, string>(
+    confRows.map((r) => [r.session_id, r.status]),
   );
 
   const nowMin = istMinutesOfDay(now);
-  return rows.rows.map((r) => ({
-    sessionId: r.session_id,
-    classId: r.class_id,
-    className: r.class_name,
-    subjectCode: r.subject_code,
-    periodNo: r.period_no,
-    facultyId: r.faculty_id,
-    facultyName: r.faculty_name,
-    departmentId: r.department_id,
-    hall: r.hall,
-    startAt: r.start_at,
-    endAt: r.end_at,
-    confirmation: r.confirmation_status,
-    facultyOnCampus: r.on_campus,
-    state: classify(r, nowMin),
-  }));
+  return rows.rows.map((r) => {
+    const subjectCode = r.subject_code ?? null;
+    const confirmation =
+      confirmationById.get(
+        sessionIdFor(r.class_id, subjectCode, today, r.period_no),
+      ) ?? null;
+    return {
+      sessionId: sessionIdFor(r.class_id, subjectCode, today, r.period_no),
+      classId: r.class_id,
+      className: r.class_name,
+      section: r.section,
+      subjectCode,
+      periodNo: r.period_no,
+      facultyId: r.faculty_id,
+      facultyName: r.faculty_name,
+      departmentId: r.department_id,
+      hall: r.hall,
+      startAt: r.start_at,
+      endAt: r.end_at,
+      confirmation,
+      facultyOnCampus: r.on_campus,
+      state: classify({ ...r, confirmation_status: confirmation }, nowMin),
+    };
+  });
 }
-
 function timeToMin(t: string): number {
   const [h, m] = t.slice(0, 5).split(":").map(Number);
   return h * 60 + (m ?? 0);
