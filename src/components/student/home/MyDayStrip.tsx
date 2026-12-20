@@ -114,7 +114,7 @@ export function MyDayStrip() {
       const nowH = new Date();
       const nowMin = nowH.getHours() * 60 + nowH.getMinutes();
       const mealWindows: Array<{ end: string }> = [
-        { end: "09:30" },
+        { end: "10:30" },
         { end: "14:30" },
         { end: "21:30" },
       ];
