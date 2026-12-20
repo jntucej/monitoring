@@ -15,10 +15,16 @@ import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders } from "@/lib/utils";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageLoading } from "@/components/shared/LoadingStates";
-import { FileUp, Check, Clock, Loader2 } from "lucide-react";
+import { FileUp, Check, Clock, Loader2, ListChecks, AlertTriangle } from "lucide-react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { AssignmentConfirmationBar } from "@/components/nav/AssignmentConfirmationBar";
 import { useUIStore } from "@/stores/uiStore";
+
+interface DealtQuestion {
+  id: string;
+  question: string;
+  marks: number | null;
+}
 
 interface StudentAssignment {
   id: string;
@@ -33,6 +39,8 @@ interface StudentAssignment {
   myStatus: string; // PENDING | SUBMITTED | LATE | GRADED | ABSENT
   myMarks: number | null;
   myFeedback: string | null;
+  // the 1-to-N question slice dealt to this student (empty = whole pool)
+  dealtQuestions: DealtQuestion[];
 }
 
 interface Resp {
@@ -109,6 +117,29 @@ function StudentAssignmentsInner() {
       }
     };
     input.click();
+  }
+
+  async function dispute(id: string, title: string) {
+    const reason = window.prompt("Why do you dispute this grade? (optional context for the faculty)");
+    if (reason === null) return; // cancelled
+    try {
+      const res = await fetch(`/api/student/assignments/${id}/dispute`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        credentials: "include",
+        body: JSON.stringify({ reason: reason || "Grade looks wrong", evidence: "" }),
+      });
+      const j = await res.json();
+      setResult({
+        id,
+        ok: !!j.success,
+        msg: j.success
+          ? `Dispute raised on ${title} — the faculty has been notified.`
+          : j?.error?.message ?? "Dispute failed",
+      });
+    } catch (e) {
+      setResult({ id, ok: false, msg: e instanceof Error ? e.message : String(e) });
+    }
   }
 
   if (loading) {
@@ -210,9 +241,36 @@ function StudentAssignmentsInner() {
                     </button>
                   )}
                   {done && status === "GRADED" && (
-                    <span className="inline-flex items-center gap-1 text-xs text-emerald-500">
-                      <Check className="h-3.5 w-3.5" /> Graded
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex items-center gap-1 text-xs text-emerald-500">
+                        <Check className="h-3.5 w-3.5" /> Graded
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => dispute(a.id, a.title)}
+                        className="inline-flex items-center gap-1 text-xs text-amber-500 hover:text-amber-600"
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5" /> Dispute grade
+                      </button>
+                    </div>
+                  )}
+                  {/* Dealt question slice (1-to-N distribution) */}
+                  {a.dealtQuestions && a.dealtQuestions.length > 0 && (
+                    <div className="rounded-lg bg-bg-base border border-border p-2.5">
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-text-primary mb-1.5">
+                        <ListChecks className="h-3.5 w-3.5 text-action-primary" />
+                        Your {a.dealtQuestions.length} question{a.dealtQuestions.length === 1 ? "" : "s"}
+                        <span className="text-text-muted font-normal">— only these apply to you</span>
+                      </div>
+                      <ol className="space-y-1 text-xs text-text-secondary list-decimal list-inside">
+                        {a.dealtQuestions.map((q) => (
+                          <li key={q.id} className="pl-4">
+                            {q.question}
+                            {q.marks != null && <span className="ml-1 text-text-muted">({q.marks} marks)</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
                   )}
                   <div className="w-full pt-2">
                     <AssignmentConfirmationBar

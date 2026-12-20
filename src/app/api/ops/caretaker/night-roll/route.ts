@@ -32,12 +32,12 @@ async function implPost(
     return ok({ duplicate: true, note: "DUPLICATE_IGNORED — night roll already submitted for this block+date" });
   }
 
-  // Cross-reference absentees against gate_passes (approved outing).
+  // Cross-reference absentees against location_passes (approved outing).
   const absent = presentRoll.filter((p) => !p.present).map((p) => p.student_id);
   let unexplained = 0;
   for (const sid of absent) {
     const pass = await query<{ s: string }>(
-      `SELECT guardian_status AS s FROM gate_passes
+      `SELECT guardian_status AS s FROM location_passes
         WHERE student_id=$1::uuid AND admin_status='APPROVED'
           AND guardian_status IN ('APPROVED','APPROVED_PARENT')
           AND expires_at > now()

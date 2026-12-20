@@ -1,0 +1,12 @@
+# Role: dean — onboarding journey
+# Source: src/config/roles/dean.ts RoleConfig.onboarding.steps[]
+role: dean
+onboarding:
+  source: "src/config/roles/dean.ts"
+  steps:
+    - target: "main-content"
+      title: "Institutional academic overview"
+      body: "Faculty portfolio, department summaries and academic status at institutional scope."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

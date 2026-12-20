@@ -6,9 +6,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EntityInspector, KVPairs, InspectorButton } from "@/components/shared/EntityInspector";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  MiniSparkline, MiniStackedBar,
-} from "@/components/admin/kit";
+import { MiniStackedBar } from "@/components/admin/kit";
 import { getAuthHeaders } from "@/lib/utils";
 import { usePolling } from "@/hooks/usePolling";
 import { usePersistentQuery } from "@/hooks/usePersistentQuery";
@@ -157,6 +155,7 @@ function AdminStaffInner() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = usePersistentQuery("gate-admin-staff-query");
   const [roleFilter, setRoleFilter] = useState<StaffRole[]>([]);
+  const [deptFilter, setDeptFilter] = useState<string[]>([]);
   const [active, setActive] = useState<StaffRow | null>(null);
 
   const load = useCallback(async () => {
@@ -182,6 +181,7 @@ function AdminStaffInner() {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
       if (roleFilter.length && !roleFilter.includes(r.role)) return false;
+      if (deptFilter.length && r.department && !deptFilter.includes(r.department)) return false;
       if (
         q &&
         !`${r.name} ${r.email ?? ""} ${r.department ?? ""} ${r.designation ?? ""}`
@@ -191,15 +191,27 @@ function AdminStaffInner() {
         return false;
       return true;
     });
-  }, [rows, roleFilter, query]);
+  }, [rows, roleFilter, deptFilter, query]);
 
   const roleCounts = useMemo(() => {
+    // Prefer canonical server-side totals from /api/staff/stats (whole roster)
+    // over row-derived counts, which only cover people with a my-day record.
+    if (stats?.byGroup?.length) {
+      const c: Record<StaffRole, number> = { staff: 0, faculty: 0, worker: 0 };
+      for (const g of stats.byGroup) {
+        if (g.group === "Faculty & Academic") c.faculty += g.count;
+        else if (g.group === "Workers") c.worker += g.count;
+        else c.staff += g.count; // Staff & Admin, Security, Other → staff
+      }
+      return c;
+    }
+    // Fallback: derive from loaded rows (may undercount).
     const c: Record<StaffRole, number> = { staff: 0, faculty: 0, worker: 0 };
     for (const r of rows) c[r.role] += 1;
     return c;
-  }, [rows]);
+  }, [stats, rows]);
 
-  const toggleIn = (arr: StaffRole[], v: StaffRole, set: (n: StaffRole[]) => void) => {
+  const toggleIn = <T,>(arr: T[], v: T, set: (n: T[]) => void) => {
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   };
 
@@ -252,17 +264,9 @@ function AdminStaffInner() {
           <p className="text-2xl font-bold text-text-primary tabular-nums">
             {stats?.total ?? rows.length}
           </p>
-          <MiniSparkline
-            label=""
-            values={[
-              (stats?.active ?? 0) * 0.8,
-              (stats?.active ?? 0) * 0.85,
-              (stats?.active ?? 0) * 0.9,
-              stats?.active ?? 0,
-            ]}
-            width={140}
-            height={24}
-          />
+          <p className="text-xs text-text-muted mt-1">
+            {stats?.active ?? 0} active · {stats?.suspended ?? 0} suspended
+          </p>
         </div>
         <div className="surface-card p-4">
           <p className="text-xs text-text-muted">Faculty</p>
@@ -325,19 +329,29 @@ function AdminStaffInner() {
                   {stats?.byDepartment
                     .slice(0, 8)
                     .map((d) => (
-                      <li key={d.code} className="flex items-center justify-between">
-                        <span className="text-text-primary">{d.code}</span>
-                        <span className="tabular-nums text-text-muted">{d.count}</span>
+                      <li key={d.code}>
+                        <button
+                          onClick={() => toggleIn(deptFilter, d.code, setDeptFilter)}
+                          className={`w-full flex items-center justify-between px-2 py-1 rounded transition ${
+                            deptFilter.includes(d.code)
+                              ? "bg-bg-elevated text-text-primary"
+                              : "hover:bg-bg-elevated/50 text-text-primary"
+                          }`}
+                        >
+                          <span>{d.name}</span>
+                          <span className="tabular-nums text-text-muted">{d.count}</span>
+                        </button>
                       </li>
                     ))}
                 </ul>
               </div>
             )}
 
-            {(roleFilter.length || query) && (
+            {(roleFilter.length || deptFilter.length || query) && (
               <button
                 onClick={() => {
                   setRoleFilter([]);
+                  setDeptFilter([]);
                   setQuery("");
                 }}
                 className="text-xs text-action-primary hover:underline flex items-center gap-1"

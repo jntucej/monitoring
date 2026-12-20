@@ -16,9 +16,9 @@ async function handleGet() {
 
     // Holidays live in schedule_exceptions (override_mode='holiday'). A campus
     // holiday (target_id 'all') restricts every gate; gate-scoped rows only
-    // matter once a gate id is known. Check both the legacy gate_holidays table
+    // matter once a gate id is known. Check both the legacy location_holidays table
     // and the canonical schedule_exceptions store.
-    const { data: holidays } = await supabase.from("gate_holidays").select("*").eq("date", todayStr);
+    const { data: holidays } = await supabase.from("location_holidays").select("*").eq("date", todayStr);
     if (holidays && holidays.length > 0) {
       return NextResponse.json({
         success: true,
@@ -50,7 +50,7 @@ async function handleGet() {
     }
 
     const { data: rules } = await supabase
-      .from("gate_access_rules")
+      .from("location_access_rules")
       .select("*")
       .eq("is_active", true)
       .order("priority", { ascending: false });

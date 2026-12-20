@@ -30,7 +30,8 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
 
   if (!facultyId) return fail("VALIDATION_ERROR", "facultyId missing", 400);
 
-  // Verify faculty exists and is in the caller's department
+  // Verify faculty exists and is in one of the caller's departments
+  // (M:1 — an HOD may chair multiple; home code + junction rows).
   const { rows: [fac] } = await query<{ id: string; name: string | null; department_id: string | null }>(
     `SELECT id, name, department_id FROM public.users WHERE id = $1::uuid AND role = 'faculty' LIMIT 1`,
     [facultyId],
@@ -38,7 +39,15 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
 
   if (!fac) return fail("NOT_FOUND", "Faculty not found", 404);
   if (auth.role === "hod" && auth.departmentId && fac.department_id !== auth.departmentId) {
-    return fail("FORBIDDEN", "Faculty is outside your department", 403);
+    // Multi-dept HOD: check the junction table before denying.
+    const { rows: extraDepts } = await query<{ department_id: string }>(
+      `SELECT DISTINCT department_id FROM user_departments WHERE user_id = $1::uuid`,
+      [auth.userId],
+    ).catch(() => ({ rows: [] as { department_id: string }[] }));
+    const effective = new Set([auth.departmentId, ...extraDepts.map((r) => r.department_id)]);
+    if (!(fac.department_id && effective.has(fac.department_id))) {
+      return fail("FORBIDDEN", "Faculty is outside your departments", 403);
+    }
   }
 
   // Get all classes this faculty teaches (as class_teacher or subject_faculty)

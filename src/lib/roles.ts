@@ -20,6 +20,7 @@ export const ROLES = {
   STAFF:           "staff",
   WORKER:          "worker",
   VISITOR:         "visitor",
+  LEARNER:         "learner",
   CARETAKER:       "caretaker",
   DEPUTY_WARDEN:   "deputy_warden",
   HOSTEL_MANAGER:  "hostel_manager",

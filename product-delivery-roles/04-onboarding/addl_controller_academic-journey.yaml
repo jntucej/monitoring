@@ -1,0 +1,12 @@
+# Role: addl_controller_academic — onboarding journey
+# Source: src/config/roles/addl_controller_academic.ts RoleConfig.onboarding.steps[]
+role: addl_controller_academic
+onboarding:
+  source: "src/config/roles/addl_controller_academic.ts"
+  steps:
+    - target: "exam-calendar"
+      title: "Exam calendar"
+      body: "Scheduled sessions and course coordination at a glance."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

@@ -10,7 +10,7 @@ export interface StudentDetailsEntryTypeRow {
   user_id: string;
   current_entry_type: string | null;
   type_chosen_at: string | null;
-  type_chosen_at_gate: string | null;
+  type_chosen_at_location: string | null;
 }
 
 /**
@@ -21,7 +21,7 @@ export async function findStudentDetailsByUserId(
   userId: string,
 ): Promise<StudentDetailsEntryTypeRow | null> {
   const { rows } = await query<StudentDetailsEntryTypeRow>(
-    `SELECT user_id, current_entry_type, type_chosen_at, type_chosen_at_gate
+    `SELECT user_id, current_entry_type, type_chosen_at, type_chosen_at_location
        FROM student_details
       WHERE user_id = $1
       LIMIT 1`,
@@ -52,7 +52,7 @@ export async function updateEntryType(input: UpdateEntryTypeInput): Promise<void
       .update({
         current_entry_type: input.entryType,
         type_chosen_at: input.chosenAt,
-        type_chosen_at_gate: input.gateId,
+        type_chosen_at_location: input.gateId,
       })
       .eq("user_id", input.userId);
     if (error) {

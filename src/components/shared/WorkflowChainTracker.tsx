@@ -38,7 +38,7 @@ function normalizeStageKey(raw?: string | null): string {
   if (s.includes("oie") || s.includes("exam") || s.includes("controller")) return "oie";
   if (s.includes("gate") || s.includes("operator") || s.includes("scan")) return "operator";
   if (s.includes("guardian") || s.includes("parent")) return "guardian";
-  if (s.includes("warden") || s.includes("hostel") || s.includes("caretaker")) return "hod";
+  if (s.includes("hostel") || s.includes("caretaker")) return "hod";
   if (s.includes("principal")) return "vice_principal";
   return "hod";
 }

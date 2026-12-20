@@ -46,6 +46,8 @@ interface PriorityItem {
 }
 
 interface HodOverviewData {
+  requestedDepartment?: string | null;
+  departments?: { code: string; name: string }[];
   counts: {
     pending: number;
     escalated: number;
@@ -140,7 +142,13 @@ function KpiTile({
 export default function HodTodayPage() {
 const user = useAuthStore((s) => s.user);
   const [focusOpen, setFocusOpen] = useState(false);
-  const { data, refresh } = useApiResource<HodOverviewResponse>("/api/hod/dashboard", {
+  // M:1 — HOD may chair multiple departments. The switcher scopes the KPI
+  // queries; "All" merges across every chaired department.
+  const [activeDept, setActiveDept] = useState<string>("");
+  const dashboardUrl = activeDept
+    ? `/api/hod/dashboard?department=${encodeURIComponent(activeDept)}`
+    : "/api/hod/dashboard";
+  const { data, refresh } = useApiResource<HodOverviewResponse>(dashboardUrl, {
     ttlMs: 20_000,
   });
   usePolling(refresh, { intervalMs: 20_000 });
@@ -148,6 +156,8 @@ const user = useAuthStore((s) => s.user);
   const sessionDecisions = useHodRetention((s) => s.sessionDecisions);
 
   const d = data?.data;
+  const depts = d?.departments ?? [];
+  const showSwitcher = depts.length > 1;
   const counts = d?.counts ?? { pending: 0, escalated: 0, overdue: 0, todayDecisions: 0 };
   const faculty = d?.faculty ?? { total: 0, presentToday: 0, lateToday: 0, absentToday: 0, needsAttention: 0 };
   const insights = d?.insights ?? { thisWeek: 0, lastWeek: 0, avgResponseSec: 0 };
@@ -245,7 +255,35 @@ const user = useAuthStore((s) => s.user);
 <CustomRoleGreeting name={user?.name} role="hod" />
         <RoleOnboarding />
 <PageHeader title="Head of Department" subtitle="Department leadership console" />
-        <ContextSituationBar
+{showSwitcher && (
+  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <span className="text-text-muted font-medium mr-1">Chairing:</span>
+    <button
+      onClick={() => setActiveDept("")}
+      className={`px-2.5 py-1 rounded-full border font-medium transition-colors ${
+        activeDept === ""
+          ? "border-action-primary bg-action-primary/10 text-action-primary"
+          : "border-border text-text-muted hover:text-text-primary"
+      }`}
+    >
+      All ({depts.length})
+    </button>
+    {depts.map((dep) => (
+      <button
+        key={dep.code}
+        onClick={() => setActiveDept(dep.code)}
+        className={`px-2.5 py-1 rounded-full border font-medium transition-colors ${
+          activeDept === dep.code
+            ? "border-action-primary bg-action-primary/10 text-action-primary"
+            : "border-border text-text-muted hover:text-text-primary"
+        }`}
+      >
+        {dep.name}
+      </button>
+    ))}
+  </div>
+)}
+<ContextSituationBar
           roleLabel="Head of Department"
           purpose="Oversee department academic operations, faculty attendance, and escalation queues."
           why="HOD oversight ensures departmental curriculum delivery, faculty staffing, and urgent permission escalations stay on track."

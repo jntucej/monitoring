@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useState } from "react";
-import { Check, Clock, Inbox, Loader2, X } from "lucide-react";
+import { Check, Clock, Inbox, Loader2, ScanLine, X } from "lucide-react";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PageHeader } from "@/components/operator/shared/PageHeader";
@@ -18,6 +18,9 @@ import { usePolling } from "@/hooks/usePolling";
 import { getAuthHeaders } from "@/lib/utils";
 import { EntityInspector } from "@/components/shared/EntityInspector";
 import { passTicketInspection, useRoleInspectorHost } from "@/components/shared/roleInspectors";
+import { PassQRCode } from "@/components/operator/PassQRCode";
+import { ScannerAccessGuard } from "@/components/operator/ScannerAccessGuard";
+import { GateAssignmentBadge } from "@/components/operator/GateAssignmentBadge";
 
 /* ── response shapes (mirror /api/permissions) ── */
 
@@ -147,6 +150,27 @@ function PassVerificationInner() {
         primaryAction={{ label: "Search Pass", href: "/operator/lookup" }}
         secondaryAction={{ label: "Daily Transactions", href: "/operator/transactions" }}
       />
+
+      {/* Pass scan — gated behind gate assignment */}
+      <ScannerAccessGuard target="Pass">
+        <OperatorCard title="Scan Pass" description="Scan a visitor or student pass QR code to verify it at the gate">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className={operatorButtonClass("primary", "md")}
+            >
+                <ScanLine className="size-4" aria-hidden="true" />
+                Open pass scanner
+            </button>
+            <p className="text-xs text-text-muted">
+              Scans the pass QR code (ticket number) — never the internal UUID.
+            </p>
+          </div>
+        </OperatorCard>
+      </ScannerAccessGuard>
+
+      {/* Gate assignment status */}
+      <GateAssignmentBadge />
 
       {error && (
         <OperatorAlert
@@ -291,30 +315,33 @@ function PassVerificationInner() {
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => void act(ticket, "APPROVE")}
-                          disabled={actingTicket === key}
-                          className={operatorButtonClass("success", "sm")}
-                        >
-                          {actingTicket === key ? (
-                            <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                          ) : (
-                            <Check className="size-3.5" aria-hidden="true" />
-                          )}
-                          Verify &amp; Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRejectingTicket(ticket);
-                            setRejectComment("");
-                          }}
-                          className={operatorButtonClass("secondary", "sm", "text-action-danger")}
-                        >
-                          <X className="size-3.5" aria-hidden="true" />
-                          Reject
-                        </button>
+                        <PassQRCode ticketNumber={ticket} size={80} />
+                        <div className="flex flex-col gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void act(ticket, "APPROVE")}
+                            disabled={actingTicket === key}
+                            className={operatorButtonClass("success", "sm")}
+                          >
+                            {actingTicket === key ? (
+                              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                            ) : (
+                              <Check className="size-3.5" aria-hidden="true" />
+                            )}
+                            Verify &amp; Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRejectingTicket(ticket);
+                              setRejectComment("");
+                            }}
+                            className={operatorButtonClass("secondary", "sm", "text-action-danger")}
+                          >
+                            <X className="size-3.5" aria-hidden="true" />
+                            Reject
+                          </button>
+                        </div>
                       </div>
                     )}
                   </li>

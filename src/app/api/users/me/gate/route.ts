@@ -13,7 +13,7 @@ import type { AuthContext } from "@/lib/authContext";
  * - Body: { gateId }
  * - 409 if user already has a gate (prevents mid-shift hopping without sign-out)
  * - 404 if gate not found or not active
- * - Updates users.gate_id
+ * - Updates users.location_id
  * - Audit log: OPERATOR_GATE_ASSIGNED
  * - Notification to supervisors on gate
  */
@@ -40,7 +40,7 @@ export const PATCH = withMutationGuard(
       const client = getSupabaseServiceClient();
       const { data: currentUser, error: userErr } = await client
         .from("users")
-        .select("gate_id")
+        .select("location_id")
         .eq("id", auth.userId)
         .single();
 
@@ -49,7 +49,7 @@ export const PATCH = withMutationGuard(
         return fail("INTERNAL_ERROR", "Failed to verify current gate assignment", 500);
       }
 
-      if (currentUser?.gate_id) {
+      if (currentUser?.location_id) {
         return fail(
           "CONFLICT",
           "Operator already assigned to a gate. Sign out from current gate before switching.",
@@ -60,7 +60,7 @@ export const PATCH = withMutationGuard(
       // Verify gate exists and is active
       const { data: gate, error: gateErr } = await client
         .from("gates")
-        .select("id, gate_code, name, is_active")
+        .select("id, location_code, name, is_active")
         .eq("id", gateId)
         .single();
 
@@ -72,14 +72,14 @@ export const PATCH = withMutationGuard(
         return fail("NOT_FOUND", "Gate not found or not active", 404);
       }
 
-      // Update user's gate_id
+      // Update user's location_id
       const { error: updateErr } = await client
         .from("users")
-        .update({ gate_id: gateId })
+        .update({ location_id: gateId })
         .eq("id", auth.userId);
 
       if (updateErr) {
-        console.error("[users/me/gate] Error updating user gate_id:", updateErr);
+        console.error("[users/me/gate] Error updating user location_id:", updateErr);
         return fail("INTERNAL_ERROR", "Failed to assign gate", 500);
       }
 
@@ -93,7 +93,7 @@ export const PATCH = withMutationGuard(
           details: {
             from: null,
             to: gateId,
-            gateName: gate.name,
+            locationName: gate.name,
           },
           gateId,
         });
@@ -107,7 +107,7 @@ export const PATCH = withMutationGuard(
         const { data: operators, error: opErr } = await client
           .from("users")
           .select("id")
-          .eq("gate_id", gateId)
+          .eq("location_id", gateId)
           .eq("role", "operator")
           .in("status", ["ACTIVE"]);
 
@@ -132,7 +132,7 @@ export const PATCH = withMutationGuard(
         console.error("[users/me/gate] Non-fatal notification error:", notifErr);
       }
 
-      return ok({ gateId: gate.id, gateName: gate.name });
+      return ok({ gateId: gate.id, locationName: gate.name });
     } catch (err) {
       console.error("[users/me/gate] Unexpected error:", err);
       return fail("INTERNAL_ERROR", "Internal server error", 500);

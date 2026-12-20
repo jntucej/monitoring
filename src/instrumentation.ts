@@ -10,6 +10,13 @@
  * that pulls node-only packages into the client bundle, and it must
  * not block server startup on DB connectivity (the guard is fire-
  * and-forget and handles its own failures).
+ *
+ * The Node-only boot checks (kiosk guard, schema-drift, RLS posture,
+ * pool budget) live in `instrumentation-node-checks.ts` so the edge
+ * target's webpack module graph never traces `pg`/`fs`/`path`/`dns`
+ * /`net`/`tls`. This module only dynamically imports that sibling —
+ * and only after the runtime guards below have ruled out edge/dev,
+ * so the edge build does not include it in its module graph.
  */
 
 export async function register() {
@@ -24,87 +31,28 @@ export async function register() {
   // server doesn't need schema-drift guards or pool-budget checks.
   if (process.env.NODE_ENV === "development") return;
 
-  // Fail closed in production if kiosk is left in open mode without PIN or trusted IP restriction.
-  // We keep the hard exit (open kiosk mode is a real security hole). But we write a
-  // crash-loop marker FIRST so a future `restart: always` loop is diagnosable — the
-  // operator (or a /api/health probe / monitoring scrape) can see *why* the web
-  // container keeps dying instead of a silent spin. The marker is best-effort:
-  // if even writing it fails, we still exit (fail-closed wins over a marker).
-  if (
-    process.env.NODE_ENV === "production" &&
-    !process.env.KIOSK_SESSION_REQUIRE_PIN &&
-    !process.env.TRUSTED_KIOSK_IPS
-  ) {
-    try {
-      const { writeFileSync } = await import("node:fs");
-      writeFileSync(
-        "/tmp/gate-web-boot-failure.txt",
-        `[${new Date().toISOString()}] KIOSK boot-guard FATAL: ` +
-          `KIOSK_SESSION_REQUIRE_PIN=true or TRUSTED_KIOSK_IPS must be set in ` +
-          `production. The container will crash-loop under restart:always. ` +
-          `Fix: add KIOSK_SESSION_REQUIRE_PIN=true to the web service env and ` +
-          `recreate. (Do NOT disable the guard to escape the loop — open kiosk ` +
-          `mode is a security hole.)`,
-        "utf8",
-      );
-    } catch {
-      /* marker is best-effort; the guard still exits below */
-    }
-    console.error(
-      "FATAL: KIOSK_SESSION_REQUIRE_PIN=true or TRUSTED_KIOSK_IPS must be set in production to prevent open kiosk mode.",
-    );
-    process.exit(1);
-  }
-
-  const { runSchemaDriftGuardOnBoot } = await import("@/lib/schema-drift-guard");
-  runSchemaDriftGuardOnBoot();
-
-  // P1-9: RLS posture assertion. After 20261231000005 the intended posture is
-  // NOBYPASSRLS on both postgres and gate_app so RLS policies are the active
-  // defense-in-depth layer (a hybrid BYPASSRLS state silently zeroes app
-  // reads). Detect a regression at boot and log it loudly.
-  const { assertRlsPosture } = await import("@/lib/rls-posture-guard");
-  assertRlsPosture();
-
-  // P1-pool: fail-closed connection pool budget check. If the configured
-  // per-replica pool size × replica count would exceed 80% of the server's
-  // max_connections, a misconfigured deploy should refuse to start rather
-  // than fall over under exam-day traffic. Non-fatal by default (log only)
-  // so a single-replica dev box does not break; set GATE_POOL_STRICT=true
-  // to make it a hard exit in CI / blue-green deploys.
-  await checkPoolBudget();
-}
-
-async function checkPoolBudget(): Promise<void> {
-  const { getPostgresPool } = await import("@/lib/postgres");
-  const configuredMax = parseInt(process.env.PG_MAX_POOL_SIZE || "20", 10);
-  const replicaCount = parseInt(process.env.REPLICA_COUNT || "1", 10);
-  try {
-    const pool = await getPostgresPool();
-    const res = await pool.query("SHOW max_connections");
-    const serverMax = parseInt(res.rows[0].max_connections, 10);
-    const budget = Math.floor(serverMax * 0.8);
-    if (configuredMax * replicaCount > budget) {
-      const msg =
-        `[pool-budget] OVER-PROVISIONED: PG_MAX_POOL_SIZE=${configuredMax} x ` +
-        `REPLICA_COUNT=${replicaCount} = ${configuredMax * replicaCount} connections > ` +
-        `budget ${budget} (max_connections=${serverMax} x 0.8). ` +
-        `Lower PG_MAX_POOL_SIZE or raise max_connections.`;
-      if (process.env.GATE_POOL_STRICT === "true") {
-        console.error(msg);
-        process.exit(1);
-      }
-      console.error(msg);
-    } else {
-      console.log(
-        `[pool-budget] ok: ${configuredMax} x ${replicaCount} replicas = ` +
-        `${configuredMax * replicaCount} <= budget ${budget} (max_connections=${serverMax})`
-      );
-    }
-  } catch (err) {
-    console.warn(
-      "[pool-budget] check skipped (DB unreachable at boot):",
-      (err as Error).message
-    );
-  }
+  // All Node-only boot checks (kiosk guard, schema-drift, RLS posture,
+  // pool budget) are isolated in a separate module so the edge target's
+  // webpack module graph does not statically include `pg`/`fs`/`path`
+  // /`stream` in the *middleware* edge bundle.
+  //
+  // `webpackIgnore` stops webpack from statically resolving this import
+  // into the edge bundle (where `pg`/`fs`/`path`/`stream` have no
+  // equivalent). The specifier is relative (`./instrumentation-node-checks`)
+  // rather than the `@/` alias so that Node's runtime `import()` can
+  // resolve it: the emitted sibling chunk lives in the same
+  // `.next/server/chunks/` directory as the instrumentation chunk, and
+  // `@/` is a TypeScript path alias that has no Node.js runtime
+  // equivalent. On the edge runtime the guard above returns first, so
+  // the import never executes.
+  // Specifier carries the ".js" extension so Node's runtime import()
+  // resolves the exact emitted sibling file in .next/standalone/.next/
+  // server/. The Dockerfile builder stage bundles instrumentation-
+  // node-checks.ts (with its @/lib/* deps) to that path via esbuild,
+  // because webpackIgnore prevents webpack from emitting it. The edge
+  // target early-returns above, so this string is never executed there.
+  const { runNodeBootChecks } = await import(
+    /* webpackIgnore: true */ "./instrumentation-node-checks.js"
+  );
+  await runNodeBootChecks();
 }

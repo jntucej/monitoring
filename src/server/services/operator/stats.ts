@@ -15,7 +15,7 @@ function mapRoleToPersonType(role: string | null | undefined): PersonType {
   if (r === "student") return "student";
   if (r === "staff" || r === "faculty") return "staff";
   if (r === "parent" || r === "guardian") return "guardian";
-  if (r === "operator" || r === "supervisor" || r === "admin" || r === "sysadmin" || r === "warden" || r === "principal" || r === "exam" || r === "hod" || r === "worker" || r === "visitor") {
+  if (r === "operator" || r === "supervisor" || r === "admin" || r === "sysadmin" || r === "principal" || r === "exam" || r === "hod" || r === "worker" || r === "visitor") {
     return r === "visitor" ? "visitor" : "staff";
   }
   return "student";
@@ -49,8 +49,8 @@ export async function getOperatorStats(input: OperatorStatsInput) {
         personType: mapRoleToPersonType(u?.role),
         direction: l.direction as ScanDirection,
         reason: (l.reason ?? undefined) as ExitReason | undefined,
-        gateId: l.gate_id ?? scope ?? "",
-        gateName: l.gate_name,
+        gateId: l.location_id ?? scope ?? "",
+        locationName: l.location_name,
         operatorId: "",
         operatorName: "",
         timestamp: l.timestamp,

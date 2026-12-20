@@ -180,7 +180,7 @@ async function handlePost(
     ctx.auth.role,
     ctx.auth.gateId ?? null,
     gateId,
-    gate.gate_code,
+    gate.location_code,
     ctx.auth.supervisedGates ?? null,
   );
 
@@ -286,7 +286,7 @@ async function handlePost(
                SET student_type = $1,
                    current_entry_type = $2,
                    type_chosen_at = $3,
-                   type_chosen_at_gate = $4,
+                   type_chosen_at_location = $4,
                    hostel_block = NULL,
                    room_number = NULL,
                    warden_id = NULL,
@@ -359,7 +359,7 @@ async function handlePost(
                SET student_type = $1,
                    current_entry_type = $2,
                    type_chosen_at = $3,
-                   type_chosen_at_gate = $4,
+                   type_chosen_at_location = $4,
                    hostel_block = $5,
                    room_number = $6,
                    warden_id = $7
@@ -392,13 +392,13 @@ async function handlePost(
 
           await client.query(
             `INSERT INTO student_details
-               (user_id, current_entry_type, student_type, type_chosen_at, type_chosen_at_gate)
+               (user_id, current_entry_type, student_type, type_chosen_at, type_chosen_at_location)
              VALUES ($1, $2, $3, $4, $5)
              ON CONFLICT (user_id) DO UPDATE SET
                current_entry_type = EXCLUDED.current_entry_type,
                student_type = EXCLUDED.student_type,
                type_chosen_at = EXCLUDED.type_chosen_at,
-               type_chosen_at_gate = EXCLUDED.type_chosen_at_gate`,
+               type_chosen_at_location = EXCLUDED.type_chosen_at_location`,
             [user.id, entryType, st, now, gateId],
           );
 

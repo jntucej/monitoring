@@ -276,7 +276,7 @@ async function handlePatch(req: NextRequest, ctx: { auth: { userId: string; role
       // RLS write discipline: users is an RLS table; write through withTransaction.
       await withTransaction(async (client) => {
         await client.query(
-          "UPDATE public.users SET supervised_gates = $1 WHERE id = $2",
+          "UPDATE public.users SET supervised_locations = $1 WHERE id = $2",
           [ids === null ? null : JSON.stringify(ids), userId]
         );
       }, { currentUserId: actorId });

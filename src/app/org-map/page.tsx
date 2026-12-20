@@ -20,8 +20,9 @@ function OrgMapInner() {
   // The roster "Spatial View" deep-link carries ?area + ?focusNodeId + ?search
   // so the spatial engine FLASH-pulses the focused person/team on arrival and
   // re-applies the host page's active filters.
-  const rawArea = (sp.get("area") ?? "institutional") as AreaId;
-  const defaultArea: AreaId = VALID_AREAS.includes(rawArea) ? rawArea : "institutional";
+  const rawArea = (sp.get("area") ?? null) as AreaId | null;
+  const defaultArea: AreaId | undefined =
+    rawArea && VALID_AREAS.includes(rawArea) ? rawArea : undefined;
   const focusNodeId = sp.get("focusNodeId") ?? undefined;
   const initialSearch = sp.get("search") ?? sp.get("focus") ?? undefined;
 

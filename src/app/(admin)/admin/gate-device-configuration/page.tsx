@@ -33,7 +33,7 @@ interface GateSchedule {
 
 interface GateRow {
   id: string;
-  gate_code: string;
+  location_code: string;
   name: string;
   location: string;
   type: string;
@@ -181,7 +181,7 @@ function AdminGateDeviceConfigurationInner() {
                       <MapPin className="w-3.5 h-3.5 text-action-success shrink-0" />
                       <span className="truncate">{gate.name}</span>
                     </p>
-                    <p className="text-xs text-text-muted">{gate.gate_code} · {gate.location}</p>
+                    <p className="text-xs text-text-muted">{gate.location_code} · {gate.location}</p>
                   </div>
                   <span
                     className={`rounded px-2 py-0.5 text-xs font-bold uppercase shrink-0 ${

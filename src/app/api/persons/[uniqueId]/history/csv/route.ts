@@ -53,7 +53,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     person_name: string | null;
     direction: string | null;
     reason: string | null;
-    gate_name: string | null;
+    location_name: string | null;
     operator_name: string | null;
   }>(
     `SELECT ml.timestamp::text,
@@ -61,7 +61,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             u.name AS person_name,
             ml.direction,
             ml.reason,
-            ml.gate_name,
+            ml.location_name,
             ml.operator_name
        FROM public.movement_logs ml
        LEFT JOIN public.users u ON u.id = ml.user_id
@@ -84,7 +84,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     "person_name",
     "direction",
     "reason",
-    "gate_name",
+    "location_name",
     "operator_name",
   ];
   const csv = [headers.join(",")]
@@ -96,7 +96,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           r.person_name,
           r.direction,
           r.reason,
-          r.gate_name,
+          r.location_name,
           r.operator_name,
         ]),
       ),

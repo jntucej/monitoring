@@ -21,14 +21,14 @@ async function handleGet(_req: NextRequest) {
     // 1. Active gates
     const { data: gates } = await svc
       .from("gates")
-      .select("id, gate_code, name, audience, type")
+      .select("id, location_code, name, audience, type")
       .eq("is_active", true);
 
     // 2. Most recent movement per user (limit keeps the query cheap; the
     //    "IN" users from the latest scan batch are what drives the heatmap)
     const { data: recentLogs } = await svc
       .from("movement_logs")
-      .select("user_id, gate_id, direction, timestamp")
+      .select("user_id, location_id, direction, timestamp")
       .order("timestamp", { ascending: false })
       .limit(2000);
 
@@ -37,7 +37,7 @@ async function handleGet(_req: NextRequest) {
     for (const log of recentLogs || []) {
       if (!log.user_id) continue;
       if (!lastByUser.has(log.user_id)) {
-        lastByUser.set(log.user_id, { gateId: log.gate_id, direction: String(log.direction || "").toUpperCase() });
+        lastByUser.set(log.user_id, { gateId: log.location_id, direction: String(log.direction || "").toUpperCase() });
       }
     }
 
@@ -72,7 +72,7 @@ async function handleGet(_req: NextRequest) {
         gates: (gates || []).map((g: any) => ({
           id: g.id,
           name: g.name,
-          code: g.gate_code,
+          code: g.location_code,
           audience: g.audience,
           type: g.type,
         })),

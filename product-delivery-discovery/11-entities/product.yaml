@@ -1,0 +1,19 @@
+# Entity: Product
+# Ownership: product/engineering. Status: single-product install. No "Product" registry table; the product is the repo itself.
+name: Product
+found_in_repo: true        # represented by the repo + package.json + PRODUCT.md capability catalog
+representation:
+  - what: "product identity"
+    source: "package.json (name mycampus, version 1.0.0), PRODUCT.md"
+    confidence: HIGH
+fields:
+  name: { value: "Gate Monitor / mycampus", source: "package.json", confidence: HIGH }
+  version: { value: "1.0.0", source: "package.json", confidence: HIGH, note: "nominal, not a release train" }
+  institution: { value: "JNTUH CEJ (single tenant jntuhcej)", source: "PRODUCT.md, 20270203000000 tenants seed", confidence: HIGH }
+ownership: { value: "platform team (docs/WORKFLOW-ARCHITECTURE.md 'Owned by: platform team')", confidence: MEDIUM }
+status: { value: "IMPLEMENTED (Production Self-Hosted Stack)", source: "README.md", confidence: MEDIUM-self-reported }
+audit:
+  - { value: "hash-chained audit_events on every mutation", source: "docs/PRODUCTION-STACK.md §10", confidence: HIGH }
+lifecycle:
+  notes: "No Product lifecycle states; the product lives/dies with the deployment. Versioning is commit-based (0 git tags)."
+  open_question: "No formal Product catalog/registry."

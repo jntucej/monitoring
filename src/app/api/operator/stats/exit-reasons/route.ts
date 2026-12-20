@@ -51,7 +51,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const gateId = sp.get("gateId");
   const { from, to } = periodBounds(period);
 
-  const gateWhere = gateId ? "AND m.gate_id = $3::uuid" : "";
+  const gateWhere = gateId ? "AND m.location_id = $3::uuid" : "";
   const params: unknown[] = [from, to];
   if (gateId) params.push(gateId);
 
@@ -60,20 +60,20 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
        FROM movement_logs m
       WHERE m.direction = 'OUT'
         AND m.timestamp::date >= $1::date AND m.timestamp::date <= $2::date
-        ${gateId ? "AND m.gate_id = $3::uuid" : ""}
+        ${gateId ? "AND m.location_id = $3::uuid" : ""}
       GROUP BY m.reason
       ORDER BY COUNT(*) DESC`,
     params
   );
 
-  const perGateR = await query<{ gate_name: string; reason: string; count: string }>(
-    `SELECT m.gate_name AS gate_name, m.reason AS reason, COUNT(*)::text AS count
+  const perGateR = await query<{ location_name: string; reason: string; count: string }>(
+    `SELECT m.location_name AS location_name, m.reason AS reason, COUNT(*)::text AS count
        FROM movement_logs m
       WHERE m.direction = 'OUT'
         AND m.timestamp::date >= $1::date AND m.timestamp::date <= $2::date
-        ${gateId ? "AND m.gate_id = $3::uuid" : ""}
-      GROUP BY m.gate_name, m.reason
-      ORDER BY m.gate_name, COUNT(*) DESC`,
+        ${gateId ? "AND m.location_id = $3::uuid" : ""}
+      GROUP BY m.location_name, m.reason
+      ORDER BY m.location_name, COUNT(*) DESC`,
     params
   );
 
@@ -101,7 +101,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       pct: total > 0 ? Math.round((Number(r.count) / total) * 100) : 0,
     })),
     byGate: perGateR.rows.map((r) => ({
-      gate: r.gate_name,
+      gate: r.location_name,
       reason: r.reason || "UNKNOWN",
       count: Number(r.count),
     })),

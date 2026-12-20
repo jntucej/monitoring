@@ -1,0 +1,12 @@
+# Role: mess_incharge — onboarding journey
+# Source: src/config/roles/mess_incharge.ts RoleConfig.onboarding.steps[]
+role: mess_incharge
+onboarding:
+  source: "src/config/roles/mess_incharge.ts"
+  steps:
+    - target: "meal-board"
+      title: "Meal day board"
+      body: "Menu, token count, and expected head count — updated live."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

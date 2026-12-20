@@ -6,7 +6,7 @@ import type { AuthContext } from "@/lib/authContext";
  *
  * - operator: binding to auth.gateId; unassigned operators get null scope
  *   (falls through to all-gate / default gate downstream).
- * - supervisor (or anyone with supervised_gates): the ?gateId= hint must be
+ * - supervisor (or anyone with supervised_locations): the ?gateId= hint must be
  *   one of their supervised gates; without a hint, fall back to the first
  *   supervised gate or auth.gateId.
  * - other privileged roles: admin/sysadmin/warden use auth.gateId when set,

@@ -2,7 +2,7 @@ import db from "@/lib/dbClient";
 
 export interface CurrentGateScheduleRow {
   id: string;
-  gate_id: string;
+  location_id: string;
   rule_name: string;
   days_of_week: number[];
   start_time: string;
@@ -18,7 +18,7 @@ export async function findCurrent(now: Date = new Date()): Promise<CurrentGateSc
   const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
   const { data, error } = await db
-    .from("gate_access_rules")
+    .from("location_access_rules")
     .select("*")
     .eq("is_active", true)
     .order("priority", { ascending: false });

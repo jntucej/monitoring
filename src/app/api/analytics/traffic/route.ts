@@ -7,14 +7,14 @@ import { getTrafficDataset } from "@/server/services/analytics/traffic";
 
 async function handleGet() {
   try {
-    // Real production source: gate_exceptions. When there is no real data in
+    // Real production source: location_exceptions. When there is no real data in
     // the window, return an honest empty state — never fabricated bars.
     const real = await getTrafficDataset(14);
     const hasRealData =
       real.predictions.some((p) => p.predicted_value > 0) || real.anomalies.length > 0;
 
     if (hasRealData) {
-      return NextResponse.json({ success: true, data: real, source: "gate_exceptions" });
+      return NextResponse.json({ success: true, data: real, source: "location_exceptions" });
     }
 
     // No real records in the window → honest empty state, not fabricated bars.

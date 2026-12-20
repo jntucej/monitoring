@@ -8,9 +8,8 @@ import {Search, X, Home, Building2, ChevronRight, Mail, Phone, AlertTriangle, Ro
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  MiniSparkline, MiniStackedBar, MiniCountPills,
-} from "@/components/admin/kit";
+import { MiniStackedBar, MiniCountPills } from "@/components/admin/kit";
+import { StudentRankingPanel } from "@/components/admin/StudentRankingPanel";
 import { EntityInspector, KVPairs, InspectorButton } from "@/components/shared/EntityInspector";
 import { HoverPreview, MetricPreview } from "@/components/shared/HoverPreview";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -25,10 +24,12 @@ import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 /**
  * Admin Students — faceted student directory.
  *
- * Re-skin of the old `StudentInfographics + UserManagementPanel` stack. One
- * live source of truth: the `/api/students` roster (admin-scoped full list).
- * KPIs + facet counts are derived client-side from the rows so the page
- * renders even when the roster is partial. Glass chrome + Mini* kit.
+ * One live source of truth: the `/api/students` roster (admin-scoped full
+ * list, paged) for the table, and `/api/students/stats` for KPI + facet
+ * counts (aggregated server-side over the whole scoped roster, canonical
+ * restricted bucket, IST-day movement). Falls back to the loaded rows only
+ * when the stats endpoint is unavailable, so a partial roster page never
+ * masquerades as the campus total. Glass chrome + Mini* kit.
  */
 
 interface StudentRow {
@@ -51,6 +52,7 @@ interface StudentsData {
   total: number;
   active: number;
   suspended: number;
+  deprovisioned: number;
   onCampusToday: number;
   todayEntries: number;
   todayExits: number;
@@ -83,10 +85,25 @@ function initials(name: string) {
 }
 
 async function fetchStudents(): Promise<StudentsData> {
-  const res = await fetch("/api/students", { headers: getAuthHeaders() });
+  const headers = getAuthHeaders();
+  const [res, statsRes] = await Promise.all([
+    fetch("/api/students?limit=500", { headers, cache: "no-store" }),
+    fetch("/api/students/stats", { headers, cache: "no-store" }),
+  ]);
   if (!res.ok) throw new Error(`students → ${res.status}`);
   const body = await res.json();
   const arr = (body?.data ?? body ?? []) as Person[];
+  const rosterTotal = Number(body?.total ?? arr.length);
+
+  let stats: Record<string, any> | null = null;
+  if (statsRes.ok) {
+    try {
+      const sb = await statsRes.json();
+      stats = sb?.data ?? sb ?? null;
+    } catch {
+      stats = null;
+    }
+  }
 
   const rows: StudentRow[] = arr.map((p) => {
     const sd: Partial<StudentDetails> = p.studentDetails ?? {};
@@ -115,7 +132,8 @@ async function fetchStudents(): Promise<StudentsData> {
     };
   });
 
-  // Facets computed from the live rows.
+  // Facets computed from the live rows (fallback only — the canonical KPI
+  // and facet source is /api/students/stats, aggregated server-side).
   const byDeptMap = new Map<string, number>();
   const byYearMap = new Map<string, number>();
   const genderMap = new Map<string, number>();
@@ -126,43 +144,82 @@ async function fetchStudents(): Promise<StudentsData> {
     if (r.department) byDeptMap.set(r.department, (byDeptMap.get(r.department) ?? 0) + 1);
     if (r.year) byYearMap.set(String(r.year), (byYearMap.get(String(r.year)) ?? 0) + 1);
     if (r.status === "ACTIVE") active += 1;
-    if (r.status === "SUSPENDED" || r.status === "LOCKED") suspended += 1;
+    // Canonical restricted bucket: SUSPENDED + LOCKED + DISABLED.
+    if (r.status === "SUSPENDED" || r.status === "LOCKED" || r.status === "DISABLED") suspended += 1;
     if (r.isHosteller) hostellers += 1;
     const g = arr[i]?.studentDetails?.gender;
     if (g) genderMap.set(g, (genderMap.get(g) ?? 0) + 1);
   }
 
-  const now = new Date();
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const isToday = (iso: string | null | undefined) =>
-    typeof iso === "string" && iso.slice(0, 10) === todayKey;
-  const onCampusToday = arr.filter(
-    (p: any) => p.checkedInAt && !p.checkedOutAt).length;
-  const todayEntries = arr.filter((p: any) => isToday(p.checkedInAt)).length;
-  const todayExits   = arr.filter((p: any) => isToday(p.checkedOutAt)).length;
+  // Canonical KPI/facet source: /api/students/stats aggregates the whole
+  // scoped roster server-side (all statuses, restricted = SUSPENDED/LOCKED/
+  // DISABLED, DEPROVISIONED terminal separate, IST-day movement). Fall back
+  // to the loaded rows only when the stats endpoint is unavailable.
+  const fallbackDepartment = Array.from(byDeptMap.entries())
+    .map(([code, count]) => ({ code, name: code, count }))
+    .sort((a, b) => b.count - a.count);
+  const fallbackYear = Array.from(byYearMap.entries())
+    .map(([year, count]) => ({ year, count }))
+    .sort((a, b) => a.year.localeCompare(b.year));
+  const fallbackType = [
+    { type: "hosteller", label: "Hostellers", count: hostellers },
+    { type: "day_scholar", label: "Day scholars", count: rows.length - hostellers },
+  ];
+
+  const statsByType = Array.isArray(stats?.byType) ? stats.byType : null;
+  const statsHostellerCount = statsByType
+    ? statsByType
+        .filter((t: any) => t.type === "HM" || t.type === "HF")
+        .reduce((sum: number, t: any) => sum + Number(t.count ?? 0), 0)
+    : null;
+  const statsDayScholarCount = statsByType
+    ? statsByType
+        .filter((t: any) => t.type === "DM" || t.type === "DF")
+        .reduce((sum: number, t: any) => sum + Number(t.count ?? 0), 0)
+    : null;
+  const statsTotal = stats ? Number(stats.total ?? 0) : null;
+
+  const byDepartment = Array.isArray(stats?.byDepartment)
+    ? stats.byDepartment.map((d: any) => ({
+        code: String(d.code ?? "UNKNOWN"),
+        name: String(d.name ?? d.code ?? "UNKNOWN"),
+        count: Number(d.count ?? 0),
+      }))
+    : fallbackDepartment;
+  const byYear = Array.isArray(stats?.byYear)
+    ? stats.byYear.map((y: any) => ({
+        year: String(y.year ?? "").replace(/^Year\s+/i, ""),
+        count: Number(y.count ?? 0),
+      }))
+    : fallbackYear;
+  const byType = statsByType
+    ? [
+        { type: "hosteller", label: "Hostellers", count: statsHostellerCount ?? 0 },
+        { type: "day_scholar", label: "Day scholars", count: statsDayScholarCount ?? 0 },
+      ]
+    : fallbackType;
 
   return {
-    total: rows.length,
-    active,
-    suspended,
-    onCampusToday,
-    todayEntries,
-    todayExits,
+    total: statsTotal ?? rosterTotal,
+    active: stats ? Number(stats.active ?? 0) : active,
+    suspended: stats ? Number(stats.suspended ?? 0) : suspended,
+    deprovisioned: stats ? Number(stats.deprovisioned ?? 0) : 0,
+    onCampusToday: stats ? Number(stats.onCampusToday ?? 0) : 0,
+    todayEntries: stats ? Number(stats.todayEntries ?? 0) : 0,
+    todayExits: stats ? Number(stats.todayExits ?? 0) : 0,
     rows,
-    byDepartment: Array.from(byDeptMap.entries())
-      .map(([code, count]) => ({ code, name: code, count }))
-      .sort((a, b) => b.count - a.count),
-    byYear: Array.from(byYearMap.entries())
-      .map(([year, count]) => ({ year, count }))
-      .sort((a, b) => a.year.localeCompare(b.year)),
-    byType: [
-      { type: "hosteller", label: "Hostellers", count: hostellers },
-      { type: "day_scholar", label: "Day scholars", count: rows.length - hostellers },
-    ],
-    byGender: Array.from(genderMap.entries()).map(([gender, count]) => ({
-      gender,
-      count,
-    })),
+    byDepartment,
+    byYear,
+    byType,
+    byGender: Array.isArray(stats?.byGender)
+      ? stats.byGender.map((g: any) => ({
+          gender: String(g.gender ?? ""),
+          count: Number(g.count ?? 0),
+        }))
+      : Array.from(genderMap.entries()).map(([gender, count]) => ({
+          gender,
+          count,
+        })),
   };
 }
 
@@ -272,6 +329,12 @@ function AdminStudentsInner() {
   }, [load]);
   usePolling(load, { intervalMs: 60_000 });
 
+  // Deep-link support: /admin/students?dept=CSE pre-selects the department filter.
+  useEffect(() => {
+    const dept = new URLSearchParams(window.location.search).get("dept");
+    if (dept) setDeptFilter([dept.toUpperCase()]);
+  }, []);
+
   const filtered = useMemo(() => {
     if (!data) return [];
     const q = query.trim().toLowerCase();
@@ -372,20 +435,19 @@ function AdminStudentsInner() {
             <p className="text-2xl font-bold text-text-primary tabular-nums">
               {data?.total ?? 0}
             </p>
-            {data && <MiniSparkline
-              label=""
-              values={[data.total * 0.85, data.total * 0.9, data.total * 0.88, data.total * 0.95, data.total]}
-              width={140}
-              height={24}
-            />}
+            {data && data.total > data.rows.length && (
+              <p className="text-xs text-text-muted mt-1">
+                Showing {data.rows.length} of {data.total} in table
+              </p>
+            )}
           </div>
         </HoverPreview>
         <HoverPreview
           preview={
             <MetricPreview
               label="By state"
-              value={`${data?.active ?? 0} active · ${data?.suspended ?? 0} suspended`}
-              hint="Suspended or locked students need a principal decision"
+              value={`${data?.active ?? 0} active · ${data?.suspended ?? 0} suspended · ${data?.deprovisioned ?? 0} deprovisioned`}
+              hint="Suspended or locked students need a principal decision; deprovisioned are terminal offboarded"
             />
           }
         >
@@ -396,7 +458,7 @@ function AdminStudentsInner() {
             </p>
             <MiniCountPills
               label="by state"
-              counts={[data?.active ?? 0, data?.suspended ?? 0]}
+              counts={[data?.active ?? 0, data?.suspended ?? 0, data?.deprovisioned ?? 0]}
             />
           </div>
         </HoverPreview>
@@ -459,6 +521,14 @@ function AdminStudentsInner() {
           }
         />
       ) : null}
+
+      {/* Honest attendance ranking from real attendance_records (top-of-class) */}
+      {!error && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <StudentRankingPanel days={30} topN={15} />
+          <StudentRankingPanel days={90} topN={15} />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 section-offscreen">
         {/* Facet rail */}

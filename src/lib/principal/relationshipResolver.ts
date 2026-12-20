@@ -27,8 +27,8 @@ export interface PermissionRelRow {
 /** A real emergency/security alert row (principal dashboard shape). */
 export interface AlertRelRow {
   id: string;
-  gate_id?: string | null;
-  gate_name?: string | null;
+  location_id?: string | null;
+  location_name?: string | null;
   dept_code?: string | null;
   resolved?: boolean | null;
 }
@@ -81,11 +81,11 @@ export function alertRelationships(row: AlertRelRow): PrincipalRelationship[] {
   // Gate (location) the alert fired on.
   out.push({
     relation: "at gate",
-    target: row.gate_id
-      ? { type: "gate", id: row.gate_id, label: row.gate_name ?? row.gate_id }
+    target: row.location_id
+      ? { type: "gate", id: row.location_id, label: row.location_name ?? row.location_id }
       : { type: "gate", id: row.id, label: "gate not recorded" },
-    available: Boolean(row.gate_id),
-    unavailableReason: row.gate_id ? undefined : "no gate linked to this alert",
+    available: Boolean(row.location_id),
+    unavailableReason: row.location_id ? undefined : "no gate linked to this alert",
   });
   // Department the alert concerns (code → name is resolved by the target's
   // own inspector; we only carry the real code, never a guessed name).

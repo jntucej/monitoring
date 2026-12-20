@@ -16,6 +16,10 @@
  * The rule: "You can hide decoration. You cannot hide compliance."
  */
 
+import type { Role } from "@/lib/roles";
+
+export type { Role } from "@/lib/roles";
+
 export type PrefRank = "required" | "recommended" | "cosmetic";
 
 export type PrefCategory =
@@ -29,12 +33,6 @@ export type PrefCategory =
   | "privacy_share"
   | "accessibility"
   | "personal_goals";
-
-export type Role =
-  | "student" | "parent" | "guardian" | "faculty"
-  | "warden" | "hostel_manager" | "deputy_warden" | "caretaker"
-  | "mess_incharge" | "operator" | "principal" | "vice_principal"
-  | "admin" | "sysadmin" | "oie" | "exam_branch" | "exam_superintendent";
 
 export type Persona = "day_scholar" | "hosteller" | "both";
 
@@ -104,7 +102,7 @@ export const PREF_REGISTRY: PrefKeyDef[] = [
   { key: "notifications.outpass_approved", category: "notifications", rank: "recommended", roles: ["student"], default: { channels: ["in_app", "sms"], timing: "immediate" }, label: "Outpass approved" },
   { key: "notifications.outpass_expiring", category: "notifications", rank: "cosmetic", roles: ["student"], default: { channels: ["in_app", "sms"], timing: "T-30m" }, label: "Outpass expiring" },
     { key: "notifications.curfew_approaching", category: "notifications", rank: "recommended", roles: ["student", "guardian"], default: { channels: ["in_app", "push", "sms"], timing: "T-60m,T-30m" }, label: "Curfew approaching", hint: "timing mutable, channel fixed" , scopedBy: ["local"]},
-  { key: "notifications.curfew_breach", category: "notifications", rank: "required", roles: ["student", "guardian", "warden", "hostel_manager", "deputy_warden"], default: { channels: ["in_app", "push", "sms", "parent"], timing: "immediate" }, label: "Curfew breach", hint: "🔒 set by institute — cannot be silenced" },
+  { key: "notifications.curfew_breach", category: "notifications", rank: "required", roles: ["student", "guardian", "chief_warden", "hostel_manager", "deputy_warden"], default: { channels: ["in_app", "push", "sms", "parent"], timing: "immediate" }, label: "Curfew breach", hint: "🔒 set by institute — cannot be silenced" },
   { key: "notifications.complaint_resolved", category: "notifications", rank: "cosmetic", roles: ["student"], default: { channels: ["in_app"], timing: "immediate" }, label: "Complaint resolved" },
     { key: "notifications.event_rsvp", category: "notifications", rank: "cosmetic", roles: ["student"], default: { channels: ["in_app"], timing: "immediate" }, label: "Event RSVP" , scopedBy: ["placement_active"]},
     { key: "notifications.weekly_digest", category: "notifications", rank: "cosmetic", roles: ["student", "guardian", "parent"], default: { channels: ["email"], day: "friday", time: "18:00" }, label: "Weekly digest", personaScoped: ["day_scholar", "hosteller"] , scopedBy: ["distant", "parent_distant", "parent_working", "year_1"]},
@@ -202,9 +200,9 @@ export const PREF_REGISTRY: PrefKeyDef[] = [
 
   // Faculty / operational (trait-reachable)
     { key: "faculty.classReminderShift", category: "notifications", rank: "cosmetic", roles: ["faculty"], default: "auto", label: "Class reminder timing" , scopedBy: ["faculty_shift_evening", "faculty_shift_morning"]},
-    { key: "operational.queueFilter", category: "lists_filters", rank: "cosmetic", roles: ["warden", "hostel_manager", "caretaker"], default: "all", label: "Queue filter (block)" , scopedBy: ["block_specific"]},
+    { key: "operational.queueFilter", category: "lists_filters", rank: "cosmetic", roles: ["chief_warden", "hostel_manager", "caretaker"], default: "all", label: "Queue filter (block)" , scopedBy: ["block_specific"]},
     { key: "operational.showHelpTooltips", category: "navigation", rank: "cosmetic", roles: [], default: true, label: "Help tooltips" , scopedBy: ["role_new"]},
-    { key: "operational.analyticsAdvanced", category: "dashboard", rank: "cosmetic", roles: ["warden", "hostel_manager"], default: false, label: "Advanced analytics" , scopedBy: ["oversight_analytics", "role_veteran"]},
+    { key: "operational.analyticsAdvanced", category: "dashboard", rank: "cosmetic", roles: ["chief_warden", "hostel_manager"], default: false, label: "Advanced analytics" , scopedBy: ["oversight_analytics", "role_veteran"]},
 ];
 
 // ── Index + lookup ──────────────────────────────────────────────────────────

@@ -191,7 +191,7 @@ export function ScanDetailModal({ scan, onClose, onEditComplete }: ScanDetailMod
                 {scan.reason ? <span className="ml-2 text-xs font-semibold text-text-secondary">({scan.reason})</span> : null}
               </p>
               <p className="text-xs text-text-muted">
-                {new Date(scan.timestamp).toLocaleString()} · {scan.gateName || "Gate"}
+                {new Date(scan.timestamp).toLocaleString()} · {scan.locationName || "Gate"}
               </p>
             </div>
           </div>

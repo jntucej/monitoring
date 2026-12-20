@@ -1,0 +1,48 @@
+# Role: caretaker
+role_key: caretaker
+display_name: "Caretaker"
+tier: 5
+persona:
+  who: "Hostel block caretaker — housekeeping inspection, asset verification against hostel inventory, maintenance ticket closure for specific blocks"
+  goals: "maintenance queue for assigned blocks, housekeeping task closure, asset verification"
+  type: "internal operator (hostel maintenance)"
+
+identity:
+  role_key: "caretaker"
+  enum_value: "ROLES.CARETAKER = 'caretaker'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV + seed (caretaker@college.edu)"
+  scope: "specific blocks assigned"
+  mock_first: true
+  note: "caretaker is in OPS_ROLES (src/app/(ops)/layout.tsx)"
+
+access:
+  modules: [ops_mess, hostel_console, person_profile]
+  capabilities:
+    security: [caretaker.ticket.create, caretaker.ticket.assign, caretaker.ticket.close]
+    ux: [caretaker.ticket.view, caretaker.slal.view, caretaker.esc.view, caretaker.evidence.view, caretaker.emergency.view]
+  workflow_stages: "SLA_HOURS hostel: caretaker 24h (src/app/api/permissions/route.ts)"
+
+actions:
+  create_ticket:
+    how: "caretaker.ticket.create — maintenance ticket"
+    evidence: "RBAC.md"
+  assign_ticket:
+    how: "caretaker.ticket.assign — to crew"
+    evidence: "RBAC.md"
+  close_ticket:
+    how: "caretaker.ticket.close — after verification"
+    evidence: "RBAC.md"
+  view_evidence:
+    how: "caretaker.evidence.view — evidence/CCTV refs"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "maintenance ticket lifecycle + SLA timers"
+  essential: ["create/assign/close ticket", "asset verification"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "hostel blocks"

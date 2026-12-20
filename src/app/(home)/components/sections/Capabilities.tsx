@@ -100,11 +100,6 @@ export function Capabilities() {
           >
             Six things that used to need a phone call.
           </h2>
-          <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-[var(--home-text-muted)] sm:text-base">
-            Every module below writes to the same records. A pass approved by a
-            warden is the same pass the operator scans, and the same pass the
-            student sees on their phone.
-          </p>
         </div>
 
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -112,8 +107,8 @@ export function Capabilities() {
             const Icon = capability.icon;
             return (
               <li key={capability.title}>
-                <div className="flex h-full flex-col rounded-2xl border border-[var(--home-border-soft)] bg-[var(--home-bg-elev-1)] p-6 transition-colors hover:border-[rgba(251,191,36,0.35)]">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[rgba(251,191,36,0.28)] bg-[rgba(251,191,36,0.10)]">
+                <div className="flex h-full flex-col rounded-2xl border border-[var(--home-border-soft)] bg-[var(--home-bg-elev-1)] p-6 transition-colors hover:border-[var(--home-accent-gold)]">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[rgba(180,83,9,0.25)] bg-[rgba(180,83,9,0.08)]">
                     <Icon aria-hidden="true" className="h-[18px] w-[18px] text-[var(--home-accent-gold)]" />
                   </span>
 

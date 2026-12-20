@@ -14,7 +14,7 @@ async function handleGet(_req: NextRequest, ctx: { auth: AuthContext }) {
     return fail("FORBIDDEN", "heartbeat read requires admin|supervisor|sysadmin|operator", 403);
   }
   const r = await query(
-    `SELECT device_id, gate_id, last_seen_at, offline_buffer_depth, status, updated_at
+    `SELECT device_id, location_id, last_seen_at, offline_buffer_depth, status, updated_at
      FROM public.terminal_heartbeats
      ORDER BY status DESC, last_seen_at DESC`,
   );

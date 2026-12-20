@@ -1,0 +1,27 @@
+# Entity: SupportTicket
+name: SupportTicket
+found_in_repo: true
+representation: "the complaints engine (de-facto support surface)"
+table: "public.complaints (+ 10 supporting tables, 20261022000000_complaints_master.sql)"
+fields:
+  priority: { type: "TEXT DEFAULT 'medium'", values: ["low","medium","high","critical"], confidence: HIGH }
+  status: { type: "TEXT DEFAULT 'submitted'", values: ["submitted","acknowledged","assigned","in_progress","resolved","awaiting_verification","closed","reopened","rejected"], confidence: HIGH }
+  current_owner_role: { type: "TEXT NOT NULL", confidence: HIGH }
+  current_owner_id: { type: "UUID -> users.id ON DELETE SET NULL", confidence: HIGH }
+supporting_tables:
+  - { name: "complaint_tasks", source: "CREATE TABLE grep", confidence: HIGH }
+  - { name: "complaint_sla_rules", source: "CREATE TABLE grep (enforced by host cron 'sla-breach')", confidence: HIGH }
+  - { name: "complaint_escalation_chains", source: "CREATE TABLE grep", confidence: HIGH }
+  - { name: "complaint_co_signers", source: "CREATE TABLE grep (two-person)", confidence: HIGH }
+  - { name: "complaint_feedback / complaint_calls / complaint_attachments / complaint_cctv_refs / complaint_categories / complaint_viewers", source: "CREATE TABLE grep", confidence: HIGH }
+apis:
+  - { value: "complaint-triage host cron */30 (via /api/cron/*)", source: "docs/PRODUCTION-STACK.md §9", confidence: HIGH }
+levels:
+  note: "No L0-L3 support-ticket levels found. De-facto tiering = priority + escalation ladder + SEV (incidents)."
+  l0_l3_present: false
+ownership: { value: "current_owner_role/id on the complaint", confidence: HIGH }
+status: { value: "VERIFIED schema; L0-L3 = UNKNOWN/absent", confidence: HIGH }
+audit:
+  - { value: "co-signers + escalation chains + audit trail on complaint mutations", source: "complaint_* tables + audit_events", confidence: HIGH }
+lifecycle:
+  states: ["submitted","acknowledged","assigned","in_progress","resolved","awaiting_verification","closed","reopened","rejected"]

@@ -17,6 +17,29 @@
 
 import { getWorkerDbPool } from "../db.js";
 
+/**
+ * Fail-closed automation control for agent-loop.
+ *
+ * Unlike audit_log_rotation's fail-OPEN default (a locked DB should not
+ * stop audit rotation), agent-loop performs autonomous remediation
+ * (creates knowledge gap cards, flips LLM circuit state) and therefore
+ * MUST be default-OFF: if the automation_controls row is missing,
+ * false, or unreadable, the job skips.
+ */
+async function agentLoopEnabled(pool) {
+  try {
+    const { rows } = await pool.query(
+      "SELECT enabled FROM public.automation_controls WHERE name = $1",
+      ["auto_agent_loop_enabled"]
+    );
+    // Fail-closed: absent row -> disabled; explicit false -> disabled.
+    return rows[0]?.enabled === true;
+  } catch {
+    // Unreadable DB -> disabled (fail-closed for autonomous remediation).
+    return false;
+  }
+}
+
 /** Read clustering + circuit-breaker knobs from runtime_profiles. */
 async function loadAgentConfig(pool) {
   const { rows } = await pool.query(
@@ -38,8 +61,17 @@ async function loadAgentConfig(pool) {
   };
 }
 
-export async function runAgentLoop() {
+export async function runAgentLoop(opts = {}) {
   const pool = getWorkerDbPool();
+
+  // Kill switch (default-OFF, fail-closed). Manual invocation from the
+  // sysadmin harness passes { force: true } and bypasses this gate — the
+  // scheduled 5-minute cadence always respects the switch.
+  if (!opts.force && !(await agentLoopEnabled(pool))) {
+    console.log("[agent-loop] auto_agent_loop_enabled is OFF/absent — skipping (fail-closed).");
+    return { skipped: true, reason: "auto_agent_loop_enabled disabled" };
+  }
+
   const config = await loadAgentConfig(pool);
   let clustered = 0;
   let circuitFlipped = false;

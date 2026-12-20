@@ -83,8 +83,8 @@ export interface HMBoardRow {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   is_correction: boolean | null;

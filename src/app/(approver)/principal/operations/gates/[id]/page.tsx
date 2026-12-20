@@ -17,8 +17,8 @@ import { useAuthStore } from "@/stores/authStore";
 
 interface GateMetrics {
   gateId: string;
-  gateCode: string;
-  gateName: string;
+  locationCode: string;
+  locationName: string;
   location: string;
   type: string;
   audience?: string;
@@ -82,7 +82,7 @@ export default function PrincipalGateDetailPage() {
   const rules = gate
     ? getGateEventRulesForRole(
         { role, assignedGateId: gateId },
-        { id: gateId, gateCode: gate.gateCode, gateName: gate.gateName, status: gate.status },
+        { id: gateId, locationCode: gate.locationCode, locationName: gate.locationName, status: gate.status },
       )
     : null;
 
@@ -96,7 +96,7 @@ export default function PrincipalGateDetailPage() {
         roleLabel="Principal"
         purpose="Detailed operational audit and guard coverage inspection for this specific campus portal"
         why="Inspecting specific gate telemetry verifies turnstile hardware reliability, scanner latency, and guard staffing integrity."
-        contextLabel={gate ? `Portal Telemetry · ${gate.gateName || gate.gateCode}` : "Portal Telemetry"}
+        contextLabel={gate ? `Portal Telemetry · ${gate.locationName || gate.locationCode}` : "Portal Telemetry"}
         statusSummary={gate ? `Status: ${gate.status || "Operational"} · Scans today: ${gate.scansToday ?? "Normal"} · Guard coverage active.` : "Loading portal telemetry..."}
         primaryAction={{ label: "All Campus Gates", href: "/principal/operations/gates" }}
         secondaryAction={{ label: "Security Incidents", href: "/principal/operations/incidents" }}
@@ -131,7 +131,7 @@ export default function PrincipalGateDetailPage() {
       ) : (
         <>
           <PageHeader
-            title={`${gate.gateName} (${gate.gateCode})`}
+            title={`${gate.locationName} (${gate.locationCode})`}
             subtitle={`${gate.location} · ${verif.mode}`}
           />
 

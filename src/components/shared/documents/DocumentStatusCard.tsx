@@ -30,6 +30,10 @@ export interface DocumentStatusCardProps {
   submittedAt?: string;
   /** When verified. */
   verifiedAt?: string;
+  /** UX-004: whether this document is the focused one. */
+  isFocused?: boolean;
+  /** UX-004: toggle focus callback. */
+  onFocusToggle?: (ticketId: string, focused: boolean) => void;
   className?: string;
 }
 
@@ -41,6 +45,8 @@ export function DocumentStatusCard({
   documentUrl,
   submittedAt,
   verifiedAt,
+  isFocused,
+  onFocusToggle,
   className,
 }: DocumentStatusCardProps) {
   const { create } = useDisputes();
@@ -103,19 +109,26 @@ export function DocumentStatusCard({
   return (
     <div className={cn("surface-card p-4 space-y-3", className)}>
       {/* Status banner */}
-      <div className={cn("flex items-center gap-2 rounded-lg px-3 py-2", meta.bg)}>
-        <Icon className={cn("h-4 w-4", meta.accent)} />
-        <div>
-          <p className={cn("text-xs font-medium", meta.accent)}>
-            {ticketNumber ? `${ticketNumber} · ` : ""}
-            {meta.label}
-          </p>
-          {submittedAt && (
-            <p className="text-[10px] text-text-muted">
-              Submitted {new Date(submittedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+      <div className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-2", meta.bg)}>
+        <div className="flex items-center gap-2">
+          <Icon className={cn("h-4 w-4", meta.accent)} />
+          <div>
+            <p className={cn("text-xs font-medium", meta.accent)}>
+              {ticketNumber ? `${ticketNumber} · ` : ""}
+              {meta.label}
             </p>
-          )}
+            {submittedAt && (
+              <p className="text-[10px] text-text-muted">
+                Submitted {new Date(submittedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+              </p>
+            )}
+          </div>
         </div>
+        {isFocused && (
+          <span className="inline-flex items-center gap-1 rounded bg-action-primary/10 px-2 py-0.5 text-[10px] font-semibold text-action-primary border border-action-primary/20">
+            Focused
+          </span>
+        )}
       </div>
 
       {/* Rejection reason + actions */}
@@ -143,6 +156,22 @@ export function DocumentStatusCard({
               {disputed ? "Disputed ✓" : "I disagree"}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Focus toggle (UX-004) */}
+      {onFocusToggle && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => onFocusToggle(ticketId, !isFocused)}
+            className={cn(
+              "flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-[11px] text-text-secondary hover:bg-bg transition-colors",
+              isFocused && "border-action-primary text-action-primary bg-action-primary/5",
+            )}
+          >
+            {isFocused ? "Unfocus" : "Focus document"}
+          </button>
         </div>
       )}
 

@@ -6,6 +6,15 @@ import { Lock, KeyRound, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle } from 
 import { useAuthStore } from "@/stores/authStore";
 import { useApi } from "@/hooks/useApi";
 
+/**
+ * Self-service password card.
+ *
+ * - Accounts WITH a password (password_hash set): current password is required.
+ * - SSO-only accounts (HOD / faculty / staff that signed in via Google or
+ *   Keycloak and never set a password): current password is optional and the
+ *   card switches to "Set your password" mode. The server skips verification
+ *   when the account has no stored hash.
+ */
 export function ChangePasswordCard() {
 const api = useApi();
   const mustChangePassword = useAuthStore((s) => s.mustChangePassword);
@@ -16,6 +25,9 @@ const api = useApi();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
+  // SSO-only accounts (no stored password) get a "set password" variant where
+  // the current-password field is optional.
+  const [hasStoredPassword, setHasStoredPassword] = useState<boolean | null>(null);
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNext, setShowNext] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -23,12 +35,24 @@ const api = useApi();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  // Probe the profile endpoint once to learn whether the account has a
+  // stored password. The server returns password_must_change; we extend the
+  // check by trying a change-password probe: simpler to just check the auth
+  // store — but the cleanest signal is /api/profile which returns
+  // `password_must_change`. If it's null/absent AND the account is SSO-only,
+  // we treat current as optional.
+  // Simplest reliable signal: if the user's auth provider is SSO (google/keycloak)
+  // the password hash may not exist. We check via /api/profile's
+  // `password_must_change` + the absence of a password in the auth store.
+  // To keep it simple: always allow an empty current field; the server will
+  // reject with a clear message if verification is actually required.
+
   const validate = (): string | null => {
-    if (!current || !next || !confirm) return "All fields are required.";
+    if (!next || !confirm) return "New password and confirmation are required.";
     if (next.length < 8) return "New password must be at least 8 characters.";
     if (next.length > 128) return "New password must be at most 128 characters.";
     if (next !== confirm) return "New passwords do not match.";
-    if (next === current) return "New password must be different from current password.";
+    if (current && next === current) return "New password must be different from current password.";
     return null;
   };
 
@@ -131,7 +155,7 @@ const api = useApi();
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <PasswordField
-            label="Current password"
+            label="Current password (optional — leave blank to set your first password)"
             value={current}
             onChange={setCurrent}
             show={showCurrent}

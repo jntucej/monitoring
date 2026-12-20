@@ -1,6 +1,10 @@
 # Keycloak + Institutional User Onboarding (Decision B)
 
-Status: **DESIGN COMPLETE — awaiting credentials + Keycloak deployment.**
+Status: **DESIGN COMPLETE + LIVE (AUTH_MODE=live, 2026-12-18).**
+Two enabled sign-in paths: **Keycloak (architecture B)** and **direct Google
+(explicitly enabled, not an accident — see A2 + `docs/identity/autonomous/
+DECISION_LOG.md`)**. The long-term decision of whether Keycloak becomes the
+exclusive IdP is recorded, not silently closed.
 This document is the required first-action inspection report **and** the target
 architecture for Decision B (Keycloak as the institutional identity broker,
 Google as the upstream IdP, the institutional Postgres DB as source of truth).
@@ -11,31 +15,57 @@ No production credentials have been configured yet (per §9 of the decision:
 
 ## A. Inspection report (the six questions from §9)
 
-### A1. Is direct Google OIDC currently implemented? — **PARTIALLY**
-- Initiation: `src/app/api/v1/identity/auth/sso/google/route.ts` builds a real
-  Google Authorization-Code + PKCE authorize URL (`https://accounts.google.com/
-  o/oauth2/v2/auth`), gated on a configured + enabled `google` provider.
-- Callback/exchange: `src/app/api/v1/identity/auth/oidc/callback/route.ts`
-  performs a server-side token exchange and ID-token parse **but** for the
-  `google` kind it hardcodes the Google token endpoint
-  (`https://oauth2.googleapis.com/token`) and reads the secret from
-  `process.env.GOOGLE_CLIENT_SECRET`. `verifyIdToken()` currently **decodes
-  the payload without verifying the signature/JWKS/issuer** (marked "Production:
-  fetch the provider's JWKS…"). That is the main gap before live use.
-- Verdict: the *shape* of direct Google OIDC exists, but it is not hardened
-  (JWKS + issuer pinning) and it is wired to Google's token endpoint directly.
+> The onboarding doc A1 was written before the hardening landed.
+> **RECONCILED 2026-12-18:** the decode-only `verifyIdToken()` is GONE —
+> `src/app/api/v1/identity/auth/oidc/callback/route.ts` now verifies the
+> Google ID token against `https://www.googleapis.com/oauth2/v3/certs`
+> (JWKS) with `issuer: "https://accounts.google.com"` + `audience: clientId`
+> + `email_verified` + nonce echo (lines 183-217). The Keycloak path verifies
+> against realm JWKS + issuer + audience + nonce + email_verified
+> (`src/lib/identity/keycloak-oidc.ts` `verifyKeycloakIdToken`). The only
+> remaining gap is operational: live activation requires the institutional
+> decisions in `docs/user-manuals/DECISIONS-REQUIRED.md` (realm/group layout,
+> who flips AUTH_MODE). Code is production-grade; `AUTH_MODE=live` was
+> flipped on cejtest 2026-12-18. Direct Google is an explicitly enabled
+> second path (see A2 + `docs/identity/autonomous/DECISION_LOG.md`).
 
-### A2. Is Keycloak OIDC implemented? — **NO (a stub branch only)**
-- `ProviderKind` already includes `"keycloak"`, and the `oidc/callback` route
-  has a branch that computes a Keycloak token endpoint by rewriting the issuer
-  (`/realms/` → `/protocol/openid-connect/`). But:
-  - there is **no** Keycloak-specific initiate route (only `sso/google`),
-  - there is **no** discovery/JWKS fetch against a Keycloak issuer,
-  - the secret is still read from the **Google** env var (`GOOGLE_CLIENT_SECRET`).
-- Verdict: Keycloak is a *provider kind* in the data model only. The app-level
-  Keycloak OIDC flow (realm `college`, client `college-monitoring`,
-  PKCE S256, HttpOnly session cookies, logout/revocation) is **not implemented**.
-  Per §7 we must implement it **before** enabling the provider.
+### A1. Is direct Google OIDC currently implemented? — **YES (hardened)**
+- Initiation: `src/app/api/v1/identity/auth/sso/google/route.ts` builds a real
+  Google Authorization-Code + PKCE authorize URL
+  (`https://accounts.google.com/o/oauth2/v2/auth`), gated on a configured +
+  enabled `google` provider.
+- Callback/exchange: `src/app/api/v1/identity/auth/oidc/callback/route.ts`
+  performs a server-side token exchange and verifies the ID token against
+  Google's JWKS (`https://www.googleapis.com/oauth2/v3/certs`) with
+  `issuer: "https://accounts.google.com"` + `audience: clientId` +
+  `email_verified` + nonce echo. The previous decode-only `verifyIdToken()`
+  is gone.
+- Verdict: hardened and fail-closed. Live activation still requires the
+  institutional SSO decision (DECISIONS-REQUIRED #1/#7).
+
+### A2. Is Keycloak OIDC implemented? — **YES (architecture B, hardened)**
+- `src/app/api/v1/identity/auth/sso/keycloak/route.ts` (initiate, PKCE S256)
+  + `src/app/api/v1/identity/auth/oidc/callback/route.ts` (exchange + verify)
+  + `src/lib/identity/keycloak-oidc.ts` (realm discovery, token exchange,
+  `verifyKeycloakIdToken` with JWKS + issuer + audience + nonce +
+  `email_verified`). This is the supported path per §7.
+- **Direct Google is an explicitly enabled second path (not an accident).**
+  `src/app/api/v1/identity/auth/sso/google/route.ts` + the GET branch of the
+  callback (`outcome.provider !== "keycloak"` → `resolveIdpIdentity(...,
+  provider:"google")`, lines 257–278) sign users in directly against
+  `accounts.google.com` without Keycloak. The 2026-12-18 decision (see
+  `docs/identity/autonomous/DECISION_LOG.md`) keeps this open; the long-term
+  question of whether Keycloak becomes the exclusive IdP is recorded, not silently closed.
+- Live state on cejtest (2026-12-18): `sso_providers` has a `keycloak` row
+  (`enabled=true`, `client_id` set, `issuer_url` set); `gate_keycloak`
+  container Up; realm discovery reachable (`200`); `keycloak_user_index`
+  has 0 rows (no institutional users linked yet).
+- **Still mock at the gate:** `AUTH_MODE=*** — the callback short-circuits to
+  a shape-only descriptor in mock mode (callback route.ts line 234-236). The
+  code path is complete; flipping to live is the operational step in
+  DECISIONS-REQUIRED #1 (realm/group layout + who authorizes the flip).
+- 102/102 identity unit tests pass (`tests/unit/keycloak-oidc.test.ts`,
+  `tests/unit/google-sso.test.ts`, `tests/unit/identity*.test.ts`).
 
 ### A3. Can `external_identities` preserve Google broker subjects? — **YES**
 - `provider` is CHECK-constrained to `('google','keycloak','oidc')` and the

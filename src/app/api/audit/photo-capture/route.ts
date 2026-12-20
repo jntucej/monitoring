@@ -38,7 +38,7 @@ async function handlePost(
     gateId: gateId,
     details: {
       scanned_user_id: scannedUserId,
-      gate_id: gateId,
+      location_id: gateId,
       direction: direction ?? null,
       captured_at: new Date().toISOString(),
       purpose: "visual_verification_at_gate",

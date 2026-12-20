@@ -31,4 +31,5 @@ export const GET = withAuthorization(handleGet); // SELF — any authenticated c
 
 // Re-exported so this module is the single import site for lockdown helpers in
 // non-admin desks (supervisor/gate pages still import via /api/lockdown/active).
-export { createLockdown, liftLockdown };
+// createLockdown/liftLockdown live in @/lib/db; re-exporting them from a route
+// module adds non-allowed named exports that fail Next's route-type validator.

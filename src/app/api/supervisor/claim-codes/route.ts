@@ -26,7 +26,7 @@ import { mintClaimCode, hashClaimCode, formatClaimCode } from "@/lib/claim-codes
  *     → revoke a code.
  *
  * Generation is scoped: a supervisor may only mint codes for gates in their
- * supervised_gates array (or, for sysadmin, any gate). A claim code is one-
+ * supervised_locations array (or, for sysadmin, any gate). A claim code is one-
  * use, revocable, and expires (default 24 h).
  */
 
@@ -34,8 +34,8 @@ const limit: RateLimitConfig = { ...RATE_LIMITS.admin, keyPrefix: "supervisor_cl
 
 interface ClaimCodeRow {
   id: string;
-  gate_id: string;
-  gate_name: string | null;
+  location_id: string;
+  location_name: string | null;
   operator_name_label: string | null;
   generated_by: string | null;
   expires_at: string;
@@ -99,8 +99,8 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
   const { plaintext, codeHash, expiresAt } = mintClaimCode();
 
   await query(
-    `INSERT INTO public.gate_claim_codes
-       (code_hash, gate_id, operator_name_label, generated_by, expires_at)
+    `INSERT INTO public.location_claim_codes
+       (code_hash, location_id, operator_name_label, generated_by, expires_at)
      VALUES ($1, $2, $3, $4, $5)`,
     [codeHash, gateId, label, auth.userId, expiresAt.toISOString()]
   );
@@ -117,7 +117,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     success: true,
     data: {
       gateId,
-      gateName: gate.name,
+      locationName: gate.name,
       // Returned ONCE. It is not recoverable afterwards (only the hash is
       // stored). The supervisor shows/copies it to the operator now.
       code: plaintext,
@@ -147,18 +147,18 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }): Promise<
   }
 
   const params: unknown[] = [];
-  let sql = `SELECT c.id, c.gate_id, g.name AS gate_name, c.operator_name_label,
+  let sql = `SELECT c.id, c.location_id, g.name AS location_name, c.operator_name_label,
                     c.generated_by, c.expires_at, c.used_at, c.used_by, c.revoked, c.created_at
-             FROM public.gate_claim_codes c
-             JOIN public.gates g ON g.id = c.gate_id`;
+             FROM public.location_claim_codes c
+             JOIN public.gates g ON g.id = c.location_id`;
   const where: string[] = ["g.is_active = TRUE"];
   if (!isSysadmin) {
     params.push(supervised);
-    where.push(`c.gate_id = ANY($${params.length}::uuid[])`);
+    where.push(`c.location_id = ANY($${params.length}::uuid[])`);
   }
   if (gateId) {
     params.push(gateId);
-    where.push(`c.gate_id = $${params.length}`);
+    where.push(`c.location_id = $${params.length}`);
   }
   sql += ` WHERE ${where.join(" AND ")}`;
   sql += ` ORDER BY c.created_at DESC LIMIT 200`;
@@ -187,11 +187,11 @@ async function handleDelete(req: NextRequest, ctx: { auth: AuthContext }): Promi
   const supervised = auth.supervisedGates ?? [];
   const isSysadmin = auth.role === "sysadmin" || (auth.roles?.includes("sysadmin") ?? false);
 
-  const res = await query<{ id: string; gate_id: string }>(
-    `UPDATE public.gate_claim_codes SET revoked = TRUE
+  const res = await query<{ id: string; location_id: string }>(
+    `UPDATE public.location_claim_codes SET revoked = TRUE
       WHERE code_hash = $1 AND revoked = FALSE AND used_at IS NULL
-      ${isSysadmin ? "" : `AND gate_id = ANY($2::uuid[])`}
-      RETURNING id, gate_id`,
+      ${isSysadmin ? "" : `AND location_id = ANY($2::uuid[])`}
+      RETURNING id, location_id`,
     [hashClaimCode(codeRaw), ...(isSysadmin ? [] : [supervised])]
   );
 

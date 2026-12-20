@@ -18,4 +18,11 @@ export const CHIEF_WARDEN_CONFIG: RoleConfig = {
     { key: "relationships", title: "Hostel relationships", fields: ["supervises", "escalates_to"] },
     { key: "contact", title: "Official contact", fields: ["official_email", "official_phone", "office_location"] },
   ],
+  onboarding: {
+    steps: [
+      { target: "occupancy", title: "Block occupancy overview", body: "Review per-block occupancy, pending allocations, and maintenance flags." },
+      { target: "leave-queue", title: "Hostel leave approvals", body: "Approve or reject resident leave passes routed to the chief warden queue." },
+      { target: "incidents", title: "Hostel incident triage", body: "Review and escalate hostel incidents (curfew breaches, discipline, maintenance)." },
+    ],
+  },
 };

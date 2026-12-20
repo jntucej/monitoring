@@ -376,7 +376,7 @@ export const TRAIT_DEFINITIONS: TraitDef[] = [
     id: "shift_morning",
     label: "Morning duty shift",
     source: "computed",
-    roles: ["warden", "hostel_manager", "caretaker", "operator"],
+    roles: ["chief_warden", "hostel_manager", "caretaker", "operator"],
     priority: 20,
     overrides: {
       "nav.landingTab": "queue",
@@ -388,7 +388,7 @@ export const TRAIT_DEFINITIONS: TraitDef[] = [
     id: "shift_evening",
     label: "Evening duty shift",
     source: "computed",
-    roles: ["warden", "hostel_manager", "caretaker", "operator"],
+    roles: ["chief_warden", "hostel_manager", "caretaker", "operator"],
     priority: 20,
     overrides: {
       "nav.landingTab": "queue",
@@ -400,7 +400,7 @@ export const TRAIT_DEFINITIONS: TraitDef[] = [
     id: "shift_night",
     label: "Night duty shift",
     source: "computed",
-    roles: ["warden", "hostel_manager", "caretaker", "operator"],
+    roles: ["chief_warden", "hostel_manager", "caretaker", "operator"],
     priority: 20,
     overrides: {
       "nav.landingTab": "queue",
@@ -412,7 +412,7 @@ export const TRAIT_DEFINITIONS: TraitDef[] = [
     id: "block_specific",
     label: "Block-assigned",
     source: "profile",
-    roles: ["warden", "hostel_manager", "caretaker"],
+    roles: ["chief_warden", "hostel_manager", "caretaker"],
     priority: 20,
     overrides: {
       "operational.queueFilter": "block",
@@ -424,7 +424,7 @@ export const TRAIT_DEFINITIONS: TraitDef[] = [
     id: "role_new",
     label: "New in role (<30d)",
     source: "computed",
-    roles: ["warden", "hostel_manager", "caretaker", "mess_incharge", "operator"],
+    roles: ["chief_warden", "hostel_manager", "caretaker", "mess_incharge", "operator"],
     priority: 20,
     overrides: {
       "onboarding.tour.show": "every_session",
@@ -436,7 +436,7 @@ export const TRAIT_DEFINITIONS: TraitDef[] = [
     id: "role_veteran",
     label: "Veteran in role (>2y)",
     source: "computed",
-    roles: ["warden", "hostel_manager", "caretaker", "mess_incharge", "operator"],
+    roles: ["chief_warden", "hostel_manager", "caretaker", "mess_incharge", "operator"],
     priority: 20,
     overrides: {
       "appearance.density": "compact",

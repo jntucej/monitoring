@@ -37,12 +37,12 @@ interface CachedUserRow {
   session_version: number;
   unique_id: string | null;
   login_identifier: string | null;
-  gate_id: string | null;
+  location_id: string | null;
   department_id: string | null;
   employee_id: string | null;
   password_must_change: boolean;
   handle: string | null;
-  supervised_gates: string[] | null;
+  supervised_locations: string[] | null;
   cachedAt: number;
 }
 
@@ -55,9 +55,9 @@ async function getUserRowCached(userId: string): Promise<CachedUserRow | null> {
 
   const res = await query(
     `SELECT u.id, u.role, u.status, u.email, u.session_version, u.unique_id,
-            u.login_identifier, u.gate_id, u.department_id, ed.employee_id,
+            u.login_identifier, u.location_id, u.department_id, ed.employee_id,
             u.password_must_change,
-            u.handle, u.supervised_gates
+            u.handle, u.supervised_locations
      FROM public.users u
      LEFT JOIN public.employee_details ed ON ed.user_id = u.id
      WHERE u.id = $1 AND u.deleted_at IS NULL LIMIT 1`,
@@ -235,7 +235,7 @@ export async function createAuthContext(token: string): Promise<AuthContext> {
     status: profile.status as AccountStatus,
     email: profile.email,
     loginIdentifier: profile.unique_id || profile.login_identifier || undefined,
-    gateId: profile.gate_id ?? undefined,
+    gateId: profile.location_id ?? undefined,
     departmentId: profile.department_id ?? undefined,
     employeeId: profile.unique_id || profile.employee_id || undefined,
     isAuthenticated: true,
@@ -243,7 +243,7 @@ export async function createAuthContext(token: string): Promise<AuthContext> {
     handle: profile.handle || undefined,
     twoFactorEnabled: false,
     passwordMustChange: profile.password_must_change === true,
-    supervisedGates: profile.supervised_gates,
+    supervisedGates: profile.supervised_locations,
   };
 }
 
@@ -475,7 +475,7 @@ async function validatePassOperation(
 
   // Get the pass to validate ownership
   const { data: pass, error: passError } = await supabase
-    .from('gate_passes')
+    .from('location_passes')
     .select('student_id')
     .eq('id', passId)
     .single();
@@ -544,7 +544,7 @@ async function validateLogOperation(
   // Get the log to validate access
   const { data: log, error: logError } = await supabase
     .from('movement_logs')
-    .select('gate_id, operator_id')
+    .select('location_id, operator_id')
     .eq('id', logId)
     .single();
 
@@ -554,7 +554,7 @@ async function validateLogOperation(
 
   // Operators can only access logs for gates they're assigned to
   if (context.role === 'operator') {
-    if (!context.gateId || context.gateId !== log.gate_id) {
+    if (!context.gateId || context.gateId !== log.location_id) {
       throw new Error('FORBIDDEN: Not assigned to this gate');
     }
     return context;

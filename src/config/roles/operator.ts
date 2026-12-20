@@ -43,7 +43,7 @@ export const OPERATOR_CONFIG: RoleConfig = {
       { target: "scanner", title: "Scan viewfinder", body: "Camera-first, zero chrome. Point, scan, done." },
     ],
   },
-  greetingTemplate: "Gate {gateName} — {streak} days clean, {scanCount} scans today",
+  greetingTemplate: "Gate {locationName} — {streak} days clean, {scanCount} scans today",
   capabilities: [
     { id: "operator.scan", label: "Scan pass at gate", kind: "security", when: () => true },
     { id: "operator.recent.view", label: "View recent scans", kind: "ux", when: () => true },

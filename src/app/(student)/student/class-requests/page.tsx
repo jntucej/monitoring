@@ -46,6 +46,7 @@ export default function StudentClassRequestsPage() {
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [classId, setClassId] = useState<string | null>(null);
+  const [anonymous, setAnonymous] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Resolve the student's class (uuid) from their department code.
@@ -78,12 +79,12 @@ export default function StudentClassRequestsPage() {
       const res = await fetch("/api/class-requests", {
         method: "POST",
         headers: getAuthHeaders(),
-        body: JSON.stringify({ classId, category, title, body, priority: category === "URGENT" ? "urgent" : "normal" }),
+        body: JSON.stringify({ classId, category, title, body, priority: category === "URGENT" ? "urgent" : "normal", anonymous }),
       });
       const data = await res.json();
       if (data.success) {
         setMsg({ ok: true, text: "Request raised — routed to the responsible office." });
-        setTitle(""); setBody("");
+        setTitle(""); setBody(""); setAnonymous(false);
         void load();
       } else {
         setMsg({ ok: false, text: data.error?.message ?? "Could not raise the request." });
@@ -99,7 +100,7 @@ export default function StudentClassRequestsPage() {
       <header>
         <h1 className="text-lg font-bold text-text-primary">Class requests</h1>
         <p className="text-xs text-text-muted mt-1">
-          Raise a concern and it routes automatically to the right office. Urgent items page the HOD directly.
+          Raise a concern and it routes automatically to the right office. Urgent items page the HOD directly. You may keep it anonymous.
         </p>
       </header>
 
@@ -157,6 +158,15 @@ export default function StudentClassRequestsPage() {
             placeholder="Details (optional)"
             className="surface-card w-full p-2 bg-bg-base text-sm text-text-primary resize-none focus:outline-none focus:ring-1 focus:ring-action-primary"
           />
+          <label className="flex items-center gap-2 text-xs text-text-muted">
+            <input
+              type="checkbox"
+              checked={anonymous}
+              onChange={e => setAnonymous(e.target.checked)}
+              className="rounded border-border"
+            />
+            Keep anonymous (your name/ID is not visible to the person who handles it)
+          </label>
           <button
             type="submit"
             disabled={submitting || !title.trim()}

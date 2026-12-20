@@ -27,7 +27,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   if (!["APPROVE", "DECLINE"].includes(decision.toUpperCase())) return fail("BAD_INPUT", "decision must be APPROVE|DECLINE", 400);
 
   const p = await query<Record<string, unknown>>(
-    `SELECT id, user_id, reason, guardian_status, admin_status FROM gate_passes WHERE id=$1::uuid`,
+    `SELECT id, user_id, reason, guardian_status, admin_status FROM location_passes WHERE id=$1::uuid`,
     [pass_id],
   );
   if (p.rows.length === 0) return fail("NOT_FOUND", "pass not found", 404);
@@ -55,7 +55,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
 
   const newGuardianStatus = decision.toUpperCase() === "APPROVE" ? "APPROVED_PARENT" : "DECLINED";
   await query(
-    `UPDATE gate_passes SET guardian_status=$2, guardian_comment=$3, guardian_approver_id=$4
+    `UPDATE location_passes SET guardian_status=$2, guardian_comment=$3, guardian_approver_id=$4
      WHERE id=$1`,
     [pass_id, newGuardianStatus, body.note ?? null, ctx.auth.userId ?? null],
   );

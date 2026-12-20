@@ -63,7 +63,7 @@ async function handleGet() {
         });
       }
       const dept = departmentsMap.get(dCode);
-      if (['student', 'HM', 'HF', 'DM', 'DF'].includes(u.role)) {
+      if (u.role === 'student') {
         dept.totalStudents++;
         const yr = studentYearMap.get(u.id);
         if (yr === 1) dept.heatmap.y1++;

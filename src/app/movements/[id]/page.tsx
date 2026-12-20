@@ -38,7 +38,7 @@ interface Movement {
   direction: "IN" | "OUT";
   reason: string | null;
   gateId: string | null;
-  gateName: string | null;
+  locationName: string | null;
   operatorName: string | null;
   timestamp: string;
   isManual: boolean;
@@ -153,7 +153,7 @@ function MovementDetailInner() {
           statusPill={movement ? (inbound ? "Entry" : "Exit") : "Loading"}
           statusSummary={
             movement
-              ? `${movement.personName ?? "Unknown person"} · ${movement.gateName ?? "gate"} · ${fmt(movement.timestamp)}`
+              ? `${movement.personName ?? "Unknown person"} · ${movement.locationName ?? "gate"} · ${fmt(movement.timestamp)}`
               : "Loading movement…"
           }
           primaryAction={{ label: "Gate records", href: "/admin/gates" }}
@@ -239,7 +239,7 @@ function MovementDetailInner() {
               <h1 className="mt-2 text-xl font-bold text-text-primary sm:text-2xl">
                 {movement.personName ?? "Unknown person"}{" "}
                 <span className="text-text-muted">
-                  {inbound ? "entered" : "exited"} {movement.gateName ?? "campus"}
+                  {inbound ? "entered" : "exited"} {movement.locationName ?? "campus"}
                 </span>
               </h1>
               <p className="mt-1 text-sm text-text-secondary">{fmt(movement.timestamp)}</p>
@@ -264,7 +264,7 @@ function MovementDetailInner() {
                   <DoorOpen className="h-3.5 w-3.5" aria-hidden /> Gate
                 </div>
                 <p className="mt-1 text-sm font-medium text-text-primary">
-                  {movement.gateName ?? "—"}
+                  {movement.locationName ?? "—"}
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-bg-surface p-4">

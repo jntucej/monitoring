@@ -48,8 +48,9 @@ export interface CommandCenterData {
     sections: number;
   };
   platform: {
-    envDrift: number;
-    schemaDrift: number;
+    envDrift: number | null;
+    schemaDrift: number | null;
+    schemaVersions?: number | null;
   };
   governance: {
     /** 7 daily audit-event counts. */

@@ -24,7 +24,7 @@ export interface PersonProfile {
     flagStatus: string | null; createdAt: string; lastLoginAt: string | null;
   };
   presence: { state: string; lastGate: string | null; since: string } | null;
-  movement: Array<{ direction: string; reason: string | null; gate_name: string; timestamp: string; is_manual: boolean }>;
+  movement: Array<{ direction: string; reason: string | null; location_name: string; timestamp: string; is_manual: boolean }>;
   student: Record<string, unknown> | null;
   employee: Record<string, unknown> | null;
   taughtClasses: Array<Record<string, unknown>>;
@@ -130,7 +130,7 @@ export function PersonProfileDrawer({
   const isStudent = p.role === "student";
   const isFaculty = ["faculty", "hod"].includes(p.role);
   const isWorker = ["worker", "staff", "operator"].includes(p.role);
-  const isSecurity = ["supervisor", "caretaker", "warden"].includes(p.role);
+  const isSecurity = ["supervisor", "caretaker", "chief_warden"].includes(p.role);
 
   return (
     <div
@@ -254,7 +254,7 @@ export function PersonProfileDrawer({
               <div className="flex flex-wrap gap-1">
                 {data.operatedGates.map((g) => (
                   <span key={String(g.id)} className="px-1.5 py-0.5 rounded bg-white/5 text-[11px] text-zinc-300">
-                    {g.gate_code ? String(g.gate_code) : String(g.name)}
+                    {g.location_code ? String(g.location_code) : String(g.name)}
                   </span>
                 ))}
               </div>
@@ -274,7 +274,7 @@ export function PersonProfileDrawer({
               <div className="space-y-1">
                 {data.shifts.map((s, i) => {
                   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-                  const gate = s.gate_code ? String(s.gate_code) : s.gate_name ? String(s.gate_name) : "—";
+                  const gate = s.location_code ? String(s.location_code) : s.location_name ? String(s.location_name) : "—";
                   return (
                     <div key={String(s.id) ?? i} className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-zinc-300">
@@ -296,7 +296,7 @@ export function PersonProfileDrawer({
                   {data.nextShifts.map((si, i) => (
                     <div key={String(si.shift_date) ?? i} className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
                       <span>{new Date(si.shift_date as string).toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {String((si.starts_at as string).slice(11, 16))}</span>
-                      <span className="font-mono">{si.gate_code ? String(si.gate_code) : si.gate_name ? String(si.gate_name) : "—"}</span>
+                      <span className="font-mono">{si.location_code ? String(si.location_code) : si.location_name ? String(si.location_name) : "—"}</span>
                     </div>
                   ))}
                 </div>
@@ -320,7 +320,7 @@ export function PersonProfileDrawer({
                     m.direction === "IN" ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400")}>
                     {m.direction === "IN" ? <LogIn className="size-3" /> : <LogOut className="size-3" />}
                   </span>
-                  <span className="text-zinc-300 flex-1 truncate">{m.gate_name}</span>
+                  <span className="text-zinc-300 flex-1 truncate">{m.location_name}</span>
                   {m.is_manual && <span className="text-[9px] text-amber-400">manual</span>}
                   <span className="text-zinc-500 shrink-0">{relTime(m.timestamp)}</span>
                 </li>

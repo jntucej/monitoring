@@ -1,0 +1,52 @@
+# Role: administrator (admin)
+role_key: admin
+display_name: "Administrator"
+tier: 6
+persona:
+  who: "operational platform administration (non-server): user management, role delegation, attendance sync, mess finalization, emergency lockdown, SMS dispatch"
+  goals: "day-to-day institutional operations across users/classes/gates/complaints/policy"
+  type: "institutional admin (operational)"
+
+identity:
+  role_key: "admin"
+  enum_value: "ROLES.ADMIN = 'admin'; privileged=true (PRIVILEGED_ROLES), super=false"
+  db_role: "users.role='admin'; config_roles_registry is_privileged=true is_super=false"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV import + seed (admin@college.edu, unique_id corrected from role)"
+  scope: "institution-wide (operational)"
+  mock_first: true
+
+access:
+  modules: [admin_console, sysadmin_console, person_profile]
+  ui_routes: "/admin/* (academic, analytics, gates, users, complaints, audit, policy, mess, lockdown, duty) + /sysadmin (admin|sysadmin allowedRoles)"
+  capabilities:
+    security: [gates.manage, users.manage, classes.manage, attendance.amend, complaints.route, audit.view, policy.draft]
+    ux: [campus.view, gates.view, attendance.view, complaints.view, policy.view]
+  denied: "server-level infra ops are sysadmin's; admin is operational"
+
+actions:
+  manage_users:
+    how: "/admin/users → role reassignment, activation, bulk provisioning"
+    evidence: "RBAC.md users.manage"
+  manage_gates:
+    how: "/admin/gates + /admin/gates/schedule + /admin/gate-device-configuration"
+    evidence: "RBAC.md gates.manage"
+  amend_attendance:
+    how: "/admin/attendance → amend locked attendance"
+    evidence: "RBAC.md attendance.amend"
+  route_complaints:
+    how: "/admin/complaints → route to owners (complaint_tasks, complaint_escalation_chains)"
+    evidence: "RBAC.md complaints.route"
+  draft_policy:
+    how: "/admin/* policy → draft changes → /api/principal/policy/lint-and-dryrun"
+    evidence: "RBAC.md policy.draft"
+
+learning:
+  onboarding: "admin console tour + complaint routing + policy draft"
+  essential: ["user management", "gate management", "complaint routing", "audit review"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "institution operations team"

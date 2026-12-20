@@ -192,7 +192,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
           // Get scoped gates (all gates for campus-wide roles)
           let gateQuery = client
             .from('gates')
-            .select('id, gate_code, name, location, type, is_active');
+            .select('id, location_code, name, location, type, is_active');
           if (scopedGateIds === null) {
             // campus-wide: no filter
           } else if (scopedGateIds.length === 0) {
@@ -214,17 +214,17 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
           const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
           let scanQuery = client
             .from('movement_logs')
-            .select('gate_id')
+            .select('location_id')
             .gte('timestamp', fiveMinsAgo);
           if (scopedGateIds !== null) {
-            scanQuery = scanQuery.in('gate_id', scopedGateIds);
+            scanQuery = scanQuery.in('location_id', scopedGateIds);
           }
           const { data: recentScans } = await scanQuery;
 
           // Count scans per gate
           const scanCounts: Record<string, number> = {};
           for (const scan of (recentScans || [])) {
-            scanCounts[scan.gate_id] = (scanCounts[scan.gate_id] || 0) + 1;
+            scanCounts[scan.location_id] = (scanCounts[scan.location_id] || 0) + 1;
           }
 
           const activeGateIds = new Set(Object.keys(scanCounts));

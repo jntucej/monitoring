@@ -33,7 +33,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       ).catch(() => ({ rows: [] as { user_id: string }[] }));
       if (ward.rows.length === 0) return fail("NO_WARD", "no ward linked to this account", 404);
       const res = await query<{ id: string }>(
-        `INSERT INTO gate_passes
+        `INSERT INTO location_passes
            (user_id, reason, from_datetime, to_datetime, requested_by_name, guardian_status, admin_status, final_status)
          VALUES ($1, coalesce($2,'Day Out'), now(), now()+interval '12 hours', 'HARNESS: ward Step-1',
                  'PENDING','PENDING','PENDING')
@@ -113,9 +113,9 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       );
       if (t.rows.length === 0) return fail("NO_DATA", "no APPROVED pass to check in", 404);
       await query(
-        `UPDATE visitor_passes SET status='CHECKED_IN', gate_in_at=now(), operator_gate_id=$2
+        `UPDATE visitor_passes SET status='CHECKED_IN', gate_in_at=now(), operator_location_id=$2
          WHERE id=$1`,
-        [t.rows[0].id, String(body.gate_code ?? "MAIN")],
+        [t.rows[0].id, String(body.location_code ?? "MAIN")],
       );
       await query(
         `INSERT INTO deadline_watches (watch_type, entity_type, entity_id, due_at, status)
@@ -146,7 +146,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
         `SELECT id FROM visitor_passes WHERE status='CHECKED_IN' ORDER BY gate_in_at DESC LIMIT 1`,
       );
       if (t.rows.length === 0) return fail("NO_DATA", "no CHECKED_IN pass to check out", 404);
-      await query(`UPDATE visitor_passes SET status='CHECKED_OUT', gate_out_at=now(), operator_gate_id=$2 WHERE id=$1`, [t.rows[0].id, String(body.gate_code ?? "MAIN")]);
+      await query(`UPDATE visitor_passes SET status='CHECKED_OUT', gate_out_at=now(), operator_location_id=$2 WHERE id=$1`, [t.rows[0].id, String(body.location_code ?? "MAIN")]);
       await query(`UPDATE deadline_watches SET status='RESOLVED', resolved_at=now() WHERE entity_type='visitor_pass' AND entity_id=$1::uuid AND status='OPEN'`, [t.rows[0].id]).catch(() => {});
       return ok({ note: "CHECKED_IN -> CHECKED_OUT, overstay watch resolved, appended to history", passId: t.rows[0].id });
     }

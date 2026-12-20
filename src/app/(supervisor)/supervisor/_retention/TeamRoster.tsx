@@ -12,7 +12,7 @@ interface Worker {
   staffCategory: string;
   designation: string | null;
   gateId: string | null;
-  gateName: string | null;
+  locationName: string | null;
   status: "INSIDE" | "OUTSIDE" | "ABSENT";
   firstInTime: string | null;
   photoUrl: string | null;
@@ -58,7 +58,7 @@ export function TeamRoster() {
   const absent = workers.filter((w) => w.status === "ABSENT");
   const byGate = new Map<string, Worker[]>();
   for (const w of workers) {
-    const g = w.gateName ?? "Unassigned";
+    const g = w.locationName ?? "Unassigned";
     if (!byGate.has(g)) byGate.set(g, []);
     byGate.get(g)!.push(w);
   }

@@ -47,7 +47,7 @@ export function Hero() {
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(760px 380px at 10% -10%, rgba(251,191,36,0.10), transparent 72%), radial-gradient(620px 340px at 92% 2%, rgba(16,185,129,0.07), transparent 70%)",
+            "radial-gradient(760px 380px at 10% -10%, rgba(180,83,9,0.10), transparent 72%), radial-gradient(620px 340px at 92% 2%, rgba(4,120,87,0.07), transparent 70%)",
         }}
       />
 
@@ -78,14 +78,14 @@ export function Hero() {
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
               href="/login"
-              className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--home-accent-gold)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-bg-base)] transition-colors hover:bg-[#FCD34D] ${FOCUS}`}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--home-accent-gold)] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[var(--home-accent-gold-hover)] ${FOCUS}`}
             >
               {COLLEGE.primaryCTA}
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
             <Link
               href="#capabilities"
-              className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--home-border-hard)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--home-border-hard)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[var(--home-accent-gold)] hover:bg-[var(--home-bg-hover)] ${FOCUS}`}
             >
               See what&apos;s inside
             </Link>
@@ -130,7 +130,7 @@ export function Hero() {
                 <li key={audience.title}>
                   <Link
                     href="/login"
-                    className={`group flex items-start justify-between gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-white/[0.04] ${FOCUS}`}
+                    className={`group flex items-start justify-between gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-[var(--home-bg-hover)] ${FOCUS}`}
                   >
                     <span className="min-w-0">
                       <span className="block text-[14.5px] font-semibold text-[var(--home-text-primary)]">
@@ -150,8 +150,9 @@ export function Hero() {
             </ul>
 
             <p className="mt-1 rounded-2xl bg-[var(--home-bg-base)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--home-text-muted)]">
-              Visitors and contractors get a day pass from the gate office — no
-              account needed.
+              Visitors and contractors receive a QR-coded day pass issued by an
+              authorized gate operator. Every entry is logged as a movement;
+              no visitor account is created.
             </p>
           </div>
         </aside>

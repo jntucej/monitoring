@@ -1,0 +1,45 @@
+# Role: mess_incharge
+role_key: mess_incharge
+display_name: "Mess In-Charge"
+tier: 5
+persona:
+  who: "Warden (Mess) / Mess Committee operational lead — menu finalization with Mess Committee, token issuance, consumption vs inventory reconciliation, vendor/contractor compliance, mess bill verification, rebate ledger"
+  goals: "menu + tokens + consumption reconciliation + rebate"
+  type: "internal operator (mess)"
+
+identity:
+  role_key: "mess_incharge"
+  enum_value: "ROLES.MESS_INCHARGE = 'mess_incharge'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV + seed (messincharge@college.edu)"
+  scope: "mess operations (no approval queue of its own — /api/permissions returns empty queue; Quick Actions widget polls it)"
+  mock_first: true
+  note: "mess_incharge is in OPS_ROLES (src/app/(ops)/layout.tsx)"
+
+access:
+  modules: [ops_mess, person_profile]
+  capabilities:
+    security: [mess.menu.manage, mess.special.approve]
+    ux: [mess.eligibility.view, mess.menu.view, mess.token.view, mess.special.view, mess.attendance.view, mess.rebate.view]
+
+actions:
+  set_menu:
+    how: "mess.menu.manage — set/update menu"
+    prerequisite: "a change above the defined cost/calorie threshold requires Mess Committee approval, recorded in system (JNTUH control 4)"
+    evidence: "RBAC.md, docs/JNTUH_CEJ_ROLE_HIERARCHY.md control 4"
+  approve_special:
+    how: "mess.special.approve — special item orders"
+    evidence: "RBAC.md"
+  reconcile_consumption:
+    how: "consumption vs inventory; rebate sync (hm.mess.rebate.view shared)"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "menu + token + threshold-approval drill"
+  essential: ["menu change", "token count", "Mess Committee threshold"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "mess users (students/staff)"

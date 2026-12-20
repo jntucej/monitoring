@@ -24,7 +24,7 @@ async function implGet(req: NextRequest, ctx: Ctx) {
       operator: {
         id: userId,
         name: "Operator Shift Lead",
-        gateName: "Gate 1 (Main Arch)",
+        locationName: "Gate 1 (Main Arch)",
         shiftTime: "06:00 – 14:00",
         status: "Active",
       },

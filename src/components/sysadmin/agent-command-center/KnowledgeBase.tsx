@@ -210,7 +210,6 @@ export function KnowledgeBase({ refreshSignal: _refreshSignal }: KnowledgeBasePr
                   >
                     <option value="all">All Roles (Campus-wide)</option>
                     <option value="operator">Operator (Gate & Security)</option>
-                    <option value="warden">Warden (Hostel Oversight)</option>
                     <option value="faculty">Faculty & Mentors</option>
                     <option value="student">Student Body</option>
                   </select>

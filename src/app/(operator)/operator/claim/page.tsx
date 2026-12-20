@@ -22,7 +22,7 @@ import { displayId } from "@/lib/utils";
  *
  * Flow: operator lands here (from the /operator desk when they have no gate
  * assigned), enters the code, POSTs { code } to /api/operator/claim-gate.
- * On success the operator's users.gate_id is bound and the auth cache is
+ * On success the operator's users.location_id is bound and the auth cache is
  * evicted server-side; we refresh the user row and route them to the gate
  * desk. If they already have a gate assigned the API returns ALREADY_ASSIGNED
  * — we show that and link back to their desk instead of claiming again.
@@ -57,7 +57,7 @@ export default function OperatorClaimPage() {
       });
       const body = await res.json().catch(() => ({}));
       if (body?.success) {
-        setClaimedGateName(body?.data?.gateName ?? null);
+        setClaimedGateName(body?.data?.locationName ?? null);
         // Re-hydrate the user row so the desk shows the freshly bound gate.
         await checkSession();
         setRole("operator");

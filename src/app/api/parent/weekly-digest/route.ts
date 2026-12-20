@@ -112,10 +112,10 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const curfewR = await query<{ person_id: string; in_campus: string; last_gate: string }>(
     `SELECT u.id::text AS person_id,
             CASE WHEN ml.direction = 'IN' THEN 'true' ELSE 'false' END AS in_campus,
-            ml.gate_name AS last_gate
+            ml.location_name AS last_gate
        FROM public.users u
        LEFT JOIN LATERAL (
-         SELECT direction, gate_name
+         SELECT direction, location_name
          FROM public.movement_logs
         WHERE person_id = u.id
         ORDER BY timestamp DESC

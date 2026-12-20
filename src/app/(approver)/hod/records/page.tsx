@@ -45,7 +45,7 @@ interface GenericRecord {
   [key: string]: unknown;
 }
 
-export function RecordsHub() {
+function RecordsHub() {
   const [active, setActive] = useState<EntityType>("approvals");
   const [search, setSearch] = useState("");
 

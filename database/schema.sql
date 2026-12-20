@@ -18,10 +18,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- SECTION 1: GATES + UNIFIED IDENTITY
 -- ============================================================================
 
--- 1.1 GATES (data-driven; id is a generated UUID, gate_code is the stable label)
-CREATE TABLE IF NOT EXISTS gates (
+-- 1.1 LOCATIONS (data-driven; id is a generated UUID, location_code is the stable label)
+CREATE TABLE IF NOT EXISTS locations (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  gate_code  TEXT UNIQUE NOT NULL,
+  location_code  TEXT UNIQUE NOT NULL,
   name       TEXT NOT NULL,
   location   TEXT NOT NULL,
   type       TEXT NOT NULL DEFAULT 'main',
@@ -48,8 +48,8 @@ CREATE TABLE IF NOT EXISTS users (
   qr_code              TEXT,
   thumbprint_hash      TEXT,
   thumbprint_verified_at TIMESTAMPTZ,
-  gate_id              UUID REFERENCES gates(id) ON DELETE SET NULL,
-  supervised_gates     UUID[],
+  location_id              UUID REFERENCES locations(id) ON DELETE SET NULL,
+  supervised_locations     UUID[],
   assigned_hostel      TEXT,
   can_view_gender      TEXT[],
   status               TEXT NOT NULL DEFAULT 'ACTIVE'
@@ -119,8 +119,8 @@ CREATE TABLE IF NOT EXISTS movement_logs (
   user_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   direction        TEXT NOT NULL CHECK (direction IN ('IN','OUT')),
   reason           TEXT,
-  gate_id          UUID REFERENCES gates(id) ON DELETE CASCADE,
-  gate_name        TEXT NOT NULL,
+  location_id          UUID REFERENCES locations(id) ON DELETE CASCADE,
+  location_name        TEXT NOT NULL,
   operator_id      UUID REFERENCES users(id) ON DELETE SET NULL,
   operator_name    TEXT,
   timestamp        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -134,24 +134,24 @@ CREATE TABLE IF NOT EXISTS movement_logs (
 CREATE TABLE IF NOT EXISTS campus_occupancy (
   user_id        UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   current_status TEXT NOT NULL CHECK (current_status IN ('IN','OUT')),
-  last_gate_id   UUID REFERENCES gates(id) ON DELETE SET NULL,
+  last_location_id   UUID REFERENCES locations(id) ON DELETE SET NULL,
   last_log_id    UUID REFERENCES movement_logs(id) ON DELETE SET NULL,
   last_updated   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2.3 DAILY GATE STATS (one row per date + gate; rolls to a fresh row at midnight
+-- 2.3 DAILY LOCATION STATS (one row per date + location; rolls to a fresh row at midnight
 --     so counters naturally reset to 0 each new day, while historical days persist)
 CREATE TABLE IF NOT EXISTS daily_stats (
   date           DATE NOT NULL,
-  gate_id        UUID NOT NULL REFERENCES gates(id) ON DELETE CASCADE,
-  gate_code      TEXT,
+  location_id        UUID NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+  location_code      TEXT,
   entries        BIGINT NOT NULL DEFAULT 0,
   exits          BIGINT NOT NULL DEFAULT 0,
   peak_hour      INTEGER,
   peak_count     INTEGER,
   on_campus_last INTEGER,
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (date, gate_id)
+  PRIMARY KEY (date, location_id)
 );
 
 -- 2.3 VISITOR LOGS (visitor users' check-in/out; keyed by user_id)
@@ -167,7 +167,7 @@ CREATE TABLE IF NOT EXISTS visitor_logs (
 );
 
 -- 2.4 EXIT PASSES (exit requests/approvals; the person requesting is the user)
-CREATE TABLE IF NOT EXISTS gate_passes (
+CREATE TABLE IF NOT EXISTS location_passes (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id             UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   roll                TEXT NOT NULL,
@@ -199,7 +199,7 @@ CREATE TABLE IF NOT EXISTS alerts (
   severity     TEXT NOT NULL CHECK (severity IN ('low','medium','high','critical')),
   title        TEXT NOT NULL,
   message      TEXT NOT NULL,
-  gate_id      UUID REFERENCES gates(id) ON DELETE SET NULL,
+  location_id      UUID REFERENCES locations(id) ON DELETE SET NULL,
   user_unique_id TEXT,
   timestamp    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   resolved     BOOLEAN NOT NULL DEFAULT FALSE,
@@ -207,14 +207,14 @@ CREATE TABLE IF NOT EXISTS alerts (
   resolved_by  UUID REFERENCES users(id)
 );
 
--- Supervisor gate-claim codes (20261226000001). One-time, human-readable
+-- Supervisor location-claim codes (20261226000001). One-time, human-readable
 -- claim strings: an operator enters one at the kiosk and is assigned to
--- that gate. Only the SHA-256 hash is stored; plaintext returned once at
--- mint time. Scoped to one gate, one-use, revocable, expiring.
-CREATE TABLE IF NOT EXISTS public.gate_claim_codes (
+-- that location. Only the SHA-256 hash is stored; plaintext returned once at
+-- mint time. Scoped to one location, one-use, revocable, expiring.
+CREATE TABLE IF NOT EXISTS public.location_claim_codes (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     code_hash     TEXT NOT NULL,
-    gate_id       UUID NOT NULL,
+    location_id       UUID NOT NULL,
     operator_name_label TEXT,
     generated_by  UUID,
     expires_at    TIMESTAMPTZ NOT NULL,
@@ -222,13 +222,13 @@ CREATE TABLE IF NOT EXISTS public.gate_claim_codes (
     used_by       UUID,
     revoked       BOOLEAN NOT NULL DEFAULT FALSE,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT gate_claim_codes_gate_fk
-        FOREIGN KEY (gate_id) REFERENCES public.gates (id) ON DELETE CASCADE
+    CONSTRAINT location_claim_codes_gate_fk
+        FOREIGN KEY (location_id) REFERENCES public.locations (id) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS gate_claim_codes_lookup
-    ON public.gate_claim_codes (code_hash, gate_id, revoked, used_at);
-CREATE INDEX IF NOT EXISTS gate_claim_codes_gate
-    ON public.gate_claim_codes (gate_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS location_claim_codes_lookup
+    ON public.location_claim_codes (code_hash, location_id, revoked, used_at);
+CREATE INDEX IF NOT EXISTS location_claim_codes_gate
+    ON public.location_claim_codes (location_id, created_at DESC);
 
 -- ============================================================================
 -- SECTION 3: PLATFORM TABLES
@@ -604,9 +604,9 @@ CREATE TABLE IF NOT EXISTS support_ticket_comments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS gate_access_rules (
+CREATE TABLE IF NOT EXISTS location_access_rules (
   id TEXT PRIMARY KEY,
-  gate_id TEXT NOT NULL DEFAULT 'ALL',
+  location_id TEXT NOT NULL DEFAULT 'ALL',
   rule_name TEXT NOT NULL,
   days_of_week JSONB NOT NULL DEFAULT '[0,1,2,3,4,5,6]'::jsonb,
   start_time TEXT NOT NULL DEFAULT '06:00',
@@ -637,7 +637,7 @@ CREATE TABLE IF NOT EXISTS zones (
   name VARCHAR(100) NOT NULL,
   type VARCHAR(50) NOT NULL,
   capacity INTEGER NOT NULL DEFAULT 500,
-  gate_ids TEXT[] DEFAULT '{}',
+  location_ids TEXT[] DEFAULT '{}',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 -- ============================================================================
@@ -686,9 +686,9 @@ CREATE OR REPLACE FUNCTION get_warden_hostel(p_user_id UUID)
 RETURNS TEXT LANGUAGE sql SECURITY DEFINER SET search_path = public
 AS $$ SELECT assigned_hostel FROM users WHERE id = p_user_id; $$;
 
-CREATE OR REPLACE FUNCTION get_supervised_gates(p_user_id UUID)
+CREATE OR REPLACE FUNCTION get_supervised_locations(p_user_id UUID)
 RETURNS UUID[] LANGUAGE sql SECURITY DEFINER SET search_path = public
-AS $$ SELECT COALESCE(supervised_gates, ARRAY[]::UUID[]) FROM users WHERE id = p_user_id; $$;
+AS $$ SELECT COALESCE(supervised_locations, ARRAY[]::UUID[]) FROM users WHERE id = p_user_id; $$;
 
 CREATE OR REPLACE FUNCTION get_user_department(p_user_id UUID)
 RETURNS TEXT LANGUAGE sql SECURITY DEFINER SET search_path = public
@@ -723,13 +723,13 @@ REVOKE EXECUTE ON FUNCTION invalidate_all_user_sessions(UUID) FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION invalidate_all_user_sessions(UUID) FROM anon;
 GRANT EXECUTE ON FUNCTION invalidate_all_user_sessions(UUID) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION process_gate_scan(
+CREATE OR REPLACE FUNCTION process_location_scan(
   p_scan_id UUID,
   p_user_id UUID,
   p_direction VARCHAR,
   p_reason VARCHAR,
-  p_gate_id UUID,
-  p_gate_name VARCHAR,
+  p_location_id UUID,
+  p_location_name VARCHAR,
   p_operator_id UUID,
   p_operator_name VARCHAR,
   p_timestamp TIMESTAMPTZ,
@@ -766,10 +766,10 @@ BEGIN
   END IF;
 
   INSERT INTO movement_logs (
-    id, user_id, direction, reason, gate_id, gate_name,
+    id, user_id, direction, reason, location_id, location_name,
     operator_id, operator_name, timestamp, is_manual, is_correction
   ) VALUES (
-    p_scan_id, p_user_id, p_direction, p_reason, p_gate_id, p_gate_name,
+    p_scan_id, p_user_id, p_direction, p_reason, p_location_id, p_location_name,
     p_operator_id, p_operator_name, p_timestamp, p_is_manual, FALSE
   );
 
@@ -783,7 +783,7 @@ $$;
 -- 4.4 SECURED USER PROVISIONING (sysadmin only)
 CREATE OR REPLACE FUNCTION create_user_with_auth(
   p_name TEXT, p_role TEXT, p_unique_id TEXT, p_email TEXT, p_phone TEXT,
-  p_gate_id UUID, p_supervised_gates UUID[], p_assigned_hostel TEXT,
+  p_location_id UUID, p_supervised_locations UUID[], p_assigned_hostel TEXT,
   p_department_id TEXT, p_can_view_gender TEXT[],
   p_status TEXT, p_login_identifier TEXT
 ) RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
@@ -796,11 +796,11 @@ AS $$ DECLARE v_caller_role TEXT; v_user_id UUID; BEGIN
     RAISE EXCEPTION 'INVALID_UNIQUE_ID: unique_id is required';
   END IF;
   v_user_id := gen_random_uuid();
-  INSERT INTO users (id,name,role,unique_id,email,phone,gate_id,
-    supervised_gates,assigned_hostel,department_id,can_view_gender,status,
+  INSERT INTO users (id,name,role,unique_id,email,phone,location_id,
+    supervised_locations,assigned_hostel,department_id,can_view_gender,status,
     auth_provider,last_password_change,updated_at,login_identifier)
-  VALUES (v_user_id,p_name,p_role,p_unique_id,p_email,p_phone,p_gate_id,
-    p_supervised_gates,p_assigned_hostel,p_department_id,p_can_view_gender,p_status,
+  VALUES (v_user_id,p_name,p_role,p_unique_id,p_email,p_phone,p_location_id,
+    p_supervised_locations,p_assigned_hostel,p_department_id,p_can_view_gender,p_status,
     'email',NOW(),NOW(),p_login_identifier);
   RETURN v_user_id;
 END; $$;
@@ -822,11 +822,11 @@ RETURNS TRIGGER LANGUAGE plpgsql SET search_path = public
 AS $$ DECLARE v_user UUID; BEGIN
   v_user := NEW.user_id;
   IF v_user IS NOT NULL THEN
-    INSERT INTO campus_occupancy (user_id, current_status, last_gate_id, last_log_id, last_updated)
-    VALUES (v_user, NEW.direction, NEW.gate_id, NEW.id, NEW.timestamp)
+    INSERT INTO campus_occupancy (user_id, current_status, last_location_id, last_log_id, last_updated)
+    VALUES (v_user, NEW.direction, NEW.location_id, NEW.id, NEW.timestamp)
     ON CONFLICT (user_id) DO UPDATE
     SET current_status = EXCLUDED.current_status,
-        last_gate_id   = EXCLUDED.last_gate_id,
+        last_location_id   = EXCLUDED.last_location_id,
         last_log_id    = EXCLUDED.last_log_id,
         last_updated   = EXCLUDED.last_updated;
   END IF;
@@ -838,26 +838,26 @@ CREATE OR REPLACE FUNCTION update_daily_stats_on_movement()
 RETURNS TRIGGER LANGUAGE plpgsql SET search_path = public
 AS $$ DECLARE v_date DATE; v_code TEXT; BEGIN
   -- Day boundary follows the movement's recorded timestamp (UTC day), matching the
-  -- analytics routes. A movement after local midnight creates a brand-new (date, gate)
+  -- analytics routes. A movement after local midnight creates a brand-new (date, location)
   -- row, so today's counters start from zero automatically.
   v_date := (NEW.timestamp AT TIME ZONE 'Asia/Kolkata')::date;
-  SELECT gate_code INTO v_code FROM gates WHERE id = NEW.gate_id;
+  SELECT location_code INTO v_code FROM gates WHERE id = NEW.location_id;
   IF v_code IS NULL THEN
-    v_code := NEW.gate_name;
+    v_code := NEW.location_name;
   END IF;
-  INSERT INTO daily_stats (date, gate_id, gate_code, entries, exits, updated_at)
+  INSERT INTO daily_stats (date, location_id, location_code, entries, exits, updated_at)
   VALUES (
     v_date,
-    NEW.gate_id,
+    NEW.location_id,
     v_code,
     CASE WHEN NEW.direction = 'IN'  THEN 1 ELSE 0 END,
     CASE WHEN NEW.direction = 'OUT' THEN 1 ELSE 0 END,
     NOW()
   )
-  ON CONFLICT (date, gate_id) DO UPDATE
+  ON CONFLICT (date, location_id) DO UPDATE
   SET entries    = daily_stats.entries + EXCLUDED.entries,
       exits      = daily_stats.exits  + EXCLUDED.exits,
-      gate_code  = EXCLUDED.gate_code,
+      location_code  = EXCLUDED.location_code,
       updated_at = NOW();
   RETURN NEW;
 END; $$;
@@ -877,7 +877,7 @@ AS $$ DECLARE v_role TEXT; BEGIN
   PERFORM audit_log_entry('MOVEMENT_CREATED', NEW.operator_id, NEW.operator_name, v_role,
     jsonb_build_object('direction', NEW.direction,'user', NEW.user_id,
       'unique_id', (SELECT unique_id FROM users WHERE id = NEW.user_id),
-      'gate', NEW.gate_name));
+      'gate', NEW.location_name));
   RETURN NEW;
 END; $$;
 CREATE OR REPLACE FUNCTION create_audit_log_on_pass_insert()
@@ -952,12 +952,12 @@ CREATE TRIGGER trg_daily_stats_on_movement
 DROP TRIGGER IF EXISTS trg_audit_on_movement ON movement_logs;
 CREATE TRIGGER trg_audit_on_movement
   AFTER INSERT ON movement_logs FOR EACH ROW EXECUTE FUNCTION create_audit_log_on_movement();
-DROP TRIGGER IF EXISTS trg_audit_on_pass_insert ON gate_passes;
+DROP TRIGGER IF EXISTS trg_audit_on_pass_insert ON location_passes;
 CREATE TRIGGER trg_audit_on_pass_insert
-  AFTER INSERT ON gate_passes FOR EACH ROW EXECUTE FUNCTION create_audit_log_on_pass_insert();
-DROP TRIGGER IF EXISTS trg_audit_on_pass_update ON gate_passes;
+  AFTER INSERT ON location_passes FOR EACH ROW EXECUTE FUNCTION create_audit_log_on_pass_insert();
+DROP TRIGGER IF EXISTS trg_audit_on_pass_update ON location_passes;
 CREATE TRIGGER trg_audit_on_pass_update
-  AFTER UPDATE ON gate_passes FOR EACH ROW EXECUTE FUNCTION create_audit_log_on_pass_update();
+  AFTER UPDATE ON location_passes FOR EACH ROW EXECUTE FUNCTION create_audit_log_on_pass_update();
 DROP TRIGGER IF EXISTS trg_audit_on_user_change ON users;
 CREATE TRIGGER trg_audit_on_user_change
   AFTER INSERT OR UPDATE ON users FOR EACH ROW EXECUTE FUNCTION create_audit_log_on_user_change();
@@ -972,14 +972,14 @@ CREATE TRIGGER trg_notif_prefs_updated_at
 -- SECTION 6: ROW LEVEL SECURITY (RLS)
 -- ============================================================================
 ALTER TABLE users                     ENABLE ROW LEVEL SECURITY;
-ALTER TABLE gates                     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE locations                     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE student_details           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE employee_details          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE movement_logs             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE daily_stats               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE campus_occupancy          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE visitor_logs              ENABLE ROW LEVEL SECURITY;
-ALTER TABLE gate_passes               ENABLE ROW LEVEL SECURITY;
+ALTER TABLE location_passes               ENABLE ROW LEVEL SECURITY;
 ALTER TABLE alerts                    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification_preferences  ENABLE ROW LEVEL SECURITY;
@@ -1003,13 +1003,13 @@ CREATE POLICY users_update_admin ON users FOR UPDATE TO authenticated USING (is_
 DROP POLICY IF EXISTS users_update_roles ON users;
 CREATE POLICY users_update_roles ON users FOR UPDATE TO authenticated USING (is_sysadmin(current_setting('app.current_user_id', true)::uuid)) WITH CHECK (is_sysadmin(current_setting('app.current_user_id', true)::uuid));
 
--- 6.2 GATES (broad authenticated read of active gates; admin manages; service all)
-DROP POLICY IF EXISTS gates_select_active ON gates;
-CREATE POLICY gates_select_active ON gates FOR SELECT TO authenticated USING (is_active = TRUE);
-DROP POLICY IF EXISTS gates_select_admin ON gates;
-CREATE POLICY gates_select_admin  ON gates FOR SELECT TO authenticated USING (is_admin(current_setting('app.current_user_id', true)::uuid));
-DROP POLICY IF EXISTS gates_all_service ON gates;
-CREATE POLICY gates_all_service   ON gates FOR ALL TO service_role USING (true) WITH CHECK (true);
+-- 6.2 LOCATIONS (broad authenticated read of active locations; admin manages; service all)
+DROP POLICY IF EXISTS locations_select_active ON locations;
+CREATE POLICY locations_select_active ON locations FOR SELECT TO authenticated USING (is_active = TRUE);
+DROP POLICY IF EXISTS locations_select_admin ON locations;
+CREATE POLICY locations_select_admin  ON locations FOR SELECT TO authenticated USING (is_admin(current_setting('app.current_user_id', true)::uuid));
+DROP POLICY IF EXISTS locations_all_service ON locations;
+CREATE POLICY locations_all_service   ON locations FOR ALL TO service_role USING (true) WITH CHECK (true);
 -- 6.3 STUDENT DETAILS (broad read; warden scoped; admin manage)
 DROP POLICY IF EXISTS sdetails_select_auth ON student_details;
 CREATE POLICY sdetails_select_auth    ON student_details FOR SELECT TO authenticated USING (true);
@@ -1031,10 +1031,10 @@ DROP POLICY IF EXISTS edetails_manage_admin ON employee_details;
 CREATE POLICY edetails_manage_admin   ON employee_details FOR ALL TO authenticated
   USING (is_admin(current_setting('app.current_user_id', true)::uuid)) WITH CHECK (is_admin(current_setting('app.current_user_id', true)::uuid));
 
--- 6.5 MOVEMENT LOGS (operator scope = own gate; admin broad; self = own trail; insert by operator/admin/warden)
+-- 6.5 MOVEMENT LOGS (operator scope = own location; admin broad; self = own trail; insert by operator/admin/warden)
 DROP POLICY IF EXISTS mlog_select_operator ON movement_logs;
 CREATE POLICY mlog_select_operator ON movement_logs FOR SELECT TO authenticated
-  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND gate_id = (SELECT gate_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid));
+  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND location_id = (SELECT location_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid));
 DROP POLICY IF EXISTS mlog_select_staff ON movement_logs;
 CREATE POLICY mlog_select_staff  ON movement_logs FOR SELECT TO authenticated
   USING (is_admin(current_setting('app.current_user_id', true)::uuid) OR is_warden(current_setting('app.current_user_id', true)::uuid));
@@ -1044,10 +1044,10 @@ DROP POLICY IF EXISTS mlog_insert_staff ON movement_logs;
 CREATE POLICY mlog_insert_staff  ON movement_logs FOR INSERT TO authenticated
   WITH CHECK (is_operator(current_setting('app.current_user_id', true)::uuid) OR is_admin(current_setting('app.current_user_id', true)::uuid) OR is_warden(current_setting('app.current_user_id', true)::uuid));
 
--- 6.5b DAILY STATS (operator own gate; staff broad; admin read all; service writes/backfills)
+-- 6.5b DAILY STATS (operator own location; staff broad; admin read all; service writes/backfills)
 DROP POLICY IF EXISTS dstats_select_operator ON daily_stats;
 CREATE POLICY dstats_select_operator ON daily_stats FOR SELECT TO authenticated
-  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND gate_id = (SELECT gate_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid));
+  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND location_id = (SELECT location_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid));
 DROP POLICY IF EXISTS dstats_select_staff ON daily_stats;
 CREATE POLICY dstats_select_staff ON daily_stats FOR SELECT TO authenticated
   USING (is_admin(current_setting('app.current_user_id', true)::uuid) OR is_warden(current_setting('app.current_user_id', true)::uuid));
@@ -1056,10 +1056,10 @@ CREATE POLICY dstats_select_own   ON daily_stats FOR SELECT TO authenticated USI
 DROP POLICY IF EXISTS dstats_all_service ON daily_stats;
 CREATE POLICY dstats_all_service ON daily_stats FOR ALL TO service_role USING (true) WITH CHECK (true);
 
--- 6.6 CAMPUS OCCUPANCY (operator own gate; staff broad; self)
+-- 6.6 CAMPUS OCCUPANCY (operator own location; staff broad; self)
 DROP POLICY IF EXISTS occ_select_operator ON campus_occupancy;
 CREATE POLICY occ_select_operator ON campus_occupancy FOR SELECT TO authenticated
-  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND last_gate_id = (SELECT gate_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid));
+  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND last_location_id = (SELECT location_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid));
 DROP POLICY IF EXISTS occ_select_staff ON campus_occupancy;
 CREATE POLICY occ_select_staff   ON campus_occupancy FOR SELECT TO authenticated
   USING (is_admin(current_setting('app.current_user_id', true)::uuid) OR is_warden(current_setting('app.current_user_id', true)::uuid));
@@ -1077,27 +1077,27 @@ CREATE POLICY vlogs_update_auth ON visitor_logs FOR UPDATE TO authenticated
   USING (is_operator(current_setting('app.current_user_id', true)::uuid) OR is_admin(current_setting('app.current_user_id', true)::uuid));
 
 -- 6.8 GATE PASSES (owner + guardian of wards + staff approvers)
-DROP POLICY IF EXISTS passes_select_own ON gate_passes;
-CREATE POLICY passes_select_own ON gate_passes FOR SELECT TO authenticated
+DROP POLICY IF EXISTS passes_select_own ON location_passes;
+CREATE POLICY passes_select_own ON location_passes FOR SELECT TO authenticated
   USING (user_id = current_setting('app.current_user_id', true)::uuid OR user_id = ANY(get_guardian_wards(current_setting('app.current_user_id', true)::uuid)));
-DROP POLICY IF EXISTS passes_select_staff ON gate_passes;
-CREATE POLICY passes_select_staff ON gate_passes FOR SELECT TO authenticated
+DROP POLICY IF EXISTS passes_select_staff ON location_passes;
+CREATE POLICY passes_select_staff ON location_passes FOR SELECT TO authenticated
   USING (is_admin(current_setting('app.current_user_id', true)::uuid) OR is_warden(current_setting('app.current_user_id', true)::uuid));
-DROP POLICY IF EXISTS passes_insert_own ON gate_passes;
-CREATE POLICY passes_insert_own ON gate_passes FOR INSERT TO authenticated WITH CHECK (
+DROP POLICY IF EXISTS passes_insert_own ON location_passes;
+CREATE POLICY passes_insert_own ON location_passes FOR INSERT TO authenticated WITH CHECK (
   user_id = current_setting('app.current_user_id', true)::uuid OR user_id = ANY(get_guardian_wards(current_setting('app.current_user_id', true)::uuid)) OR is_admin(current_setting('app.current_user_id', true)::uuid));
-DROP POLICY IF EXISTS passes_update_approvers ON gate_passes;
-CREATE POLICY passes_update_approvers ON gate_passes FOR UPDATE TO authenticated USING (
+DROP POLICY IF EXISTS passes_update_approvers ON location_passes;
+CREATE POLICY passes_update_approvers ON location_passes FOR UPDATE TO authenticated USING (
   is_admin(current_setting('app.current_user_id', true)::uuid) OR is_warden(current_setting('app.current_user_id', true)::uuid))
   WITH CHECK (is_admin(current_setting('app.current_user_id', true)::uuid) OR is_warden(current_setting('app.current_user_id', true)::uuid));
 
--- 6.9 ALERTS (admin; operators own gate)
+-- 6.9 ALERTS (admin; operators own location)
 DROP POLICY IF EXISTS alerts_select_admin ON alerts;
 CREATE POLICY alerts_select_admin ON alerts FOR SELECT TO authenticated USING (is_admin(current_setting('app.current_user_id', true)::uuid));
 
 DROP POLICY IF EXISTS alerts_select_op ON alerts;
 CREATE POLICY alerts_select_op   ON alerts FOR SELECT TO authenticated
-  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND (gate_id = (SELECT gate_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid) OR gate_id IS NULL));
+  USING (is_operator(current_setting('app.current_user_id', true)::uuid) AND (location_id = (SELECT location_id FROM users WHERE id = current_setting('app.current_user_id', true)::uuid) OR location_id IS NULL));
 DROP POLICY IF EXISTS alerts_resolve_admin ON alerts;
 CREATE POLICY alerts_resolve_admin ON alerts FOR UPDATE TO authenticated USING (is_admin(current_setting('app.current_user_id', true)::uuid)) WITH CHECK (is_admin(current_setting('app.current_user_id', true)::uuid));
 
@@ -1138,13 +1138,13 @@ CREATE POLICY emailq_service ON notification_email_queue FOR ALL TO service_role
 -- ============================================================================
 -- SECTION 7: INDEXES
 -- ============================================================================
-CREATE INDEX IF NOT EXISTS idx_gates_active ON gates(is_active);
+CREATE INDEX IF NOT EXISTS idx_locations_active ON locations(is_active);
 CREATE INDEX IF NOT EXISTS idx_users_unique_id ON users(unique_id);
 CREATE INDEX IF NOT EXISTS idx_users_handle ON users(handle);
 CREATE INDEX IF NOT EXISTS idx_users_email  ON users(email);
 CREATE INDEX IF NOT EXISTS idx_users_login_identifier ON users(login_identifier);
 CREATE INDEX IF NOT EXISTS idx_users_role   ON users(role);
-CREATE INDEX IF NOT EXISTS idx_users_gate_id ON users(gate_id);
+CREATE INDEX IF NOT EXISTS idx_users_location_id ON users(location_id);
 CREATE INDEX IF NOT EXISTS idx_users_name ON users USING gin (name gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_sdetails_roll ON student_details(roll);
 CREATE INDEX IF NOT EXISTS idx_sdetails_guardian ON student_details(guardian_id);
@@ -1154,15 +1154,15 @@ CREATE INDEX IF NOT EXISTS idx_vlogs_user_id ON visitor_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_vlogs_status ON visitor_logs(status);
 CREATE INDEX IF NOT EXISTS idx_mlogs_timestamp ON movement_logs(timestamp DESC);
 CREATE INDEX IF NOT EXISTS idx_mlogs_direction ON movement_logs(direction);
-CREATE INDEX IF NOT EXISTS idx_mlogs_gate_id ON movement_logs(gate_id);
-CREATE INDEX IF NOT EXISTS idx_mlogs_gate_name ON movement_logs(gate_name);
+CREATE INDEX IF NOT EXISTS idx_mlogs_location_id ON movement_logs(location_id);
+CREATE INDEX IF NOT EXISTS idx_mlogs_location_name ON movement_logs(location_name);
 CREATE INDEX IF NOT EXISTS idx_mlogs_operator_id ON movement_logs(operator_id);
 CREATE INDEX IF NOT EXISTS idx_mlogs_user_id ON movement_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_daily_stats_date ON daily_stats(date);
-CREATE INDEX IF NOT EXISTS idx_gpasses_user_id ON gate_passes(user_id);
-CREATE INDEX IF NOT EXISTS idx_gpasses_final_status ON gate_passes(final_status);
-CREATE INDEX IF NOT EXISTS idx_gpasses_requested_at ON gate_passes(requested_at DESC);
-CREATE INDEX IF NOT EXISTS idx_occ_last_gate ON campus_occupancy(last_gate_id);
+CREATE INDEX IF NOT EXISTS idx_gpasses_user_id ON location_passes(user_id);
+CREATE INDEX IF NOT EXISTS idx_gpasses_final_status ON location_passes(final_status);
+CREATE INDEX IF NOT EXISTS idx_gpasses_requested_at ON location_passes(requested_at DESC);
+CREATE INDEX IF NOT EXISTS idx_occ_last_gate ON campus_occupancy(last_location_id);
 CREATE INDEX IF NOT EXISTS idx_occ_status ON campus_occupancy(current_status);
 CREATE INDEX IF NOT EXISTS idx_alerts_timestamp ON alerts(timestamp DESC);
 CREATE INDEX IF NOT EXISTS idx_alerts_resolved ON alerts(resolved);
@@ -1183,20 +1183,20 @@ CREATE INDEX IF NOT EXISTS idx_sysalerts_resolved ON system_alerts(resolved);
 
 -- Composite performance indexes for movement_logs and daily_stats
 CREATE INDEX IF NOT EXISTS idx_mlogs_user_timestamp ON movement_logs(user_id, timestamp DESC);
-CREATE INDEX IF NOT EXISTS idx_mlogs_gate_timestamp ON movement_logs(gate_id, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_mlogs_gate_timestamp ON movement_logs(location_id, timestamp DESC);
 CREATE INDEX IF NOT EXISTS idx_mlogs_timestamp_direction ON movement_logs(timestamp DESC, direction);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_stats_date_gate ON daily_stats(date, gate_id);
-CREATE INDEX IF NOT EXISTS idx_daily_stats_gate_date ON daily_stats(gate_id, date DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_stats_date_gate ON daily_stats(date, location_id);
+CREATE INDEX IF NOT EXISTS idx_daily_stats_gate_date ON daily_stats(location_id, date DESC);
 
 -- ============================================================================
 -- SECTION 8: SEED DATA
 -- ============================================================================
--- Gates are data-driven; no fixed gate-1/2/3 ids. Seed logical campus gates.
-INSERT INTO gates (gate_code, name, location, type, is_active, latitude, longitude, allowed_radius_meters) VALUES
+-- Locations are data-driven; no fixed location-1/2/3 ids. Seed logical campus locations.
+INSERT INTO locations (location_code, name, location, type, is_active, latitude, longitude, allowed_radius_meters) VALUES
   ('MAIN',   'Main Campus Gate', 'Main Entrance',   'main',    TRUE,  18.7950, 78.9300, 200),
   ('HOSTEL', 'Hostel Gate 1',    'Boys Hostel Block A', 'hostel', TRUE,  18.7945, 78.9310, 200),
   ('BACK',   'Back Gate',        'Back Campus Entry', 'back',   TRUE,  18.7960, 78.9290, 200)
-ON CONFLICT (gate_code) DO UPDATE
+ON CONFLICT (location_code) DO UPDATE
   SET name = EXCLUDED.name, location = EXCLUDED.location,
       type = EXCLUDED.type, is_active = EXCLUDED.is_active,
       latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
@@ -1211,16 +1211,16 @@ COMMENT ON TABLE student_details IS 'Optional student layer keyed by user_id; ro
 COMMENT ON TABLE employee_details IS 'Optional employee layer for faculty/staff/worker keyed by user_id';
 COMMENT ON TABLE movement_logs IS 'Every scan; every user has their own in/out trail; direction auto-derived via campus_occupancy trigger';
 COMMENT ON TABLE campus_occupancy IS 'Current IN/OUT state per user - drives automatic direction toggle';
-COMMENT ON TABLE gate_passes IS 'Exit approval flow; request is for the user; guardian + admin approval';
-COMMENT ON TABLE alerts IS 'Security/safety events at gates';
+COMMENT ON TABLE location_passes IS 'Exit approval flow; request is for the user; guardian + admin approval';
+COMMENT ON TABLE alerts IS 'Security/safety events at locations';
 COMMENT ON TABLE audit_logs IS 'System action trail (movement/pass/user changes)';
 COMMENT ON TABLE notifications IS 'In-app/push/sms/email notifications';
 COMMENT ON TABLE backups IS 'Database backup metadata';
 COMMENT ON COLUMN users.status IS 'Active vs suspended/locked account states';
 COMMENT ON COLUMN movement_logs.direction IS 'IN or OUT - driven by campus_occupancy.current_status';
 COMMENT ON COLUMN campus_occupancy.current_status IS 'IN or OUT - determines next scan direction';
-COMMENT ON COLUMN gate_passes.final_status IS 'PENDING|APPROVED|REJECTED|APPROVED_PARENT|APPROVED_ADMIN|COMPLETED';
-COMMENT ON COLUMN gate_passes.reason IS 'Exit type: Home Out|Day Out|Leave|Regular|Outing|Emergency';
+COMMENT ON COLUMN location_passes.final_status IS 'PENDING|APPROVED|REJECTED|APPROVED_PARENT|APPROVED_ADMIN|COMPLETED';
+COMMENT ON COLUMN location_passes.reason IS 'Exit type: Home Out|Day Out|Leave|Regular|Outing|Emergency';
 COMMENT ON COLUMN student_details.student_type IS 'HM=Hostel Male|HF=Hostel Female|DM=Day Male|DF=Day Female';
 
 -- ============================================================================
@@ -1392,7 +1392,7 @@ CREATE TABLE IF NOT EXISTS public.feedback (
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_created_at ON public.feedback(created_at DESC);
 
-CREATE TABLE IF NOT EXISTS public.gate_holidays (
+CREATE TABLE IF NOT EXISTS public.location_holidays (
   id TEXT PRIMARY KEY,
   name TEXT,
   date TEXT NOT NULL,
@@ -1400,11 +1400,11 @@ CREATE TABLE IF NOT EXISTS public.gate_holidays (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
-CREATE INDEX IF NOT EXISTS idx_gate_holidays_date ON public.gate_holidays(date);
+CREATE INDEX IF NOT EXISTS idx_location_holidays_date ON public.location_holidays(date);
 
-CREATE TABLE IF NOT EXISTS public.gate_schedules (
+CREATE TABLE IF NOT EXISTS public.location_schedules (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  gate_id UUID REFERENCES gates(id) ON DELETE CASCADE,
+  location_id UUID REFERENCES locations(id) ON DELETE CASCADE,
   day_of_week INTEGER NOT NULL,
   open_time TIME NOT NULL,
   close_time TIME NOT NULL,
@@ -1412,7 +1412,7 @@ CREATE TABLE IF NOT EXISTS public.gate_schedules (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
-CREATE INDEX IF NOT EXISTS idx_gate_schedules_gate_id ON public.gate_schedules(gate_id);
+CREATE INDEX IF NOT EXISTS idx_location_schedules_location_id ON public.location_schedules(location_id);
 
 CREATE TABLE IF NOT EXISTS public.integration_configs (
   id VARCHAR(100) PRIMARY KEY,
@@ -1536,7 +1536,7 @@ CREATE TABLE IF NOT EXISTS public.saved_report_definitions (
 CREATE TABLE IF NOT EXISTS public.scans (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   person_id UUID REFERENCES users(id) ON DELETE CASCADE,
-  gate_id UUID REFERENCES gates(id) ON DELETE SET NULL,
+  location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
   direction TEXT CHECK (direction IN ('in', 'out', 'entry', 'exit')),
   status TEXT,
   scan_time TIMESTAMPTZ DEFAULT NOW(),
@@ -1559,7 +1559,7 @@ CREATE TABLE IF NOT EXISTS public.scheduled_jobs (
 CREATE TABLE IF NOT EXISTS public.security_alerts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-  gate_id UUID REFERENCES gates(id) ON DELETE SET NULL,
+  location_id UUID REFERENCES locations(id) ON DELETE SET NULL,
   severity TEXT CHECK (severity IN ('low', 'medium', 'high', 'critical')),
   message TEXT,
   status TEXT DEFAULT 'open',
@@ -1569,16 +1569,16 @@ CREATE TABLE IF NOT EXISTS public.security_alerts (
 );
 
 -- 2.x DUTY / SHIFT ROSTER
--- `shifts` is the recurring duty pattern for a person at a gate (security,
--- caretaker, warden, worker). One row = "person P works gate G on weekday W
+-- `shifts` is the recurring duty pattern for a person at a location (security,
+-- caretaker, warden, worker). One row = "person P works location G on weekday W
 -- from start to end". `shift_instances` is the materialized schedule: concrete
 -- dated occurrences generated from the pattern, so a supervisor/principal can
--- answer "who is on duty at gate G at time T?". Both are null-tolerant and
+-- answer "who is on duty at location G at time T?". Both are null-tolerant and
 -- read via /api/admin/people/:id.
 CREATE TABLE IF NOT EXISTS public.shifts (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  gate_id      UUID REFERENCES gates(id) ON DELETE SET NULL,
+  location_id      UUID REFERENCES locations(id) ON DELETE SET NULL,
   role_label   TEXT,               -- e.g. 'gate_guard', 'caretaker', 'hostel_warden'
   weekday      INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6), -- 0=Sun .. 6=Sat
   start_time   TIME NOT NULL DEFAULT '08:00',
@@ -1589,8 +1589,8 @@ CREATE TABLE IF NOT EXISTS public.shifts (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_shifts_user ON public.shifts(user_id);
-CREATE INDEX IF NOT EXISTS idx_shifts_gate ON public.shifts(gate_id);
-CREATE INDEX IF NOT EXISTS idx_shifts_active ON public.shifts (user_id, gate_id, weekday) WHERE enabled;
+CREATE INDEX IF NOT EXISTS idx_shifts_gate ON public.shifts(location_id);
+CREATE INDEX IF NOT EXISTS idx_shifts_active ON public.shifts (user_id, location_id, weekday) WHERE enabled;
 
 -- Dated, materialized shift occurrences (generated from `shifts` patterns or
 -- entered ad-hoc). Lets "who is on duty now / on date D" be answered directly.
@@ -1598,7 +1598,7 @@ CREATE TABLE IF NOT EXISTS public.shift_instances (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   shift_id     UUID REFERENCES shifts(id) ON DELETE SET NULL,
   user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  gate_id      UUID REFERENCES gates(id) ON DELETE SET NULL,
+  location_id      UUID REFERENCES locations(id) ON DELETE SET NULL,
   shift_date   DATE NOT NULL,
   starts_at    TIMESTAMPTZ NOT NULL,
   ends_at      TIMESTAMPTZ NOT NULL,
@@ -1607,7 +1607,7 @@ CREATE TABLE IF NOT EXISTS public.shift_instances (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_shift_instances_user_date ON public.shift_instances(user_id, shift_date);
-CREATE INDEX IF NOT EXISTS idx_shift_instances_gate_date ON public.shift_instances(gate_id, shift_date);
+CREATE INDEX IF NOT EXISTS idx_shift_instances_gate_date ON public.shift_instances(location_id, shift_date);
 CREATE INDEX IF NOT EXISTS idx_shift_instances_window ON public.shift_instances (starts_at, ends_at);
 
 CREATE TABLE IF NOT EXISTS public.sessions (

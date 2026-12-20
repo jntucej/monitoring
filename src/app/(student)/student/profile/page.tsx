@@ -7,10 +7,11 @@ import { RoleProfileSettingsPanel } from "@/components/nav/RoleProfileSettingsPa
 import { RoleLogoutButton } from "@/components/shared/RoleLogoutButton";
 import { AcademicPersonalSection } from "@/components/student/AcademicPersonalSection";
 import { StudentMentorCard } from "@/components/student/StudentMentorCard";
-import { ThemePicker } from "@/components/student/ThemePicker";
 import { SakugaControls } from "@/components/student/SakugaControls";
+import { ProfileExportCard } from "@/components/student/ProfileExportCard";
 import { StudentPositionCard } from "@/components/student/StudentPositionCard";
 import { StudentQrCredentials } from "@/components/student/StudentQrCredentials";
+import { StudentPassStatus } from "@/components/student/StudentPassStatus";
 import { RequestSecurityPresence } from "@/components/student/RequestSecurityPresence";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PageLoading } from "@/components/shared/LoadingStates";
@@ -47,11 +48,14 @@ function StudentProfileInner() {
       {/* Roll-number QR + the 60-second live token QR. Both are minted
           server-side only while the account is ACTIVE. */}
       <StudentQrCredentials />
+      <StudentPassStatus />
       <RequestSecurityPresence />      {/* Position-aware card: varies by where you live (hosteller vs day
           scholar) and where you are now (in/out of campus). */}
       <StudentPositionCard />
       <UserProfileTab />
-      <ThemePicker />
+      <ProfileExportCard />
+      {/* Sakuga VFX theme is female-student-only; the generic ThemePicker is gone,
+          so the only theme adjustment is the Sakuga control set. */}
       {isFemale && <SakugaControls />}
       <AcademicPersonalSection />
       <StudentMentorCard />

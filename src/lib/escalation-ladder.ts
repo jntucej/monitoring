@@ -22,12 +22,12 @@ import type { Domain, CanAct } from "@/lib/permission-model";
 
 export const LADDER: Record<Domain, string[]> = {
   academics: ["faculty", "hod", "vice_principal", "principal"],
-  hostel: ["caretaker", "warden", "deputy_warden", "hostel_manager", "principal"],
-  mess: ["mess_incharge", "warden", "deputy_warden", "principal"],
+  hostel: ["caretaker", "chief_warden", "deputy_warden", "hostel_manager", "principal"],
+  mess: ["mess_incharge", "chief_warden", "deputy_warden", "principal"],
   exam: ["exam_branch", "exam_superintendent", "vice_principal", "principal"],
-  gate: ["operator", "supervisor", "warden", "principal"],
-  gate_pass: ["operator", "supervisor", "warden", "deputy_warden", "principal"],
-  medical: ["medical_officer", "warden", "principal"],
+  gate: ["operator", "supervisor", "chief_warden", "principal"],
+  gate_pass: ["operator", "supervisor", "chief_warden", "deputy_warden", "principal"],
+  medical: ["medical_officer", "chief_warden", "principal"],
   finance: ["finance_officer", "deputy_warden", "principal"],
   infrastructure: ["caretaker", "admin", "sysadmin"],
   governance: ["admin", "principal", "sysadmin"],

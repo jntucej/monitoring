@@ -24,8 +24,8 @@ export interface BoardRow {
   person_type: string | null;
   direction: string;
   reason: string | null;
-  gate_id: string | null;
-  gate_name: string | null;
+  location_id: string | null;
+  location_name: string | null;
   timestamp: string;
   scan_type: string | null;
   is_correction: boolean | null;
@@ -179,7 +179,7 @@ export function Board({ source, itemKey, onSelect }: BoardProps) {
                   {/* gate + reason */}
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-xs text-text-secondary max-w20 truncate">
-                      {row.gate_name || row.gate_id || "Gate"}
+                      {row.location_name || row.location_id || "Gate"}
                     </span>
                     {row.reason ? (
                       <span className="surface-card text-xs px-1.5 py-0.5 bg-bg-elevated text-text-secondary max-w-[70px] truncate">

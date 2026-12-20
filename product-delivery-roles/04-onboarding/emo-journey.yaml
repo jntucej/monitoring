@@ -1,0 +1,12 @@
+# Role: emo — onboarding journey
+# Source: src/config/roles/emo.ts RoleConfig.onboarding.steps[]
+role: emo
+onboarding:
+  source: "src/config/roles/emo.ts"
+  steps:
+    - target: "incident-radar"
+      title: "Incident radar"
+      body: "Active incidents by severity and location, with resolution status."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

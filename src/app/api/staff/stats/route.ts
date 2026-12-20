@@ -8,22 +8,29 @@ import { withApiChain } from "@/lib/api-chain";
 import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
+import {
+  PEOPLE_ROLE_GROUPS,
+  isRestrictedStatus,
+  ROLE_TO_PEOPLE_GROUP,
+} from "@/lib/peopleCounts";
 
-const STAFF_ROLES = [
-  "operator", "admin", "sysadmin", "supervisor", "guardian", "hod",
-  "faculty", "staff", "principal", "worker", "visitor", "caretaker",
-  "deputy_warden", "hostel_manager", "principal", "vice_principal",
-  "oie", "exam_branch",
-];
+// Every non-student role from the canonical role registry (derived from
+// @/lib/peopleCounts, backed by the DB role CHECK + workforce taxonomy).
+// Unknown/legacy rows are excluded rather than silently dropped from a
+// bucket that pretends to cover the whole registry.
+const STAFF_ROLES = Object.keys(ROLE_TO_PEOPLE_GROUP).filter(
+  (role) => ROLE_TO_PEOPLE_GROUP[role] !== "students",
+);
 
-// Hierarchy buckets for the role infographic (matches the sysadmin staff page
-// filter groups: Admin / Academic / Hostel / Field).
-const ROLE_GROUPS: Array<{ label: string; roles: string[]; color: string }> = [
-  { label: "Admin", roles: ["sysadmin", "admin"], color: "bg-red-500" },
-  { label: "Academic", roles: ["principal", "vice_principal", "oie", "exam_branch", "hod", "faculty"], color: "bg-blue-500" },
-  { label: "Hostel", roles: ["principal", "deputy_warden", "hostel_manager", "caretaker", "supervisor"], color: "bg-cyan-500" },
-  { label: "Field", roles: ["operator", "staff", "worker"], color: "bg-emerald-500" },
-  { label: "Other", roles: ["guardian", "visitor"], color: "bg-slate-500" },
+// Canonical, mutually exclusive hierarchy buckets mirroring the people-count
+// role groups. No role appears in two buckets (previously `principal` was
+// counted in both Academic and Hostel) and every valid staff role is covered.
+const ROLE_GROUPS: Array<{ label: string; roles: readonly string[]; color: string }> = [
+  { label: "Faculty & Academic", roles: PEOPLE_ROLE_GROUPS.faculty, color: "bg-blue-500" },
+  { label: "Staff & Admin", roles: PEOPLE_ROLE_GROUPS.staff, color: "bg-red-500" },
+  { label: "Security", roles: PEOPLE_ROLE_GROUPS.security, color: "bg-cyan-500" },
+  { label: "Workers", roles: PEOPLE_ROLE_GROUPS.workers, color: "bg-emerald-500" },
+  { label: "Other", roles: PEOPLE_ROLE_GROUPS.other, color: "bg-slate-500" },
 ];
 
 interface StaffStats {
@@ -78,7 +85,8 @@ async function handleGet(req: NextRequest) {
 
     const total = staffRows.length;
     const active = staffRows.filter((s: any) => s.status === "ACTIVE").length;
-    const suspended = staffRows.filter((s: any) => s.status === "SUSPENDED" || s.status === "LOCKED").length;
+    // Canonical restricted bucket: SUSPENDED + LOCKED + DISABLED.
+    const suspended = staffRows.filter((s: any) => isRestrictedStatus(s.status)).length;
 
     // --- Role hierarchy (grouped, each group with its role breakdown) ---
     const roleCounts: Record<string, number> = {};

@@ -16,7 +16,7 @@ const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
 type MovementLogRow = {
   id: string;
-  gate_id: string;
+  location_id: string;
   direction: string | null;
   operator_id: string | null;
   operator_name: string | null;
@@ -29,12 +29,12 @@ type OperatorRow = {
   email: string | null;
   unique_id: string | null;
   role: string;
-  gate_id: string | null;
+  location_id: string | null;
   status: string;
 };
 
 type RecentLogRow = {
-  gate_id: string;
+  location_id: string;
   operator_id: string | null;
   operator_name: string | null;
   timestamp: string;
@@ -50,19 +50,19 @@ async function handleGet(_req: NextRequest) {
     // All three reads fire concurrently against the Postgres pool.
     const [logsRes, opsRes, recentRes] = await Promise.all([
       query<MovementLogRow>(
-        `SELECT id, gate_id, direction, operator_id, operator_name, timestamp::text
+        `SELECT id, location_id, direction, operator_id, operator_name, timestamp::text
            FROM movement_logs
           WHERE timestamp >= $1::timestamptz
           ORDER BY timestamp ASC`,
         [todayStart.toISOString()],
       ),
       query<OperatorRow>(
-        `SELECT id, name, email, unique_id, role, gate_id, status
+        `SELECT id, name, email, unique_id, role, location_id, status
            FROM users
           WHERE role = 'operator'`,
       ),
       query<RecentLogRow>(
-        `SELECT gate_id, operator_id, operator_name, timestamp::text
+        `SELECT location_id, operator_id, operator_name, timestamp::text
            FROM movement_logs
           WHERE timestamp >= $1::timestamptz
           ORDER BY timestamp ASC`,
@@ -74,10 +74,10 @@ async function handleGet(_req: NextRequest) {
     const operators = opsRes.rows ?? [];
     const recentLogs = recentRes.rows ?? [];
 
-    // Real assignment map: gate_id -> operators actually assigned to it.
+    // Real assignment map: location_id -> operators actually assigned to it.
     const assignedByGate: Record<string, OperatorRow[]> = {};
     for (const op of operators) {
-      const gid = op.gate_id;
+      const gid = op.location_id;
       if (!gid) continue;
       (assignedByGate[gid] ||= []).push(op);
     }
@@ -88,7 +88,7 @@ async function handleGet(_req: NextRequest) {
       { at: string; operatorId: string | null; operatorName: string | null }
     > = {};
     for (const l of recentLogs) {
-      const gid = l.gate_id;
+      const gid = l.location_id;
       if (!gid) continue;
       const ts = String(l.timestamp);
       const prev = lastInWindowByGate[gid];
@@ -103,7 +103,7 @@ async function handleGet(_req: NextRequest) {
 
     const allGates = await getAllGatesLive();
     const devices = allGates.map((gate) => {
-      const gateLogs = logs.filter((l) => l.gate_id === gate.id);
+      const gateLogs = logs.filter((l) => l.location_id === gate.id);
       const entriesToday = gateLogs.filter((l) => {
         const dir = String(l.direction || "").toUpperCase();
         return dir === "IN" || dir === "ENTRY";
@@ -171,7 +171,7 @@ async function handleGet(_req: NextRequest) {
         id: gate.id,
         name: gate.name,
         location: gate.location,
-        gateCode: gate.gateCode || "GATE",
+        locationCode: gate.locationCode || "GATE",
         status,
         isOnline,
         scannedRecently: !!lastInWindow,
@@ -206,5 +206,5 @@ export const GET = withApiChain(handleGet, {
   route: "/api/gate/devices",
   auth: "user",
   requiredRole: ["admin", "sysadmin"],
-  rateLimit: { keyPrefix: "gate_devices", maxRequests: 60 },
+  rateLimit: { keyPrefix: "location_devices", maxRequests: 60 },
 });

@@ -38,27 +38,32 @@ export async function withOutboxTransaction<T>(
     // 1. Domain mutation
     result = await fn(tx);
 
-    // 2. Outbox event
+    // 2. Outbox event — the live table has no tenant_id / scope_filter
+    //    columns (event_type, payload, status, idempotency_key, ...).
+    //    Fold scope into the payload so the relay can still fan out by scope.
     if (outboxEvent) {
       await tx.query(
         `INSERT INTO public.domain_outbox
-           (tenant_id, event_type, scope_filter, payload, status)
-         VALUES ($1, $2, $3, $4, 'PENDING')`,
-        [outboxEvent.tenantId, outboxEvent.eventType,
-         JSON.stringify(outboxEvent.scopeFilter || {}),
-         JSON.stringify(outboxEvent.payload)],
+           (event_type, payload, status)
+         VALUES ($1, $2, 'PENDING')`,
+        [outboxEvent.eventType,
+         JSON.stringify({
+           tenant_id: outboxEvent.tenantId,
+           scope: outboxEvent.scopeFilter || {},
+           ...outboxEvent.payload,
+         })],
       );
     }
 
-    // 3. Deadline watch
+    // 3. Deadline watch — the live table has no tenant_id/assigned_role
+    //    columns; map entity_id → entity_type (the schema's actual column).
     if (deadlineWatch) {
       await tx.query(
         `INSERT INTO public.deadline_watches
-           (tenant_id, watch_type, entity_id, assigned_role, due_at, status, policy_version_id)
-         VALUES ($1, $2, $3, $4, $5, 'OPEN', $6)`,
-        [deadlineWatch.tenantId, deadlineWatch.watchType, deadlineWatch.entityId,
-         deadlineWatch.assignedRole, deadlineWatch.dueAt,
-         deadlineWatch.policyVersionId || null],
+           (watch_type, entity_type, entity_id, due_at, status, policy_version_id)
+         VALUES ($1, $2, $3, $4, 'OPEN', $5)`,
+        [deadlineWatch.watchType, "uuid", deadlineWatch.entityId,
+         deadlineWatch.dueAt, deadlineWatch.policyVersionId || null],
       );
     }
 

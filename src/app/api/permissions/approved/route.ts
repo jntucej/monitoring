@@ -84,9 +84,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       modernPasses = (perms || []) as unknown as PassRow[];
     }
 
-    // 2. Legacy path: gate_passes table.
+    // 2. Legacy path: location_passes table.
     const { data: legacyPasses } = await client
-      .from("gate_passes")
+      .from("location_passes")
       .select("*")
       .eq("roll", normalizedRoll)
       .in("final_status", ["APPROVED", "APPROVED_PARENT", "APPROVED_ADMIN"])

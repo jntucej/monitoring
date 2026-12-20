@@ -13,11 +13,29 @@ function relativeAge(iso: string, now: number): string {
   return `${Math.floor(h / 24)}d ago`;
 }
 
-async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
-  const deptId = auth.departmentId;
+async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+  // M:1 wiring — an HOD may chair multiple departments. Resolve the effective
+  // set (home code + junction rows), then scope KPIs to ?department=<code>
+  // when given, otherwise merge across all chaired departments.
+  const junction = await query<{ department_id: string }>(
+    `SELECT DISTINCT department_id FROM user_departments WHERE user_id = $1::uuid`,
+    [auth.userId]
+  ).catch(() => ({ rows: [] as { department_id: string }[] }));
+  const homeCode = auth.departmentId ? [auth.departmentId] : [];
+  const allDepts = Array.from(new Set([...homeCode, ...junction.rows.map((r) => r.department_id)]));
+
+  const requestedDept = req.nextUrl.searchParams.get("department");
+  const deptCodes =
+    requestedDept && allDepts.includes(requestedDept) ? [requestedDept] : allDepts;
+  const deptIn = deptCodes.length > 0 ? deptCodes : [auth.departmentId ?? ""];
+
+  // Single-code fallback for queries that can't take ANY($1::text[]) (ranking CTE).
+  const deptId = requestedDept ?? allDepts[0] ?? auth.departmentId;
   if (!deptId) {
     return ok({
       empty: true,
+      requestedDepartment: null,
+      departments: [],
       counts: { pending: 0, escalated: 0, overdue: 0, todayDecisions: 0 },
       priorityItems: [],
       faculty: { total: 0, presentToday: 0, lateToday: 0, absentToday: 0, needsAttention: 0 },
@@ -55,8 +73,8 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
            ) AS today_decisions
          FROM permissions p
          JOIN users u ON u.id = p.requester_user_id
-         WHERE u.department_id = $1`,
-        [deptId]
+         WHERE u.department_id = ANY($1::text[])`,
+        [deptIn]
       ).catch(() => ({
         rows: [{ pending: "0", escalated: "0", overdue: "0", today_decisions: "0" }],
       })),
@@ -75,15 +93,15 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
         `SELECT p.id, p.ticket_number, p.workflow_type, p.reason, p.sla_deadline,
                 p.created_at, u.name AS student_name,
                 (SELECT COUNT(*) FROM users
-                 WHERE department_id = $1 AND role = 'student' AND status = 'ACTIVE') AS impacted_count
+                 WHERE department_id = ANY($2::text[]) AND role = 'student' AND status = 'ACTIVE') AS impacted_count
            FROM permissions p
            JOIN users u ON u.id = p.requester_user_id
-          WHERE u.department_id = $1
+          WHERE u.department_id = ANY($1::text[])
             AND p.current_stage = 'hod'
             AND p.status IN ('PENDING','ESCALATED')
           ORDER BY p.sla_deadline ASC NULLS LAST, p.created_at ASC
           LIMIT 20`,
-        [deptId]
+        [deptIn, deptIn]
       ).catch(() => ({ rows: [] as any[] })),
 
       // Faculty needing attention
@@ -115,10 +133,10 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                AND ml.timestamp::date = CURRENT_DATE
            )) AS absent_today
          FROM users u
-         WHERE u.department_id = $1
+         WHERE u.department_id = ANY($1::text[])
            AND u.role IN ('faculty','hod')
            AND u.status = 'ACTIVE'`,
-        [deptId]
+        [deptIn]
       ).catch(() => ({
         rows: [{ total: "0", present_today: "0", late_today: "0", absent_today: "0" }],
       })),
@@ -131,9 +149,9 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
            COUNT(*) FILTER (WHERE co.current_status = 'OUT') AS off_campus
          FROM users u
          LEFT JOIN campus_occupancy co ON co.user_id = u.id
-         WHERE u.department_id = $1
+         WHERE u.department_id = ANY($1::text[])
            AND u.role = 'student'`,
-        [deptId]
+        [deptIn]
       ).catch(() => ({ rows: [{ total: "0", on_campus: "0", off_campus: "0" }] })),
 
       // Department ranking vs peers (today's attendance)
@@ -168,8 +186,10 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
          SELECT department_id AS my_dept, rate AS my_rate,
                 avg_rate AS college_avg, rnk AS my_rank, total AS total_depts
            FROM ranked
-          WHERE department_id = $1`,
-        [deptId]
+          WHERE department_id = ANY($1::text[])
+          ORDER BY rate DESC
+          LIMIT 1`,
+        [deptIn]
       ).catch(() => ({
         rows: [{ my_dept: deptId, my_rate: "0", college_avg: "0", my_rank: "0", total_depts: "0" }],
       })),
@@ -252,7 +272,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
            JOIN users u ON u.id = p.requester_user_id
            WHERE p.current_stage = 'hod'
              AND p.status IN ('APPROVED','REJECTED')
-             AND u.department_id = $1
+             AND u.department_id = ANY($1::text[])
          )
          SELECT this_week, last_week,
            COALESCE((SELECT AVG(EXTRACT(EPOCH FROM (p.updated_at - p.created_at)))
@@ -260,10 +280,10 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                     JOIN users u ON u.id = p.requester_user_id
                     WHERE p.current_stage = 'hod'
                       AND p.status IN ('APPROVED','REJECTED')
-                      AND u.department_id = $1
+                      AND u.department_id = ANY($1::text[])
                       AND p.updated_at >= NOW() - INTERVAL '7 days'), 0)::numeric AS avg_response_sec
          FROM buckets`,
-        [deptId]
+        [deptIn]
       ).catch(() => ({ rows: [{ this_week: "0", last_week: "0", avg_response_sec: "0" }] })),
     ]);
 
@@ -274,7 +294,15 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   const ins = insightsRes.rows[0] ?? { this_week: "0", last_week: "0", avg_response_sec: "0" };
   const now = Date.now();
 
+  const deptNames = await query<{ code: string; name: string | null }>(
+    `SELECT code, name FROM departments WHERE code = ANY($1::text[])`,
+    [deptIn]
+  ).catch(() => ({ rows: [] as { code: string; name: string | null }[] }));
+  const nameMap = new Map(deptNames.rows.map((r) => [r.code, r.name ?? r.code]));
+
   return ok({
+    requestedDepartment: requestedDept ?? null,
+    departments: deptIn.map((code) => ({ code, name: nameMap.get(code) ?? code })),
     counts: {
       pending: Number(c.pending),
       escalated: Number(c.escalated),

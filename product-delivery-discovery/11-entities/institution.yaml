@@ -1,0 +1,21 @@
+# Entity: Institution
+name: Institution
+found_in_repo: true      # tenants table + settings JSONB + per-domain config tables; single-tenant seed
+table: public.tenants
+source: "database/migrations/20270203000000_universityos_core.sql"
+fields:
+  code: { type: "VARCHAR(64) UNIQUE", seed: "jntuhcej", confidence: HIGH }
+  name: { type: "VARCHAR(255) NOT NULL", seed: "JNTUH University College of Engineering Jagtial", confidence: HIGH }
+  domain: { type: "VARCHAR(255)", seed: "jntuhcej.ac.in", confidence: MEDIUM,
+    note: "ABSENT on the live single-tenant shape — created later by 20270204000061 without domain/settings; drift-guard skips seed" }
+  status: { type: "VARCHAR(32) DEFAULT 'ACTIVE'", confidence: MEDIUM, note: "only the default value evidenced" }
+  settings: { type: "JSONB", seed: '{"timezone":"Asia/Kolkata","regulations":["JJR23","JJR27"]}', confidence: MEDIUM }
+  created_at: { type: "TIMESTAMPTZ DEFAULT NOW()", confidence: HIGH }
+  updated_at: { type: "TIMESTAMPTZ DEFAULT NOW()", confidence: HIGH }
+ownership: { value: "institution admin (single-tenant: JNTUH CEJ)", confidence: MEDIUM }
+status: { value: "ACTIVE (single row)", confidence: HIGH }
+audit:
+  - { value: "RLS enabled on tenants via gap-fill migration", source: "20270204000061_persistence_gap_fill (cited in comment)", confidence: MEDIUM }
+lifecycle:
+  notes: "CONFLICT: spec-shape migration (multi-tenant w/ domain+settings) vs live single-tenant shape. Recorded in 12-gaps/conflicts.md."
+  open_question: "No institution onboarding/registration flow; only one institution exists."

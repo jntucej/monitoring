@@ -112,12 +112,12 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelHarnessBody
       // @cej_server_bot signs off a pending pass externally → advance chain.
       const pid = b.passId ?? (
         await query<{ id: string }>(
-          `SELECT id::text FROM public.gate_passes WHERE final_status = 'PENDING' ORDER BY requested_at DESC LIMIT 1`,
+          `SELECT id::text FROM public.location_passes WHERE final_status = 'PENDING' ORDER BY requested_at DESC LIMIT 1`,
         ).catch(() => ({ rows: [] as { id: string }[] }))
       ).rows[0]?.id;
       if (!pid) return fail("NO_PASS", "No pending pass to sign off.", 409);
       await query(
-        `UPDATE public.gate_passes SET guardian_status = 'APPROVED_PARENT', admin_status = 'APPROVED_ADMIN', final_status = 'APPROVED_ADMIN', verification_method = 'CEJ_SERVER_BOT', updated_at = NOW() WHERE id = $1`,
+        `UPDATE public.location_passes SET guardian_status = 'APPROVED_PARENT', admin_status = 'APPROVED_ADMIN', final_status = 'APPROVED_ADMIN', verification_method = 'CEJ_SERVER_BOT', updated_at = NOW() WHERE id = $1`,
         [pid],
       ).catch(() => {});
       return ok({ mutation: b.mutation, passId: pid, note: "@cej_server_bot 1-click sign-off advanced the 5-step chain." });

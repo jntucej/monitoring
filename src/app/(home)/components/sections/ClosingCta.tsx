@@ -10,13 +10,13 @@ export function ClosingCta() {
   return (
     <section aria-labelledby="closing-title" className="pb-20 sm:pb-24">
       <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
-        <div className="relative overflow-hidden rounded-3xl border border-[rgba(251,191,36,0.28)] bg-[var(--home-bg-elev-1)] px-6 py-14 text-center sm:px-12 sm:py-16">
+        <div className="relative overflow-hidden rounded-3xl border border-[var(--home-border-soft)] bg-[var(--home-bg-elev-1)] px-6 py-14 text-center sm:px-12 sm:py-16">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
             style={{
               backgroundImage:
-                "radial-gradient(620px 260px at 50% -25%, rgba(251,191,36,0.16), transparent 70%)",
+                "radial-gradient(620px 260px at 50% -25%, rgba(180,83,9,0.12), transparent 70%)",
             }}
           />
 
@@ -36,14 +36,14 @@ export function ClosingCta() {
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/login"
-                className={`inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--home-accent-gold)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-bg-base)] transition-colors hover:bg-[#FCD34D] sm:w-auto ${FOCUS}`}
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--home-accent-gold)] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[var(--home-accent-gold-hover)] sm:w-auto ${FOCUS}`}
               >
                 {COLLEGE.primaryCTA}
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
               <Link
                 href="/help"
-                className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--home-border-hard)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] sm:w-auto ${FOCUS}`}
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--home-border-hard)] px-6 py-3.5 text-[15px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[var(--home-accent-gold)] hover:bg-[var(--home-bg-hover)] sm:w-auto ${FOCUS}`}
               >
                 {COLLEGE.secondaryCTA}
               </Link>
@@ -53,7 +53,7 @@ export function ClosingCta() {
               Something urgent?{" "}
               <a
                 href={PHONE_HREF}
-                className={`rounded font-semibold text-[var(--home-text-primary)] underline decoration-[rgba(251,191,36,0.5)] underline-offset-4 transition-colors hover:decoration-[var(--home-accent-gold)] ${FOCUS}`}
+                className={`rounded font-semibold text-[var(--home-text-primary)] underline decoration-[rgba(180,83,9,0.5)] underline-offset-4 transition-colors hover:decoration-[var(--home-accent-gold)] ${FOCUS}`}
               >
                 {PHONE_DISPLAY}
               </a>{" "}

@@ -21,9 +21,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     status: string | null;
     gate_in_at: string | null;
     gate_out_at: string | null;
-    operator_gate_id: string | null;
+    operator_location_id: string | null;
   }>(
-    `SELECT id, purpose, destination_block, status, gate_in_at, gate_out_at, operator_gate_id
+    `SELECT id, purpose, destination_block, status, gate_in_at, gate_out_at, operator_location_id
        FROM public.visitor_passes
       WHERE (visitor_phone = (SELECT phone FROM public.users WHERE id = $1)
              OR EXISTS (SELECT 1 FROM public.student_guardians sg WHERE sg.guardian_id = $1))
@@ -46,7 +46,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     "status",
     "gate_in_at",
     "gate_out_at",
-    "operator_gate_id",
+    "operator_location_id",
   ];
   const csv = [headers.join(",")]
     .concat(
@@ -58,7 +58,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           r.status,
           r.gate_in_at,
           r.gate_out_at,
-          r.operator_gate_id,
+          r.operator_location_id,
         ]),
       ),
     )

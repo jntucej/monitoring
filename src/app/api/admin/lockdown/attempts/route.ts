@@ -11,7 +11,7 @@ import type { LockdownRule } from "@/server/policy/lockdown";
  * Data sources (all real, no mocks):
  *   · Blocked attempts: audit_logs rows where action='SCAN_REJECTED' and
  *     details->>'code'='LOCKDOWN_BLOCKED', captured at recordScan time. Each
- *     row carries details.roll / gate_id / details.direction / timestamp.
+ *     row carries details.roll / location_id / details.direction / timestamp.
  *   · Inside vs. Outside split for the rule's scope: campus_occupancy joined
  *     to users (presence IN/OUT), filtered to the scope's cohort.
  *
@@ -21,7 +21,7 @@ import type { LockdownRule } from "@/server/policy/lockdown";
 
 interface AttemptRow {
   roll: string | null;
-  gate_id: string | null;
+  location_id: string | null;
   direction: string | null;
   attempted_at: string;
   attempts: number;
@@ -91,11 +91,11 @@ async function insideOutsideForRule(rule: LockdownRule): Promise<{
 async function handleGet(_req: NextRequest) {
   // Live blocked attempts grouped by (roll, gate, direction). The gate id,
   // roll, and direction live INSIDE the JSONB `details` column — audit_logs
-  // has no dedicated gate_id/roll columns.
+  // has no dedicated location_id/roll columns.
   const { rows: attemptRows } = await query<AttemptRow>(
     `SELECT
         a.details->>'roll'      AS roll,
-        a.details->>'gateId'    AS gate_id,
+        a.details->>'gateId'    AS location_id,
         a.details->>'direction' AS direction,
         MAX(a.timestamp)        AS attempted_at,
         COUNT(*)                AS attempts
@@ -110,7 +110,7 @@ async function handleGet(_req: NextRequest) {
 
   const attempts = attemptRows.map((r) => ({
     roll: r.roll,
-    gate_id: r.gate_id,
+    location_id: r.location_id,
     direction: r.direction ?? null,
     attempted_at: r.attempted_at,
     attempts: Number(r.attempts),

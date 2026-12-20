@@ -83,13 +83,13 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const actR = await query<{
     date: string;
     direction: string;
-    gate_name: string;
+    location_name: string;
     time_in: string | null;
     time_out: string | null;
   }>(
     `SELECT to_char((m.timestamp AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS date,
             m.direction,
-            m.gate_name,
+            m.location_name,
             CASE WHEN m.direction = 'IN' THEN m.timestamp::text ELSE NULL END AS time_in,
             CASE WHEN m.direction = 'OUT' THEN m.timestamp::text ELSE NULL END AS time_out
        FROM public.movement_logs m
@@ -169,9 +169,9 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
 
   // Upcoming (next 5)
-  const upR = await query<{ date: string; gate_name: string; time_in: string | null }>(
+  const upR = await query<{ date: string; location_name: string; time_in: string | null }>(
     `SELECT to_char((m.timestamp AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS date,
-            m.gate_name,
+            m.location_name,
             m.timestamp::text AS time_in
        FROM public.movement_logs m
       WHERE m.user_id = $1::uuid
@@ -196,7 +196,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     activity: actR.rows.map((r) => ({
       date: r.date,
       direction: r.direction,
-      gate: r.gate_name,
+      gate: r.location_name,
       timeIn: r.time_in,
       timeOut: r.time_out,
     })),
@@ -208,7 +208,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     heatmap: { grid: heatmap, max: maxCount },
     upcoming: upR.rows.map((r) => ({
       date: r.date,
-      gate: r.gate_name,
+      gate: r.location_name,
       timeIn: r.time_in,
     })),
   });

@@ -638,9 +638,9 @@ export class PostgresQueryBuilder<T = any> {
   private static FK_MAP: Record<string, Record<string, string>> = {
     movement_logs: {
       users: "user_id",
-      gates: "gate_id",
+      gates: "location_id",
     },
-    gate_passes: {
+    location_passes: {
       users: "user_id",
     },
     visitor_logs: {
@@ -741,8 +741,8 @@ export class PostgresQueryBuilder<T = any> {
       }
       let joinCondition = "";
       if (parentTable === "movement_logs" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
-      else if (parentTable === "movement_logs" && targetTable === "gates") joinCondition = `gates.id = ${parentTable}.gate_id`;
-      else if (parentTable === "gate_passes" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
+      else if (parentTable === "movement_logs" && targetTable === "gates") joinCondition = `gates.id = ${parentTable}.location_id`;
+      else if (parentTable === "location_passes" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
       else if (parentTable === "student_details" && targetTable === "users") joinCondition = `users.id = ${parentTable}.user_id`;
       else if (parentTable === "users" && targetTable === "student_details") joinCondition = `student_details.user_id = ${parentTable}.id`;
       else if (parentTable === "users" && targetTable === "employee_details") joinCondition = `employee_details.user_id = ${parentTable}.id`;
@@ -1004,7 +1004,7 @@ const ALLOWED_RPC_FUNCTIONS = new Set([
   "get_current_occupancy",
   "verify_pin",
   "validate_gate_pass",
-  "process_gate_scan"
+  "process_location_scan"
 ]);
 
 /**
@@ -1032,16 +1032,16 @@ export const db = {
         await query("UPDATE users SET session_version = session_version + 1, handle = gen_random_uuid()::text WHERE id::text = $1", [userId]);
         return { data: true, error: null };
       }
-      if (fnName === "process_gate_scan") {
+      if (fnName === "process_location_scan") {
         const res = await query(
-          `SELECT * FROM process_gate_scan(
+          `SELECT * FROM process_location_scan(
              $1::uuid, $2::uuid, $3::varchar, $4::varchar,
              $5::uuid, $6::varchar, $7::uuid, $8::varchar,
              $9::timestamptz, $10::boolean, $11::int
            )`,
           [
             args.p_scan_id, args.p_user_id, args.p_direction, args.p_reason,
-            args.p_gate_id, args.p_gate_name, args.p_operator_id, args.p_operator_name,
+            args.p_location_id, args.p_location_name, args.p_operator_id, args.p_operator_name,
             args.p_timestamp, args.p_is_manual, args.p_dup_window_minutes ?? 5,
           ]
         );

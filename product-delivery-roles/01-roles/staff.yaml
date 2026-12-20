@@ -1,0 +1,44 @@
+# Role: staff
+role_key: staff
+display_name: "Staff"
+tier: 2
+persona:
+  who: "non-teaching institutional staff (office staff) — shift schedules, handover management, maintenance ticket tracking, exam support duties as assigned"
+  goals: "log duty completion, manage shifts, submit leave/maintenance requests, track requests"
+  type: "internal operator (admin staff)"
+
+identity:
+  role_key: "staff"
+  enum_value: "ROLES.STAFF = 'staff'"
+  db_role: "users.role='staff'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV + seed (staff@college.edu)"
+  scope: "own duties + staff requests"
+  mock_first: true
+  staff_profile: "staff_profiles table (20271230000005) holds 3-layer staff fields (TEACHING/ADMINISTRATIVE/TECHNICAL/HOSTEL_ESTATE_SECURITY/LIBRARY/OUTSOURCED)"
+
+access:
+  modules: [person_profile]
+  capabilities:
+    security: [staff.duties.log, staff.request.submit]
+    ux: [staff.duties.view, staff.shift.view, staff.request.view, staff.mess.view, staff.incident.view]
+  denied: "academic marking (faculty), gate approval"
+
+actions:
+  log_duty:
+    how: "staff.duties.log — log duty completion"
+    evidence: "RBAC.md"
+  submit_request:
+    how: "staff.request.submit — leave / maintenance request"
+    result: "request row; status REQUESTED→APPROVED/REJECTED/SUBSTITUTED/COMPLETED (faculty_leave_requests shape)"
+    evidence: "RBAC.md, 20270116000001 faculty_leave_requests.status"
+
+learning:
+  onboarding: "staff console orientation + shift/handover drill"
+  essential: ["log duty", "submit request", "handover log"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the staff member"

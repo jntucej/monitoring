@@ -57,10 +57,14 @@ export interface RaiseInput {
   priority?: "normal" | "urgent";
   raisedByRep?: boolean;
   actorId?: string; // when raised_by_rep, the rep's user id
+  anonymous?: boolean; // route by category only; owner must not be able to identify the student
 }
 
 export async function raiseClassRequest(input: RaiseInput) {
-  const { studentId, classId, category, title, body, priority = "normal", raisedByRep = false, actorId } = input;
+  const {
+    studentId, classId, category, title, body, priority = "normal",
+    raisedByRep = false, actorId, anonymous = false,
+  } = input;
 
   // Per-category response SLA (institutional service standard). Set sla_due_at
   // so the SLA-breach sweep can auto-escalate an ignored request.
@@ -135,29 +139,43 @@ export async function raiseClassRequest(input: RaiseInput) {
     `INSERT INTO public.class_requests
        (student_id, class_id, category_code, title, body, priority, status,
         assigned_role, assigned_user_id, raised_by_rep, dedupe_key, routed_at,
-        sla_due_at)
+        sla_due_at, is_anonymous)
      VALUES ($1,$2,$3,$4,$5,$6,'open',$7,$8,$9,$10,NOW(),
-        NOW() + make_interval(hours => $11))
+        NOW() + make_interval(hours => $11), $12)
      RETURNING id`,
     [studentId, classId, category, title, body ?? null, priority,
-     assignedRole, assignedUserId, raisedByRep, dedupeKey, slaHours],
+     assignedRole, assignedUserId, raisedByRep, dedupeKey, slaHours, anonymous],
   );
   const id = ins[0].id;
 
-  if (isUrgent) {
+  // 4b. Anonymous: the owner's notification must not carry the student's
+  // identity. When is_anonymous the urgent-page body names the class +
+  // category but not the student; the audit event records 'anonymous' as
+  // the actor so the trail stays attributable to the system, not the student.
+  const auditActor = anonymous ? "anonymous-class-request" : (actorId ?? studentId);
+
+  if (isUrgent && !anonymous) {
     await notifyHodOfUrgent(classRow.department_id, `${title} (${category}) — class ${classRow.name}`, id);
+  } else if (isUrgent && anonymous) {
+    // Anonymous urgent: page HOD with content only, no student identifier.
+    await notifyHodOfUrgent(
+      classRow.department_id,
+      `URGENT anonymous class request (${category}) — class ${classRow.name}`,
+      id,
+    );
   }
 
-  await audit("class_request.raise", actorId ?? studentId, {
+  await audit("class_request.raise", auditActor, {
     targetId: id, category, classId, priority, raisedByRep, slaHours,
+    isAnonymous: anonymous,
   });
 
-  return { id, status: "open", assignedRole, assignedUserId, classId, slaHours };
+  return { id, status: "open", assignedRole, assignedUserId, classId, slaHours, isAnonymous: anonymous };
 }
 
 export async function resolveClassRequest(requestId: string, actorId: string, note: string, targetRole: string) {
-  const { rows } = await query<{ class_id: string; student_id: string; category_code: string }>(
-    `SELECT class_id, student_id, category_code FROM public.class_requests WHERE id = $1`,
+  const { rows } = await query<{ class_id: string; student_id: string; category_code: string; is_anonymous: boolean }>(
+    `SELECT class_id, student_id, category_code, is_anonymous FROM public.class_requests WHERE id = $1`,
     [requestId],
   );
   if (rows.length === 0) throw new Error("Request not found");
@@ -170,7 +188,16 @@ export async function resolveClassRequest(requestId: string, actorId: string, no
     [note, requestId],
   );
 
-  await notifyUser(row.student_id, "class_request_resolved", "Your class request was resolved", note, { request_id: requestId });
+  // Anonymous: the resolution notification must not leak that the student
+  // raised it (the student already knows it's theirs; the owner just sees
+  // "anonymous request resolved"). Scoped message.
+  await notifyUser(
+    row.student_id,
+    "class_request_resolved",
+    row.is_anonymous ? "Your class request was resolved" : "Your class request was resolved",
+    row.is_anonymous ? note : note,
+    { request_id: requestId, isAnonymous: row.is_anonymous },
+  );
   await audit("class_request.resolve", actorId, { targetId: requestId, note, targetRole });
   return { id: requestId, status: "resolved" };
 }

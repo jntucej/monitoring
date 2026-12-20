@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { getAuthHeaders, cn } from "@/lib/utils";
+import { useResolvedParams } from "@/hooks/useResolvedParams";
 import {
   Camera,
   CheckCircle2,
@@ -147,8 +148,10 @@ function errorMessage(error: unknown, fallback: string) {
 export default function SessionDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const p = useResolvedParams(params);
+  const sessionId = p?.id;
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -162,7 +165,7 @@ export default function SessionDetailPage({
 
   const refresh = useCallback(async () => {
     try {
-      const s = await loadSession(params.id);
+      const s = await loadSession(sessionId!);
       if (s) {
         setSession(s);
         setNotes((n) => n || s.notes || "");
@@ -172,7 +175,7 @@ export default function SessionDetailPage({
     } catch (error) {
       setErr(errorMessage(error, "Could not refresh the session."));
     }
-  }, [params.id]);
+  }, [sessionId]);
 
   useEffect(() => {
     refresh().finally(() => setLoading(false));
@@ -191,7 +194,7 @@ export default function SessionDetailPage({
     setBusy(sid);
     setErr(null);
     try {
-      const r = await api("mark", params.id, { studentId: sid, status, note });
+      const r = await api("mark", sessionId!, { studentId: sid, status, note });
       if (!r.success) throw new Error(r.error ?? "Failed to mark");
       setSession((s) => {
         if (!s) return s;
@@ -215,7 +218,7 @@ export default function SessionDetailPage({
     setBusy(`remaining-${status}`);
     setErr(null);
     try {
-      const r = await api("mark-remaining", params.id, { status });
+      const r = await api("mark-remaining", sessionId!, { status });
       if (!r.success) throw new Error(r.error ?? "Failed to update roster");
       await refresh();
     } catch (error) {
@@ -229,7 +232,7 @@ export default function SessionDetailPage({
     setBusy(`rm-${studentId}`);
     setErr(null);
     try {
-      const r = await api("remove-offline", params.id, { studentId });
+      const r = await api("remove-offline", sessionId!, { studentId });
       if (!r.success) throw new Error(r.error ?? "Could not undo the addition");
       await refresh();
     } catch (error) {
@@ -245,7 +248,7 @@ export default function SessionDetailPage({
     setErr(null);
     setNotice(null);
     try {
-      const r = await api("close", params.id, { notes });
+      const r = await api("close", sessionId!, { notes });
       if (!r.success) throw new Error(r.error ?? "Failed to close");
       const data = r.data as Session & {
         persisted?: number;

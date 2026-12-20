@@ -65,7 +65,7 @@ export interface ComplaintEventRecord {
 /** A gate or gate-scan event. */
 export interface GateEventRecord {
   id: string;
-  gate_code?: string;
+  location_code?: string;
   /** "IN" | "OUT" | "CURFEW". */
   direction?: string | null;
   /** "OPEN" | "CLOSED" | "LOCKDOWN" | "MAINTENANCE". */
@@ -448,8 +448,8 @@ export function resolveGateEventAbility(
 
   // Gate operator: focused on IN/OUT scanning at their assigned gate.
   if (role === ROLES.OPERATOR) {
-    const gateHref = record.gate_code
-      ? `/gate/${record.gate_code}`
+    const gateHref = record.location_code
+      ? `/gate/${record.location_code}`
       : viewer.assignedGateId
         ? `/gate/${viewer.assignedGateId}`
         : "/operator";
@@ -474,8 +474,8 @@ export function resolveGateEventAbility(
     return {
       mode: isOperational ? "act" : "observe",
       roleReason: isOperational
-        ? `Gate "${record.gate_code ?? record.id}" is ${status} — you can manage curfew, exceptions, and shift handover.`
-        : `Gate "${record.gate_code ?? record.id}" is ${status || "idle"} — available for review.`,
+        ? `Gate "${record.location_code ?? record.id}" is ${status} — you can manage curfew, exceptions, and shift handover.`
+        : `Gate "${record.location_code ?? record.id}" is ${status || "idle"} — available for review.`,
       actions: [
         { id: "curfew", label: "Manage Curfew", intent: "primary", endpoint: `/api/gates/${record.id}/curfew` },
         { id: "exceptions", label: "Review Exceptions", intent: "secondary", href: "/supervisor/response/exceptions" },
@@ -502,13 +502,13 @@ export function resolveGateEventAbility(
   // Default observer (hostel manager viewing a gate in their scope, etc.).
   return {
     mode: "observe",
-    roleReason: `Gate "${record.gate_code ?? record.id}" is ${status || "in a normal state"} — view-only for your role.`,
+    roleReason: `Gate "${record.location_code ?? record.id}" is ${status || "in a normal state"} — view-only for your role.`,
     actions: [
       {
         id: "view-gate",
         label: "View Gate",
         intent: "pivot",
-        href: getFullPageRoute(role, "gate", record.id) ?? `/gate/${record.gate_code ?? record.id}`,
+        href: getFullPageRoute(role, "gate", record.id) ?? `/gate/${record.location_code ?? record.id}`,
       },
     ],
   };

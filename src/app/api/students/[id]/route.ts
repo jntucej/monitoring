@@ -125,12 +125,12 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
       const wantsClass =
         body.year !== undefined || body.section !== undefined || body.department !== undefined;
       if (wantsClass) {
-        const { rows: sRows } = await query<{ department_id: string | null; year: number | null; section: string | null }>(
-          `SELECT department_id, year, section FROM public.student_details WHERE user_id = $1 LIMIT 1`,
+        const { rows: sRows } = await query<{ department: string | null; year: number | null; section: string | null }>(
+          `SELECT department, year, section FROM public.student_details WHERE user_id = $1 LIMIT 1`,
           [student.id],
         );
         const cur = sRows[0] ?? {};
-        const effDept = body.department ?? cur.department_id;
+        const effDept = body.department ?? cur.department;
         const effYear = body.year ?? cur.year;
         const effSection = body.section ?? cur.section;
         if (effDept && effYear != null && effSection) {
@@ -246,7 +246,7 @@ async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }) {
 
     // 2. Check for historical data
     const [{ count: passCount }, { count: logCount }] = await Promise.all([
-      supabase.from("gate_passes").select("id", { count: "exact", head: true }).or(`requested_by_id.eq.${user.id},guardian_approver_id.eq.${user.id},admin_approver_id.eq.${user.id}`),
+      supabase.from("location_passes").select("id", { count: "exact", head: true }).or(`requested_by_id.eq.${user.id},guardian_approver_id.eq.${user.id},admin_approver_id.eq.${user.id}`),
       supabase.from("movement_logs").select("id", { count: "exact", head: true }).eq("user_id", user.id),
     ]);
 

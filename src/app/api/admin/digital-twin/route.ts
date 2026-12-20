@@ -14,7 +14,7 @@ async function handleGet(_req: NextRequest) {
     // Query real gates from database
     const { data: dbGates } = await supabase
       .from("gates")
-      .select("id, name, is_active, location, gate_code")
+      .select("id, name, is_active, location, location_code")
       .order("name", { ascending: true });
 
     // Query recent unhandled security alerts
@@ -26,7 +26,7 @@ async function handleGet(_req: NextRequest) {
 
     const gates = (dbGates || []).map((g) => ({
       id: g.id,
-      name: g.name || `Gate ${g.gate_code}`,
+      name: g.name || `Gate ${g.location_code}`,
       status: g.is_active ? "online" : "maintenance",
       last_scan: new Date().toISOString(),
       flow_rate: g.is_active ? "Active" : "Offline",

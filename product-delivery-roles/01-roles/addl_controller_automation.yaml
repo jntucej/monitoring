@@ -1,0 +1,37 @@
+# Role: addl_controller_automation
+role_key: addl_controller_automation
+display_name: "Additional Controller (Automation)"
+tier: 4
+status_note: "DB-only role; acts through the exam subsystem (docs/roles/_overview.md Tier4)."
+persona:
+  who: "student profile upload; attendance upload; CBT; internal marks finalization; hall tickets; center jumbling; seating/nominal rolls; D-forms; encrypted question paper distribution"
+  goals: "exam automation + data feeds"
+  type: "examination-branch (automation desk)"
+
+identity:
+  role_key: "addl_controller_automation"
+  enum_value: "ROLES.ADDL_CTRL_AUTOMATION = 'addl_controller_automation'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV (seed desk account DISABLED)"
+  scope: "examination branch (automation desk)"
+  mock_first: true
+
+access:
+  modules: [exam_console]
+  capabilities: "profile/attendance upload, CBT, hall tickets, nominal rolls, question-paper encryption (API-enforced)"
+  denied: "mark entry, result processing"
+
+actions:
+  distribute_papers:
+    how: "encrypted question paper distribution; center jumbling; seating/nominal rolls"
+    evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md Tier4"
+
+learning:
+  onboarding: "automation desk drill"
+  essential: ["data upload", "question-paper encryption"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "examination branch (automation desk)"

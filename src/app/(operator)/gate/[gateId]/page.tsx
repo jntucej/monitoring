@@ -399,7 +399,7 @@ const shift = useOperatorShiftClock();
     };
   }, [authenticated, gateId, setGate, reset]);
 
-  const [gateName, setGateName] = useState("Loading gate…");
+  const [locationName, setGateName] = useState("Loading gate…");
 
   useEffect(() => {
     if (!gateId) return;
@@ -408,7 +408,7 @@ const shift = useOperatorShiftClock();
       .then((data) => {
         if (data.success && Array.isArray(data.data)) {
           const match = data.data.find(
-            (g: any) => g.id === gateId || g.gate_code === gateId || g.gateCode === gateId || g.id === `gate-${gateId}`
+            (g: any) => g.id === gateId || g.location_code === gateId || g.locationCode === gateId || g.id === `gate-${gateId}`
           );
           // NEVER fall back to the raw gateId/UUID — show a neutral label
           // instead (UUIDs are sysadmin-only per the operator audit).
@@ -646,7 +646,7 @@ const shift = useOperatorShiftClock();
             {/* Left: gate name + live status pill */}
             <div className="flex min-w-0 items-center gap-2">
               <DoorOpen className="size-4 shrink-0 text-text-muted" aria-hidden />
-              <span className="truncate text-sm font-bold text-text-primary">{gateName}</span>
+              <span className="truncate text-sm font-bold text-text-primary">{locationName}</span>
               <span
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${statusDot.cls}`}
               >
@@ -811,7 +811,7 @@ const shift = useOperatorShiftClock();
                 name: latest.name || latest.roll,
                 code: latest.roll,
                 statusTag: latest.direction === "IN" ? "ENTRY" : "EXIT",
-                locationOrScope: latest.gateName || gateName,
+                locationOrScope: latest.locationName || locationName,
               });
             }}
             className="absolute right-3 top-3 z-20 min-h-11 rounded-lg border border-border bg-bg-surface/95 px-3 py-1.5 text-xs font-semibold text-text-primary shadow-sm transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
@@ -1128,7 +1128,7 @@ const shift = useOperatorShiftClock();
         <GeoFenceWarning
           distanceMeters={geoFence.distanceMeters}
           allowedRadiusMeters={gateState?.allowedRadiusMeters ?? 200}
-          gateName={gateName}
+          locationName={locationName}
           onContinue={() => {
             const [dir, reason, et, buttonId] = geoFence.pending;
             setGeoFence(null);
@@ -1142,7 +1142,7 @@ const shift = useOperatorShiftClock();
       )}
 
       {/* O9: recent scans sheet + L1 frontline subject sheet (idle-only) */}
-      <RecentScansSheet scans={recentScans} gateName={gateName} />
+      <RecentScansSheet scans={recentScans} locationName={locationName} />
       {state === "idle" && (
         <FrontlineSubjectSheet
           subject={frontlineSubject}

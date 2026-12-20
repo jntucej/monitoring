@@ -9,7 +9,7 @@ import type { AuthContext } from "@/lib/authContext";
  * POST /api/hostel/passes/action — advance the 5-step Gate Pass chain or
  * simulate a biometric GATE_OUT / GATE_IN (opening/closing deadline_watches).
  *
- * The 5-step chain is read live from gate_passes.status columns:
+ * The 5-step chain is read live from location_passes.status columns:
  *   Student Request → Parent Telephonic Clearance (guardian) →
  *   Deputy Warden / Hostel Manager Review (admin) → Chief Warden Sign-Off →
  *   Biometric Gate Exit (GATE_OUT opens a CURFEW_RETURN deadline_watch).
@@ -18,7 +18,7 @@ import type { AuthContext } from "@/lib/authContext";
  * Telegram / Web approval — when the sub-role is on the catalog
  * web_1click list, the handler auto-advances to APPROVED_ADMIN.
  *
- * Live-DB: gate_passes + deadline_watches (CURFEW_RETURN). No mock store.
+ * Live-DB: location_passes + deadline_watches (CURFEW_RETURN). No mock store.
  */
 
 export interface PassActionBody {
@@ -50,7 +50,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
   }>(
     `SELECT id::text, user_id::text, reason, description, from_datetime, to_datetime,
             department, guardian_status, admin_status, final_status
-     FROM public.gate_passes WHERE id = $1 LIMIT 1`,
+     FROM public.location_passes WHERE id = $1 LIMIT 1`,
     [passId],
   ).catch(() => ({ rows: [] as any[] }));
   const pass = p.rows[0];
@@ -59,7 +59,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
   switch (action) {
     case "LOG_PARENT_CLEARANCE": {
       await query(
-        `UPDATE public.gate_passes SET guardian_status = 'APPROVED_PARENT', updated_at = NOW() WHERE id = $1`,
+        `UPDATE public.location_passes SET guardian_status = 'APPROVED_PARENT', updated_at = NOW() WHERE id = $1`,
         [passId],
       ).catch(() => {});
       return ok({ advanced: true, step: "parent_clearance", note: "Parent telephonic clearance logged." });
@@ -68,7 +68,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
       // DEPUTY_WARDEN Step-3: must confirm Step-2 (Parent Clearance) is logged.
       // Blocks approval if guardian_status is not APPROVED_PARENT / APPROVED.
       const parentCheck = await query<{ guardian_status: string }>(
-        `SELECT guardian_status FROM public.gate_passes WHERE id = $1 LIMIT 1`,
+        `SELECT guardian_status FROM public.location_passes WHERE id = $1 LIMIT 1`,
         [passId],
       ).catch(() => ({ rows: [] as { guardian_status: string }[] }));
       const gs = parentCheck.rows[0]?.guardian_status ?? "PENDING";
@@ -82,7 +82,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
       }
       const target = "APPROVED";
       await query(
-        `UPDATE public.gate_passes SET admin_status = $1, final_status = $2, admin_approver_id = $3, updated_at = NOW() WHERE id = $4`,
+        `UPDATE public.location_passes SET admin_status = $1, final_status = $2, admin_approver_id = $3, updated_at = NOW() WHERE id = $4`,
         [target, target, auth.userId, passId],
       ).catch(() => {});
       // Mirror Deputy endorsement into `permissions` so the gate scan service
@@ -100,7 +100,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
       // Chief sign-off. 1-click when allowed.
       const target = "APPROVED_ADMIN";
       await query(
-        `UPDATE public.gate_passes SET admin_status = $1, final_status = $2, admin_approver_id = $3, updated_at = NOW() WHERE id = $4`,
+        `UPDATE public.location_passes SET admin_status = $1, final_status = $2, admin_approver_id = $3, updated_at = NOW() WHERE id = $4`,
         [target, target, auth.userId, passId],
       ).catch(() => {});
       // Chief sign-off is the terminal approval for a hostel pass → mirror as
@@ -116,7 +116,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
     }
     case "REJECT": {
       await query(
-        `UPDATE public.gate_passes SET guardian_status = 'REJECTED', admin_status = 'REJECTED', final_status = 'REJECTED', updated_at = NOW() WHERE id = $1`,
+        `UPDATE public.location_passes SET guardian_status = 'REJECTED', admin_status = 'REJECTED', final_status = 'REJECTED', updated_at = NOW() WHERE id = $1`,
         [passId],
       ).catch(() => {});
       await syncGatePassPermissions({
@@ -132,7 +132,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
       // A verified GATE_OUT punch opens a CURFEW_RETURN deadline_watch
       // (due_at = facilities_config.curfew_time or pass return time).
       const resident = await query<{ user_id: string }>(
-        `SELECT user_id FROM public.gate_passes WHERE id = $1 LIMIT 1`, [passId],
+        `SELECT user_id FROM public.location_passes WHERE id = $1 LIMIT 1`, [passId],
       ).catch(() => ({ rows: [] as { user_id: string }[] }));
       if (resident.rows[0]) {
         const due = curfewTime ? `${curfewTime}` : null;
@@ -144,7 +144,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
           [passId, due ? new Date(`${new Date().toISOString().slice(0, 10)}T${due}:00Z`) : new Date(Date.now() + 24 * 3600 * 1000)],
         ).catch(() => {});
         await query(
-          `UPDATE public.gate_passes SET final_status = 'APPROVED', used_at = NOW(), verification_method = 'BIOMETRIC_H0201' WHERE id = $1`,
+          `UPDATE public.location_passes SET final_status = 'APPROVED', used_at = NOW(), verification_method = 'BIOMETRIC_H0201' WHERE id = $1`,
           [passId],
         ).catch(() => {});
         // Mark permissions as consumed so scan won't re-allow this pass.
@@ -169,7 +169,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
         [auth.userId, passId],
       ).catch(() => {});
       await query(
-        `UPDATE public.gate_passes SET final_status = 'COMPLETED' WHERE id = $1`,
+        `UPDATE public.location_passes SET final_status = 'COMPLETED' WHERE id = $1`,
         [passId],
       ).catch(() => {});
       return ok({ gateIn: true, watchClosed: true, note: "GATE_IN verified — curfew watch resolved." });

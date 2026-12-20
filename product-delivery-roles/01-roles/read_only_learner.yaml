@@ -1,0 +1,62 @@
+# Role: read_only_learner
+# RECONCILED 2026-12-18 against current HEAD (41 role keys, not the 29 the
+# stale UNKNOWN block below claims). The "Read-only learner" persona named in
+# the seed list is now a REAL, ACTIVE role in this repository:
+#   - src/lib/roles.ts: ROLES.LEARNER = "learner" (line 23)
+#   - src/config/roles/learner.ts: learner RoleConfig with view-only caps
+#     (learner.dashboard.view / courses.view / progress.view /
+#      assessments.view / assessments.take / resources.view)
+#   - database/migrations/20280102000001_role_registry_final_end_state.sql:
+#     registers 'learner' in config_roles_registry (display "Learner
+#     (read-only)", is_active=TRUE) and adds it to the users.role CHECK
+#   - 07-gaps/open-questions.md item #1 ("no learner/read_only key") is
+#     RESOLVED by that migration: option (a) was implemented.
+# The historical UNKNOWN record is preserved at the bottom for audit.
+role_key: learner
+display_name: "Learner (read-only)"
+lifecycle: ACTIVE            # assignable, view-only audience role
+evidence_status: VERIFIED    # re-checked at 2026-12-18 HEAD c2cae7931 + role-registry end-state apply
+tier: 1
+note: "Canonical key is 'learner'; this file is the historical 'read_only_learner' seed-list entry (see 07-gaps/G-03). Renaming the FILE to learner.yaml is a G-14 schema normalisation, deliberately not done here — the archive's own convention keeps display-oriented filenames."
+
+persona:
+  who: "Read-only learner audience: browse courses/resources/progress, take knowledge assessments; no write to academic records"
+  goals: "Learn and assess without mutating institutional data"
+  type: "read-only audience"
+
+identity:
+  role_key: "learner"
+  sso_group_mapping: "config_sso_role_mapping (operator-editable; empty by default — see 20280102000001)"
+  provisioning_source: "config_roles_registry row 'learner' (active since 20280102000001)"
+  scope: "own learning dashboard/resources/progress"
+
+access:
+  modules: "learning console (learner.* capability ids in src/config/roles/learner.ts)"
+  capabilities: "learner.dashboard.view, learner.courses.view, learner.progress.view, learner.assessments.view, learner.assessments.take, learner.resources.view"
+
+actions:
+  note: "View-only per config caps; enforcement is server-side via withAuthorization(), not UI."
+
+learning:
+  onboarding: "LEARNER_CONFIG.onboarding (src/config/roles/learner.ts)"
+  assessment: "learner.assessments.take (knowledge assessments)"
+  completion_fields: "onboarding_progress table (20261231000002)"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "single-tenant live install"
+
+# ────────────────────────────────────────────────────────────────────────────
+# PRESERVED HISTORICAL RECORD (as written 2026-12-17, when learner did not
+# yet exist):
+#   role_key: UNKNOWN / status: UNKNOWN
+#   "The task seed list names a 'Read-only learner' role. There is NO such
+#    role key in src/lib/roles.ts (29 keys …). Searched: grep -rn … → no
+#    match."
+#   Closest candidates at that time: visitor / guardian / parent.
+#   Recommendation was: "(a) define a new learner/read_only role key, or
+#    (b) map onto visitor + a view-only student subset."
+# Resolution: option (a) — implemented by commit 4de410638 (roles.ts
+# learner key + learner config) and migration 20280102000001 (registry +
+# CHECK + sso-mapping + feature-flag tables).
+# ────────────────────────────────────────────────────────────────────────────

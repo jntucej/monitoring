@@ -1,0 +1,82 @@
+# Role x Permission-key matrix
+# Permission keys = capability.id from RBAC.md (generated from src/config/roles/*.ts capabilities[]).
+# kind: security = fail-closed; ux = fail-open (src/config/roles/types.ts CapabilityEntry.kind).
+# "always" = unconditional; otherwise a WorkspaceContext predicate.
+
+permissions:
+  student:
+    security: [campus.entry, campus.exit, credential.view, day.out.request, hostel.leave.apply, overstay.view, mess.off.request]
+    ux: [movement.view, classes.view, attendance.view, hostel.leave.view, curfew.view, hostel.occupancy.view, expected-return.view, return-gate.view, assignment.view, mess.view, marks.view, exams.view, fees.view, scholarships.view]
+    when_context: "residentialStatus + campusStatus + activeAuthorizations drive the 'always' vs conditional split"
+  guardian:
+    security: [guardian.pass.request, guardian.visit.schedule, guardian.contact.otp]
+    ux: [guardian.child.status.view, guardian.child.movement.view, guardian.child.attendance.view, guardian.child.mess.view, guardian.pass.status.view, guardian.alerts.view]
+  parent:
+    note: "reuses GUARDIAN_CONFIG capabilities verbatim; presentation overrides only (RBAC.md)"
+    security: [guardian.pass.request, guardian.visit.schedule, guardian.contact.otp]
+    ux: [guardian.child.status.view, guardian.child.movement.view, guardian.child.attendance.view, guardian.child.mess.view, guardian.pass.status.view, guardian.alerts.view]
+  faculty:
+    security: [faculty.class.confirm, faculty.class.review, faculty.roll.call, faculty.mark.amend, faculty.swap.request]
+    ux: [faculty.classes.view]
+  hod:
+    security: [hod.class.confirm.on_behalf, hod.exam.approve]
+    ux: [hod.dept.view, hod.result.view]
+  principal:
+    security: [principal.quorum, principal.class.confirm.on_behalf, principal.emergency.command]
+    ux: [principal.campus.view, principal.approvals.view]
+  oie:
+    security: [oie.exam.manage, oie.dispute.resolve, oie.result.publish]
+    ux: [oie.candidate.view, oie.hall.ticket.view]
+  vice_principal:
+    security: [class.confirm.on_behalf]
+    ux: [vp.bridge.flag, vp.bridge.view, vp.notes.create, delegation.vp.view, dashboard.live-classes.view, exam.coordination.view, hostel.aggregate.view]
+  admin:
+    security: [gates.manage, users.manage, classes.manage, attendance.amend, complaints.route, audit.view, policy.draft]
+    ux: [campus.view, gates.view, attendance.view, complaints.view, policy.view]
+  sysadmin:
+    security: [users.manage, rbac.manage, audit.view, policy.publish, outbox.view, llm.circuit, emergency.command, retention.manage, drift.resolve]
+    ux: [fleet.view, cron.view, drift.view]
+  operator:
+    security: [operator.scan, operator.exception.log, operator.cctv.fault, operator.manual-entry]
+    ux: [operator.recent.view, operator.status.view, operator.cctv.view]
+  supervisor:
+    security: [supervisor.shift.manage, supervisor.handover.log, supervisor.ticket.escalate]
+    ux: [supervisor.shift.view, supervisor.gate.view, supervisor.team.view, supervisor.handover.view, supervisor.ticket.view, supervisor.cctv.view]
+  deputy_warden:
+    security: [dw.curfew.manage, dw.incident.ack, dw.pass.approve, dw.escalate]
+    ux: [dw.curfew.view, dw.gate.view, dw.incident.view, dw.occupancy.view]
+  hostel_manager:
+    security: [hm.occupancy.manage, hm.leave.approve, hm.incident.resolve, hm.escalate]
+    ux: [hm.occupancy.view, hm.leave.view, hm.incident.view, hm.mess.rebate.view]
+  mess_incharge:
+    security: [mess.menu.manage, mess.special.approve]
+    ux: [mess.eligibility.view, mess.menu.view, mess.token.view, mess.special.view, mess.attendance.view, mess.rebate.view]
+  caretaker:
+    security: [caretaker.ticket.create, caretaker.ticket.assign, caretaker.ticket.close]
+    ux: [caretaker.ticket.view, caretaker.slal.view, caretaker.esc.view, caretaker.evidence.view, caretaker.emergency.view]
+  staff:
+    security: [staff.duties.log, staff.request.submit]
+    ux: [staff.duties.view, staff.shift.view, staff.request.view, staff.mess.view, staff.incident.view]
+  worker:
+    security: [worker.tasks.complete, worker.handover.log]
+    ux: [worker.tasks.view, worker.shift.view, worker.handover.view, worker.ticket.view]
+  visitor:
+    security: [visitor.check-in]
+    ux: [visitor.pass.view, visitor.visit.countdown, visitor.host.view, visitor.campus.wayfinding.view]
+
+# Roles WITHOUT explicit capability arrays (API-boundary enforcement via withAuthorization/withAdminMutation;
+# client hides routes via the manifest, not capability arrays) — RBAC.md "Roles without explicit capability arrays":
+api_enforced_only:
+  - exam_branch        # exam logistics only
+  - exam_superintendent # same
+  - emo                # Estate Manager/Office
+  - dean               # academic governance
+  - controller_examinations
+  - addl_controller_academic
+  - addl_controller_results
+  - addl_controller_automation
+  - hostel             # legacy re-export of hostel_manager
+  - chief_warden       # inherits deputy_warden + escalation
+
+# T0 committees: permission keys UNKNOWN — "No API route lists them yet" (src/lib/roles.ts comment)
+t0_committee_permissions: "UNKNOWN — registered in config_roles_registry only; per-API RBAC + ladder + quorum wiring lands in a follow-up"

@@ -2,7 +2,7 @@
 // GET  /api/gate/verify-pass?roll=...&reason=... — pre-scan pass check for a roll.
 // POST /api/gate/verify-pass { token }           — verify a signed QR pass token.
 // Both query the modern permissions table first and fall back to legacy
-// gate_passes, so gate UIs can show "approved / no pass / expired" before scan.
+// location_passes, so gate UIs can show "approved / no pass / expired" before scan.
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
@@ -119,7 +119,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
     [user.id, reason],
   );
   if (!rows[0]) {
-    // Fall back to legacy gate_passes.
+    // Fall back to legacy location_passes.
     const { rows: legacy } = await query<{
       id: string;
       reason: string;
@@ -127,7 +127,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       to_datetime: string;
     }>(
       `SELECT id, reason, from_datetime, to_datetime
-         FROM public.gate_passes
+         FROM public.location_passes
         WHERE user_id = $1
           AND final_status IN ('APPROVED','APPROVED_PARENT','APPROVED_ADMIN')
           AND from_datetime <= NOW()

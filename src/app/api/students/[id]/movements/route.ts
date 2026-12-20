@@ -13,7 +13,7 @@ interface MovementRow {
   id: string;
   direction: string;
   reason: string | null;
-  gate_name: string | null;
+  location_name: string | null;
   timestamp: string;
   operator_name: string | null;
   category: string | null;
@@ -33,7 +33,7 @@ async function implGet(_req: NextRequest, { auth }: ApiChainContext<unknown, Aut
   if (!studentId) return fail("VALIDATION_ERROR", "studentId missing", 400);
 
   const { rows } = await query<MovementRow>(
-    `SELECT m.id, m.direction, m.reason, m.gate_name, m.timestamp,
+    `SELECT m.id, m.direction, m.reason, m.location_name, m.timestamp,
             m.operator_name, m.category, m.curfew_violation
        FROM public.movement_logs m
       WHERE m.user_id = $1::uuid

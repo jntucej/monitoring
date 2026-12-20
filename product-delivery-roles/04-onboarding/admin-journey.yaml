@@ -1,0 +1,12 @@
+# Role: admin — onboarding journey
+# Source: src/config/roles/admin.ts RoleConfig.onboarding.steps[]
+role: admin
+onboarding:
+  source: "src/config/roles/admin.ts"
+  steps:
+    - target: "campus-status"
+      title: "Campus digital twin"
+      body: "One strip: gate status, service health, user counts, active incidents."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

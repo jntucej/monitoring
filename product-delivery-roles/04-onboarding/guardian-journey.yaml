@@ -1,0 +1,12 @@
+# Role: guardian — onboarding journey
+# Source: src/config/roles/guardian.ts RoleConfig.onboarding.steps[]
+role: guardian
+onboarding:
+  source: "src/config/roles/guardian.ts"
+  steps:
+    - target: "main-content"
+      title: "Your child, in real time"
+      body: "Last-seen status, attendance, and mess balance — always current."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

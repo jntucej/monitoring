@@ -13,7 +13,7 @@ async function handleGet(_req: NextRequest) {
 
     const { data: logs } = await service
       .from('movement_logs')
-      .select('id, user_id, gate_id, direction, reason, timestamp, users:users(id, role, department_id)')
+      .select('id, user_id, location_id, direction, reason, timestamp, users:users(id, role, department_id)')
       .gte('timestamp', todayStart.toISOString());
 
     const movementLogs = logs || [];

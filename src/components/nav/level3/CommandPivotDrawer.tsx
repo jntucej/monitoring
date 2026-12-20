@@ -269,8 +269,8 @@ export function CommandPivotDrawer({
               },
               {
                 id: target.id,
-                gateCode: target.id,
-                gateName: target.title,
+                locationCode: target.id,
+                locationName: target.title,
                 status: target.ticketStatus ?? "OPEN",
               },
             );

@@ -55,7 +55,7 @@ async function handleGet(_req: NextRequest, { auth: _auth }: { auth: AuthContext
       );
       alerts = alertRows;
     } catch {
-      // alerts table may not have title/gate_name columns — degrade gracefully
+      // alerts table may not have title/location_name columns — degrade gracefully
       alerts = [];
     }
 

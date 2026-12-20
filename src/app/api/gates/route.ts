@@ -22,7 +22,7 @@ async function handlePost(req: NextRequest) {
     const body = await req.json();
     const service = getSupabaseServiceClient();
     const insertPayload: Record<string, string | boolean | undefined> = {
-      gate_code: body.gateCode || body.gate_code || `G${Date.now().toString(36).toUpperCase()}`,
+      location_code: body.locationCode || body.location_code || `G${Date.now().toString(36).toUpperCase()}`,
       name: body.name,
       location: body.location,
       type: body.type,
@@ -62,7 +62,7 @@ async function handlePatch(req: NextRequest, ctx: { auth?: AuthContext }) {
   if (body.type) patch.type = body.type;
   if (body.audience) patch.audience = body.audience;
   if (body.isActive !== undefined) patch.is_active = body.isActive;
-  if (body.gateCode) patch.gate_code = body.gateCode;
+  if (body.locationCode) patch.location_code = body.locationCode;
 
   // RLS write discipline: gates is an RLS table; write through withTransaction.
   const fields = Object.entries(patch);

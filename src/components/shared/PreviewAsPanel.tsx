@@ -187,7 +187,6 @@ export function PreviewAsPanel({ userId, persona: personaOverride, className }: 
               <option value="student">Student</option>
               <option value="parent">Parent</option>
               <option value="faculty">Faculty</option>
-              <option value="warden">Warden</option>
             </select>
           </div>
           <div className="flex flex-wrap gap-1.5">

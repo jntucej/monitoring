@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       );
       await addNotification(
         "role",
-        "warden",
+        "chief_warden",
         "mess_review_low_satisfaction",
         `Low satisfaction on ${r.meal_type}`,
         `Mess alert: ${r.meal_type} at ${pct.toFixed(0)}% negative today.`,

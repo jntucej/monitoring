@@ -51,7 +51,7 @@ function attendanceTone(rate: number | null) {
   return rate < 75 ? "text-action-danger" : "text-action-success";
 }
 
-export function HodAttendancePerformance() {
+function HodAttendancePerformance() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("student");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"attendance" | "performance">("attendance");

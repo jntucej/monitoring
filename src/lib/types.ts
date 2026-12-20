@@ -379,7 +379,7 @@ export interface Scan {
   direction: ScanDirection;
   reason?: ExitReason;
   gateId: string;
-  gateName: string;
+  locationName: string;
   operatorId: string;
   operatorName: string;
   timestamp: string;
@@ -400,7 +400,7 @@ export type ScanLog = Scan;
 export interface DailyGateStats {
   date: string; // YYYY-MM-DD
   gateId: string;
-  gateCode?: string;
+  locationCode?: string;
   entries: number;
   exits: number;
   peakHour?: number;
@@ -471,7 +471,7 @@ export type DepartmentCode = string;
 
   export interface Gate {
   id: string;
-  gateCode?: string;
+  locationCode?: string;
   name: string;
   location: string;
   type: string;

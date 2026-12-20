@@ -1,0 +1,45 @@
+# Role: worker
+role_key: worker
+display_name: "Worker (campus support)"
+tier: 2
+persona:
+  who: "campus support personnel — facility tasks, maintenance tickets, designated gate ingress/egress"
+  goals: "complete assigned tasks, log shift handover, track own tickets"
+  type: "internal operator (support)"
+
+identity:
+  role_key: "worker"
+  enum_value: "ROLES.WORKER = 'worker'"
+  db_role: "users.role='worker'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV + seed (worker@college.edu)"
+  scope: "assigned tasks (worker_assignments, worker_types_and_logs)"
+  mock_first: true
+  tables: "worker_assignments + worker_logs (20270131000026_worker_types_and_logs.sql)"
+
+access:
+  modules: [person_profile]
+  note: "worker has NO approval queue of its own — /api/permissions returns an explicit empty queue for mess_incharge+worker (route comment); Quick Actions widget polls it"
+  capabilities:
+    security: [worker.tasks.complete, worker.handover.log]
+    ux: [worker.tasks.view, worker.shift.view, worker.handover.view, worker.ticket.view]
+  denied: "approvals (no current_stage for worker → empty permissions queue)"
+
+actions:
+  complete_task:
+    how: "worker.tasks.complete — mark assigned task done"
+    result: "worker_logs row; task status transition"
+    evidence: "RBAC.md"
+  log_handover:
+    how: "worker.handover.log — shift handover"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "task + handover orientation"
+  essential: ["complete task", "log handover"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the worker"

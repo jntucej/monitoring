@@ -1,0 +1,53 @@
+# Role: visitor
+role_key: visitor
+display_name: "Visitor"
+tier: 1
+persona:
+  who: "campus guest — visit registration, temporary QR access, check-in/out tracking"
+  goals: "view own pass/QR, see visit countdown + host/gate info, check in at gate"
+  type: "external visitor (guest pass holder)"
+
+identity:
+  role_key: "visitor"
+  enum_value: "ROLES.VISITOR = 'visitor'"
+  db_role: "users.role='visitor'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "visitor-registration integration (src/lib/integrations/visitor-registration.ts) + visitor pass issuance; seed (visitor@college.edu)"
+  scope: "self + own visit + static campus wayfinding"
+  mock_first: true
+
+access:
+  modules: [person_profile]   # (family)/layout FAMILY_ROLES includes visitor
+  capabilities:
+    security: [visitor.check-in]
+    ux: [visitor.pass.view, visitor.visit.countdown, visitor.host.view, visitor.campus.wayfinding.view]
+  note: "visitor is the CLOSEST thing to a 'read-only learner' — it has 4 view caps + 1 check-in, no write to academic/hostel data"
+  denied: "everything beyond self + own visit"
+
+actions:
+  check_in:
+    how: "visitor.check-in at gate (operator verifies; visitor views countdown)"
+    evidence: "RBAC.md, docs/roles/visitor.md"
+  view_pass:
+    how: "visitor.pass.view (own QR)"
+    evidence: "RBAC.md"
+  view_wayfinding:
+    how: "visitor.campus.wayfinding.view (static campus map)"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "visitor self-service: pass + check-in; no training module"
+  essential: ["find host/gate", "check in before threshold"]
+  assessment: "UNKNOWN"
+  completion_fields: "visitor overstay auto-flag if not checked out within threshold (docs/roles/_overview.md Tier6)"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the visitor (external guest)"
+
+# NOTE for task seed-list item "Read-only learner":
+#   No 'learner' or 'read-only' role key exists in src/lib/roles.ts, RBAC.md, or docs/roles/*.
+#   The closest read-only personas are: visitor (view-only caps) and the ux-kind caps of
+#   guardian/parent. If the enablement engine needs a "Read-only learner" module, map it to
+#   a view-only subset of the student console (marks/attendance/fees read) — flagged as UNKNOWN
+#   because no such role key is registered. Recorded in 07-gaps/open-questions.md.

@@ -8,6 +8,7 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
 const AUTHORITIES = new Set([
+  "operator",
   "caretaker",
   "deputy_warden",
   "hostel_manager",

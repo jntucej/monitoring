@@ -5,7 +5,7 @@ import { getTimeAgo } from "@/lib/utils";
 import type { StudentWidgetProps } from "./index";
 
 export interface LastScanPayload {
-  id: string; direction: "IN" | "OUT"; gateName: string; reason: string | null; timestamp: string;
+  id: string; direction: "IN" | "OUT"; locationName: string; reason: string | null; timestamp: string;
 }
 
 export default function LastScanCard({ payload }: StudentWidgetProps) {
@@ -34,7 +34,7 @@ export default function LastScanCard({ payload }: StudentWidgetProps) {
           <DoorOpen className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{scan.gateName}</p>
+          <p className="truncate text-sm font-medium">{scan.locationName}</p>
           <p className="text-xs text-text-muted">
             <time dateTime={scan.timestamp} title={new Date(scan.timestamp).toLocaleString()}>
               {getTimeAgo(scan.timestamp)}

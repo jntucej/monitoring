@@ -53,8 +53,8 @@ export interface GateEventRuleSet {
 
 export interface GateEventSnapshot {
   id: string;
-  gateCode?: string;
-  gateName?: string;
+  locationCode?: string;
+  locationName?: string;
   /** "IN" | "OUT" | "CURFEW" | null */
   direction?: string | null;
   /** "OPEN" | "CLOSED" | "LOCKDOWN" | "MAINTENANCE" */
@@ -147,8 +147,8 @@ export function getGateEventRulesForRole(
   // ── Tier 1: Gate Operator ──────────────────────────────────────────────
   if (r === ROLES.OPERATOR.toLowerCase()) {
     const gateHref =
-      gate.gateCode
-        ? `/gate/${gate.gateCode}`
+      gate.locationCode
+        ? `/gate/${gate.locationCode}`
         : viewer.assignedGateId
           ? `/gate/${viewer.assignedGateId}`
           : "/operator";
@@ -159,8 +159,8 @@ export function getGateEventRulesForRole(
       tierLabel: "Tier 1 • Gate Operator",
       mode: "gate-verify",
       whyRoleIsHere: isLockdown
-        ? `Gate "${gate.gateCode ?? gate.id}" is in LOCKDOWN — no IN/OUT scans are permitted.`
-        : `Gate "${gate.gateCode ?? gate.id}" is ${status} — confirm pass validity and execute the IN/OUT scan.`,
+        ? `Gate "${gate.locationCode ?? gate.id}" is in LOCKDOWN — no IN/OUT scans are permitted.`
+        : `Gate "${gate.locationCode ?? gate.id}" is ${status} — confirm pass validity and execute the IN/OUT scan.`,
       visibleSections: ["gate-status", "scan-log", "curfew"],
       actions: [
         {
@@ -205,8 +205,8 @@ export function getGateEventRulesForRole(
       tierLabel: `Tier 2 • ${r.replace("_", " ").toUpperCase()}`,
       mode: "gate-act",
       whyRoleIsHere: isOperational
-        ? `Gate "${gate.gateCode ?? gate.id}" is ${status} — manage curfew, review exceptions, and handle shift handovers.`
-        : `Gate "${gate.gateCode ?? gate.id}" is ${status} — available for review.`,
+        ? `Gate "${gate.locationCode ?? gate.id}" is ${status} — manage curfew, review exceptions, and handle shift handovers.`
+        : `Gate "${gate.locationCode ?? gate.id}" is ${status} — available for review.`,
       visibleSections: ["gate-status", "curfew", "exceptions", "shift-handover", "sla"],
       actions: [
         {
@@ -232,7 +232,7 @@ export function getGateEventRulesForRole(
           id: "view-gate",
           label: "Open Gate Record",
           tone: "link" as const,
-          href: `/gate/${gate.gateCode ?? gate.id}`,
+          href: `/gate/${gate.locationCode ?? gate.id}`,
         },
       ],
     };
@@ -245,8 +245,8 @@ export function getGateEventRulesForRole(
       tierLabel: isSysadmin ? "Tier 3 • SysAdmin (Diagnostic)" : "Tier 3 • Admin (Gate Management)",
       mode: "gate-admin",
       whyRoleIsHere: isSysadmin
-        ? `Diagnostic view of gate "${gate.gateCode ?? gate.id}": inspect workflow state, linked sessions, and audit logs.`
-        : `Manage gate mode, device configuration, and operational health for "${gate.gateCode ?? gate.id}".`,
+        ? `Diagnostic view of gate "${gate.locationCode ?? gate.id}": inspect workflow state, linked sessions, and audit logs.`
+        : `Manage gate mode, device configuration, and operational health for "${gate.locationCode ?? gate.id}".`,
       visibleSections: ["gate-status", "devices", "audit"],
       actions: [
         {
@@ -292,14 +292,14 @@ export function getGateEventRulesForRole(
   return {
     tierLabel: "Default Viewer",
     mode: "gate-observe",
-    whyRoleIsHere: `Gate "${gate.gateCode ?? gate.id}" is ${status} — view-only access for your role.`,
+    whyRoleIsHere: `Gate "${gate.locationCode ?? gate.id}" is ${status} — view-only access for your role.`,
     visibleSections: ["gate-status"],
     actions: [
       {
         id: "view-gate",
         label: "View Gate",
         tone: "link" as const,
-        href: `/gate/${gate.gateCode ?? gate.id}`,
+        href: `/gate/${gate.locationCode ?? gate.id}`,
       },
     ],
   };

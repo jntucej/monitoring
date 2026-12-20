@@ -12,7 +12,7 @@ export interface StaffMovement {
   direction: "IN" | "OUT";
   reason: string | null;
   timestamp: string;
-  gateName: string;
+  locationName: string;
   operatorName: string | null;
 }
 
@@ -91,7 +91,7 @@ export async function getStaffRegister(
   const { data: mvts, error: mvtsErr } = await db
     .from("movement_logs")
     .select(
-      "id, user_id, direction, reason, timestamp, gate_name, operator_name"
+      "id, user_id, direction, reason, timestamp, location_name, operator_name"
     )
     .in("user_id", ids)
     .gte("timestamp", dayStart)
@@ -110,7 +110,7 @@ export async function getStaffRegister(
     direction: string;
     reason: string | null;
     timestamp: string;
-    gate_name: string | null;
+    location_name: string | null;
     operator_name: string | null;
   };
   const mvtsTyped = (mvts as unknown) as MvtRow[];
@@ -145,7 +145,7 @@ export async function getStaffRegister(
         direction: m.direction,
         reason: m.reason,
         timestamp: m.timestamp,
-        gateName: m.gate_name,
+        locationName: m.location_name,
         operatorName: m.operator_name,
       })),
     };

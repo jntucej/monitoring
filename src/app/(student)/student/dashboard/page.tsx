@@ -14,7 +14,9 @@ import { DeadlinesPanel } from "@/components/student/dashboard/DeadlinesPanel";
 import { deriveTimetable, type OverviewSlice } from "@/components/student/dashboard/derive";
 import { ExtrasPanel } from "@/components/student/dashboard/ExtrasPanel";
 import { FeesPanel } from "@/components/student/dashboard/FeesPanel";
+import { DashboardIdTokens } from "@/components/student/dashboard/DashboardIdTokens";
 import { KpiDeck } from "@/components/student/dashboard/KpiDeck";
+import { ComplaintQuickFile } from "@/components/student/dashboard/ComplaintQuickFile";
 import { LivingPanel } from "@/components/student/dashboard/LivingPanel";
 import { MarksPanel } from "@/components/student/dashboard/MarksPanel";
 import {
@@ -27,6 +29,7 @@ import {
   TodayRail,
   TimetablePanel,
 } from "@/components/student/dashboard/TodayRail";
+import type { ConfirmationState } from "@/app/api/student/class-confirmations/today/route";
 import type {
   CatalogData,
   DashboardData,
@@ -97,6 +100,22 @@ export default function StudentDashboardPage() {
   } = useApiResource<{ data?: CatalogData }>("/api/config/catalog", {
     ttlMs: 60 * 60_000,
   });
+  const {
+    data: confEn,
+    refresh: refreshConf,
+  } = useApiResource<{
+    data?: { date: string; periods: Array<{ periodNo: number; state: ConfirmationState; facultyName: string | null }> };
+  }>(
+    "/api/student/class-confirmations/today",
+    { ttlMs: 5 * 60_000 },
+  );
+  const confirmations = useMemo(() => {
+    const map: Record<number, { state: ConfirmationState; faculty: string | null }> = {};
+    for (const p of confEn?.data?.periods ?? []) {
+      map[p.periodNo] = { state: p.state, faculty: p.facultyName };
+    }
+    return map;
+  }, [confEn?.data]);
   const user = useAuthStore((s) => s.user);
 
   const hub = hubEn?.data ?? null;
@@ -114,9 +133,11 @@ export default function StudentDashboardPage() {
       refreshOverview(),
       refreshFees(),
       refreshCatalog(),
+      refreshConf(),
     ]);
   }, [
     refreshCatalog,
+    refreshConf,
     refreshDash,
     refreshFees,
     refreshHub,
@@ -229,6 +250,9 @@ export default function StudentDashboardPage() {
       />
 
       <div className="grid gap-4 xl:grid-cols-2">
+        <WidgetBoundary name="id-tokens" resetKey={roll}>
+          <DashboardIdTokens roll={roll} />
+        </WidgetBoundary>
         <WidgetBoundary name="attendance-runway" resetKey={attendancePct}>
           <AttendancePanel insights={insights} threshold={threshold} />
         </WidgetBoundary>
@@ -246,6 +270,9 @@ export default function StudentDashboardPage() {
         </WidgetBoundary>
         <WidgetBoundary name="beyond-classroom" resetKey={insights?.generatedAt}>
           <ExtrasPanel insights={insights} dash={dash} />
+        </WidgetBoundary>
+        <WidgetBoundary name="complaint-quick-file">
+          <ComplaintQuickFile />
         </WidgetBoundary>
       </div>
 
@@ -267,6 +294,7 @@ export default function StudentDashboardPage() {
           <TimetablePanel
             periods={timetable.periods}
             flexible={timetable.flexible}
+            confirmations={confirmations}
           />
         </DashSurface>
       </WidgetBoundary>
@@ -300,29 +328,9 @@ export default function StudentDashboardPage() {
             desc: "Active passes and QR",
           },
           {
-            href: "/student/fees",
-            label: "Fees & dues",
-            desc: "Balances, aid and receipts",
-          },
-          {
-            href: "/student/library",
-            label: "Library",
-            desc: "Issued books and returns",
-          },
-          {
-            href: "/student/notifications",
-            label: "Notices",
-            desc: "Campus announcements",
-          },
-          {
-            href: "/student/session-overview",
-            label: "Session overview",
-            desc: "Attendance sessions at a glance",
-          },
-          {
-            href: "/student/session-distribution",
-            label: "Session distribution",
-            desc: "Where your sessions fall",
+            href: "/student/sessions",
+            label: "Sessions & Distribution",
+            desc: "Completed classes and per-session roster",
           },
           {
             href: "/student/attendance/dispute",

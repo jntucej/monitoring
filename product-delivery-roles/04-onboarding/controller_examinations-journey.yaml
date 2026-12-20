@@ -1,0 +1,12 @@
+# Role: controller_examinations — onboarding journey
+# Source: src/config/roles/controller_examinations.ts RoleConfig.onboarding.steps[]
+role: controller_examinations
+onboarding:
+  source: "src/config/roles/controller_examinations.ts"
+  steps:
+    - target: "decision-queue"
+      title: "Decision queue"
+      body: "Pending and escalated examination decisions — one screen, sorted by priority."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

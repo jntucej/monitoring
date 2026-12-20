@@ -3,7 +3,7 @@
 //
 // Checks (in order):
 //   1. schedule_exceptions with override_mode='holiday' (campus scope)
-//   2. gate_holidays table (legacy)
+//   2. location_holidays table (legacy)
 //   3. academic_calendar events with event_type='HOLIDAY' effective on today
 // Fallback: working_day.
 
@@ -46,11 +46,11 @@ export async function GET(req: NextRequest) {
     // table doesn't exist yet — fall through
   }
 
-  // 2. gate_holidays (legacy)
+  // 2. location_holidays (legacy)
   if (status === "working_day") {
     try {
       const { rows } = await query<{ name: string }>(
-        `SELECT name FROM public.gate_holidays WHERE date = $1::date LIMIT 1`,
+        `SELECT name FROM public.location_holidays WHERE date = $1::date LIMIT 1`,
         [todayStr],
       );
       if (rows.length > 0) {

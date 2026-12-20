@@ -8,7 +8,7 @@ import { useAuthStore } from "@/stores/authStore";
 
 export function ChildStatus() {
   const [children, setChildren] = useState<Student[]>([]);
-  const [statuses, setStatuses] = useState<Record<string, { status: "IN" | "OUT"; last: { timestamp: string; gateName: string; reason?: string | null } | null }>>({});
+  const [statuses, setStatuses] = useState<Record<string, { status: "IN" | "OUT"; last: { timestamp: string; locationName: string; reason?: string | null } | null }>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -108,7 +108,7 @@ export function ChildStatus() {
         const st = statuses[roll];
         const isIn = st?.status === "IN";
         const lastSeen = st?.last
-          ? `${st.last.gateName} • ${new Date(st.last.timestamp).toLocaleString("en-IN", {
+          ? `${st.last.locationName} • ${new Date(st.last.timestamp).toLocaleString("en-IN", {
               day: "2-digit",
               month: "short",
               hour: "2-digit",

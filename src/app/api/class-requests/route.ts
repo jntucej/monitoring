@@ -34,6 +34,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
       title: String(body.title).slice(0, 120),
       body: body.body ? String(body.body) : undefined,
       priority: body.priority === "urgent" ? "urgent" : "normal",
+      anonymous: body.anonymous === true,
     });
     return ok(result);
   } catch (e) {

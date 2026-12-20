@@ -3,7 +3,7 @@
  *
  * The operator / gate UI does NOT hard-code which fields each role sees. It
  * asks the DB for the (role, gate_type, event_type, context) field list from
- * `gate_field_blueprints` and renders from that. `premade` fields are
+ * `location_field_blueprints` and renders from that. `premade` fields are
  * dropdowns sourced from `ref_categories`; `auto`/`derived` fields are
  * read-only (the server computes them — the client never supplies them).
  *
@@ -102,7 +102,7 @@ export async function getBlueprint(
             sort_order   AS "sortOrder",
             COALESCE(validation, '{}')  AS validation,
             COALESCE(visible_when, '{}') AS "visibleWhen"
-       FROM public.gate_field_blueprints
+       FROM public.location_field_blueprints
       WHERE role = $1
         AND gate_type = $2
         AND event_type = $3
@@ -126,7 +126,7 @@ export async function getBlueprint(
               sort_order   AS "sortOrder",
               COALESCE(validation, '{}')  AS validation,
               COALESCE(visible_when, '{}') AS "visibleWhen"
-         FROM public.gate_field_blueprints
+         FROM public.location_field_blueprints
         WHERE role = $1
           AND gate_type = $2
           AND event_type = $3

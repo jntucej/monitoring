@@ -5,7 +5,7 @@ import { SosInbox, type OfferedDispatch } from "./SosInbox";
 import { SosResponder } from "./SosResponder";
 
 export function GuardOnShift() {
-  const [shiftInfo, setShiftInfo] = useState<{ post_kind: string; gate_id: string | null } | null>(null);
+  const [shiftInfo, setShiftInfo] = useState<{ post_kind: string; location_id: string | null } | null>(null);
   const [dispatches, setDispatches] = useState<Array<OfferedDispatch & { status: string }>>([]);
 
   const loadDispatches = useCallback(() => {
@@ -58,7 +58,7 @@ export function GuardOnShift() {
       <div className="border-b border-border pb-2 text-sm text-text-primary">
         {shiftInfo
           ? shiftInfo.post_kind === "gate"
-            ? `On shift: Gate Post (${shiftInfo.gate_id ?? "assigned"})`
+            ? `On shift: Gate Post (${shiftInfo.location_id ?? "assigned"})`
             : `On shift: ${shiftInfo.post_kind} — no gate scan`
           : "Shift status: awaiting GPS ping / check-in"}
       </div>

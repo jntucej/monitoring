@@ -49,7 +49,7 @@ export function RecentActivity() {
       .filter((a) => dirFilter === "all" || a.direction === dirFilter)
       .map((a) =>
         hideSensitive
-          ? { ...a, gateName: "—", operatorName: "—", name: "—", student_photo: undefined }
+          ? { ...a, locationName: "—", operatorName: "—", name: "—", student_photo: undefined }
           : a
       ),
     [activities, dirFilter, hideSensitive]
@@ -59,7 +59,7 @@ export function RecentActivity() {
     exportCSV(
       filtered.map((a) => ({
         direction: a.direction,
-        gate: a.gateName,
+        gate: a.locationName,
         timestamp: a.timestamp,
         isManual: a.isManual ? "yes" : "no",
       })),
@@ -105,7 +105,7 @@ export function RecentActivity() {
                     {new Date(a.timestamp).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                   </p>
                   <p className="text-xs text-text-muted">
-                    {a.gateName} · <span className="text-action-primary/70">{actionLabel}</span>
+                    {a.locationName} · <span className="text-action-primary/70">{actionLabel}</span>
                   </p>
                 </div>
               </a>

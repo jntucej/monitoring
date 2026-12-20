@@ -3,6 +3,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { Suspense } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useResolvedParams } from "@/hooks/useResolvedParams";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +31,7 @@ interface FacResponse {
   };
 }
 
-export function FacultyDrillDown({ facultyId }: { facultyId: string }) {
+function FacultyDrillDown({ facultyId }: { facultyId: string }) {
   const { data, loading } = useApiResource<FacResponse>(
     `/api/hod/faculty/${encodeURIComponent(facultyId)}/classes`,
     { ttlMs: 30_000 },
@@ -120,8 +121,10 @@ export function FacultyDrillDown({ facultyId }: { facultyId: string }) {
   );
 }
 
-export default function FacultyDrillDownPage({ params }: { params: { id: string } }) {
-  const facultyId = decodeURIComponent(params.id);
+export default function FacultyDrillDownPage({ params }: { params: Promise<{ id: string }> }) {
+  const p = useResolvedParams(params);
+  if (!p) return null;
+  const facultyId = decodeURIComponent(p.id);
   return (
     <Suspense fallback={<PageLoading />}>
       <FacultyDrillDown facultyId={facultyId} />

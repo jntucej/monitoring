@@ -1,0 +1,46 @@
+# Acceptance Matrix — observed, not a named UAT matrix
+
+# The repo has no formal UAT acceptance matrix. The closest structured
+# acceptance artifacts are the page-coverage matrix and import-state machine.
+# Recorded here so the enablement system has a machine-readable seed.
+
+acceptance_artifacts:
+  - name: ui-page-coverage-matrix
+    kind: browser-verification
+    claim: "466/466 pages VERIFIED via Playwright"
+    source: "docs/ui-page-coverage-matrix.md (cited in docs/INDEX.md A-table)"
+    confidence: MEDIUM   # self-reported count
+    status: VERIFIED-self-reported
+
+  - name: pre-deployment-readiness-audit
+    kind: readiness + rollback record
+    evidence: ":pre-u7-u10-deploy image tag + pre-u7-u10-deploy.dump"
+    source: "docs/pre-deployment-readiness-audit.md (docs/INDEX.md A-table)"
+    confidence: HIGH
+
+  - name: release-readiness-snapshot
+    kind: point-in-time readiness
+    source: "docs/release-readiness-985c30db.md (dated, historical)"
+    confidence: MEDIUM
+
+  - name: e2e-test-results
+    kind: test report
+    source: "integrated-university-platform/16_END_TO_END_TEST_RESULTS.md"
+    confidence: MEDIUM
+
+# State machines that DO exist and can seed acceptance states:
+observed_state_machines:
+  import_batch:
+    states: ["STAGED", "VALIDATED", "COMMITTED", "PARTIAL_FAILED"]
+    source: "database/migrations/20271225000009_roll_format_rules_and_import_staging.sql"
+    confidence: HIGH
+  complaint:
+    states: ["submitted","acknowledged","assigned","in_progress","resolved","awaiting_verification","closed","reopened","rejected"]
+    source: "database/migrations/20261022000000_complaints_master.sql"
+    confidence: HIGH
+
+# Missing: no UAT sign-off enum (Accepted / Accepted-with-conditions / Rejected) found.
+missing:
+  - "Formal UAT plan document"
+  - "Named acceptance sign-off state machine"
+  - "Defect register beyond docs/ISSUES_TRACKER.md"

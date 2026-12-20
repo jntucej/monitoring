@@ -1,0 +1,12 @@
+# Role: visitor — onboarding journey
+# Source: src/config/roles/visitor.ts RoleConfig.onboarding.steps[]
+role: visitor
+onboarding:
+  source: "src/config/roles/visitor.ts"
+  steps:
+    - target: "visit-countdown"
+      title: "Your visit"
+      body: "Countdown to end time, host name, and gate number — all in one card."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

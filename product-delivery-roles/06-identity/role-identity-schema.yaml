@@ -1,0 +1,72 @@
+# Role identity schema — per-role identity record (role_id, keys, SSO group, provisioning, scope)
+# Authority: src/lib/roles.ts, database/migrations/20261010000000_role_registry.sql,
+# docs/identity/keycloak-institutional-onboarding.md, src/middleware/authorization.ts.
+
+# ---- The role as a data record ----
+role_record:
+  role_key: "public.users.role (VARCHAR, CHECK via config_roles_registry + validate_user_role() trigger)"
+  role_value_examples:
+    - { code: sysadmin, display: "System Administrator", is_privileged: true, is_super: true }
+    - { code: admin, display: "Administrator", is_privileged: true, is_super: false }
+    - { code: operator, display: "Gate Operator", is_privileged: false, is_super: false }
+    - { code: student, display: "Student", is_privileged: false, is_super: false }
+  registry_table: "public.config_roles_registry (code PK, display_name, is_privileged, is_super, is_active)"
+  enforcement:
+    db_trigger: "validate_user_role() BEFORE INSERT/UPDATE on users.role — rejects inactive/unknown codes"
+    api: "withAuthorization(handler,{requiredRole|requiredPermission}); /api/admin/* + /api/sysadmin/* default-required role=[admin,sysadmin]"
+    ui: "<AuthGuard allowedRoles=[...]>"
+  numeric_id: "Roles are STRING keys (no numeric id). The users.role CHECK + registry key is the identifier."
+  uuid: "config_roles_registry.code is the stable key; no role-UUID column found"
+
+# ---- Privilege flags ----
+privilege:
+  privileged: [sysadmin, admin]     # PRIVILEGED_ROLES (admin MFA gate + sysadmin-only API surface)
+  super_admin: [sysadmin]           # SUPER_ADMIN_ROLES (owns the standalone sysadmin workspace)
+  exclusive_uuid_visibility: [sysadmin]   # docs/roles/sysadmin.md
+
+# ---- SSO group mapping (data model exists; runtime activation is the plan) ----
+sso_mapping:
+  status: "MOCK / PROTOTYPE — NOT PRODUCTION READY (AUTH_MODE=mock; sso_providers = 0 rows; no live Keycloak/Google tenant contacted)"
+  keycloak:
+    provider_kind: "keycloak"      # in external_identities CHECK ('google','keycloak','oidc')
+    realm: "college"
+    client: "college-monitoring"
+    pkce: "S256"
+    table: "keycloak_user_index (user_id, kc_username, kc_user_id, synced_at) — stable 1:1 mapping users.id ↔ Keycloak user"
+    migration: "20271230000008_keycloak_user_index.sql"
+    note: "keycloak_user_index is the identity→account mapping. It is NOT an IdP-group→role-key mapping; the app resolves roles from its own DB after auth (A5)."
+  google:
+    provider_kind: "google"
+    note: "direct Google OIDC shape exists but verifyIdToken does NOT verify signature/JWKS/issuer (A1 hardening gap)"
+  sso_providers_schema:
+    table: "sso_providers (20271230000007)"
+    columns: "id, kind (google|keycloak|oidc), name, client_id, issuer_url, redirect_uri, post_logout_redirect_uri, scopes[], pkce_method (S256|plain), auth_mode, enabled, config JSONB (server-only secret), created_at, updated_at"
+    current_rows: "0 (owner fills after Keycloak deployment + Google Console)"
+  role_to_group: "UNKNOWN — no named 'Keycloak realm-role / Google OIDC group → one of the 29 app role keys' mapping table exists. The identity→user-account mapping is concrete (keycloak_user_index + external_identities); the IdP-group→role-key mapping is plan-only. See 07-gaps/open-questions.md #2."
+  stable_provisioning_key: "users.unique_id → Keycloak username (kc_username); 1:1 users.id ↔ keycloak_user_id stored in keycloak_user_index"
+  duplicate_subject_guard: "external_identities UNIQUE(provider, provider_subject) rejects a second account claiming the same upstream subject (A3)"
+
+# ---- Provisioning source (per role class) ----
+provisioning_sources:
+  admin_console: "POST /api/v1/identity/provisioning/imports + user create (lands in 'provisioned')"
+  csv_import: "import_batches / import_batch_rows (STAGED|VALIDATED|COMMITTED|PARTIAL_FAILED)"
+  seed: "database/seeds/seed-21-roles.sql (21 demo users, login values REDACTED)"
+  sso_sync: "LDAP directory sync = no-op mock today; SSO directory sync not live"
+  first_sysadmin: "scripts/create-first-sysadmin.sh (day-one, documented in HANDOVER.md §2)"
+
+# ---- Scope (per role) ----
+scope_model:
+  global: [sysadmin, admin]          # institution-wide
+  institution: [principal, vice_principal, dean, chief_warden, exam_superintendent, oie]
+  department: [hod, faculty, addl_controller_*]   # auth.departmentId + entity_scopes
+  block: [deputy_warden, hostel_manager]          # assigned hostel block
+  gate: [operator]                    # users.gate_id
+  self: [student, parent, guardian, visitor, worker, staff]   # own records / own children
+  estate: [emo]
+
+# ---- Inheritance / parent-child ----
+inheritance:
+  - "parent reuses GUARDIAN_CONFIG capabilities verbatim; presentation overrides only (RBAC.md)"
+  - "chief_warden inherits deputy_warden capabilities + escalation (RBAC.md 'Roles without explicit capability arrays')"
+  - "hostel (legacy) is a re-export of hostel_manager (RBAC.md)"
+  - "hostel role removed 2026-11; duties consolidated into principal; deputy_warden/hostel_manager kept (src/lib/roles.ts)"

@@ -66,7 +66,7 @@ export async function processPunch(p: PunchInput): Promise<{ deduped: boolean; u
       await tx.query(
         `INSERT INTO public.daily_face_time_ledger
            (tenant_id, person_id, candidate_type, staff_category, department_code, ledger_date, first_in_at, last_out_at,
-            current_presence_state, last_gate_id, last_punch_at, gross_dwell_mins, weekly_face_time_mins, compliance_state,
+            current_presence_state, last_location_id, last_punch_at, gross_dwell_mins, weekly_face_time_mins, compliance_state,
             presence_status, is_categorized, missing_taxonomy_fields, resolved_taxonomy_path)
          VALUES ($1,$2,$3,$4,$5,$6::date,
            CASE WHEN $7 = 'GATE_IN' THEN $8::timestamptz ELSE NULL END,
@@ -81,7 +81,7 @@ export async function processPunch(p: PunchInput): Promise<{ deduped: boolean; u
            is_categorized = EXCLUDED.is_categorized,
            missing_taxonomy_fields = EXCLUDED.missing_taxonomy_fields,
            resolved_taxonomy_path = EXCLUDED.resolved_taxonomy_path,
-           last_gate_id = EXCLUDED.last_gate_id,
+           last_location_id = EXCLUDED.last_location_id,
            last_punch_at = EXCLUDED.last_punch_at,
            updated_at = NOW()`,
         [tenantId, p.personId, p.candidateType, staffCat, deptCode, ledgerDate, p.direction, p.punchAt, presenceState, p.gateId,

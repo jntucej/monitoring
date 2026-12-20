@@ -6,6 +6,9 @@
  *
  * Query params:
  *   period   — "today" | "this-week" | "last-week" | "this-month" | "last-month" | "all"
+ *   month    — optional "YYYY-MM"; when set, `daily` returns that calendar
+ *               month (month-to-date, or full past month) instead of the fixed
+ *               last-30-days window. Lets the reactive calendar auto-refresh.
  */
 
 import { NextRequest } from "next/server";
@@ -92,6 +95,23 @@ function prevPeriodOf(key: PeriodKey, now = new Date()): { from: string; to: str
 async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const sp = req.nextUrl.searchParams;
   const period = (sp.get("period") ?? "this-month") as PeriodKey;
+  // ?month=YYYY-MM overrides the daily window to that calendar month.
+  const monthParam = sp.get("month");
+  let dailyFrom: string;
+  let dailyTo: string;
+  if (monthParam && /^\d{4}-\d{2}$/.test(monthParam)) {
+    const [yy, mm] = monthParam.split("-").map(Number);
+    const today = new Date();
+    const isCurrentMonth = yy === today.getFullYear() && mm - 1 === today.getMonth();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    dailyFrom = `${yy}-${pad(mm)}-01`;
+    dailyTo = isCurrentMonth
+      ? today.toISOString().slice(0, 10)
+      : new Date(yy, mm, 0).toISOString().slice(0, 10);
+  } else {
+    dailyFrom = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
+    dailyTo = new Date().toISOString().slice(0, 10);
+  }
   const { from, to, label } = periodRange(period);
   const prev = prevPeriodOf(period);
 
@@ -160,17 +180,15 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const prevTotal = prevPresent + prevAbsent;
   const prevPct = prevTotal > 0 ? Math.round((prevPresent / prevTotal) * 100) : 0;
 
-  // 30-day daily series (for sparkline / heatmap)
+  // Daily series for the requested window (?month=YYYY-MM or last 30 days)
   const dailyR = await query<{ date: string; status: string | null }>(
     `SELECT to_char(g.d::date, 'YYYY-MM-DD') AS date,
             ar.status
-       FROM generate_series(
-         (CURRENT_DATE - 29) :: date, CURRENT_DATE, '1 day'::interval
-       ) g(d)
+       FROM generate_series($2::date, $3::date, '1 day'::interval) g(d)
        LEFT JOIN public.attendance_records ar
          ON ar.person_id = $1::uuid AND ar.date = g.d::date
       ORDER BY g.d`,
-    [auth.userId]
+    [auth.userId, dailyFrom, dailyTo]
   );
   const daily = dailyR.rows.map((r) => ({ date: r.date, status: r.status }));
 

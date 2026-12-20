@@ -42,7 +42,7 @@ function roleLabel(role: string): string {
   return map[role] || role;
 }
 
-export function ProfilePersonalPanel() {
+function ProfilePersonalPanel() {
   const addToast = useUIStore((s) => s.success);
   const addError = useUIStore((s) => s.error);
   const setUser = useAuthStore((s) => s.setUser);

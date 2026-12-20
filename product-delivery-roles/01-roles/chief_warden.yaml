@@ -1,0 +1,50 @@
+# Role: chief_warden
+role_key: chief_warden
+display_name: "Chief Warden"
+tier: 5
+status_note: >
+  ROLE CONTEXT on the Principal, not a separate user. When the Principal user
+  acts on hostel matters, the audit trail logs role_context='chief_warden'
+  so hostel actions are auditable separately from general principal actions.
+  No distinct warden account exists or should be created (JNTUH doc Tier3
+  control 5). Open question: treat as a principal sub-mode in the guide, or a
+  separate onboarding audience.
+
+persona:
+  who: "Overall hostel administration; approves hostel committee decisions; final hostel discipline authority; hostel budget oversight"
+  goals: "hostel governance under the Principal"
+  type: "institutional approver (hostel, via Principal)"
+
+identity:
+  role_key: "chief_warden"
+  enum_value: "ROLES.CHIEF_WARDEN = 'chief_warden'"
+  db_role: "users.role='principal' with role_context='chief_warden' (audit trail); no separate user account"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "inherent to principal (no separate account)"
+  scope: "institution hostel administration"
+  mock_first: true
+  inheritance: "inherits deputy_warden capabilities + escalation (RBAC.md 'Roles without explicit capability arrays')"
+  audit: "role_context='chief_warden' logged on hostel actions (JNTUH control 5)"
+
+access:
+  modules: [hostel_console]
+  capabilities: "deputy_warden caps + escalation (enforced via API layer)"
+  denied: "n/a — final hostel authority (subject to two-person DEBARRED rule)"
+
+actions:
+  final_hostel_discipline:
+    how: "final hostel discipline authority; escalates to DEBARRED (two-person with HOD, via /api/academic-status/pending)"
+    evidence: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md Tier3 + control 6"
+  approve_committee_decisions:
+    how: "approves hostel committee decisions; budget oversight"
+    evidence: "docs/roles/chief_warden.md"
+
+learning:
+  onboarding: "hostel governance orientation (as Principal acting under the chief_warden role context)"
+  essential: ["hostel discipline", "budget oversight", "role-context audit awareness"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "hostel residents / institution"

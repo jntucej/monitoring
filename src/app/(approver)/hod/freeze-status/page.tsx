@@ -13,7 +13,7 @@ interface FreezeState {
   reason?: string;
 }
 
-export function HodFreezeStatus() {
+function HodFreezeStatus() {
   const { data: campus } = useApiResource<{ data: FreezeState }>(
     "/api/admin/lockdown/state",
     { ttlMs: 15_000 },

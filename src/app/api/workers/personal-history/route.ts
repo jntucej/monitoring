@@ -24,7 +24,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
               MIN(CASE WHEN direction = 'IN' THEN timestamp END) AS checkIn,
               MAX(CASE WHEN direction = 'OUT' THEN timestamp END) AS checkOut,
               COUNT(*)::int AS scans,
-              COUNT(DISTINCT gate_id) FILTER (WHERE gate_id IS NOT NULL) AS gates
+              COUNT(DISTINCT location_id) FILTER (WHERE location_id IS NOT NULL) AS gates
          FROM movement_logs
         WHERE user_id = $1
           AND timestamp >= date_trunc('day', NOW()) - ($2 || ' days')::interval

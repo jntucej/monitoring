@@ -14,8 +14,8 @@ async function handleGet() {
   try {
     const supabase = getSupabaseServiceClient();
     const [resRules, resHolidays] = await Promise.all([
-      supabase.from("gate_access_rules").select("*").order("priority", { ascending: false }),
-      supabase.from("gate_holidays").select("*").order("date", { ascending: true }),
+      supabase.from("location_access_rules").select("*").order("priority", { ascending: false }),
+      supabase.from("location_holidays").select("*").order("date", { ascending: true }),
     ]);
 
     const rules = resRules.data || [];
@@ -42,11 +42,11 @@ async function handlePost(req: NextRequest) {
         id: `hol-${Date.now()}`,
         date: body.date,
         name: body.name,
-        gate_id: body.gate_id || "ALL",
+        location_id: body.location_id || "ALL",
         restricted: true,
         created_at: new Date().toISOString(),
       };
-      const { error } = await supabase.from("gate_holidays").insert(row);
+      const { error } = await supabase.from("location_holidays").insert(row);
     if (error) {
       return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }
@@ -55,7 +55,7 @@ async function handlePost(req: NextRequest) {
 
     const row = {
       id: `rule-${Date.now()}`,
-      gate_id: body.gate_id || "ALL",
+      location_id: body.location_id || "ALL",
       rule_name: body.rule_name,
       days_of_week: body.days_of_week || [0,1,2,3,4,5,6],
       start_time: body.start_time || "06:00",
@@ -66,7 +66,7 @@ async function handlePost(req: NextRequest) {
       created_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase.from("gate_access_rules").insert(row);
+    const { error } = await supabase.from("location_access_rules").insert(row);
     if (error) {
       return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: errMsg(error) } }, { status: 500 });
     }

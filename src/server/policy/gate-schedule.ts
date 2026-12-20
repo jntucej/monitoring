@@ -18,9 +18,9 @@ export interface CheckGateScheduleInput {
 
 /**
  * Evaluates whether a gate scan is permitted according to:
- * 1. gate_holidays (date in Asia/Kolkata matches active holiday → closed unless emergency override)
- * 2. gate_schedules (day_of_week and open_time..close_time window in Asia/Kolkata)
- * 3. gate_access_rules (rule priority, action allow/restrict/deny)
+ * 1. location_holidays (date in Asia/Kolkata matches active holiday → closed unless emergency override)
+ * 2. location_schedules (day_of_week and open_time..close_time window in Asia/Kolkata)
+ * 3. location_access_rules (rule priority, action allow/restrict/deny)
  */
 export async function checkGateSchedule(
   input: CheckGateScheduleInput
@@ -37,10 +37,10 @@ export async function checkGateSchedule(
     return { allowed: true };
   }
 
-  // 2. Check gate_holidays for today
+  // 2. Check location_holidays for today
   try {
     const holidays = await query<{ id: string; name: string | null; description: string | null }>(
-      `SELECT id, name, description FROM public.gate_holidays WHERE date = $1 LIMIT 1`,
+      `SELECT id, name, description FROM public.location_holidays WHERE date = $1 LIMIT 1`,
       [istDateStr]
     );
 
@@ -57,7 +57,7 @@ export async function checkGateSchedule(
     console.error("[checkGateSchedule] Holiday check failed:", err);
   }
 
-  // 3. Check gate_schedules (per-gate time windows by day-of-week)
+  // 3. Check location_schedules (per-gate time windows by day-of-week)
   try {
     const schedules = await query<{
       id: string;
@@ -66,8 +66,8 @@ export async function checkGateSchedule(
       is_active: boolean;
     }>(
       `SELECT id, open_time, close_time, is_active
-         FROM public.gate_schedules
-        WHERE gate_id = $1
+         FROM public.location_schedules
+        WHERE location_id = $1
           AND day_of_week = $2
           AND is_active = true
         ORDER BY open_time ASC`,
@@ -96,7 +96,7 @@ export async function checkGateSchedule(
     console.error("[checkGateSchedule] Gate schedule query failed:", err);
   }
 
-  // 4. Check gate_access_rules (priority-based allow/deny/restrict rules)
+  // 4. Check location_access_rules (priority-based allow/deny/restrict rules)
   try {
     const rules = await query<{
       id: string;
@@ -108,8 +108,8 @@ export async function checkGateSchedule(
       priority: number;
     }>(
       `SELECT id, rule_name, days_of_week, start_time, end_time, action, priority
-         FROM public.gate_access_rules
-        WHERE (gate_id = $1 OR gate_id = 'ALL')
+         FROM public.location_access_rules
+        WHERE (location_id = $1 OR location_id = 'ALL')
           AND is_active = true
         ORDER BY priority DESC`,
       [input.gateId]

@@ -36,18 +36,18 @@ export type LoginInput = z.infer<typeof LoginSchema>;
 // route keeps reading exactly the same fields it always did.
 export const ChangePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1).max(512).optional(),
-    current_password: z.string().min(1).max(512).optional(),
-    oldPassword: z.string().min(1).max(512).optional(),
+    currentPassword: z.string().max(512).optional(),
+    current_password: z.string().max(512).optional(),
+    oldPassword: z.string().max(512).optional(),
     newPassword: z.string().min(1).max(512).optional(),
     new_password: z.string().min(1).max(512).optional(),
     password: z.string().min(1).max(512).optional(),
   })
-  .refine(
-    (b) =>
-      Boolean(b.currentPassword ?? b.current_password ?? b.oldPassword),
-    { message: "Current password is required.", path: ["currentPassword"] }
-  )
+  // currentPassword is optional: SSO-only accounts (HODs/faculty that signed
+  // in via Google/Keycloak and never set a password) have no stored hash, so
+  // they set their first password with a blank current field. The route skips
+  // verification when no hash exists; when one does exist and the field is
+  // blank, the bcrypt compare fails and the route returns 401.
   .refine(
     (b) => Boolean(b.newPassword ?? b.new_password ?? b.password),
     { message: "New password is required.", path: ["newPassword"] }

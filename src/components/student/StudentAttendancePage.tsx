@@ -43,6 +43,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { PERIOD_OPTIONS } from "@/lib/period";
 import type { PeriodKey } from "@/lib/period";
 import { AttendanceNextPeriodRadar } from "@/components/student/AttendanceNextPeriodRadar";
+import { StatusCalendar } from "@/components/shared/StatusCalendar";
 import { AttendanceThresholdMeter } from "@/components/student/AttendanceThresholdMeter";
 import { ErrorRecoveryBanner } from "@/components/shared/ErrorRecoveryBanner";
 import {
@@ -187,6 +188,31 @@ export function StudentAttendancePage() {
   const { inspection, inspect, closeInspection } = useEntityInspector();
 
   const [period, setPeriod] = useState<PeriodKey>("this-month");
+  // The calendar's displayed month (YYYY-MM). Defaults to the month implied
+  // by the selected period tab, but is also driven directly by the
+  // calendar's own prev/next chevrons — so the month is fully reactive and
+  // auto-updates when a tab or chevron changes it.
+  const monthFor = useCallback((key: PeriodKey) => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const isPast = key === "last-week" || key === "last-month";
+    const d = isPast ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  }, []);
+  const [month, setMonth] = useState(() => monthFor("this-month"));
+  const [selectedDay, setSelectedDay] = useState(() => new Date().toISOString().slice(0, 10));
+  // Keep the focused day inside the active month whenever the month changes
+  // (tab switch or chevron nav) so the calendar lands on that month.
+  useEffect(() => {
+    setSelectedDay((prev) => {
+      const [yy, mm] = month.split("-").map(Number);
+      const inMonth = prev.slice(0, 7) === month;
+      if (inMonth) return prev;
+      const day = Number(prev.slice(8, 10)) || 1;
+      const lastDay = new Date(yy, mm, 0).getDate();
+      return `${month}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+    });
+  }, [month]);
   const [data, setData] = useState<OverviewPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -209,7 +235,7 @@ export function StudentAttendancePage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/student/attendance/overview?period=${period}`, {
+      const res = await fetch(`/api/student/attendance/overview?period=${period}&month=${month}`, {
         headers: getAuthHeaders(),
         cache: "no-store",
       });
@@ -223,7 +249,7 @@ export function StudentAttendancePage() {
     } finally {
       setLoading(false);
     }
-  }, [period]);
+  }, [period, month]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -342,18 +368,25 @@ export function StudentAttendancePage() {
               type="button"
               onClick={handleExport}
               disabled={!data || data.daily.length === 0}
-              className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-action-primary disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-bg-surface border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary hover:border-action-primary/40 disabled:opacity-40 transition"
             >
-              <FileDown className="h-3.5 w-3.5" /> Export
+              <FileDown className="h-4 w-4" /> Export
             </button>
           </div>
         </div>
 
-        {/* Period selector */}
+        {/* Period selector — the tabs drive both the KPI period AND the
+            calendar month, so switching a tab re-fetches and re-renders the
+            calendar on that tab's month (today/this-week/this-month → this
+            month; last-week/last-month → last month). */}
         <ToggleGroup
           value={period}
           onValueChange={(val) => {
-            if (val) setPeriod(val as PeriodKey);
+            if (val) {
+              const key = val as PeriodKey;
+              setPeriod(key);
+              setMonth(monthFor(key));
+            }
           }}
           className="flex-wrap gap-1.5"
         >
@@ -532,37 +565,32 @@ export function StudentAttendancePage() {
               </div>
             </div>
 
-            {/* 30-day heatmap */}
+            {/* Reactive monthly calendar — replaces the white-circle 30-day map */}
             <div className="rounded-xl border border-border bg-bg-elevated p-4">
-              <p className="text-xs font-medium text-text-muted mb-3">Daily status — last 30 days</p>
-              <div className="grid grid-cols-7 gap-1.5">
-                {data.daily.map((d, i) => {
-                  const status = d.status?.toUpperCase();
-                  const isPresent = status === "PRESENT" || status === "IN";
-                  const isAbsent = status === "ABSENT" || status === "OUT";
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => inspect(buildAttendanceInspection(d.date, d.status, data.nextClasses ?? []))}
-                      className={cn(
-                        "aspect-square rounded-full text-[10px] flex items-center justify-center font-mono hover:ring-2 hover:ring-action-primary/40 transition",
-                        isPresent && "bg-action-success/20 text-action-success ring-1 ring-action-success/40",
-                        isAbsent && "bg-action-danger/20 text-action-danger ring-1 ring-action-danger/40",
-                        !status && "bg-bg-surface text-text-muted ring-1 ring-border"
-                      )}
-                      title={`${d.date}: ${status ?? "Unmarked"}`}
-                    >
-                      {new Date(d.date + "T00:00:00").getDate()}
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-xs font-medium text-text-muted">
+                  Daily status — {new Date(month + "-01T00:00:00").toLocaleString("en", { month: "long", year: "numeric" })}
+                </p>
+                <p className="text-[10px] text-text-muted">Click a day to inspect · use ←/→ or the tabs to change the month</p>
               </div>
-              <div className="flex items-center gap-3 mt-3 text-xs">
-                <span className="inline-flex items-center gap-1 text-action-success"><span className="size-2 rounded-full bg-action-success/50" /> Present</span>
-                <span className="inline-flex items-center gap-1 text-action-danger"><span className="size-2 rounded-full bg-action-danger/50" /> Absent</span>
-                <span className="inline-flex items-center gap-1 text-text-muted"><span className="size-2 rounded-full bg-bg-surface ring-1 ring-border" /> Unmarked</span>
-              </div>
+              <StatusCalendar
+                month={month}
+                onMonthChange={setMonth}
+                selected={selectedDay}
+                onSelect={setSelectedDay}
+                statusOf={(iso) => {
+                  const rec = data?.daily.find((d) => d.date === iso);
+                  const status = rec?.status?.toUpperCase();
+                  if (status === "PRESENT" || status === "IN")
+                    return { status: "present", title: `Marked present on ${iso}` };
+                  if (status === "ABSENT" || status === "OUT")
+                    return { status: "absent", title: `Marked absent on ${iso}` };
+                  if (rec && rec.status !== null)
+                    return { status: "unmarked", title: `Recorded (${rec.status}) on ${iso}` };
+                  if (!rec) return { status: "none" };
+                  return { status: "unmarked", title: `No attendance recorded for ${iso}` };
+                }}
+              />
             </div>
 
             {/* Today's schedule strip */}

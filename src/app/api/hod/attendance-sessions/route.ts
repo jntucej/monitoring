@@ -72,7 +72,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
          ELSE 'upcoming'
        END AS status,
        m.confirmation_state,
-       (SELECT COUNT(*) FROM public.student_details sd WHERE sd.department_id = c.department_id AND sd.year = c.year AND sd.section = c.section) AS roster_size,
+       (SELECT COUNT(*) FROM public.student_details sd WHERE sd.department = c.department_id AND sd.year = c.year AND sd.section = c.section) AS roster_size,
        COALESCE((SELECT ad.present  FROM public.attendance_daily ad WHERE ad.class_id = m.class_id AND ad.date = $2 LIMIT 1), 0) AS present,
        COALESCE((SELECT ad.absent   FROM public.attendance_daily ad WHERE ad.class_id = m.class_id AND ad.date = $2 LIMIT 1), 0) AS absent,
        COALESCE((SELECT ad.late     FROM public.attendance_daily ad WHERE ad.class_id = m.class_id AND ad.date = $2 LIMIT 1), 0) AS late,

@@ -169,6 +169,7 @@ export function StudentGroupChatHub() {
       setGroups(list);
       if (!activeSlug && list.length > 0) setActiveSlug(list[0].slug);
     } catch {
+      setGroups([]);
       setLoadError("Unable to load your group threads.");
     }
   }, [activeSlug]);
@@ -527,7 +528,11 @@ export function StudentGroupChatHub() {
                 onChange={(e) => setActiveSlug(e.target.value)}
                 className="rounded-md border border-border-subtle bg-bg-base px-2 py-1.5 text-xs"
               >
-                {groups.map((g) => <option key={g.slug} value={g.slug}>{g.name}</option>)}
+                {groups.map((g) => (
+                  <option key={g.slug} value={g.slug}>
+                    {g.name}{g.announcement_only ? " (read-only)" : ""}
+                  </option>
+                ))}
               </select>
             )}
           </div>
@@ -581,7 +586,11 @@ export function StudentGroupChatHub() {
         <div className="flex flex-col gap-3">
           {loadError && <div className="rounded border border-rose-300 bg-rose-50 p-2 text-xs text-rose-700">{loadError}</div>}
           {visibleMessages.length === 0 && !isStreaming && (
-            <p className="rounded border border-border-subtle bg-bg-base p-6 text-center text-xs text-text-secondary">No messages yet — say hello or ask @bot.</p>
+            <p className="rounded border border-border-subtle bg-bg-base p-6 text-center text-xs text-text-secondary">
+              {activeGroup?.announcement_only
+                ? "This thread is read-only. Latest circulars will appear here."
+                : "No messages yet — say hello or ask @bot."}
+            </p>
           )}
           {visibleMessages.map((m, idx) => {
             const tag = constraintTagFor(m, regulation);
@@ -676,15 +685,17 @@ export function StudentGroupChatHub() {
           <input
             value={composer}
             onChange={(e) => setComposer(e.target.value)}
-            placeholder="Message the group, or type '@bot <question>' / '@agent <question>'"
+            placeholder={activeGroup?.announcement_only
+              ? "This thread is announcement-only — read the latest circulars above."
+              : "Message the group, or type '@bot <question>' / '@agent <question>'"}
             className="flex-1 rounded border border-border-subtle bg-bg-base px-3 py-2 text-xs focus:outline-none"
-            disabled={sending}
+            disabled={sending || activeGroup?.announcement_only}
           />
-          <Button type="button" variant="secondary" size="sm" onClick={() => void askBotOrAgent("bot")} disabled={sending || !composer.trim()}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => void askBotOrAgent("bot")} disabled={sending || !composer.trim() || activeGroup?.announcement_only}>
             <Bot className="h-3.5 w-3.5" /> Bot
           </Button>
-          <Button type="submit" variant="primary" size="sm" disabled={sending || !composer.trim()}>
-            <Send className="h-3.5 w-3.5" /> Send
+          <Button type="submit" variant="primary" size="sm" disabled={sending || !composer.trim() || activeGroup?.announcement_only}>
+            <Send className="h-3.5 w-3.5" /> {activeGroup?.announcement_only ? "Read-only" : "Send"}
           </Button>
         </div>
       </form>

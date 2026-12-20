@@ -56,10 +56,11 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
           `SELECT COUNT(*) AS count FROM users WHERE created_at >= NOW() - INTERVAL '7 days'`
         ).then((r) => r.rows),
 
-        // Suspended: status = 'SUSPENDED'.
-        query(`SELECT COUNT(*) AS count FROM users WHERE status = 'SUSPENDED'`).then(
-          (r) => r.rows
-        ),
+        // Restricted bucket: SUSPENDED + LOCKED + DISABLED (canonical
+        // semantics; DEPROVISIONED is a terminal state counted separately).
+        query(
+          `SELECT COUNT(*) AS count FROM users WHERE status IN ('SUSPENDED','LOCKED','DISABLED')`
+        ).then((r) => r.rows),
 
         // Cohort retention: admission year x quarter of created_at.
         // active_pct = % of that cohort still ACTIVE; -1 for empty cohorts.

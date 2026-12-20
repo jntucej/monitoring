@@ -303,7 +303,7 @@ function userTypeFor(role: string): InstitutionalUser["user_type"] {
   if (role === "student") return "student";
   if (role === "faculty") return "faculty";
   if (["admin", "sysadmin", "principal", "vice_principal", "hod"].includes(role)) return "admin";
-  if (["staff", "warden", "guardian", "parent", "guard", "operator", "super"] .includes(role)) return "staff";
+  if (["staff", "guardian", "parent", "guard", "operator", "super"] .includes(role)) return "staff";
   return "other";
 }
 

@@ -1,0 +1,12 @@
+# Role: oie — onboarding journey
+# Source: src/config/roles/oie.ts RoleConfig.onboarding.steps[]
+role: oie
+onboarding:
+  source: "src/config/roles/oie.ts"
+  steps:
+    - target: "decision-queue"
+      title: "Decision queue"
+      body: "Pending/escalated/history — one screen, sorted by priority."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

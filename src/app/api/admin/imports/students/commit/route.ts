@@ -149,6 +149,56 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
               [userId, roll, academicStatus, row.derived_year]
             );
           }
+
+          // 2b. Auto guardian linkage: if the import payload carries a
+          //     parent email or mobile, upsert a guardian-role user and
+          //     link it to student_details.guardian_id so the parent portal
+          //     is reachable without a second manual step.
+          const parentEmail = String(payload.parent_email ?? payload.guardian_email ?? "").trim().toLowerCase();
+          const parentMobile = String(payload.parent_mobile ?? payload.guardian_mobile ?? "").trim();
+          if (parentEmail || parentMobile) {
+            try {
+              // Look up or create the guardian user.
+              const gQuery = parentEmail
+                ? `SELECT id FROM public.users WHERE email = $1 LIMIT 1`
+                : `SELECT id FROM public.users WHERE phone = $1 LIMIT 1`;
+              const gParams = parentEmail ? [parentEmail] : [parentMobile];
+              const gRes = await tx.query<{ id: string }>(gQuery, gParams);
+              let guardianId: string | undefined = gRes.rows[0]?.id;
+
+              if (!guardianId) {
+                const gEmail = parentEmail || `guardian-${Date.now()}@local.invalid`;
+                const gUpsert = await tx.query<{ id: string }>(
+                  `INSERT INTO public.users (id, email, name, role, status, auth_provider)
+                   VALUES ($1, $2, $3, 'guardian', 'ACTIVE', 'phone')
+                   ON CONFLICT (email) DO UPDATE SET role = 'guardian'
+                   RETURNING id`,
+                  [randomUUID(), gEmail, `Guardian of ${name || roll}`]
+                );
+                guardianId = gUpsert.rows[0]?.id;
+              }
+
+              if (guardianId) {
+                await tx.query(
+                  `UPDATE public.student_details SET guardian_id = $2 WHERE user_id = $1`,
+                  [userId, guardianId]
+                );
+                // Also update the users table link so the parent portal resolves.
+                await tx.query(
+                  `UPDATE public.users SET guardian_id = $2 WHERE id = $1 AND guardian_id IS DISTINCT FROM $2`,
+                  [userId, guardianId]
+                );
+              }
+            } catch (g) {
+              // Guardian link failure quarantines only the link, not the student.
+              summary.errors.push({
+                row_no: row.row_no,
+                code: "GUARDIAN_LINK_FAILED",
+                message: g instanceof Error ? g.message : String(g),
+              });
+            }
+          }
+
           summary.committed++;
 
           // Phase 3 — auto-group the committed student into their cohort

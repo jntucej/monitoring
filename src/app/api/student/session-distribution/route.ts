@@ -41,22 +41,22 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   // Resolve student's class
   const { rows: sdRows } = await query<{
-    department_id: string | null; year: number | null; section: string | null;
+    department: string | null; year: number | null; section: string | null;
   }>(
-    `SELECT sd.department_id, sd.year, sd.section
+    `SELECT sd.department, sd.year, sd.section
        FROM public.student_details sd
       WHERE sd.user_id = $1::uuid
       LIMIT 1`,
     [userId],
   );
   const sd = sdRows[0];
-  if (!sd?.department_id || !sd.year || !sd.section) {
+  if (!sd?.department || !sd.year || !sd.section) {
     return ok({ sessions: [], summary: { totalSessions: 0, totalPresent: 0, totalAbsent: 0 } });
   }
 
   const { rows: classRows } = await query<{ id: string }>(
     `SELECT id FROM public.classes WHERE department_id = $1 AND year = $2 AND section = $3 LIMIT 1`,
-    [sd.department_id, sd.year, sd.section],
+    [sd.department, sd.year, sd.section],
   );
   const classId = classRows[0]?.id;
   if (!classId) {
@@ -94,9 +94,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT u.id, u.name, u.unique_id
        FROM public.users u
        JOIN public.student_details sd ON sd.user_id = u.id
-      WHERE sd.department_id = $1 AND sd.year = $2 AND sd.section = $3
+      WHERE sd.department = $1 AND sd.year = $2 AND sd.section = $3
       ORDER BY u.name`,
-    [sd.department_id, sd.year, sd.section],
+    [sd.department, sd.year, sd.section],
   );
 
   // All attendance records for this class in range
@@ -106,8 +106,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT ar.person_id, ar.date::text, ar.time_in::text, ar.time_out::text, ar.status
        FROM public.attendance_records ar
       WHERE ar.date >= $1::date AND ar.date <= $2::date
-        AND ar.person_id IN (SELECT sd.user_id FROM public.student_details sd WHERE sd.department_id = $3 AND sd.year = $4 AND sd.section = $5)`,
-    [fromStr, toStr, sd.department_id, sd.year, sd.section],
+        AND ar.person_id IN (SELECT sd.user_id FROM public.student_details sd WHERE sd.department = $3 AND sd.year = $4 AND sd.section = $5)`,
+    [fromStr, toStr, sd.department, sd.year, sd.section],
   );
 
   // Group attendance by date

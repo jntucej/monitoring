@@ -1,0 +1,12 @@
+# Role: deputy_warden — onboarding journey
+# Source: src/config/roles/deputy_warden.ts RoleConfig.onboarding.steps[]
+role: deputy_warden
+onboarding:
+  source: "src/config/roles/deputy_warden.ts"
+  steps:
+    - target: "curfew-countdown"
+      title: "Curfew countdown"
+      body: "Live timer to curfew end, with gate-movement overlay."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

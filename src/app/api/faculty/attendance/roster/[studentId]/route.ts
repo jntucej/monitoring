@@ -69,7 +69,7 @@ async function handlePatch(
     `SELECT sd.user_id::text AS id
        FROM public.student_details sd
        JOIN public.classes c
-         ON c.department_id = sd.department_id
+         ON c.department_id = sd.department
         AND c.year = sd.year
         AND c.section = sd.section
       WHERE sd.user_id = $1::uuid AND c.id = $2::uuid

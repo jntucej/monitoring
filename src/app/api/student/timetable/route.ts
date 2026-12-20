@@ -16,17 +16,27 @@ import { ok } from "@/server/http/response";
 import { getHolidays, holidaysAffectingClass, holidayDateMap } from "@/lib/holidays";
 import type { AuthContext } from "@/lib/authContext";
 
-export async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
+async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const { auth } = ctx;
   const week = req.nextUrl.searchParams.get("week");
 
-  // Resolve the student's classes (from student_details.class_id + enrollments).
+  // Resolve the student's classes (from student_details.class_id + the
+  // enrollment table). The enrollment table name has drifted across
+  // migrations (course_enrollments is live; the legacy `enrollments`
+  // alias may not exist) — fall back silently when it's absent.
   const classRes = await query<{ class_id: string }>(
     `SELECT class_id FROM public.student_details WHERE user_id = $1
      UNION
-     SELECT class_id FROM public.enrollments WHERE student_id = $1`,
+     SELECT class_id FROM public.course_enrollments WHERE student_id = $1`,
     [auth.userId]
-  ).catch(() => ({ rows: [] as { class_id: string }[] }));
+  ).catch(async () => {
+    // course_enrollments missing or schema-mismatched → student_details only.
+    const fallback = await query<{ class_id: string }>(
+      `SELECT class_id FROM public.student_details WHERE user_id = $1`,
+      [auth.userId]
+    ).catch(() => ({ rows: [] as { class_id: string }[] }));
+    return { rows: (fallback as { rows: { class_id: string }[] }).rows ?? [] };
+  });
 
   const classIds = classRes.rows.map((r) => r.class_id);
   if (classIds.length === 0) {

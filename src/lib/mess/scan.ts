@@ -2,7 +2,7 @@
  * src/lib/mess/scan.ts — Mess v2 atomic scan verification, counter increment,
  * special-item tracking, and manual override.
  *
- * Hard guard: zero writes to movement_logs, gate_events, or gate_devices.
+ * Hard guard: zero writes to movement_logs, gate_events, or location_devices.
  */
 import { query } from "@/lib/postgres";
 import { publishNotification } from "@/lib/notifications/bus";

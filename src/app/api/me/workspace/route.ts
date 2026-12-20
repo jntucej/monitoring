@@ -29,7 +29,7 @@ import {
 /**
  * Build the server-side WorkspaceContext for the authenticated user.
  * Composes: users.role, student_details.student_type (residential),
- * campus_occupancy.current_status (presence), gate_passes (authorizations).
+ * campus_occupancy.current_status (presence), location_passes (authorizations).
  * Request-scoped — NOT cached at login.
  */
 async function loadWorkspaceContext(auth: AuthContext): Promise<WorkspaceContext> {
@@ -73,9 +73,9 @@ async function loadWorkspaceContext(auth: AuthContext): Promise<WorkspaceContext
   }
 
   // Active authorizations (live gate passes).
-  // NOTE: gate_passes has NO pass_type / status / expected_return_at columns —
+  // NOTE: location_passes has NO pass_type / status / expected_return_at columns —
   // it uses reason, to_datetime, final_status (+ guardian/admin_status). The
-  // earlier query read columns that don't exist on gate_passes → 500, which
+  // earlier query read columns that don't exist on location_passes → 500, which
   // the fail-open catch swallowed, so the "active pass" card always rendered
   // empty. Query the real columns; key by roll (user_id may be null on
   // operator-generated passes).
@@ -92,7 +92,7 @@ async function loadWorkspaceContext(auth: AuthContext): Promise<WorkspaceContext
       used_at: string | null;
     }>(
       `SELECT id, reason, to_datetime, final_status, guardian_status, admin_status, used_at
-         FROM public.gate_passes
+         FROM public.location_passes
         WHERE ($2::text IS NULL OR roll = $2)
           AND final_status IN ('APPROVED','PENDING')
           AND used_at IS NULL
@@ -101,7 +101,7 @@ async function loadWorkspaceContext(auth: AuthContext): Promise<WorkspaceContext
     );
     for (const g of passes.rows) {
       activeAuthorizations.push({
-        // gate_passes reasons map to hostel-leave / gate-pass kinds.
+        // location_passes reasons map to hostel-leave / gate-pass kinds.
         kind: g.reason === "hostel_leave" || g.reason === "outpass" || g.reason === "leave"
           ? "hostel_leave"
           : "temporary_gate_pass",

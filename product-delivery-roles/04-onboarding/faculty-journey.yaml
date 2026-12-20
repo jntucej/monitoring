@@ -1,0 +1,15 @@
+# Role: faculty — onboarding journey
+# Source: src/config/roles/faculty.ts RoleConfig.onboarding.steps[]
+role: faculty
+onboarding:
+  source: "src/config/roles/faculty.ts"
+  steps:
+    - target: "main-content"
+      title: "Today's classes"
+      body: "Timetable, attendance quick-take, and next-class alert — all in one view."
+    - target: "next-class"
+      title: "Next class alert"
+      body: "You'll know 15 minutes before your next period starts."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

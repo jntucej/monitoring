@@ -9,7 +9,7 @@ export interface ScheduleSuggestion {
   reasoning: string;
   impact_score: number; // 1-100
   suggested_action: {
-    gate_id?: string;
+    location_id?: string;
     new_open_time?: string;
     new_close_time?: string;
     shift_count?: number;
@@ -28,15 +28,15 @@ export interface ScheduleSuggestion {
  */
 export async function generateScheduleSuggestions(): Promise<ScheduleSuggestion[]> {
   const out: ScheduleSuggestion[] = [];
-  let gates: Array<{ id: string; gate_code: string; name: string }> = [];
+  let gates: Array<{ id: string; location_code: string; name: string }> = [];
   try {
-    const { rows } = await query<{ id: string; gate_code: string; name: string }>(
-      `SELECT id::text AS id, gate_code, name FROM public.gates WHERE is_active ORDER BY gate_code LIMIT 20`);
+    const { rows } = await query<{ id: string; location_code: string; name: string }>(
+      `SELECT id::text AS id, location_code, name FROM public.gates WHERE is_active ORDER BY location_code LIMIT 20`);
     gates = rows;
   } catch { gates = []; }
   if (!gates.length) return out;
 
-  // Real morning volume per gate (scans joined via movement_logs/users gate_id is
+  // Real morning volume per gate (scans joined via movement_logs/users location_id is
   // unreliable across deployments; use scans.time_in hour buckets campus-wide
   // and only attach to gates that actually exist).
   let morningScans = 0;
@@ -52,13 +52,13 @@ export async function generateScheduleSuggestions(): Promise<ScheduleSuggestion[
     const g = gates[0];
     const impact = Math.min(95, 50 + Math.floor(morningScans / 20));
     out.push({
-      id: `sug-gate_hours-${g.gate_code}`,
+      id: `sug-gate_hours-${g.location_code}`,
       category: "gate_hours",
       title: `Advance ${g.name} opening on heavy mornings`,
       recommendation: `Open ${g.name} at 08:00 instead of 09:00 on weekdays.`,
       reasoning: `${morningScans} scans recorded 07:00-09:00 over the last 14 days (public.scans).`,
       impact_score: impact,
-      suggested_action: { gate_id: g.id, new_open_time: "08:00", new_close_time: "21:00" },
+      suggested_action: { location_id: g.id, new_open_time: "08:00", new_close_time: "21:00" },
     });
   }
   return out;
@@ -67,11 +67,11 @@ export async function generateScheduleSuggestions(): Promise<ScheduleSuggestion[
 export async function applyScheduleSuggestion(suggestionId: string): Promise<boolean> {
   const target = (await generateScheduleSuggestions()).find((s) => s.id === suggestionId);
   if (!target) return false;
-  const { gate_id, new_open_time, new_close_time } = target.suggested_action;
-  if (!gate_id || !new_open_time || !new_close_time) return false;
-  const { error } = await getDbClient().from("gate_access_rules").insert({
+  const { location_id, new_open_time, new_close_time } = target.suggested_action;
+  if (!location_id || !new_open_time || !new_close_time) return false;
+  const { error } = await getDbClient().from("location_access_rules").insert({
     id: `rule-auto-${Date.now()}`,
-    gate_id,
+    location_id,
     rule_name: "Automated Suggestion: " + target.title,
     start_time: new_open_time,
     end_time: new_close_time,

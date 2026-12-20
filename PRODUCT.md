@@ -9,7 +9,7 @@
 
 ## Platform
 - **Web** (Next.js 16.4.6 App Router, React 19.3.1, TypeScript, Tailwind CSS). 467 pages, 798 API route handlers.
-- Self-hosted PostgreSQL 17 (RLS, 321 migrations), Redis (ioredis), Caddy + Cloudflare Tunnel, Node worker (29 jobs), AI layer (llm-proxy, model-runtime), Prometheus/Alertmanager/Falco observability.
+- Self-hosted PostgreSQL 17 (RLS, 437 migrations), Redis (ioredis), Caddy + Cloudflare Tunnel, Node worker (36 jobs), AI layer (llm-proxy, model-runtime), Prometheus/Alertmanager/Falco observability.
 
 ## Users & Roles
 - **Student** — attendance, academics (marks/exams/assignments/timetable), mess, outpass/leave, SOS, notifications, fees, recap.

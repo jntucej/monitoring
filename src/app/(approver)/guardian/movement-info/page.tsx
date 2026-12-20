@@ -58,7 +58,7 @@ function MovementRow({ scan }: { scan: Scan }) {
         <div className="min-w-0">
           <p className="text-sm font-medium text-text-primary">
             {isIn ? "Entry" : "Exit"}
-            {scan.gateName ? <span className="text-text-muted font-normal"> · {scan.gateName}</span> : null}
+            {scan.locationName ? <span className="text-text-muted font-normal"> · {scan.locationName}</span> : null}
           </p>
           <p className="text-xs text-text-muted">
             {scan.isManual ? "Manual entry · " : ""}

@@ -33,11 +33,50 @@ ENV DOCKER_BUILD=true
 # Cap Node's V8 heap for the heavy `next build` (1108 routes) so the build does
 # not OOM-kill on memory-constrained VMs (colima default 4GB). Trade speed for
 # a stable, smaller-heap build. Override with --build-arg NODE_MAX_HEAP_MB=...
-ARG NODE_MAX_HEAP_MB=4096
+ARG NODE_MAX_HEAP_MB=10240
 ENV NODE_OPTIONS=--max-old-space-size=${NODE_MAX_HEAP_MB}
 # Next 16 Turbopack pulls Node pg into Edge instrumentation and fails
 # (Can't resolve dns/fs/net/tls). Webpack build is the production path.
+# BUILD_NO_PERSIST_CACHE=1 disables webpack persistent cache (set in
+# next.config.mjs when this env is present) to avoid the RangeError:
+# "Invalid string length" on large builds.
+ARG BUILD_NO_PERSIST_CACHE
+ENV BUILD_NO_PERSIST_CACHE=${BUILD_NO_PERSIST_CACHE}
 RUN npx tsx scripts/build-app-map.ts && npx next build --webpack
+
+# Bundle the Node-only instrumentation boot checks into the standalone
+# server output so the runtime import("./instrumentation-node-checks.js")
+# in .next/server/instrumentation.js resolves.
+#
+# Why this is needed: src/instrumentation.ts imports the boot checks via a
+# `/* webpackIgnore: true */` dynamic import (the only way to keep the edge
+# build from tracing pg/fs/path/crypto and failing on "Can't resolve
+# 'crypto'"). webpackIgnore means webpack does NOT emit the sibling into
+# the standalone server dir, so Node's runtime import() would fail with
+# "Cannot find module /app/.next/server/instrumentation-node-checks" —
+# which is exactly the 500 the deployed af26f06be image was producing.
+#
+# The esbuild step below bundles instrumentation-node-checks.ts together
+# with its transitive @/lib/* dependencies (schema-drift-guard,
+# rls-posture-guard, postgres, err-msg) into a single CommonJS file.
+# `pg` and the pg family are external (they live in the runner's pruned
+# node_modules via the prod-deps stage). Node builtins (fs, path,
+# crypto, url, net, tls, dns, module) resolve natively at runtime.
+# The edge target is unaffected — this file only lands in
+# .next/standalone/.next/server/, which is the Node-server output, and
+# the edge build's own edge-instrumentation.js never imports it.
+RUN npx esbuild src/instrumentation-node-checks.ts \
+      --bundle \
+      --platform=node \
+      --format=cjs \
+      --target=node20 \
+      --external:pg \
+      --external:pg-connection-string \
+      --external:pgpass \
+      --external:split2 \
+      --external:bcryptjs \
+      --alias:@=./src \
+      --outfile=.next/standalone/.next/server/instrumentation-node-checks.js
 
 FROM node:20-alpine AS runner
 WORKDIR /app

@@ -14,6 +14,7 @@ export default function RepsPage() {
   const [rows, setRows] = useState<any[]>([]);
   const addToast = useUIStore((s) => s.addToast);
   const [revokeId, setRevokeId] = useState<string | null>(null);
+  const [filters, setFilters] = useState({ roll: "", scope: "" });
   const [form, setForm] = useState({
     studentId: "",
     scopeType: "class",
@@ -23,10 +24,14 @@ export default function RepsPage() {
   });
 
   const load = useCallback(async () => {
-    const r = await fetch("/api/admin/student-representatives", { headers: getAuthHeaders() });
+    const params = new URLSearchParams();
+    if (filters.roll.trim()) params.set("roll", filters.roll.trim());
+    if (filters.scope) params.set("scope", filters.scope);
+    const qs = params.toString();
+    const r = await fetch(`/api/admin/student-representatives${qs ? `?${qs}` : ""}`, { headers: getAuthHeaders() });
     const j = await r.json();
     setRows(j.data?.representatives ?? []);
-  }, []);
+  }, [filters]);
 
   useEffect(() => {
     load().catch(() => {});
@@ -142,12 +147,37 @@ export default function RepsPage() {
         </button>
       </form>
 
+      {/* Roll / scope filters (server-side, drive the table below) */}
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          value={filters.roll}
+          onChange={(e) => setFilters((f) => ({ ...f, roll: e.target.value }))}
+          placeholder="Filter by roll…"
+          className="surface-card p-2 text-sm min-h-11 w-48"
+        />
+        <select
+          value={filters.scope}
+          onChange={(e) => setFilters((f) => ({ ...f, scope: e.target.value }))}
+          className="surface-card p-2 text-sm min-h-11"
+        >
+          <option value="">All scopes</option>
+          <option value="class">Class</option>
+          <option value="department">Department</option>
+          <option value="block">Block</option>
+          <option value="hostel">Hostel</option>
+          <option value="mess">Mess</option>
+          <option value="girls">Girls</option>
+        </select>
+        <span className="text-xs text-text-muted">{rows.length} representative{rows.length === 1 ? "" : "s"}</span>
+      </div>
+
       <div className="border rounded bg-white overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left border-b bg-bg-elevated">
             <tr>
               <th className="p-3">Name</th>
               <th className="p-3">Roll</th>
+              <th className="p-3">Dept / Year / Sec</th>
               <th className="p-3">Scope</th>
               <th className="p-3">Until</th>
               <th className="p-3">Status</th>
@@ -159,6 +189,9 @@ export default function RepsPage() {
               <tr key={r.id} className="hover:bg-bg-elevated">
                 <td className="p-3 font-medium">{r.studentName}</td>
                 <td className="p-3 font-mono">{r.studentRoll}</td>
+                <td className="p-3 text-xs text-text-muted">
+                  {[r.departmentCode, r.year != null ? `Y${r.year}` : null, r.section ? `S${r.section}` : null].filter(Boolean).join(" · ") || "—"}
+                </td>
                 <td className="p-3">{r.scopeType}:{r.scopeId}</td>
                 <td className="p-3">{r.validTo}</td>
                 <td className="p-3 uppercase text-xs font-mono">{r.status}</td>
@@ -175,7 +208,7 @@ export default function RepsPage() {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-6 text-center text-text-muted">No student representatives appointed.</td>
+                <td colSpan={7} className="p-6 text-center text-text-muted">No student representatives appointed.</td>
               </tr>
             )}
           </tbody>

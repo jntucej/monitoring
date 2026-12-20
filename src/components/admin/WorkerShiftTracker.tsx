@@ -53,7 +53,7 @@ export function WorkerShiftTracker({ shifts, summary }: WorkerShiftTrackerProps)
             <HardHat className="w-4 h-4 text-action-warning" />
           </div>
           <p className="text-2xl font-bold text-action-warning mt-1">{summary.onShift}</p>
-          <p className="text-xs text-text-muted mt-0.5">out of {summary.totalActive} total</p>
+          <p className="text-xs text-text-muted mt-0.5">out of {summary.totalActive} active</p>
         </div>
 
         <div className="surface-card bg-bg-surface p-4">

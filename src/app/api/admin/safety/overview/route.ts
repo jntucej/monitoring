@@ -3,8 +3,8 @@
 // Safety page: per-gate state + open security incidents.
 //
 // Tables (confirmed against database/schema.sql + admin/gates + admin/lockdown):
-//   gates            — id, gate_code, name, location, type, is_active
-//   security_alerts  — id, gate_id, severity, message, status ('open'/...),
+//   gates            — id, location_code, name, location, type, is_active
+//   security_alerts  — id, location_id, severity, message, status ('open'/...),
 //                      created_at
 //
 // Real vs stubbed:
@@ -45,19 +45,19 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       void ctx;
 
       // ── gate list (REAL: gates) ─────────────────────────────────
-      let gates: Array<{ id: string; gate_code: string; is_active: boolean }> = [];
+      let gates: Array<{ id: string; location_code: string; is_active: boolean }> = [];
       try {
         const res = await query(
           `
-          SELECT id::text, gate_code, is_active
+          SELECT id::text, location_code, is_active
           FROM gates
-          ORDER BY gate_code
+          ORDER BY location_code
           `
         );
-        gates = res.rows as Array<{ id: string; gate_code: string; is_active: boolean }>;
+        gates = res.rows as Array<{ id: string; location_code: string; is_active: boolean }>;
       } catch { /* empty on fresh install */ }
 
-      // ── open security alerts grouped by gate_id (REAL) ────────
+      // ── open security alerts grouped by location_id (REAL) ────────
       // critical: high/critical severity open
       // elevated: medium/low open (but no critical/high open)
       const openByGate = new Map<string, { critical: number; elevated: number }>();
@@ -66,12 +66,12 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         const res = await query(
           `
           SELECT
-            COALESCE(gate_id::text, '') AS gate_key,
+            COALESCE(location_id::text, '') AS gate_key,
             COUNT(*) FILTER (WHERE severity IN ('high','critical')) AS critical,
             COUNT(*) FILTER (WHERE severity IN ('medium','low'))   AS elevated
           FROM security_alerts
           WHERE status = 'open'
-          GROUP BY COALESCE(gate_id::text, '')
+          GROUP BY COALESCE(location_id::text, '')
           `
         );
         for (const r of res.rows as Array<{
@@ -84,7 +84,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
             elevated: Number(r.elevated ?? 0),
           });
         }
-        // Total open count across all gates (including gate_id NULL).
+        // Total open count across all gates (including location_id NULL).
         const totalRes = await query(
           `SELECT COUNT(*)::int AS count FROM security_alerts WHERE status = 'open'`
         );
@@ -94,13 +94,13 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       }
 
       // ── gate_states: derive per-gate state ─────────────────────
-      const gate_states: Array<{ gate_code: string; state: GateState }> = gates.map(
+      const gate_states: Array<{ location_code: string; state: GateState }> = gates.map(
         (g) => {
           const open = openByGate.get(g.id) ?? { critical: 0, elevated: 0 };
           let state: GateState = "secure";
           if (open.critical > 0) state = "critical";
           else if (open.elevated > 0) state = "elevated";
-          return { gate_code: g.gate_code, state };
+          return { location_code: g.location_code, state };
         }
       );
 

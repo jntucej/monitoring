@@ -35,6 +35,22 @@ async function handleGet(_req: NextRequest) {
     result.servicesError = error instanceof Error ? error.message : "health engine unavailable";
   }
 
+  // 1.5) Ecosystem health federation (autopilot / ollama / outbox backlog).
+  // In-process: import the probe module directly (no HTTP self-loop). Each
+  // probe degrades to DOWN/UNCONFIGURED instead of failing the endpoint.
+  try {
+    const ecoModule = await import("@/app/api/health/ecosystem/route");
+    const ecoRes = await ecoModule.GET();
+    if (ecoRes.ok) {
+      result.ecosystem = await ecoRes.json();
+    } else {
+      const ecoBody = (await ecoRes.json().catch(() => null)) as { message?: string; error?: string } | null;
+      result.ecosystemError = ecoBody?.message ?? ecoBody?.error ?? `HTTP ${ecoRes.status}`;
+    }
+  } catch (error) {
+    result.ecosystemError = error instanceof Error ? error.message : "ecosystem probe unavailable";
+  }
+
   // 2) Container telemetry from Prometheus (best-effort)
   try {
     const up = await promQuery('count by (name) (container_last_seen{name=~"gate_.*|mon_.*"})');

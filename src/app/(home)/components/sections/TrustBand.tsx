@@ -54,14 +54,14 @@ export function TrustBand() {
           <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
             <Link
               href="/privacy"
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[var(--home-accent-gold)] hover:bg-[var(--home-bg-hover)] ${FOCUS}`}
             >
               Privacy notice
               <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/terms"
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[rgba(251,191,36,0.5)] hover:bg-white/[0.04] ${FOCUS}`}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--home-border-hard)] px-5 py-3 text-[14px] font-semibold text-[var(--home-text-primary)] transition-colors hover:border-[var(--home-accent-gold)] hover:bg-[var(--home-bg-hover)] ${FOCUS}`}
             >
               Terms of use
               <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />

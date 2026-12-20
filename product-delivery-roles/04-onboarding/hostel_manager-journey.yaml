@@ -1,0 +1,12 @@
+# Role: hostel_manager — onboarding journey
+# Source: src/config/roles/hostel_manager.ts RoleConfig.onboarding.steps[]
+role: hostel_manager
+onboarding:
+  source: "src/config/roles/hostel_manager.ts"
+  steps:
+    - target: "occupancy"
+      title: "Room occupancy heatmap"
+      body: "Colour-coded grid: green is available, amber is partial, red is full."
+  completion_tracking:
+    fields_found: "none role-specific; generic personal_goals.is_completed + assignment status"
+    fields_missing: "started_at, tutorials_done, assessment_result, outstanding_training"

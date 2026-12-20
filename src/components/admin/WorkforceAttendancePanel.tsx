@@ -43,7 +43,7 @@ interface Movement {
   id: string;
   direction: "IN" | "OUT";
   timestamp: string;
-  gateName: string | null;
+  locationName: string | null;
   reason: string | null;
   isManual: boolean;
   isCorrection: boolean;
@@ -243,7 +243,7 @@ export function WorkforceAttendancePanel() {
                       </span>
                       <span className="font-mono text-text-secondary">{fmtTime(m.timestamp)}</span>
                       <span className="min-w-0 flex-1 truncate text-right text-text-muted">
-                        {m.gateName || m.reason || m.source}
+                        {m.locationName || m.reason || m.source}
                         {m.isCorrection && " · correction"}
                         {m.isManual && !m.isCorrection && " · manual"}
                       </span>

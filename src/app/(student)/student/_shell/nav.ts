@@ -44,8 +44,7 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/marks", label: "Marks & Grades" },
       { href: "/student/attendance", label: "Attendance Summary" },
       { href: "/student/attendance/live", label: "Live Attendance" },
-      { href: "/student/session-overview", label: "Session Overview" },
-      { href: "/student/session-distribution", label: "Session Distribution" },
+      { href: "/student/sessions", label: "Sessions & Distribution" },
       { href: "/student/attendance/dispute", label: "File Attendance Dispute" },
       { href: "/student/attendance-calendar", label: "Attendance Calendar" },
       { href: "/student/today-class", label: "Today's Classes" },
@@ -56,11 +55,6 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/materials", label: "Study Materials" },
       { href: "/student/class-requests", label: "Class Requests" },
       { href: "/student/coordinator", label: "Class Rep (CR) Portal" },
-      { href: "/student/calendar", label: "My Calendar" },
-      { href: "/student/my-events", label: "My Events" },
-      { href: "/student/library", label: "Library Books" },
-      { href: "/student/achievements", label: "Achievements" },
-      { href: "/student/knowledge", label: "Help & Knowledge" },
     ],
   },
   {
@@ -88,7 +82,7 @@ export const STUDENT_NAV: NavEntry[] = [
     icon: Wallet,
     children: [
       { href: "/student/fees", label: "Fees & Dues" },
-      { href: "/student/scholarships", label: "Scholarships (ePASS)" },
+      { href: "/student/scholarships", label: "Scholarships & Aid" },
     ],
   },
   {
@@ -97,7 +91,6 @@ export const STUDENT_NAV: NavEntry[] = [
     label: "Authority Bridge",
     icon: MessageSquare,
     children: [
-      { href: "/student/bridge", label: "Class Feed & Agent" },
       { href: "/chat", label: "Group Chat & Bot" },
       { href: "/student/complaints", label: "Complaints & Tickets" },
       { href: "/student/complaints/new", label: "New Complaint" },
@@ -114,7 +107,6 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/sos", label: "Emergency SOS" },
       { href: "/student/campus", label: "Campus Feed" },
       { href: "/student/history", label: "Gate Scan History" },
-      { href: "/student/activity", label: "My Activity" },
       { href: "/student/recap", label: "Monthly Recap" },
     ],
   },

@@ -1,0 +1,48 @@
+# Role: vice_principal
+role_key: vice_principal
+display_name: "Vice Principal"
+tier: 5
+persona:
+  who: "deputy executive authority — exam office queue, OIE duties, academic exceptions, discharges Principal's duties during leave/vacancy, department-level academic review"
+  goals: "bridge work to Principal, annotate department/decision, view live class state, exam coordination"
+  type: "institutional approver (deputy)"
+
+identity:
+  role_key: "vice_principal"
+  enum_value: "ROLES.VICE_PRINCIPAL = 'vice_principal'"
+  db_role: "users.role='vice_principal'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "seed (viceprincipal@college.edu) + admin console"
+  scope: "institution-wide (deputy); can act for Principal via time-bound delegation (JNTUH control 7)"
+  mock_first: true
+  workflow_stages: "STAGES_BY_ROLE vice_principal = ['vice_principal','principal','warden_or_principal']"
+
+access:
+  modules: [admin_console, exam_console, person_profile]
+  capabilities:
+    security: [class.confirm.on_behalf]
+    ux: [vp.bridge.flag, vp.bridge.view, vp.notes.create, delegation.vp.view, dashboard.live-classes.view, exam.coordination.view, hostel.aggregate.view]
+
+actions:
+  flag_to_principal:
+    how: "vp.bridge.flag — flag an item to Principal; view the bridge (vp.bridge.view)"
+    evidence: "RBAC.md"
+  create_notes:
+    how: "vp.notes.create — annotate department/decision"
+    evidence: "RBAC.md"
+  act_for_principal:
+    how: "time-bound delegation (delegate object expires)"
+    evidence: "JNTUH control 7, src/middleware/authorization.ts step 4.1"
+  view_hostel_aggregate:
+    how: "vp.hostel.aggregate.view (no PII)"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "VP bridge + delegation drill"
+  essential: ["bridge flag", "delegation expiry", "exam coordination view"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "institution leadership"

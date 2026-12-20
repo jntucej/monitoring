@@ -1,0 +1,47 @@
+# Role: hostel_manager
+role_key: hostel_manager
+display_name: "Hostel Manager"
+tier: 5
+persona:
+  who: "Hostel Manager (teaching faculty in-charge, one per college/unit) — room allotment, day-to-day mess facilities, supervises Deputy Wardens, hostel inventory, block-level occupancy"
+  goals: "occupancy management, hostel leave approval, incident resolution"
+  type: "internal operator (hostel)"
+
+identity:
+  role_key: "hostel_manager"
+  enum_value: "ROLES.HOSTEL_MANAGER = 'hostel_manager'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "admin console + CSV + seed (hostelmanager@college.edu)"
+  scope: "block-level hostel occupancy"
+  mock_first: true
+
+access:
+  modules: [hostel_console, person_profile]
+  capabilities:
+    security: [hm.occupancy.manage, hm.leave.approve, hm.incident.resolve, hm.escalate]
+    ux: [hm.occupancy.view, hm.leave.view, hm.incident.view, hm.mess.rebate.view]
+  note: "HostelManager (warden family) is the reference role hollowed in the kernel contract (docs/CONTRACT.md Phase 2)"
+
+actions:
+  manage_rooms:
+    how: "hm.occupancy.manage — room allocation (HostelManagerCommandBar 'allocate <roll> to <room>-<bed>' verb)"
+    evidence: "RBAC.md, docs/CONTRACT.md"
+  approve_leave:
+    how: "hm.leave.approve — hostel leave queue"
+    evidence: "RBAC.md"
+  resolve_incident:
+    how: "hm.incident.resolve"
+    evidence: "RBAC.md"
+  escalate:
+    how: "hm.escalate → chief warden / deputy warden"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "hostel occupancy + leave-approval drill (warden-family command bar)"
+  essential: ["room allocation", "leave approval", "incident resolution"]
+  assessment: "UNKNOWN"
+  completion_fields: "none dedicated"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "hostel residents"

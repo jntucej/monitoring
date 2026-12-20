@@ -305,7 +305,7 @@ export function SafetyContent({ data, onRefresh }: SafetyContentProps) {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
           {data.gate_states.map((g) => (
-            <GateArc key={g.gate_code} code={g.gate_code} state={g.state} incidentCount={g.incidentCount} />
+            <GateArc key={g.location_code} code={g.location_code} state={g.state} incidentCount={g.incidentCount} />
           ))}
         </div>
       </div>

@@ -23,7 +23,7 @@ type MarkRow = {
   published_at: string | null;
 };
 
-export function summarizeMarks(rows: MarkRow[]) {
+function summarizeMarks(rows: MarkRow[]) {
   let totalScore = 0;
   let totalMax = 0;
   const subjectMap = new Map<

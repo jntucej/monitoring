@@ -1,0 +1,51 @@
+# Role: exam_branch (legacy — now has a dedicated console)
+role_key: exam_branch
+display_name: "Exam Branch (legacy, now with a dedicated console)"
+tier: 4
+status_note: >
+  Legacy exam-branch coordination role. The lone exam_branch user was
+  re-pointed to addl_controller_academic in the seed; 3 desk shell accounts
+  created DISABLED. The /exam-branch/* console (13 pages, AuthGuard
+  exam_branch|principal|admin|sysadmin) serves the exam-branch workflows
+  including OIE approval-requests + OIE handoff.
+
+persona:
+  who: "exam branch coordination (legacy single role, pre-split)"
+  goals: "exam logistics + OIE approvals/handoff via the /exam-branch console"
+  type: "examination-branch (legacy)"
+
+identity:
+  role_key: "exam_branch"
+  enum_value: "ROLES.EXAM_BRANCH = 'exam_branch' (legacy, still in registry)"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "seed (exam@college.edu)"
+  scope: "examination branch"
+  mock_first: true
+  workflow_stages: "STAGES_BY_ROLE exam_branch = ['exam_branch','exam_branch_forwarded','oie']"
+  dedicated_console: "/exam-branch/* (13 pages: home, records, calendar, hierarchy, docs, verification, oie-approval-requests, oie-handoff, spatial-map, reports, profile, discrepancies)"
+
+access:
+  modules: [exam_console]
+  capabilities: "exam logistics + OIE approval/handoff (enforced via withAuthorization + /exam-branch AuthGuard)"
+  denied: "separation-of-duties: marks entry / result processing / sign-off / automation are distinct roles"
+
+actions:
+  exam_logistics:
+    how: "/exam-branch/* pages (home, records, calendar, hierarchy, discrepancies, verification, reports, spatial-map)"
+    evidence: "src/app/exam-branch/*; docs/roles/_overview.md Tier4"
+  oie_approval_requests:
+    how: "/exam-branch/oie-approval-requests — OIE approval queue"
+    evidence: "src/app/exam-branch/oie-approval-requests/page.tsx"
+  oie_handoff:
+    how: "/exam-branch/oie-handoff"
+    evidence: "src/app/exam-branch/oie-handoff/page.tsx"
+
+learning:
+  onboarding: "exam-branch console tour (legacy role being phased into the 4 desk roles)"
+  essential: ["OIE approval + handoff", "exam records/calendar"]
+  assessment: "UNKNOWN"
+  completion_fields: "none"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "examination branch (legacy)"

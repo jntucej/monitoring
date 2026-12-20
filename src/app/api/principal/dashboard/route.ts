@@ -133,21 +133,21 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
       ).catch(() => ({ rows: [{ pending_clearances: "0", today_candidates: "0" }] })),
 
       // Legacy fallback for alerts (PrincipalDashboardPanel, RoleConsole, etc.).
-      // alerts table has no gate_name column — join gates for the name.
+      // alerts table has no location_name column — join gates for the name.
       query<{
         id: string;
         severity: string;
         title: string;
         message: string | null;
-        gate_id: string | null;
-        gate_name: string | null;
+        location_id: string | null;
+        location_name: string | null;
         timestamp: string;
         resolved: boolean;
       }>(
-        `SELECT a.id, a.severity, a.title, a.message, a.gate_id,
-                g.name AS gate_name, a.timestamp, a.resolved
+        `SELECT a.id, a.severity, a.title, a.message, a.location_id,
+                g.name AS location_name, a.timestamp, a.resolved
            FROM alerts a
-           LEFT JOIN gates g ON g.id = a.gate_id
+           LEFT JOIN gates g ON g.id = a.location_id
           WHERE a.resolved = FALSE
           ORDER BY a.timestamp DESC
           LIMIT 5`

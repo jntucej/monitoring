@@ -1,0 +1,61 @@
+# Role: student
+role_key: student
+display_name: "Student"
+tier: 1
+persona:
+  who: "enrolled student; partitioned into day scholars vs hostellers (residentialStatus drives nav + capabilities)"
+  goals: "manage gate passes, track attendance, view marks/fees/mess, file complaints, respond to curfew/SOS"
+  type: "end user (student)"
+
+identity:
+  role_key: "student"
+  enum_value: "ROLES.STUDENT = 'student' (src/lib/roles.ts)"
+  db_role: "users.role='student' + user_roles extra grants (docs/identity/keycloak-institutional-onboarding.md A5: DB is authoritative)"
+  sso_group_mapping: "UNKNOWN — Keycloak/Google OIDC mapping PLANNED, not wired (MOCK/PROTOTYPE)"
+  provisioning_source: "CSV import (import_batches → students) + admin console + seed (student@college.edu demo)"
+  scope: "self (own records) + institutional (announcement/circular read)"
+  mock_first: true
+  student_details: "student_details (roll, year, department, current_entry_type, guardian_id, hostel block/room)"
+
+access:
+  modules: [student_console, person_profile]
+  ui_routes: "49 routes across 6 groups (docs/roles/student.md): dashboard/status, gate passes, academics/attendance, hostel/mess, community/complaints/SOS, notifications"
+  capabilities:
+    security: [campus.entry, campus.exit, credential.view, day.out.request, hostel.leave.apply, overstay.view, mess.off.request]
+    ux: [movement.view, classes.view, attendance.view, hostel.leave.view, curfew.view, hostel.occupancy.view, expected-return.view, return-gate.view, assignment.view, mess.view, marks.view, exams.view, fees.view, scholarships.view]
+  when_conditions:
+    day.out.request: "isDayScholar"
+    hostel.leave.apply: "hosteller + in-campus"
+    curfew.view: "hosteller"
+  feature_flags: "day scholar vs hosteller persona (MyDayStrip vs ActivePassCard); mock-WS via NEXT_PUBLIC_ALLOW_MOCK_WS"
+  denied: ["other students' data (RLS)", "approvals", "gate config"]
+
+actions:
+  request_pass:
+    how: "/student/permissions/new → pick pass type → destination/reason/dates → POST /api/passes"
+    result: "permissions row PENDING at initial stage; notifies stage role + linked guardian (addNotification)"
+    persona_rules: "day scholar day-out/early/late = auto-approve (Self); hosteller outpass = parent consent + caretaker→deputy_warden→hostel_manager→principal chain; 4/month outpass quota"
+    evidence: "docs/roles/student.md §2, src/app/api/passes/route.ts"
+  file_complaint:
+    how: "/student/complaints/new → POST /api/complaints (attachments, cosigners)"
+    result: "complaints row; SLA timers + escalation chain (complaint_sla_rules, complaint_escalation_chains)"
+    evidence: "20261022000000_complaints_master.sql"
+  trigger_sos:
+    how: "/student/sos → immediate alert to on-duty security"
+    evidence: "docs/roles/student.md §5"
+  view_mess_token:
+    how: "/student/mess/qr (dynamic rotating QR) → meal redemption at mess"
+    evidence: "RBAC.md mess.view, docs/roles/student.md §4"
+  request_mess_off:
+    how: "mess opt-out → creates rebate records"
+    evidence: "docs/roles/student.md §4"
+
+learning:
+  onboarding: "first-login SSO flow (MOCK) + student home dashboard walk-through; RoleConfig onboarding steps in src/config/roles/student.ts"
+  essential: ["request a pass", "read attendance/marks", "SOS in emergency"]
+  assessment: "UNKNOWN — no per-student knowledge-verification record found"
+  completion_fields: "personal_goals.is_completed / completed_at (generic goals), assignment_submissions status — no dedicated student onboarding-completion table"
+
+tenant:
+  institution: "JNTUH CEJ (jntuhcej.ac.in)"
+  customer: "the student themselves (day scholar or hosteller)"

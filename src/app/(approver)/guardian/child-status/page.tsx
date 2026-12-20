@@ -36,7 +36,7 @@ interface PersonsResponse {
 
 interface PersonStatus {
   campusStatus: string;
-  lastScan: { timestamp: string; gateName: string } | null;
+  lastScan: { timestamp: string; locationName: string } | null;
 }
 
 
@@ -50,7 +50,7 @@ function WardStatusCard({ ward, status }: { ward: Person; status: PersonStatus |
   const name = ward.fullName || ward.name || "Unknown ward";
   const isIn = status?.campusStatus === "IN";
   const lastSeen = status?.lastScan
-    ? `${status.lastScan.gateName} · ${new Date(status.lastScan.timestamp).toLocaleString("en-IN", {
+    ? `${status.lastScan.locationName} · ${new Date(status.lastScan.timestamp).toLocaleString("en-IN", {
         day: "2-digit",
         month: "short",
         hour: "2-digit",
@@ -138,7 +138,7 @@ function ActivityFeed({
       <div className="space-y-2 max-h-64 overflow-y-auto">
         {activities.map((a) => {
           const isIn = a.direction === "IN";
-          const label = `${isIn ? "Entry" : "Exit"} at ${a.gateName}`;
+          const label = `${isIn ? "Entry" : "Exit"} at ${a.locationName}`;
           return (
             <button
               key={a.id}
@@ -150,7 +150,7 @@ function ActivityFeed({
               <div className={`flex items-center gap-2 text-sm ${isIn ? "text-action-success" : "text-action-danger"}`}>
                 {isIn ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
                 <span className="font-medium">{isIn ? "Entry" : "Exit"}</span>
-                <span className="text-text-muted text-xs">{a.gateName}</span>
+                <span className="text-text-muted text-xs">{a.locationName}</span>
               </div>
               <span className="text-xs text-text-muted shrink-0">
                 {new Date(a.timestamp).toLocaleString("en-IN", {
@@ -374,7 +374,7 @@ function ChildStatusInner() {
                   <MetricPreview
                     label={w.fullName ?? w.uniqueId}
                     value={st ? (st.campusStatus === "IN" ? "On campus" : st.campusStatus) : "—"}
-                    hint={st?.lastScan ? `Last scan ${new Date(st.lastScan.timestamp).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} at ${st.lastScan.gateName}` : "No scan recorded"}
+                    hint={st?.lastScan ? `Last scan ${new Date(st.lastScan.timestamp).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} at ${st.lastScan.locationName}` : "No scan recorded"}
                   />
                 }
               >

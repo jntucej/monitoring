@@ -39,7 +39,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
           station_type: string;
           counter_id: string | null;
         }>(
-          `SELECT id, station_type, counter_id FROM public.gate_devices WHERE id = $1::uuid LIMIT 1`,
+          `SELECT id, station_type, counter_id FROM public.location_devices WHERE id = $1::uuid LIMIT 1`,
           [deviceId],
         ).catch(() => ({ rows: [] as { id: string; station_type: string; counter_id: string | null }[] }));
         const dev = devRows[0];

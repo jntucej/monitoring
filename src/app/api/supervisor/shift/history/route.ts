@@ -15,8 +15,8 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     user_id: string;
     name: string;
     role: string;
-    gate_id: string | null;
-    gate_name: string | null;
+    location_id: string | null;
+    location_name: string | null;
     date: string;
     status: "IN" | "OUT" | "OFF" | null;
     shift_start: string | null;
@@ -24,8 +24,8 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   }>(
     `SELECT
        u.id, u.name, u.role,
-       u.gate_id,
-       g.name AS gate_name,
+       u.location_id,
+       g.name AS location_name,
        DATE(m.timestamp) AS date,
        (SELECT status FROM movement_logs ml 
         WHERE ml.user_id = u.id 
@@ -40,11 +40,11 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
         WHERE m.user_id = u.id AND m.direction = 'OUT' 
           AND DATE(m.timestamp) = DATE(CURRENT_DATE)) AS shift_end
      FROM users u
-     JOIN gates g ON g.id = u.gate_id
+     JOIN gates g ON g.id = u.location_id
      JOIN movement_logs m ON m.user_id = u.id
     WHERE u.role IN ('operator','supervisor','worker','staff')
-      AND u.gate_id IS NOT NULL
-    GROUP BY u.id, u.name, u.role, u.gate_id, g.name, co.current_status
+      AND u.location_id IS NOT NULL
+    GROUP BY u.id, u.name, u.role, u.location_id, g.name, co.current_status
      ORDER BY u.name, date DESC`,
     []
   ).catch(() => ({ rows: [] as any[] }));
@@ -54,8 +54,8 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       userId: u.id,
       name: u.name,
       role: u.role,
-      gateId: u.gate_id,
-      gateName: u.gate_name,
+      gateId: u.location_id,
+      locationName: u.location_name,
       date: u.date,
       status: u.status,
       shiftStart: u.shift_start,

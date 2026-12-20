@@ -1,0 +1,89 @@
+# Role & Permission Discovery — Manifest
+# Read-only discovery. No live systems, DBs, IdPs, or secrets touched.
+repo: /Users/akarsh/monitoring
+product: Gate Monitor (mycampus v1.0.0), JNTUH CEJ, main @ 86ad6842
+generated: 2026-12-17
+
+authority_sources:
+  role_registry: "src/lib/roles.ts — 29 role keys + PRIVILEGED_ROLES/SUPER_ADMIN_ROLES (confidence HIGH, VERIFIED)"
+  capability_matrix: "RBAC.md — per-role capability.id/label/kind/when generated from src/config/roles/*.ts (HIGH, VERIFIED)"
+  role_config_dsl: "src/config/roles/types.ts — RoleConfig {identity, home, botPersona, onboarding, nav[], capabilities[], stages[], profileSections[]}; 29 config files in src/config/roles/ (HIGH, VERIFIED)"
+  role_docs: "docs/roles/* — 30 role playbooks + _overview.md 6-tier taxonomy (HIGH, VERIFIED)"
+  jntuh_hierarchy: "docs/JNTUH_CEJ_ROLE_HIERARCHY.md — entity-aligned tiers 1-6 + separation-of-duties controls (HIGH, VERIFIED)"
+  role_db_registry: "database/migrations/20261010000000_role_registry.sql — public.config_roles_registry (code PK, display_name, is_privileged, is_super, is_active) + validate_user_role() trigger (HIGH, VERIFIED)"
+  route_guard: "src/middleware/authorization.ts withAuthorization(handler,{requiredRole|requiredPermission}) + UI <AuthGuard allowedRoles=[...]> (HIGH, VERIFIED)"
+  workflow_stages: "src/app/api/permissions/route.ts STAGES_BY_ROLE + SLA_HOURS (HIGH, VERIFIED)"
+  seed_users: "database/seeds/seed-21-roles.sql — 21 demo role users (HIGH, VERIFIED)"
+
+role_count:
+  total_keys: 29          # src/lib/roles.ts
+  active_institutional: 28
+  legacy: 1               # hostel (approver-surface compat)
+  privileged: [sysadmin, admin]      # PRIVILEGED_ROLES
+  super: [sysadmin]                      # SUPER_ADMIN_ROLES
+  t0_committees: 10              # council, senate, board_of_studies, curricular_advisory, iqac, academic_audit, anti_ragging_committee, grievance_committee, timetable_committee, estate_committee
+
+files_inspected:
+  - src/lib/roles.ts
+  - src/config/roles/*.ts (29 files + types.ts + index.ts + capabilities-index.ts)
+  - RBAC.md
+  - docs/roles/*.md (30 files + _overview + README)
+  - docs/JNTUH_CEJ_ROLE_HIERARCHY.md
+  - docs/CONTRACT.md
+  - src/middleware/authorization.ts
+  - src/app/(*)/layout.tsx (route-group AuthGuard maps)
+  - src/app/api/permissions/route.ts (STAGES_BY_ROLE, SLA_HOURS)
+  - database/migrations/20261010000000_role_registry.sql
+  - database/seeds/seed-21-roles.sql
+  - docs/identity/README.md, keycloak-institutional-onboarding.md (SSO group mapping)
+  - UI_ROUTE_CENSUS.md (524 pages)
+
+coverage_per_role:
+  principal: VERIFIED        # RBAC + docs/roles/principal.md + 14+ sysadmin-adjacent routes + two-person rule
+  sysadmin: VERIFIED         # RBAC + sysadmin/layout.tsx (sysadmin|admin) + /sysadmin/* (40+ pages) + fleet/cron/drift/llm.circuit caps
+  administrator: VERIFIED    # admin RBAC caps + /admin/* pages + (admin)/layout
+  faculty: VERIFIED          # RBAC caps + docs/roles/faculty.md + /faculty/*
+  staff: VERIFIED            # RBAC caps + docs/roles/staff.md
+  operator: VERIFIED         # RBAC caps + docs/roles/operator.md (18 pages + 17 API endpoints cited)
+  student: VERIFIED          # RBAC caps + docs/roles/student.md (49 routes) + (student)/layout.tsx
+  visitor: VERIFIED          # RBAC caps + docs/roles/visitor.md + (family)/layout.tsx FAMILY_ROLES
+  worker: VERIFIED           # RBAC caps + docs/roles/worker.md + OPS_ROLES (ops/layout.tsx)
+  read_only_learner: UNKNOWN # not a role key in src/lib/roles.ts; closest = visitor (view-only) + supervisor.view caps; searched: no 'learner'/'read-only' role key found
+  # Additional discovered roles (beyond seed list):
+  guardian: VERIFIED        # RBAC + docs/roles/guardian.md + (family)/layout
+  parent: VERIFIED          # RBAC (inherits guardian) + docs/roles/parent.md + (family)/layout
+  hod: VERIFIED             # RBAC + docs/roles/hod.md + dept-scoped entity_scopes
+  supervisor: VERIFIED      # RBAC + docs/roles/supervisor.md + OPS_ROLES
+  caretaker: VERIFIED       # RBAC + docs/roles/caretaker.md + OPS_ROLES
+  deputy_warden: VERIFIED   # RBAC + docs/roles/deputy_warden.md
+  hostel_manager: VERIFIED  # RBAC + docs/roles/hostel_manager.md
+  vice_principal: VERIFIED  # RBAC + docs/roles/vice_principal.md
+  oie: VERIFIED             # RBAC + docs/roles/oie.md + exam-branch split
+  exam_branch: VERIFIED    # docs/roles/exam_branch.md (legacy)
+  exam_superintendent: VERIFIED # docs/roles/exam_superintendent.md
+  mess_incharge: VERIFIED   # RBAC + docs/roles/mess_incharge.md + (mess)/layout
+  emo: VERIFIED            # docs/roles/emo.md (Estate Maintenance Officer)
+  dean: VERIFIED           # docs/roles/dean.md (Associate Dean Academics/Student Affairs)
+  chief_warden: VERIFIED   # role CONTEXT on principal (docs/JNTUH_CEJ_ROLE_HIERARCHY.md Tier3 control 5)
+  controller_examinations: VERIFIED # DB-only role (docs/roles/_overview.md Tier4)
+  addl_controller_academic: VERIFIED
+  addl_controller_results: VERIFIED
+  addl_controller_automation: VERIFIED
+  # T0 committees (registered, no API routes yet — additive):
+  council: PARTIAL            # registered in config_roles_registry; "No API route lists them yet" (roles.ts comment)
+  senate: PARTIAL
+  board_of_studies: PARTIAL
+  curricular_advisory: PARTIAL
+  iqac: PARTIAL
+  academic_audit: PARTIAL
+  anti_ragging_committee: PARTIAL
+  grievance_committee: PARTIAL
+  timetable_committee: PARTIAL
+  estate_committee: PARTIAL
+  # Legacy:
+  hostel: PARTIAL            # legacy, folded into hostel_manager; kept for approver-surface compat
+
+mock_vs_live_notes:
+  sso_role_mapping: "Keycloak realm-role / Google OIDC group mapping = PLANNED (not wired). Keycloak client college-monitoring; realm college. Label MOCK/PROTOTYPE — NOT PRODUCTION READY until live IdP + AUTH_MODE=live."
+  provisioning: "Users seeded via seed-21-roles.sql (demo) + CSV import (import_batches) + admin console. SSO directory sync is a no-op mock today."
+  t0_committees: "Registered but no per-API RBAC/ladder/quorum wiring yet — additive-only, no surface becomes more permissive."

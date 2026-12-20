@@ -269,7 +269,7 @@ export async function addCaseEvidence(input: AddEvidenceInput): Promise<{ eviden
 /**
  * Link a case to an existing domain record without copying it. For the
  * gate-pass migration, a GATE_PASS case opened at pass creation points
- * at the gate_passes row; a later decision (approve/reject) is the one
+ * at the location_passes row; a later decision (approve/reject) is the one
  * that moves the pass's admin_status. The case layer only stores the
  * link; the domain table stays the source of truth for the pass itself.
  */

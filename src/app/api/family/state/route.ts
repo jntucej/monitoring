@@ -114,7 +114,7 @@ async function wardAcademicPulse(wardUserId: string) {
 async function pendingConsents(wardUserId: string, allowedTypes: string[] | null) {
   const res = await query<Record<string, unknown>>(
     `SELECT gp.id, gp.reason, gp.from_datetime, gp.to_datetime, gp.guardian_status, gp.admin_status, gp.qr_code
-       FROM gate_passes gp
+       FROM location_passes gp
       WHERE gp.user_id=$1 AND gp.guardian_status='PENDING'
       ${allowedTypes ? "AND gp.reason = ANY($2::text[])" : ""}
       ORDER BY gp.requested_at DESC LIMIT 20`,
@@ -131,7 +131,7 @@ async function passHistory(wardUserId: string) {
   const res = await query<Record<string, unknown>>(
     `SELECT id, reason, from_datetime, to_datetime, guardian_status, admin_status, final_status,
             requested_at
-       FROM gate_passes WHERE user_id=$1
+       FROM location_passes WHERE user_id=$1
       ORDER BY requested_at DESC NULLS LAST LIMIT 20`,
     [wardUserId],
   ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
@@ -149,7 +149,7 @@ async function visitorState(auth: AuthContext) {
 
   const active = await query<Record<string, unknown>>(
     `SELECT id, qr_token, host_name, host_department, destination_block, purpose, status,
-            valid_until, gate_in_at, gate_out_at, operator_gate_id, hostel_permission_code
+            valid_until, gate_in_at, gate_out_at, operator_location_id, hostel_permission_code
        FROM visitor_passes
       WHERE visitor_phone=$1 AND status IN ('PENDING_HOST','APPROVED','CHECKED_IN')
       ORDER BY requested_at DESC LIMIT 1`,
@@ -157,7 +157,7 @@ async function visitorState(auth: AuthContext) {
   ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
 
   const history = await query<Record<string, unknown>>(
-    `SELECT id, purpose, destination_block, status, gate_in_at, gate_out_at, operator_gate_id
+    `SELECT id, purpose, destination_block, status, gate_in_at, gate_out_at, operator_location_id
        FROM visitor_passes WHERE visitor_phone=$1
       ORDER BY requested_at DESC LIMIT 10`,
     [visitorPhone],

@@ -49,7 +49,7 @@ interface AuditEvent {
 
 interface OverviewData {
   command: { health: string[] };
-  identity: { active: number; suspended: number; deprovisioned: number };
+  identity: { total?: number; active: number; suspended: number; locked?: number; disabled?: number; deprovisioned: number };
   access: { mfaCoverage: number; activeCoverage?: number };
   gates: { status: string[] };
   monitoring?: { errorRate24h: number[]; requests24h?: number[] };
@@ -57,7 +57,7 @@ interface OverviewData {
   automation?: { runs14d: number[] };
   data?: { backupFreshness: number };
   reference?: { departments: number; courses: number; sections: number };
-  platform?: { envDrift: number; schemaDrift: number; schemaVersions?: number };
+  platform?: { envDrift: number | null; schemaDrift: number | null; schemaVersions?: number | null };
   governance?: { events7d: number[] };
   operations?: { traffic24h: number[] };
   counts: Record<string, number>;

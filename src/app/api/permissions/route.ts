@@ -7,7 +7,12 @@ import { assertCsrf } from "@/lib/csrf";
 import { fail } from "@/server/http/response";
 import { addAudit, addNotification, getLinkedPersons, getStudentGuardianLink } from "@/lib/db";
 import { query, withTransaction } from "@/lib/postgres";
-import {resolveInitialStageForRequester, generateTicketNumber, type WorkflowType}  from "@/lib/permission-workflow";
+import {
+  resolveInitialStageForRequester,
+  generateTicketNumber,
+  computeSlaDeadline,
+  type WorkflowType,
+} from "@/lib/permission-workflow";
 import { RATE_LIMITS } from "@/config/app-constants";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -62,18 +67,10 @@ async function deriveHostelScope(
   return null;
 }
 
-const SLA_HOURS: Record<WorkflowType, Record<string, number>> = {
-  hostel:      { caretaker: 24, deputy_warden: 12, hostel_manager: 12, principal: 24 },
-  exam:        { hod: 48, oie: 24, exam_branch: 24, vice_principal: 24, principal: 24 },
-  memo:        { hod: 48, principal: 48 },
-  staff_leave: { hod: 48, principal: 48 },
-  lab_access:  { faculty: 24, hod: 24, principal: 24 },
-};
-
-function computeSlaDeadline(workflowType: WorkflowType, initialStage: string): string {
-  const hours = SLA_HOURS[workflowType]?.[initialStage] ?? 48;
-  return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
-}
+// SLA windows are data-driven: `computeSlaDeadline` now resolves them from the
+// `config_permission_sla` table (migration 20271231000004) with a code fallback,
+// so an operator can change a deadline without a code change. The old inline
+// SLA_HOURS map + computeSlaDeadline were removed.
 
 async function handlePost(
   req: NextRequest,
@@ -161,7 +158,7 @@ async function handlePost(
   }
 
   const ticketNumber = await generateTicketNumber(workflowType);
-  const slaDeadline = computeSlaDeadline(workflowType, initialStage);
+  const slaDeadline = await computeSlaDeadline(workflowType, initialStage);
 
   let inserted: { id: string } | null = null;
   let insErr: unknown = null;

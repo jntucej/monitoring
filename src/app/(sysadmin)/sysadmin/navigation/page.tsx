@@ -150,7 +150,7 @@ const api = useApi();
 
         {/* Role tabs */}
         <div className="flex gap-2 overflow-x-auto pb-2">
-          {["sysadmin", "admin", "principal", "warden", "operator", "faculty", "student", "parent"].map((role) => (
+          {["sysadmin", "admin", "principal", "operator", "faculty", "student", "parent"].map((role) => (
             <button
               type="button"
               key={role}

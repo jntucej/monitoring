@@ -8,7 +8,7 @@ import type { AuthContext } from "@/lib/authContext";
 
 interface GateRow {
   id: string;
-  gate_code: string;
+  location_code: string;
   name: string;
   location: string;
   type: string;
@@ -31,9 +31,9 @@ async function handler(_req: NextRequest, _ctx: { auth: AuthContext }): Promise<
   try {
     const [gatesRes, devicesRes] = await Promise.all([
       query<GateRow>(
-        `SELECT id, gate_code, name, location, type, is_active, audience, created_at
+        `SELECT id, location_code, name, location, type, is_active, audience, created_at
            FROM public.gates
-          ORDER BY gate_code ASC`
+          ORDER BY location_code ASC`
       ),
       query<DeviceSettingRow>(
         `SELECT id, device_type, enabled, scope, scope_id, created_at, updated_at

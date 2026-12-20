@@ -45,21 +45,27 @@ if [[ -n "$GHCR_LOGIN_USER" && -n "$GHCR_LOGIN_TOKEN" ]]; then
   echo "$GHCR_LOGIN_TOKEN" | docker login ghcr.io -u "$GHCR_LOGIN_USER" --password-stdin
 fi
 
-# ── 1. Backup ─────────────────────────────────────────────────────────────────
+# ── 1. Backup ───────────────────────────────────────────────────────────────
 log "Step 1/6: backup"
 BACKUP_DIR="/opt/monitoring/backups"
 mkdir -p "$BACKUP_DIR"
-BACKUP_FILE="$BACKUP_DIR/gate-monitoring-$(date +%Y%m%d-%H%M%S).sql.gz"
+BACKUP_FILE="$BACKUP_DIR/gate-monitoring-$(date +%Y%m%d-%H%M%S).sql"
 
+# pg_dump -Fc emits a CUSTOM-format dump (tar-based). Verify it with
+# pg_restore --list directly — do NOT pipe through gzip (that produces
+# .gz-of-custom, which pg_restore cannot read and breaks verification).
 docker compose -f "$COMPOSE_DIR/docker-compose.yml" exec -T postgres \
-  pg_dump -U postgres -d gate_monitor -Fc | gzip > "$BACKUP_FILE"
+  pg_dump -U postgres -d gate_monitor -Fc > "$BACKUP_FILE"
 
-# Verify backup is readable
+if [[ ! -s "$BACKUP_FILE" ]]; then
+  log "FATAL: backup produced no data ($BACKUP_FILE)"
+  exit 1
+fi
 if ! pg_restore --list "$BACKUP_FILE" > /dev/null 2>&1; then
   log "FATAL: backup verification failed for $BACKUP_FILE"
   exit 1
 fi
-log "Backup verified: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
+log "Backup verified: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1), custom format)"
 
 # ── 2. Pull images by SHA ─────────────────────────────────────────────────────
 log "Step 2/6: pull $WEB_IMAGE:$SHA and $WORKER_IMAGE:$SHA"

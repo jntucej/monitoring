@@ -32,7 +32,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   // Real open alerts (previously hardcoded mock rows).
   const { rows: alertRows } = await query<{ id: string; title: string; severity: string; count: number; target: string }>(
     `SELECT id::text AS id, title,
-            UPPER(severity) AS severity, 1 AS count, COALESCE(gate_id::text, '') AS target
+            UPPER(severity) AS severity, 1 AS count, COALESCE(location_id::text, '') AS target
      FROM public.alerts
      WHERE resolved = false
      ORDER BY timestamp DESC LIMIT 10`,

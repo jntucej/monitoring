@@ -1,0 +1,53 @@
+# Role: faculty
+role_key: faculty
+display_name: "Faculty"
+tier: 2
+persona:
+  who: "academic mentor / instructor; class attendance, marks entry, student mentoring, study material, class analytics"
+  goals: "run classes, mark attendance, enter internal marks (NOT result processing), mentor mentees"
+  type: "internal operator (academic)"
+
+identity:
+  role_key: "faculty"
+  enum_value: "ROLES.FACULTY = 'faculty'"
+  db_role: "users.role='faculty'"
+  sso_group_mapping: "UNKNOWN — PLANNED (MOCK/PROTOTYPE)"
+  provisioning_source: "faculty imports wizard (/faculty/imports/wizard) + CSV + admin console"
+  scope: "assigned classes / mentees (faculty_assignments, class sections)"
+  mock_first: true
+  escalation: "faculty escalates to HOD (STAGES_BY_ROLE faculty → ['hod'], src/app/api/permissions/route.ts)"
+
+access:
+  modules: [faculty_console, person_profile]
+  ui_routes: "/faculty (attendance command-center, marks, schedule, mentees, materials, notifications)"
+  capabilities:
+    security: [faculty.class.confirm, faculty.class.review, faculty.roll.call, faculty.mark.amend, faculty.swap.request]
+    ux: [faculty.classes.view]
+  feature_flags: "faculty_assignments + class_sections drive which classes show"
+  denied: ["result processing (addl_controller_results)", "other departments' data", "publish results"]
+
+actions:
+  roll_call:
+    how: "take attendance / roll call → POST attendance API; prefill from last marks (CHANGES.md)"
+    result: "attendance_daily rows; lock/condonation audit trail"
+    evidence: "RBAC.md faculty.roll.call, 20271230000016_attendance_daily_aggregate.sql"
+  enter_marks:
+    how: "internal + external submission via marks APIs"
+    prerequisite: "locked after exam-branch deadline; late correction routes to addl_controller_academic with audit reason"
+    evidence: "JNTUH doc Tier5 control 2"
+  confirm_class:
+    how: "faculty.class.confirm (session confirm)"
+    evidence: "RBAC.md"
+  request_swap:
+    how: "faculty.swap.request"
+    evidence: "RBAC.md"
+
+learning:
+  onboarding: "faculty attendance drill + marks-entry deadline awareness"
+  essential: ["roll call", "marks entry before lock", "class confirm"]
+  assessment: "UNKNOWN"
+  completion_fields: "assignment_submissions + faculty gatekeeper (20270205000001_faculty_gatekeeper.sql) — not a training-completion table"
+
+tenant:
+  institution: "JNTUH CEJ"
+  customer: "the faculty member + their class/mentees"

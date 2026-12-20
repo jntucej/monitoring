@@ -22,7 +22,7 @@ import { roleLabel, roleDescription } from "@/lib/role-meta";
 
 interface OpsData {
   presence: { inside: number; outside: number; total: number };
-  todayMovement: Array<{ gate_name: string; direction: string; n: number }>;
+  todayMovement: Array<{ location_name: string; direction: string; n: number }>;
   classesToday: Array<Record<string, unknown>>;
   facultyToday: Array<Record<string, unknown>>;
   staffShifts: Array<Record<string, unknown>>;
@@ -189,7 +189,7 @@ export function PrincipalOperationsView() {
               <ul className="mt-1 space-y-0.5">
                 {activeGates.map((w, i) => (
                   <li key={i} className="text-xs text-text-primary">
-                    <span className="font-mono">{String(w.g.name ?? w.g.gate_code)}</span>
+                    <span className="font-mono">{String(w.g.name ?? w.g.location_code)}</span>
                     <span className="text-text-muted"> · {w.open}–{w.close}</span>
                   </li>
                 ))}
@@ -240,7 +240,7 @@ export function PrincipalOperationsView() {
                     <span className={`inline-flex size-5 items-center justify-center rounded-full ${m.direction === "IN" ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}`}>
                       {m.direction === "IN" ? <LogIn className="size-3" /> : <LogOut className="size-3" />}
                     </span>
-                    {m.gate_name}
+                    {m.location_name}
                   </span>
                   <span className="font-mono text-text-muted">{m.n}</span>
                 </li>
@@ -474,7 +474,7 @@ export function PrincipalOperationsView() {
                 <tbody>
                   {gates.slice(0, 10).map((g, i) => (
                     <tr key={i} className="border-b border-border/50">
-                      <td className="py-1.5 pr-2 font-mono text-text-primary">{String(g.name ?? g.gate_code)}</td>
+                      <td className="py-1.5 pr-2 font-mono text-text-primary">{String(g.name ?? g.location_code)}</td>
                       <td className="py-1.5 pr-2 text-text-muted">{WEEKDAYS[Number(g.day_of_week)]}</td>
                       <td className="py-1.5 pr-2 font-mono">{String(g.open_time)}</td>
                       <td className="py-1.5 text-right font-mono">{String(g.close_time)}</td>
