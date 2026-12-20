@@ -128,67 +128,79 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       data = data.filter((p) => blockByRoll.get(p.roll?.toUpperCase() ?? "") === hostel);
     }
 
-    // Hostel-scoped roles: fail closed when unassigned and filter every pass
-    // to students inside the caller's block + gender scope.
-    if (HOSTEL_SCOPED_ROLES.includes(authRole)) {
+    // Hostel-scoped roles (fail closed when unassigned) and an assigned
+    // principal/supervisor: filter every pass to students inside the
+    // caller's block + gender scope. Unassigned principal/supervisor stay
+    // campus-wide.
+    if (
+      HOSTEL_SCOPED_ROLES.includes(authRole) ||
+      authRole === "principal" ||
+      authRole === "supervisor"
+    ) {
       const scope = await resolveHostelScope(auth);
-      if (!scope.allowed) {
-        return NextResponse.json(
-          { success: false, error: { code: "FORBIDDEN_HOSTEL_SCOPE", message: "No hostel block/gender scope assigned to this account." } },
-          { status: 403 }
-        );
-      }
-      const requestedHostel = params.get("hostel");
-      if (
-        requestedHostel &&
-        scope.block &&
-        requestedHostel.toUpperCase() !== scope.block.toUpperCase()
-      ) {
-        return NextResponse.json(
-          { success: false, error: { code: "FORBIDDEN_HOSTEL_SCOPE", message: "Cannot view passes for another hostel block." } },
-          { status: 403 }
-        );
-      }
-      const service = getSupabaseServiceClient();
-      const rolls = data.map((p) => p.roll?.toUpperCase()).filter((r): r is string => Boolean(r));
-      const { data: details } = await service
-        .from("student_details")
-        .select("roll, hostel_block, gender")
-        .in("roll", rolls.length ? rolls : ["__none__"]);
-      const infoByRoll = new Map<string, { block: string | null; gender: HostelGender | null }>();
-      for (const d of details || []) {
-        infoByRoll.set(String((d as any).roll).toUpperCase(), {
-          block: (d as any).hostel_block ?? null,
-          gender: mapStudentGenderToScope((d as any).gender),
-        });
-      }
-      // Fallback to building gender when the student row has no gender.
-      const missingBlocks = [
-        ...new Set(
-          [...infoByRoll.values()]
-            .filter((i) => !i.gender && i.block)
-            .map((i) => i.block!.toUpperCase()),
-        ),
-      ];
-      const buildingGender = new Map<string, HostelGender | null>();
-      if (missingBlocks.length) {
-        const { data: buildings } = await service
-          .from("hostel_buildings")
-          .select("code, gender")
-          .in("code", missingBlocks);
-        for (const b of buildings || []) {
-          const g = mapBuildingGenderToScope((b as any).gender);
-          buildingGender.set(String((b as any).code).toUpperCase(), g === "both" ? null : g);
+      if (HOSTEL_SCOPED_ROLES.includes(authRole)) {
+        if (!scope.allowed) {
+          return NextResponse.json(
+            { success: false, error: { code: "FORBIDDEN_HOSTEL_SCOPE", message: "No hostel block/gender scope assigned to this account." } },
+            { status: 403 }
+          );
+        }
+        const requestedHostel = params.get("hostel");
+        if (
+          requestedHostel &&
+          scope.block &&
+          requestedHostel.toUpperCase() !== scope.block.toUpperCase()
+        ) {
+          return NextResponse.json(
+            { success: false, error: { code: "FORBIDDEN_HOSTEL_SCOPE", message: "Cannot view passes for another hostel block." } },
+            { status: 403 }
+          );
         }
       }
-      data = data.filter((p) => {
-        const info = infoByRoll.get(p.roll?.toUpperCase() ?? "");
-        if (!info) return false;
-        const gender =
-          info.gender ??
-          (info.block ? buildingGender.get(info.block.toUpperCase()) ?? null : null);
-        return scopeAllowsStudent(scope, { block: info.block, gender });
-      });
+      if (scope.isPrivileged) {
+        // Campus-wide — nothing to filter.
+      } else {
+        const service = getSupabaseServiceClient();
+        const rolls = data.map((p) => p.roll?.toUpperCase()).filter((r): r is string => Boolean(r));
+        const { data: details } = await service
+          .from("student_details")
+          .select("roll, hostel_block, gender")
+          .in("roll", rolls.length ? rolls : ["__none__"]);
+        const infoByRoll = new Map<string, { block: string | null; gender: HostelGender | null }>();
+        for (const d of details || []) {
+          infoByRoll.set(String((d as any).roll).toUpperCase(), {
+            block: (d as any).hostel_block ?? null,
+            gender: mapStudentGenderToScope((d as any).gender),
+          });
+        }
+        // Fallback to building gender when the student row has no gender.
+        const missingBlocks = [
+          ...new Set(
+            [...infoByRoll.values()]
+              .filter((i) => !i.gender && i.block)
+              .map((i) => i.block!.toUpperCase()),
+          ),
+        ];
+        const buildingGender = new Map<string, HostelGender | null>();
+        if (missingBlocks.length) {
+          const { data: buildings } = await service
+            .from("hostel_buildings")
+            .select("code, gender")
+            .in("code", missingBlocks);
+          for (const b of buildings || []) {
+            const g = mapBuildingGenderToScope((b as any).gender);
+            buildingGender.set(String((b as any).code).toUpperCase(), g === "both" ? null : g);
+          }
+        }
+        data = data.filter((p) => {
+          const info = infoByRoll.get(p.roll?.toUpperCase() ?? "");
+          if (!info) return false;
+          const gender =
+            info.gender ??
+            (info.block ? buildingGender.get(info.block.toUpperCase()) ?? null : null);
+          return scopeAllowsStudent(scope, { block: info.block, gender });
+        });
+      }
     }
 
     return NextResponse.json({ success: true, data });
