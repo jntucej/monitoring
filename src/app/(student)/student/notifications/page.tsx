@@ -10,7 +10,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useIsSakuga } from "@/components/student/useIsSakuga";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { Megaphone, Bell, X, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Megaphone, Bell, X, Check, ChevronDown, ChevronUp, Vote } from "lucide-react";
 import type { Role } from "@/lib/types";
 import {
   NotificationRow,
@@ -25,9 +25,12 @@ interface NotificationsPayload {
 type MergedNotification = {
   kind: "alert" | "announcement";
   id: string;
+  type: string;
   title: string;
   body: string;
   createdAt: string;
+  /** class_poll.created payload: poll id for the deep-link. */
+  data?: Record<string, unknown> | null;
 };
 
 function NotificationModal({
@@ -53,6 +56,7 @@ function NotificationModal({
   }, [n.id, onClose]);
 
   const isLong = n.body.length > 140;
+  const isPoll = n.type === "class_poll.created";
 
   return (
     <div
@@ -67,7 +71,9 @@ function NotificationModal({
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            {n.kind === "alert" ? (
+            {isPoll ? (
+              <Vote className="h-4 w-4 shrink-0 text-info-500" />
+            ) : n.kind === "alert" ? (
               <Bell className="h-4 w-4 shrink-0 text-warning-500" />
             ) : (
               <Megaphone className="h-4 w-4 shrink-0 text-info-500" />
@@ -111,6 +117,16 @@ function NotificationModal({
           )}
         </div>
 
+        {isPoll && (
+          <Link
+            href="/student/coordinator"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+          >
+            <Vote className="h-3.5 w-3.5" /> Open in Coordinator Corner
+          </Link>
+        )}
+
         {n.createdAt && (
           <p className="text-xs text-text-muted">{fmtDateTime(n.createdAt)}</p>
         )}
@@ -148,20 +164,30 @@ function Inner() {
     { ttlMs: 30_000 },
   );
 
+  // CR corner: poll notices (class_poll.created) float to the top with a
+  // dedicated "Coordinator" badge so a CR who has a poll raised by anyone
+  // (themselves, faculty, admin) sees it immediately.
+  const pollNotices = alerts.data.filter((a) => a.type === "class_poll.created");
+  const pollIds = new Set(pollNotices.map((a) => a.id));
+
   const all: MergedNotification[] = [
     ...alerts.data.map((a) => ({
       kind: "alert" as const,
       id: a.id,
+      type: a.type,
       title: a.title,
       body: a.message,
       createdAt: a.created_at,
+      data: a.data ?? null,
     })),
     ...(ann?.data ?? []).map((a) => ({
       kind: "announcement" as const,
       id: a.id,
+      type: "",
       title: a.title,
       body: a.message,
       createdAt: a.created_at,
+      data: null,
     })),
   ].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 
@@ -170,6 +196,8 @@ function Inner() {
   const isNewAlert =
     latestAlert?.createdAt &&
     new Date(latestAlert.createdAt).getTime() > Date.now() - 60_000;
+
+  const isPollRow = (n: MergedNotification) => n.type === "class_poll.created";
 
   return (
     <div className="mx-auto max-w-2xl space-y-3 p-3">
@@ -190,23 +218,33 @@ function Inner() {
           >
             Announcements
           </Link>
+          {pollNotices.length > 0 && (
+            <Link
+              href="/student/coordinator"
+              className="text-text-secondary underline"
+            >
+              Coordinator corner
+            </Link>
+          )}
         </nav>
       </div>
 
       <ContextSituationBar
         roleLabel="Student"
-        purpose="Unified notification feed consolidating urgent security/gate alerts and broadcast circulars"
+        purpose="Unified notification feed consolidating urgent security/gate alerts, broadcast circulars, and class poll notices"
         contextLabel="Notifications & Bulletins"
         severity={alerts.data.length > 0 ? "warn" : "info"}
-        statusPill={`${all.length} messages (${alerts.data.length} alerts)`}
+        statusPill={`${all.length} messages (${pollNotices.length} poll${pollNotices.length === 1 ? "" : "s"})`}
         statusSummary={
-          alerts.data.length > 0
-            ? `You have ${alerts.data.length} priority alert${alerts.data.length === 1 ? "" : "s"} and ${all.length - alerts.data.length} announcements.`
-            : all.length > 0
-              ? `You have ${all.length} total notifications across alerts and announcements.`
-              : "All caught up! No unread notifications or announcements."
+          pollNotices.length > 0
+            ? `${pollNotices.length} poll notice${pollNotices.length === 1 ? "" : "s"} in your class — open the Coordinator corner to review and vote.`
+            : alerts.data.length > 0
+              ? `You have ${alerts.data.length} priority alert${alerts.data.length === 1 ? "" : "s"} and ${all.length - alerts.data.length} announcements.`
+              : all.length > 0
+                ? `You have ${all.length} total notifications across alerts and announcements.`
+                : "All caught up! No unread notifications or announcements."
         }
-        why="Priority alerts relate to curfew deadlines or gate passes, while announcements broadcast department circulars and campus events."
+        why="Priority alerts relate to curfew deadlines or gate passes; announcements broadcast department circulars; poll notices flag class polls raised by you, your CR, or faculty."
         primaryAction={{ label: "Curfew & Alerts", href: "/student/notifications/alerts" }}
         secondaryAction={{ label: "Announcements", href: "/student/notifications/announcements" }}
       />
@@ -229,14 +267,23 @@ function Inner() {
           {all.map((n) => (
             <li
               key={`${n.kind}:${n.id}`}
-              className="surface-card bg-bg-surface p-3"
+              className={`surface-card bg-bg-surface p-3 ${
+                isPollRow(n) ? "ring-1 ring-info-500/40" : ""
+              }`}
             >
               <button
                 onClick={() => setSelected(n)}
                 className="w-full text-left"
               >
                 <div className="flex items-center gap-2">
-                  {n.kind === "alert" ? (
+                  {isPollRow(n) ? (
+                    <>
+                      <Vote className="h-4 w-4 text-info-500" />
+                      <span className="rounded bg-info-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-info-500">
+                        Poll
+                      </span>
+                    </>
+                  ) : n.kind === "alert" ? (
                     <Bell className="h-4 w-4" />
                   ) : (
                     <Megaphone className="h-4 w-4" />

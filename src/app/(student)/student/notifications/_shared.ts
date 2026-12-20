@@ -7,6 +7,7 @@ export interface NotificationRow {
   recipient_type: string;
   read: boolean;
   created_at: string;
+  data?: Record<string, unknown> | null;
 }
 
 export interface AnnouncementsResponse {

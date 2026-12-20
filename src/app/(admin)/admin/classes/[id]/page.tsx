@@ -7,7 +7,7 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { getAuthHeaders } from "@/lib/utils";
 import { DataTable } from "@/components/ui/DataTable";
-import { CheckSquare, Square, Loader2, Users } from "lucide-react";
+import { CheckSquare, Square, Loader2, Users, Vote, Clock, Inbox } from "lucide-react";
 
 interface StudentRow {
   id: string;
@@ -24,6 +24,17 @@ function ClassRosterInner({ classId }: { classId: string }) {
   const [bulkYear, setBulkYear] = useState("");
   const [bulkSection, setBulkSection] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // "What's happening in this class": live polls, open requests, CR status.
+  interface PollLive {
+    open: number;
+    closed: number;
+    votes: number;
+    lastPollAt: string | null;
+  }
+  const [pollLive, setPollLive] = useState<PollLive | null>(null);
+  const [openReqs, setOpenReqs] = useState<{ id: string; category_code: string; title: string; status: string }[]>([]);
+  const [hasCR, setHasCR] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +56,45 @@ function ClassRosterInner({ classId }: { classId: string }) {
       finally { if (!cancelled) setLoading(false); }
     }
     load();
+
+    // Live activity for this class (admin lane: read-only "what's happening").
+    async function loadLive() {
+      try {
+        const [pollsRes, reqsRes, crRes] = await Promise.all([
+          fetch(`/api/class-polls?groupId=${encodeURIComponent(classId)}&includeVotes=1`, { headers: getAuthHeaders(), cache: "no-store" }),
+          fetch(`/api/class-requests?classId=${encodeURIComponent(classId)}`, { headers: getAuthHeaders(), cache: "no-store" }),
+          fetch(`/api/class-coordinators?classId=${encodeURIComponent(classId)}`, { headers: getAuthHeaders(), cache: "no-store" }),
+        ]);
+        const [pollsJson, reqsJson, crJson] = await Promise.all([pollsRes.json(), reqsRes.json(), crRes.json()]);
+        if (cancelled) return;
+        const p: PollLive = {
+          open: 0,
+          closed: 0,
+          votes: 0,
+          lastPollAt: null,
+        };
+        if (pollsJson?.success) {
+          for (const poll of pollsJson.data?.polls ?? []) {
+            if (poll.status === "open") p.open += 1;
+            else p.closed += 1;
+            p.votes += poll.totalVotes ?? 0;
+            if (!p.lastPollAt || poll.createdAt > p.lastPollAt) p.lastPollAt = poll.createdAt;
+          }
+        }
+        setPollLive(p);
+        const reqRows = reqsJson?.success ? (Array.isArray(reqsJson.data) ? reqsJson.data : reqsJson.data?.items ?? []) : [];
+        setOpenReqs(
+          reqRows
+            .filter((r: any) => ["open", "in_progress", "escalated"].includes(r.status))
+            .slice(0, 20),
+        );
+        const crRows: any[] = crJson?.success ? (crJson.data ?? []) : [];
+        setHasCR(crRows.length > 0);
+      } catch {
+        /* live lane is best-effort */
+      }
+    }
+    loadLive();
     return () => { cancelled = true; };
   }, [classId]);
 
@@ -106,6 +156,55 @@ function ClassRosterInner({ classId }: { classId: string }) {
         primaryAction={{ label: "Classes", href: "/admin/classes" }}
         secondaryActions={[{ label: "Timetable", href: `/admin/classes/${classId}/timetable` }]}
       />
+      <WidgetBoundary name="ClassLive" title="What's happening in this class" resetKey={pollLive?.lastPollAt}>
+        <div className="p-4 min-w-0 space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="surface-card p-3 rounded-lg">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <Vote className="w-3.5 h-3.5 text-action-info" /> Polls
+              </div>
+              <p className="mt-1 text-lg font-semibold text-text-primary tabular-nums">
+                {pollLive ? `${pollLive.open} open · ${pollLive.closed} closed` : "—"}
+              </p>
+              {pollLive?.lastPollAt && (
+                <p className="text-[10px] text-text-muted">last {new Date(pollLive.lastPollAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</p>
+              )}
+            </div>
+            <div className="surface-card p-3 rounded-lg">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <Users className="w-3.5 h-3.5 text-action-success" /> Ballots cast
+              </div>
+              <p className="mt-1 text-lg font-semibold text-text-primary tabular-nums">{pollLive?.votes ?? "—"}</p>
+            </div>
+            <div className="surface-card p-3 rounded-lg">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <Inbox className="w-3.5 h-3.5 text-action-warning" /> Open requests
+              </div>
+              <p className="mt-1 text-lg font-semibold text-text-primary tabular-nums">{openReqs.length}</p>
+            </div>
+            <div className="surface-card p-3 rounded-lg">
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <Clock className="w-3.5 h-3.5 text-action-primary" /> Coordinator
+              </div>
+              <p className={`mt-1 text-sm font-semibold ${hasCR ? "text-action-success" : hasCR === false ? "text-action-warning" : "text-text-muted"}`}>
+                {hasCR === null ? "…" : hasCR ? "Active CR" : "No CR appointed"}
+              </p>
+            </div>
+          </div>
+          {openReqs.length > 0 && (
+            <ul className="surface-card p-3 rounded-lg space-y-1.5 max-h-40 overflow-y-auto">
+              {openReqs.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate text-text-primary">{r.title}</span>
+                  <span className="shrink-0 rounded bg-bg-elevated px-1.5 py-0.5 text-[10px] text-text-muted">
+                    {r.category_code} · {r.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </WidgetBoundary>
       <WidgetBoundary name="ClassRoster" title="Student Roster">
         <div className="p-4 min-w-0 space-y-3">
           {loading ? (
@@ -165,7 +264,7 @@ function ClassRosterInner({ classId }: { classId: string }) {
                     type="button"
                     disabled={saving || (!bulkYear.trim() && !bulkSection.trim())}
                     onClick={handleBulkAssign}
-                    className="rounded bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="rounded bg-action-primary px-3 py-1.5 text-xs text-white hover:bg-action-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {saving ? "Saving…" : `Assign ${selected.size} student(s)`}
                   </button>

@@ -74,6 +74,109 @@ async function isActiveCoordinator(userId: string, classId: string | null): Prom
   return rows.length > 0;
 }
 
+// ── Staff/faculty multi-class target resolution ──────────────────────────
+// A faculty/admin user picks one or more target classes; for each class we
+// resolve its class-room chat group (seeded per active section) and post
+// the poll there. If a target class has no class room yet we skip it and
+// report it so the UI can say "posted to N of M classes".
+async function resolveClassRoom(classId: string): Promise<{ id: string; slug: string; class_id: string | null } | null> {
+  const { rows } = await query<{ id: string; slug: string; class_id: string | null }>(
+    `SELECT id, slug, class_id FROM public.chat_groups
+      WHERE class_id = $1 AND slug LIKE 'class-room-%'
+      LIMIT 1`,
+    [classId],
+  );
+  if (rows[0]) return rows[0];
+  // Fallback: match the group by class name (scope_key) — the CR seed keys
+  // the group id off the section uuid, but faculty may pass the class uuid.
+  const { rows: byName } = await query<{ id: string; slug: string; class_id: string | null }>(
+    `SELECT g.id, g.slug, g.class_id
+       FROM public.chat_groups g
+       JOIN public.classes c ON c.name = g.class_id
+      WHERE c.id = $1::uuid AND g.slug LIKE 'class-room-%'
+      LIMIT 1`,
+    [classId],
+  );
+  return byName[0] ?? null;
+}
+
+// Active classes the caller may target (faculty/admin see all active; CRs
+// see their own class + any they coordinate). Powers the target picker.
+export async function listTargetClasses(
+  userId: string,
+  role: string,
+): Promise<{ id: string; name: string; department: string; year: number; section: string; hasCR: boolean }[]> {
+  const isStaff = ["faculty", "hod", "admin", "sysadmin", "supervisor", "principal", "vice_principal", "dean"].includes(role);
+  if (isStaff) {
+    const { rows } = await query<{ id: string; name: string; department_id: string; year: number; section: string; cr: number }>(
+      `SELECT c.id::text, c.name, c.department_id, c.year, c.section,
+              (SELECT COUNT(*)::int FROM public.student_representatives r
+                WHERE r.scope_type='class' AND r.scope_id = c.name
+                  AND r.status='active' AND r.valid_to >= CURRENT_DATE) AS cr
+         FROM public.classes c
+        WHERE c.is_active = true
+        ORDER BY c.department_id, c.year, c.section`,
+    );
+    return rows.map((r) => ({ id: r.id, name: r.name, department: r.department_id, year: r.year, section: r.section, hasCR: r.cr > 0 }));
+  }
+  // CR / ICR: only their own classes.
+  const { rows } = await query<{ id: string; name: string; department_id: string; year: number; section: string }>(
+    `SELECT c.id::text, c.name, c.department_id, c.year, c.section
+       FROM public.classes c
+       JOIN public.student_representatives r ON r.scope_type='class' AND r.scope_id = c.name
+      WHERE r.student_id = $1::uuid AND r.status='active' AND r.valid_to >= CURRENT_DATE
+        AND c.is_active = true
+      ORDER BY c.department_id, c.year, c.section`,
+    [userId],
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, department: r.department_id, year: r.year, section: r.section, hasCR: true }));
+}
+
+// The CR-corner notification: when ANYONE creates a poll in a class room,
+// the active CR/ICR for that class gets an in-app notification so they know
+// a poll is live and can see what's happening.
+async function notifyClassCr(groupClassId: string | null, pollId: string, question: string, anonymous: boolean) {
+  if (!groupClassId) return;
+  const { rows } = await query<{ student_id: string; rep_type: string }>(
+    `SELECT r.student_id::text AS student_id, COALESCE(r.representative_type,'CR') AS rep_type
+       FROM public.student_representatives r
+      WHERE r.scope_type='class' AND r.scope_id = $1
+        AND r.status='active' AND r.valid_to >= CURRENT_DATE`,
+    [groupClassId],
+  );
+  for (const r of rows) {
+    const { rows: ins } = await query<{ n: number }>(
+      `INSERT INTO public.notifications
+         (id, type, priority, title, message, recipient_id, recipient_type, channels, data, event_type, actor_role, scope)
+       VALUES ($1, 'class_poll.created', 'medium', $2, $3, $4, 'user', ARRAY['in_app'], $5::jsonb, 'class_poll.created', 'student', $6)
+       RETURNING 1 AS n`,
+      [
+        `notif_poll_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+        "New poll in your class",
+        anonymous ? `Anonymous poll: ${question}` : `Poll: ${question}`,
+        r.student_id,
+        JSON.stringify({ pollId, question, anonymous, type: "poll" }),
+        groupClassId,
+      ],
+    ).catch(() => ({ rows: [] as { n: number }[] }));
+    if (ins.length === 0) {
+      // fall back to the role lane (no CR row → notify the CR role generally)
+      await query(
+        `INSERT INTO public.notifications
+           (id, type, priority, title, message, recipient_id, recipient_type, channels, data, event_type, actor_role, scope)
+         VALUES ($1, 'class_poll.created', 'medium', $2, $3, 'class_poll', 'role', ARRAY['in_app'], $4::jsonb, 'class_poll.created', 'student', $5)`,
+        [
+          `notif_poll_role_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`,
+          "New poll in class",
+          `Poll: ${question}`,
+          JSON.stringify({ pollId, question, anonymous }),
+          groupClassId,
+        ],
+      ).catch(() => {});
+    }
+  }
+}
+
 async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const csrf = assertCsrf(req);
   if (csrf) return csrf;
@@ -85,6 +188,8 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     closesAt?: string | null;
     groupId?: string;
     type?: string;
+    /** New: staff/faculty target one or more classes by classes.id. */
+    classIds?: string[];
   } ?? {};
 
   const question = (body.question ?? "").trim();
@@ -110,7 +215,14 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
 
   // Group: explicit groupId, or resolve the creator's active class room.
+  // Staff/faculty: an explicit classIds[] target (classes.id) takes priority —
+  // a faculty user usually isn't a member of any class room, so we resolve
+  // the target class room directly rather than the creator's own.
   let group = body.groupId ? await resolveGroup(body.groupId) : null;
+  if (!group && body.classIds?.length) {
+    const groupRes = await resolveClassRoom(body.classIds[0]);
+    if (groupRes) group = await resolveGroup(groupRes.id);
+  }
   if (!group) {
     if (body.groupId) return fail("NOT_FOUND", "Group not found", 404);
     // Default to the creator's class room (CRs always have one when
@@ -128,6 +240,8 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     if (rows[0]?.class_id) {
       group = await resolveGroup(rows[0].class_id);
       if (!group) return fail("NOT_FOUND", "No class room found for your class", 404);
+    } else if (body.classIds?.length) {
+      return fail("NOT_FOUND", "No class room found for the target class", 404);
     } else {
       return fail("FORBIDDEN", "No class room available — you must be a class member to post a poll", 403);
     }
@@ -185,8 +299,96 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     },
   });
 
+  // CR corner: notify the active CR/ICR of this class that a poll is live.
+  await notifyClassCr(group.class_id, rows[0].id, question, anonymous);
+
   return ok({ pollId: rows[0].id, group: { id: group.id, slug: group.slug, classId: group.class_id } }, 201);
 }
+
+// ── Multi-class fan-out for staff/faculty ──────────────────────────────
+// POST /api/class-polls/batch — { question, options, anonymous, type,
+// classIds[] } → posts the same poll into each target class's class room,
+// then notifies each class's CR. Returns per-class status so the UI can say
+// "posted to N of M classes (M skipped: no class room yet)".
+export async function handleBatchPost(req: NextRequest, auth: AuthContext): Promise<Response> {
+  const csrf = assertCsrf(req);
+  if (csrf) return csrf;
+
+  const body = (await req.json().catch(() => null)) as {
+    question?: string;
+    options?: string[];
+    anonymous?: boolean;
+    closesAt?: string | null;
+    type?: string;
+    classIds?: string[];
+  } ?? {};
+
+  const question = (body.question ?? "").trim();
+  const options = [...new Set((Array.isArray(body.options) ? body.options.map((o) => String(o).trim()).filter(Boolean) : []))].slice(0, POLL_MAX_OPTIONS);
+  const anonymous = Boolean(body.anonymous);
+  const closesAt = body.closesAt ? new Date(body.closesAt).toISOString() : null;
+  const type: PollType = (POLL_TYPES as readonly string[]).includes(body.type ?? "") ? (body.type as PollType) : "general";
+  const classIds = Array.isArray(body.classIds) ? body.classIds.map((c) => String(c)).filter(Boolean) : [];
+
+  if (question.length < 4 || question.length > POLL_MAX_QUESTION) return fail("VALIDATION_ERROR", "Question must be 4–200 chars", 400);
+  if (options.length < 2) return fail("VALIDATION_ERROR", "At least two distinct options are required", 400);
+  if (classIds.length === 0) return fail("VALIDATION_ERROR", "classIds[] is required", 400);
+  if (classIds.length > 20) return fail("VALIDATION_ERROR", "At most 20 classes per batch", 400);
+
+  // Staff/faculty only may fan out across multiple classes.
+  const isStaff = ["faculty", "hod", "admin", "sysadmin", "supervisor", "principal", "vice_principal", "dean"].includes(auth.role);
+  if (!isStaff) return fail("FORBIDDEN", "Only faculty/admin may post to multiple classes", 403);
+
+  const pollMeta = {
+    poll: {
+      question,
+      options,
+      anonymous,
+      type,
+      status: "open",
+      closesAt,
+      createdBy: auth.userId,
+      createdRole: auth.role,
+      createdAt: new Date().toISOString(),
+    },
+  };
+
+  const results: { classId: string; posted: boolean; pollId: string | null; reason: string | null }[] = [];
+  for (const classId of classIds) {
+    const group = await resolveClassRoom(classId);
+    if (!group) {
+      results.push({ classId, posted: false, pollId: null, reason: "No class room yet" });
+      continue;
+    }
+    const { rows } = await query<{ id: string }>(
+      `INSERT INTO public.chat_messages
+         (group_id, sender_id, sender_kind, message_type, body, ref_kind, metadata)
+       VALUES ($1::uuid, $2::uuid, 'user', 'poll', $3, 'poll', $4::jsonb)
+       RETURNING id`,
+      [group.id, auth.userId, question, JSON.stringify(pollMeta)],
+      { currentUserId: auth.userId, currentRole: auth.role },
+    );
+    await logAuditEvent({
+      action: "class_poll.create_batch",
+      userId: auth.userId,
+      userName: "",
+      userRole: auth.role,
+      details: { pollId: rows[0].id, groupId: group.id, classId, question: question.slice(0, 120), anonymous, type, via: "staff-batch" },
+    });
+    await notifyClassCr(group.class_id ?? classId, rows[0].id, question, anonymous);
+    results.push({ classId, posted: true, pollId: rows[0].id, reason: null });
+  }
+
+  return ok({
+    total: classIds.length,
+    posted: results.filter((r) => r.posted).length,
+    results,
+  });
+}
+
+// GET /api/class-polls/classes — target-class picker (active classes the
+// caller may target). Exported as part of the main route via a query param
+// (?classes=1) so no new route file is needed.
 
 interface PollVoteRow {
   option_idx: number;
@@ -283,6 +485,11 @@ async function tallyPoll(
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const url = new URL(req.url);
+  // Target-class picker lane (?classes=1) — no groupId needed.
+  if (url.searchParams.get("classes") === "1") {
+    const classes = await listTargetClasses(auth.userId, auth.role);
+    return ok({ classes });
+  }
   const groupId = url.searchParams.get("groupId");
   if (!groupId) return fail("BAD_REQUEST", "groupId (or group slug) is required", 400);
 
@@ -297,7 +504,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         AND (effective_to IS NULL OR effective_to > NOW())`,
     [group.id, auth.userId],
   );
-  if (memberRows.length === 0 && !["admin", "sysadmin", "supervisor", "hod"].includes(auth.role)) {
+  if (memberRows.length === 0 && !["admin", "sysadmin", "supervisor", "hod", "faculty", "vice_principal", "principal", "dean"].includes(auth.role)) {
     return fail("FORBIDDEN", "Not a member of this group", 403);
   }
 

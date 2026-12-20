@@ -45,19 +45,32 @@ export default function CoordinatorPage() {
   const [collectBody, setCollectBody] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Staff/faculty lane: can view + fan-out polls to target classes even
+  // when not a CR themselves ("faculty admin and everyone… should select
+  // the target class or multiple classes and see what's happening").
+  const isStaff = ["faculty", "hod", "admin", "sysadmin", "supervisor", "principal", "vice_principal", "dean"].includes(user?.role ?? "");
 
-  // Is this user an active coordinator?
+  // Is this user an active coordinator? A student is a CR/ICR iff an active
+  // student_representatives row names their user id. Staff viewers skip this
+  // check and use the multi-class target lane instead.
   useEffect(() => {
-    if (!user?.id) return;
-    fetch("/api/class-coordinators", { headers: getAuthHeaders(), cache: "no-store" })
-      .then(r => r.json())
-      .then(d => {
-        const me: Coordinator[] = (d.data ?? []).filter((c: Coordinator) => c.studentId === user.id);
-        if (me.length > 0) { setIsCoord(true); setScopeId(me[0].scopeId); }
-        else setIsCoord(false);
+    if (!user?.id || isStaff) {
+      if (isStaff) setIsCoord(false);
+      return;
+    }
+    fetch("/api/class-coordinators/me", { headers: getAuthHeaders(), cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        const me: Coordinator[] = d?.data?.coordinators ?? [];
+        if (me.length > 0) {
+          setIsCoord(true);
+          setScopeId(me[0].scopeId ?? "");
+        } else {
+          setIsCoord(false);
+        }
       })
       .catch(() => setIsCoord(false));
-  }, [user?.id]);
+  }, [user?.id, isStaff]);
 
   // Relay inbox: unreleased relay messages naming this coordinator.
   const loadInbox = useCallback(async () => {
@@ -78,15 +91,22 @@ export default function CoordinatorPage() {
   useEffect(() => { void loadInbox(); void loadReqs(); }, [loadInbox, loadReqs]);
 
   if (isCoord === null) return <p className="text-xs text-text-muted p-2.5">Checking coordinator status…</p>;
-  if (!isCoord) return (
+  if (!isCoord && !isStaff) return (
     <div className="p-2.5 max-w-2xl mx-auto">
       <h1 className="text-lg font-bold text-text-primary">Class Coordinator Portal</h1>
       <p className="text-sm text-text-muted mt-2">
-        You are not currently appointed as a class coordinator. This page is for students appointed
-        as a Class Representative (CR) or In-Charge Representative (ICR). Ask your Head of Department (HOD) or class teacher to appoint you.
+        You are not currently appointed as a class coordinator, and your role doesn't have
+        class-poll access. This page is for students appointed as a Class Representative (CR) or
+        In-Charge Representative (ICR), and for faculty/admin who manage class polls.
       </p>
     </div>
   );
+  // Staff (non-CR) viewing lane: they have no class scope of their own, so
+  // the poll panel runs in multi-class mode with an empty groupId — the
+  // target-class picker drives where polls land.
+  const panelGroupId = isCoord ? (scopeId ?? "") : "";
+  const panelIsCoord = isCoord; // composer close/CSV lanes are CR-only
+  const allowMultiClass = isStaff;
 
   async function release(id: string) {
     setBusy(true); setMsg(null);
@@ -196,16 +216,26 @@ export default function CoordinatorPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Class polls</h2>
+        <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">
+          {isCoord ? "Class polls" : "Class polls (target classes)"}
+        </h2>
         <p className="text-xs text-text-muted">
-          Post a poll to the class (anonymous or open). Students vote from the class room;
-          anonymous polls show only counts + percentages, open polls reveal who voted what.
+          {isCoord
+            ? "Post a poll to the class (anonymous or open). Students vote from the class room; anonymous polls show only counts + percentages, open polls reveal who voted what."
+            : "Select one or more target classes, post a poll, and track what's happening across your classes. Each class's CR is notified the moment you post."}
         </p>
-        <ClassPollsPanel groupId={scopeId ?? ""} isCoord />
+        <ClassPollsPanel
+          groupId={panelGroupId}
+          isCoord={panelIsCoord}
+          allowMultiClass={allowMultiClass}
+        />
       </section>
 
-      {/* Class's open requests (read-only) */}
-      <section className="space-y-2">
+      {/* CR lane sections below only make sense when the viewer is a CR */}
+      {isCoord && (
+        <div>
+          {/* Class's open requests (read-only) */}
+          <section className="space-y-2">
         <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Class open requests</h2>
         {openReqs.length === 0 ? (
           <p className="text-xs text-text-muted italic">No open requests.</p>
@@ -219,7 +249,10 @@ export default function CoordinatorPage() {
             ))}
           </ul>
         )}
-      </section>      <DrillDownNav links={ [
+      </section>
+        </div>
+      )}
+      <DrillDownNav links={ [
   { href: "/student", label: "Home" },
 ] } />
 

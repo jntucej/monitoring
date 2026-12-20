@@ -14,6 +14,7 @@ import {
   WifiOff,
   RotateCw,
   ChevronRight,
+  Vote,
 } from "lucide-react";
 import Link from "next/link";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -38,6 +39,7 @@ import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalen
 
 import { GenderDonutChart } from "@/components/dashboard/GenderDonutChart";
 import { DualSeriesBarChart } from "@/components/dashboard/DualSeriesBarChart";
+import { ClassPulsePanel } from "@/components/admin/shared/ClassPulsePanel";
 
 interface AuditEvent {
   id: string;
@@ -438,6 +440,10 @@ function AdminOverviewInner() {
 
       <WidgetBoundary name="PeoplePresence" title="Campus People & Attendance">
         <PeoplePresencePanel />
+      </WidgetBoundary>
+
+      <WidgetBoundary name="ClassPulse" title="Class Pulse — polls across all classes" resetKey="polls">
+        <ClassPulsePanel />
       </WidgetBoundary>
 
       {/* Live Telemetry & Infographics */}
