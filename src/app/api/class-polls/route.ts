@@ -27,9 +27,30 @@ const ALL_CHAT_ROLES = [
   "mess_incharge", "dean", "chief_warden", "controller_examinations",
 ] as const;
 
+/** Roles that may see the internal per-voter breakdown of an anonymous poll
+ *  (who voted what is hidden from students, visible to staff). */
+const STAFF_ROLES: readonly string[] = [
+  "faculty", "hod", "admin", "sysadmin", "supervisor", "principal",
+  "vice_principal", "dean", "exam_superintendent",
+];
+
 const POLL_MAX_OPTIONS = 10;
 const POLL_MAX_QUESTION = 200;
 const POLL_MAX_OPTION = 80;
+
+/** Poll purpose types — the CR picks one when creating. */
+export const POLL_TYPES = [
+  "class_period_interest",
+  "event_interest",
+  "general",
+] as const;
+export type PollType = (typeof POLL_TYPES)[number];
+
+export const POLL_TYPE_LABELS: Record<PollType, string> = {
+  class_period_interest: "Class period interest",
+  event_interest: "Event interest",
+  general: "General",
+};
 
 async function resolveGroup(groupIdOrSlug: string) {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(groupIdOrSlug);
@@ -63,6 +84,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     anonymous?: boolean;
     closesAt?: string | null;
     groupId?: string;
+    type?: string;
   } ?? {};
 
   const question = (body.question ?? "").trim();
@@ -70,6 +92,9 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const options = [...new Set(rawOpts)].slice(0, POLL_MAX_OPTIONS);
   const anonymous = Boolean(body.anonymous);
   const closesAt = body.closesAt ? new Date(body.closesAt).toISOString() : null;
+  const type: PollType = (POLL_TYPES as readonly string[]).includes(body.type ?? "")
+    ? (body.type as PollType)
+    : "general";
   if (closesAt && Number.isNaN(Date.parse(closesAt))) {
     return fail("VALIDATION_ERROR", "closesAt must be a valid ISO date", 400);
   }
@@ -120,6 +145,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       question,
       options,
       anonymous,
+      type,
       status: "open",
       closesAt,
       createdBy: auth.userId,
@@ -154,6 +180,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       optionCount: options.length,
       anonymous,
       closesAt,
+      type,
       via: isCoord ? "coordinator" : "staff",
     },
   });
@@ -169,14 +196,25 @@ interface PollVoteRow {
   roll: string | null;
 }
 
+interface VoterRow {
+  name: string;
+  optionLabel: string;
+  roll: string | null;
+  anonymousBallot: boolean;
+}
+
 async function tallyPoll(
   pollId: string,
   revealVoters: boolean,
   callerId: string,
+  /** true = the caller is staff → show the FULL who-voted-what breakdown,
+   *  including anonymous ballots (marked). false = caller is a student →
+   *  anonymous ballots are hidden from the list. */
+  fullReveal: boolean,
 ): Promise<{
   options: { label: string; index: number; count: number; pct: number }[];
   totalVotes: number;
-  voters: { name: string; optionLabel: string; roll: string | null }[] | null;
+  voters: VoterRow[] | null;
   myVote: number | null;
 }> {
   const { rows: metaRows } = await query<{ metadata: Record<string, unknown> }>(
@@ -200,27 +238,30 @@ async function tallyPoll(
     [pollId, callerId],
   );
 
-  let voters: { name: string; optionLabel: string; roll: string | null }[] | null = null;
+  let voters: VoterRow[] | null = null;
   if (revealVoters) {
-    // On a normal poll, per-voter breakdown excludes ballots that were
-    // cast with the per-vote anonymous flag (class_poll_anonymous_votes).
-    // Anonymous ballots still count in the totals/options above — only the
-    // "who voted what" list is filtered.
-    const { rows: vRows } = await query<PollVoteRow>(
-      `SELECT v.option_idx, v.user_id, u.name AS user_name, u.role AS user_role, sd.reg_no AS roll
+    // Per-voter breakdown. Staff (fullReveal) sees every ballot, including
+    // anonymous ones (flagged). Students see only non-anonymous ballots.
+    const { rows: vRows } = await query<
+      PollVoteRow & { anon: string | null }
+    >(
+      `SELECT v.option_idx, v.user_id, u.name AS user_name, u.role AS user_role,
+              sd.roll, a.anonymous::text AS anon
          FROM public.class_poll_votes v
          LEFT JOIN public.users u ON u.id = v.user_id
-         LEFT JOIN public.student_details sd ON sd.student_id = v.user_id
+         LEFT JOIN public.student_details sd ON sd.user_id = v.user_id
          LEFT JOIN public.class_poll_anonymous_votes a
            ON a.poll_message_id = v.poll_message_id AND a.user_id = v.user_id AND a.anonymous = true
-        WHERE v.poll_message_id = $1::uuid AND a.user_id IS NULL
+        WHERE v.poll_message_id = $1::uuid
+          AND ($2::boolean OR a.user_id IS NULL)
         ORDER BY v.option_idx, u.name NULLS LAST`,
-      [pollId],
+      [pollId, fullReveal],
     );
     voters = vRows.map((r) => ({
       name: r.user_name ?? "Unknown",
       optionLabel: opts[r.option_idx] ?? `Option ${r.option_idx + 1}`,
       roll: r.roll ?? null,
+      anonymousBallot: r.anon === "t",
     }));
   }
 
@@ -261,6 +302,9 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
 
   const includeVotes = url.searchParams.get("includeVotes") === "1";
+  // Staff see the internal who-voted-what on ANY poll (including anonymous
+  // ones); students see it only on normal (non-anonymous) polls.
+  const isStaff = STAFF_ROLES.includes(auth.role);
 
   const { rows } = await query<{
     id: string;
@@ -288,16 +332,19 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     const pollDef = p ?? {};
     const anonymous = Boolean(pollDef.anonymous);
     const status = String(pollDef.status ?? "open");
-    // Normal polls reveal who voted what (all class members can see the
-    // breakdown). Anonymous polls hide it — counts + percentages only.
-    const revealVoters = !anonymous && (includeVotes || status === "closed");
-    const tally = await tallyPoll(m.id, revealVoters, auth.userId);
+    const type = POLL_TYPE_LABELS[(pollDef.type as PollType) ?? "general"] ?? "General";
+    // Students: normal polls reveal voters (incl. per-vote-anon-filtered).
+    // Anonymous polls: students get counts + percentages only.
+    // Staff: always get the full breakdown (anonymous ballots flagged).
+    const revealVoters = isStaff || (!anonymous && (includeVotes || status === "closed"));
+    const tally = await tallyPoll(m.id, revealVoters, auth.userId, isStaff);
     polls.push({
       id: m.id,
       question: m.body,
       options: tally.options,
       totalVotes: tally.totalVotes,
       anonymous,
+      type,
       status,
       closesAt: (pollDef.closesAt as string | null) ?? null,
       createdBy: m.sender_name ?? "Unknown",
@@ -305,11 +352,16 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       createdAt: m.created_at,
       myVote: tally.myVote,
       voters: revealVoters ? tally.voters : null,
+      // True when the caller is staff viewing an anonymous poll — the UI
+      // shows the who-list with a "staff view" marker.
+      staffView: isStaff && anonymous,
+      csv: `/api/class-polls/${m.id}/csv`,
     });
   }
 
   return ok({
     group: { id: group.id, slug: group.slug, classId: group.class_id },
+    isStaffView: isStaff,
     polls,
   });
 }

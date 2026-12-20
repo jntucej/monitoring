@@ -1,40 +1,69 @@
 "use client";
 
 /**
- * ClassPollsPanel — poll capability for the CR/ICR coordinator page.
+ * ClassPollsPanel — poll capability for the CR/ICR coordinator page,
+ * built on HeroUI primitives (Select, Switch, Badge, Spinner, Tooltip,
+ * Input) for a polished, advanced surface. No new page: mounted inside the
+ * existing /student/coordinator page.
  *
- * The CR creates polls (anonymous or normal) that land in the class room;
- * students vote from the same panel when they open their class coordinator
- * page (or we can mount this on the student side later). One component,
- * two audiences:
- *   - coordinator (isCoord): "New poll" composer + manage (close)
- *   - student member: vote on open polls
+ * Poll types (the CR picks one when creating):
+ *   - class_period_interest : "is the class interested in X time-slot?"
+ *   - event_interest        : "does the class want to organise/attend Y?"
+ *   - general               : anything else
  *
- * Overview (read from /api/class-polls?groupId=…):
- *   - Anonymous poll → option counts + percentages only ("how many members
- *     voted"), no voter identity.
- *   - Normal poll    → who-voted-what breakdown (voter list), plus counts
- *     + percentages. Voters who kept their individual ballot anonymous
- *     (per-vote flag) are excluded from the "who" list but still count in
- *     the totals.
+ * Two anonymity layers:
+ *   - ANONYMOUS POLL (set by the CR): students only ever see counts +
+ *     percentages ("how many members voted"). Internally, staff
+ *     (faculty/HOD/admin/…) see the full who-voted-what breakdown with
+ *     each ballot's anonymous flag — "anonymous from outside, we know
+ *     internally."
+ *   - PER-VOTE ANONYMOUS BALLOT (opted per vote, even on a normal poll):
+ *     the ballot still counts toward the totals, but the voter is
+ *     excluded from the student-visible who-list; staff still see it,
+ *     marked "an".
  *
- * No new page: mounted inside the existing /student/coordinator page.
+ * Records: CSV export lane (GET /api/class-polls/[id]/csv) — header block
+ * + option tally + one row per voter (name, roll, option, anon flag,
+ * timestamp) for the CR to share with the faculty writer.
  */
-import { useCallback, useEffect, useState } from "react";
-import { getAuthHeaders } from "@/lib/utils";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Input as HeroInput,
+  Select as HeroSelect,
+  Spinner,
+  Switch as HeroSwitch,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@heroui/react";
+import { getAuthHeaders, cn } from "@/lib/utils";
 import {
   Check,
   ChevronDown,
   Clock,
+  Download,
+  Eye,
   EyeOff,
-  Loader2,
-  Lock,
+  ListFilter,
   Plus,
-  Timer,
   Trash2,
   Users,
   X,
 } from "lucide-react";
+import { Chip as HeroChip } from "@heroui/react";
+import { Select as UiSelect, type SelectOption } from "@/components/ui/select";
+
+const POLL_TYPES = [
+  { value: "class_period_interest", label: "Class period interest" },
+  { value: "event_interest", label: "Event interest" },
+  { value: "general", label: "General" },
+];
+
+const POLL_TYPE_LABEL: Record<string, string> = {
+  class_period_interest: "Class period interest",
+  event_interest: "Event interest",
+  general: "General",
+};
 
 interface PollOption {
   label: string;
@@ -46,6 +75,7 @@ interface VoterRow {
   name: string;
   optionLabel: string;
   roll: string | null;
+  anonymousBallot: boolean;
 }
 interface Poll {
   id: string;
@@ -53,6 +83,7 @@ interface Poll {
   options: PollOption[];
   totalVotes: number;
   anonymous: boolean;
+  type: string;
   status: string;
   closesAt: string | null;
   createdBy: string;
@@ -60,6 +91,8 @@ interface Poll {
   createdAt: string;
   myVote: number | null;
   voters: VoterRow[] | null;
+  staffView: boolean;
+  csv: string;
 }
 
 export function ClassPollsPanel(props: {
@@ -70,19 +103,20 @@ export function ClassPollsPanel(props: {
   const [polls, setPolls] = useState<Poll[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isStaffView, setIsStaffView] = useState(false);
 
-  // Composer state (CR only)
+  // Composer
   const [composing, setComposing] = useState(false);
   const [question, setQuestion] = useState("");
   const [opt1, setOpt1] = useState("");
   const [opt2, setOpt2] = useState("");
   const [extraOpts, setExtraOpts] = useState<string[]>([]);
   const [anonPoll, setAnonPoll] = useState(false);
+  const [pollType, setPollType] = useState<string>("class_period_interest");
   const [closeAt, setCloseAt] = useState("");
   const [posting, setPosting] = useState(false);
   const [postMsg, setPostMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // Per-poll expanded state
   const [openId, setOpenId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -95,8 +129,10 @@ export function ClassPollsPanel(props: {
         { headers: getAuthHeaders(), cache: "no-store" },
       );
       const d = await res.json();
-      if (d.success) setPolls(d.data?.polls ?? []);
-      else setLoadError(d?.error?.message ?? "Could not load polls.");
+      if (d.success) {
+        setPolls(d.data?.polls ?? []);
+        setIsStaffView(Boolean(d.data?.isStaffView));
+      } else setLoadError(d?.error?.message ?? "Could not load polls.");
     } catch {
       setLoadError("Network error loading polls.");
     } finally {
@@ -108,13 +144,11 @@ export function ClassPollsPanel(props: {
     void load();
   }, [load]);
 
+  const optionCount = useMemo(() => 2 + extraOpts.filter((o) => o.trim()).length, [extraOpts]);
+
   async function createPoll() {
-    if (!question.trim() || !opt1.trim() || !opt2.trim() || posting) return;
-    const options = [opt1, opt2, ...extraOpts]
-      .map((o) => o.trim())
-      .filter(Boolean)
-      .slice(0, 10);
-    if (options.length < 2) return;
+    const options = [opt1, opt2, ...extraOpts].map((o) => o.trim()).filter(Boolean).slice(0, 10);
+    if (!question.trim() || options.length < 2 || posting) return;
     setPosting(true);
     setPostMsg(null);
     try {
@@ -125,6 +159,7 @@ export function ClassPollsPanel(props: {
           question: question.trim(),
           options,
           anonymous: anonPoll,
+          type: pollType,
           groupId,
           closesAt: closeAt ? new Date(closeAt).toISOString() : null,
         }),
@@ -172,90 +207,128 @@ export function ClassPollsPanel(props: {
     }
   }
 
+  function exportCsv(poll: Poll) {
+    // The CSV lane is authenticated; open in a new tab with credentials.
+    window.open(poll.csv, "_blank");
+  }
+
   if (loading) {
     return (
-      <div className="flex items-center gap-2 p-3 text-xs text-text-muted">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading class polls…
+      <div className="flex items-center justify-center gap-2 p-6 text-xs text-text-muted">
+        <Spinner size="sm" /> Loading class polls…
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Composer (CR only) */}
       {isCoord && (
-        <div className="rounded-xl border border-border bg-bg-base p-3 space-y-3">
+        <div className="surface-card space-y-3 p-4">
           <button
             type="button"
             onClick={() => setComposing((v) => !v)}
             className="flex w-full items-center justify-between text-sm font-semibold text-text-primary"
           >
             <span className="flex items-center gap-2">
-              <Plus className="h-4 w-4 text-action-primary" /> New poll
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <Plus className="h-3.5 w-3.5" />
+              </span>
+              New poll
             </span>
-            <ChevronDown className={`h-4 w-4 transition ${composing ? "rotate-180" : ""}`} />
+            <ChevronDown className={`h-4 w-4 text-text-muted transition ${composing ? "rotate-180" : ""}`} />
           </button>
 
           {composing && (
-            <div className="space-y-2.5">
-              <input
+            <div className="space-y-3">
+              <HeroInput
+                placeholder="What should the class decide?"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 maxLength={200}
-                placeholder="Ask your class something… (min 4 chars)"
-                className="w-full rounded-lg border border-border bg-bg-base p-2 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary"
               />
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input value={opt1} onChange={(e) => setOpt1(e.target.value)} maxLength={80}
-                  placeholder="Option 1"
-                  className="w-full rounded-lg border border-border bg-bg-base p-2 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary" />
-                <input value={opt2} onChange={(e) => setOpt2(e.target.value)} maxLength={80}
-                  placeholder="Option 2"
-                  className="w-full rounded-lg border border-border bg-bg-base p-2 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary" />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <HeroInput placeholder="Option 1 (e.g. Monday 9–10)" value={opt1} onChange={(e) => setOpt1(e.target.value)} maxLength={80} />
+                <HeroInput placeholder="Option 2 (e.g. Monday 2–3)" value={opt2} onChange={(e) => setOpt2(e.target.value)} maxLength={80} />
               </div>
-              {/* Extra options (up to 8 more) */}
+
               {extraOpts.map((o, i) => (
-                <div key={i} className="flex gap-2">
-                  <input value={o}
-                    onChange={(e) => setExtraOpts(extraOpts.map((x, j) => (j === i ? e.target.value : x)))}
-                    maxLength={80}
-                    placeholder={`Option ${i + 3}`}
-                    className="flex-1 rounded-lg border border-border bg-bg-base p-2 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary" />
-                  <button type="button" onClick={() => setExtraOpts(extraOpts.filter((_, j) => j !== i))}
-                    className="rounded-lg p-2 text-text-muted hover:text-action-danger" aria-label="Remove option">
+                <div key={i} className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <HeroInput
+                      placeholder={`Option ${i + 3}`}
+                      value={o}
+                      onChange={(e) => setExtraOpts(extraOpts.map((x, j) => (j === i ? e.target.value : x)))}
+                      maxLength={80}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setExtraOpts(extraOpts.filter((_, j) => j !== i))}
+                    className="mt-1.5 rounded-lg p-1.5 text-text-muted hover:bg-bg-base hover:text-action-danger"
+                    aria-label="Remove option"
+                  >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
               {extraOpts.length < 8 && (
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() => setExtraOpts([...extraOpts, ""])}
-                  className="text-[11px] font-medium text-action-primary hover:underline">
+                  className="text-[11px] font-medium text-accent hover:underline"
+                >
                   + Add option
                 </button>
               )}
 
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-1.5 text-[11px] text-text-muted">
-                  <input type="checkbox" checked={anonPoll} onChange={(e) => setAnonPoll(e.target.checked)}
-                    className="rounded border-border" />
-                  <EyeOff className="h-3 w-3" /> Anonymous poll (hide who voted what)
-                </label>
-                <label className="flex items-center gap-1.5 text-[11px] text-text-muted">
-                  <Timer className="h-3 w-3" />
-                  <input type="datetime-local" value={closeAt}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <span className="mb-1 block text-xs font-medium text-text-secondary">Poll type</span>
+                  <UiSelect
+                    options={POLL_TYPES as SelectOption[]}
+                    value={pollType}
+                    onChange={(v) => setPollType(v || "general")}
+                    aria-label="Poll type"
+                  />
+                </div>
+                <div>
+                  <span className="mb-1 block text-xs font-medium text-text-secondary">Optional close time</span>
+                  <HeroInput
+                    type="datetime-local"
+                    value={closeAt}
                     onChange={(e) => setCloseAt(e.target.value)}
-                    className="rounded border border-border bg-bg-base p-1 text-[11px] text-text-primary" />
-                </label>
+                    aria-label="Close time"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg bg-bg-base p-3">
+                <div className="flex items-center gap-2">
+                  <EyeOff className="h-4 w-4 text-violet-500" />
+                  <div>
+                    <p className="text-xs font-semibold text-text-primary">Anonymous poll</p>
+                    <p className="text-[10px] text-text-muted">
+                      Students see only counts + percentages. Staff see the full record internally.
+                    </p>
+                  </div>
+                </div>
+                <HeroSwitch
+                  isSelected={anonPoll}
+                  onChange={setAnonPoll}
+                >
+                  <HeroSwitch.Control />
+                  <HeroSwitch.Thumb />
+                </HeroSwitch>
               </div>
 
               <button
                 type="button"
                 onClick={() => void createPoll()}
-                disabled={posting || !question.trim() || !opt1.trim() || !opt2.trim()}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-action-primary py-2 text-xs font-semibold text-white disabled:opacity-40"
+                disabled={posting || !question.trim() || optionCount < 2}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent py-2.5 text-xs font-semibold text-white disabled:opacity-40"
               >
-                {posting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                {posting ? <Spinner size="sm" /> : <Check className="h-3.5 w-3.5" />}
                 Post poll to class
               </button>
               {postMsg && (
@@ -269,65 +342,108 @@ export function ClassPollsPanel(props: {
       )}
 
       {loadError && (
-        <div className="flex items-center gap-1.5 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">
+        <div className="flex items-center gap-1.5 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-700">
           <X className="h-3.5 w-3.5" /> {loadError}
         </div>
       )}
 
       {/* Poll list */}
       {polls.length === 0 && !loadError ? (
-        <p className="text-xs italic text-text-muted">No polls yet.{isCoord ? " Post the first one above." : ""}</p>
+        <p className="text-xs italic text-text-muted">
+          No polls yet.{isCoord ? " Post the first one above." : ""}
+        </p>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {polls.map((poll) => {
             const open = openId === poll.id;
             const isOpen = poll.status === "open";
-            const isMine = isCoord;
+            const typeLabel = POLL_TYPE_LABEL[poll.type ?? "general"] ?? poll.type;
+            // Student-visible who-list: normal polls always; anonymous polls
+            // only in a staff view (where ballots are flagged "an").
+            const showVoters =
+              poll.voters &&
+              poll.voters.length > 0 &&
+              (!poll.anonymous || isStaffView || poll.staffView);
             return (
-              <div key={poll.id} className="rounded-xl border border-border bg-bg-base p-3 space-y-2.5">
+              <div key={poll.id} className="surface-card space-y-3 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <HeroChip variant="soft" color="accent" size="sm">
+                        <ListFilter className="mr-1 h-3 w-3" />
+                        {typeLabel}
+                      </HeroChip>
                       {poll.anonymous && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-semibold text-violet-600">
-                          <EyeOff className="h-2.5 w-2.5" /> Anonymous
-                        </span>
+                        <HeroChip variant="soft" color="default" size="sm">
+                          <EyeOff className="mr-1 h-3 w-3" /> Anonymous
+                        </HeroChip>
                       )}
                       {isOpen ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
-                          <Clock className="h-2.5 w-2.5" /> Open
-                        </span>
+                        <HeroChip variant="primary" color="success" size="sm">
+                          <Clock className="mr-1 h-3 w-3" /> Open
+                        </HeroChip>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gray-500/10 px-2 py-0.5 text-[10px] font-semibold text-text-muted">
-                          <Lock className="h-2.5 w-2.5" /> Closed
-                        </span>
+                        <HeroChip variant="secondary" color="default" size="sm">Closed</HeroChip>
                       )}
                       {poll.closesAt && isOpen && (
-                        <span className="text-[10px] text-text-muted">closes {new Date(poll.closesAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                        <span className="text-[10px] text-text-muted">
+                          closes {new Date(poll.closesAt).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        </span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm font-medium text-text-primary">{poll.question}</p>
+                    <p className="text-sm font-medium text-text-primary">{poll.question}</p>
                     <p className="text-[10px] text-text-muted">
-                      by {poll.createdBy}{poll.createdRole ? ` · ${poll.createdRole}` : ""}
+                      by {poll.createdBy}{poll.createdRole ? ` · ${poll.createdRole}` : ""} ·{" "}
+                      {new Date(poll.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {isMine && isOpen && (
-                      <button type="button" onClick={() => closePoll(poll)}
-                        title="Close poll"
-                        className="rounded-lg p-1.5 text-text-muted hover:bg-bg-base hover:text-action-danger">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    {/* CSV export (CR + staff) */}
+                    {(isCoord || isStaffView) && (
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <button
+                            type="button"
+                            onClick={() => exportCsv(poll)}
+                            className="rounded-lg p-1.5 text-text-muted hover:bg-bg-base hover:text-accent"
+                            aria-label="Export CSV record"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          CSV record (for the faculty writer)
+                        </TooltipContent>
+                      </Tooltip>
                     )}
-                    <button type="button" onClick={() => setOpenId(open ? null : poll.id)}
-                      className="rounded-lg p-1.5 text-text-muted hover:bg-bg-base" aria-label="Toggle details">
-                      <ChevronDown className={`h-3.5 w-3.5 transition ${open ? "rotate-180" : ""}`} />
+                    {isCoord && isOpen && (
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <button
+                            type="button"
+                            onClick={() => closePoll(poll)}
+                            className="rounded-lg p-1.5 text-text-muted hover:bg-bg-base hover:text-action-danger"
+                            aria-label="Close poll"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Close poll</TooltipContent>
+                      </Tooltip>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(open ? null : poll.id)}
+                      className="rounded-lg p-1.5 text-text-muted hover:bg-bg-base"
+                      aria-label="Toggle details"
+                    >
+                      <ChevronDown className={cn("h-3.5 w-3.5 transition", open && "rotate-180")} />
                     </button>
                   </div>
                 </div>
 
-                {/* Tally: counts + percentages (always shown — "how many members voted") */}
-                <div className="space-y-1.5">
+                {/* Tally: counts + percentages — always visible */}
+                <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px] text-text-muted">
                     <span className="flex items-center gap-1">
                       <Users className="h-3 w-3" /> {poll.totalVotes} vote{poll.totalVotes === 1 ? "" : "s"}
@@ -343,36 +459,40 @@ export function ClassPollsPanel(props: {
                     return (
                       <div key={o.index} className="space-y-0.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className={`text-text-primary ${isVoted ? "font-semibold text-emerald-600" : ""}`}>
+                          <span className={cn("text-text-primary", isVoted && "font-semibold text-emerald-600")}>
                             {o.label} {isVoted && "✓"}
                           </span>
-                          <span className="text-[11px] text-text-muted">{o.pct}% ({o.count})</span>
+                          <span className="text-[11px] tabular-nums text-text-muted">{o.pct}% · {o.count}</span>
                         </div>
-                        {/* Bar */}
                         <div className="h-1.5 overflow-hidden rounded-full bg-border">
                           <div
-                            className={`h-full rounded-full ${isVoted ? "bg-emerald-500" : "bg-action-primary"}`}
+                            className={cn("h-full rounded-full", isVoted ? "bg-emerald-500" : "bg-accent")}
                             style={{ width: `${o.pct}%` }}
                           />
                         </div>
-                        {/* Vote buttons (open polls only) */}
                         {isOpen && (
                           <div className="flex items-center gap-2 pt-0.5">
                             <button
                               type="button"
                               onClick={() => vote(poll, o.index, false)}
-                              className="rounded-md px-2 py-0.5 text-[10px] font-medium text-action-primary hover:bg-bg-base"
+                              className="rounded-md px-2 py-0.5 text-[10px] font-medium text-accent hover:bg-bg-base"
                             >
                               Vote
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => vote(poll, o.index, true)}
-                              className="rounded-md px-2 py-0.5 text-[10px] font-medium text-violet-500 hover:bg-bg-base"
-                              title="Keep this ballot anonymous"
-                            >
-                              Vote anonymously
-                            </button>
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <button
+                                  type="button"
+                                  onClick={() => vote(poll, o.index, true)}
+                                  className="rounded-md px-2 py-0.5 text-[10px] font-medium text-violet-500 hover:bg-bg-base"
+                                >
+                                  Vote anonymously
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                Your ballot counts toward the totals but you stay off the who-list.
+                              </TooltipContent>
+                            </Tooltip>
                           </div>
                         )}
                       </div>
@@ -380,18 +500,30 @@ export function ClassPollsPanel(props: {
                   })}
                 </div>
 
-                {/* Per-voter breakdown (normal polls only; hidden on anonymous) */}
-                {open && !poll.anonymous && poll.voters && poll.voters.length > 0 && (
+                {/* Per-voter breakdown */}
+                {open && showVoters && (
                   <div className="rounded-lg bg-bg-base p-2.5">
-                    <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
-                      Who voted what
+                    <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                      {poll.anonymous && (isStaffView || poll.staffView) ? (
+                        <>
+                          <Eye className="h-3 w-3 text-amber-500" /> Who voted what{" "}
+                          <HeroChip variant="soft" color="warning" size="sm">staff internal</HeroChip>
+                        </>
+                      ) : (
+                        "Who voted what"
+                      )}
                     </p>
-                    <ul className="max-h-40 space-y-1 overflow-y-auto">
-                      {poll.voters.map((v, i) => (
-                        <li key={i} className="flex items-center justify-between text-[11px]">
-                          <span className="truncate text-text-primary">
+                    <ul className="max-h-44 space-y-1 overflow-y-auto">
+                      {poll.voters!.map((v, i) => (
+                        <li key={i} className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="flex items-center gap-1 truncate text-text-primary">
                             {v.name}
-                            {v.roll && <span className="ml-1 text-text-muted">({v.roll})</span>}
+                            {v.roll && <span className="text-text-muted">({v.roll})</span>}
+                            {v.anonymousBallot && (
+                              <span className="rounded bg-violet-500/10 px-1 text-[9px] font-semibold text-violet-600">
+                                anon
+                              </span>
+                            )}
                           </span>
                           <span className="shrink-0 rounded bg-bg-base px-1.5 py-0.5 text-[10px] text-text-muted">
                             {v.optionLabel}
@@ -406,9 +538,10 @@ export function ClassPollsPanel(props: {
                     No votes recorded yet.
                   </div>
                 )}
-                {open && poll.anonymous && (
+                {open && poll.anonymous && !(isStaffView || poll.staffView) && (
                   <div className="rounded-lg bg-violet-500/5 p-2.5 text-[11px] text-violet-700">
-                    Anonymous poll — individual votes are hidden. Counts above reflect the full tally.
+                    Anonymous poll — individual ballots are hidden from students. Counts above are
+                    the full tally. Staff can open the internal record.
                   </div>
                 )}
               </div>
