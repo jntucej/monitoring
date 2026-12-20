@@ -16,6 +16,7 @@ import { ExtrasPanel } from "@/components/student/dashboard/ExtrasPanel";
 import { FeesPanel } from "@/components/student/dashboard/FeesPanel";
 import { DashboardIdTokens } from "@/components/student/dashboard/DashboardIdTokens";
 import { KpiDeck } from "@/components/student/dashboard/KpiDeck";
+import { ComplaintQuickFile } from "@/components/student/dashboard/ComplaintQuickFile";
 import { LivingPanel } from "@/components/student/dashboard/LivingPanel";
 import { MarksPanel } from "@/components/student/dashboard/MarksPanel";
 import {
@@ -269,6 +270,9 @@ export default function StudentDashboardPage() {
         </WidgetBoundary>
         <WidgetBoundary name="beyond-classroom" resetKey={insights?.generatedAt}>
           <ExtrasPanel insights={insights} dash={dash} />
+        </WidgetBoundary>
+        <WidgetBoundary name="complaint-quick-file">
+          <ComplaintQuickFile />
         </WidgetBoundary>
       </div>
 
