@@ -55,15 +55,22 @@ export default function OperatorEmergencyPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Campus locations (live DB) for the map / navigation reference.
+  const [locations, setLocations] = useState<Array<{
+    id: string; code: string; name: string; kind: string;
+    lat: number | null; lng: number | null; occupant_type: string | null;
+  }>>([]);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
         // Two streams: nearby security-presence pings (operator lane) and the
         // campus-wide SOS alerts (authority lane, includes the student's GPS).
-        const [pingRes, sosRes] = await Promise.all([
+        const [pingRes, sosRes, locRes] = await Promise.all([
           fetch("/api/operator/security-presence", { headers: getAuthHeaders() }),
           fetch("/api/emergency/alerts", { headers: getAuthHeaders() }).catch(() => null),
+          fetch("/api/security/locations", { headers: getAuthHeaders() }).catch(() => null),
         ]);
         const pingData = await pingRes.json();
         if (!pingRes.ok || !pingData.success) throw new Error(pingData.error || "Failed to load pings");
@@ -86,6 +93,18 @@ export default function OperatorEmergencyPage() {
         if (sosRes) {
           const sosData = await sosRes.json();
           if (sosRes.ok && sosData.success) setSosAlerts(sosData.data?.alerts ?? []);
+        }
+        // Campus locations: the live DB reference layer (kind + GPS).
+        if (locRes) {
+          const locData = await locRes.json();
+          if (locRes.ok && locData.success) {
+            setLocations((locData.data?.locations ?? []).map((l: any) => ({
+              id: l.id, code: l.code, name: l.name, kind: l.kind,
+              lat: l.lat != null ? Number(l.lat) : null,
+              lng: l.lng != null ? Number(l.lng) : null,
+              occupant_type: l.occupant_type ?? null,
+            })));
+          }
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load emergency pings");
@@ -353,6 +372,36 @@ export default function OperatorEmergencyPage() {
             </section>
           )}
         </>
+      )}
+
+      {/* Campus locations reference (live DB map / navigation layer) */}
+      {locations.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Campus locations</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {locations.map((loc) => (
+              <div key={loc.id} className="rounded-lg border border-border bg-bg-base p-2.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-xs font-medium text-text-primary">{loc.name}</span>
+                  <span className="rounded bg-bg-elevated px-1.5 py-0.5 text-[9px] uppercase text-text-muted">{loc.kind}</span>
+                </div>
+                <p className="mt-0.5 font-mono text-[10px] text-text-muted">{loc.code}</p>
+                {loc.lat != null && loc.lng != null ? (
+                  <a
+                    href={`https://www.google.com/maps?q=${loc.lat},${loc.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-[10px] text-action-primary hover:underline"
+                  >
+                    <ExternalLink className="h-3 w-3" /> Open in Maps
+                  </a>
+                ) : (
+                  <p className="mt-1 text-[10px] text-text-muted">No coordinates set</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );
