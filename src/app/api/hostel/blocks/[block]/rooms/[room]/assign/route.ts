@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/db";
+import { allowedHostelBlock } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 const HOSTEL_ROLES = [
@@ -39,6 +40,18 @@ async function handlePost(
   const room = getSegment(req, "rooms");
   if (!block || !room)
     return fail("VALIDATION_ERROR", "block and room required", 400);
+
+  const allowed = await allowedHostelBlock(auth);
+  if (allowed === undefined) {
+    return fail("FORBIDDEN", "no hostel block assigned to your account", 403);
+  }
+  if (allowed !== null && allowed !== block) {
+    return fail(
+      "FORBIDDEN",
+      `block '${block}' is outside your assigned hostel '${allowed}'`,
+      403,
+    );
+  }
 
   let body: AssignBody;
   try {

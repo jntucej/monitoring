@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/db";
+import { allowedHostelBlock } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 const HOSTEL_ROLES = [
@@ -36,6 +37,15 @@ async function handleGet(
   if (!HOSTEL_ROLES.includes(auth.role)) {
     return ok({ blocks: [] });
   }
+
+  const allowed = await allowedHostelBlock(auth);
+
+  // Not privileged and no assigned hostel → may see nothing.
+  if (allowed === undefined) {
+    return ok({ blocks: [] });
+  }
+
+  const blockFilter = allowed ?? null; // null = see all; string = one block
 
   const { rows } = await query<BlockRow>(
     `
@@ -69,9 +79,10 @@ async function handleGet(
       GROUP BY hostel_block
     ) sd ON sd.hostel_block = hb.code
     WHERE hb.status = 'active'
+      AND ($1::text IS NULL OR hb.code = $1::text)
     ORDER BY hb.code;
     `,
-    [],
+    [blockFilter],
     { currentRole: auth.role, currentUserId: auth.userId },
   );
 
