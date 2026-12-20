@@ -4,6 +4,14 @@ import { findPass, approvePass, rejectPass } from "@/lib/db";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
+import { getSupabaseServiceClient } from "@/lib/dbClient";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByRoll,
+  scopeAllowsStudent,
+  isHostelScopedRole,
+} from "@/lib/hostel-scope";
+import type { AuthContext } from "@/lib/authContext";
 
 /**
  * Extract the [passId] dynamic segment from the request URL.
@@ -16,10 +24,13 @@ function getPassId(req: NextRequest): string {
   return segments[segments.length - 1];
 }
 
-async function handleGet(req: NextRequest) {
+async function handleGet(
+  req: NextRequest,
+  { auth }: { auth: AuthContext },
+) {
   try {
-    const authUserId = req.headers.get("x-user-id");
-    const authRole = req.headers.get("x-user-role");
+    const authUserId = auth.userId;
+    const authRole = auth.role;
     const passId = getPassId(req);
 
     const pass = await findPass(passId);
@@ -30,28 +41,38 @@ async function handleGet(req: NextRequest) {
       );
     }
 
-    // Authorization: enforce *** when caller is not an admin
+    // Authorization: enforce when caller is not an admin/principal.
     const isAdmin = ["admin", "sysadmin", "principal"].includes(authRole || "");
     if (!isAdmin) {
-      const { getSupabaseServiceClient } = await import("@/lib/dbClient");
-      const service = getSupabaseServiceClient();
-      const { data: callerUser } = await service
-        .from("users")
-        .select("unique_id")
-        .eq("id", authUserId || "")
-        .maybeSingle();
+      if (isHostelScopedRole(authRole)) {
+        const scope = await resolveHostelScope(auth);
+        const student = await resolveStudentHostelByRoll(pass.roll);
+        if (!scopeAllowsStudent(scope, student)) {
+          return NextResponse.json(
+            { success: false, error: { code: "FORBIDDEN_HOSTEL_SCOPE", message: "Pass belongs to a student outside your hostel block/gender scope." } },
+            { status: 403 }
+          );
+        }
+      } else {
+        const service = getSupabaseServiceClient();
+        const { data: callerUser } = await service
+          .from("users")
+          .select("unique_id")
+          .eq("id", authUserId || "")
+          .maybeSingle();
 
-      const userUniqueId = callerUser?.unique_id;
-      const isOwner =
-        (authRole === "student" && Boolean(userUniqueId && pass.roll === userUniqueId)) ||
-        (authRole === "parent" && pass.requestedById === authUserId) ||
-        authRole === "principal";
+        const userUniqueId = callerUser?.unique_id;
+        const isOwner =
+          (authRole === "student" && Boolean(userUniqueId && pass.roll === userUniqueId)) ||
+          ((authRole === "parent" || authRole === "guardian" || authRole === "visitor") &&
+            pass.requestedById === authUserId);
 
-      if (!isOwner) {
-        return NextResponse.json(
-          { success: false, error: { code: "FORBIDDEN", message: "You do not have permission to view this pass." } },
-          { status: 403 }
-        );
+        if (!isOwner) {
+          return NextResponse.json(
+            { success: false, error: { code: "FORBIDDEN", message: "You do not have permission to view this pass." } },
+            { status: 403 }
+          );
+        }
       }
     }
 
@@ -65,10 +86,13 @@ async function handleGet(req: NextRequest) {
   }
 }
 
-async function handlePut(req: NextRequest) {
+async function handlePut(
+  req: NextRequest,
+  { auth }: { auth: AuthContext },
+) {
   try {
-    const approverId = req.headers.get("x-user-id");
-    const authRole = req.headers.get("x-user-role") || "principal";
+    const approverId = auth.userId;
+    const authRole = auth.role || "principal";
     if (!approverId) {
       return NextResponse.json(
         { success: false, error: { code: "UNAUTHORIZED", message: "Could not identify approver." } },
@@ -102,31 +126,20 @@ async function handlePut(req: NextRequest) {
       );
     }
 
-    // Warden hostel block scoping check
-    if (authRole === "principal" && approverId) {
-      const { getSupabaseServiceClient } = await import("@/lib/dbClient");
-      const service = getSupabaseServiceClient();
-      const { data: approverProfile } = await service
-        .from("users")
-        .select("assigned_hostel, department_id")
-        .eq("id", approverId)
-        .maybeSingle();
-
-      const wardenHostel = approverProfile?.assigned_hostel;
-      if (wardenHostel && pass.roll) {
-        const { data: studentDetail } = await service
-          .from("student_details")
-          .select("hostel_block")
-          .eq("roll", pass.roll)
-          .maybeSingle();
-
-        if (studentDetail?.hostel_block && studentDetail.hostel_block !== wardenHostel) {
+    // Block + gender scoping for non-super-admin approvers. A principal with
+    // no assigned block/gender remains campus-wide; an assigned principal or
+    // hostel-scoped role is constrained to their block/gender (fail-closed).
+    if (!["admin", "sysadmin"].includes(authRole)) {
+      const scope = await resolveHostelScope(auth);
+      if (!scope.isPrivileged) {
+        const student = await resolveStudentHostelByRoll(pass.roll);
+        if (!scopeAllowsStudent(scope, student)) {
           return NextResponse.json(
             {
               success: false,
               error: {
                 code: "FORBIDDEN_HOSTEL_SCOPE",
-                message: `Warden is assigned to hostel block ${wardenHostel}, but pass belongs to student in ${studentDetail.hostel_block}.`,
+                message: "Pass belongs to a student outside your hostel block/gender scope.",
               },
             },
             { status: 403 }
@@ -153,7 +166,7 @@ async function handlePut(req: NextRequest) {
 export const GET = withApiChain(handleGet, {
   route: "/api/passes/[passId]",
   auth: "user",
-  requiredRole: ["admin", "sysadmin", "parent", "student", "principal", "principal"],
+  requiredRole: ["admin", "sysadmin", "parent", "guardian", "visitor", "student", "principal", "caretaker", "deputy_warden", "hostel_manager", "chief_warden"],
   rateLimit: { keyPrefix: "passes_get", maxRequests: 100 },
 });
 

@@ -8,6 +8,11 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
+import {
+  resolveHostelScope,
+  mapStudentGenderToScope,
+  scopeAllowsStudent,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 async function getMyBlock(auth: AuthContext): Promise<string | null> {
@@ -27,21 +32,34 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const blockId = req.nextUrl.searchParams.get("block_id") ?? myBlock;
   if (!blockId) return fail("MISSING_BLOCK", "block_id is required", 400);
 
-  if (auth.role === "caretaker" && blockId !== myBlock) {
+  if (auth.role === "caretaker" && blockId.toUpperCase() !== (myBlock ?? "").toUpperCase()) {
     return fail("FORBIDDEN_BLOCK", "Caretaker can only view their own hostel block", 403);
   }
 
+  // Gender scoping: a caretaker with a boys/girls hostel_scope (explicit or
+  // derived from a gendered block) sees only residents matching that gender.
+  // Mixed/unassigned blocks keep seeing all residents.
+  const scope = await resolveHostelScope(auth);
+  const genderFilter = !scope.isPrivileged && scope.allowed && scope.gender !== "both";
+
   // Residents in this block
-  const { rows: residents } = await query<{
-    id: string; name: string; unique_id: string; status: string;
+  const { rows: allResidents } = await query<{
+    id: string; name: string; unique_id: string; status: string; gender: string | null;
   }>(
-    `SELECT u.id, u.name, u.unique_id, u.status
+    `SELECT u.id, u.name, u.unique_id, u.status, sd.gender
        FROM public.users u
        JOIN public.student_details sd ON sd.user_id = u.id
       WHERE sd.hostel_block = $1
       ORDER BY u.name`,
     [blockId],
   );
+  // Fail closed when a gender filter is active: unknown gender is hidden,
+  // matching the scope resolver.
+  const residents = genderFilter
+    ? allResidents.filter((r) =>
+        scopeAllowsStudent(scope, { block: blockId, gender: mapStudentGenderToScope(r.gender) }),
+      )
+    : allResidents;
 
   // For each resident, get their latest gate pass status (IN/OUT)
   const ids = residents.map((r) => r.id);

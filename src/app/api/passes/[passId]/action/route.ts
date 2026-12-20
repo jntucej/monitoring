@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findPass, approvePass, rejectPass, escalatePass } from "@/lib/db";
-import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { withMutationGuard } from "@/server/http/mutation-guard";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByRoll,
+  scopeAllowsStudent,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -62,30 +66,22 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       );
     }
 
-    // Warden/supervisor/caretaker hostel block scoping check
-    if (authRole === "principal" || authRole === "supervisor" || authRole === "caretaker") {
-      const service = getSupabaseServiceClient();
-      const { data: approverProfile } = await service
-        .from("users")
-        .select("assigned_hostel, department_id")
-        .eq("id", authUserId)
-        .maybeSingle();
-
-      const wardenHostel = approverProfile?.assigned_hostel;
-      if (wardenHostel && pass.roll) {
-        const { data: studentDetail } = await service
-          .from("student_details")
-          .select("hostel_block")
-          .eq("roll", pass.roll)
-          .maybeSingle();
-
-        if (studentDetail?.hostel_block && studentDetail.hostel_block !== wardenHostel) {
+    // Hostel block + gender scoping check. Scoped hostel roles (and an
+    // assigned principal) fail closed when the student's block/gender is
+    // outside their scope. Campus-wide admin/sysadmin/operator and an
+    // unassigned principal remain unrestricted — gate operators verify
+    // passes for every student at the gate.
+    if (!["admin", "sysadmin", "operator"].includes(authRole)) {
+      const scope = await resolveHostelScope(auth);
+      if (!scope.isPrivileged) {
+        const student = await resolveStudentHostelByRoll(pass.roll);
+        if (!scopeAllowsStudent(scope, student)) {
           return NextResponse.json(
             {
               success: false,
               error: {
                 code: "FORBIDDEN_HOSTEL_SCOPE",
-                message: `${authRole} is assigned to hostel block ${wardenHostel}, but pass belongs to a student in ${studentDetail.hostel_block}.`,
+                message: `${authRole} is not scoped to this student's hostel block/gender.`,
               },
             },
             { status: 403 }
