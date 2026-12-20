@@ -3,7 +3,6 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { MealReviewPanel } from "@/components/mess/MealReviewPanel";
 import { useIsSakuga } from "@/components/student/useIsSakuga";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
@@ -42,12 +41,8 @@ export default function StudentMessReviewsPage() {
           </sakuga-rating>
         </div>
       )}
-      <WidgetBoundary title="Meal Reviews">
-        <MealReviewPanel />
-      </WidgetBoundary>      <DrillDownNav links={ [
-  { href: "/student", label: "Home" },
-] } />
-
+      <MealReviewPanel />
+      <DrillDownNav links={[{ href: "/student", label: "Home" }]} />
     </div>
   );
 }
