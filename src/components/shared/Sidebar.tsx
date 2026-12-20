@@ -61,7 +61,7 @@ const getPriorityItems = (role: Role, items: NavItem[]): NavItem[] => {
     student: ['/student', '/student/history', '/student/passes', '/student/profile'],
     parent: ['/guardian', '/guardian/child-requests', '/guardian/child-attendance', '/guardian/child-status'],
     guardian: ['/guardian', '/guardian/child-requests', '/guardian/child-attendance', '/guardian/child-status'],
-    faculty: ['/faculty', '/faculty/my-classes', '/admin/alerts', '/faculty/permissions'],
+    faculty: ['/faculty', '/faculty/attendance', '/admin/alerts', '/faculty/academics'],
     staff: ['/staff', '/staff/my-day', '/admin/alerts', '/staff/my-profile'],
     worker: ['/worker', '/worker/shifts', '/worker/work-orders', '/worker/history', '/worker/profile'],
     visitor: ['/visitor', '/visitor/approval-status', '/visitor/history', '/visitor/request'],

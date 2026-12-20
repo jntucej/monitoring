@@ -48,8 +48,8 @@ interface TokenPool {
 }
 
 const NAV_LINKS = [
-  { href: "/(operator)/operator", label: "Gate Desk", icon: <Scan size={16} /> },
-  { href: "/(operator)/gate", label: "Gate Control", icon: <User size={16} /> },
+  { href: "/operator", label: "Gate Desk", icon: <Scan size={16} /> },
+  { href: "/gate", label: "Gate Control", icon: <User size={16} /> },
 ];
 
 export default function VisitorPassesPage() {
