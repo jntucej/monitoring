@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { ExamEligibilityChecklist } from "@/components/student/ExamEligibilityChecklist";
 import { HallTicketStatusCard } from "@/components/student/HallTicketStatusCard";
+import { ExamScheduleTable } from "@/components/student/ExamScheduleTable";
 import { Loader2, CalendarClock, Inbox, FileText } from "lucide-react";
 import {
   useEntityInspector,
@@ -183,6 +184,11 @@ export function StudentExamsPage() {
             </p>
           </div>
         </div>
+      </WidgetBoundary>
+
+      {/* Full exam schedule (date-grouped) + resource attachment (admin/hod lane) */}
+      <WidgetBoundary name="exam-schedule" title="Exam schedule">
+        <ExamScheduleTable />
       </WidgetBoundary>
 
       {!loading && !nextExam && !error && (

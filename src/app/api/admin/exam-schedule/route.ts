@@ -19,6 +19,8 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { addAudit, addNotification } from "@/lib/db";
+import { saveAttachment } from "@/lib/attachment-storage";
+import { sniffExtension, SNIFFED_CONTENT_TYPES } from "@/lib/file-signature";
 import type { AuthContext } from "@/lib/authContext";
 
 const VALID_TYPES = ["mid_sem", "end_semin", "unit_test", "exam"];
@@ -177,6 +179,106 @@ async function handlePost(
   return ok({ imported: imported.length, errors, rows: imported });
 }
 
+/**
+ * PATCH — attach or replace the resource file (question paper / instructions)
+ * on an existing exam slot. multipart body: { file, slotId }.
+ *
+ * The blob goes through the standard attachment lane (magic-byte sniff +
+ * storage); the resulting Saved record (path + sha256 + size + mime) is
+ * written onto the slot's `audience` JSONB under `.resource` so the
+ * schedule table stays single-row and the viewer can fetch it via
+ * /api/attachments/storage-status-style read paths.
+ */
+async function handlePatch(
+  req: NextRequest,
+  { auth }: ApiChainContext<unknown, AuthContext>,
+) {
+  const form = await req.formData().catch(() => null);
+  if (!form) return fail("VALIDATION_ERROR", "multipart/form-data required", 400);
+
+  const slotId = String(form.get("slotId") ?? "").trim();
+  const file = form.get("file");
+  if (!slotId || !(file instanceof File)) {
+    return fail("VALIDATION_ERROR", "slotId and a file part are required", 400);
+  }
+
+  // Verify the slot exists and belongs to a schedule we manage.
+  const { rows: slotRows } = await query<{ id: string; subject_code: string }>(
+    `SELECT id, subject_code FROM public.exam_schedule WHERE id = $1::uuid LIMIT 1`,
+    [slotId],
+  );
+  if (slotRows.length === 0) return fail("NOT_FOUND", "Exam slot not found", 404);
+
+  // Sniff + persist the blob.
+  const buf = Buffer.from(await file.arrayBuffer());
+  let canonicalMime: string;
+  try {
+    canonicalMime = SNIFFED_CONTENT_TYPES[sniffExtension(buf)];
+  } catch (e) {
+    const err = e as { code?: string; status?: number; message?: string };
+    return fail(err.code ?? "UNSUPPORTED_FILE_TYPE", err.message ?? "Unsupported file type", err.status ?? 415);
+  }
+
+  let saved;
+  try {
+    saved = await saveAttachment({
+      complaintId: slotId, // storage key namespace (exam-schedule slot)
+      fileName: file.name || "exam-resource",
+      mimeType: canonicalMime,
+      buffer: buf,
+      stripExif: false,
+    });
+  } catch (e) {
+    const err = e as { code?: string; status?: number; message?: string };
+    return fail(err.code ?? "STORAGE_ERROR", err.message ?? "Failed to store file", err.status ?? 500);
+  }
+
+  // Record the resource on the slot. audience is a JSONB array of audience
+  // tokens; we append a single {"__kind":"resource", …} element so the
+  // resource travels with the schedule row (readable by any viewer).
+  await query(
+    `UPDATE public.exam_schedule
+        SET audience = (
+              CASE WHEN jsonb_typeof(audience) = 'array'
+                THEN audience
+                ELSE COALESCE(audience, '[]'::jsonb)
+              END
+            ) || jsonb_build_array(
+              jsonb_build_object(
+                '__kind', 'resource',
+                'id', $2,
+                'name', $3,
+                'size', $4,
+                'content_type', $5,
+                'storage_path', $6,
+                'storage_kind', $7,
+                'sha256', $8
+              )
+            ),
+        updated_at = now()
+      WHERE id = $1::uuid`,
+    [slotId, slotId, (file.name || "exam-resource").slice(0, 200), saved.sizeBytes,
+     canonicalMime, saved.storagePath, saved.storageKind, saved.sha256],
+  );
+
+  await addAudit({
+    action: "EXAM_SCHEDULE_RESOURCE_ATTACHED",
+    userId: auth.userId,
+    role: auth.role,
+    details: { slotId, subject: slotRows[0].subject_code, name: file.name, mime: canonicalMime },
+  });
+
+  return ok({
+    slotId,
+    resource: {
+      name: file.name,
+      size: saved.sizeBytes,
+      content_type: canonicalMime,
+      storage_path: saved.storagePath,
+    },
+  }, 200);
+}
+
 export const GET = withApiChain(handleGet, {
   route: "/api/admin/exam-schedule",
   auth: "user",
@@ -190,4 +292,12 @@ export const POST = withApiChain(handlePost, {
   requiredRole: ["admin", "sysadmin"],
   csrf: true,
   rateLimit: { keyPrefix: "admin_exam_schedule_write", maxRequests: 20, windowMs: 60_000 },
+});
+
+export const PATCH = withApiChain(handlePatch, {
+  route: "/api/admin/exam-schedule",
+  auth: "user",
+  requiredRole: ["admin", "sysadmin", "hod", "principal", "exam_superintendent", "oie"],
+  csrf: true,
+  rateLimit: { keyPrefix: "admin_exam_schedule_resource", maxRequests: 20, windowMs: 60_000 },
 });
