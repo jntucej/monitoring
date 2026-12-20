@@ -13,17 +13,25 @@ export default function Page() {
         why="Residential hostel oversight ensures warden accountability, curfew compliance, and student living safety standards."
         contextLabel="Residential Hostel Operations"
         statusSummary="Supervise hostel block occupancy, curfew compliance rates, and warden night reports."
-        primaryAction={{ label: "Issue Direct Pass", href: "/principal/passes" }}
-        secondaryAction={{ label: "Gates Command", href: "/principal/operations/gates" }}
+        primaryAction={{
+          label: "Issue Direct Pass",
+          href: "/principal/passes",
+        }}
+        secondaryAction={{
+          label: "Gates Command",
+          href: "/principal/operations/gates",
+        }}
       />
       <HostelView />
-    <DrillDownNav links={[
-  { href: "/principal", label: "Approvals" },
-  { href: "/principal/home", label: "Today" },
-  { href: "/principal/approvals", label: "Pending" },
-  { href: "/principal/people", label: "People" },
-  { href: "/principal/operations", label: "Operations" }
-]} />
-</div>
+      <DrillDownNav
+        links={[
+          { href: "/principal", label: "Approvals" },
+          { href: "/principal/home", label: "Today" },
+          { href: "/principal/approvals", label: "Pending" },
+          { href: "/principal/people", label: "People" },
+          { href: "/principal/operations", label: "Operations" },
+        ]}
+      />
+    </div>
   );
 }
