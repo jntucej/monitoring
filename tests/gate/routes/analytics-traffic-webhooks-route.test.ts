@@ -1,8 +1,8 @@
 // tests/gate/routes/analytics-traffic-webhooks-route.test.ts
 // Route-level (end-to-end) check of the mock-to-real analytics routes:
-//   GET /api/analytics/traffic   -> real gate_exceptions data, or honest empty state
+//   GET /api/analytics/traffic   -> real location_exceptions data, or honest empty state
 //   GET /api/analytics/webhooks  -> real domain_outbox data, or honest empty state
-// Proves: (1) real rows are returned as source=gate_exceptions / domain_outbox,
+// Proves: (1) real rows are returned as source=location_exceptions / domain_outbox,
 //         (2) no rows -> prod returns an honest empty (not fabricated) body,
 //         (3) auth-gated routes still run when an authorized ctx is supplied.
 jest.mock("@/lib/postgres", () => ({ query: jest.fn() }));
@@ -22,10 +22,10 @@ function makeReq() {
 }
 const auth = { userId: "u-admin", role: "admin" };
 
-describe("GET /api/analytics/traffic (real gate_exceptions)", () => {
+describe("GET /api/analytics/traffic (real location_exceptions)", () => {
   beforeEach(() => (query as jest.Mock).mockReset());
 
-  it("returns real daily counts + high/critical exceptions when gate_exceptions has rows", async () => {
+  it("returns real daily counts + high/critical exceptions when location_exceptions has rows", async () => {
     // call 1 = countEventsByDay, call 2 = findAnomalies
     (query as jest.Mock)
       .mockResolvedValueOnce({
@@ -39,13 +39,13 @@ describe("GET /api/analytics/traffic (real gate_exceptions)", () => {
     const res = await GETTraffic(makeReq() as never, { auth } as never);
     const body = await res.json();
     expect(res.status).toBe(200);
-    expect(body.source).toBe("gate_exceptions");
+    expect(body.source).toBe("location_exceptions");
     expect(body.data.predictions.length).toBeGreaterThanOrEqual(2);
     expect(body.data.anomalies).toHaveLength(1);
     expect(body.data.anomalies[0].metric).toBe("no_pass");
   });
 
-  it("returns an honest empty state (no fabricated data) when gate_exceptions is empty", async () => {
+  it("returns an honest empty state (no fabricated data) when location_exceptions is empty", async () => {
     // No real rows: countEventsByDay fills 14 zero-days, findAnomalies returns [].
     // All predicted_values are 0, so hasRealData is false -> source=empty (honest).
     (query as jest.Mock)
