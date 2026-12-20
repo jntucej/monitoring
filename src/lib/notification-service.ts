@@ -259,6 +259,14 @@ const TEMPLATES: Record<NotificationType, NotificationTemplate> = {
     defaultChannels: ['in_app'],
     priority: 'high',
   },
+  'assignment.disputed': {
+    id: 'assignment.disputed',
+    type: 'assignment.disputed',
+    titleTemplate: 'Assignment grade disputed',
+    messageTemplate: 'A student disputed a grade you entered. Review their note and re-grade or respond.',
+    defaultChannels: ['in_app'],
+    priority: 'high',
+  },
 };
 
 export function isQuietHours(quietHours?: { start: string; end: string } | null, date = new Date()): boolean {

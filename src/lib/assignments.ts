@@ -50,7 +50,7 @@ export async function createAssignment(input: CreateAssignmentInput): Promise<{
   if (meta) {
     const { rows: students } = await query<{ user_id: string }>(
       `SELECT sd.user_id::text FROM public.student_details sd
-        WHERE sd.section::text = $1 AND sd.year = $2 AND sd.branch::text = $3
+        WHERE sd.section::text = $1 AND sd.year = $2 AND sd.department::text = $3
           AND EXISTS (SELECT 1 FROM public.users u WHERE u.id::text = sd.user_id::text
                       AND u.role = 'student' AND u.status = 'ACTIVE')`,
       [meta.section, meta.year, meta.department_id],

@@ -16,18 +16,19 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     return fail("FORBIDDEN", "Student endpoint", 403);
   }
 
-  // The student's classes (from student_details section/year/branch).
-  const { rows: sd } = await query<{ user_id: string; section: string; year: number; branch: string }>(
-    `SELECT user_id::text, section::text, year::int, branch::text
+  // The student's class triple (section / year / department).
+  // student_details.department is the code that matches classes.department_id
+  // (the legacy `branch` column duplicates it — match either so both seed
+  // shapes resolve).
+  const { rows: sd } = await query<{ user_id: string; section: string; year: number; branch: string | null; department: string | null }>(
+    `SELECT user_id::text, section::text, year::int, branch::text, department::text
        FROM public.student_details WHERE user_id = $1::uuid LIMIT 1`,
     [auth.userId],
   );
   if (sd.length === 0) return ok({ assignments: [] });
   const s = sd[0];
 
-  // Assignments for the classes matching this student's section/year/branch
-  // (classes.department_id is the branch code — the same join the class
-  // reminders cron uses).
+  // Assignments for the classes matching this student's class triple.
   // The live `assignments` table has `max_marks` (numeric). Read the real
   // column so this endpoint doesn't 500 on `column a.max_score does not exist`.
   const { rows: assignments } = await query<{
@@ -38,22 +39,44 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
             a.due_at::text, a.max_marks, a.subject_code
        FROM public.assignments a
        JOIN public.classes c ON c.id = a.class_id
-      WHERE c.section::text = $1 AND c.year = $2 AND c.department_id::text = $3
+      WHERE c.section::text = $1 AND c.year = $2
+        AND c.department_id::text IN (SELECT v FROM unnest($3::text[]) AS v)
       ORDER BY a.due_at ASC`,
-    [s.section, s.year, s.branch],
+    [s.section, s.year, [s.department, s.branch].filter(Boolean) as string[]],
   );
 
   // The live `assignment_submissions` table stores the score in `marks`.
-  const out = [];
+  // Each row now also carries `question_ids` — this student's dealt slice
+  // from the question pool (the 1-to-N distribution). Resolve the actual
+  // question text so the student sees only what was assigned to them.
+  const out = []
   for (const a of assignments) {
-    const { rows: sub } = await query<{ submitted_at: string | null; grade: number | null; feedback: string | null }>(
-      `SELECT submitted_at, marks AS grade, feedback
+    const { rows: sub } = await query<{
+      submitted_at: string | null; grade: number | null; feedback: string | null;
+      question_ids: unknown;
+    }>(
+      `SELECT submitted_at, marks AS grade, feedback, question_ids
          FROM public.assignment_submissions
         WHERE assignment_id = $1::uuid AND student_id = $2::uuid
         LIMIT 1`,
       [a.id, auth.userId],
     );
     const s = sub[0];
+    const dealtIds: string[] = Array.isArray(s?.question_ids)
+      ? (s?.question_ids as unknown as string[])
+      : [];
+    // Resolve dealt question text (only when a deal-out happened).
+    let dealtQuestions: Array<{ id: string; question: string; marks: number | null }> = [];
+    if (dealtIds.length > 0) {
+      const { rows: qRows } = await query<{ id: string; question: string; marks: number | null }>(
+        `SELECT id::text, question, marks::float8
+           FROM public.question_pool
+          WHERE id = ANY($1::uuid[])
+          ORDER BY question`,
+        [dealtIds],
+      );
+      dealtQuestions = qRows;
+    }
     out.push({
       id: a.id,
       classId: a.class_id,
@@ -65,6 +88,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       myStatus: s?.submitted_at ? (s.grade != null ? "GRADED" : "SUBMITTED") : "PENDING",
       myMarks: s?.grade ?? null,
       myFeedback: s?.feedback ?? null,
+      dealtQuestions,
       submitted: 0,
       total: 0,
     });

@@ -29,7 +29,8 @@ export type NotificationType =
   | 'assignment.pending'
   | 'assignment.reply'
   | 'marks.published'
-  | 'marks.disputed';
+  | 'marks.disputed'
+  | 'assignment.disputed';
 
 export type NotificationPriority = 'low' | 'medium' | 'high' | 'critical';
 
