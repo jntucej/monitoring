@@ -130,6 +130,9 @@ export interface Catalog {
     messRebateMinConsecutiveDays: number;
     curfewTime: string | null;
     gateMode: string;
+    hardware_debounce_sec: number | null;
+    gps_accuracy_cutoff_m: number | null;
+    hostelCurfewTimes: Record<string, string>;
   };
   /**
    * HOD OS policy layer — every threshold the HOD screens render (eligibility

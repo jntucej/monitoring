@@ -155,6 +155,9 @@ interface CatalogPayload {
     messRebateMinConsecutiveDays: number;
     curfewTime: string | null;
     gateMode: string;
+    hardware_debounce_sec: number | null;
+    gps_accuracy_cutoff_m: number | null;
+    hostelCurfewTimes: Record<string, string>;
   };
   /** Calendar-driven semester/graduation state graphs (lifecycle_playbooks). */
   lifecyclePlaybooks: Array<{
@@ -358,7 +361,7 @@ async function buildTopologyLayer(): Promise<{
   integrationAdapters: CatalogPayload["integrationAdapters"];
   facilitiesConfig: CatalogPayload["facilitiesConfig"];
 }> {
-  const [orgUnits, facilities, regs, branches, fullRegs, bindings, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters, systemSettings] =
+  const [orgUnits, facilities, regs, branches, fullRegs, bindings, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters, systemSettings, runtimeProfiles] =
     await Promise.all([
     query<{ code: string; name: string; unit_type: string }>(
       `SELECT code, name, unit_type FROM public.org_units WHERE is_active ORDER BY code`,
@@ -494,6 +497,13 @@ async function buildTopologyLayer(): Promise<{
       `SELECT id, value FROM public.system_settings
         WHERE id IN ('mess_billing_config', 'gate_operations')`,
     ).catch(() => ({ rows: [] as { id: string; value: Record<string, unknown> }[] })),
+    // Operational knobs (hardware debounce, GPS accuracy cutoff) — single
+    // ACTIVE runtime profile, policy-as-data so the gate/occupancy UI never
+    // hardcodes 300/30.
+    query<{ profile_key: string; config_json: Record<string, unknown> }>(
+      `SELECT profile_key, config_json FROM public.runtime_profiles
+        WHERE status = 'ACTIVE' ORDER BY effective_from DESC LIMIT 1`,
+    ).catch(() => ({ rows: [] as { profile_key: string; config_json: Record<string, unknown> }[] })),
   ]);
 
   const examRow = examElig.rows[0];
@@ -507,11 +517,28 @@ async function buildTopologyLayer(): Promise<{
   const rebateDays =
     Number((rebateFacility?.config?.mess_rebate_min_consecutive_days as unknown) ?? messCfg.rebate_min_consecutive_days ?? 3) ||
     3;
+  const runtimeProfile = runtimeProfiles.rows[0]?.config_json ?? {};
+  const hardwareDebounceSec =
+    typeof runtimeProfile.hardware_debounce_sec === "number"
+      ? runtimeProfile.hardware_debounce_sec
+      : null;
+  const gpsAccuracyCutoffM =
+    typeof runtimeProfile.gps_accuracy_cutoff_m === "number"
+      ? runtimeProfile.gps_accuracy_cutoff_m
+      : null;
+  const hostelCurfewTimes: Record<string, string> = {};
+  for (const f of facilities.rows) {
+    const cf = f.config?.official_curfew_time;
+    if (typeof cf === "string" && cf) hostelCurfewTimes[f.facility_code] = cf;
+  }
   const facilitiesConfig = {
     messDailyRateInr: (messCfg.meal_rate_inr as number) ?? 60,
     messRebateMinConsecutiveDays: rebateDays,
     curfewTime: (messCfg.curfew_time as string) ?? null,
     gateMode: (gateOps.mode as string) ?? "OPEN",
+    hardware_debounce_sec: hardwareDebounceSec,
+    gps_accuracy_cutoff_m: gpsAccuracyCutoffM,
+    hostelCurfewTimes,
   };
 
   return {
