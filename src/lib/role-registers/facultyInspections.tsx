@@ -89,7 +89,7 @@ export function buildFacultyClassInspection(c: FacultyClassRecord): EntityInspec
               Take attendance →
             </a>
             <a
-              href="/faculty/student-directory"
+              href="/faculty/academics#classes"
               className="inline-block text-xs font-semibold text-text-secondary hover:underline focus-visible:ring-2 focus-visible:ring-action-primary focus:outline-none rounded"
             >
               Student roster →
@@ -342,7 +342,7 @@ export function buildFacultyReportDeptInspection(d: FacultyDeptSummaryRecord): E
             Inspection only — summary report aggregates cannot be directly edited.
           </p>
           <a
-            href="/faculty/my-classes"
+            href="/faculty/academics#classes"
             className="inline-block text-xs font-semibold text-action-primary hover:underline focus-visible:ring-2 focus-visible:ring-action-primary focus:outline-none rounded"
           >
             View my classes →

@@ -1,16 +1,22 @@
 // src/app/api/hostel-manager/housekeeping-tasks/route.ts
 // Dedicated housekeeping-task feed for the hostel-manager console.
-// Self-scoped: returns open housekeeping tasks for the caller's assigned
-// hostel scope (boys / girls / both), fail-closed when the scope is unknown.
+// Self-scoped via the shared resolver: an assigned hostel_manager sees open
+// housekeeping tasks only for students in their block AND gender; unassigned
+// callers get an empty set (fail-closed); admin/sysadmin see all.
 
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit, type RateLimitConfig } from "@/lib/rate-limit";
 import { RATE_LIMITS } from "@/config/app-constants";
 import { requireTrustedHeaders } from "@/server/http/trusted-headers";
 import { err } from "@/lib/api-response";
+import { query } from "@/lib/postgres";
+import {
+  resolveHostelScope,
+  scopeToStudentGender,
+  type HostelScope,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/types";
 
@@ -31,69 +37,80 @@ async function handleGet(
   const untrusted = requireTrustedHeaders(_req);
   if (untrusted) return untrusted;
 
-  const db = getSupabaseServiceClient();
+  const isAdmin = auth.role === "admin" || auth.role === "sysadmin";
 
-  // Resolve the caller's hostel scope from users.
-  const { data: userRow, error: userErr } = await db
-    .from("users")
-    .select("hostel_scope, name")
-    .eq("id", auth.userId)
-    .limit(1);
-
-  if (userErr) {
-    const { body, status } = err("DB_ERROR", userErr.message, 500);
-    return NextResponse.json(body, { status });
+  // Resolve the caller's block + gender scope. Fail closed when unassigned.
+  let scope: HostelScope | null = null;
+  if (!isAdmin) {
+    scope = await resolveHostelScope(auth);
+    if (!scope.allowed) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+        total: 0,
+        scope: "unassigned",
+      });
+    }
   }
 
-  const userRec = userRow?.[0] as { hostel_scope?: string | null; name?: string | null } | undefined;
-  const scope = userRec?.hostel_scope ?? "unscoped";
+  const block = scope?.block ?? null;
+  const studentGender = scope ? scopeToStudentGender(scope.gender) : null;
 
-  // Fail-closed: if the caller has no scope, return an empty set rather
-  // than the whole table.
-  if (scope === "unscoped" && userRec) {
-    // Still show unscoped tasks — the manager may oversee both hostels.
-    // Keep behaviour consistent with /api/hostel-manager/summary.
+  const params: unknown[] = [];
+  const pushParam = (value: unknown): string => {
+    params.push(value);
+    return `$${params.length}`;
+  };
+
+  // Open housekeeping tasks at the hostel_manager stage. workflow_type is
+  // constrained to ('hostel','exam','memo','staff_leave') — 'housekeeping'
+  // alone is not a legal value, so we filter on 'hostel'. Scoped callers see
+  // only tasks whose student is in their block AND gender (fail-closed on
+  // unknown block/gender), mirroring the shared resolver semantics.
+  const where: string[] = [
+    "workflow_type = 'hostel'",
+    "status IN ('PENDING', 'ESCALATED')",
+    "current_stage = 'hostel_manager'",
+  ];
+  if (block) {
+    where.push(
+      `EXISTS (SELECT 1 FROM public.student_details sd WHERE sd.user_id = requester_user_id AND sd.hostel_block = ${pushParam(block)})`,
+    );
+  }
+  if (studentGender) {
+    where.push(
+      `EXISTS (SELECT 1 FROM public.student_details sd WHERE sd.user_id = requester_user_id AND sd.gender = ${pushParam(studentGender)})`,
+    );
   }
 
-  // Fetch open housekeeping tasks scoped to the caller's hostel_scope.
-  // Housekeeping tasks are rows in the permissions table with workflow_type
-  // "hostel" and status PENDING/ESCALATED at the hostel_manager stage.
-  // We also include any standalone "housekeeping" sub-type if the schema
-  // supports it, falling back gracefully.
-  const { data, error } = await db
-    .from("permissions")
-    .select(
-      "ticket_number, description, priority, status, created_at, " +
-        "hostel_scope"
-    )
-    .in("workflow_type", ["hostel", "housekeeping"])
-    .in("status", ["PENDING", "ESCALATED"])
-    .eq("current_stage", "hostel_manager")
-    .or(`hostel_scope.eq.${scope === "unscoped" ? "unscoped" : scope}`)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { rows } = await query<HousekeepingTask & { hostel_scope: string | null }>(
+    `SELECT ticket_number, description, priority, status, created_at, hostel_scope
+       FROM public.permissions
+      WHERE ${where.join(" AND ")}
+      ORDER BY created_at DESC
+      LIMIT 50`,
+    params,
+  );
 
-  if (error) {
-    const { body, status } = err("DB_ERROR", error.message, 500);
-    return NextResponse.json(body, { status });
-  }
+  const tasks: HousekeepingTask[] = rows.map((r) => ({
+    ticket_number: String(r.ticket_number ?? ""),
+    description: r.description ?? null,
+    priority: r.priority ?? null,
+    status: String(r.status ?? "PENDING"),
+    created_at: r.created_at ?? null,
+  }));
 
-  const tasks: HousekeepingTask[] = (data ?? []).map((r) => {
-    const rec = r as unknown as Record<string, unknown>;
-    return {
-      ticket_number: String(rec.ticket_number ?? ""),
-      description: (rec.description as string | null) ?? null,
-      priority: (rec.priority as string | null) ?? null,
-      status: String(rec.status ?? "PENDING"),
-      created_at: (rec.created_at as string | null) ?? null,
-    };
-  });
+  const scopeLabel = isAdmin
+    ? "all"
+    : scope
+      ? scope.block ?? scope.gender
+      : "unassigned";
 
   return NextResponse.json({
     success: true,
     data: tasks,
     total: tasks.length,
-    scope,
+    scope: scopeLabel,
   });
 }
 

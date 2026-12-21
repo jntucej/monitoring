@@ -17,6 +17,7 @@ import { withRateLimit, type RateLimitConfig } from "@/lib/rate-limit";
 import { RATE_LIMITS } from "@/config/app-constants";
 import { requireTrustedHeaders } from "@/server/http/trusted-headers";
 import { err } from "@/lib/api-response";
+import { resolveHostelScope, mapStudentGenderToScope } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/types";
 
@@ -35,18 +36,16 @@ async function handleGet(
   const db = getSupabaseServiceClient();
   const isAdmin = auth.role === "admin" || auth.role === "sysadmin";
 
-  // Resolve the caller's assigned hostel (users.assigned_hostel). Caretaker
-  // callers are scoped to that hostel; admin/sysadmin see all.
+  // Resolve the caller's hostel scope (block + gender). Caretaker callers
+  // are scoped to their block (users.hostel_block ?? assigned_hostel) and,
+  // when the block is gendered or a users.hostel_scope is set, to that
+  // gender too. Admin/sysadmin see all.
   let callerHostel: string | null = null;
+  let callerGender: "boys" | "girls" | "both" = "both";
   if (!isAdmin) {
-    const { data: profile } = await db
-      .from("users")
-      .select("assigned_hostel, role")
-      .eq("id", auth.userId)
-      .maybeSingle();
-    callerHostel = profile?.assigned_hostel ?? null;
-    if (profile?.role === "caretaker" && !callerHostel) {
-      // Caretaker with no assigned hostel — return an empty queue rather
+    const scope = await resolveHostelScope(auth);
+    if (auth.role === "caretaker" && !scope.isPrivileged && !scope.allowed) {
+      // Caretaker with no block/gender scope — return an empty queue rather
       // than all tickets (safe fail-closed).
       return NextResponse.json({
         success: true,
@@ -57,21 +56,25 @@ async function handleGet(
           occupancy: null,
           lowStock: null,
           notes:
-            "Caretaker has no assigned_hostel on file; queue is empty. " +
+            "Caretaker has no assigned hostel block/gender scope; queue is empty. " +
             "Assign a hostel block to the user to see tickets.",
         },
       });
     }
+    callerHostel = scope.block;
+    callerGender = scope.gender;
   }
+
+  const genderFilter = callerGender !== "both";
 
   // Open tickets at the caretaker-owned stages, soonest SLA first.
   // For non-admin callers, JOIN to the student's hostel_block and filter by
-  // the caller's assigned hostel.
+  // the caller's assigned hostel + gender.
   const query = db
     .from("permission_requests")
     .select(
       "ticket_number, workflow_type, status, sla_deadline, created_at, " +
-        "student:requester_user_id(id, name, student_details(roll, hostel_block))"
+        "student:requester_user_id(id, name, student_details(roll, hostel_block, gender))"
     )
     .in("current_stage", [...STAGES])
     .in("status", ["PENDING", "ESCALATED"]);
@@ -89,7 +92,7 @@ async function handleGet(
     return NextResponse.json(body, { status });
   }
 
-  // Apply the hostel filter to the fetched rows.
+  // Apply the hostel + gender filters to the fetched rows.
   const allRows = (data ?? []) as unknown as Array<
     Record<string, unknown> & {
       ticket_number?: string;
@@ -101,20 +104,34 @@ async function handleGet(
         | {
             id?: string;
             name?: string | null;
-            student_details?: { roll?: string | null; hostel_block?: string | null } | null;
+            student_details?: { roll?: string | null; hostel_block?: string | null; gender?: string | null } | null;
           }
         | null
         | undefined;
     }
   >;
 
-  const filteredRows = callerHostel
+  const filteredRows = callerHostel || genderFilter
     ? allRows.filter((r) => {
         const block = r.student?.student_details?.hostel_block;
         // Include tickets where the student's hostel_block is null (unassigned
         // students) so the caretaker still sees them; exclude only students in
         // a *different* hostel block.
-        return block == null || block === callerHostel;
+        if (
+          callerHostel &&
+          block != null &&
+          block.toUpperCase() !== callerHostel.toUpperCase()
+        ) {
+          return false;
+        }
+        // Gender filter: hide tickets for students whose known gender is
+        // outside the caller's scope (unknown gender stays visible — queue
+        // is a triage view, not a roster).
+        if (genderFilter) {
+          const gender = mapStudentGenderToScope(r.student?.student_details?.gender);
+          if (gender && gender !== callerGender) return false;
+        }
+        return true;
       })
     : allRows;
 

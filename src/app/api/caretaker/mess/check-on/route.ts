@@ -4,6 +4,11 @@ import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
 import { ok, fail } from "@/server/http/response";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByUserId,
+  scopeAllowsStudent,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import { publishNotification } from "@/lib/notifications/bus";
 
@@ -19,12 +24,30 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     return fail("INVALID_INPUT", "student_id is required", 400);
   }
 
-  const { rows: stuRows } = await query<{ name: string; unique_id: string; hostel_block: string | null }>(
-    `SELECT name, unique_id, hostel_block FROM public.users WHERE id = $1::uuid LIMIT 1`,
+  const { rows: stuRows } = await query<{
+    name: string;
+    unique_id: string;
+    hostel_block: string | null;
+  }>(
+    `SELECT u.name, u.unique_id, sd.hostel_block
+       FROM public.users u
+       LEFT JOIN public.student_details sd ON sd.user_id = u.id
+      WHERE u.id = $1::uuid LIMIT 1`,
     [studentId],
   );
   const stu = stuRows[0];
   if (!stu) return fail("NOT_FOUND", "Student not found", 404);
+
+  // Block + gender isolation: scoped hostel staff may only check on residents
+  // of their own block/gender. Fail-closed when the student's gender is
+  // unknown or the caller has no assignment.
+  const scope = await resolveHostelScope(auth);
+  if (!scope.isPrivileged) {
+    const info = await resolveStudentHostelByUserId(studentId);
+    if (!scopeAllowsStudent(scope, info)) {
+      return fail("FORBIDDEN_HOSTEL_SCOPE", "Student is outside your hostel block/gender scope", 403);
+    }
+  }
 
   await addAudit({
     action: "CARETAKER_CHECK_ON_RESIDENT",
@@ -33,12 +56,12 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     details: { studentId, rollNo: stu.unique_id, hostelBlock: stu.hostel_block, note },
   });
 
-  const scope = stu.hostel_block ? `hostel:${stu.hostel_block}` : "mess";
+  const scopeKey = stu.hostel_block ? `hostel:${stu.hostel_block}` : "mess";
   await publishNotification({
     eventType: "mess.resident.check_on",
     actorId: auth.userId,
     actorRole: auth.role,
-    scope,
+    scope: scopeKey,
     title: `Check on resident: ${stu.name} (${stu.unique_id})`,
     message: note,
     payload: { student_id: studentId, roll_no: stu.unique_id, hostel_block: stu.hostel_block },

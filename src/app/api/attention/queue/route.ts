@@ -21,6 +21,13 @@ import { requireTrustedHeaders } from "@/server/http/trusted-headers";
 import { err } from "@/lib/api-response";
 import { ROLE_STAGE_PERMISSIONS } from "@/lib/permission-workflow";
 import { getLinkedPersons } from "@/lib/db";
+import {
+  isHostelScopedRole,
+  resolveHostelScope,
+  scopeAllowsStudent,
+  studentInfoFromDetails,
+  type HostelScope,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/types";
 
@@ -28,7 +35,7 @@ const ALL_ROLES: Role[] = [
   "student", "parent", "guardian", "faculty", "staff", "hod", "oie",
   "exam_branch", "vice_principal", "principal", "admin", "sysadmin",
   "operator", "supervisor", "worker", "caretaker", "deputy_warden",
-  "hostel_manager", "mess_incharge", "visitor",
+  "hostel_manager", "chief_warden", "mess_incharge", "visitor",
   "exam_superintendent",
 ];
 
@@ -599,27 +606,52 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }): Pr
         break;
       }
 
-      // ── Hostel roles (caretaker, deputy_warden, hostel_manager) ────────
+      // ── Hostel roles (caretaker, deputy_warden, hostel_manager,
+      //    chief_warden) — scoped to the caller's block + gender ─────────
       case "caretaker":
       case "deputy_warden":
-      case "hostel_manager": {
+      case "hostel_manager":
+      case "chief_warden": {
         const stages = ownedStages(role);
         if (stages.length === 0) break;
+
+        // Block + gender isolation: scoped hostel staff only see tickets
+        // whose student is inside their block and (when gender-specific)
+        // gender. An unassigned scope yields an empty queue (fail-closed).
+        let hostelScope: HostelScope | null = null;
+        if (isHostelScopedRole(role)) {
+          hostelScope = await resolveHostelScope(auth);
+          if (!hostelScope.isPrivileged && !hostelScope.allowed) break;
+        }
+
         const { data, error } = await db
           .from("permission_requests")
-    .select(
-      "id, ticket_number, workflow_type, current_stage, status, sla_deadline, created_at, " +
-        "student:requester_user_id(id, name, student_details(roll))"
-    )
-    .in("current_stage", stages)
+          .select(
+            "id, ticket_number, workflow_type, current_stage, status, sla_deadline, created_at, " +
+              "student:requester_user_id(id, name, student_details(roll, hostel_block, gender))"
+          )
+          .in("current_stage", stages)
           .in("status", ["PENDING", "ESCALATED"])
           .order("sla_deadline", { ascending: true, nullsFirst: false })
           .limit(5);
 
         if (error) throw new Error(error.message);
-        items = (data ?? []).map((row: unknown) =>
+        let fetched = (data ?? []).map((row: unknown) =>
           requestToItem(row as unknown as Record<string, unknown>, role, now)
-        ).map((item) => ({ ...item, ctaHref: "/hostel/permissions" }));
+        );
+        if (hostelScope && !hostelScope.isPrivileged) {
+          fetched = fetched.filter((item) => {
+            const row = (data as unknown as Record<string, unknown>[])?.find(
+              (r) => String(r.id) === item.id,
+            );
+            const details = (row?.student as
+              | { student_details?: { hostel_block?: string | null; gender?: string | null } | null }
+              | null)
+              ?.student_details;
+            return scopeAllowsStudent(hostelScope, studentInfoFromDetails(details));
+          });
+        }
+        items = fetched.map((item) => ({ ...item, ctaHref: "/hostel/permissions" }));
         break;
       }
 

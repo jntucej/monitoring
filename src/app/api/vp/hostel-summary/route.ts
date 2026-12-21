@@ -23,7 +23,11 @@ async function handleGet(_req: NextRequest, _context: { auth: AuthContext }) {
     `WITH hostellers AS (
        SELECT u.id FROM public.users u
         WHERE u.role = 'student' AND u.status = 'ACTIVE'
-          AND (u.hostel_block IS NOT NULL AND u.hostel_block <> '')
+          AND EXISTS (
+            SELECT 1 FROM public.student_details sd
+             WHERE sd.user_id = u.id
+               AND sd.hostel_block IS NOT NULL AND sd.hostel_block <> ''
+          )
      ),
      today_moves AS (
        SELECT ml.direction FROM public.movement_logs ml

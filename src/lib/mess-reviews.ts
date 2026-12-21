@@ -6,11 +6,12 @@ export const MEAL_LABEL: Record<MealType, string> = {
   DINNER: "Dinner",
 };
 
-/** Default serving window per meal, in Asia/Kolkata. */
+/** Default serving window per meal, in Asia/Kolkata.
+ *  Tiffin 7:30–10:30 (3 hrs), lunch 12:30–14:30, dinner 19:30–21:30. */
 export const MEAL_WINDOW: Record<MealType, { start: [number, number]; end: [number, number] }> = {
-  BREAKFAST: { start: [7, 0], end: [9, 30] },
-  LUNCH:     { start: [12, 0], end: [14, 30] },
-  DINNER:    { start: [19, 0], end: [21, 30] },
+  BREAKFAST: { start: [7, 30], end: [10, 30] },
+  LUNCH:     { start: [12, 30], end: [14, 30] },
+  DINNER:    { start: [19, 30], end: [21, 30] },
 };
 
 export type Satisfaction = "VERY_GOOD" | "GOOD" | "AVERAGE" | "BAD" | "VERY_BAD";

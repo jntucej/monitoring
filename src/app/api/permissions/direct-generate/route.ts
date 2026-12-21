@@ -10,6 +10,11 @@ import { canGenerate } from "@/config/pass-ranks";
 import { normalizeExitReason } from "@/lib/student-exit-flow";
 import { RATE_LIMITS } from "@/config/app-constants";
 import { query } from "@/lib/postgres";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByUserId,
+  scopeAllowsStudent,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 
@@ -59,6 +64,22 @@ async function handlePost(
     return fail(
       "FORBIDDEN",
       `Role ${auth.role} may not generate a ${body.reason} pass (rank tier insufficient)`,
+      403,
+    );
+  }
+
+  // Block + gender isolation: scoped approvers (caretaker / deputy_warden /
+  // hostel_manager) may only generate passes for students in their own scope.
+  const callerScope = await resolveHostelScope(auth);
+  const targetStudent = await resolveStudentHostelByUserId(body.studentUserId);
+  const scopeTarget = {
+    block: targetStudent.block ?? body.pendingHostelBlock ?? null,
+    gender: targetStudent.gender,
+  };
+  if (!scopeAllowsStudent(callerScope, scopeTarget)) {
+    return fail(
+      "FORBIDDEN_HOSTEL_SCOPE",
+      `Role ${auth.role} is not scoped to generate a pass for this student's hostel/gender.`,
       403,
     );
   }
@@ -127,6 +148,7 @@ async function handlePost(
       to_date: toDate?.toISOString() ?? null,
       direct_generated: true,
       routed_to_role: null,
+      hostel_scope: targetStudent.gender,
       stepup_verified_at: stepupVerified ? new Date().toISOString() : null,
       stepup_verified_by: stepupVerified ? auth.userId : null,
       pending_hostel_block: body.pendingHostelBlock ?? null,

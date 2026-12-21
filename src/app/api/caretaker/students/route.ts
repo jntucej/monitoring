@@ -8,40 +8,54 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
+import {
+  resolveHostelScope,
+  mapStudentGenderToScope,
+  scopeAllowsStudent,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
-async function getMyBlock(auth: AuthContext): Promise<string | null> {
-  const { rows } = await query<{ hostel_block: string | null; assigned_hostel: string | null }>(
-    `SELECT hostel_block, assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
-    [auth.userId],
-  );
-  return rows[0]?.hostel_block ?? rows[0]?.assigned_hostel ?? null;
-}
-
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
-  const myBlock = await getMyBlock(auth);
-  if (auth.role === "caretaker" && !myBlock) {
-    return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
+  // Block + gender scoping via the shared resolver:
+  //  - admin / sysadmin → privileged, any ?block_id= is honored;
+  //  - caretaker / hostel_manager → confined to their assigned block and,
+  //    when the scope is gender-specific, to matching-gender residents.
+  const scope = await resolveHostelScope(auth);
+  if (!scope.isPrivileged && !scope.allowed) {
+    return fail("NO_BLOCK_ASSIGNED", "No hostel block assigned to this account", 403);
   }
 
-  const blockId = req.nextUrl.searchParams.get("block_id") ?? myBlock;
+  const requestedBlock = req.nextUrl.searchParams.get("block_id");
+  if (!scope.isPrivileged && requestedBlock && scope.block
+      && requestedBlock.trim().toUpperCase() !== scope.block.trim().toUpperCase()) {
+    return fail("FORBIDDEN_BLOCK", "You can only view your assigned hostel block", 403);
+  }
+
+  const blockId = requestedBlock ?? (scope.isPrivileged ? null : scope.block);
   if (!blockId) return fail("MISSING_BLOCK", "block_id is required", 400);
 
-  if (auth.role === "caretaker" && blockId !== myBlock) {
-    return fail("FORBIDDEN_BLOCK", "Caretaker can only view their own hostel block", 403);
-  }
+  // Fail closed when a gender filter is active: unknown gender is hidden,
+  // matching the scope resolver.
+  const genderFilter = !scope.isPrivileged && scope.gender !== "both";
 
   // Residents in this block
-  const { rows: residents } = await query<{
-    id: string; name: string; unique_id: string; status: string;
+  const { rows: allResidents } = await query<{
+    id: string; name: string; unique_id: string; status: string; gender: string | null;
   }>(
-    `SELECT u.id, u.name, u.unique_id, u.status
+    `SELECT u.id, u.name, u.unique_id, u.status, sd.gender
        FROM public.users u
        JOIN public.student_details sd ON sd.user_id = u.id
       WHERE sd.hostel_block = $1
       ORDER BY u.name`,
     [blockId],
   );
+  // Fail closed when a gender filter is active: unknown gender is hidden,
+  // matching the scope resolver.
+  const residents = genderFilter
+    ? allResidents.filter((r) =>
+        scopeAllowsStudent(scope, { block: blockId, gender: mapStudentGenderToScope(r.gender) }),
+      )
+    : allResidents;
 
   // For each resident, get their latest gate pass status (IN/OUT)
   const ids = residents.map((r) => r.id);

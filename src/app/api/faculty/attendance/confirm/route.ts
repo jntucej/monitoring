@@ -21,6 +21,9 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { recordConfirmation } from "@/lib/class-confirmation";
 import type { AuthContext } from "@/lib/authContext";
+import { TIMETABLE_TENANT_ID } from "@/lib/timetable-roles";
+import { istWeekdayNumber } from "@/lib/timetable-slots";
+import { findPublishedFacultyForSlot } from "@/lib/timetable-feed";
 
 interface ConfirmBody {
   sessionId?: string;
@@ -44,28 +47,73 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   }
 
   const { sessionId, classId, periodNo, sessionDate, confirmed, reason } = body;
-  if (!sessionId || !classId || periodNo === undefined || !sessionDate || confirmed === undefined) {
-    return fail("MISSING_FIELDS", "sessionId, classId, periodNo, sessionDate and confirmed are required", 400);
+  if (
+    !sessionId ||
+    !classId ||
+    periodNo === undefined ||
+    !sessionDate ||
+    confirmed === undefined
+  ) {
+    return fail(
+      "MISSING_FIELDS",
+      "sessionId, classId, periodNo, sessionDate and confirmed are required",
+      400,
+    );
   }
 
   // Faculty may only confirm their own scheduled slot. HODs / authorities
-  // can confirm on behalf (the real route already enforces this via the
-  // class_periods faculty_id check).
-  const isAuthority = ["hod", "vice_principal", "principal", "admin", "sysadmin"].includes(auth.role);
-  let actingFacultyId = auth.userId;
+  // can confirm on behalf. Resolve the scheduled faculty from the PUBLISHED
+  // timetable (allocation faculty_ids = lead + co-faculty) and fall back to
+  // the legacy class_periods clock only when no published row exists.
+  const isAuthority = [
+    "hod",
+    "vice_principal",
+    "principal",
+    "admin",
+    "sysadmin",
+  ].includes(auth.role);
+  const actingFacultyId = auth.userId;
   if (!isAuthority) {
-    const dow = new Date(`${sessionDate}T00:00:00Z`).getUTCDay();
-    const { rows } = await query<{ faculty_id: string | null }>(
-      `SELECT faculty_id::text FROM public.class_periods
-        WHERE class_id = $1::uuid AND period_no = $2 AND day_of_week = $3
-        LIMIT 1`,
-      [classId, periodNo, dow],
-    );
-    if (rows.length === 0) {
-      return fail("NOT_FOUND", "No scheduled session for this class/period/day", 404);
-    }
-    if (rows[0].faculty_id && rows[0].faculty_id !== auth.userId) {
-      return fail("FORBIDDEN", "This session is scheduled for a different faculty", 403);
+    const publishedFaculty = await findPublishedFacultyForSlot({
+      tenantId: TIMETABLE_TENANT_ID,
+      classId,
+      dateIST: sessionDate,
+      periodNo,
+    });
+    if (publishedFaculty) {
+      if (
+        publishedFaculty.length > 0 &&
+        !publishedFaculty.includes(auth.userId)
+      ) {
+        return fail(
+          "FORBIDDEN",
+          "This session is scheduled for different faculty",
+          403,
+        );
+      }
+    } else {
+      // class_periods.day_of_week is ISO 1=Mon..7=Sun (never getUTCDay 0..6).
+      const dow = istWeekdayNumber(sessionDate);
+      const { rows } = await query<{ faculty_id: string | null }>(
+        `SELECT faculty_id::text FROM public.class_periods
+          WHERE class_id = $1::uuid AND period_no = $2 AND day_of_week = $3
+          LIMIT 1`,
+        [classId, periodNo, dow],
+      );
+      if (rows.length === 0) {
+        return fail(
+          "NOT_FOUND",
+          "No scheduled session for this class/period/day",
+          404,
+        );
+      }
+      if (rows[0].faculty_id && rows[0].faculty_id !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "This session is scheduled for a different faculty",
+          403,
+        );
+      }
     }
   }
 
@@ -85,7 +133,11 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   // carries the reason so students know the slot is off / rescheduled.
   if (result.changed) {
     try {
-      const { rows: cls } = await query<{ section: string; year: number; department_id: string }>(
+      const { rows: cls } = await query<{
+        section: string;
+        year: number;
+        department_id: string;
+      }>(
         `SELECT c.section::text AS section, c.year::int AS year, c.department_id::text AS department_id
            FROM public.classes c WHERE c.id = $1::uuid LIMIT 1`,
         [classId],
@@ -121,14 +173,23 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
               "class.confirmation.requested",
               s.user_id,
               "person",
-              { classLabel: label, periodNo, sessionDate, time: "today", reason: reason ?? "" },
+              {
+                classLabel: label,
+                periodNo,
+                sessionDate,
+                time: "today",
+                reason: reason ?? "",
+              },
               ["push", "in_app"],
             );
           }
         }
       }
     } catch (e) {
-      console.warn("[faculty/attendance/confirm] student notification fire failed:", e);
+      console.warn(
+        "[faculty/attendance/confirm] student notification fire failed:",
+        e,
+      );
     }
   }
 
@@ -136,11 +197,24 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
     sessionId,
     status: result.status,
     changed: result.changed,
-    reason: confirmed ? null : reason ?? null,
+    reason: confirmed ? null : (reason ?? null),
   });
 }
 
 export const POST = withRateLimit(
-  withAuthorization(implPost, { requiredRole: ["faculty", "hod", "principal", "vice_principal", "admin", "sysadmin"] }),
-  { keyPrefix: "faculty-attendance-confirm", maxRequests: 60, windowMs: 60_000 },
+  withAuthorization(implPost, {
+    requiredRole: [
+      "faculty",
+      "hod",
+      "principal",
+      "vice_principal",
+      "admin",
+      "sysadmin",
+    ],
+  }),
+  {
+    keyPrefix: "faculty-attendance-confirm",
+    maxRequests: 60,
+    windowMs: 60_000,
+  },
 );

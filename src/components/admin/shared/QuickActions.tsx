@@ -50,7 +50,7 @@ const APPROVER_HOMES: Record<string, { home: string; inbox: string; escalated?: 
   principal: { home: "/principal", inbox: "/principal/approvals", escalated: "/principal/approvals?status=ESCALATED" },
   admin: { home: "/admin", inbox: "/admin/permission-policies", escalated: "/admin/permission-policies" },
   sysadmin: { home: "/sysadmin", inbox: "/sysadmin", escalated: "/sysadmin?tab=approvals" },
-  faculty: { home: "/faculty", inbox: "/faculty/permissions", escalated: "/faculty/permissions?status=ESCALATED" },
+  faculty: { home: "/faculty", inbox: "/faculty" },
   hod: { home: "/hod", inbox: "/hod/approvals/pending", escalated: "/hod/approvals/escalated" },
   vice_principal: { home: "/vice-principal", inbox: "/vice-principal/approvals", escalated: "/vice-principal/approvals?status=ESCALATED" },
   oie: { home: "/oie", inbox: "/oie/queue/pending", escalated: "/oie/queue/escalated" },
@@ -109,6 +109,27 @@ function actionsForRole(role: string | null, userGateId?: string | null): QuickA
       { label: "Start Scan", icon: ScanLine, href: gateHref },
       { label: "View Escalated", icon: ArrowUpRight, href: "/operator" },
       { label: "Operator Desk", icon: LayoutDashboard, href: "/operator" },
+    ];
+  }
+
+  // Staff
+  if (role === "staff") {
+    return [
+      { label: "My day", icon: LayoutDashboard, href: "/staff/my-day" },
+      { label: "Assigned tasks", icon: ClipboardList, href: "/staff/assigned-tasks" },
+      { label: "Requests", icon: Ticket, href: "/staff/requests" },
+      { label: "Leaves", icon: FilePlus2, href: "/staff/leaves" },
+      { label: "Dashboard", icon: LayoutDashboard, href: "/staff" },
+    ];
+  }
+
+  // Worker
+  if (role === "worker") {
+    return [
+      { label: "Work orders", icon: ClipboardList, href: "/worker/work-orders" },
+      { label: "Shifts", icon: Ticket, href: "/worker/shifts" },
+      { label: "History", icon: ArrowUpRight, href: "/worker/history" },
+      { label: "Dashboard", icon: LayoutDashboard, href: "/worker" },
     ];
   }
 

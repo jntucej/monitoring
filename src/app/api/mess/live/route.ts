@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
+import { resolveHostelScope, scopeToStudentGender } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import { categorizeHostelBlock, ALL_BLOCKS } from "@/lib/mess/block-categorization";
 
@@ -31,23 +32,28 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   // Caretaker is strictly block-scoped; a shared scan link (?block=) can also
   // pre-scope the counters to one hostel-block category.
-  let blockScope: string | null = null;
+  // The caller's block comes from users.assigned_hostel (users has no
+  // hostel_block column) via the shared resolver; gender-specific scopes
+  // restrict the resident counts to matching-gender students (fail-closed).
+  let rawBlock: string | null = null;
+  let studentGender: "male" | "female" | null = null;
   if (auth.role === "caretaker") {
-    const { rows: uRows } = await query<{ hostel_block: string | null; assigned_hostel: string | null }>(
-      `SELECT hostel_block, assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
-      [auth.userId],
-    );
-    blockScope = uRows[0]?.hostel_block ?? uRows[0]?.assigned_hostel ?? null;
-    if (!blockScope) {
+    const scope = await resolveHostelScope(auth);
+    if (!scope.allowed) {
       return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
     }
+    rawBlock = scope.block;
+    if (!scope.isPrivileged && !rawBlock) {
+      return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
+    }
+    if (!scope.isPrivileged) studentGender = scopeToStudentGender(scope.gender);
   } else if (blockParam) {
     const categorized = categorizeHostelBlock(blockParam);
     if ((ALL_BLOCKS as string[]).includes(categorized) && categorized !== "UNASSIGNED") {
-      blockScope = categorized;
+      rawBlock = categorized;
     }
   }
-  const caretakerBlock = blockScope;
+  const caretakerBlock = rawBlock;
 
   const { rows: counters } = await query(
     `SELECT c.id, c.name, c.block_id,
@@ -73,23 +79,31 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   const { rows: anomalies } = await query(
     `SELECT e.id, e.student_id, u.unique_id AS roll_no, u.name AS student_name,
-            u.hostel_block, e.counter_id, e.outcome, e.reason_text, e.scanned_at
+            sd.hostel_block, e.counter_id, e.outcome, e.reason_text, e.scanned_at
        FROM public.mess_scan_events e
        JOIN public.users u ON u.id = e.student_id
+       LEFT JOIN public.student_details sd ON sd.user_id = u.id
       WHERE e.session_id = $1::uuid
         AND e.outcome <> 'ok'
-        AND ($2::text IS NULL OR u.hostel_block = $2)
+        AND ($2::text IS NULL OR sd.hostel_block = $2)
+        ${studentGender ? `AND sd.gender = $3` : ""}
       ORDER BY e.scanned_at DESC
       LIMIT 30`,
-    [session.id, caretakerBlock],
+    studentGender ? [session.id, caretakerBlock, studentGender] : [session.id, caretakerBlock],
   );
 
   const { rows: expectedRows } = await query<{ cnt: string }>(
     caretakerBlock
-      ? `SELECT COUNT(*)::text AS cnt FROM public.users
-          WHERE role = 'student' AND deleted_at IS NULL AND hostel_block = $1`
+      ? `SELECT COUNT(*)::text AS cnt
+           FROM public.users u
+           JOIN public.student_details sd ON sd.user_id = u.id
+          WHERE u.role = 'student' AND u.deleted_at IS NULL
+            AND sd.hostel_block = $1
+            ${studentGender ? `AND sd.gender = $2` : ""}`
       : `SELECT COUNT(*)::text AS cnt FROM public.mess_eligibility WHERE mess_day_id = $1::uuid AND eligible = true`,
-    caretakerBlock ? [caretakerBlock] : [session.id],
+    caretakerBlock
+      ? (studentGender ? [caretakerBlock, studentGender] : [caretakerBlock])
+      : [session.id],
   );
 
   const { rows: servedRows } = await query<{ cnt: string }>(
@@ -97,11 +111,16 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       ? `SELECT COUNT(DISTINCT e.student_id)::text AS cnt
            FROM public.mess_scan_events e
            JOIN public.users u ON u.id = e.student_id
-          WHERE e.session_id = $1::uuid AND e.outcome = 'ok' AND u.hostel_block = $2`
+           LEFT JOIN public.student_details sd ON sd.user_id = u.id
+          WHERE e.session_id = $1::uuid AND e.outcome = 'ok'
+            AND sd.hostel_block = $2
+            ${studentGender ? `AND sd.gender = $3` : ""}`
       : `SELECT COUNT(DISTINCT student_id)::text AS cnt
            FROM public.mess_scan_events
           WHERE session_id = $1::uuid AND outcome = 'ok'`,
-    caretakerBlock ? [session.id, caretakerBlock] : [session.id],
+    caretakerBlock
+      ? (studentGender ? [session.id, caretakerBlock, studentGender] : [session.id, caretakerBlock])
+      : [session.id],
   );
 
   return ok({

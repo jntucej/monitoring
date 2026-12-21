@@ -15,10 +15,26 @@ import { withRateLimit, type RateLimitConfig } from "@/lib/rate-limit";
 import { RATE_LIMITS } from "@/config/app-constants";
 import { requireTrustedHeaders } from "@/server/http/trusted-headers";
 import { err } from "@/lib/api-response";
+import {
+  resolveHostelScope,
+  scopeAllowsStudent,
+  studentInfoFromDetails,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/types";
 
 const ROLES: readonly Role[] = ["caretaker", "admin", "sysadmin"] as const;
+
+const emptyResponse = (): Response =>
+  NextResponse.json({
+    success: true,
+    data: {
+      tickets: [],
+      total: 0,
+      summary: { pending: 0, escalated: 0, resolvedToday: 0 },
+    },
+    total: 0,
+  });
 
 async function handleGet(
   req: NextRequest,
@@ -30,27 +46,16 @@ async function handleGet(
   const db = getSupabaseServiceClient();
   const isAdmin = auth.role === "admin" || auth.role === "sysadmin";
 
-  // Resolve the caller's assigned hostel (users.assigned_hostel). Caretaker
-  // callers are scoped to that hostel; admin/sysadmin see all.
-  let callerHostel: string | null = null;
+  // Block + gender scope via the shared resolver: admin/sysadmin see all
+  // tickets at the caretaker stage; a scoped caretaker sees only tickets
+  // whose student is in their block AND gender (fail-closed when either is
+  // unknown).
+  let scope: Awaited<ReturnType<typeof resolveHostelScope>> | null = null;
   if (!isAdmin) {
-    const { data: profile } = await db
-      .from("users")
-      .select("assigned_hostel, role")
-      .eq("id", auth.userId)
-      .maybeSingle();
-    callerHostel = profile?.assigned_hostel ?? null;
-    if (profile?.role === "caretaker" && !callerHostel) {
-      // Caretaker with no assigned hostel — return an empty queue.
-      return NextResponse.json({
-        success: true,
-        data: {
-          tickets: [],
-          total: 0,
-          summary: { pending: 0, escalated: 0, resolvedToday: 0 },
-        },
-        total: 0,
-      });
+    scope = await resolveHostelScope(auth);
+    if (!scope.allowed) {
+      // Caretaker with no block/gender assignment — return an empty queue.
+      return emptyResponse();
     }
   }
 
@@ -60,7 +65,7 @@ async function handleGet(
     .select(
       "ticket_number, workflow_type, status, sla_deadline, created_at, " +
         "requester_user_id, current_stage, " +
-        "student:requester_user_id(id, name, student_details(roll, hostel_block))"
+        "student:requester_user_id(id, name, student_details(roll, hostel_block, gender))"
     )
     .in("current_stage", ["caretaker"])
     .in("status", ["PENDING", "ESCALATED"])
@@ -84,7 +89,7 @@ async function handleGet(
       | {
           id?: string;
           name?: string | null;
-          student_details?: { roll?: string | null; hostel_block?: string | null } | null;
+          student_details?: { roll?: string | null; hostel_block?: string | null; gender?: string | null } | null;
         }
       | null
       | undefined;
@@ -92,11 +97,13 @@ async function handleGet(
 
   const allRows = (data ?? []) as unknown as RawRow[];
 
-  // Apply hostel filter for non-admin callers.
-  const filtered = callerHostel
+  // Apply block + gender filter for non-admin callers. Fail closed: a
+  // ticket is visible only when its student's block AND gender match the
+  // caller's scope (unknown block/gender on the student is hidden).
+  const filtered = scope
     ? allRows.filter((r) => {
-        const block = (r.student as RawRow["student"])?.student_details?.hostel_block;
-        return block == null || block === callerHostel;
+        const details = (r.student as RawRow["student"])?.student_details;
+        return scopeAllowsStudent(scope, studentInfoFromDetails(details));
       })
     : allRows;
 
@@ -128,7 +135,7 @@ async function handleGet(
         escalated,
         resolvedToday: 0,
       },
-      assignedHostel: callerHostel,
+      assignedHostel: scope?.block ?? null,
     },
     total: tickets.length,
   });

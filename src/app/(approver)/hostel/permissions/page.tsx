@@ -1,7 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
-
 import { Suspense, useCallback } from "react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageLoading } from "@/components/shared/LoadingStates";
@@ -14,7 +13,10 @@ import type { Role } from "@/lib/types";
 import { useApiResource, clearCache } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { AuthGuard } from "@/components/shared/AuthGuard";
-import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
+import {
+  useEntityInspector,
+  EntityInspectorPanel,
+} from "@/components/shared/useEntityInspector";
 import { buildHostelGateOccupancyInspection } from "@/lib/role-registers/hostelInspections";
 import {
   Building2,
@@ -47,7 +49,13 @@ interface PermissionsResponse {
 }
 
 interface PresenceMatrixData {
-  gates: Array<{ id: string; name: string; code: string; audience: string; type: string }>;
+  gates: Array<{
+    id: string;
+    name: string;
+    code: string;
+    audience: string;
+    type: string;
+  }>;
   roles: string[];
   matrix: Record<string, Record<string, number>>;
   lastUpdated: string;
@@ -60,7 +68,6 @@ interface PresenceMatrixResponse {
 
 /* ── building blocks ── */
 
-
 function EmptyState({ message }: { message: string }) {
   return (
     <div className="surface-card bg-bg-elevated/30 p-8 text-center text-sm text-text-muted">
@@ -69,7 +76,13 @@ function EmptyState({ message }: { message: string }) {
   );
 }
 
-function ErrorBanner({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorBanner({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
   return (
     <div className="surface-card bg-amber-500/10 p-3 text-sm text-action-warning flex flex-wrap items-center justify-between gap-2">
       <span className="flex items-center gap-2">
@@ -106,17 +119,21 @@ function curfewState(): { active: boolean; label: string; detail: string } {
 function HostelPermissionsInner() {
   const user = useAuthStore((s) => s.user);
   const role = (user?.role ?? "caretaker") as Role;
+  const isCaretaker = role === "caretaker";
   const tier = getRoleTier(role);
   const curfew = curfewState();
   const { inspection, inspect, closeInspection } = useEntityInspector();
 
-  // Pending hostel outpasses at the caller's own stage (server filters by role).
+  // Pending hostel outpasses at the caller's own stage (server filters by role
+  // via assigned_to_me → STAGES_BY_ROLE; admin/sysadmin see the whole queue).
+  const permissionsUrl =
+    "/api/permissions?workflow_type=hostel&status=PENDING&assigned_to_me=true";
   const {
     data: permissions,
     loading: permLoading,
     error: permError,
     refresh: refreshPerms,
-  } = useApiResource<PermissionsResponse>("/api/permissions?workflow_type=hostel&status=PENDING", {
+  } = useApiResource<PermissionsResponse>(permissionsUrl, {
     ttlMs: 30_000,
   });
 
@@ -140,7 +157,7 @@ function HostelPermissionsInner() {
   const pendingRows = permissions?.data ?? [];
   const pendingCount = permissions?.total ?? pendingRows.length;
   const slaBreached = pendingRows.filter(
-    (r) => r.sla_deadline && new Date(r.sla_deadline).getTime() < Date.now()
+    (r) => r.sla_deadline && new Date(r.sla_deadline).getTime() < Date.now(),
   ).length;
 
   const matrix = presence?.data?.matrix ?? {};
@@ -148,7 +165,7 @@ function HostelPermissionsInner() {
   const roles = presence?.data?.roles ?? [];
   const studentsInside = gates.reduce(
     (sum, g) => sum + (matrix[g.id]?.student ?? 0),
-    0
+    0,
   );
 
   const inspectGate = (g: PresenceMatrixData["gates"][number]) => {
@@ -167,11 +184,14 @@ function HostelPermissionsInner() {
   return (
     <div className="mx-auto max-w-7xl w-full min-w-0 overflow-x-hidden space-y-6 px-4 py-6 md:px-6">
       {/* header */}
-      
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="mt-1 text-sm text-text-muted">
-            Signed in as <span className="font-medium capitalize text-text-secondary">{role.replace(/_/g, " ")}</span>
+            Signed in as{" "}
+            <span className="font-medium capitalize text-text-secondary">
+              {role.replace(/_/g, " ")}
+            </span>
             {user?.name ? ` · ${user.name}` : ""}
           </p>
         </div>
@@ -188,11 +208,31 @@ function HostelPermissionsInner() {
             : "No pending hostel passes at your review stage. Monitoring gate occupancy and curfew status."
         }
         severity={slaBreached > 0 ? "warn" : pendingCount > 0 ? "info" : "ok"}
-        primaryAction={{ label: "Curfew Oversight", href: "/deputy-warden/curfew-oversight" }}
-        secondaryActions={[
-          { label: "Gate Movement", href: "/deputy-warden/gate-movement" },
-          { label: "Daily Overview", href: "/deputy-warden/daily-overview" },
-        ]}
+        primaryAction={
+          isCaretaker
+            ? { label: "Caretaker Console", href: "/caretaker" }
+            : {
+                label: "Curfew Oversight",
+                href: "/deputy-warden/curfew-oversight",
+              }
+        }
+        secondaryActions={
+          isCaretaker
+            ? [
+                { label: "Residents", href: "/caretaker/students" },
+                { label: "Maintenance", href: "/caretaker/maintenance" },
+              ]
+            : [
+                {
+                  label: "Gate Movement",
+                  href: "/deputy-warden/gate-movement",
+                },
+                {
+                  label: "Daily Overview",
+                  href: "/deputy-warden/daily-overview",
+                },
+              ]
+        }
       />
 
       {/* error banners — presence matrix may 403 for hostel roles; render gracefully */}
@@ -217,12 +257,16 @@ function HostelPermissionsInner() {
         >
           <div className="flex items-center gap-2 text-text-muted">
             <Users className="w-4 h-4 shrink-0" />
-            <span className="text-xs font-semibold uppercase tracking-wide">Students On Campus</span>
+            <span className="text-xs font-semibold uppercase tracking-wide">
+              Students On Campus
+            </span>
           </div>
           {presenceLoading && !presence ? (
             <Loader2 className="w-5 h-5 animate-spin text-text-muted" />
           ) : (
-            <p className="text-2xl font-bold text-action-success">{presence ? studentsInside : "…"}</p>
+            <p className="text-2xl font-bold text-action-success">
+              {presence ? studentsInside : "…"}
+            </p>
           )}
           <p className="text-xs text-text-muted">
             {presence
@@ -265,7 +309,8 @@ function HostelPermissionsInner() {
             </h2>
             {presence?.data && (
               <span className="ml-auto text-xs text-text-muted">
-                updated {new Date(presence.data.lastUpdated).toLocaleTimeString()}
+                updated{" "}
+                {new Date(presence.data.lastUpdated).toLocaleTimeString()}
               </span>
             )}
           </div>
@@ -302,11 +347,17 @@ function HostelPermissionsInner() {
                     return (
                       <tr
                         key={g.id}
-                        onClick={() => inspect(buildHostelGateOccupancyInspection(gateRecord))}
+                        onClick={() =>
+                          inspect(
+                            buildHostelGateOccupancyInspection(gateRecord),
+                          )
+                        }
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            inspect(buildHostelGateOccupancyInspection(gateRecord));
+                            inspect(
+                              buildHostelGateOccupancyInspection(gateRecord),
+                            );
                           }
                         }}
                         tabIndex={0}
@@ -316,19 +367,25 @@ function HostelPermissionsInner() {
                       >
                         <td className="px-4 py-3 text-white font-medium">
                           {g.name}
-                          <span className="ml-2 text-xs text-text-muted font-mono">{g.code}</span>
+                          <span className="ml-2 text-xs text-text-muted font-mono">
+                            {g.code}
+                          </span>
                         </td>
                         {roles.map((r) => (
                           <td
                             key={r}
                             className={`px-4 py-3 text-right font-mono text-xs ${
-                              row[r] > 0 ? "text-action-success" : "text-text-muted"
+                              row[r] > 0
+                                ? "text-action-success"
+                                : "text-text-muted"
                             }`}
                           >
                             {row[r] ?? 0}
                           </td>
                         ))}
-                        <td className="px-4 py-3 text-right font-mono text-xs text-text-muted">{total}</td>
+                        <td className="px-4 py-3 text-right font-mono text-xs text-text-muted">
+                          {total}
+                        </td>
                       </tr>
                     );
                   })}
@@ -348,6 +405,7 @@ function HostelPermissionsInner() {
           title="Hostel Permissions"
           subtitle={`Pending hostel outpasses at stage “${role}” — approve, reject or escalate`}
           initialPermissions={pendingRows as never[]}
+          fetchUrl={permissionsUrl}
         />
       </WidgetBoundary>
 
@@ -356,16 +414,41 @@ function HostelPermissionsInner() {
   );
 }
 export default function HostelPermissionsPage() {
+  const role = useAuthStore((s) => s.user?.role);
+  const isCaretakerForNav = role === "caretaker";
   return (
-    <AuthGuard allowedRoles={['principal', 'hostel_manager', 'deputy_warden', 'caretaker', 'admin', 'sysadmin']}>
+    <AuthGuard
+      allowedRoles={[
+        "principal",
+        "hostel_manager",
+        "deputy_warden",
+        "caretaker",
+        "admin",
+        "sysadmin",
+      ]}
+    >
       <Suspense fallback={<PageLoading />}>
         <HostelPermissionsInner />
       </Suspense>
-    <DrillDownNav links={[
-  { href: "/hostel", label: "Approvals" },
-  { href: "/hostel/mess-and-config", label: "Mess & Config" },
-  { href: "/hostel/bridge-and-telemetry", label: "Bridge & Telemetry" }
-]} />
-</AuthGuard>
+      <DrillDownNav
+        links={
+          isCaretakerForNav
+            ? [
+                { href: "/caretaker", label: "Complaint Queue" },
+                { href: "/caretaker/students", label: "Residents" },
+                { href: "/caretaker/roster", label: "Roster" },
+                { href: "/caretaker/maintenance", label: "Maintenance" },
+              ]
+            : [
+                { href: "/hostel", label: "Approvals" },
+                { href: "/hostel/mess-and-config", label: "Mess & Config" },
+                {
+                  href: "/hostel/bridge-and-telemetry",
+                  label: "Bridge & Telemetry",
+                },
+              ]
+        }
+      />
+    </AuthGuard>
   );
 }

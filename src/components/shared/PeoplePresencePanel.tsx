@@ -56,6 +56,14 @@ interface AtRiskFlag {
   branch: string;
   hostel_block: string | null;
 }
+interface BlockCapacity {
+  block: string;
+  capacity: number;
+  occupancy: number;
+  available: number;
+  rooms: number;
+  fill_status: "under" | "at" | "over";
+}
 interface PresenceResponse {
   success: boolean;
   data: {
@@ -67,6 +75,20 @@ interface PresenceResponse {
       in_hostel_not_in_class: AtRiskFlag[];
       out_no_checkin: AtRiskFlag[];
       counts: { in_hostel_not_in_class: number; out_no_checkin: number };
+    };
+    /** additive: role-scoped slice + bed capacity + "no place" coverage. */
+    scope?: {
+      role: string;
+      kind: "campus" | "department" | "hostel_block";
+      departments?: string[];
+      block?: string | null;
+    };
+    byBlockCapacity?: BlockCapacity[];
+    coverage?: {
+      unassigned_branch: number;
+      day_scholars: number;
+      hostel_students: number;
+      unconfigured_blocks: string[];
     };
     generated_at: string;
   };
@@ -111,6 +133,25 @@ export function PeoplePresencePanel({ compact = false }: { compact?: boolean }) 
   const totals = payload?.totals;
   const people = payload?.people ?? [];
   const atRisk = payload?.atRisk;
+  const scope = payload?.scope;
+  const byBlockCapacity = useMemo(
+    () => payload?.byBlockCapacity ?? [],
+    [payload],
+  );
+  const coverage = payload?.coverage;
+  const capacityByKey = useMemo(
+    () => new Map(byBlockCapacity.map((c) => [c.block, c])),
+    [byBlockCapacity],
+  );
+  const unconfigured = useMemo(
+    () =>
+      new Set(
+        byHostelBlock
+          .filter((b) => b.key !== "day_scholar" && !capacityByKey.has(b.key))
+          .map((b) => b.key),
+      ),
+    [byHostelBlock, capacityByKey],
+  );
 
   // Branch labels (for the filter chips).
   const branchKeys = useMemo(
@@ -235,6 +276,39 @@ export function PeoplePresencePanel({ compact = false }: { compact?: boolean }) 
         </div>
       )}
 
+      {/* ── scope + coverage ("does everyone have a place") ── */}
+      {(scope?.kind !== "campus" ||
+        (coverage &&
+          (coverage.unassigned_branch > 0 || coverage.unconfigured_blocks.length > 0))) && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          {scope?.kind === "department" && (
+            <span className="rounded-full border border-border bg-bg-elevated/40 px-2 py-0.5 text-text-muted">
+              Your departments: {(scope.departments ?? []).length > 0 ? scope.departments!.join(", ") : "none resolvable"}
+            </span>
+          )}
+          {scope?.kind === "hostel_block" && (
+            <span className="rounded-full border border-border bg-bg-elevated/40 px-2 py-0.5 text-text-muted">
+              Block {scope.block}
+            </span>
+          )}
+          {coverage && coverage.unassigned_branch > 0 && (
+            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-600 dark:text-amber-400">
+              {coverage.unassigned_branch} unassigned branch
+            </span>
+          )}
+          {coverage && coverage.unconfigured_blocks.length > 0 && (
+            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-600 dark:text-amber-400">
+              {coverage.unconfigured_blocks.join(", ")}: no bed capacity configured
+            </span>
+          )}
+          {coverage && coverage.day_scholars > 0 && (
+            <span className="rounded-full border border-border bg-bg-elevated/40 px-2 py-0.5 text-text-muted">
+              {coverage.day_scholars} day scholars (no block needed)
+            </span>
+          )}
+        </div>
+      )}
+
       {/* ── Grand totals (clickable → state filter) ── */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {([
@@ -352,6 +426,33 @@ export function PeoplePresencePanel({ compact = false }: { compact?: boolean }) 
                   <span className="text-xs text-text-muted">{b.inside}/{b.total} in</span>
                 </div>
                 <StackedBar inside={b.inside} outside={b.outside} unknown={b.unknown} total={b.total} />
+                {b.key !== "day_scholar" &&
+                  (() => {
+                    const cap = capacityByKey.get(b.key);
+                    if (!cap) {
+                      return unconfigured.has(b.key) ? (
+                        <div className="mt-1 text-[10px] text-amber-500">
+                          no bed capacity configured
+                        </div>
+                      ) : null;
+                    }
+                    const over = cap.fill_status === "over";
+                    const full = cap.fill_status === "at";
+                    return (
+                      <div
+                        className={`mt-1 text-[10px] ${
+                          over ? "text-rose-500" : full ? "text-amber-500" : "text-text-muted"
+                        }`}
+                      >
+                        {cap.occupancy}/{cap.capacity} beds
+                        {over
+                          ? ` · over capacity by ${cap.occupancy - cap.capacity}`
+                          : full
+                            ? " · full"
+                            : ` · ${cap.available} free`}
+                      </div>
+                    );
+                  })()}
               </button>
             ))}
           </div>

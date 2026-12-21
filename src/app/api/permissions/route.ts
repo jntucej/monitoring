@@ -14,6 +14,7 @@ import {
   type WorkflowType,
 } from "@/lib/permission-workflow";
 import { RATE_LIMITS } from "@/config/app-constants";
+import { resolveHostelScope } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 
@@ -57,15 +58,38 @@ async function deriveHostelScope(
   studentUserId: string,
 ): Promise<"boys" | "girls" | null> {
   if (workflowType !== "hostel") return null;
-  const { rows } = await query<{ gender: string | null }>(
-    `SELECT gender FROM student_details WHERE user_id = $1 LIMIT 1`,
+  const { rows } = await query<{
+    gender: string | null;
+    building_gender: string | null;
+  }>(
+    `SELECT sd.gender,
+            hb.gender AS building_gender
+       FROM public.student_details sd
+       LEFT JOIN public.hostel_buildings hb
+              ON UPPER(hb.code) = UPPER(sd.hostel_block)
+      WHERE sd.user_id = $1
+      LIMIT 1`,
     [studentUserId],
   );
-  const g = rows[0]?.gender;
+  const g = (rows[0]?.gender ?? "").trim().toLowerCase();
   if (g === "male") return "boys";
   if (g === "female") return "girls";
+  const bg = (rows[0]?.building_gender ?? "").trim().toLowerCase();
+  if (bg === "male") return "boys";
+  if (bg === "female") return "girls";
   return null;
 }
+
+// Canonical exit-reason mapping for pass-type driven requests (the hosteller
+// gate ticket + PassCreateFormV2 send passType rather than a reason code).
+const PASS_TYPE_REASON_MAP: Record<string, string> = {
+  day_out: "day_pass",
+  local_outing: "day_pass",
+  outpass_home: "home_out",
+  overnight_out: "home_out",
+  medical_leave: "special_leave",
+  emergency_leave: "emergency",
+};
 
 // SLA windows are data-driven: `computeSlaDeadline` now resolves them from the
 // `config_permission_sla` table (migration 20271231000004) with a code fallback,
@@ -88,10 +112,12 @@ async function handlePost(
     studentUserId: (raw.studentUserId ?? raw.student_user_id ?? undefined) as string,
     hostelScope: (raw.hostelScope ?? raw.hostel_scope ?? undefined) as "boys" | "girls" | undefined,
     documentRequired: raw.documentRequired ?? raw.document_required,
-    fromDate: (raw.fromDate ?? raw.fromDatetime ?? raw.from ?? undefined) as string | undefined,
-    toDate: (raw.toDate ?? raw.toDatetime ?? raw.to ?? undefined) as string | undefined,
+    fromDate: (raw.fromDate ?? raw.fromDateTime ?? raw.fromDatetime ?? raw.from ?? undefined) as string | undefined,
+    toDate: (raw.toDate ?? raw.toDateTime ?? raw.toDatetime ?? raw.to ?? undefined) as string | undefined,
     reason: (raw.reason ?? raw.description ?? undefined) as string | undefined,
   } as CreatePermissionBody;
+  const passType = String(raw.passType ?? raw.pass_type ?? "").trim().toLowerCase();
+  const mappedReason = passType ? PASS_TYPE_REASON_MAP[passType] : undefined;
 
   const workflowType = body.workflowType;
   if (!workflowType || !VALID_WORKFLOWS.includes(workflowType)) {
@@ -105,7 +131,8 @@ async function handlePost(
   if (!["student", "parent", "guardian", "admin", "sysadmin", "staff", "faculty", "oie", "exam_branch"].includes(auth.role)) {
     return fail("FORBIDDEN", "Role may not submit permission requests", 403);
   }
-  const reason = (body.reason ?? "").trim();
+  const rawReason = (body.reason ?? "").trim();
+  const reason = workflowType === "hostel" && mappedReason ? mappedReason : rawReason;
   const priority = VALID_PRIORITIES.includes((body.priority ?? "medium") as "low" | "medium" | "high" | "urgent")
     ? (body.priority ?? "medium")
     : "medium";
@@ -140,11 +167,17 @@ async function handlePost(
 
   const initialStage = resolveInitialStageForRequester(workflowType, auth.role);
   const derivedScope = await deriveHostelScope(workflowType, studentUserId);
+  // Scope is always derived from the target student's gender. Only privileged
+  // staff may supply an explicit fallback when the student profile has no
+  // gender — students/parents/guardians cannot spoof hostel_scope.
+  const canSupplyExplicitScope = ["admin", "sysadmin", "principal", "vice_principal", "hod"].includes(auth.role);
   const explicitScope =
-    workflowType === "hostel" && (body.hostelScope === "boys" || body.hostelScope === "girls")
+    workflowType === "hostel" &&
+    canSupplyExplicitScope &&
+    (body.hostelScope === "boys" || body.hostelScope === "girls")
       ? body.hostelScope
       : null;
-  const hostelScope = explicitScope ?? derivedScope;
+  const hostelScope = derivedScope ?? explicitScope;
 
   const branch =
     workflowType === "staff_leave"
@@ -301,13 +334,34 @@ async function handleGet(
     // see everything
   } else if (["principal", "vice_principal"].includes(role)) {
     // see everything
-  } else if (["caretaker", "deputy_warden", "hostel_manager"].includes(role)) {
-    params.push(auth.userId);
-    where.push(`(
-      workflow_type <> 'hostel'
-      OR hostel_scope IS NULL
-      OR hostel_scope = (SELECT hostel_scope FROM users WHERE id = $${params.length})
-    )`);
+  } else if (["caretaker", "deputy_warden", "hostel_manager", "chief_warden"].includes(role)) {
+    // Block + gender isolation: scoped roles see non-hostel workflows they
+    // already had access to, plus only hostel tickets matching their gender
+    // scope and (when assigned) their block. NULL hostel_scope rows are NOT
+    // visible to scoped roles (closes the legacy leak).
+    const scope = await resolveHostelScope(auth);
+    if (!scope.allowed) {
+      where.push(`workflow_type <> 'hostel'`);
+    } else {
+      const clauses = [`workflow_type <> 'hostel'`];
+      const hostelClauses: string[] = [];
+      if (scope.gender !== "both") {
+        params.push(scope.gender);
+        hostelClauses.push(`hostel_scope = $${params.length}`);
+      } else {
+        hostelClauses.push(`hostel_scope IS NOT NULL`);
+      }
+      if (scope.block) {
+        params.push(scope.block);
+        hostelClauses.push(`EXISTS (
+          SELECT 1 FROM public.student_details sd_scope
+           WHERE (sd_scope.user_id = p.student_user_id OR sd_scope.user_id = p.requester_user_id)
+             AND UPPER(sd_scope.hostel_block) = UPPER($${params.length})
+        )`);
+      }
+      clauses.push(`(${hostelClauses.join(" AND ")})`);
+      where.push(`(${clauses.join(" OR ")})`);
+    }
   } else if (["hod", "faculty", "oie", "exam_branch", "exam_superintendent"].includes(role)) {
     params.push(auth.departmentId ?? "");
     where.push(`(workflow_type NOT IN ('staff_leave','memo') OR branch = $${params.length} OR branch IS NULL)`);
@@ -325,7 +379,7 @@ async function handleGet(
     )`);
   } else if (role === "student") {
     params.push(auth.userId);
-    where.push(`(requester_user_id = $${params.length} OR requester_user_id = $${params.length})`);
+    where.push(`(requester_user_id = $${params.length} OR student_user_id = $${params.length})`);
   } else if (role === "staff") {
     params.push(auth.userId);
     where.push(`(requester_user_id = $${params.length})`);

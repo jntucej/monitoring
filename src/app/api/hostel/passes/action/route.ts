@@ -3,6 +3,11 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { syncGatePassPermissions } from "@/lib/db";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByUserId,
+  scopeAllowsStudent,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -37,7 +42,7 @@ export interface PassActionBody {
 async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, AuthContext>) {
   const body = (await req.json().catch(() => ({}))) as PassActionBody;
   const auth = ctx.auth;
-  if (!["chief_warden", "deputy_warden", "hostel_manager", "admin", "sysadmin"].includes(auth.role)) {
+  if (!["chief_warden", "deputy_warden", "hostel_manager", "caretaker", "admin", "sysadmin"].includes(auth.role)) {
     return fail("FORBIDDEN", "Pass actions require a warden / hostel_manager role.", 403);
   }
   const { action, passId, oneClick, curfewTime } = body;
@@ -55,6 +60,23 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
   ).catch(() => ({ rows: [] as any[] }));
   const pass = p.rows[0];
   if (!pass) return fail("PASS_NOT_FOUND", "Gate pass not found.", 404);
+
+  // Block + gender isolation: non-admin hostel staff may only act on passes
+  // for students inside their own block/gender scope. Fail closed when
+  // unassigned.
+  if (!["admin", "sysadmin"].includes(auth.role)) {
+    const scope = await resolveHostelScope(auth);
+    if (!scope.isPrivileged) {
+      const student = await resolveStudentHostelByUserId(pass.user_id);
+      if (!scopeAllowsStudent(scope, student)) {
+        return fail(
+          "FORBIDDEN_HOSTEL_SCOPE",
+          "Pass belongs to a student outside your hostel block/gender scope.",
+          403,
+        );
+      }
+    }
+  }
 
   switch (action) {
     case "LOG_PARENT_CLEARANCE": {
@@ -182,5 +204,5 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
 export const POST = withApiChain(implPost, {
   route: "/api/hostel/passes/action",
   auth: "user",
-  requiredRole: ["chief_warden", "deputy_warden", "hostel_manager", "admin", "sysadmin"],
+  requiredRole: ["chief_warden", "deputy_warden", "hostel_manager", "caretaker", "admin", "sysadmin"],
 });

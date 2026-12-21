@@ -41,7 +41,7 @@ async function handleGet(req: NextRequest) {
 
   const { rows: pendingRecipients } = await query(
     `SELECT u.name, u.unique_id AS code, u.role,
-            sd.department, COALESCE(sd.hostel_block, u.hostel_block) AS hostel_block
+            sd.department, COALESCE(sd.hostel_block, u.assigned_hostel) AS hostel_block
        FROM public.campus_feed_receipts r
        JOIN public.users u ON u.id = r.user_id
        LEFT JOIN public.student_details sd ON sd.user_id = u.id

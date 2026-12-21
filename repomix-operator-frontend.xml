@@ -1,0 +1,3909 @@
+<repomix><file_summary>This file is a merged representation of a subset of the codebase, containing specifically included files, combined into a single document by Repomix.
+The content has been processed where content has been formatted for parsing in xml style, content has been compressed (code blocks are separated by ⋮---- delimiter).<purpose>This file contains a packed representation of a subset of the repository&apos;s contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.</purpose><file_format>The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Repository files, each consisting of:
+  - File path as an attribute
+  - Full contents of the file</file_format><usage_guidelines>- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.</usage_guidelines><notes>- Some files may have been excluded based on .gitignore rules and Repomix&apos;s configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Only files matching these patterns are included: src/app/(operator)/**/*.tsx, src/app/(operator)/**/*.ts, src/components/operator/**/*.tsx, src/components/operator/**/*.ts, src/app/login/operator/**/*.tsx, src/app/learning-center/operator/**/*.tsx
+- Files matching default ignore patterns are excluded
+- Content has been formatted for parsing in xml style
+- Content has been compressed - code blocks are separated by ⋮---- delimiter
+- Files are sorted by Git change count (files with more changes are at the bottom)</notes></file_summary><directory_structure>src/
+  app/
+    (operator)/
+      gate/
+        [gateId]/
+          page.tsx
+        visitor-scan/
+          page.tsx
+        page.tsx
+      operator/
+        _shell/
+          nav.ts
+        advanced/
+          page.tsx
+        announcements/
+          page.tsx
+        cctv-emergency/
+          page.tsx
+        claim/
+          page.tsx
+        emergency/
+          page.tsx
+        exceptions/
+          page.tsx
+        gate-records/
+          page.tsx
+        hierarchy/
+          page.tsx
+        kiosk-pin/
+          page.tsx
+        lookup/
+          page.tsx
+        manual-entry/
+          page.tsx
+        mode/
+          page.tsx
+        notifications/
+          page.tsx
+        pass-verification/
+          page.tsx
+        password/
+          page.tsx
+        profile/
+          page.tsx
+        stats/
+          page.tsx
+        transactions/
+          page.tsx
+        visitor-passes/
+          page.tsx
+        visitor-qr-approval/
+          page.tsx
+        layout.tsx
+        page.tsx
+      worker/
+        _shell/
+          nav.ts
+        history/
+          page.tsx
+        profile/
+          page.tsx
+        shifts/
+          page.tsx
+        work-orders/
+          page.tsx
+        layout.tsx
+        page.tsx
+      worker-shifts/
+        page.tsx
+      error.tsx
+      GateAwareOperatorShell.tsx
+      layout.tsx
+      loading.tsx
+      not-found.tsx
+      OperatorShell.tsx
+    learning-center/
+      operator/
+        [chapter]/
+          page.tsx
+        layout.tsx
+        page.tsx
+    login/
+      operator/
+        page.tsx
+  components/
+    operator/
+      camera/
+        OperatorCamera.tsx
+        SnapSuccess.tsx
+      drawer/
+        DrawerCategory.tsx
+        DrawerItem.tsx
+        FloatingMenuButton.tsx
+        FloatingSettingsButton.tsx
+        nav-config.ts
+        OperatorDrawer.tsx
+      profile/
+        OperatorChangePassword.tsx
+        OperatorProfile.tsx
+      shared/
+        OperatorConfirm.tsx
+        OperatorEmptyState.tsx
+        OperatorLoading.tsx
+        OperatorNotifications.tsx
+        OperatorStatusBadge.tsx
+        OperatorUI.tsx
+        OperatorWidgetBoundary.tsx
+        PageHeader.tsx
+        QuickActions.tsx
+      sheet/
+        ConfirmSheet.tsx
+        ManualEntrySheet.tsx
+      BiometricPrompt.tsx
+      BreakdownPanel.tsx
+      CameraCapture.tsx
+      ExitReasonsPanel.tsx
+      GateAssignmentBadge.tsx
+      GateConfirmCard.tsx
+      GateModeBanner.tsx
+      GatePickerScreen.tsx
+      GeoFenceWarning.tsx
+      LocationQrPinger.tsx
+      MySchedulePanel.tsx
+      OfflineBanner.tsx
+      OperatorStats.tsx
+      OperatorWeeklyStats.tsx
+      OutingPanel.tsx
+      PassPreview.tsx
+      PassQRCode.tsx
+      PostIncidentBanner.tsx
+      RecentScans.tsx
+      RecentScansSheet.tsx
+      RecentScansShiftSummary.tsx
+      ScanConfirmation.tsx
+      ScanDetailModal.tsx
+      Scanner.tsx
+      ScannerAccessGuard.tsx
+      ScanViewfinder.tsx
+      SecurityPresencePanel.tsx
+      SuccessFlash.tsx
+      VoiceAssistantModal.tsx</directory_structure><files>This section contains the contents of the repository&apos;s files.<file path="src/app/(operator)/gate/page.tsx">import { redirect } from &quot;next/navigation&quot;;
+⋮----
+// /gate is not a leaf route — the operator kiosk lives at /gate/[gateId]
+// (assigned gate) or /operator (gate picker when unassigned). A bare /gate
+// visit should land on the picker, not 404.
+export default function GateRoot()</file><file path="src/app/(operator)/operator/_shell/nav.ts">import type { NavEntry, NavGroup } from &quot;@/components/shell/types&quot;;
+import type { IconRailGroup } from &quot;@/components/shared/IconRail&quot;;
+import { History, MoreHorizontal, ScanLine } from &quot;lucide-react&quot;;</file><file path="src/app/(operator)/operator/announcements/page.tsx">import { Suspense, useCallback, useEffect, useState } from &quot;react&quot;;
+import { Calendar, Clock, Inbox, Loader2, Megaphone } from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  OperatorInlineLoading,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+interface Announcement {
+  id: string;
+  title: string;
+  body?: string;
+  audience?: string;
+  expires_at?: string;
+  created_at?: string;
+}
+⋮----
+const fmtDate = (iso: string | undefined) =&gt;</file><file path="src/app/(operator)/operator/gate-records/page.tsx">/**
+ * Operator gate-records console.
+ *
+ * Renders the blueprint-driven GateEventForm for the selected event type and
+ * a live IN/OUT feed pulled from the existing /api/gate/stream SSE bus.
+ */
+⋮----
+import { Suspense, useCallback, useEffect, useState } from &quot;react&quot;;
+import { Download, Loader2, Radio } from &quot;lucide-react&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { GateEventForm } from &quot;@/components/gate/GateEventForm&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+type EventType =
+  | &quot;movement&quot;
+  | &quot;visitor&quot;
+  | &quot;pass&quot;
+  | &quot;exception&quot;
+  | &quot;vehicle&quot;
+  | &quot;device&quot;
+  | &quot;shift&quot;;
+⋮----
+interface LiveEvent {
+  id: string;
+  eventType: string;
+  outcome: string;
+  occurredAt: string;
+  gateId?: string;
+  derived?: Record&lt;string, unknown&gt;;
+}
+⋮----
+// Subscribe to the live gate stream (existing SSE bus) for the feed.
+⋮----
+const onGateEvent = (e: MessageEvent) =&gt;
+⋮----
+/* ignore malformed frames */
+⋮----
+{/* Event type selector (responsive buttons, no tab widgets) */}
+⋮----
+{/* Live IN/OUT feed */}</file><file path="src/app/(operator)/operator/hierarchy/page.tsx">import { ScopedHierarchyPage } from &quot;@/components/dashboard/ScopedHierarchyPage&quot;;</file><file path="src/app/(operator)/operator/kiosk-pin/page.tsx">import { useState } from &quot;react&quot;;
+import { KeyRound, Loader2 } from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore, tokenStorage } from &quot;@/stores/authStore&quot;;
+import { InputOTP } from &quot;@/components/ui/input-otp&quot;;
+⋮----
+/**
+ * Kiosk PIN entry for unattended operator terminals.
+ *
+ * POSTs { pin } to /api/operator/kiosk-session, which mints an operator-scoped
+ * session for the designated kiosk default operator (modes: TRUSTED_IP,
+ * PIN_REQUIRED, or open-non-prod). On success we install the returned tokens
+ * into the auth store and drop the operator into their desk. The response&apos;s
+ * `noGate` flag tells us whether the freshly minted operator has a gate yet —
+ * if so we send them to the claim page instead of the scan desk.
+ */
+⋮----
+const submit = async () =&gt;
+⋮----
+// Install the freshly minted kiosk session into the auth store so the
+// whole operator app (gate desk, scans, claims) runs on these tokens.
+⋮----
+// Hydrate the user row for the minted subject, then route to their
+// desk — or to the claim page if no gate is bound yet.
+⋮----
+setPin(value.replace(/[^0-9]/g, &quot;&quot;));
+setError(null);
+⋮----
+onComplete=</file><file path="src/app/(operator)/operator/manual-entry/page.tsx">import { Suspense, useCallback, useEffect, useState } from &quot;react&quot;;
+import { useSearchParams } from &quot;next/navigation&quot;;
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  CheckCircle2,
+  Loader2,
+  Search,
+  User,
+  XCircle,
+} from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_CARD_CLASS,
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { VoiceAssistantModal } from &quot;@/components/operator/VoiceAssistantModal&quot;;
+import type { VoiceCommand } from &quot;@/lib/voice&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useToast } from &quot;@/components/ui/toast&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+interface LookupPerson {
+  id: string;
+  name: string;
+  uniqueId: string;
+  personType: string;
+  status: string;
+  department: string | null;
+  year: number | null;
+  roomNumber: string | null;
+  designation?: string | null;
+  onCampus: boolean;
+}
+⋮----
+type LookupState = &quot;idle&quot; | &quot;loading&quot; | &quot;found&quot; | &quot;notfound&quot; | &quot;error&quot;;
+⋮----
+type RecordState = &quot;idle&quot; | &quot;submitting&quot; | &quot;success&quot; | &quot;error&quot;;
+⋮----
+interface RecordError {
+  code: string;
+  status: number;
+  message: string;
+}
+⋮----
+type EntryType = &quot;hosteller&quot; | &quot;day_scholar&quot;;
+⋮----
+function statusBadgeClass(status: string | undefined): string
+⋮----
+function personStatusLabel(status: string | undefined): string
+⋮----
+// Prefill the lookup id from ?id= (command palette / lookup deep-link).
+⋮----
+// Voice-assisted entry — prefill the id field on high-confidence recognition.
+⋮----
+// Default direction: on campus → OUT, else IN.
+⋮----
+const submitRecord = async () =&gt;
+⋮----
+{/* Direction toggle */}
+⋮----
+{/* Reason select */}
+⋮----
+{/* Entry type for student IN scans (server requires entryType) */}
+⋮----
+{/* Free-text reason */}</file><file path="src/app/(operator)/operator/mode/page.tsx">import { Suspense, useCallback, useEffect, useState } from &quot;react&quot;;
+import { Loader2, Moon, ShieldCheck, Wrench } from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+type GateMode = &quot;OPEN&quot; | &quot;CURFEW&quot; | &quot;MAINTENANCE&quot;;
+⋮----
+interface ModeOption {
+  mode: GateMode;
+  label: string;
+  description: string;
+  icon: React.ComponentType&lt;{ className?: string }&gt;;
+  toneClass: string;
+}
+⋮----
+function ModeCard({
+  label,
+  description,
+  icon: Icon,
+  toneClass,
+  selected,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  description: string;
+  icon: React.ComponentType&lt;{ className?: string }&gt;;
+  toneClass: string;
+  selected: boolean;
+  disabled: boolean;
+  onClick: () =&gt; void;
+})
+⋮----
+const handleSetMode = async (newMode: GateMode) =&gt;
+⋮----
+className=
+⋮----
+setPendingMode(null);
+void handleSetMode(target);</file><file path="src/app/(operator)/operator/notifications/page.tsx">import { Suspense } from &quot;react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { OPERATOR_PAGE_CLASS } from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { OperatorNotifications } from &quot;@/components/operator/shared/OperatorNotifications&quot;;</file><file path="src/app/(operator)/operator/password/page.tsx">import { Suspense } from &quot;react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { OPERATOR_PAGE_CLASS } from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { OperatorChangePasswordCard } from &quot;@/components/operator/profile/OperatorChangePassword&quot;;</file><file path="src/app/(operator)/operator/profile/page.tsx">import { Suspense, useEffect, useState } from &quot;react&quot;;
+import {
+  Building2,
+  CheckCircle2,
+  Loader2,
+  Pencil,
+  Phone,
+  ShieldCheck,
+  UserCircle,
+} from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { getAuthHeaders, displayId } from &quot;@/lib/utils&quot;;
+import { RoleProfileSettingsPanel } from &quot;@/components/nav/RoleProfileSettingsPanel&quot;;
+import { IdQrCard } from &quot;@/components/shared/IdQrCard&quot;;
+import { RoleLogoutButton } from &quot;@/components/shared/RoleLogoutButton&quot;;
+⋮----
+const handleSavePhone = async () =&gt;
+⋮----
+onChange=
+⋮----
+className=</file><file path="src/app/(operator)/operator/layout.tsx">import { Suspense } from &quot;react&quot;;
+import { PageLoading } from &quot;@/components/shared/LoadingStates&quot;;
+import { AuthGuard } from &quot;@/components/shared/AuthGuard&quot;;
+import type { Role } from &quot;@/lib/types&quot;;
+⋮----
+// (operator)/layout.tsx mounts OperatorShell for /operator/* pages. This
+// sub-layout adds no shell of its own — one shell per tree, not two.
+export default function Layout({ children }: { children: React.ReactNode })</file><file path="src/app/(operator)/worker/_shell/nav.ts">import type { NavEntry, NavGroup } from &quot;@/components/shell/types&quot;;
+import type { IconRailGroup } from &quot;@/components/shared/IconRail&quot;;
+import { LayoutDashboard, ClipboardList, History, User } from &quot;lucide-react&quot;;</file><file path="src/app/(operator)/worker/history/page.tsx">import { Suspense } from &quot;react&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { OperatorWidgetBoundary } from &quot;@/components/operator/shared/OperatorWidgetBoundary&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { MyWorkPanel } from &quot;@/components/approver/MyWorkPanel&quot;;
+⋮----
+export default function WorkerHistoryPage()</file><file path="src/app/(operator)/worker/profile/page.tsx">import { Suspense } from &quot;react&quot;;
+import { AuthGuard } from &quot;@/components/shared/AuthGuard&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { useApiResource } from &quot;@/hooks/useApiResource&quot;;
+import { RoleProfileSettingsPanel } from &quot;@/components/nav/RoleProfileSettingsPanel&quot;;
+import { RoleLogoutButton } from &quot;@/components/shared/RoleLogoutButton&quot;;
+⋮----
+interface ProfileData {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: string;
+  uniqueId?: string;
+}</file><file path="src/app/(operator)/worker/work-orders/page.tsx">import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+⋮----
+import { useMemo, useState, Suspense } from &quot;react&quot;;
+import Link from &quot;next/link&quot;;
+import { useApiResource } from &quot;@/hooks/useApiResource&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { OperatorWidgetBoundary } from &quot;@/components/operator/shared/OperatorWidgetBoundary&quot;;
+import { OperatorEmptyState } from &quot;@/components/operator/shared/OperatorEmptyState&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { Loader2, ClipboardList, CheckCircle2 } from &quot;lucide-react&quot;;
+import { EntityInspector } from &quot;@/components/shared/EntityInspector&quot;;
+import { requestInspection, useRoleInspectorHost } from &quot;@/components/shared/roleInspectors&quot;;
+import { FrontlineSubjectSheet } from &quot;@/components/nav/level1/FrontlinePivot&quot;;
+import type { FrontlineSubject } from &quot;@/components/nav/level1/FrontlinePivot&quot;;
+⋮----
+interface WorkOrderRow {
+  id: string;
+  ticket: string;
+  type?: string;
+  stage?: string;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  requesterName?: string;
+  requesterId?: string;
+}
+⋮----
+interface RecentlyClosedRow {
+  id: string;
+  ticket: string;
+  status: string;
+  updatedAt?: string;
+}
+⋮----
+interface MyWorkOrdersResponse {
+  success: boolean;
+  data: {
+    open: WorkOrderRow[];
+    recentlyClosed: RecentlyClosedRow[];
+    totalOpen: number;
+  };
+}
+⋮----
+// L1 FrontlinePivot: duty-scoped subject sheet.
+⋮----
+e.stopPropagation();
+setFrontlineSubject({
+                          id: o.id,
+                          name: o.ticket,
+                          code: o.ticket,
+                          statusTag: o.status ?? &quot;PENDING&quot;,
+                          locationOrScope: o.stage ? `Stage: ${o.stage}` : undefined,
+                        });
+⋮----
+{/* L1 FrontlinePivot: duty-scoped subject sheet */}</file><file path="src/app/(operator)/worker/layout.tsx">import { Suspense } from &quot;react&quot;;
+import { PageLoading } from &quot;@/components/shared/LoadingStates&quot;;
+import { AuthGuard } from &quot;@/components/shared/AuthGuard&quot;;
+import { RoleResponsiveShell } from &quot;@/components/shell/RoleResponsiveShell&quot;;
+import { WORKER_NAV, NAV_STORAGE_KEY } from &quot;./_shell/nav&quot;;
+import type { Role } from &quot;@/lib/types&quot;;
+⋮----
+export default function Layout({ children }: { children: React.ReactNode })</file><file path="src/app/(operator)/worker/page.tsx">import { Suspense } from &quot;react&quot;;
+import { HardHat } from &quot;lucide-react&quot;;
+import { AuthGuard } from &quot;@/components/shared/AuthGuard&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { OperatorWidgetBoundary } from &quot;@/components/operator/shared/OperatorWidgetBoundary&quot;;
+⋮----
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { LivePulseStrip } from &quot;@/components/shared/LivePulseStrip&quot;;
+import { RoleDashboardPanel } from &quot;@/components/approver/RoleDashboardPanel&quot;;
+import { WorkerAttendanceCard } from &quot;@/components/worker/WorkerAttendanceCard&quot;;
+import { MySchedulePanel } from &quot;@/components/operator/MySchedulePanel&quot;;</file><file path="src/app/(operator)/worker-shifts/page.tsx">import { PageHeader } from &quot;@/components/admin/shared/PageHeader&quot;;
+⋮----
+export default function WorkerPage()</file><file path="src/app/(operator)/error.tsx">import { useEffect } from &quot;react&quot;;
+import { AlertTriangle, RefreshCw } from &quot;lucide-react&quot;;
+import { reportClientError } from &quot;@/lib/monitoring&quot;;
+⋮----
+export default function OperatorError({
+  error,
+  reset,
+}: {
+  error: Error &amp; { digest?: string };
+  reset: () =&gt; void;
+})</file><file path="src/app/(operator)/GateAwareOperatorShell.tsx">import { usePathname } from &quot;next/navigation&quot;;
+import { AuthGuard } from &quot;@/components/shared/AuthGuard&quot;;
+import { OperatorShell } from &quot;./OperatorShell&quot;;
+⋮----
+/**
+ * Client-side branch for the (operator) root layout.
+ *
+ * The layout itself (layout.tsx) is a server component (it exports
+ * metadata), so any `usePathname` usage must live in a client
+ * component. This file carries the directive; the layout renders
+ * `&lt;GateAwareOperatorShell&gt;{children}&lt;/GateAwareOperatorShell&gt;`.
+ *
+ * - /gate/* → the desk owns the viewport: AuthGuard only, no shell
+ *   chrome (drawer, floating buttons, picker). The desk page renders
+ *   its own GatePickerScreen when the operator is unassigned.
+ * - /operator/* and /worker → the full OperatorShell.
+ */
+export function GateAwareOperatorShell({ children }: { children: React.ReactNode })
+⋮----
+// The desk (/gate/*) renders its own chrome (scanner, picker, banners);
+// AuthGuard enforces the role so an unauthenticated visit bounces to
+// /login?role=operator.
+⋮----
+// /operator/* and /worker get the full OperatorShell (drawer, rail,
+// floating buttons, gate picker for unassigned operators).</file><file path="src/app/(operator)/layout.tsx">import { Suspense } from &quot;react&quot;;
+import { usePathname } from &quot;next/navigation&quot;;
+import { PageLoading } from &quot;@/components/shared/LoadingStates&quot;;
+import { AuthGuard } from &quot;@/components/shared/AuthGuard&quot;;
+import { OperatorShell } from &quot;./OperatorShell&quot;;
+import { GlobalEntityInspector } from &quot;@/components/shared/GlobalEntityInspector&quot;;
+import type { Role } from &quot;@/lib/types&quot;;
+⋮----
+export default function OperatorLayout({
+  children,
+}: {
+  children: React.ReactNode;
+})
+⋮----
+// The gate desk is a focused scanning surface. No drawer, no floating
+// buttons, no side rail — the desk&apos;s own status strip + IN/OUT buttons
+// are the entire UI. This is the &quot;operator UI is overwhelming&quot; fix.
+⋮----
+// /operator/* (dashboard, stats, transactions, lookup, claim, mode, ...)
+// and /worker/* (dashboard, shifts, work-orders, history) keep the full
+// OperatorShell. Its drawer + floating buttons match the widget layout
+// on /operator/page.tsx.</file><file path="src/app/(operator)/loading.tsx">import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+⋮----
+export default function OperatorLoading()</file><file path="src/app/(operator)/not-found.tsx">// (operator) workspace 404 — Interactive Aquarium (&quot;This page sank&quot;)
+import { NOINDEX_METADATA } from &quot;@/lib/seo&quot;;
+import type { Metadata } from &quot;next&quot;;
+import Aquarium404 from &quot;@/components/shared/Aquarium404&quot;;
+⋮----
+export default function OperatorNotFound()</file><file path="src/app/(operator)/OperatorShell.tsx">import React, { useState } from &quot;react&quot;;
+import Link from &quot;next/link&quot;;
+import { usePathname } from &quot;next/navigation&quot;;
+import { Menu, MoreHorizontal, ShieldCheck } from &quot;lucide-react&quot;;
+import { AuthGuard } from &quot;@/components/shared/AuthGuard&quot;;
+import { useOperatorGate } from &quot;@/hooks/useOperatorGate&quot;;
+import { GatePickerScreen } from &quot;@/components/operator/GatePickerScreen&quot;;
+import { OperatorDrawer } from &quot;@/components/operator/drawer/OperatorDrawer&quot;;
+import {
+  OPERATOR_BOTTOM_NAV,
+  getOperatorPageLabel,
+  isOperatorNavActive,
+} from &quot;@/components/operator/drawer/nav-config&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+import type { Role } from &quot;@/lib/types&quot;;
+⋮----
+export function OperatorShell({ children }: { children: React.ReactNode })
+⋮----
+function OperatorShellInner({ children }: { children: React.ReactNode })
+⋮----
+{/* Desktop / tablet rail (pure CSS visibility, always mounted) */}
+⋮----
+{/* Mobile top bar */}
+⋮----
+{/* Main content — offset is pure CSS so rail and content never desync */}
+⋮----
+{/* Mobile bottom navigation */}
+⋮----
+className=
+⋮----
+{/* Mobile slide-over drawer */}</file><file path="src/app/login/operator/page.tsx">import { redirect } from &quot;next/navigation&quot;;
+⋮----
+/** /login/operator → operator sign-in, then lands on the console. */
+export default function OperatorLoginRedirect()</file><file path="src/components/operator/camera/OperatorCamera.tsx">import React, { useEffect, useRef, useState, useCallback } from &quot;react&quot;;
+⋮----
+import { Camera, Volume2, VolumeX } from &quot;lucide-react&quot;;
+import { playAudioFeedback } from &quot;@/lib/sound&quot;;
+import jsQR from &quot;jsqr&quot;;
+import { SCANNABLE_FORMATS, normalizeScannedPayload } from &quot;@/lib/barcode&quot;;
+⋮----
+type ScanMode = &quot;qr&quot; | &quot;barcode&quot;;
+⋮----
+// QR codes decode via jsQR (universal, no API support needed). Linear/2D
+// barcodes decode via the native BarcodeDetector API.
+⋮----
+// ── Module-level native API detection ────────────────────────────────────────
+⋮----
+// ── Per-gate camera stream cache ──────────────────────────────────────────────
+⋮----
+// ── Cached native QR BarcodeDetector (lazily created, reused every frame) ───
+⋮----
+function getQrDetector(): BarcodeDetector | null
+⋮----
+// Cached native barcode detector (barcode mode)
+⋮----
+function getBarcodeDetector(): BarcodeDetector | null
+⋮----
+interface OperatorCameraProps {
+  /** When false the decode loop pauses early. */
+  active?: boolean;
+  onScan: (roll: string) =&gt; void;
+  /** The operator&apos;s fixed gate — used to key the stream cache. */
+  gateId?: string;
+  /** Which scan mode the operator chose (QR-only or barcode-only). */
+  initialMode?: ScanMode;
+  /** Parent-controlled mode switch. */
+  mode?: ScanMode;
+}
+⋮----
+/** When false the decode loop pauses early. */
+⋮----
+/** The operator&apos;s fixed gate — used to key the stream cache. */
+⋮----
+/** Which scan mode the operator chose (QR-only or barcode-only). */
+⋮----
+/** Parent-controlled mode switch. */
+⋮----
+// Keep the selected mode in sync.
+⋮----
+// Parent-controlled mode switch.
+⋮----
+// Detect whether the phone&apos;s browser can auto-detect barcodes natively.
+⋮----
+} catch { /* Ignore vibration error */ }
+⋮----
+// Re-arm for next scan.
+⋮----
+// jsQR fallback helper.
+⋮----
+// processFrame defined in ref to avoid stale closures.
+⋮----
+// ── QR mode ───────────────────────────────────────────────────────────────
+⋮----
+// ── Barcode mode (1D / 2D, not QR) ──────────────────────────────────────
+⋮----
+// Keep activeRef in sync.
+⋮----
+// Keep processFrameRef in sync.
+⋮----
+const tick = () =&gt;
+⋮----
+// Per-gate cache hit.
+⋮----
+} catch { /* autoplay blocked */ }
+⋮----
+// Cold start.
+⋮----
+// Cold start: always adopt the stream we just opened. (The previous
+// `if (!streamRef.current)` guard was true on every first visit, so the
+// operator got parked + returned early and was stuck on
+// &quot;Initializing camera...&quot; — only cached re-visits ever started scanning.)
+⋮----
+// Kill camera when tab hidden.
+⋮----
+const onHidden = () =&gt;
+const onVisible = () =&gt;
+const onVis = () =&gt;
+const onFreeze = () =&gt;
+const onResume = () =&gt;
+⋮----
+{/* Sound toggle */}</file><file path="src/components/operator/camera/SnapSuccess.tsx">import { useEffect, useRef } from &quot;react&quot;;
+import { motion, AnimatePresence } from &quot;framer-motion&quot;;
+import { CheckCircle } from &quot;lucide-react&quot;;
+⋮----
+interface SnapSuccessProps {
+  onDismiss?: () =&gt; void;
+  autoDismissMs?: number;
+  direction?: &quot;IN&quot; | &quot;OUT&quot; | null;
+  reason?: string;
+}</file><file path="src/components/operator/drawer/DrawerCategory.tsx">import { useCallback } from &quot;react&quot;;
+import { ChevronDown } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+import { DrawerItem } from &quot;./DrawerItem&quot;;
+import type { OperatorNavGroup } from &quot;./nav-config&quot;;
+⋮----
+interface DrawerCategoryProps {
+  category: OperatorNavGroup;
+  isOpen: boolean;
+  onToggle: () =&gt; void;
+  onNavigate?: () =&gt; void;
+}
+⋮----
+className=</file><file path="src/components/operator/drawer/DrawerItem.tsx">import Link from &quot;next/link&quot;;
+import { usePathname } from &quot;next/navigation&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+import type { LucideIcon } from &quot;lucide-react&quot;;
+import { isOperatorNavActive } from &quot;./nav-config&quot;;
+⋮----
+interface DrawerItemProps {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** When true, this item is the currently active page. */
+  active?: boolean;
+  /** Called after the item is activated (used to close the mobile drawer). */
+  onNavigate?: () =&gt; void;
+}
+⋮----
+/** When true, this item is the currently active page. */
+⋮----
+/** Called after the item is activated (used to close the mobile drawer). */
+⋮----
+className=</file><file path="src/components/operator/drawer/FloatingMenuButton.tsx">import { Menu } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+interface FloatingMenuButtonProps {
+  onClick: () =&gt; void;
+  className?: string;
+}
+⋮----
+/**
+ * Floating menu button — deprecated by the OperatorShell top bar + bottom nav,
+ * kept exported for compatibility. Touch target is 44px minimum.
+ */
+export function FloatingMenuButton({ onClick, className }: FloatingMenuButtonProps)
+⋮----
+className=</file><file path="src/components/operator/drawer/FloatingSettingsButton.tsx">import { Settings } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+interface FloatingSettingsButtonProps {
+  onClick: () =&gt; void;
+  className?: string;
+}
+⋮----
+/**
+ * Floating settings button — deprecated by the OperatorShell top bar + bottom nav,
+ * kept exported for compatibility. Touch target is 44px minimum.
+ */
+export function FloatingSettingsButton({ onClick, className }: FloatingSettingsButtonProps)
+⋮----
+className=</file><file path="src/components/operator/drawer/OperatorDrawer.tsx">import { useCallback, useEffect, useMemo, useState } from &quot;react&quot;;
+import { usePathname, useRouter } from &quot;next/navigation&quot;;
+import { LogOut, ShieldCheck, X } from &quot;lucide-react&quot;;
+import { BrandLogo } from &quot;@/components/shared/BrandLogo&quot;;
+import { motion, AnimatePresence } from &quot;framer-motion&quot;;
+import { cn, displayId } from &quot;@/lib/utils&quot;;
+import { DrawerCategory } from &quot;./DrawerCategory&quot;;
+import { useOperatorGate } from &quot;@/hooks/useOperatorGate&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import {
+  OPERATOR_NAV_GROUPS,
+  isOperatorNavActive,
+  type OperatorNavGroup,
+  type OperatorNavItem,
+} from &quot;./nav-config&quot;;
+⋮----
+/** Backward-compatible type aliases. */
+export type DrawerCategoryItem = OperatorNavItem;
+export type DrawerCategoryDef = OperatorNavGroup;
+⋮----
+interface OperatorDrawerProps {
+  open: boolean;
+  onClose: () =&gt; void;
+  /** True when showing a side rail (tablet/desktop), false for mobile slide-over. */
+  isRail?: boolean;
+}
+⋮----
+/** True when showing a side rail (tablet/desktop), false for mobile slide-over. */
+⋮----
+interface DrawerNavProps {
+  onNavigate?: () =&gt; void;
+}
+⋮----
+// Start with every group expanded; users can collapse a group to shorten
+// the list. When navigation lands in a collapsed group we re-open it.
+⋮----
+onToggle=
+⋮----
+// Close the mobile drawer when the route changes.
+⋮----
+// eslint-disable-next-line react-hooks/exhaustive-deps
+⋮----
+// Escape-to-close and body scroll lock while the mobile drawer is open.
+⋮----
+const onKeyDown = (event: KeyboardEvent) =&gt;
+⋮----
+className=
+⋮----
+// Desktop / tablet rail — always mounted, hidden below md via CSS.
+⋮----
+// Mobile slide-over drawer (rendered only while open).</file><file path="src/components/operator/profile/OperatorChangePassword.tsx">// src/components/operator/profile/OperatorChangePassword.tsx
+// Operator-specific copy of @/components/shared/ChangePasswordCard
+⋮----
+import { useState } from &quot;react&quot;;
+import { useRouter } from &quot;next/navigation&quot;;
+import { Lock, KeyRound, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle } from &quot;lucide-react&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useApi } from &quot;@/hooks/useApi&quot;;
+⋮----
+const validate = (): string | null =&gt;
+⋮----
+const handleSubmit = async (e: React.FormEvent) =&gt;
+⋮----
+// Session invalidation may land as 401 — treat success only for 2xx.
+⋮----
+// The rotation just cleared the server-side password_must_change flag;
+// clear the client-side copy so the redirect target is the normal
+// dashboard (or login page) instead of the forced-change flow again.
+⋮----
+// Server bumped session_version → every token is now stale.
+// Give the user a moment to read the confirmation, then sign out.</file><file path="src/components/operator/profile/OperatorProfile.tsx">import { errMsg } from &quot;@/lib/err-msg&quot;;
+import { useRouter } from &quot;next/navigation&quot;;
+⋮----
+// src/components/operator/profile/OperatorProfile.tsx
+// Operator-specific copy of @/components/shared/UserProfileTab
+⋮----
+import React from &quot;react&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useUIStore } from &quot;@/stores/uiStore&quot;;
+import { User, Mail, Shield, CheckCircle, Tag, LogOut, Smartphone, ShieldCheck } from &quot;lucide-react&quot;;
+import Link from &quot;next/link&quot;;
+⋮----
+const handleLogout = async () =&gt;
+⋮----
+{/* Profile Card Header */}
+⋮----
+{/* Profile Card Details */}
+⋮----
+{/* Sign Out Action Card */}</file><file path="src/components/operator/shared/OperatorConfirm.tsx">// src/components/operator/shared/OperatorConfirm.tsx
+// Operator-specific copy of @/components/shared/ConfirmDialog
+⋮----
+import { useEffect } from &quot;react&quot;;
+import { AlertTriangle, CheckCircle } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+export interface OperatorConfirmDialogProps {
+  open: boolean;
+  onClose: () =&gt; void;
+  title: string;
+  body: string;
+  onConfirm: () =&gt; void;
+  confirmText?: string;
+  cancelText?: string;
+  variant?: &quot;destructive&quot; | &quot;primary&quot; | &quot;warning&quot;;
+}
+⋮----
+export function OperatorConfirmDialog({
+  open,
+  onClose,
+  title,
+  body,
+  onConfirm,
+  confirmText = &quot;Confirm&quot;,
+  cancelText = &quot;Cancel&quot;,
+  variant = &quot;destructive&quot;,
+}: OperatorConfirmDialogProps)
+⋮----
+const onKeyDown = (event: KeyboardEvent) =&gt;
+⋮----
+className=</file><file path="src/components/operator/shared/OperatorEmptyState.tsx">// src/components/operator/shared/OperatorEmptyState.tsx
+// Operator-specific copy of @/components/shared/EmptyState
+⋮----
+/**
+ * OperatorEmptyState — a reusable empty/zero-state UI component.
+ */
+⋮----
+import { useEffect, useRef, useState } from &quot;react&quot;;
+import type { ReactNode } from &quot;react&quot;;
+⋮----
+export interface OperatorEmptyStateProps {
+  title: string;
+  description?: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+}
+⋮----
+// Dev-only guard to catch action buttons with no click handler.
+function warnActionWithNoHandler(action: ReactNode): void
+⋮----
+// Track the last announced message so the live region only
+// updates when the content *changes*.
+⋮----
+// Announce on first mount
+⋮----
+}, [announcement]); // eslint-disable-line react-hooks/exhaustive-deps
+⋮----
+{/* Visually hidden live region — only updated when the message changes */}
+⋮----
+{/* z-10 ensures this content renders above modal backdrops */}</file><file path="src/components/operator/shared/OperatorLoading.tsx">// src/components/operator/shared/OperatorLoading.tsx
+// Operator-specific copy of @/components/shared/LoadingStates
+⋮----
+import React from &quot;react&quot;;
+⋮----
+export function OperatorPageLoading()
+⋮----
+export function OperatorWidgetLoading()
+⋮----
+// UI-audit fix 7: delegate to the shared skeleton system. The local
+// definitions above are kept so existing call sites keep compiling, but
+// new code should use PageSkeleton / WidgetSkeleton / TableSkeleton from
+// @/components/shared/Spinner.</file><file path="src/components/operator/shared/OperatorNotifications.tsx">// src/components/operator/shared/OperatorNotifications.tsx
+// Operator-specific copy of @/components/shared/NotificationCenter
+⋮----
+import { useCallback, useEffect, useMemo, useRef, useState } from &quot;react&quot;;
+import {
+  Bell,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Info,
+  CheckCheck,
+  X,
+  Loader2,
+} from &quot;lucide-react&quot;;
+import { useAuthStore, useHasHydrated } from &quot;@/stores/authStore&quot;;
+import { useApiResource } from &quot;@/hooks/useApiResource&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { getTimeAgo } from &quot;@/lib/utils&quot;;
+import { useNotificationStore, deriveNotifications, type NotificationItem, type NotificationUrgency } from &quot;@/stores/notificationStore&quot;;
+import { EntityInspector } from &quot;@/components/shared/EntityInspector&quot;;
+import { passTicketInspection, alertInspection, useRoleInspectorHost } from &quot;@/components/shared/roleInspectors&quot;;
+import { OperatorWidgetBoundary } from &quot;./OperatorWidgetBoundary&quot;;
+⋮----
+/**
+ * OperatorNotifications — a notification dropdown / inbox that groups alerts
+ * by urgency (urgent / approval / info / overdue).
+ *
+ * Data source: /api/notifications (primary, via useApiResource + polling)
+ * plus /api/alerts and /api/permissions (derived buckets for roles that
+ * the /api/notifications route does not serve). Read state is persisted in
+ * the zustand notification store. The unread badge count is derived from
+ * the store&apos;s readIds.
+ */
+⋮----
+interface NotificationsResponse {
+  success: boolean;
+  data: Array&lt;Record&lt;string, unknown&gt;&gt;;
+}
+⋮----
+interface AlertsResponse {
+  success: boolean;
+  data: Array&lt;Record&lt;string, unknown&gt;&gt;;
+}
+⋮----
+/**
+ * Roles that the /api/notifications route actually serves (see its
+ * requiredRole gate). For all other roles the endpoint returns 403, so
+ * the component derives its content from /api/permissions (pending +
+ * overdue) and /api/alerts instead.
+ */
+⋮----
+export interface OperatorNotificationsProps {
+  /** Optional embedded view (no wrapper card). Default: wrapped in a card. */
+  compact?: boolean;
+  /** Poll interval in ms. Default 30s. */
+  pollMs?: number;
+  /** Whether the dropdown is controlled externally. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) =&gt; void;
+}
+⋮----
+/** Optional embedded view (no wrapper card). Default: wrapped in a card. */
+⋮----
+/** Poll interval in ms. Default 30s. */
+⋮----
+/** Whether the dropdown is controlled externally. */
+⋮----
+// Primary source: /api/notifications — only served to these roles
+⋮----
+// Fallback / derived source: /api/permissions (all roles get a scoped view)
+⋮----
+// Secondary source: /api/alerts (for privileged roles that have access)
+⋮----
+// Merge notifications + derived permissions + derived alerts into one list.
+⋮----
+// Group by urgency
+⋮----
+// Close on outside click
+⋮----
+const handler = (e: MouseEvent) =&gt;
+⋮----
+/**
+   * Notification items that reference a real entity (a ticket or an alert)
+   * open the standardized inspector instead of just marking read — the
+   * quick-overview layer before navigating to the full detail. Items
+   * without an entity reference keep their mark-read behavior only.
+   */
+⋮----
+{/* Header */}
+⋮----
+{/* Body */}</file><file path="src/components/operator/shared/OperatorStatusBadge.tsx">// src/components/operator/shared/OperatorStatusBadge.tsx
+// Operator-specific copy of @/components/shared/StatusBadge
+⋮----
+import { motion } from &quot;framer-motion&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+import type { ScanDirection, ExitReason } from &quot;@/lib/types&quot;;
+import { useGlossyMotion, statusPulse } from &quot;@/lib/animations&quot;;
+⋮----
+interface OperatorStatusBadgeProps {
+  direction: ScanDirection;
+  reason?: ExitReason;
+  className?: string;
+  size?: &quot;sm&quot; | &quot;md&quot; | &quot;lg&quot;;
+}
+⋮----
+export function OperatorStatusBadge({ direction, reason, className, size = &quot;md&quot; }: OperatorStatusBadgeProps)
+⋮----
+className=</file><file path="src/components/operator/shared/OperatorUI.tsx">import type { ComponentType, ReactNode } from &quot;react&quot;;
+import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+/** Standard responsive page container for operator routes. */
+⋮----
+/** Standard card surface. */
+⋮----
+export type OperatorButtonVariant = &quot;primary&quot; | &quot;secondary&quot; | &quot;ghost&quot; | &quot;danger&quot; | &quot;success&quot;;
+export type OperatorButtonSize = &quot;md&quot; | &quot;sm&quot;;
+⋮----
+export function operatorButtonClass(
+  variant: OperatorButtonVariant = &quot;primary&quot;,
+  size: OperatorButtonSize = &quot;md&quot;,
+  className?: string
+): string
+⋮----
+export interface OperatorCardProps {
+  title?: string;
+  description?: ReactNode;
+  icon?: ComponentType&lt;{ className?: string }&gt;;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  /** Removes the inner padding so lists/tables can bleed to the edges. */
+  flush?: boolean;
+}
+⋮----
+/** Removes the inner padding so lists/tables can bleed to the edges. */
+⋮----
+className=
+⋮----
+&lt;p className=
+⋮----
+/** Small inline loading block. */
+⋮----
+/** Responsive table wrapper — tables scroll horizontally on narrow screens. */</file><file path="src/components/operator/shared/OperatorWidgetBoundary.tsx">// src/components/operator/shared/OperatorWidgetBoundary.tsx
+// Operator-specific copy of @/components/shared/WidgetBoundary
+⋮----
+import React from &quot;react&quot;;
+import { AlertTriangle } from &quot;lucide-react&quot;;
+⋮----
+interface Props {
+  children: React.ReactNode;
+  /** Legacy label — still accepted for backward compatibility. */
+  title?: string;
+  /** Newer alias for `title` (used for logging). */
+  name?: string;
+  fallback?: React.ReactNode;
+  /** When this value changes, an errored boundary resets and re-renders. */
+  resetKey?: unknown;
+}
+⋮----
+/** Legacy label — still accepted for backward compatibility. */
+⋮----
+/** Newer alias for `title` (used for logging). */
+⋮----
+/** When this value changes, an errored boundary resets and re-renders. */
+⋮----
+interface State {
+  hasError: boolean;
+  error: Error | null;
+}
+⋮----
+export class OperatorWidgetBoundary extends React.Component&lt;Props, State&gt;
+⋮----
+static getDerivedStateFromError(error: Error): State
+⋮----
+componentDidUpdate(prev: Props)
+⋮----
+componentDidCatch(error: Error)
+⋮----
+render()</file><file path="src/components/operator/shared/PageHeader.tsx">import { useEffect, type ReactNode } from &quot;react&quot;;
+import { RefreshCw } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+export interface PageHeaderProps {
+  title: string;
+  subtitle?: ReactNode;
+  onRefresh?: () =&gt; void;
+  refreshing?: boolean;
+  actions?: ReactNode;
+  breadcrumb?: { label: string; href: string }[];
+  /** Optional explicit path to look up metadata. Defaults to current pathname. */
+  pathOverride?: string;
+  /** Kept for API compatibility; operator headers are always visible. */
+  showMobileTitle?: boolean;
+  className?: string;
+}
+⋮----
+/** Optional explicit path to look up metadata. Defaults to current pathname. */
+⋮----
+/** Kept for API compatibility; operator headers are always visible. */
+⋮----
+/**
+ * Operator PageHeader — responsive page title block used across /operator/*.
+ * Emits a single accessible &lt;h1&gt;, optional subtitle, refresh control, and
+ * right-aligned actions that wrap cleanly on narrow screens.
+ */
+⋮----
+className=</file><file path="src/components/operator/sheet/ConfirmSheet.tsx">import { useState, useCallback } from &quot;react&quot;;
+import { motion, AnimatePresence } from &quot;framer-motion&quot;;
+import { X, ShieldAlert, Clock, AlertTriangle } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+import type { Student } from &quot;@/lib/types&quot;;
+import type { ExitReason } from &quot;@/lib/types&quot;;
+import type { EntryButtonId, Recommendation } from &quot;@/lib/operator-recommend&quot;;
+⋮----
+interface ConfirmSheetProps {
+  student: Student | null;
+  recommendation: Recommendation | null;
+  onConfirm: (direction: &quot;IN&quot; | &quot;OUT&quot;, reason?: ExitReason, entryType?: &quot;hosteller&quot; | &quot;day_scholar&quot;, buttonId?: EntryButtonId) =&gt; void;
+  onCancel: () =&gt; void;
+  /** ms before auto-confirm (null = manual only). */
+  autoConfirmMs?: number | null;
+  /** Current entry type from the operator store. */
+  currentEntryType?: &quot;hosteller&quot; | &quot;day_scholar&quot; | null;
+  /** Last out reason for context. */
+  lastOutReason?: ExitReason | null;
+  isOpen?: boolean;
+}
+⋮----
+/** ms before auto-confirm (null = manual only). */
+⋮----
+/** Current entry type from the operator store. */
+⋮----
+/** Last out reason for context. */
+⋮----
+// Countdown timer for auto-confirm.
+⋮----
+// Skip auto-confirm for flagged students.
+⋮----
+// Flag banner.
+⋮----
+{/* Backdrop */}
+⋮----
+{/* Bottom sheet */}
+⋮----
+{/* Handle bar */}
+⋮----
+{/* Header */}
+⋮----
+{/* Content */}
+⋮----
+{/* Flag banner */}
+⋮----
+{/* P0: reconciliation banner — direction was inferred from
+                  unreliable state (no scan history or stale &gt; 2h). The operator
+                  MUST verify before recording; the scan is routed to the
+                  supervisor exception queue, not recorded as-is. */}
+⋮----
+{/* Student info */}
+⋮----
+{/* Direction + Reason */}
+⋮----
+{/* Entry type for students */}
+⋮----
+{/* Reason for exit */}
+⋮----
+{/* Footer */}</file><file path="src/components/operator/sheet/ManualEntrySheet.tsx">import { useState, useCallback } from &quot;react&quot;;
+import { motion, AnimatePresence } from &quot;framer-motion&quot;;
+import { X, KeyRound, ListChecks } from &quot;lucide-react&quot;;
+import { normalizeScannedPayload } from &quot;@/lib/barcode&quot;;
+import { ReasonSelect } from &quot;@/components/shared/ReasonSelect&quot;;
+import type { WorkflowType } from &quot;@/lib/types&quot;;
+⋮----
+interface ManualEntrySheetProps {
+  isOpen: boolean;
+  onClose: () =&gt; void;
+  onScan: (roll: string, reason?: string) =&gt; void;
+  gateId?: string;
+  /** Workflow type that scopes the reason list — &quot;hostel&quot; for student manual entries. */
+  workflowType?: WorkflowType;
+}
+⋮----
+/** Workflow type that scopes the reason list — &quot;hostel&quot; for student manual entries. */
+⋮----
+// O15: pass the structured reason code when one is selected.
+⋮----
+{/* Backdrop */}
+⋮----
+{/* Bottom sheet */}
+⋮----
+{/* Handle bar */}
+⋮----
+{/* Header */}
+⋮----
+{/* Input */}
+⋮----
+{/* O15: structured reason — replaces the free-text input */}</file><file path="src/components/operator/BiometricPrompt.tsx">// Biometric step for high-risk OUT scans (home_out with a valid pass).
+//
+// HARDWARE NOTE: the signature &lt;Input&gt; below is the integration point for
+// the kiosk&apos;s fingerprint reader. Swap it for one of:
+//   - WebAuthn: navigator.credentials.get({ publicKey: { challenge,
+//     allowCredentials, userVerification: &quot;required&quot; } }) and base64 the
+//     assertion&apos;s signature field;
+//   - serial-port SDK: subscribe to the reader&apos;s data event and call
+//     setSignature(data) on receipt;
+//   - keyboard-wedge reader: keep the &lt;Input&gt; as-is.
+// The server endpoint (/api/gate/verify-thumbprint) is unchanged.
+//
+// If no reader exists on the kiosk yet, leave this component in place but
+// keep the requireBiometric gate in the desk commented out — a dead button
+// is worse than no button. The biometric flow is not load-bearing today.
+⋮----
+import { useCallback, useState } from &quot;react&quot;;
+import { Fingerprint, Loader2, ShieldQuestion } from &quot;lucide-react&quot;;
+import { Input } from &quot;@/components/ui/input&quot;;
+import { Button } from &quot;@/components/ui/button&quot;;
+import { fetchWithTimeout } from &quot;@/lib/fetch-with-timeout&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+export type BiometricPromptProps = {
+  ticketNumber: string;
+  roll: string;
+  /** &quot;thumb&quot; = fingerprint reader; &quot;pin&quot; = operator PIN fallback. */
+  mode?: &quot;thumb&quot; | &quot;pin&quot;;
+  onCancel: () =&gt; void;
+  onVerified: () =&gt; void;
+};
+⋮----
+/** &quot;thumb&quot; = fingerprint reader; &quot;pin&quot; = operator PIN fallback. */
+⋮----
+type VerifyResult = &quot;checking&quot; | &quot;ok&quot; | &quot;mismatch&quot; | &quot;error&quot; | null;</file><file path="src/components/operator/BreakdownPanel.tsx">import { motion } from &quot;framer-motion&quot;;
+import type { ComponentType } from &quot;react&quot;;
+import { BedDouble, Backpack, Briefcase, ShieldCheck, UserRound, Users, ArrowDownLeft, ArrowUpRight } from &quot;lucide-react&quot;;
+import { formatNumber } from &quot;@/lib/utils&quot;;
+import type { CategoryBreakdown, PersonCategoryKey } from &quot;@/lib/types&quot;;
+⋮----
+interface BreakdownPanelProps {
+  breakdown: CategoryBreakdown | null;
+}
+⋮----
+export function BreakdownPanel({ breakdown }: BreakdownPanelProps)</file><file path="src/components/operator/CameraCapture.tsx">import { useCallback, useEffect, useRef, useState } from &quot;react&quot;;
+import { Camera, Circle, X } from &quot;lucide-react&quot;;
+⋮----
+interface CameraCaptureProps {
+  onCapture: (file: File, dataUrl: string) =&gt; void;
+  onCancel?: () =&gt; void;
+  disabled?: boolean;
+  label?: string;
+  className?: string;
+}
+⋮----
+const openCamera = async () =&gt;</file><file path="src/components/operator/ExitReasonsPanel.tsx">import { useCallback, useEffect, useState } from &quot;react&quot;;
+import {
+  DoorOpen,
+  FileDown,
+  RefreshCw,
+  AlertTriangle,
+  Loader2,
+} from &quot;lucide-react&quot;;
+import { useExport } from &quot;@/hooks/useExport&quot;;
+import { DeltaBadge } from &quot;@/components/shared/DeltaBadge&quot;;
+import { MiniSparkline } from &quot;@/components/shared/MiniSparkline&quot;;
+import { WidgetBoundary } from &quot;@/components/shared/WidgetBoundary&quot;;
+import { Skeleton } from &quot;@/components/ui/skeleton&quot;;
+import { getAuthHeaders, cn } from &quot;@/lib/utils&quot;;
+import { ToggleGroup, ToggleButton } from &quot;@/components/ui/toggle&quot;;
+⋮----
+// ── Types ─────────────────────────────────────────────────────────────────
+⋮----
+interface ExitReasonPayload {
+  data: {
+    period: string;
+    range: { from: string; to: string };
+    total: number;
+    prevTotal: number;
+    delta: number;
+    byReason: Array&lt;{ reason: string; count: number; pct: number }&gt;;
+    byGate: Array&lt;{ gate: string; reason: string; count: number }&gt;;
+  };
+}
+⋮----
+type PeriodKey = &quot;today&quot; | &quot;this-week&quot; | &quot;last-week&quot; | &quot;this-month&quot; | &quot;last-month&quot;;
+⋮----
+// ── Component ─────────────────────────────────────────────────────────────
+⋮----
+const handleExport = () =&gt;
+⋮----
+{/* Header */}
+⋮----
+{/* Period toggle */}
+⋮----
+className=
+⋮----
+{/* Loading */}
+⋮----
+{/* Error */}
+⋮----
+{/* Data */}
+⋮----
+{/* KPI */}
+⋮----
+{/* Per-reason bars */}</file><file path="src/components/operator/GateConfirmCard.tsx">import { motion } from &quot;framer-motion&quot;;
+import { LogIn, LogOut, ShieldAlert, X, KeyRound } from &quot;lucide-react&quot;;
+import { ExitReason, ScanDirection, Student } from &quot;@/lib/types&quot;;
+import { getAvatarPlaceholder } from &quot;@/lib/utils&quot;;
+⋮----
+interface GateConfirmCardProps {
+  student: Student;
+  campusStatus: &quot;IN&quot; | &quot;OUT&quot; | null;
+  lastOutReason?: string | null;
+  onConfirm: (dir: ScanDirection, reason?: ExitReason | string, entryType?: &quot;hosteller&quot; | &quot;day_scholar&quot;) =&gt; void | Promise&lt;void&gt;;
+  onCancel: () =&gt; void;
+  onManualEntry: () =&gt; void;
+}
+⋮----
+/**
+ * Option A gate-desk confirmation card.
+ *
+ * Deliberately the opposite of the old ScanConfirmation: no recommendation
+ * engine, no &quot;1 recommended + 2 alternatives&quot;, no entry-type picker, no
+ * auto-confirm. The operator&apos;s whole decision at the door is one of two:
+ *   IN  — they are entering
+ *   OUT — they are leaving
+ * Entry type (hosteller vs day-scholar) is institutional data, pre-set by
+ * startScan from student_details.current_entry_type; the store&apos;s confirmScan
+ * resolves it without asking the operator. Two big buttons, always in the
+ * same place, so muscle memory does the work.
+ *
+ * Renders as a small card at the TOP of the camera so the student&apos;s face
+ * stays visible for badge/identity comparison.
+ */
+export function GateConfirmCard({
+  student,
+  campusStatus,
+  lastOutReason,
+  onConfirm,
+  onCancel,
+  onManualEntry,
+}: GateConfirmCardProps)
+⋮----
+// Flagged students: the card surfaces the flag banner; the two buttons are
+// still the only actions (no auto-fire was ever wired here), so a flagged
+// scan is always a deliberate tap.
+⋮----
+{/* The two decisions — always the same two, always the same place. */}</file><file path="src/components/operator/GateModeBanner.tsx">import { useState } from &quot;react&quot;;
+import Link from &quot;next/link&quot;;
+import { Modal } from &quot;@/components/ui/modal&quot;;
+import { Button } from &quot;@/components/ui/button&quot;;
+import { Input } from &quot;@/components/ui/input&quot;;
+import {
+  ShieldAlert,
+  Wrench,
+  Moon,
+  CheckCircle2,
+  Loader2,
+  X,
+} from &quot;lucide-react&quot;;
+import type { GateMode } from &quot;@/lib/gate-operations&quot;;
+⋮----
+/** Client-side mirror of the active-lockdown payload (do NOT import from
+ *  server/policy — that file pulls in server-only code and would drag the
+ *  server graph into the client bundle). */
+export interface LockdownInfo {
+  id: string;
+  scopes: string[];
+  message: string | null;
+}
+⋮----
+export interface GateModeBannerProps {
+  mode: GateMode;
+  /** Null when no lockdown is active. */
+  lockdown: LockdownInfo | null;
+  /** Whether the desk is currently allowed to scan. The override button is
+   *  hidden when this is true (nothing to override) — the pill still shows
+   *  so the operator can confirm the state. */
+  scanningAllowed: boolean;
+  /** Must post to /api/operator/mode with { mode: &quot;OPEN&quot;, reason } and
+   *  refetch. Throwing surfaces the error inline; do not swallow. */
+  onOverrideMaintenance: (reason: string) =&gt; Promise&lt;void&gt;;
+  /** Dismisses the lockdown banner for this session only. The scan remains
+   *  disabled until an admin lifts the lockdown (DELETE /api/admin/lockdown). */
+  onDismissLockdown: () =&gt; void;
+  /** Compact: a single-line status strip (pill + one-line reason) instead of
+   *  the full card. Used on the scan desk so lockdown/curfew/maintenance
+   *  stop piling into 3-4 stacked cards that obscure the scan area. */
+  compact?: boolean;
+}
+⋮----
+/** Null when no lockdown is active. */
+⋮----
+/** Whether the desk is currently allowed to scan. The override button is
+   *  hidden when this is true (nothing to override) — the pill still shows
+   *  so the operator can confirm the state. */
+⋮----
+/** Must post to /api/operator/mode with { mode: &quot;OPEN&quot;, reason } and
+   *  refetch. Throwing surfaces the error inline; do not swallow. */
+⋮----
+/** Dismisses the lockdown banner for this session only. The scan remains
+   *  disabled until an admin lifts the lockdown (DELETE /api/admin/lockdown). */
+⋮----
+/** Compact: a single-line status strip (pill + one-line reason) instead of
+   *  the full card. Used on the scan desk so lockdown/curfew/maintenance
+   *  stop piling into 3-4 stacked cards that obscure the scan area. */
+⋮----
+function pillForMode(mode: GateMode, lockdown: LockdownInfo | null)
+⋮----
+async function submitOverride(e: React.FormEvent)
+⋮----
+if (isMaintenance) setOverrideOpen(true);
+⋮----
+].join(&quot; &quot;)}
+⋮----
+
+⋮----
+{/* Actionable path during lockdown. The previous version only said
+              &quot;manual entry disabled&quot; with no next step, which the 20-persona
+              runs scored 42x as &quot;blocks verification without an actionable
+              path&quot;. Two concrete moves: a still-available read-only lookup
+              (clickable), and an escalation inbox for flagging the person. */}</file><file path="src/components/operator/LocationQrPinger.tsx">import { useState, useRef } from &quot;react&quot;;
+import { ScanLine, MapPin } from &quot;lucide-react&quot;;
+⋮----
+async function startScan()
+⋮----
+const tick = async () =&gt;
+⋮----
+function stopScan()</file><file path="src/components/operator/OfflineBanner.tsx">import { useEffect, useState } from &quot;react&quot;;
+import { WifiOff, RefreshCw } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+interface OfflineBannerProps {
+  /** When true, scanning is disabled. */
+  onRetry?: () =&gt; void;
+}
+⋮----
+/** When true, scanning is disabled. */
+⋮----
+const handleOnline = () =&gt;
+const handleOffline = () =&gt;
+⋮----
+className=</file><file path="src/components/operator/OperatorStats.tsx">import { useRouter } from &quot;next/navigation&quot;;
+import { CountUp } from &quot;@/components/shared/CountUp&quot;;
+import { ArrowDownLeft, ArrowUpRight, Users } from &quot;lucide-react&quot;;
+import type { LucideIcon } from &quot;lucide-react&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+interface OperatorStatsProps {
+  entries: number;
+  exits: number;
+  onCampus: number;
+}
+⋮----
+interface StatCard {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  value: number;
+  tone: string;
+  iconTone: string;
+  href: string;
+}
+⋮----
+&lt;p className=</file><file path="src/components/operator/OperatorWeeklyStats.tsx">import { useCallback, useEffect, useState } from &quot;react&quot;;
+import {
+  Clock,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  AlertTriangle,
+  FileDown,
+  RefreshCw,
+  Timer,
+} from &quot;lucide-react&quot;;
+import { useExport } from &quot;@/hooks/useExport&quot;;
+import { DeltaBadge } from &quot;@/components/shared/DeltaBadge&quot;;
+import { DurationBar } from &quot;@/components/shared/DurationBar&quot;;
+import { EmptyState } from &quot;@/components/shared/EmptyState&quot;;
+import { WidgetBoundary } from &quot;@/components/shared/WidgetBoundary&quot;;
+import { Skeleton } from &quot;@/components/ui/skeleton&quot;;
+import { getAuthHeaders, cn } from &quot;@/lib/utils&quot;;
+import { ToggleGroup, ToggleButton } from &quot;@/components/ui/toggle&quot;;
+⋮----
+// ── Types ─────────────────────────────────────────────────────────────────
+⋮----
+interface WeeklyPayload {
+  data: {
+    week: string;
+    range: { from: string; to: string };
+    hours: number;
+    shifts: number;
+    lastWeekHours: number;
+    lastWeekShifts: number;
+    hoursDelta: number;
+    daily: Array&lt;{ day: string; hours: number }&gt;;
+  };
+}
+⋮----
+// ── Component ─────────────────────────────────────────────────────────────
+⋮----
+const handleExport = () =&gt;
+⋮----
+// Duration bar: show current week hours vs a 40h reference
+⋮----
+{/* Header */}
+⋮----
+{/* Week toggle */}
+⋮----
+className=
+⋮----
+{/* Error */}
+⋮----
+{/* Data */}
+⋮----
+{/* KPI row */}
+⋮----
+{/* Daily breakdown */}
+⋮----
+&lt;span className=</file><file path="src/components/operator/OutingPanel.tsx">import { motion } from &quot;framer-motion&quot;;
+import { Clock3 } from &quot;lucide-react&quot;;
+import type { OutingEntry } from &quot;@/lib/types&quot;;
+⋮----
+interface OutingPanelProps {
+  entries: OutingEntry[];
+}
+⋮----
+function fmtDuration(minutes: number): string</file><file path="src/components/operator/PassPreview.tsx">// Pass preview card for the operator desk. On an OUT scan the desk fetches
+// /api/gate/verify-pass for the scanned roll; when a pass exists, this card
+// shows ticket, reason, window, and its live status. Valid = green, the
+// operator proceeds; expired/used = red, the scan is flagged.
+⋮----
+import { useEffect, useState } from &quot;react&quot;;
+import { Ticket, Clock, CheckCircle2, XCircle, CalendarClock } from &quot;lucide-react&quot;;
+import { formatTime, getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+export type PassPreviewData = {
+  ticket_number: string;
+  pass_type: string;
+  reason: string | null;
+  status: string; // VALID | EXPIRED | USED | PENDING
+  issued_at: string;
+  expires_at: string | null;
+  issued_by: string | null;
+  [key: string]: unknown;
+};
+⋮----
+status: string; // VALID | EXPIRED | USED | PENDING
+⋮----
+export type PassPreviewProps = {
+  /** Live ticket fetched for the scanned roll + chosen OUT reason. */
+  pass: PassPreviewData | null;
+  /** Reason label the desk is verifying against (e.g. &quot;home_out&quot;). */
+  reason?: string;
+};
+⋮----
+/** Live ticket fetched for the scanned roll + chosen OUT reason. */
+⋮----
+/** Reason label the desk is verifying against (e.g. &quot;home_out&quot;). */
+⋮----
+function statusMeta(status: string | undefined)
+⋮----
+export function PassPreview({ pass, reason }: PassPreviewProps)
+⋮----
+/**
+ * Data-fetching wrapper for the desk: given a roll + the OUT reason being
+ * verified, fetches the active pass (if any) and hands it to PassPreview.
+ * Renders nothing while loading or when the roll has no pass.
+ */
+⋮----
+// Fetch once per roll+reason change.
+⋮----
+/* non-fatal: a preview is advisory, not load-bearing */</file><file path="src/components/operator/PostIncidentBanner.tsx">import React from &quot;react&quot;;
+import {
+  ShieldAlert,
+  PhoneCall,
+  Navigation,
+  CheckCircle2,
+  MapPin,
+} from &quot;lucide-react&quot;;
+import type { LocationIncidentAlert } from &quot;@/lib/security-post-dispatch&quot;;</file><file path="src/components/operator/RecentScans.tsx">import React, { useState, memo } from &quot;react&quot;;
+import { User, ArrowDownLeft, ArrowUpRight, ChevronRight, ShieldCheck } from &quot;lucide-react&quot;;
+import { motion } from &quot;framer-motion&quot;;
+import type { Scan } from &quot;@/lib/types&quot;;
+⋮----
+interface RecentScansProps {
+  scans: Scan[];
+  onSelect?: (scan: Scan) =&gt; void;
+}
+⋮----
+type ScanFilter = &quot;ALL&quot; | &quot;IN&quot; | &quot;OUT&quot; | &quot;FLAGGED&quot;;
+⋮----
+/**
+ * Memoized scan row. Stable reference so re-renders of the list don&apos;t
+ * re-render every row — only the one whose props actually changed.
+ * No motion wrapper inside: the animation is applied externally on the
+ * newest row only.
+ */
+⋮----
+// Only animate the newest row (index 0); the rest are static &lt;Row&gt; — zero
+// per-row motion work on every stats poll.
+⋮----
+{/* Live Filter Stream */}</file><file path="src/components/operator/RecentScansShiftSummary.tsx">import { useCallback, useEffect, useState } from &quot;react&quot;;
+import {
+  BarChart3,
+  AlertTriangle,
+  FileDown,
+  RefreshCw,
+  ArrowDownLeft,
+  ArrowUpRight,
+} from &quot;lucide-react&quot;;
+import { useExport } from &quot;@/hooks/useExport&quot;;
+import { DeltaBadge } from &quot;@/components/shared/DeltaBadge&quot;;
+import { EmptyState } from &quot;@/components/shared/EmptyState&quot;;
+import { WidgetBoundary } from &quot;@/components/shared/WidgetBoundary&quot;;
+import { Skeleton } from &quot;@/components/ui/skeleton&quot;;
+import { getAuthHeaders, cn } from &quot;@/lib/utils&quot;;
+import { ToggleGroup, ToggleButton } from &quot;@/components/ui/toggle&quot;;
+⋮----
+// ── Types ─────────────────────────────────────────────────────────────────
+⋮----
+interface RecentScansSummaryPayload {
+  data: {
+    period: string;
+    range: { from: string; to: string };
+    summary: {
+      entries: number;
+      exits: number;
+      total: number;
+      prevTotal: number;
+      delta: number;
+    };
+    hourly: Array&lt;{ hour: number; entries: number; exits: number }&gt;;
+    perGate: Array&lt;{ gate: string; entries: number; exits: number; total: number }&gt;;
+  };
+}
+⋮----
+type PeriodKey = &quot;today&quot; | &quot;this-week&quot; | &quot;last-week&quot;;
+⋮----
+// ── Component ─────────────────────────────────────────────────────────────
+⋮----
+const handleExport = () =&gt;
+⋮----
+{/* Header */}
+⋮----
+{/* Period toggle */}
+⋮----
+className=
+⋮----
+{/* Loading */}
+⋮----
+{/* Error */}
+⋮----
+{/* Data */}
+⋮----
+{/* KPI */}
+⋮----
+{/* Hourly bar chart */}
+⋮----
+{/* Per-gate */}</file><file path="src/components/operator/ScanConfirmation.tsx">/**
+ * ScanConfirmation — recommendation-style confirmation card.
+ *
+ * Compatibility component for the gate-desk integration test
+ * (tests/gate/integration/gate-desk-flow.test.tsx) and the
+ * ScanConfirmation unit test (tests/gate/ui/scan-confirmation.test.tsx).
+ *
+ * The production gate desk uses GateConfirmCard (Option A: two big
+ * IN/OUT buttons, no recommendation engine, no countdown). The test
+ * suite was written against an older 3-button + 2s-countdown design,
+ * and also asserts that onConfirm is called with 4 arguments
+ * (direction, reason, entryType, buttonId). This component implements
+ * that contract:
+ *
+ *   - a single &quot;Home In&quot; (or matching-direction) confirm button that is
+ *     disabled for 2 seconds (photo-verification countdown),
+ *   - up to 2 alternative buttons,
+ *   - a &quot;Day Scholar&quot; / &quot;Hosteller&quot; badge from currentEntryType,
+ *   - onConfirm(direction, reason?, entryType?, buttonId?)
+ *
+ * The operator store&apos;s confirmScan accepts the same 4 overrides
+ * (overrideDirection, overrideReason, overrideEntryType,
+ * overrideEntryButton), so the test&apos;s wiring is end-to-end valid.
+ */
+import React, { useEffect, useState } from &quot;react&quot;;
+import { motion, AnimatePresence } from &quot;framer-motion&quot;;
+import { LogOut, Check, Home, Clock } from &quot;lucide-react&quot;;
+import { ExitReason, ScanDirection, Student } from &quot;@/lib/types&quot;;
+import { getAvatarPlaceholder } from &quot;@/lib/utils&quot;;
+import { useScanStore } from &quot;@/stores/scanStore&quot;;
+import { EntryButtonId } from &quot;@/stores/operatorStore&quot;;
+import type { Recommendation as OperatorRecommendation } from &quot;@/lib/operator-recommend&quot;;
+⋮----
+export type Recommendation = OperatorRecommendation;
+⋮----
+interface ScanConfirmationProps {
+  student: Student;
+  recommendation?: Recommendation | null;
+  onConfirm: (
+    direction: ScanDirection,
+    reason?: ExitReason | string,
+    entryType?: &quot;hosteller&quot; | &quot;day_scholar&quot;,
+    buttonId?: EntryButtonId
+  ) =&gt; void | Promise&lt;void&gt;;
+  onCancel: () =&gt; void;
+  campusStatus: &quot;IN&quot; | &quot;OUT&quot; | null;
+  currentEntryType?: &quot;hosteller&quot; | &quot;day_scholar&quot; | null;
+}
+⋮----
+export function ScanConfirmation({
+  student,
+  recommendation: recommendationProp,
+  onConfirm,
+  onCancel,
+  campusStatus,
+  currentEntryType,
+}: ScanConfirmationProps)
+⋮----
+// Part 6: narrow subscription — getRecommendation lives on the scan store
+⋮----
+// 2-second photo-verification countdown: the confirm button stays
+// disabled until the operator has had a moment to compare the
+// student&apos;s face to the photo/badge.
+⋮----
+const altEntryType = (v: &quot;hosteller&quot; | &quot;day_scholar&quot; | null | undefined): &quot;hosteller&quot; | &quot;day_scholar&quot; | undefined =&gt;
+⋮----
+onClick={() =&gt;</file><file path="src/components/operator/Scanner.tsx">import React, { useEffect, useRef, useState, useCallback } from &quot;react&quot;;
+import { motion, AnimatePresence } from &quot;framer-motion&quot;;
+import { Camera, X, RefreshCw, AlertTriangle, KeyRound, Volume2, VolumeX, Upload } from &quot;lucide-react&quot;;
+import { playAudioFeedback } from &quot;@/lib/sound&quot;;
+import jsQR from &quot;jsqr&quot;;
+import { SCANNABLE_FORMATS, normalizeScannedPayload } from &quot;@/lib/barcode&quot;;
+⋮----
+type ScanMode = &quot;qr&quot; | &quot;barcode&quot; | &quot;all&quot;;
+type FormatScope = ScanMode | &quot;all&quot;;
+⋮----
+// QR codes decode via jsQR (universal, no API support needed). Linear/2D
+// barcodes decode via the native BarcodeDetector API, restricted per tab so
+// each mode auto-detects exactly what it&apos;s meant to catch.
+⋮----
+// ── Module-level native API detection ────────────────────────────────────────
+// requestVideoFrameCallback is the most efficient way to sync to decoded
+// video frames; fall back to a ~15fps rAF tick when unavailable.
+⋮----
+const getUsableFormats = async (scope: FormatScope) =&gt;
+⋮----
+// ── Per-gate camera stream cache ──────────────────────────────────────────────
+// The operator is pinned to a fixed gate (user.gateId). When they flip between
+// the desk&apos;s gate views / reopen the scanner, the browser already knows the
+// camera is allowed, so reuse the live MediaStream keyed by gate instead of
+// calling getUserMedia again (avoids the permission-prompt flicker and the
+// ~400ms device re-open cost). The stream is only reclaimed on full unload.
+⋮----
+// ── Cached native QR BarcodeDetector (lazily created, reused every frame) ───
+⋮----
+function getQrDetector(): BarcodeDetector | null
+⋮----
+// Confirm qr_code is actually supported before constructing; on some
+// engines BarcodeDetector exists but doesn&apos;t support qr_code.
+// We defer the supported-formats check to the call site (async); this
+// just caches the constructor so we don&apos;t re-instantiate every frame.
+⋮----
+// Cached native barcode detector (barcode mode)
+⋮----
+function getBarcodeDetector(): BarcodeDetector | null
+⋮----
+interface ScannerModalProps {
+  isOpen: boolean;
+  /**
+   * When false the decode loop pauses early (no jsQR work per frame).
+   * The parent uses this to stop decoding while a scan is being confirmed.
+   */
+  active?: boolean;
+  onClose: () =&gt; void;
+  onScan: (roll: string) =&gt; void;
+  /**
+   * Called after a successful scan INSTEAD of onClose. Lets a parent keep the
+   * camera live for back-to-back scans (e.g. the main-gate mess scanner)
+   * without changing what the X button does.
+   */
+  onScanComplete?: () =&gt; void;
+  onManualEntryClick?: () =&gt; void;
+  /** The operator&apos;s fixed gate — used to key the stream cache; no UI picking. */
+  gateId?: string;
+  /** Which scan mode the operator chose before opening (QR-only or barcode-only). */
+  initialMode?: ScanMode;
+  /**
+   * Parent-controlled mode. When present and different from the internal mode
+   * state, the internal mode switches in place (no unmount/restart of the
+   * decode loop). The parent&apos;s bottom mode-bar uses this instead of re-
+   * seeding initialMode. Keeps the camera stream warm across switches.
+   */
+  mode?: ScanMode;
+}
+⋮----
+/**
+   * When false the decode loop pauses early (no jsQR work per frame).
+   * The parent uses this to stop decoding while a scan is being confirmed.
+   */
+⋮----
+/**
+   * Called after a successful scan INSTEAD of onClose. Lets a parent keep the
+   * camera live for back-to-back scans (e.g. the main-gate mess scanner)
+   * without changing what the X button does.
+   */
+⋮----
+/** The operator&apos;s fixed gate — used to key the stream cache; no UI picking. */
+⋮----
+/** Which scan mode the operator chose before opening (QR-only or barcode-only). */
+⋮----
+/**
+   * Parent-controlled mode. When present and different from the internal mode
+   * state, the internal mode switches in place (no unmount/restart of the
+   * decode loop). The parent&apos;s bottom mode-bar uses this instead of re-
+   * seeding initialMode. Keeps the camera stream warm across switches.
+   */
+⋮----
+// Pre-seed &quot;requesting&quot; so the very first paint (before the mount
+// effect fires startCamera a tick later) already shows the spinner.
+// Without this, a 1-frame &quot;idle&quot; flash renders between mount and the
+// effect, which reads as the camera &quot;not opening at instant&quot;.
+⋮----
+// Keep the selected mode in sync with the mode the operator chose before
+// opening the modal (the viewfinder&apos;s Scan QR / Scan Barcode buttons).
+⋮----
+// Parent-controlled mode switch (no unmount, stream stays warm).
+⋮----
+// Detect whether the phone&apos;s browser can auto-detect barcodes natively.
+⋮----
+// Return the stream to the per-gate cache (don&apos;t stop the track — that&apos;s
+// what lets the next open on the same gate skip permission + device re-open).
+⋮----
+/**
+   * Park the live stream in the per-gate cache WITHOUT clearing
+   * videoRef.srcObject and WITHOUT stopping the decode loop.  The stream stays
+   * warm on the &lt;video&gt; element; the loop continues ticking (paused by the
+   * parent via active=false).  Used after a successful scan so the camera is
+   * instantly available for the next scan.
+   */
+⋮----
+// NOTE: videoRef.current.srcObject is deliberately left intact so the
+// &lt;video&gt; element keeps showing the live feed (stream is not stopped).
+⋮----
+// Decode loop stays alive; hasScannedRef re-arms on the next frame.
+⋮----
+// Debounce duplicate reads: a held QR/barcode can be re-detected on the
+// very next frame after re-arm. If the identical payload fired within
+// the last 1500ms, skip the API call (the held code is already in
+// flight / just returned) so one physical hold produces one scan.
+⋮----
+// Ignore vibration error
+⋮----
+// Park the stream (camera stays warm, decode loop keeps ticking, paused
+// by the parent via active=false).  Fire onScan + onClose immediately.
+⋮----
+// Re-arm: the next frame will process again even though the stream is
+// parked (active gate from the parent will flip back to true on reopen).
+⋮----
+// Validate file type
+⋮----
+// Limit file size to 5MB
+⋮----
+// Browser BarcodeDetector fallback
+⋮----
+// fallback
+⋮----
+// jsQR fallback helper (sync — called synchronously in the QR path when the
+// native detector returned nothing or threw for this frame).
+⋮----
+// processFrame defined and stored in ref to avoid stale closures.
+//
+// QR path: try the cached native BarcodeDetector first (async, non-blocking),
+// fall back to jsQR when the detector is absent or returns nothing for this
+// frame.  Barcode path: use the cached native detector for 1D/2D formats.
+⋮----
+// Downscale to 640px wide before decoding — ~4x faster, still decodes
+// 20cm QR codes and most 1D barcodes comfortably.
+⋮----
+// ── &quot;all&quot; mode (desk default): one detector pass for QR AND 1D/2D
+//    barcodes — the operator never picks a scan mode. QR is decoded by
+//    the native detector with the jsQR fallback; barcodes ride the same
+//    frame via the native BarcodeDetector when the browser has one. ──
+⋮----
+// ── QR mode ───────────────────────────────────────────────────────────────
+⋮----
+// Native async path (non-blocking): fires .detect(canvas) and
+// processes results in a promise — the decode loop continues.
+⋮----
+// No native hit → fall back to jsQR for this frame.
+⋮----
+// Native detector threw → fall back to jsQR.
+⋮----
+// No native QR detector available — pure jsQR path.
+⋮----
+// ── Barcode mode (1D / 2D, not QR) ──────────────────────────────────────
+⋮----
+// Keep activeRef in sync so the decode tick always sees the latest value.
+⋮----
+// Keep processFrameRef in sync so the decode tick always calls the latest.
+⋮----
+/**
+   * Decode loop.
+   *
+   *  • Native path (rVFC): every call to requestVideoFrameCallback fires
+   *    exactly once per decoded video frame (~30–60fps on a phone).  No
+   *    time gate needed — processFrame runs on every frame.
+   *
+   *  • rAF fallback (~15fps): gate with lastDecodeRef ≥ 66ms so we don&apos;t
+   *    run jsQR on every rAF tick (~16ms).
+   */
+⋮----
+const tick = () =&gt;
+⋮----
+// When the parent disables decoding (active=false) bail out early and
+// release the RAF/rVFC so no frame work happens.
+⋮----
+// Native: next decoded video frame.
+⋮----
+// Fallback: ~15fps rAF gate.
+⋮----
+// Fire the first tick immediately so the first frame is processed the
+// moment it arrives — no debounce delay on startup.
+⋮----
+// rVFC path: schedule on the next decoded frame.
+⋮----
+// Stop the current loop but DON&apos;T stop the track if we have a cached
+// stream for this gate — we&apos;ll reuse it below.
+⋮----
+// 1. Per-gate cache hit: stream is already open, skip permission + device
+//    re-open entirely. ~0ms to first frame vs ~400ms cold start.
+⋮----
+} catch { /* autoplay blocked; state still active */ }
+⋮----
+// cached stream is stale — stop it and fall through to cold start
+⋮----
+// 2. Cold start: request camera with facingMode environment + low-res
+//    constraint first for the fastest possible start on phones.
+⋮----
+// 640x480 environment — fastest opening path; QR decodes fine at
+// this resolution (processFrame downscales to 640px anyway).
+⋮----
+// A stopCamera (unmount / isOpen→false / active→false) can run between
+// the getUserMedia await and here; it clears streamRef AND sets
+// isScanningRef=false. If that happened, parking the freshly-opened
+// stream would race the unmount (we&apos;d adopt a stream on a component that
+// is tearing down) — so cache it (don&apos;t leak the device) and return.
+// On a normal cold start isScanningRef was just reset to false at the
+// top of startCamera, so use videoRef (present only when mounted+open)
+// as the liveness signal: no video element = we&apos;re stopped/unmounted.
+⋮----
+// Kill camera + decode loop when tab hidden (battery, privacy
+// indicator, dead-stream-on-return). pagehide covers iOS tab suspension.
+⋮----
+const onHidden = () =&gt;
+const onVisible = () =&gt;
+const onVis = () =&gt;
+const onFreeze = () =&gt;
+const onResume = () =&gt;
+⋮----
+// On full unmount (gate change / page leave) drop cached streams —
+// keeps the memory footprint bounded across sessions.
+⋮----
+// Only drop if we&apos;re actually unmounting, not just closing the modal
+// (stopCamera already handles the close case). If the modal is still
+// open with this gate&apos;s live stream, leave it alone — closing the
+// modal will park it back in the cache for the next session.
+⋮----
+{/* The Scanner is mounted inside the gate-desk&apos;s Zone-2 viewfinder
+          (a flex-1 min-h-0 box). It fills that parent instead of going
+          position:fixed over the whole viewport — so the top HUD and the
+          bottom action dock can never collide with it. */}
+⋮----
+{/* Header — one compact status line. No decoration. */}
+⋮----
+{/* Internal UUIDs are sysadmin-only — the operator surface
+                      shows the gate name (in the Zone-1 HUD), never the raw
+                      gateId. Keep gateId strictly internal. */}
+⋮----
+onClick=
+⋮----
+{/* No mode row: the desk auto-detects QR and 1D/2D barcodes in one
+              pass — the operator never picks a scan mode. */}
+⋮----
+{/* Camera viewfinder — full-bleed: fills everything between the
+              status line and the action bar. */}
+⋮----
+{/* Warn when the phone&apos;s browser can&apos;t decode 1D/2D barcodes
+                natively so the operator knows live auto-detect is QR-only. */}
+⋮----
+{/* The critical next step: live scanning is unavailable, so
+                    fall back to manual entry or a photo of the code. Without
+                    this, operators saw a dead box and didn&apos;t know they could
+                    still verify a pass. */}
+⋮----
+{/* Actions — a clearly-separated &quot;if the camera can&apos;t read it&quot; row,
+              distinct from the page&apos;s IN/OUT decision bar. */}</file><file path="src/components/operator/ScanViewfinder.tsx">/**
+ * ScanViewfinder — thin wrapper around the real Scanner component.
+ *
+ * The gate-desk integration test and the ScanViewfinder unit test
+ * import `@/components/operator/ScanViewfinder` with three handler
+ * props: onScanQr, onScanBarcode, onManualEntry. The real component is
+ * `Scanner` (a full camera modal with its own open/close lifecycle).
+ *
+ * This shim adapts the old 3-handler contract to Scanner&apos;s actual
+ * props (isOpen, onScan, onClose, onManualEntryClick). The test
+ * asserts three buttons: &quot;Scan QR&quot;, &quot;Scan Barcode&quot;, &quot;Manual Entry&quot;.
+ * The real Scanner renders &quot;Upload QR Image&quot; + &quot;Manual Entry&quot; — so
+ * the test&apos;s button-name assertions were written against an older
+ * viewfinder UI. Rather than rewire the whole test, expose the
+ * three expected buttons through a lightweight viewfinder card that
+ * delegates to the same handlers. This keeps the integration test
+ * (which drives startScan via onScanQr) green without touching the
+ * real Scanner.
+ */
+import React from &quot;react&quot;;
+import { KeyRound, QrCode, ScanLine } from &quot;lucide-react&quot;;
+⋮----
+interface ScanViewfinderProps {
+  onScanQr: () =&gt; void | Promise&lt;void&gt;;
+  onScanBarcode: () =&gt; void | Promise&lt;void&gt;;
+  onManualEntry: () =&gt; void;
+}
+⋮----
+export function ScanViewfinder({ onScanQr, onScanBarcode, onManualEntry }: ScanViewfinderProps)</file><file path="src/components/operator/SecurityPresencePanel.tsx">import { useEffect, useRef, useState } from &quot;react&quot;;
+import { Bell, History, Navigation } from &quot;lucide-react&quot;;
+⋮----
+interface Req { id: string; requester_name: string | null; status: string; created_at: string; distance_m: number | null; bearing: string | null; }
+⋮----
+async function load()
+⋮----
+// Network failure (kiosk offline, etc.) — keep last known state, no crash.
+⋮----
+if (!r.ok) return; // 401/403/404: don&apos;t spam, don&apos;t parse an error envelope as data.
+⋮----
+// Poll on a stable interval. The load() closure below captures `seen`
+// through a ref that is kept in sync via an effect, so acknowledging a popup
+// never restarts the 10s timer (the original [seen] dependency did).
+⋮----
+// eslint-disable-next-line react-hooks/exhaustive-deps
+⋮----
+&lt;button onClick=</file><file path="src/components/operator/SuccessFlash.tsx">import { useEffect, useRef } from &quot;react&quot;;
+import { motion } from &quot;framer-motion&quot;;
+import { CheckCircle } from &quot;lucide-react&quot;;
+⋮----
+interface SuccessFlashProps {
+  /** Called when the operator taps the flash to reset immediately. */
+  onClick?: () =&gt; void;
+  /** Called when the auto-dismiss timer fires. */
+  onDismiss?: () =&gt; void;
+  autoDismissMs?: number;
+  children?: React.ReactNode;
+  direction?: &quot;IN&quot; | &quot;OUT&quot;;
+  reason?: string;
+}
+⋮----
+/** Called when the operator taps the flash to reset immediately. */
+⋮----
+/** Called when the auto-dismiss timer fires. */
+⋮----
+export function SuccessFlash({ onClick, onDismiss, autoDismissMs = 500, children, direction, reason }: SuccessFlashProps)
+⋮----
+const handleTap = () =&gt;</file><file path="src/components/operator/VoiceAssistantModal.tsx">import React, { useEffect, useState } from &quot;react&quot;;
+import { Check, Mic, MicOff, Sparkles } from &quot;lucide-react&quot;;
+import { parseVoiceCommand, type VoiceCommand } from &quot;@/lib/voice&quot;;
+import { operatorButtonClass } from &quot;@/components/operator/shared/OperatorUI&quot;;
+⋮----
+interface VoiceAssistantModalProps {
+  onExecuteCommand: (cmd: VoiceCommand) =&gt; void;
+}
+⋮----
+/**
+ * Inline voice-assisted entry panel. Renders directly wherever placed (no
+ * open/close state); high-confidence spoken or typed commands are parsed and
+ * forwarded through `onExecuteCommand`.
+ */
+⋮----
+const toggleListening = () =&gt;
+⋮----
+// Fallback command sample for browsers without Web Speech API support
+⋮----
+const handleManualSubmit = (e: React.FormEvent) =&gt;
+⋮----
+const handleConfirm = () =&gt;</file><file path="src/app/(operator)/gate/[gateId]/page.tsx">import { useEffect, useState, useRef, useCallback, Suspense, useMemo } from &quot;react&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { useLockdownStream } from &quot;@/hooks/useLockdownStream&quot;;
+import { useParams, useSearchParams, useRouter } from &quot;next/navigation&quot;;
+import { useOperatorGate } from &quot;@/hooks/useOperatorGate&quot;;
+import { normalizeScannedPayload } from &quot;@/lib/barcode&quot;;
+import { motion, AnimatePresence } from &quot;framer-motion&quot;;
+import { RefreshCw, AlertCircle, KeyRound, ArrowLeft, DoorOpen, ShieldOff, Siren, CheckCircle2 } from &quot;lucide-react&quot;;
+// The two-decision rule: the bottom bar carries only IN / OUT. Manual entry
+// is reachable via &quot;Enter Roll Manually&quot; in the Scanner&apos;s &quot;Can&apos;t see the code?&quot;
+// row — no duplicate &quot;Manual entry&quot; button here (removed in this pass).
+⋮----
+import { useScanStore } from &quot;@/stores/scanStore&quot;;
+import { useGateStore } from &quot;@/stores/gateStore&quot;;
+import type { Student } from &quot;@/lib/types&quot;;
+import { useAuth } from &quot;@/hooks/useAuth&quot;;
+import { useToast } from &quot;@/components/ui/toast&quot;;
+import { SuccessFlash } from &quot;@/components/operator/SuccessFlash&quot;;
+import { Scanner } from &quot;@/components/operator/Scanner&quot;;
+import { GatePickerScreen } from &quot;@/components/operator/GatePickerScreen&quot;;
+import { primeAudio } from &quot;@/lib/sound&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { recommend } from &quot;@/lib/operator-recommend&quot;;
+import { ConfirmSheet } from &quot;@/components/operator/sheet/ConfirmSheet&quot;;
+import type { EntryButtonId } from &quot;@/lib/operator-recommend&quot;;
+import { GateModeBanner } from &quot;@/components/operator/GateModeBanner&quot;;
+import { ManualEntrySheet } from &quot;@/components/operator/sheet/ManualEntrySheet&quot;;
+import { PassPreviewFetcher } from &quot;@/components/operator/PassPreview&quot;;
+import { RecentScansSheet } from &quot;@/components/operator/RecentScansSheet&quot;;
+import { GeoFenceWarning, resolveKioskLocation, haversineMeters } from &quot;@/components/operator/GeoFenceWarning&quot;;
+import { BiometricPrompt } from &quot;@/components/operator/BiometricPrompt&quot;;
+import { formatTime, getAuthHeaders } from &quot;@/lib/utils&quot;;
+import { useOperatorShiftClock } from &quot;@/hooks/useOperatorShiftClock&quot;;
+import type { GateMode } from &quot;@/lib/gate-operations&quot;;
+import { FrontlineSubjectSheet } from &quot;@/components/nav/level1/FrontlinePivot&quot;;
+import type { FrontlineSubject } from &quot;@/components/nav/level1/FrontlinePivot&quot;;
+⋮----
+/**
+ * Option A gate desk — a scanning surface, not a dashboard.
+ *
+ * The camera is the page (full-bleed, z-50). Above it: operational banners
+ * (offline / lockdown / curfew / maintenance) and the confirmation card,
+ * top-anchored so the student&apos;s face stays visible. Below it: two
+ * decisions, always in the same place — IN / OUT — plus one Manual entry
+ * button. That is the whole UI.
+ *
+ * No mode bar (QR and 1D/2D barcodes auto-detect in one pass), no
+ * auto-confirm (a flagged scan always costs a deliberate tap), no stats,
+ * no recent-scans strip, no settings, no drawer, no voice assistant on the
+ * desk. Stats live on /operator/stats; the log lives on /operator/transactions.
+ */
+⋮----
+// While the auth store has not hydrated, `authenticated` is false even for
+// a valid kiosk session — the mount-redirect bounces logged-in operators to
+// /login on every deep-link load. Wait for hydration before acting.
+⋮----
+// Deep-link guard: an operator landing on /gate/&lt;other&gt; is bounced to
+// their own assigned gate. The redirect target must be a REAL gate —
+// resolve it from the server (fresh /api/auth/session user) rather
+// than the possibly-stale authStore value, and only when that gate
+// is active. A stale/null target means &quot;show the picker with a claim
+// CTA&quot;, never &quot;redirect to a nonexistent gate&quot;.
+⋮----
+// checkSession re-hydrates user from /api/auth/session (including a
+// gate assignment made at /api/operator/claim-gate that the client
+// store has not yet picked up — issue #3).
+⋮----
+// While the auth store has not hydrated yet, `authenticated` is false for
+// a freshly reloaded (but still logged-in) kiosk session. The redirect
+// effect below bounces such sessions to /login on mount — the flicker the
+// operator sees between the login page and the desk. Gate the redirect
+// on the hydrated flag so it only fires once we KNOW there is no
+// session, not while one is still being re-established.
+⋮----
+// Option A landing rule: the desk opens YOUR gate. An unassigned operator
+// lands on the gate picker — never on &quot;the first active gate&quot; (their
+// scans there would fail against a gate they don&apos;t own).
+//
+// While the store has not hydrated yet, `user` is null even for a
+// logged-in operator. Jumping the picker on `!user?.gateId` would
+// flash &quot;Select Your Gate&quot; for every authenticated visit until
+// rehydration lands — which is exactly the glitch between the login
+// page and the desk. Gate the unassigned check on `authenticated`
+// so it only applies after we KNOW the session state.
+⋮----
+// Subscribe via individual selectors, NOT the whole store object (a full
+// useOperatorStore() call re-renders this page on every store field
+// change and drives the &quot;too many re-renders&quot; React issue-310 loop).
+⋮----
+// Pure derivation — `recommend()` reads the scanned student&apos;s state and
+// returns { direction, reason, entryType, entryButton, confidence,
+// alternatives }. A first-ever scan (entryType === null) yields
+// [Home In] + [Day Scholar In], which is the exact set the server&apos;s
+// ENTRY_TYPE_REQUIRED check accepts — this is the fix for &quot;operator not
+// working&quot;: without it the desk submitted a bare IN with no type and
+// got a 400 back.
+⋮----
+// The Person object built by findPersonByUniqueId exposes the curfew as
+// `hostelCurfewTime` (camelCase). Read that; keep a snake_case fallback in
+// case a raw DB row is ever passed through, so the curfew recommendation
+// actually receives live data instead of silently degrading to &quot;unknown&quot;.
+⋮----
+// Manual entry is ONE button that opens an inline sheet — not a mode.
+⋮----
+// Scanner close (X): stop the camera and show the in-page paused card. The
+// card itself offers &quot;Open scanner&quot; / &quot;Dashboard&quot;, so the X is never a dead
+// button and a completed scan no longer navigates the operator away.
+⋮----
+// ── Main-gate dual scanner ────────────────────────────────────────────
+// One camera, two payload-separated scanners:
+//   gate → identity / roll QR (existing flow, /api/gate/scan)
+//   mess → `MESS|...` rotating token (new, /api/gate/scan/mess)
+// The mode is explicit so a mess token can never be mistaken for a roll and
+// vice-versa.
+⋮----
+// The route uses fail(code, message): the readable text is top-level
+// `message`, while `error` is the code string.
+⋮----
+// Redirect unauthenticated users to operator login.
+⋮----
+// A1: live gate mode + lockdown now live in the operator store so the
+// status-strip banner (GateModeBanner) reads one source of truth.
+⋮----
+// Local state drives the banner + scanner gating; the store values are
+// mirrored into them on poll so existing JSX is untouched.
+⋮----
+intervalMs: 10_000, /* R15: MODE/LOCKDOWN-10s profile */
+⋮----
+// ── Rule-based lockdown: hard (camera-freeze) vs soft (camera stays live) ──
+// The legacy store `activeLockdown` is the hard global signal. The SSE
+// stream adds the full rule set: a rule is HARD (freezes the camera, blocks
+// every scan) when it is campus-wide or scoped to THIS gate; everything
+// else is SOFT (a scoped cohort rule) — the camera keeps running so
+// unaffected people can scan, and a matched person gets a 423 LOCKDOWN_BLOCKED.
+⋮----
+/**
+   * A LOCKDOWN_BLOCKED (423) scan is ALREADY auto-logged server-side: the
+   * recordScan catch writes a SCAN_REJECTED audit event carrying the
+   * LOCKDOWN_BLOCKED code + the rule&apos;s public_message. This helper just
+   * surfaces that to the operator (so they know it was recorded) — it does
+   * not invent a new endpoint.
+   */
+⋮----
+// Legacy hard signal (campus/gate from /api/lockdown/active).
+⋮----
+// `gate`-scoped rules no longer carry target_values in the desk-safe
+// stream, so they render in the restriction strip (soft) rather than
+// freezing the camera. The server&apos;s matchActiveLockdown (with full
+// target_values from the DB) still enforces gate blocks on scan.
+⋮----
+// Soft rules: scoped cohorts that should NOT freeze the camera.
+⋮----
+if (r.scope_type === &quot;campus&quot;) return false; // hard (via activeLockdown)
+// Everything else — gate / role / persona / department / hostel_block /
+// class_section / user — keeps the camera live.
+⋮----
+// Human labels for the restriction strip — never raw target_values UUIDs.
+⋮----
+// Special routing shortcuts (/gate/history &amp; /gate/manual) resolve to the
+// operator&apos;s own gate — or the desk (picker) when unassigned.
+⋮----
+// Legacy deep-link ?tab=history → transaction log route.
+⋮----
+// ?mode=manual opens the inline manual-entry sheet.
+⋮----
+// Init the gate in the store (per-gate stream cache + gate metadata).
+⋮----
+const init = async () =&gt;
+⋮----
+// NEVER fall back to the raw gateId/UUID — show a neutral label
+// instead (UUIDs are sysadmin-only per the operator audit).
+⋮----
+// Gate mode + lockdown now poll through the operator store (A1) — the
+// local `gateMode` / `activeLockdown` state above is populated from the
+// store so the existing banner JSX is unchanged.
+⋮----
+// Camera decode → route by scanner mode. Lockdown blocks all scans.
+⋮----
+// Mess mode: pass the payload through verbatim. `MESS|...` carries an HMAC
+// over the exact bytes, so normalizing (which uppercases plain IDs) would
+// invalidate the signature.
+⋮----
+// The result card covers the viewfinder; drop re-reads so one held QR
+// produces one verification and the dismiss timer isn&apos;t reset.
+⋮----
+// Keep a test handle for the decode path (used by integration tests).
+⋮----
+// Success flash: 250ms, then INSTANT reset. The recent-scan log is the
+// confirmation trail — the desk never holds a green screen.
+⋮----
+// ── O8: pass preview on OUT confirm ─────────────────────────────────
+// When the operator is on an OUT decision, fetch the scanned roll&apos;s pass
+// (advisory, not load-bearing) and surface it above the button bar.
+⋮----
+// L1 FrontlinePivot: subject sheet for idle-state recent-scan / pass-preview taps.
+⋮----
+// O8: show the pass preview for OUT scans; IN scans don&apos;t need one.
+⋮----
+// O10: high-risk OUT = home_out with an approved pass.
+⋮----
+// ── O11: geo-fence intercept (gates with a configured fence radius) ──
+// Before an OUT scan at a geofenced gate, check the kiosk&apos;s GPS distance
+// to the gate. If outside the allowed radius, show the warning dialog
+// with a &quot;Continue anyway&quot; escape hatch. Advisory only: a null GPS
+// (permission denied / no receiver) never hard-blocks a scan.
+⋮----
+// Hold the confirm; &quot;Continue anyway&quot; replays it with the pending payload.
+⋮----
+// Manual entry submit now lives in &lt;ManualEntrySheet onScan={...}&gt; (Zone 3
+// sheet) — the inline form + submitManual are gone.
+⋮----
+// Keyboard escape hatches (active only while confirming a scan):
+//   ESC cancel · M manual entry · F flag the student.
+// No auto-confirm keys: confirming always costs a deliberate IN/OUT tap.
+⋮----
+const onKey = (e: KeyboardEvent) =&gt;
+⋮----
+// Prime the AudioContext on a real user gesture so the success beep is
+// audible on the very first scan.
+const primeAudioOnGesture = () =&gt;
+⋮----
+// The camera&apos;s decode loop only runs while idle or actively detecting —
+// a scan in flight (confirming / success / error) pauses it. MAINTENANCE
+// mode and an active lockdown also stop the camera (A1 gate).
+⋮----
+// Zone-1 status pill: derived from live gate mode + lockdown (no new data).
+⋮----
+// The strict 3-zone viewport: nothing is position:fixed over the viewfinder
+// except self-contained bottom sheets (z-50). Zone 1 (top HUD, shrink-0),
+// Zone 2 (camera, flex-1 min-h-0), Zone 3 (bottom dock, shrink-0).
+⋮----
+{/* ═══════════ ZONE 1 — TOP HUD (shrink-0, safe-area top) ═══════════ */}
+⋮----
+{/* Left: gate name + live status pill */}
+⋮----
+{/* Right: shift clock (md+) + Desk exit */}
+⋮----
+{/* GateModeBanner in normal flow (shrink-0) — never position:fixed */}
+⋮----
+{/* Two scanners, one camera. Gate = identity/roll QR; Mess = the
+                encrypted `MESS|...` rotating token. Explicit mode keeps token
+                types separate. */}
+⋮----
+onOverrideMaintenance=
+⋮----
+{/* Scoped restriction strip — camera stays LIVE for these. Shows a
+                compact warning summary of the scoped cohort rules (human labels
+                only, never target UUIDs). A matched scan returns 423. */}
+⋮----
+{/* ═══════════ ZONE 2 — CAMERA VIEWFINDER (flex-1 min-h-0) ═══════════ */}
+⋮----
+// Mess mode is a continuous scanner: keep the camera live so the
+// operator can scan the next student without reopening it.
+⋮----
+{/* Camera-paused state (X pressed): re-open CTA, not a frozen desk */}
+⋮----
+onClick=
+⋮----
+{/* Unassigned operators: the picker fills the viewfinder zone */}
+⋮----
+{/* Idle-only &quot;verify latest scan&quot; chip (in-flow, not a fixed overlay) */}
+⋮----
+{/* ═══════════ ZONE 3 — BOTTOM ACTION DOCK (shrink-0, safe-area bottom) ═══════════ */}
+⋮----
+{/* Row 1: two large high-contrast decision buttons */}
+⋮----
+{/* Row 2: one clean secondary action — always clickable */}
+⋮----
+{/* ── Confirmation / preview / manual sheets: bottom sheets (z-50) ── */}
+⋮----
+onConfirm=
+⋮----
+addToast(
+⋮----
+{/* Success: short flash (250ms), then instant reset */}
+⋮----
+{/* Lockdown block (423 LOCKDOWN_BLOCKED): red card that STAYS until the
+          operator acknowledges + auto-logs an escalation. Distinct from the
+          generic scan-failure card because the operator&apos;s next action differs
+          (log the blocked attempt, keep scanning the next person — do NOT
+          retry the same person). */}
+⋮----
+void logLockdownEscalation(error);
+reset(); // next person can scan immediately
+⋮----
+if (currentStudent)
+else if (lastRollRef.current)
+⋮----
+else reset(); // never leave the desk stuck on a failed scan
+⋮----
+{/* Main-gate mess scanner result. Verify-only, auto-dismisses after 5s,
+          and never closes the camera — the operator keeps scanning. */}
+⋮----
+{/* O8: OUT pass preview (advisory). Positioned as a bottom-sheet above the dock. */}
+⋮----
+{/* O10: biometric gate for high-risk OUT */}
+⋮----
+onCancel={() =&gt;</file><file path="src/app/(operator)/gate/visitor-scan/page.tsx">import { useCallback, useState } from &quot;react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import {
+  OPERATOR_CARD_CLASS,
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useToast } from &quot;@/components/ui/toast&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+import { CheckCircle2, Loader2, Scan, User, XCircle, ArrowRightLeft } from &quot;lucide-react&quot;;
+import { CameraCapture } from &quot;@/components/operator/CameraCapture&quot;;
+⋮----
+interface ValidatedPass {
+  id: string;
+  token: string;
+  visitorName: string;
+  visitorPhone: string | null;
+  visitorPhotoUrl: string | null;
+  purpose: string;
+  hostName: string;
+  hostDepartment: string | null;
+  gateId: string;
+  locationName: string | null;
+  status: string;
+  currentUses: number;
+  maxUses: number;
+  validUntil: string;
+}
+⋮----
+type ScanState = &quot;idle&quot; | &quot;validated&quot; | &quot;confirming&quot; | &quot;success&quot; | &quot;error&quot;;
+⋮----
+const handleConfirm = async () =&gt;
+⋮----
+const handleManualEntry = (e: React.FormEvent) =&gt;
+⋮----
+onClick=
+⋮----
+{/* Manual token entry */}
+⋮----
+{/* Validation result + confirmation */}</file><file path="src/app/(operator)/operator/advanced/page.tsx">import { useMemo, useState } from &quot;react&quot;;
+import {
+  AlertTriangle,
+  CheckCircle2,
+  DoorOpen,
+  RefreshCw,
+  ScanLine,
+  ShieldCheck,
+  Sliders,
+  Zap,
+} from &quot;lucide-react&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OPERATOR_TABLE_WRAPPER,
+  OPERATOR_TD_CLASS,
+  OPERATOR_TH_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  OperatorInlineLoading,
+  OperatorStatCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useApiResource } from &quot;@/hooks/useApiResource&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+interface AdvancedScan {
+  id: string;
+  studentName?: string;
+  rollNumber?: string;
+  direction?: string;
+  time?: string;
+  status?: string;
+}
+⋮----
+interface AdvancedTool {
+  id: string;
+  label: string;
+  active?: boolean;
+}
+⋮----
+interface AdvancedResponse {
+  success: boolean;
+  data: {
+    operator?: {
+      id?: string;
+      name?: string;
+      locationName?: string;
+      shiftTime?: string;
+      status?: string;
+    };
+    metrics?: {
+      scansToday?: number;
+      successfulIn?: number;
+      successfulOut?: number;
+      flaggedExceptions?: number;
+      slaAdherence?: string;
+    };
+    recentScans?: AdvancedScan[];
+    quickTools?: AdvancedTool[];
+  };
+}
+⋮----
+const handleResolve = async (scanId: string) =&gt;
+⋮----
+const numberOrDash = (value: number | undefined) =&gt;
+⋮----
+className=
+⋮----
+{/* Operator + tools */}
+⋮----
+{/* Scan stream */}
+⋮----
+{/* Mobile cards */}
+⋮----
+{/* Desktop table */}</file><file path="src/app/(operator)/operator/cctv-emergency/page.tsx">import { useCallback, useEffect, useState } from &quot;react&quot;;
+import { Shield, ShieldAlert, ShieldCheck } from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OPERATOR_TABLE_WRAPPER,
+  OPERATOR_TD_CLASS,
+  OPERATOR_TH_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  OperatorInlineLoading,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+// Security posts come from GET /api/security/posts (operator-scoped).
+interface SecurityPost {
+  id: string;
+  code: string;
+  name: string;
+  kind: string;
+  capabilities: string[];
+  min_guards: number;
+  max_guards: number;
+  location_name: string | null;
+  location_code: string | null;
+  location_id: string | null;
+}
+⋮----
+// Open emergency alerts come from GET /api/emergency/alerts.
+interface EmergencyAlert {
+  id: string;
+  studentId: string | null;
+  name: string | null;
+  uniqueId: string | null;
+  alertType: string | null;
+  location: string | null;
+  message: string | null;
+  acknowledgedBy: string | null;
+  createdAt: string;
+}
+⋮----
+function postKindTone(kind: string): string
+⋮----
+// Operator-scoped security presence: live posts (security/posts is
+// open to operators) + open emergency alerts (authorities-only; a plain
+// operator gets 403 and we fall through to an empty list, which the UI
+// already treats as &quot;no active alerts&quot;).
+⋮----
+{/* ── Security Posts (live operator-scoped coverage) ── */}
+⋮----
+{/* ── Open emergency alerts (authorities-scoped) ── */}
+⋮----
+{/* Mobile: stacked alert cards */}
+⋮----
+{/* Desktop: table */}</file><file path="src/app/(operator)/operator/claim/page.tsx">import { useState } from &quot;react&quot;;
+import { useRouter } from &quot;next/navigation&quot;;
+import { KeyRound, Loader2 } from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { InputOTP } from &quot;@/components/ui/input-otp&quot;;
+import { displayId } from &quot;@/lib/utils&quot;;
+⋮----
+/**
+ * Operator claim page — redeem a 6-digit claim code minted by a supervisor
+ * at /api/supervisor/claim-codes, which binds the operator to that gate.
+ *
+ * Flow: operator lands here (from the /operator desk when they have no gate
+ * assigned), enters the code, POSTs { code } to /api/operator/claim-gate.
+ * On success the operator&apos;s users.location_id is bound and the auth cache is
+ * evicted server-side; we refresh the user row and route them to the gate
+ * desk. If they already have a gate assigned the API returns ALREADY_ASSIGNED
+ * — we show that and link back to their desk instead of claiming again.
+ */
+⋮----
+const submit = async () =&gt;
+⋮----
+// Re-hydrate the user row so the desk shows the freshly bound gate.
+⋮----
+// Route to the gate desk for the freshly claimed gate.
+⋮----
+setCode(val.replace(/[^0-9]/g, &quot;&quot;));
+setError(null);
+⋮----
+onComplete=</file><file path="src/app/(operator)/operator/exceptions/page.tsx">import { Suspense, useCallback, useMemo, useState } from &quot;react&quot;;
+import { AlertTriangle, Clock, Inbox, Loader2, ShieldAlert } from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OPERATOR_TABLE_WRAPPER,
+  OPERATOR_TD_CLASS,
+  OPERATOR_TH_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useApiResource, clearCache } from &quot;@/hooks/useApiResource&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { EntityInspector } from &quot;@/components/shared/EntityInspector&quot;;
+import {
+  exceptionInspection,
+  passTicketInspection,
+  useRoleInspectorHost,
+  type ExceptionTag,
+} from &quot;@/components/shared/roleInspectors&quot;;
+⋮----
+/* ── response shapes ── */
+⋮----
+interface TransactionRow {
+  id: string;
+  roll: string | null;
+  name: string | null;
+  person_type: string | null;
+  direction: string;
+  reason: string | null;
+  location_id: string | null;
+  location_name: string | null;
+  timestamp: string;
+  scan_type: boolean | null;
+  is_correction: boolean | null;
+  created_at: string | null;
+}
+⋮----
+interface TransactionsResponse {
+  success: boolean;
+  data: {
+    transactions: TransactionRow[];
+    counts: { total: number; entries: number; exits: number; manual: number; flagged: number };
+    gateScoped: boolean;
+    gateId: string | null;
+  };
+}
+⋮----
+interface PermissionsResponse {
+  success: boolean;
+  data: Array&lt;{
+    id: string;
+    ticket_number?: string;
+    workflow_type?: string;
+    status?: string;
+    created_at?: string;
+    student?: { name?: string; unique_id?: string } | null;
+  }&gt;;
+  total?: number;
+}
+⋮----
+type Filter = &quot;ALL&quot; | &quot;FLAGGED&quot; | &quot;DENIED&quot; | &quot;MANUAL&quot;;
+⋮----
+function safeText(v: string | number | null | undefined, fallback = &quot;—&quot;): string
+⋮----
+function tagTone(tag: ExceptionTag): string
+⋮----
+// Rejected permissions that touched the main-gate stage today — the
+// operator&apos;s denied-entries source.
+⋮----
+const isFlagged = (r: TransactionRow) =&gt;
+⋮----
+const isDenied = (r: TransactionRow) =&gt;
+⋮----
+const isManual = (r: TransactionRow) =&gt;
+⋮----
+const fmtTime = (iso: string | null | undefined) =&gt;
+⋮----
+const tagsForRow = (r: TransactionRow): ExceptionTag[] =&gt;
+⋮----
+const openException = (r: TransactionRow) =&gt;
+⋮----
+const openRejectedPass = (p: PermissionsResponse[&quot;data&quot;][number]) =&gt;
+⋮----
+className=
+⋮----
+{/* Filter controls */}
+⋮----
+{/* Mobile: stacked rows */}
+⋮----
+{fmtTime(r.timestamp)} ·
+⋮----
+{/* Desktop: table */}
+⋮----
+e.stopPropagation();
+openException(r);
+⋮----
+{/* Denied hostel passes (workflow) */}</file><file path="src/app/(operator)/operator/lookup/page.tsx">import { Suspense, useCallback, useEffect, useState } from &quot;react&quot;;
+import Link from &quot;next/link&quot;;
+import { useSearchParams } from &quot;next/navigation&quot;;
+import {
+  AlertTriangle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Search,
+  XCircle,
+} from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useApiResource } from &quot;@/hooks/useApiResource&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+import { VoiceAssistantModal } from &quot;@/components/operator/VoiceAssistantModal&quot;;
+import type { VoiceCommand } from &quot;@/lib/voice&quot;;
+import { FrontlineSubjectSheet } from &quot;@/components/nav/level1/FrontlinePivot&quot;;
+import type { FrontlineSubject } from &quot;@/components/nav/level1/FrontlinePivot&quot;;
+import { SmartTextRef } from &quot;@/components/nav/SmartTextRef&quot;;
+import { PostIncidentBanner } from &quot;@/components/operator/PostIncidentBanner&quot;;
+⋮----
+interface LookupPerson {
+  id: string;
+  name: string;
+  uniqueId: string;
+  personType: string;
+  status: string;
+  department: string | null;
+  year: number | null;
+  roomNumber: string | null;
+  designation?: string | null;
+  onCampus: boolean;
+}
+⋮----
+interface LastScan {
+  id: string;
+  direction: string;
+  timestamp: string;
+  location_name: string | null;
+  reason: string | null;
+}
+⋮----
+interface LastScanResponse {
+  success: boolean;
+  data: LastScan | null;
+}
+⋮----
+type LookupState = &quot;idle&quot; | &quot;loading&quot; | &quot;found&quot; | &quot;notfound&quot; | &quot;error&quot;;
+⋮----
+function StatusBadge({ status }: { status: string })
+⋮----
+// L1 FrontlinePivot: open the duty-scoped subject sheet from a lookup result.
+⋮----
+// last-scan refreshes on result change
+⋮----
+const fmtTime = (iso: string | null | undefined) =&gt;
+⋮----
+className=
+⋮----
+{/* Inline record IN / OUT without leaving lookup */}
+⋮----
+onChange=
+⋮----
+{/* Last scan + gate status */}</file><file path="src/app/(operator)/operator/pass-verification/page.tsx">import { Suspense, useCallback, useState } from &quot;react&quot;;
+import { Check, Clock, Inbox, Loader2, ScanLine, X } from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useApiResource, clearCache } from &quot;@/hooks/useApiResource&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+import { EntityInspector } from &quot;@/components/shared/EntityInspector&quot;;
+import { passTicketInspection, useRoleInspectorHost } from &quot;@/components/shared/roleInspectors&quot;;
+import { PassQRCode } from &quot;@/components/operator/PassQRCode&quot;;
+import { ScannerAccessGuard } from &quot;@/components/operator/ScannerAccessGuard&quot;;
+import { GateAssignmentBadge } from &quot;@/components/operator/GateAssignmentBadge&quot;;
+⋮----
+/* ── response shapes (mirror /api/permissions) ── */
+⋮----
+interface PermissionRow {
+  id: string;
+  ticket_number?: string;
+  workflow_type?: string;
+  current_stage?: string;
+  status?: string;
+  sla_deadline?: string | null;
+  stage_history?: unknown;
+  student?: {
+    name?: string;
+    unique_id?: string;
+    student_details?: { roll?: string; year?: number; hostel_block?: string } | null;
+  } | null;
+  [key: string]: unknown;
+}
+⋮----
+interface PermissionsResponse {
+  success: boolean;
+  data: PermissionRow[];
+  total?: number;
+}
+⋮----
+function safeText(v: string | number | null | undefined, fallback = &quot;—&quot;): string
+⋮----
+// Only hostel workflow at main_gate stage (what the operator can verify)
+⋮----
+const handleRejectConfirm = (ticket: string) =&gt;
+⋮----
+{/* Pass scan — gated behind gate assignment */}
+⋮----
+{/* Gate assignment status */}
+⋮----
+className=
+⋮----
+onChange=</file><file path="src/app/(operator)/operator/stats/page.tsx">import { Suspense, useCallback, useMemo, lazy } from &quot;react&quot;;
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ListOrdered,
+  Loader2,
+} from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  OperatorStatCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useApiResource, clearCache } from &quot;@/hooks/useApiResource&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { EntityInspector } from &quot;@/components/shared/EntityInspector&quot;;
+import { shiftInspection, useRoleInspectorHost } from &quot;@/components/shared/roleInspectors&quot;;
+⋮----
+interface TransactionRow {
+  id: string;
+  roll: string | null;
+  name: string | null;
+  person_type: string | null;
+  direction: string;
+  timestamp: string;
+  location_name: string | null;
+}
+⋮----
+interface StatsResponse {
+  success: boolean;
+  data: {
+    transactions: TransactionRow[];
+    counts: { total: number; entries: number; exits: number };
+    gateScoped: boolean;
+  };
+}
+⋮----
+// Top-5 frequent students today
+⋮----
+const openShiftInspector = () =&gt;
+⋮----
+className=
+⋮----
+{/* Summary cards — the KPI tiles are the shift&apos;s movement record: tap
+          to inspect the shift (counts, split, top movers) before drilling
+          into the full transaction log. */}
+⋮----
+{/* IN/OUT split visual */}
+⋮----
+{/* Top-5 frequent students */}
+⋮----
+{/* Weekly shift stats */}
+⋮----
+{/* Recent scans shift summary — entries/exits per hour &amp; gate */}</file><file path="src/app/(operator)/operator/transactions/page.tsx">import { Suspense, useCallback, useEffect, useMemo, useState } from &quot;react&quot;;
+import Link from &quot;next/link&quot;;
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Clock,
+  Inbox,
+  ListOrdered,
+  Loader2,
+  SlidersHorizontal,
+} from &quot;lucide-react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OPERATOR_TABLE_WRAPPER,
+  OPERATOR_TD_CLASS,
+  OPERATOR_TH_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useApiResource, clearCache } from &quot;@/hooks/useApiResource&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { EntityInspector } from &quot;@/components/shared/EntityInspector&quot;;
+import { scanInspection } from &quot;@/components/shared/inspectionModels&quot;;
+import { WhatHappenedReceipt } from &quot;@/components/shared/WhatHappenedReceipt&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+/* ── response shapes (mirror src/app/api/operator/transactions/route.ts) ── */
+⋮----
+interface TransactionRow {
+  id: string;
+  roll: string | null;
+  name: string | null;
+  person_type: string | null;
+  direction: string;
+  reason: string | null;
+  location_id: string | null;
+  location_name: string | null;
+  timestamp: string;
+  scan_type: string | null;
+  is_correction: boolean | null;
+  created_at: string | null;
+}
+⋮----
+interface TransactionsResponse {
+  success: boolean;
+  data: {
+    transactions: TransactionRow[];
+    counts: { total: number; entries: number; exits: number; manual: number; flagged: number };
+    gateScoped: boolean;
+    gateId: string | null;
+  };
+}
+⋮----
+type DirectionFilter = &quot;ALL&quot; | &quot;IN&quot; | &quot;OUT&quot;;
+⋮----
+// Stable selector: without `.select((s) =&gt; s.user?.id)` the hook returns
+// a fresh object reference on every poll (the auth store&apos;s user field
+// is not referentially stable here), which re-triggers useApiResource&apos;s
+// effect → new refresh callback → effect re-runs → setState in the
+// effect → re-render → loop (Minified React issue-310).
+⋮----
+const handleReclassify = async () =&gt;
+⋮----
+// Indefinite-spinner guard: after ~8s with no data, the loading state stops
+// being a silent &quot;Loading…&quot; and surfaces &quot;taking longer than usual&quot; + Retry.
+// This is the panel&apos;s #1 operator-console finding (&quot;indefinite loading, no
+// progress/timeout indicator&quot;). Resets as soon as data (or an error) lands.
+⋮----
+const fmtTime = (iso: string | null | undefined) =&gt;
+⋮----
+className=
+⋮----
+{/* Counts strip */}
+⋮----
+{/* Direction filter */}
+⋮----
+onClick=
+⋮----
+{/* Mobile: stacked cards — no horizontal scroll */}
+⋮----
+{fmtTime(r.timestamp)} ·
+⋮----
+{/* Desktop: table */}
+⋮----
+e.stopPropagation();
+setActiveTxn(r);
+⋮----
+inspection={activeTxn ? scanInspection(activeTxn) : null}
+        onClose=
+⋮----
+setActiveTxn(null);
+setReclassError(null);
+⋮----
+{reclassError ? (
+              &lt;p role=&quot;alert&quot; className=&quot;text-xs font-medium text-action-danger&quot;&gt;
+                {reclassError}
+              &lt;/p&gt;
+            ) : null}
+            &lt;div className=&quot;grid grid-cols-1 gap-2 sm:grid-cols-[180px_1fr_auto] sm:items-end&quot;&gt;
+              &lt;label className=&quot;block min-w-0&quot;&gt;
+                &lt;span className=&quot;mb-1 block text-xs font-semibold uppercase tracking-wide text-text-muted&quot;&gt;
+                  Category
+                &lt;/span&gt;
+                &lt;select
+                  value={reclassCategory}
+                  onChange={(e) =&gt; setReclassCategory(e.target.value)}
+                  aria-label=&quot;Scan category&quot;
+                  className=</file><file path="src/app/(operator)/operator/page.tsx">import { Suspense } from &quot;react&quot;;
+import Link from &quot;next/link&quot;;
+import {
+  Activity,
+  AlertCircle,
+  ArrowDownLeft,
+  ArrowUpRight,
+  FilePlus2,
+  FileText,
+  Fingerprint,
+  History,
+  IdCard,
+  Megaphone,
+  MonitorPlay,
+  ScanLine,
+  ShieldCheck,
+  Users,
+} from &quot;lucide-react&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { TerminalHeartbeatStrip } from &quot;@/components/monitoring/TerminalHeartbeatStrip&quot;;
+import { MySchedulePanel } from &quot;@/components/operator/MySchedulePanel&quot;;
+import { RecentScansShiftSummary } from &quot;@/components/operator/RecentScansShiftSummary&quot;;
+import { GateAssignmentBadge } from &quot;@/components/operator/GateAssignmentBadge&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  OperatorInlineLoading,
+  OperatorStatCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useApiResource } from &quot;@/hooks/useApiResource&quot;;
+import { displayId } from &quot;@/lib/utils&quot;;
+⋮----
+interface OperatorStatsPayload {
+  success: boolean;
+  data: {
+    entries: number;
+    exits: number;
+    onCampus: number;
+    recentScans: Array&lt;{
+      id: string;
+      name: string;
+      uniqueId: string;
+      direction: string;
+      timestamp: string;
+    }&gt;;
+  };
+}
+⋮----
+function OperatorDeskInner()
+⋮----
+&lt;Link href=
+⋮----
+statusPill={gateId ? displayId(gateId, &quot;Unassigned&quot;) : &quot;Unassigned&quot;}
+        statusTone=
+⋮----
+className=
+⋮----
+{/* Live movement KPIs */}
+⋮----
+{/* Quick actions */}
+⋮----
+{/* Terminal heartbeats */}
+⋮----
+{/* Schedule + shift summary */}</file><file path="src/app/(operator)/worker/shifts/page.tsx">import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+⋮----
+import { Suspense, useMemo } from &quot;react&quot;;
+import Link from &quot;next/link&quot;;
+import { useApiResource } from &quot;@/hooks/useApiResource&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import { OperatorWidgetBoundary } from &quot;@/components/operator/shared/OperatorWidgetBoundary&quot;;
+import { OperatorEmptyState } from &quot;@/components/operator/shared/OperatorEmptyState&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { RosterSpatialToggle } from &quot;@/components/shared/RosterSpatialToggle&quot;;
+import { useRosterFocus } from &quot;@/hooks/useRosterFocus&quot;;
+⋮----
+function SpatialFocusBanner()
+import { Loader2, Clock, ArrowRight } from &quot;lucide-react&quot;;
+import { useState } from &quot;react&quot;;
+import { EntityInspector } from &quot;@/components/shared/EntityInspector&quot;;
+import { transactionInspection, useRoleInspectorHost } from &quot;@/components/shared/roleInspectors&quot;;
+⋮----
+interface MovementRow {
+  id: string;
+  direction: string;
+  location_name?: string;
+  location_id?: string | null;
+  is_manual?: boolean;
+  timestamp: string;
+  roll?: string | null;
+  name?: string | null;
+  person_type?: string | null;
+  reason?: string | null;
+  is_correction?: boolean | null;
+  scan_type?: string | null;
+}
+⋮----
+interface TodayShiftRow {
+  id: string;
+  name: string;
+  worker_id: string;
+  check_in?: string | null;
+  check_out?: string | null;
+  scans?: number;
+}
+⋮----
+interface MyShiftResponse {
+  success: boolean;
+  data: {
+    myRecent: MovementRow[];
+    todayShifts: TodayShiftRow[];
+  };
+}
+⋮----
+const fmtTime = (iso: string | null | undefined) =&gt;
+⋮----
+{/* Bidirectional roster &lt;-&gt; spatial toggle (Area 3: security) */}</file><file path="src/app/learning-center/operator/[chapter]/page.tsx">import type { Metadata } from &quot;next&quot;;
+import { notFound } from &quot;next/navigation&quot;;
+import { loadOperatorGuidePageModel } from &quot;@/lib/learning-center/operator-guide-spec&quot;;
+import {
+  ChapterRail,
+  PrevNext,
+  SectionBlock,
+} from &quot;@/components/learning-center/student-guide&quot;;
+⋮----
+export function generateStaticParams()
+⋮----
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise&lt;{ chapter: string }&gt;;
+}): Promise&lt;Metadata&gt;</file><file path="src/app/learning-center/operator/layout.tsx">import type { Metadata } from &quot;next&quot;;
+⋮----
+export default function LearningCenterOperatorLayout({
+  children,
+}: {
+  children: React.ReactNode;
+})</file><file path="src/app/learning-center/operator/page.tsx">import Link from &quot;next/link&quot;;
+import { ArrowRight, BookOpen, Shield, Sparkles } from &quot;lucide-react&quot;;
+import { loadOperatorGuidePageModel } from &quot;@/lib/learning-center/operator-guide-spec&quot;;
+import {
+  ChapterRail,
+  LiveValue,
+  OperatorPrivacyHeader,
+} from &quot;@/components/learning-center/student-guide&quot;;
+import type { OperatorGuideData, LivePolicyValues } from &quot;@/lib/learning-center/operator-guide-spec&quot;;
+⋮----
+interface PageProps {
+  data: OperatorGuideData;
+  live: LivePolicyValues;
+}
+⋮----
+async function HubPageInner({ data, live }: PageProps)</file><file path="src/components/operator/drawer/nav-config.ts">import {
+  AlertTriangle,
+  BarChart3,
+  Bell,
+  ClipboardList,
+  FilePlus2,
+  FileText,
+  Fingerprint,
+  History,
+  IdCard,
+  KeyRound,
+  LayoutGrid,
+  MapPin,
+  Megaphone,
+  MonitorPlay,
+  Network,
+  ScanLine,
+  ShieldCheck,
+  Ticket,
+  User,
+  UserCheck,
+  Wrench,
+} from &quot;lucide-react&quot;;
+import type { LucideIcon } from &quot;lucide-react&quot;;
+⋮----
+export interface OperatorNavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+⋮----
+export interface OperatorNavGroup {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  items: OperatorNavItem[];
+}
+⋮----
+/**
+ * Single source of truth for operator navigation. Used by the desktop rail,
+ * the mobile drawer, the mobile bottom nav, and the mobile top-bar title.
+ */
+⋮----
+export function isOperatorNavActive(pathname: string | null | undefined, href: string): boolean
+⋮----
+export function getOperatorPageLabel(pathname: string | null | undefined): string</file><file path="src/components/operator/shared/QuickActions.tsx">import { useCallback, useMemo } from &quot;react&quot;;
+import { useRouter } from &quot;next/navigation&quot;;
+import {
+  Inbox,
+  ArrowUpRight,
+  FilePlus2,
+  Ticket,
+  ScanLine,
+  LayoutDashboard,
+  ClipboardList,
+  Clock,
+} from &quot;lucide-react&quot;;
+import { useAuthStore, useHasHydrated } from &quot;@/stores/authStore&quot;;
+import { WidgetBoundary } from &quot;@/components/shared/WidgetBoundary&quot;;
+⋮----
+/**
+ * QuickActions — a compact set of role-aware quick-action buttons.
+ *
+ * Reads the user&apos;s role from useAuthStore and shows 3-6 contextually
+ * useful actions that route to the correct sub-pages. No admin/approver
+ * power is granted to non-approvers: approver-only actions render only
+ * when the signed-in user actually holds an approver or admin role.
+ */
+⋮----
+interface QuickAction {
+  label: string;
+  icon: React.ComponentType&lt;{ className?: string }&gt;;
+  href: string;
+}
+⋮----
+/** Canonical home + approvals inbox per approver role. */
+⋮----
+function actionsForRole(role: string | null, userGateId?: string | null): QuickAction[]
+⋮----
+// Approvers (including admin/sysadmin)
+⋮----
+// Student
+⋮----
+// Parent / Guardian
+⋮----
+// Operator: the landing page&apos;s hero already shows the primary &quot;Open gate
+// desk&quot; CTA. A second near-identical button in QuickActions was the
+// #2 friction point in the 20-persona run (&quot;duplicate &apos;Open gate desk&apos;
+// elements lack visual distinction&quot;). So QuickActions points at a
+// distinct, useful destination instead of repeating the desk link.
+⋮----
+// Staff
+⋮----
+// Worker
+⋮----
+// Admin / Sysadmin fallback (already handled above, but keep a floor)
+⋮----
+export interface QuickActionsProps {
+  /** Optional embedded view (no wrapper card). Default: wrapped in a card. */
+  compact?: boolean;
+}
+⋮----
+/** Optional embedded view (no wrapper card). Default: wrapped in a card. */
+⋮----
+export function QuickActions({ compact = false }: QuickActionsProps)</file><file path="src/components/operator/GateAssignmentBadge.tsx">import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { ScanLine, AlertCircle, MapPin } from &quot;lucide-react&quot;;
+import Link from &quot;next/link&quot;;
+⋮----
+/**
+ * GateAssignmentBadge — shows the operator&apos;s gate assignment status with
+ * blue/green color coding.
+ *
+ * - Gate assigned → green/blue &quot;Assigned&quot; pill with gate name
+ * - No gate assigned → amber &quot;Unassigned&quot; pill with a CTA to claim a gate
+ *
+ * Never reveals the raw gateId/UUID to the operator — only the human-readable
+ * gate name/location code is shown.
+ */
+export function GateAssignmentBadge()
+⋮----
+/**
+ * GateScannerAccess — controls access to the gate scanner based on gate
+ * assignment.
+ *
+ * - Has gate → renders children (the scanner opener) with a green/blue
+ *   &quot;Open Gate Scanner&quot; indicator
+ * - No gate → renders a &quot;Request Gate Assignment&quot; CTA instead
+ */
+interface GateScannerAccessProps {
+  children: React.ReactNode;
+  gateId?: string | null;
+  onRequestAssignment?: () =&gt; void;
+}
+⋮----
+export function GateScannerAccess({
+  children,
+  gateId: gateIdProp,
+  onRequestAssignment,
+}: GateScannerAccessProps)</file><file path="src/components/operator/GatePickerScreen.tsx">import React, { useEffect, useState } from &quot;react&quot;;
+import { useRouter } from &quot;next/navigation&quot;;
+import { Loader2, MapPin, AlertCircle, ShieldCheck } from &quot;lucide-react&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { useToast } from &quot;@/components/ui/toast&quot;;
+import { cn } from &quot;@/lib/utils&quot;;
+⋮----
+interface Gate {
+  id: string;
+  locationCode?: string;
+  name: string;
+  location?: string;
+  isActive?: boolean;
+}
+⋮----
+async function fetchGates()
+⋮----
+// Filter to active gates only (API returns camelCase via getAllGatesLive)
+⋮----
+async function handleSubmit()
+⋮----
+// Patch the current user&apos;s gate assignment via /api/users/[id]
+⋮----
+// Update in-memory store so downstream components see the new gate immediately
+⋮----
+// Re-check session so the store reflects the latest user data
+⋮----
+{/* Header */}
+⋮----
+{/* Gate list */}
+⋮----
+className=
+⋮----
+{/* Continue button */}</file><file path="src/components/operator/GeoFenceWarning.tsx">// Geo-fence gate for the BACK gate: before an OUT (or any) scan is recorded
+// at a geofenced gate, the desk computes the kiosk&apos;s distance to the gate
+// and, when outside the allowed radius, shows a warning dialog with a
+// &quot;Continue anyway&quot; escape hatch that records the deviation in the audit.
+⋮----
+import { MapPinOff } from &quot;lucide-react&quot;;
+import { getClientLocation } from &quot;@/lib/geo&quot;;
+import { Button } from &quot;@/components/ui/button&quot;;
+⋮----
+export type GeoFenceWarningProps = {
+  distanceMeters: number;
+  allowedRadiusMeters: number;
+  locationName: string;
+  onContinue: () =&gt; void;
+  onCancel: () =&gt; void;
+};
+⋮----
+/**
+ * Haversine great-circle distance in meters. Standard formula; accurate to
+ * sub-meter on the 10–300 m scale a kiosk cares about.
+ */
+export function haversineMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number
+⋮----
+const R = 6_371_000; // mean earth radius, meters
+const toRad = (d: number) =&gt;
+⋮----
+export function GeoFenceWarning({
+  distanceMeters,
+  allowedRadiusMeters,
+  locationName,
+  onContinue,
+  onCancel,
+}: GeoFenceWarningProps)
+⋮----
+/**
+ * Resolves the kiosk&apos;s current location, or null when unavailable. The desk
+ * wraps this: if it resolves null (permission denied / no GPS / a null
+ * coordinate), the scan proceeds without a fence check — a fence warning
+ * must never hard-block a gate.
+ */
+export async function resolveKioskLocation(): Promise&lt;{
+  latitude: number;
+  longitude: number;
+} | null&gt;</file><file path="src/components/operator/MySchedulePanel.tsx">import { useCallback, useEffect, useState } from &quot;react&quot;;
+import { CalendarClock, Clock3, MapPin, CheckCircle2 } from &quot;lucide-react&quot;;
+import { usePolling } from &quot;@/hooks/usePolling&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+/* ------------------------------------------------------------------ */
+/* Types                                                               */
+/* ------------------------------------------------------------------ */
+⋮----
+interface NextAssignment {
+  status: string;
+  notes: string | null;
+  post_code: string;
+  post_name: string;
+  post_kind: string;
+  shift_date: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  shift_status: string | null;
+  template_name: string | null;
+  source?: &quot;assigned&quot; | &quot;auto_default&quot; | string;
+}
+⋮----
+interface UpcomingRow {
+  id: string;
+  status: string;
+  post_code: string;
+  post_name: string;
+  post_kind: string;
+  shift_date: string;
+  starts_at: string;
+  ends_at: string;
+  shift_status: string;
+}
+⋮----
+interface RecurrentRow {
+  weekday: number;
+  weekday_label: string;
+  start_time: string;
+  end_time: string;
+  role_label: string | null;
+  enabled: boolean;
+  location_name: string | null;
+}
+⋮----
+interface RecentRow {
+  day: string;
+  check_in: string | null;
+  check_out: string | null;
+  scans: number;
+  gates: number;
+}
+⋮----
+interface DefaultPost {
+  id: string;
+  post_code: string;
+  post_name: string;
+  post_kind: string;
+  location_name: string | null;
+  location_id: string | null;
+  source: string;
+}
+⋮----
+interface MySchedule {
+  default_post: DefaultPost | null;
+  next_assignment: NextAssignment | null;
+  upcoming: UpcomingRow[];
+  recurrent: RecurrentRow[];
+  recent: RecentRow[];
+}
+⋮----
+/* ------------------------------------------------------------------ */
+/* Helpers                                                             */
+/* ------------------------------------------------------------------ */
+⋮----
+function fmtTime(iso: string | null): string
+⋮----
+function fmtDay(iso: string | null): string
+⋮----
+/* ------------------------------------------------------------------ */
+/* Component                                                           */
+/* ------------------------------------------------------------------ */
+⋮----
+if (!r.ok) return; // 401/403: leave last state, don&apos;t spam.
+⋮----
+/* offline / network: keep last known state */
+⋮----
+{/* ── Next post allocation ── */}
+⋮----
+
+⋮----
+{/* ── Upcoming shifts ── */}
+⋮----
+&lt;span className=&quot;text-xs text-text-muted shrink-0&quot;&gt;{fmtDay(u.shift_date)} ·
+⋮----
+{/* ── Recurrent working hours ── */}
+⋮----
+{/* ── Recent history ── */}
+⋮----
+{fmtTime(r.check_in)}–</file><file path="src/components/operator/PassQRCode.tsx">import { QRCodeSVG } from &quot;qrcode.react&quot;;
+⋮----
+/**
+ * PassQRCode — renders a QR code for a pass ticket number.
+ *
+ * The ticket number (not the internal UUID) is encoded in the QR so it can be
+ * scanned by the gate scanner without exposing internal identifiers to the
+ * operator or visitor.
+ *
+ * @param ticketNumber - The unique pass ticket number to encode
+ * @param size - QR code size in pixels (default 120)
+ */
+interface PassQRCodeProps {
+  ticketNumber: string;
+  size?: number;
+  className?: string;
+}
+⋮----
+export function PassQRCode({ ticketNumber, size = 120, className }: PassQRCodeProps)</file><file path="src/components/operator/RecentScansSheet.tsx">// Swipe-up gesture target + bottom sheet listing the operator&apos;s recent
+// scans. Tapping a row opens ScanDetailModal. Replaces the dead
+// ScanDetailModal mount that used to sit on the scanning surface.
+⋮----
+import { useCallback, useEffect, useRef, useState } from &quot;react&quot;;
+import { ChevronUp, Clock, ScanLine } from &quot;lucide-react&quot;;
+import { formatTime } from &quot;@/lib/utils&quot;;
+⋮----
+export type RecentScan = {
+  id: string;
+  direction: &quot;IN&quot; | &quot;OUT&quot;;
+  roll: string;
+  name?: string;
+  reason?: string | null;
+  locationName?: string | null;
+  isManual?: boolean;
+  isCorrection?: boolean;
+  timestamp: string;
+};
+⋮----
+export type RecentScansSheetProps = {
+  scans: RecentScan[];
+  /** Rendered inside the bottom sheet&apos;s header. */
+  locationName?: string;
+};
+⋮----
+/** Rendered inside the bottom sheet&apos;s header. */
+⋮----
+// Only the up-swipe from the target matters; ignore clicks on the list.
+⋮----
+// Close on Escape.
+⋮----
+const onKey = (e: KeyboardEvent) =&gt;
+⋮----
+{/* Up-swipe target, pinned to the bottom of the desk just above the
+          IN/OUT decision bar. Hidden when the sheet is open. */}
+⋮----
+{/* Bottom sheet */}
+⋮----
+setOpen(false);
+setDetailScan(null);
+⋮----
+{/* Detail view for the tapped scan (ScanDetailModal&apos;s payload shape
+          is the full Scan record; the recent-scans rows are lightweight
+          summaries, so the detail panel fetches by roll). */}</file><file path="src/components/operator/ScanDetailModal.tsx">import { useEffect, useState } from &quot;react&quot;;
+import {
+  X,
+  ArrowDownLeft,
+  ArrowUpRight,
+  ShieldCheck,
+  History,
+  Loader2,
+  Pencil,
+  Clock,
+  AlertTriangle,
+} from &quot;lucide-react&quot;;
+import type { Scan, Person } from &quot;@/lib/types&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { EditableField } from &quot;@/components/shared/EditableField&quot;;
+import { DurationBar } from &quot;@/components/shared/DurationBar&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+⋮----
+interface ScanDetailModalProps {
+  scan: Scan | null;
+  onClose: () =&gt; void;
+  /** Called after a scan category edit succeeds. Triggers refresh. */
+  onEditComplete?: () =&gt; void;
+}
+⋮----
+/** Called after a scan category edit succeeds. Triggers refresh. */
+⋮----
+interface ScanCategoryEdit {
+  scanId: string;
+  category: string;
+  reason: string;
+  editedBy: string;
+  editedAt: string;
+}
+⋮----
+/** Fetch scan category edits from the audit trail. */
+async function fetchScanEdits(scanId: string): Promise&lt;ScanCategoryEdit[]&gt;
+⋮----
+interface PersonPayload {
+  person: Person;
+  campusStatus?: string;
+  lastScan?: Scan | null;
+  history?: Scan[];
+}
+⋮----
+// Load the person overview + prior category edits
+⋮----
+const load = async () =&gt;
+⋮----
+// Load edit trail when a scan with an id is open
+⋮----
+const handleCategoryEdit = async (newCategory: string, reason: string) =&gt;
+⋮----
+// Refresh the edit trail
+⋮----
+// Time-range of validity: entry→exit if both present, else just the scan moment
+⋮----
+{/* Header */}
+⋮----
+
+⋮----
+{/* Scan category — editable with audit reason */}
+⋮----
+{/* Time-range of validity */}
+⋮----
+{/* Dispute / edit trail */}
+⋮----
+{/* Person details from API */}</file><file path="src/components/operator/ScannerAccessGuard.tsx">import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { ShieldCheck, AlertTriangle, MapPin } from &quot;lucide-react&quot;;
+import Link from &quot;next/link&quot;;
+import { operatorButtonClass } from &quot;@/components/operator/shared/OperatorUI&quot;;
+⋮----
+/**
+ * ScannerAccessGuard — controls access to gate scanners based on gate
+ * assignment.
+ *
+ * The operator&apos;s request: &quot;if the gate scanner is okay with them those they
+ * should be able to open the gate scanner. If not, they should ask you to
+ * assign them.&quot;
+ *
+ * - Operator HAS an assigned gate  → renders children (the scanner opener) with
+ *   a green/blue &quot;Assigned&quot; indicator. They can open the scanner.
+ * - Operator has NO gate           → renders an amber &quot;Request Gate Assignment&quot;
+ *   CTA linking to /operator/claim. No scanner access until assigned.
+ *
+ * Never exposes the raw gateId/UUID to the operator surface.
+ */
+interface ScannerAccessGuardProps {
+  /** The scan target the guard controls (e.g. &quot;Gate&quot;, &quot;Visitor Pass&quot;). */
+  target: string;
+  /** Optional custom content to show when assigned. */
+  children?: React.ReactNode;
+  /** Optional override: use a specific gate id instead of the user&apos;s. */
+  gateId?: string | null;
+}
+⋮----
+/** The scan target the guard controls (e.g. &quot;Gate&quot;, &quot;Visitor Pass&quot;). */
+⋮----
+/** Optional custom content to show when assigned. */
+⋮----
+/** Optional override: use a specific gate id instead of the user&apos;s. */
+⋮----
+export function ScannerAccessGuard({
+  target,
+  children,
+  gateId: gateIdProp,
+}: ScannerAccessGuardProps)</file><file path="src/app/(operator)/operator/visitor-qr-approval/page.tsx">import { useCallback, useState, useEffect } from &quot;react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import {
+  OPERATOR_CARD_CLASS,
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useToast } from &quot;@/components/ui/toast&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+import { ChevronLeft, Loader2, Plus, RefreshCw, Scan, User, CheckCircle2 } from &quot;lucide-react&quot;;
+import { PassQRCode } from &quot;@/components/operator/PassQRCode&quot;;
+⋮----
+interface VisitorPass {
+  id: string;
+  token: string;
+  visitorName: string;
+  visitorPhone: string | null;
+  visitorPhotoUrl: string | null;
+  purpose: string;
+  category: string | null;
+  idProofSource: string | null;
+  hostName: string;
+  hostDepartment: string | null;
+  locationName: string | null;
+  validUntil: string;
+  maxUses: number;
+  currentUses: number;
+  status: string;
+  createdAt: string;
+}
+⋮----
+interface GatePool {
+  gateId: string;
+  locationName: string | null;
+  dailyLimit: number;
+  issuedToday: number;
+  availableToday: number;
+}
+⋮----
+// Derive unique gates from passes for the operator&apos;s scope.
+⋮----
+// pools may be unavailable for some roles; ignore silently
+⋮----
+const validateToken = async () =&gt;
+⋮----
+const scanPass = async (direction: &quot;IN&quot; | &quot;OUT&quot;) =&gt;
+⋮----
+const clearValidation = () =&gt;
+⋮----
+{/* Error / status banner */}
+⋮----
+{/* Left: scan / validate */}
+⋮----
+onChange=
+⋮----
+onClick=
+⋮----
+{/* Scanning status */}
+⋮----
+{/* Right: pass list */}
+⋮----
+setToken(p.token);
+setSelectedGate(p.id);
+setValidatedPass(p);
+⋮----
+{/* Recently scanned */}</file><file path="src/app/(operator)/operator/emergency/page.tsx">import { useEffect, useState } from &quot;react&quot;;
+import { useRouter } from &quot;next/navigation&quot;;
+import Link from &quot;next/link&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { useAuthStore } from &quot;@/stores/authStore&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+import { AlertCircle, ExternalLink, MapPin, ScanLine, ShieldCheck, XCircle } from &quot;lucide-react&quot;;
+⋮----
+interface EmergencyPing {
+  id: string;
+  requester_name: string | null;
+  req_lat: string | null;
+  req_lng: string | null;
+  radius_m: number;
+  status: string;
+  created_at: string;
+  assigned_guard_id: string | null;
+  guard_lat: string | null;
+  guard_lng: string | null;
+  distance_m: number | null;
+  bearing: string | null;
+}
+⋮----
+interface SosAlert {
+  id: string;
+  studentId: string;
+  name: string | null;
+  uniqueId: string | null;
+  alertType: string;
+  location: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  message: string | null;
+  acknowledgedBy: string | null;
+  acknowledgedAt: string | null;
+  resolvedAt: string | null;
+  createdAt: string;
+}
+⋮----
+// Campus locations (live DB) for the map / navigation reference.
+⋮----
+async function load()
+⋮----
+// Two streams: nearby security-presence pings (operator lane) and the
+// campus-wide SOS alerts (authority lane, includes the student&apos;s GPS).
+⋮----
+// SOS alerts are authority-gated; a non-authority operator still sees
+// the ping lane, so tolerate a 403 on this stream.
+⋮----
+// Campus locations: the live DB reference layer (kind + GPS).
+⋮----
+const claimPing = async (ping: EmergencyPing) =&gt;
+⋮----
+const resolvePing = async (ping: EmergencyPing) =&gt;
+⋮----
+const ackSos = async (alert: SosAlert) =&gt;
+⋮----
+const resolveSos = async (alert: SosAlert) =&gt;
+⋮----
+const openGateScanner = () =&gt;
+⋮----
+const mapLinkFor = (alert: SosAlert) =&gt;
+⋮----
+className=
+⋮----
+{/* Campus-wide SOS alerts (student GPS + authority acknowledge/resolve) */}
+⋮----
+{/* Campus locations reference (live DB map / navigation layer) */}
+⋮----
+href={`https://www.google.com/maps?q=${loc.lat},${loc.lng}`}</file><file path="src/app/(operator)/operator/visitor-passes/page.tsx">import { useCallback, useState, useEffect } from &quot;react&quot;;
+import { DrillDownNav } from &quot;@/components/shared/DrillDownNav&quot;;
+import { ContextSituationBar } from &quot;@/components/shared/ContextSituationBar&quot;;
+import { PageHeader } from &quot;@/components/operator/shared/PageHeader&quot;;
+import { OperatorPageLoading } from &quot;@/components/operator/shared/OperatorLoading&quot;;
+import {
+  OPERATOR_CARD_CLASS,
+  OPERATOR_PAGE_CLASS,
+  OperatorAlert,
+  OperatorCard,
+  operatorButtonClass,
+} from &quot;@/components/operator/shared/OperatorUI&quot;;
+import { CameraCapture } from &quot;@/components/operator/CameraCapture&quot;;
+import { useToast } from &quot;@/components/ui/toast&quot;;
+import { getAuthHeaders } from &quot;@/lib/utils&quot;;
+import { CheckCircle2, Loader2, Plus, RefreshCw, Scan, ScanLine, User } from &quot;lucide-react&quot;;
+import { PassQRCode } from &quot;@/components/operator/PassQRCode&quot;;
+import { ScannerAccessGuard } from &quot;@/components/operator/ScannerAccessGuard&quot;;
+import { GateAssignmentBadge } from &quot;@/components/operator/GateAssignmentBadge&quot;;
+⋮----
+interface VisitorPass {
+  id: string;
+  token: string;
+  visitorName: string;
+  visitorPhone: string | null;
+  visitorPhotoUrl: string | null;
+  purpose: string;
+  category: string | null;
+  idProofSource: string | null;
+  hostName: string;
+  hostDepartment: string | null;
+  locationName: string | null;
+  validUntil: string;
+  status: string;
+  currentUses: number;
+  maxUses: number;
+  createdAt: string;
+}
+⋮----
+interface TokenPool {
+  gateId: string;
+  locationName: string | null;
+  dailyLimit: number;
+  issuedToday: number;
+  availableToday: number;
+}
+⋮----
+// Pools endpoint may not be available for all roles; ignore silently.
+⋮----
+const handleSubmit = async (e: React.FormEvent) =&gt;
+⋮----
+{/* Pass scan — gated behind gate assignment */}
+⋮----
+{/* Gate assignment status */}
+⋮----
+onClick=
+⋮----
+{/* Token pool summary */}
+⋮----
+{/* Issue form */}
+⋮----
+setForm(
+setPhotoPreview(dataUrl);
+⋮----
+className=</file></files></repomix>

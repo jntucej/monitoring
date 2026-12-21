@@ -13,7 +13,7 @@ import type { AuthContext } from "@/lib/authContext";
 
 const EDIT_WINDOW_MS = 2 * 3_600_000;
 const MAX_EDITS = 3;
-const STAFF = new Set(["mess_incharge", "admin", "sysadmin"]);
+const STAFF = new Set(["mess_incharge", "hostel_manager", "admin", "sysadmin"]);
 
 function getId(req: NextRequest): string {
   const segments = new URL(req.url).pathname.split("/").filter(Boolean);

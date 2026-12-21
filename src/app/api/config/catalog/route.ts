@@ -155,6 +155,9 @@ interface CatalogPayload {
     messRebateMinConsecutiveDays: number;
     curfewTime: string | null;
     gateMode: string;
+    hardware_debounce_sec: number | null;
+    gps_accuracy_cutoff_m: number | null;
+    hostelCurfewTimes: Record<string, string>;
   };
   /** Calendar-driven semester/graduation state graphs (lifecycle_playbooks). */
   lifecyclePlaybooks: Array<{
@@ -310,6 +313,30 @@ interface CatalogPayload {
     llmCircuitOpen: boolean;
     formSchemas: Array<{ key: string; name: string; jsonSchema: Record<string, unknown>; uiSchema: Record<string, unknown> }>;
   };
+  /**
+   * Zero-Hardcoded Timetable Studio metadata layer: governance tiers
+   * (steward → owner → custodian), active templates and the room/lab catalog
+   * all hydrated from the DB (never hardcoded in the studio UI).
+   */
+  timetableGovernance: {
+    source: "DB" | "FALLBACK";
+    tiers: Array<{
+      scope: string;
+      stewardRoles: string[];
+      ownerRoles: string[];
+      custodianRoles: string[];
+    }>;
+  };
+  activeTemplates: Array<{
+    code: string;
+    regulationCode: string;
+    academicYear: string;
+    status: string;
+    workingDays: unknown[];
+    slots: unknown[];
+    effectiveWindow: unknown[];
+  }>;
+  roomsAndLabs: Array<{ code: string; name: string; category: string; config?: Record<string, unknown> }>;
   generated_at: string;
 }
 
@@ -334,7 +361,7 @@ async function buildTopologyLayer(): Promise<{
   integrationAdapters: CatalogPayload["integrationAdapters"];
   facilitiesConfig: CatalogPayload["facilitiesConfig"];
 }> {
-  const [orgUnits, facilities, regs, branches, fullRegs, bindings, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters, systemSettings] =
+  const [orgUnits, facilities, regs, branches, fullRegs, bindings, workflows, formSchemas, examElig, routing, gov, retention, spatial, blueprints, equivalency, playbooks, adapters, systemSettings, runtimeProfiles] =
     await Promise.all([
     query<{ code: string; name: string; unit_type: string }>(
       `SELECT code, name, unit_type FROM public.org_units WHERE is_active ORDER BY code`,
@@ -470,6 +497,13 @@ async function buildTopologyLayer(): Promise<{
       `SELECT id, value FROM public.system_settings
         WHERE id IN ('mess_billing_config', 'gate_operations')`,
     ).catch(() => ({ rows: [] as { id: string; value: Record<string, unknown> }[] })),
+    // Operational knobs (hardware debounce, GPS accuracy cutoff) — single
+    // ACTIVE runtime profile, policy-as-data so the gate/occupancy UI never
+    // hardcodes 300/30.
+    query<{ profile_key: string; config_json: Record<string, unknown> }>(
+      `SELECT profile_key, config_json FROM public.runtime_profiles
+        WHERE status = 'ACTIVE' ORDER BY effective_from DESC LIMIT 1`,
+    ).catch(() => ({ rows: [] as { profile_key: string; config_json: Record<string, unknown> }[] })),
   ]);
 
   const examRow = examElig.rows[0];
@@ -483,11 +517,36 @@ async function buildTopologyLayer(): Promise<{
   const rebateDays =
     Number((rebateFacility?.config?.mess_rebate_min_consecutive_days as unknown) ?? messCfg.rebate_min_consecutive_days ?? 3) ||
     3;
+  const runtimeProfile = runtimeProfiles.rows[0]?.config_json ?? {};
+  const hardwareDebounceSec =
+    typeof runtimeProfile.hardware_debounce_sec === "number"
+      ? runtimeProfile.hardware_debounce_sec
+      : null;
+  const gpsAccuracyCutoffM =
+    typeof runtimeProfile.gps_accuracy_cutoff_m === "number"
+      ? runtimeProfile.gps_accuracy_cutoff_m
+      : null;
+  const hostelCurfewTimes: Record<string, string> = {};
+  let girlsHostelCurfew: string | null = null;
+  let boysHostelCurfew: string | null = null;
+  for (const f of facilities.rows) {
+    const cfg = f.config ?? {};
+    const cf = cfg.official_curfew_time;
+    if (typeof cf === "string" && cf) hostelCurfewTimes[f.facility_code] = cf;
+    const gender = cfg.gender_restriction;
+    if (gender === "FEMALE" && typeof cf === "string" && cf) girlsHostelCurfew = cf;
+    else if (gender === "MALE" && typeof cf === "string" && cf) boysHostelCurfew = cf;
+  }
   const facilitiesConfig = {
     messDailyRateInr: (messCfg.meal_rate_inr as number) ?? 60,
     messRebateMinConsecutiveDays: rebateDays,
     curfewTime: (messCfg.curfew_time as string) ?? null,
     gateMode: (gateOps.mode as string) ?? "OPEN",
+    hardware_debounce_sec: hardwareDebounceSec,
+    gps_accuracy_cutoff_m: gpsAccuracyCutoffM,
+    hostelCurfewTimes,
+    girls_hostel_curfew: girlsHostelCurfew,
+    boys_hostel_curfew: boysHostelCurfew,
   };
 
   return {
@@ -982,6 +1041,145 @@ async function buildFacultyGatekeeperLayer(): Promise<CatalogPayload["facultyGat
   };
 }
 
+/**
+ * Zero-hardcoding Timetable Studio metadata:
+ *   - timetableGovernance <- institution.timetable_governance (tiers per scope)
+ *   - activeTemplates     <- institution.timetable_templates (codes only, no UUIDs)
+ *   - roomsAndLabs        <- public.facilities (ROOM / LAB / HALL categories)
+ * Null-tolerant: missing tables degrade to fallbacks / empty lists.
+ */
+async function buildTimetableCatalogLayer(): Promise<
+  Pick<CatalogPayload, "timetableGovernance" | "activeTemplates" | "roomsAndLabs">
+> {
+  const tenantId = process.env.TENANT_ID ?? "JNTUHCEJ";
+  const [govRes, tplRes, roomRes] = await Promise.all([
+    query<{
+      scope: string;
+      steward_roles: string[];
+      owner_roles: string[];
+      custodian_roles: string[];
+    }>(
+      `SELECT scope, steward_roles, owner_roles, custodian_roles
+         FROM institution.timetable_governance
+        WHERE tenant_id = $1
+        ORDER BY scope`,
+      [tenantId],
+    ).catch(() => ({
+      rows: [] as {
+        scope: string;
+        steward_roles: string[];
+        owner_roles: string[];
+        custodian_roles: string[];
+      }[],
+    })),
+    query<{
+      template_code: string;
+      regulation_code: string;
+      academic_year: string;
+      status: string;
+      working_days: unknown;
+      slots_json: unknown;
+      effective_window: unknown;
+    }>(
+      `SELECT template_code, regulation_code, academic_year, status,
+              working_days, slots_json, effective_window
+         FROM institution.timetable_templates
+        WHERE tenant_id = $1
+        ORDER BY updated_at DESC NULLS LAST, template_code`,
+      [tenantId],
+    ).catch(() => ({
+      rows: [] as {
+        template_code: string;
+        regulation_code: string;
+        academic_year: string;
+        status: string;
+        working_days: unknown;
+        slots_json: unknown;
+        effective_window: unknown;
+      }[],
+    })),
+    query<{ facility_code: string; name: string; category: string; config: Record<string, unknown> | null }>(
+      `SELECT facility_code, name, category, config
+         FROM public.facilities
+        WHERE is_active = TRUE
+          AND category ~* '(room|lab|hall|lecture|class)'
+        ORDER BY category, facility_code`,
+    ).catch(() => ({
+      rows: [] as {
+        facility_code: string;
+        name: string;
+        category: string;
+        config: Record<string, unknown> | null;
+      }[],
+    })),
+  ]);
+
+  const toArray = (raw: unknown): unknown[] => {
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  };
+
+  const govRows = govRes.rows ?? [];
+  const tiers = govRows.map((r) => ({
+    scope: r.scope,
+    stewardRoles: Array.isArray(r.steward_roles) ? r.steward_roles : [],
+    ownerRoles: Array.isArray(r.owner_roles) ? r.owner_roles : [],
+    custodianRoles: Array.isArray(r.custodian_roles) ? r.custodian_roles : [],
+  }));
+
+  return {
+    timetableGovernance:
+      tiers.length > 0
+        ? { source: "DB", tiers }
+        : {
+            source: "FALLBACK",
+            tiers: [
+              {
+                scope: "SECTION_TIMETABLE",
+                stewardRoles: ["timetable_coordinator", "admin"],
+                ownerRoles: ["hod"],
+                custodianRoles: ["sysadmin"],
+              },
+              {
+                scope: "MASTER_TEMPLATE",
+                stewardRoles: ["timetable_coordinator", "admin"],
+                ownerRoles: ["principal", "oie"],
+                custodianRoles: ["sysadmin"],
+              },
+              {
+                scope: "REGULATION_WORKLOAD",
+                stewardRoles: ["timetable_coordinator", "admin"],
+                ownerRoles: ["principal", "oie"],
+                custodianRoles: ["sysadmin"],
+              },
+            ],
+          },
+    activeTemplates: (tplRes.rows ?? []).map((r) => ({
+      code: r.template_code,
+      regulationCode: r.regulation_code,
+      academicYear: r.academic_year,
+      status: r.status,
+      workingDays: toArray(r.working_days),
+      slots: toArray(r.slots_json),
+      effectiveWindow: toArray(r.effective_window),
+    })),
+    roomsAndLabs: (roomRes.rows ?? []).map((r) => ({
+      code: r.facility_code,
+      name: r.name,
+      category: r.category,
+      config: r.config ?? undefined,
+    })),
+  };
+}
+
 async function buildCatalog(): Promise<CatalogPayload> {
   const [depts, blocks, ys, gates, passTypes, roles, complaints] =
     await Promise.all([
@@ -1053,6 +1251,7 @@ async function buildCatalog(): Promise<CatalogPayload> {
     principalOsPolicy: await buildPrincipalOsLayer(),
     faceTimePolicies: await buildFaceTimePolicies(),
     reconciliationDeadlineRules: buildReconciliationDeadlineRules(),
+    ...(await buildTimetableCatalogLayer()),
     generated_at: new Date().toISOString(),
   };
   return payload;

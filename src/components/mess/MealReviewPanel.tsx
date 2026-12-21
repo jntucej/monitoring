@@ -1,9 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Clock, Loader2, Lock, RefreshCw, UtensilsCrossed, Pencil, Check } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Coffee,
+  Loader2,
+  Lock,
+  MessageSquareQuote,
+  Moon,
+  Pencil,
+  RefreshCw,
+  Save,
+  Sun,
+  UtensilsCrossed,
+} from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
@@ -33,6 +46,9 @@ interface ReviewRow {
   satisfaction: Satisfaction;
   comment: string | null;
   edit_count?: number;
+  /** Latest staff correction note (mess in-charge / hostel manager / principal). */
+  latest_reply?: string | null;
+  latest_replier_role?: string | null;
 }
 
 /** Today's date in Asia/Kolkata (the campus operating timezone). */
@@ -50,22 +66,71 @@ function istNow(): [number, number] {
   return [h || 0, m || 0];
 }
 
+function toMin([h, m]: [number, number]): number {
+  return h * 60 + m;
+}
+
 function fmtTime([h, m]: [number, number]): string {
   const suffix = h < 12 ? "AM" : "PM";
   const hour12 = h % 12 === 0 ? 12 : h % 12;
   return `${hour12}:${m.toString().padStart(2, "0")} ${suffix}`;
 }
 
+function fmtDuration(mins: number): string {
+  if (mins <= 0) return "now";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h && m) return `${h}h ${m}m`;
+  if (h) return `${h}h`;
+  return `${m}m`;
+}
+
 type WindowPhase = "open" | "closed" | "upcoming";
 
 function mealPhase(meal: MealType, now: [number, number]): WindowPhase {
   const w = MEAL_WINDOW[meal];
-  const [sh, sm] = w.start;
-  const [eh, em] = w.end;
-  const cur = now[0] * 60 + now[1];
-  if (cur < sh * 60 + sm) return "upcoming";
-  if (cur > eh * 60 + em) return "closed";
+  const cur = toMin(now);
+  if (cur < toMin(w.start)) return "upcoming";
+  if (cur > toMin(w.end)) return "closed";
   return "open";
+}
+
+/** Percent of the serving window already elapsed (0-100). */
+function windowProgress(meal: MealType, now: [number, number]): number {
+  const w = MEAL_WINDOW[meal];
+  const start = toMin(w.start);
+  const end = toMin(w.end);
+  const cur = toMin(now);
+  if (cur <= start) return 0;
+  if (cur >= end) return 100;
+  return Math.round(((cur - start) / (end - start)) * 100);
+}
+
+/** Next meal window that has not opened yet today, if any. */
+function nextOpening(now: [number, number]): { meal: MealType; inMin: number } | null {
+  for (const meal of MEAL_TYPES) {
+    const start = toMin(MEAL_WINDOW[meal].start);
+    if (start > toMin(now)) return { meal, inMin: start - toMin(now) };
+  }
+  return null;
+}
+
+const MEAL_META: Record<MealType, { icon: LucideIcon; short: string; hint: string }> = {
+  BREAKFAST: { icon: Coffee, short: "Breakfast", hint: "Tiffin & morning tea" },
+  LUNCH: { icon: Sun, short: "Lunch", hint: "Afternoon meal" },
+  DINNER: { icon: Moon, short: "Dinner", hint: "Evening meal" },
+};
+
+const ROLE_LABEL: Record<string, string> = {
+  mess_incharge: "Mess in-charge",
+  hostel_manager: "Hostel Manager",
+  principal: "Principal",
+  admin: "Admin",
+  sysadmin: "System Admin",
+};
+
+function satisfactionOption(value: Satisfaction) {
+  return SATISFACTION_LEVELS.find((s) => s.value === value);
 }
 
 export function MealReviewPanel() {
@@ -75,16 +140,20 @@ export function MealReviewPanel() {
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [commentDraft, setCommentDraft] = useState<Record<string, string>>({});
-  // Inline edit of an already-saved review (satisfaction + comment). Editing is
-  // allowed even after the meal window closes — only the first rating is
-  // window-gated. Submissions reuse the existing POST upsert (bumps edit_count).
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editSat, setEditSat] = useState<Satisfaction | null>(null);
-  const [editComment, setEditComment] = useState<string>("");
-  // 30s tick keeps the countdown current.
+  // 30s tick keeps the countdown and window phases current.
   const [now, setNow] = useState<[number, number]>(istNow());
 
   const today = istToday();
+
+  // Default the focused meal to whatever is open now, else the next one to
+  // open, else dinner (the last meal of the day).
+  const [selectedMeal, setSelectedMeal] = useState<MealType>(() => {
+    const current = istNow();
+    const open = MEAL_TYPES.find((m) => mealPhase(m, current) === "open");
+    if (open) return open;
+    const next = nextOpening(current);
+    return next?.meal ?? "DINNER";
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -125,25 +194,23 @@ export function MealReviewPanel() {
     return m;
   }, [reviews]);
 
-  const openMeals = MEAL_TYPES.filter((m) => mealPhase(m, now) === "open");
-  const anyOpen = openMeals.length > 0;
-  const openWindowLabel = openMeals.length
-    ? openMeals.map((m) => MEAL_LABEL[m]).join(" · ")
-    : null;
-
-  const submit = useCallback(
-    async (date: string, meal: MealType, satisfaction: Satisfaction) => {
-      const key = `${date}|${meal}`;
+  /**
+   * Single save path for both the 1-tap rating and the "Save comment" button.
+   * The API upserts on (user, date, meal), so re-saving edits in place.
+   */
+  const saveReview = useCallback(
+    async (meal: MealType, satisfaction: Satisfaction, comment: string) => {
+      const key = `${today}|${meal}`;
       setSavingKey(key);
       try {
         const res = await fetch("/api/mess/reviews", {
           method: "POST",
           headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
           body: JSON.stringify({
-            reviewDate: date,
+            reviewDate: today,
             mealType: meal,
             satisfaction,
-            comment: commentDraft[key] ?? null,
+            comment: comment.trim() ? comment.trim() : null,
           }),
         });
         const body = await res.json().catch(() => null);
@@ -152,12 +219,16 @@ export function MealReviewPanel() {
         if (!res.ok || body?.data == null) {
           throw new Error(body?.message ?? "Save failed");
         }
-        const saved = { ...(body.data.review as ReviewRow), review_date: toBareDate((body.data.review as ReviewRow).review_date) };
+        const saved = {
+          ...(body.data.review as ReviewRow),
+          review_date: toBareDate((body.data.review as ReviewRow).review_date),
+        };
         setReviews((prev) => {
-          const next = prev.filter((r) => !(r.review_date === date && r.meal_type === meal));
+          const next = prev.filter((r) => !(r.review_date === today && r.meal_type === meal));
           next.push(saved);
           return next;
         });
+        setCommentDraft((prev) => ({ ...prev, [key]: saved.comment ?? "" }));
         addToast({ message: "Review saved", variant: "success" });
       } catch (e) {
         addToast({ message: e instanceof Error ? e.message : "Save failed", variant: "error" });
@@ -165,57 +236,31 @@ export function MealReviewPanel() {
         setSavingKey(null);
       }
     },
-    [addToast, commentDraft],
+    [addToast, today],
   );
 
-  // Open inline edit for a saved review. Prefill satisfaction + comment.
-  const beginEdit = useCallback((r: ReviewRow) => {
-    setEditingId(r.id);
-    setEditSat(r.satisfaction as Satisfaction);
-    setEditComment(r.comment ?? "");
-    setCommentDraft((prev) => ({ ...prev, [`${r.review_date}|${r.meal_type}`]: r.comment ?? "" }));
-  }, []);
+  const openMeals = MEAL_TYPES.filter((m) => mealPhase(m, now) === "open");
+  const anyOpen = openMeals.length > 0;
+  const openMeal = openMeals[0] ?? null;
+  const next = nextOpening(now);
 
-  // Persist an edited review (satisfaction/comment) via the existing upsert.
-  const saveEdit = useCallback(
-    async (r: ReviewRow) => {
-      const key = `${r.review_date}|${r.meal_type}`;
-      setSavingKey(key);
-      try {
-        const res = await fetch("/api/mess/reviews", {
-          method: "POST",
-          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-          body: JSON.stringify({
-            reviewDate: r.review_date,
-            mealType: r.meal_type,
-            satisfaction: editSat ?? r.satisfaction,
-            comment: editComment || null,
-          }),
-        });
-        const body = await res.json().catch(() => null);
-        if (!res.ok || body?.data == null) {
-          throw new Error(body?.message ?? "Save failed");
-        }
-        const saved = { ...(body.data.review as ReviewRow), review_date: toBareDate((body.data.review as ReviewRow).review_date) };
-        setReviews((prev) =>
-          prev.map((x) => (x.id === r.id ? { ...saved, edit_count: (x.edit_count ?? 0) + 1 } : x)),
-        );
-        setEditingId(null);
-        addToast({ message: "Review updated", variant: "success" });
-      } catch (e) {
-        addToast({ message: e instanceof Error ? e.message : "Save failed", variant: "error" });
-      } finally {
-        setSavingKey(null);
-      }
-    },
-    [addToast, editSat, editComment],
-  );
+  const selectedPhase = mealPhase(selectedMeal, now);
+  const selectedKey = `${today}|${selectedMeal}`;
+  const selectedReview = reviewMap.get(selectedKey);
+  const selectedDraft = commentDraft[selectedKey] ?? selectedReview?.comment ?? "";
+  const commentDirty =
+    selectedReview != null && selectedDraft !== (selectedReview.comment ?? "");
+  const selectedSaving = savingKey === selectedKey;
+
+  const ratedCount = reviews.filter((r) => r.review_date === today).length;
 
   if (loading) {
     return (
       <WidgetBoundary title="Meal Reviews">
         <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-5 w-full" />)}
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-12 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
         </div>
       </WidgetBoundary>
     );
@@ -223,245 +268,365 @@ export function MealReviewPanel() {
 
   return (
     <WidgetBoundary title="Meal Reviews">
-      <div className="space-y-4">
-        {/* Header + current-window status */}
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-text-primary">Meal Reviews</h2>
-            <p className="text-sm text-text-muted">
-              Rate meals while their serving window is open.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="surface-card inline-flex items-center gap-2 px-3 py-2 text-sm text-text-secondary hover:bg-bg-surface"
-          >
-            <RefreshCw className="h-5 w-5" /> Refresh
-          </button>
-        </div>
-
-        {/* Current meal-window status card */}
+      <div className="space-y-5">
+        {/* ── 1. Live serving-window banner ─────────────────────────────── */}
         <div
-          className={`rounded-xl border p-4 ${
+          className={`relative overflow-hidden rounded-2xl border p-5 ${
             anyOpen
-              ? "border-emerald-500/30 bg-emerald-500/10"
-              : "border-border bg-bg-surface/60"
+              ? "border-emerald-500/30 bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent"
+              : "border-border bg-gradient-to-br from-bg-surface to-transparent"
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            {anyOpen ? (
-              <Clock className="h-5 w-5 shrink-0 text-action-success" />
-            ) : (
-              <Lock className="h-5 w-5 shrink-0 text-text-muted" />
-            )}
-            <div className="min-w-0">
-              <p className={`text-sm font-semibold ${anyOpen ? "text-action-success" : "text-text-secondary"}`}>
-                {anyOpen ? `Now serving: ${openWindowLabel}` : "No meal window open right now"}
-              </p>
-              <p className="text-xs text-text-muted">
-                {anyOpen
-                  ? "You can rate these meals below."
-                  : "Reviews are available during today's breakfast, lunch and dinner windows."}
-              </p>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <div
+                className={`grid size-11 shrink-0 place-items-center rounded-xl ${
+                  anyOpen
+                    ? "bg-emerald-500/15 text-action-success"
+                    : "bg-bg-elevated text-text-muted"
+                }`}
+              >
+                {anyOpen ? <Clock className="size-5" /> : <Lock className="size-5" />}
+              </div>
+              <div className="min-w-0">
+                <p
+                  className={`text-base font-semibold ${
+                    anyOpen ? "text-action-success" : "text-text-primary"
+                  }`}
+                >
+                  {anyOpen && openMeal
+                    ? `${MEAL_META[openMeal].short} is being served`
+                    : "No meal is being served right now"}
+                </p>
+                <p className="mt-0.5 text-sm text-text-muted">
+                  {anyOpen && openMeal
+                    ? `Window closes in ${fmtDuration(
+                        toMin(MEAL_WINDOW[openMeal].end) - toMin(now),
+                      )} · ${fmtTime(MEAL_WINDOW[openMeal].end)}`
+                    : next
+                      ? `${MEAL_META[next.meal].short} opens in ${fmtDuration(next.inMin)} · ${fmtTime(
+                          MEAL_WINDOW[next.meal].start,
+                        )}`
+                      : "All meal windows are closed for today — see you at breakfast tomorrow."}
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => void load()}
+              aria-label="Refresh reviews"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border text-text-secondary transition hover:bg-bg-elevated"
+            >
+              <RefreshCw className="size-4" />
+            </button>
           </div>
+
+          {anyOpen && openMeal && (
+            <div className="mt-4">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-elevated">
+                <div
+                  className="h-full rounded-full bg-action-success transition-all duration-700"
+                  style={{ width: `${windowProgress(openMeal, now)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
           {error && (
-            <div className="mt-3 rounded-lg bg-rose-500/10 p-3 text-sm text-action-danger">
-              {error}{" "}
-              <button type="button" onClick={() => void load()} className="underline">Retry</button>
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-action-danger">
+              <span className="min-w-0 truncate">{error}</span>
+              <button type="button" onClick={() => void load()} className="shrink-0 underline">
+                Retry
+              </button>
             </div>
           )}
         </div>
 
-        {/* Today's meals — each with its own window state */}
-        <div className="grid gap-3 md:grid-cols-3">
+        {/* ── 2. Meal tabs ─────────────────────────────────────────────── */}
+        <div
+          role="tablist"
+          aria-label="Select a meal to review"
+          className="grid grid-cols-3 gap-1.5 rounded-2xl border border-border bg-bg-surface/60 p-1.5"
+        >
           {MEAL_TYPES.map((meal) => {
+            const meta = MEAL_META[meal];
+            const Icon = meta.icon;
             const phase = mealPhase(meal, now);
-            const key = `${today}|${meal}`;
-            const existing = reviewMap.get(key);
-            const selected = existing?.satisfaction ?? null;
-            const win = MEAL_WINDOW[meal].start;
-            const winEnd = MEAL_WINDOW[meal].end;
-
+            const rated = reviewMap.get(`${today}|${meal}`);
+            const active = selectedMeal === meal;
             return (
-              <div
+              <button
                 key={meal}
-                className={`rounded-xl border p-4 transition ${
-                  phase === "open"
-                    ? "border-emerald-500/40 bg-emerald-500/5"
-                    : "border-border bg-bg-surface/60"
+                role="tab"
+                aria-selected={active}
+                type="button"
+                onClick={() => setSelectedMeal(meal)}
+                className={`relative flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-xs font-semibold transition ${
+                  active
+                    ? "bg-bg-surface text-text-primary shadow-sm ring-1 ring-border"
+                    : "text-text-muted hover:bg-bg-elevated/60"
                 }`}
               >
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm font-medium text-text-secondary">{MEAL_LABEL[meal]}</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${
-                      phase === "open"
-                        ? "bg-emerald-500/20 text-action-success"
-                        : phase === "upcoming"
-                        ? "bg-sky-500/20 text-action-info"
-                        : "bg-bg-elevated text-text-muted"
-                    }`}
-                  >
-                    {phase === "open" ? "Window open" : phase === "upcoming" ? `Opens ${fmtTime(win)}` : `Closed ${fmtTime(winEnd)}`}
-                  </span>
-                </div>
-
-                {phase === "open" ? (
-                  <>
-                    <div className="flex flex-wrap gap-1.5">
-                      {SATISFACTION_LEVELS.map((opt) => {
-                        const active = selected === opt.value;
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            disabled={savingKey === key}
-                            onClick={() => void submit(today, meal, opt.value)}
-                            className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition ${
-                              active
-                                ? opt.tone
-                                : "border-border text-text-muted hover:bg-bg-elevated"
-                            }`}
-                            title={opt.label}
-                          >
-                            <span aria-hidden>{opt.emoji}</span>
-                            <span className="hidden sm:inline">{opt.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <input
-                      type="text"
-                      maxLength={280}
-                      placeholder="Optional short comment (280 chars)"
-                      defaultValue={existing?.comment ?? ""}
-                      onChange={(e) => setCommentDraft((prev) => ({ ...prev, [key]: e.target.value }))}
-                      onBlur={(e) => {
-                        const v = e.target.value;
-                        setCommentDraft((prev) => ({ ...prev, [key]: v }));
-                        if (selected && v !== (existing?.comment ?? "")) void submit(today, meal, selected);
-                      }}
-                      className="surface-card mt-2 w-full bg-[var(--bg)] px-2 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-action-primary"
-                    />
-                    {savingKey === key && (
-                      <div className="mt-2 flex items-center gap-1.5 text-xs text-text-muted">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-xs text-text-muted">
-                    {phase === "upcoming"
-                      ? `Window opens at ${fmtTime(win)} — you can rate this meal then.`
-                      : `Window closed at ${fmtTime(winEnd)} — this meal can no longer be rated.`}
-                  </p>
-                )}
-              </div>
+                <Icon className={`size-4 ${active ? "text-action-primary" : ""}`} />
+                <span className="truncate">{meta.short}</span>
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-medium ${
+                    phase === "open"
+                      ? "text-action-success"
+                      : rated
+                        ? "text-action-success"
+                        : "text-text-muted"
+                  }`}
+                >
+                  {phase === "open" ? (
+                    <>
+                      <span className="size-1.5 rounded-full bg-action-success" /> Open
+                    </>
+                  ) : rated ? (
+                    <>
+                      <Check className="size-3" /> Rated
+                    </>
+                  ) : phase === "upcoming" ? (
+                    `Opens ${fmtTime(MEAL_WINDOW[meal].start)}`
+                  ) : (
+                    "Closed"
+                  )}
+                </span>
+              </button>
             );
           })}
         </div>
 
-        {/* Today's saved reviews */}
-        {!error && reviews.length > 0 && (
-          <div>
-            <h3 className="mb-2 text-sm font-semibold text-text-secondary">Your reviews today</h3>
-            <div className="divide-y divide-border/60 rounded-xl border border-border bg-bg-surface/40">
-              {reviews
-                .filter((r) => r.review_date === today)
-                .map((r) => {
-                  const isEditing = editingId === r.id;
-                  return (
-                    <div
-                      key={r.id}
-                      className="px-3 py-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-text-primary">
-                            {MEAL_LABEL[r.meal_type]}
-                            {r.comment ? <span className="ml-2 font-normal text-text-muted">“{r.comment}”</span> : null}
-                          </p>
-                          <p className="text-xs text-text-muted">
-                            Rated {SATISFACTION_LEVELS.find((s) => s.value === r.satisfaction)?.label ?? r.satisfaction}
-                            {r.edit_count ? ` · edited ${r.edit_count}×` : ""}
-                          </p>
-                        </div>
-                        {!isEditing && (
-                          <button
-                            type="button"
-                            onClick={() => beginEdit(r)}
-                            className="shrink-0 inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-text-secondary hover:bg-bg-elevated"
-                          >
-                            <Pencil className="h-3 w-3" /> Edit
-                          </button>
-                        )}
-                      </div>
-
-                      {isEditing && (
-                        <div className="mt-3 space-y-2">
-                          <div className="flex flex-wrap gap-1.5">
-                            {SATISFACTION_LEVELS.map((opt) => {
-                              const active = editSat === opt.value;
-                              return (
-                                <button
-                                  key={opt.value}
-                                  type="button"
-                                  disabled={savingKey !== null}
-                                  onClick={() => setEditSat(opt.value as Satisfaction)}
-                                  className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition ${
-                                    active ? opt.tone : "border-border text-text-muted hover:bg-bg-elevated"
-                                  }`}
-                                >
-                                  <span aria-hidden>{opt.emoji}</span>
-                                  <span className="hidden sm:inline">{opt.label}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <input
-                            type="text"
-                            maxLength={280}
-                            value={editComment}
-                            onChange={(e) => setEditComment(e.target.value)}
-                            placeholder="Optional comment (280 chars)"
-                            className="w-full border border-border rounded-md bg-bg-surface px-2 py-1.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-action-primary"
-                          />
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={savingKey !== null}
-                              onClick={() => void saveEdit(r)}
-                              className="inline-flex items-center gap-1 rounded-md bg-action-primary px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60"
-                            >
-                              {savingKey !== null ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                              Save
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingId(null)}
-                              className="rounded-md border border-border px-2.5 py-1.5 text-xs text-text-secondary hover:bg-bg-elevated"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+        {/* ── 3. Focused review form ────────────────────────────────────── */}
+        <div className="rounded-2xl border border-border bg-bg-surface p-5 shadow-sm">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-text-primary">
+                {(() => {
+                  const Icon = MEAL_META[selectedMeal].icon;
+                  return <Icon className="size-5 text-action-primary" />;
+                })()}
+                {MEAL_LABEL[selectedMeal]}
+              </h2>
+              <p className="mt-0.5 text-sm text-text-muted">
+                {selectedPhase === "open"
+                  ? `Open until ${fmtTime(MEAL_WINDOW[selectedMeal].end)} — rate what you were served.`
+                  : selectedPhase === "upcoming"
+                    ? `Serving starts at ${fmtTime(MEAL_WINDOW[selectedMeal].start)}.`
+                    : `Window closed at ${fmtTime(MEAL_WINDOW[selectedMeal].end)} — you can still review today's meal.`}
+              </p>
             </div>
+            {selectedReview && !commentDirty && !selectedSaving && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-action-success">
+                <Check className="size-3.5" /> Saved
+              </span>
+            )}
+            {selectedSaving && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-bg-elevated px-2.5 py-1 text-xs font-medium text-text-muted">
+                <Loader2 className="size-3.5 animate-spin" /> Saving
+              </span>
+            )}
+          </div>
+
+          {selectedPhase === "upcoming" ? (
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-bg-elevated/40 px-4 py-8 text-center">
+              <Lock className="size-6 text-text-muted" />
+              <p className="text-sm font-medium text-text-secondary">
+                This meal hasn&apos;t been served yet
+              </p>
+              <p className="max-w-sm text-xs text-text-muted">
+                You can rate {MEAL_META[selectedMeal].short.toLowerCase()} once its window opens at{" "}
+                {fmtTime(MEAL_WINDOW[selectedMeal].start)}.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {/* Rating selector */}
+              <div>
+                <p className="mb-2 text-sm font-medium text-text-secondary">
+                  How was the food?
+                </p>
+                <div
+                  role="radiogroup"
+                  aria-label={`Rate ${MEAL_META[selectedMeal].short}`}
+                  className="grid grid-cols-5 gap-2"
+                >
+                  {SATISFACTION_LEVELS.map((opt) => {
+                    const active = selectedReview?.satisfaction === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        aria-label={opt.label}
+                        disabled={selectedSaving}
+                        onClick={() => void saveReview(selectedMeal, opt.value, selectedDraft)}
+                        className={`group flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+                          active
+                            ? `${opt.tone} scale-[1.02] ring-2 ring-action-primary`
+                            : "border-border bg-bg-elevated/40 text-text-muted hover:-translate-y-0.5 hover:border-border-strong hover:bg-bg-elevated"
+                        }`}
+                      >
+                        <span
+                          className={`text-2xl transition-transform duration-150 ${
+                            active ? "scale-110" : "group-hover:scale-110"
+                          }`}
+                          aria-hidden
+                        >
+                          {opt.emoji}
+                        </span>
+                        <span className="text-center text-[11px] font-semibold leading-tight">
+                          {opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!selectedReview && (
+                  <p className="mt-2 text-xs text-text-muted">
+                    Tap a face to rate — it saves instantly. You can add a comment below.
+                  </p>
+                )}
+              </div>
+
+              {/* Comment */}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label
+                    htmlFor={`comment-${selectedMeal}`}
+                    className="text-sm font-medium text-text-secondary"
+                  >
+                    Comment <span className="font-normal text-text-muted">(optional)</span>
+                  </label>
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      selectedDraft.length > 260 ? "text-action-warning" : "text-text-muted"
+                    }`}
+                  >
+                    {selectedDraft.length}/280
+                  </span>
+                </div>
+                <textarea
+                  id={`comment-${selectedMeal}`}
+                  rows={3}
+                  maxLength={280}
+                  value={selectedDraft}
+                  disabled={selectedSaving}
+                  onChange={(e) =>
+                    setCommentDraft((prev) => ({ ...prev, [selectedKey]: e.target.value }))
+                  }
+                  placeholder="What worked, what didn't — e.g. rice was undercooked, dal was cold."
+                  className="w-full resize-none rounded-xl border border-border bg-bg-base px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary/40 disabled:opacity-60"
+                />
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <p className="text-xs text-text-muted">
+                    {selectedReview
+                      ? selectedReview.edit_count
+                        ? `Edited ${selectedReview.edit_count}×`
+                        : "Saved"
+                      : "Pick a rating to save your review."}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={!selectedReview || !commentDirty || selectedSaving}
+                    onClick={() =>
+                      selectedReview &&
+                      void saveReview(
+                        selectedMeal,
+                        selectedReview.satisfaction,
+                        selectedDraft,
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:pointer-events-none disabled:opacity-40"
+                  >
+                    {selectedSaving ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Save className="size-3.5" />
+                    )}
+                    Save comment
+                  </button>
+                </div>
+              </div>
+
+              {/* Staff correction / reply */}
+              {selectedReview?.latest_reply && (
+                <div className="flex gap-2.5 rounded-xl border border-sky-500/25 bg-sky-500/5 p-3">
+                  <MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-action-info" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-action-info">
+                      {ROLE_LABEL[selectedReview.latest_replier_role ?? ""] ?? "Mess staff"} replied
+                    </p>
+                    <p className="mt-0.5 text-sm text-text-secondary">
+                      {selectedReview.latest_reply}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ── 4. Today at a glance ─────────────────────────────────────── */}
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-text-secondary">Today at a glance</h3>
+            <span className="text-xs text-text-muted">
+              {ratedCount}/{MEAL_TYPES.length} rated
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {MEAL_TYPES.map((meal) => {
+              const r = reviewMap.get(`${today}|${meal}`);
+              const opt = r ? satisfactionOption(r.satisfaction) : null;
+              const Icon = MEAL_META[meal].icon;
+              return (
+                <button
+                  key={meal}
+                  type="button"
+                  onClick={() => setSelectedMeal(meal)}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition hover:bg-bg-elevated/50 ${
+                    selectedMeal === meal
+                      ? "border-action-primary/40 bg-action-primary/5"
+                      : "border-border bg-bg-surface/40"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Icon className="size-4 shrink-0 text-text-muted" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-semibold text-text-primary">
+                        {MEAL_META[meal].short}
+                      </span>
+                      <span className="block truncate text-[11px] text-text-muted">
+                        {opt ? `${opt.emoji} ${opt.label}` : "Not rated yet"}
+                      </span>
+                    </span>
+                  </span>
+                  {r ? (
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${opt?.tone ?? ""}`}>
+                      {opt?.score ?? 0}/5
+                    </span>
+                  ) : (
+                    <Pencil className="size-3.5 shrink-0 text-text-muted" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {!error && ratedCount === 0 && (
+          <div className="flex items-center gap-2 rounded-xl border border-dashed border-border bg-bg-elevated/30 px-4 py-3 text-xs text-text-muted">
+            <UtensilsCrossed className="size-4 shrink-0" />
+            No reviews yet today. Rate a meal above as soon as it&apos;s served.
           </div>
         )}
 
-        {!loading && !error && reviews.filter((r) => r.review_date === today).length === 0 && (
-          <EmptyState
-            title="No reviews yet"
-            description="Rate a meal above as soon as its serving window is open."
-            icon={<UtensilsCrossed className="size-5" />}
-          />
-        )}
+        {/* Screen-reader announcement of save state */}
+        <p aria-live="polite" className="sr-only">
+          {selectedSaving ? "Saving review" : selectedReview && !commentDirty ? "Review saved" : ""}
+        </p>
       </div>
     </WidgetBoundary>
   );

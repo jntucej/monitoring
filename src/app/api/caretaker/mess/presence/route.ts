@@ -12,28 +12,33 @@ import { withAuthorization } from "@/middleware/authorization";
 import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByUserId,
+  scopeAllowsStudent,
+  scopeToStudentGender,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 
-async function getMyBlock(auth: AuthContext): Promise<string | null> {
-  const { rows } = await query<{ hostel_block: string | null; assigned_hostel: string | null }>(
-    `SELECT hostel_block, assigned_hostel FROM public.users WHERE id = $1::uuid LIMIT 1`,
-    [auth.userId],
-  );
-  return rows[0]?.hostel_block ?? rows[0]?.assigned_hostel ?? null;
-}
-
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
-  const myBlock = await getMyBlock(auth);
-  if (auth.role === "caretaker" && !myBlock) {
-    return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
+  // Block + gender scoping: admin/sysadmin may pass any block_id; caretaker
+  // and hostel_manager are confined to their assigned block and, when the
+  // scope is gender-specific, to matching-gender residents.
+  const scope = await resolveHostelScope(auth);
+  if (!scope.isPrivileged && !scope.allowed) {
+    return fail("NO_BLOCK_ASSIGNED", "No hostel block assigned to this account", 403);
   }
 
-  const blockId = req.nextUrl.searchParams.get("block_id") ?? myBlock;
+  const requestedBlock = req.nextUrl.searchParams.get("block_id");
+  if (!scope.isPrivileged && requestedBlock && scope.block
+      && requestedBlock.trim().toUpperCase() !== scope.block.trim().toUpperCase()) {
+    return fail("FORBIDDEN_BLOCK", "You can only view your assigned hostel block", 403);
+  }
+
+  const blockId = requestedBlock ?? (scope.isPrivileged ? null : scope.block);
   if (!blockId) return fail("MISSING_BLOCK", "block_id is required", 400);
 
-  if (auth.role === "caretaker" && blockId !== myBlock) {
-    return fail("FORBIDDEN_BLOCK", "Caretaker can only view their own hostel block", 403);
-  }
+  const studentGender = scope.isPrivileged ? null : scopeToStudentGender(scope.gender);
 
   // Active meal day
   const { rows: dayRows } = await query<{
@@ -47,16 +52,19 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const day = dayRows[0];
   if (!day) return fail("NO_ACTIVE_DAY", "No active mess day", 404);
 
-  // Residents in this block
+  // Residents in this block (student block lives on student_details);
+  // gender-specific scopes fail closed on unknown student gender.
   const { rows: residents } = await query<{
     id: string; name: string; unique_id: string;
   }>(
     `SELECT u.id, u.name, u.unique_id
        FROM public.users u
        JOIN public.student_details sd ON sd.user_id = u.id
-      WHERE sd.hostel_block = $1 AND u.status = 'ACTIVE'
+      WHERE sd.hostel_block = $1
+        AND u.status = 'ACTIVE'
+        ${studentGender ? `AND sd.gender = $2` : ""}
       ORDER BY u.name`,
-    [blockId],
+    studentGender ? [blockId, studentGender] : [blockId],
   );
 
   // Who has been served for this meal day
@@ -87,25 +95,21 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const csrf = assertCsrf(req);
   if (csrf) return csrf;
 
-  const myBlock = await getMyBlock(auth);
-  if (auth.role === "caretaker" && !myBlock) {
-    return fail("NO_BLOCK_ASSIGNED", "Caretaker has no assigned hostel block", 403);
-  }
-
   const body = await req.json().catch(() => ({}));
   const studentId = String(body?.student_id ?? "").trim();
   const present = Boolean(body?.present);
 
   if (!studentId) return fail("INVALID_INPUT", "student_id is required", 400);
 
-  // Verify student belongs to caretaker's block
-  const { rows: stuRows } = await query<{ hostel_block: string | null }>(
-    `SELECT sd.hostel_block FROM public.student_details sd WHERE sd.user_id = $1::uuid LIMIT 1`,
-    [studentId],
-  );
-  const stuBlock = stuRows[0]?.hostel_block;
-  if (auth.role === "caretaker" && stuBlock !== myBlock) {
-    return fail("FORBIDDEN_BLOCK", "Student not in your block", 403);
+  // Block + gender ownership: a scoped caretaker/hostel_manager may only
+  // mark present/absent for residents of their own block and gender.
+  // Fail-closed when the student's block or gender is unknown.
+  const scope = await resolveHostelScope(auth);
+  if (!scope.isPrivileged) {
+    const info = await resolveStudentHostelByUserId(studentId);
+    if (!scopeAllowsStudent(scope, info)) {
+      return fail("FORBIDDEN_HOSTEL_SCOPE", "Student not in your hostel block/gender scope", 403);
+    }
   }
 
   // Active meal day

@@ -17,6 +17,12 @@ import {
 import { addAudit, addNotification, getStudentGuardianLink } from "@/lib/db";
 import { enqueueTemplatedSms } from "@/lib/sms-templates";
 import { query, withTransaction } from "@/lib/postgres";
+import {
+  resolveHostelScope,
+  resolveStudentHostelByUserId,
+  scopeAllowsStudent,
+  isHostelScopedRole,
+} from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
 import type { WorkflowType } from "@/lib/types";
 
@@ -35,12 +41,27 @@ function getTicket(req: NextRequest): string {
   return idx >= 0 ? parts[idx + 1] ?? "" : "";
 }
 
-async function handleGet(req: NextRequest): Promise<Response> {
+async function handleGet(
+  req: NextRequest,
+  { auth }: { auth: AuthContext },
+): Promise<Response> {
   const ticket = getTicket(req);
-  const scoped = await getScopedTicket(ticket, "", "");
+  const scoped = await getScopedTicket(ticket, auth.userId, auth.role);
   if ("notFound" in scoped) return fail("TICKET_NOT_FOUND", "Ticket not found", 404);
   if ("forbidden" in scoped) return fail("FORBIDDEN", "Not allowed", 403);
-  return ok(scoped.request);
+  const row = scoped.request;
+  if (row.workflow_type === "hostel" && isHostelScopedRole(auth.role)) {
+    const scope = await resolveHostelScope(auth);
+    if (!scope.isPrivileged) {
+      const student = await resolveStudentHostelByUserId(
+        row.student_user_id ?? row.requester_user_id ?? "",
+      );
+      if (!scopeAllowsStudent(scope, student)) {
+        return fail("FORBIDDEN_HOSTEL_SCOPE", "Ticket is outside your hostel scope", 403);
+      }
+    }
+  }
+  return ok(row);
 }
 
 async function handlePatch(
@@ -66,6 +87,24 @@ async function handlePatch(
   const row = scoped.request;
   const workflowType = row.workflow_type as WorkflowType;
   const currentStage = row.current_stage;
+
+  // Block + gender isolation: a scoped hostel actor may only act on tickets
+  // belonging to students inside their block/gender scope.
+  if (workflowType === "hostel" && isHostelScopedRole(auth.role)) {
+    const scope = await resolveHostelScope(auth);
+    if (!scope.isPrivileged) {
+      const student = await resolveStudentHostelByUserId(
+        row.student_user_id ?? row.requester_user_id ?? "",
+      );
+      if (!scopeAllowsStudent(scope, student)) {
+        return fail(
+          "FORBIDDEN_HOSTEL_SCOPE",
+          "Ticket belongs to a student outside your hostel block/gender scope",
+          403,
+        );
+      }
+    }
+  }
 
   if (row.status !== "PENDING" && row.status !== "ESCALATED") {
     return fail("TICKET_NOT_PENDING", `Ticket status is ${row.status}`, 409);

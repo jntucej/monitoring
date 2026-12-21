@@ -44,8 +44,8 @@ interface GatePool {
 }
 
 const NAV_LINKS = [
-  { href: "/(operator)/operator", label: "Gate Desk", icon: <Scan size={16} /> },
-  { href: "/(operator)/gate", label: "Gate Control", icon: <User size={16} /> },
+  { href: "/operator", label: "Gate Desk", icon: <Scan size={16} /> },
+  { href: "/gate", label: "Gate Control", icon: <User size={16} /> },
 ];
 
 export default function VisitorQRApprovalPanel() {
@@ -60,10 +60,6 @@ export default function VisitorQRApprovalPanel() {
   const [validatedPass, setValidatedPass] = useState<VisitorPass | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [recentlyScanned, setRecentlyScanned] = useState<VisitorPass[]>([]);
-
-  useEffect(() => {
-    loadData();
-  }, []);
 
   const loadData = useCallback(async () => {
     try {
@@ -94,6 +90,10 @@ export default function VisitorQRApprovalPanel() {
       // pools may be unavailable for some roles; ignore silently
     }
   }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const validateToken = async () => {
     if (!token.trim()) {
@@ -207,8 +207,8 @@ export default function VisitorQRApprovalPanel() {
   return (
     <div className="min-h-screen bg-[#F6F7F9] p-4 text-slate-900 sm:p-6 lg:p-8">
       <DrillDownNav links={[
-        { href: "/(operator)/operator", label: "Gate Desk" },
-        { href: "/(operator)/visitor-qr-approval", label: "QR Approval" },
+        { href: "/operator", label: "Gate Desk" },
+        { href: "/operator/visitor-qr-approval", label: "QR Approval" },
       ]} />
 
       <ContextSituationBar
@@ -217,7 +217,7 @@ export default function VisitorQRApprovalPanel() {
         why="Enter or scan a visitor QR token to validate the pass, then approve entry (IN) or exit (OUT) at your assigned gate."
         contextLabel="Visitor QR Approval"
         statusSummary="Ready to scan"
-        primaryAction={{ label: "Back to desk", href: "/(operator)/operator" }}
+        primaryAction={{ label: "Back to desk", href: "/operator" }}
       />
       <PageHeader
         title="Visitor QR Approval"

@@ -48,8 +48,8 @@ export function getDefaultRouteForRole(role: Role | string, _gateId?: string): s
     parent: "/guardian",
     student: "/student",
     warden: "/principal", // folded role — legacy warden users land on principal
-    faculty: "/faculty/permissions",
-    subject_faculty: "/faculty/subject",
+    faculty: "/faculty",
+    subject_faculty: "/faculty",
     staff: "/staff",
     worker: "/worker",
     visitor: "/visitor",

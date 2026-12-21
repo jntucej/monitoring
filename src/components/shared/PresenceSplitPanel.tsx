@@ -18,6 +18,14 @@ interface PresenceResponse {
     byBranch: SplitRow[];
     byHostelBlock: SplitRow[];
     totals: { inside: number; outside: number; unknown: number; total: number };
+    /** additive: bed capacity per hostel block (hostel_rooms × buildings). */
+    byBlockCapacity?: Array<{
+      block: string;
+      capacity: number;
+      occupancy: number;
+      available: number;
+      fill_status: "under" | "at" | "over";
+    }>;
     generated_at: string;
   };
 }
@@ -43,6 +51,9 @@ export function PresenceSplitPanel({ compact = false }: { compact?: boolean }) {
   const byBranch = payload?.byBranch ?? [];
   const byHostelBlock = payload?.byHostelBlock ?? [];
   const generatedAt = payload?.generated_at;
+  const capByKey = new Map(
+    (payload?.byBlockCapacity ?? []).map((c) => [c.block, c]),
+  );
 
   return (
     <WidgetBoundary title="Campus Presence — Inside vs. Outside">
@@ -88,7 +99,38 @@ export function PresenceSplitPanel({ compact = false }: { compact?: boolean }) {
                 </h4>
                 <div className="space-y-1.5">
                   {byHostelBlock.map((r) => (
-                    <SplitBar key={r.key} row={r} compact={compact} />
+                    <div key={r.key}>
+                      <SplitBar row={r} compact={compact} />
+                      {r.key !== "day_scholar" &&
+                        (() => {
+                          const cap = capByKey.get(r.key);
+                          if (!cap)
+                            return (
+                              <p className="mt-0.5 text-[10px] text-text-warning">
+                                no bed capacity configured
+                              </p>
+                            );
+                          const over = cap.fill_status === "over";
+                          return (
+                            <p
+                              className={`mt-0.5 text-[10px] tabular-nums ${
+                              over
+                                ? "text-action-danger"
+                                : cap.fill_status === "at"
+                                  ? "text-action-warning"
+                                  : "text-text-muted"
+                            }`}
+                            >
+                              {cap.occupancy}/{cap.capacity} beds{" "}
+                              {over
+                                ? `· over by ${cap.occupancy - cap.capacity}`
+                                : cap.fill_status === "at"
+                                  ? "· full"
+                                  : `· ${cap.available} free`}
+                            </p>
+                          );
+                        })()}
+                    </div>
                   ))}
                 </div>
               </div>

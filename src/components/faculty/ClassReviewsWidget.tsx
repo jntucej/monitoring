@@ -164,10 +164,10 @@ function ClassReviewsWidgetInner() {
 
             <div className="flex justify-end">
               <Link
-                href="/faculty/reports"
+                href="/faculty/attendance/command-center"
                 className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-action-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
-                Open reports <ArrowUpRight className="size-3" aria-hidden="true" />
+                Open attendance reports <ArrowUpRight className="size-3" aria-hidden="true" />
               </Link>
             </div>
           </>

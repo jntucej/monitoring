@@ -230,7 +230,7 @@ export async function resolveTargetUserIds(targets: {
         AND u.role = ANY($1::text[])
         AND ($2::int = 0 OR u.role <> 'student' OR sd.student_type = ANY($3::text[]))
         AND ($4::int = 0 OR u.role <> 'student' OR UPPER(COALESCE(sd.department, '')) = ANY($5::text[]))
-        AND ($6::int = 0 OR u.role <> 'student' OR COALESCE(sd.hostel_block, u.hostel_block, '') = ANY($7::text[]))
+        AND ($6::int = 0 OR u.role <> 'student' OR COALESCE(sd.hostel_block, u.assigned_hostel, '') = ANY($7::text[]))
         AND ($8::int = 0 OR u.role <> 'student' OR sd.year = ANY($9::int[]))
         AND ($10::int = 0 OR u.role <> 'student' OR EXISTS (
           SELECT 1 FROM unnest($11::text[]) p WHERE u.unique_id ILIKE p || '%'

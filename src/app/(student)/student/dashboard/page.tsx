@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -9,6 +9,10 @@ import { StudentLiveAttendancePrompt } from "@/components/student/StudentLiveAtt
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuthStore } from "@/stores/authStore";
 import { AttendancePanel } from "@/components/student/dashboard/AttendancePanel";
+import {
+  AttendanceHeatmaps,
+  type AttendanceHeatmapData,
+} from "@/components/student/dashboard/AttendanceHeatmaps";
 import { DashSurface } from "@/components/student/dashboard/DashboardSurface";
 import { DeadlinesPanel } from "@/components/student/dashboard/DeadlinesPanel";
 import { deriveTimetable, type OverviewSlice } from "@/components/student/dashboard/derive";
@@ -109,6 +113,16 @@ export default function StudentDashboardPage() {
     "/api/student/class-confirmations/today",
     { ttlMs: 5 * 60_000 },
   );
+  const [heatmapWeeks, setHeatmapWeeks] = useState(26);
+  const {
+    data: heatmapEn,
+    loading: heatmapLoading,
+    error: heatmapError,
+    refresh: refreshHeatmap,
+  } = useApiResource<{ data?: AttendanceHeatmapData }>(
+    `/api/student/attendance/heatmap?weeks=${heatmapWeeks}`,
+    { ttlMs: 60_000 },
+  );
   const confirmations = useMemo(() => {
     const map: Record<number, { state: ConfirmationState; faculty: string | null }> = {};
     for (const p of confEn?.data?.periods ?? []) {
@@ -124,6 +138,7 @@ export default function StudentDashboardPage() {
   const overview = overviewEn?.data ?? null;
   const fees = feesEn?.data ?? null;
   const catalog = catalogEn?.data ?? null;
+  const heatmap = heatmapEn?.data ?? null;
 
   const refreshAll = useCallback(() => {
     void Promise.all([
@@ -134,12 +149,14 @@ export default function StudentDashboardPage() {
       refreshFees(),
       refreshCatalog(),
       refreshConf(),
+      refreshHeatmap(),
     ]);
   }, [
     refreshCatalog,
     refreshConf,
     refreshDash,
     refreshFees,
+    refreshHeatmap,
     refreshHub,
     refreshInsights,
     refreshOverview,
@@ -157,11 +174,13 @@ export default function StudentDashboardPage() {
     if (overviewError) items.push("timetable");
     if (feesError) items.push("fees");
     if (catalogError) items.push("policy catalog");
+    if (heatmapError) items.push("attendance heatmaps");
     return items;
   }, [
     catalogError,
     dashError,
     feesError,
+    heatmapError,
     hub?.partialErrors,
     insightsError,
     overviewError,
@@ -275,6 +294,18 @@ export default function StudentDashboardPage() {
           <ComplaintQuickFile />
         </WidgetBoundary>
       </div>
+
+      <WidgetBoundary name="attendance-heatmaps" resetKey={heatmapWeeks}>
+        <AttendanceHeatmaps
+          data={heatmap}
+          loading={heatmapLoading}
+          error={heatmapError}
+          threshold={threshold}
+          weeks={heatmapWeeks}
+          onWeeksChange={setHeatmapWeeks}
+          onRefresh={refreshHeatmap}
+        />
+      </WidgetBoundary>
 
       <WidgetBoundary name="today-timetable" resetKey={timetable.periods.length}>
         <DashSurface
