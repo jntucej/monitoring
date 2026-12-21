@@ -310,6 +310,30 @@ interface CatalogPayload {
     llmCircuitOpen: boolean;
     formSchemas: Array<{ key: string; name: string; jsonSchema: Record<string, unknown>; uiSchema: Record<string, unknown> }>;
   };
+  /**
+   * Zero-Hardcoded Timetable Studio metadata layer: governance tiers
+   * (steward → owner → custodian), active templates and the room/lab catalog
+   * all hydrated from the DB (never hardcoded in the studio UI).
+   */
+  timetableGovernance: {
+    source: "DB" | "FALLBACK";
+    tiers: Array<{
+      scope: string;
+      stewardRoles: string[];
+      ownerRoles: string[];
+      custodianRoles: string[];
+    }>;
+  };
+  activeTemplates: Array<{
+    code: string;
+    regulationCode: string;
+    academicYear: string;
+    status: string;
+    workingDays: unknown[];
+    slots: unknown[];
+    effectiveWindow: unknown[];
+  }>;
+  roomsAndLabs: Array<{ code: string; name: string; category: string; config?: Record<string, unknown> }>;
   generated_at: string;
 }
 
@@ -982,6 +1006,145 @@ async function buildFacultyGatekeeperLayer(): Promise<CatalogPayload["facultyGat
   };
 }
 
+/**
+ * Zero-hardcoding Timetable Studio metadata:
+ *   - timetableGovernance <- institution.timetable_governance (tiers per scope)
+ *   - activeTemplates     <- institution.timetable_templates (codes only, no UUIDs)
+ *   - roomsAndLabs        <- public.facilities (ROOM / LAB / HALL categories)
+ * Null-tolerant: missing tables degrade to fallbacks / empty lists.
+ */
+async function buildTimetableCatalogLayer(): Promise<
+  Pick<CatalogPayload, "timetableGovernance" | "activeTemplates" | "roomsAndLabs">
+> {
+  const tenantId = process.env.TENANT_ID ?? "JNTUHCEJ";
+  const [govRes, tplRes, roomRes] = await Promise.all([
+    query<{
+      scope: string;
+      steward_roles: string[];
+      owner_roles: string[];
+      custodian_roles: string[];
+    }>(
+      `SELECT scope, steward_roles, owner_roles, custodian_roles
+         FROM institution.timetable_governance
+        WHERE tenant_id = $1
+        ORDER BY scope`,
+      [tenantId],
+    ).catch(() => ({
+      rows: [] as {
+        scope: string;
+        steward_roles: string[];
+        owner_roles: string[];
+        custodian_roles: string[];
+      }[],
+    })),
+    query<{
+      template_code: string;
+      regulation_code: string;
+      academic_year: string;
+      status: string;
+      working_days: unknown;
+      slots_json: unknown;
+      effective_window: unknown;
+    }>(
+      `SELECT template_code, regulation_code, academic_year, status,
+              working_days, slots_json, effective_window
+         FROM institution.timetable_templates
+        WHERE tenant_id = $1
+        ORDER BY updated_at DESC NULLS LAST, template_code`,
+      [tenantId],
+    ).catch(() => ({
+      rows: [] as {
+        template_code: string;
+        regulation_code: string;
+        academic_year: string;
+        status: string;
+        working_days: unknown;
+        slots_json: unknown;
+        effective_window: unknown;
+      }[],
+    })),
+    query<{ facility_code: string; name: string; category: string; config: Record<string, unknown> | null }>(
+      `SELECT facility_code, name, category, config
+         FROM public.facilities
+        WHERE is_active = TRUE
+          AND category ~* '(room|lab|hall|lecture|class)'
+        ORDER BY category, facility_code`,
+    ).catch(() => ({
+      rows: [] as {
+        facility_code: string;
+        name: string;
+        category: string;
+        config: Record<string, unknown> | null;
+      }[],
+    })),
+  ]);
+
+  const toArray = (raw: unknown): unknown[] => {
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === "string") {
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  };
+
+  const govRows = govRes.rows ?? [];
+  const tiers = govRows.map((r) => ({
+    scope: r.scope,
+    stewardRoles: Array.isArray(r.steward_roles) ? r.steward_roles : [],
+    ownerRoles: Array.isArray(r.owner_roles) ? r.owner_roles : [],
+    custodianRoles: Array.isArray(r.custodian_roles) ? r.custodian_roles : [],
+  }));
+
+  return {
+    timetableGovernance:
+      tiers.length > 0
+        ? { source: "DB", tiers }
+        : {
+            source: "FALLBACK",
+            tiers: [
+              {
+                scope: "SECTION_TIMETABLE",
+                stewardRoles: ["timetable_coordinator", "admin"],
+                ownerRoles: ["hod"],
+                custodianRoles: ["sysadmin"],
+              },
+              {
+                scope: "MASTER_TEMPLATE",
+                stewardRoles: ["timetable_coordinator", "admin"],
+                ownerRoles: ["principal", "oie"],
+                custodianRoles: ["sysadmin"],
+              },
+              {
+                scope: "REGULATION_WORKLOAD",
+                stewardRoles: ["timetable_coordinator", "admin"],
+                ownerRoles: ["principal", "oie"],
+                custodianRoles: ["sysadmin"],
+              },
+            ],
+          },
+    activeTemplates: (tplRes.rows ?? []).map((r) => ({
+      code: r.template_code,
+      regulationCode: r.regulation_code,
+      academicYear: r.academic_year,
+      status: r.status,
+      workingDays: toArray(r.working_days),
+      slots: toArray(r.slots_json),
+      effectiveWindow: toArray(r.effective_window),
+    })),
+    roomsAndLabs: (roomRes.rows ?? []).map((r) => ({
+      code: r.facility_code,
+      name: r.name,
+      category: r.category,
+      config: r.config ?? undefined,
+    })),
+  };
+}
+
 async function buildCatalog(): Promise<CatalogPayload> {
   const [depts, blocks, ys, gates, passTypes, roles, complaints] =
     await Promise.all([
@@ -1053,6 +1216,7 @@ async function buildCatalog(): Promise<CatalogPayload> {
     principalOsPolicy: await buildPrincipalOsLayer(),
     faceTimePolicies: await buildFaceTimePolicies(),
     reconciliationDeadlineRules: buildReconciliationDeadlineRules(),
+    ...(await buildTimetableCatalogLayer()),
     generated_at: new Date().toISOString(),
   };
   return payload;

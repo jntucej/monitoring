@@ -330,6 +330,11 @@
               "icon": "Layers"
             },
             {
+              "label": "Timetable Studio",
+              "href": "/admin/timetable",
+              "icon": "CalendarDays"
+            },
+            {
               "label": "Subjects",
               "href": "/admin/subjects",
               "icon": "BookOpen"

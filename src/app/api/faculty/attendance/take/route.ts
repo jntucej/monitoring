@@ -6,7 +6,7 @@
 // faculty) and the same per-day upsert / dedupe_key invariant as
 // /api/classes/[id]/attendance, so the faculty UI stays simple.
 //
-// Body:     { classId, records: [{ personId, status: "present"|"absent"|"late" }] }
+// Body:     { classId, records: [{ personId, status: "present"|"absent" }] }
 // Response: { classId, inserted }
 //
 // One row per person per day: `dedupe_key = personId-YYYY-MM-DD`, so a second
@@ -20,7 +20,8 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-const VALID_STATUS = new Set(["present", "absent", "late"]);
+// Roll call is strictly Blank → Present → Absent (no LATE state).
+const VALID_STATUS = new Set(["present", "absent"]);
 
 async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const csrfBlocked = assertCsrf(req);
@@ -30,7 +31,11 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     records?: Array<{ personId?: string; status?: string }>;
   } | null;
 
-  if (!body?.classId || !Array.isArray(body.records) || body.records.length === 0) {
+  if (
+    !body?.classId ||
+    !Array.isArray(body.records) ||
+    body.records.length === 0
+  ) {
     return fail("VALIDATION_ERROR", "classId and records[] are required", 400);
   }
 
@@ -58,7 +63,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     if (!r?.personId || !VALID_STATUS.has(r.status ?? "")) {
       return fail(
         "VALIDATION_ERROR",
-        "each record needs personId and status present|absent|late",
+        "each record needs personId and status present|absent",
         400,
       );
     }
@@ -93,11 +98,11 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     params,
   );
 
-  // Fire-and-forget attendance notifications for absent/late students.
+  // Fire-and-forget attendance notifications for absent students.
   // Only notify on the initial take (not on re-takes) to avoid spam.
   // We look up student names + class label for the notification payload.
   try {
-    const absentStudents = body.records.filter((r) => r.status === "absent" || r.status === "late");
+    const absentStudents = body.records.filter((r) => r.status === "absent");
 
     // HOD cross-link: for absent students, check for an active approved hostel
     // leave in-window today. When present, the HOD is alerted that this absence
@@ -105,7 +110,13 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
     // approvals list. This bridges the attendance surface and the leave chain.
     if (absentStudents.length > 0) {
       const leaveStudentIds = absentStudents.map((r) => r.personId!);
-      const { rows: leaveRows } = await query<{ student_id: string; leave_id: string; from_ts: string; to_ts: string; status: string }>(
+      const { rows: leaveRows } = await query<{
+        student_id: string;
+        leave_id: string;
+        from_ts: string;
+        to_ts: string;
+        status: string;
+      }>(
         `SELECT student_id, id::text AS leave_id, from_ts::text AS from_ts, to_ts::text AS to_ts, status
            FROM public.leave_requests
           WHERE student_id = ANY($1::uuid[])
@@ -123,10 +134,13 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
       if (leaveByStudent.size > 0) {
         // HOD toggle (off by default): gate the HOD alert on the CAMPUS
         // facilities config so the HOD can opt in/out without code changes.
-        const { rows: cfgRows } = await query<{ config: Record<string, unknown> }>(
+        const { rows: cfgRows } = await query<{
+          config: Record<string, unknown>;
+        }>(
           `SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS' AND is_active LIMIT 1`,
         ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] }));
-        const hodAlertEnabled = cfgRows[0]?.config?.hod_leave_alert_enabled === true;
+        const hodAlertEnabled =
+          cfgRows[0]?.config?.hod_leave_alert_enabled === true;
 
         // Find the HOD for the class's department
         const { rows: deptRows } = await query<{ department_id: string }>(
@@ -138,7 +152,11 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
         // Parent-side notification: the guardian of an absent student with
         // active leave is told their child was marked absent on a leave-covered day.
         const studentIds = [...leaveByStudent.keys()];
-        const { rows: guardianRows } = await query<{ user_id: string; student_id: string; leave_ids: string[] }>(
+        const { rows: guardianRows } = await query<{
+          user_id: string;
+          student_id: string;
+          leave_ids: string[];
+        }>(
           `SELECT sd.guardian_id AS user_id, sd.user_id AS student_id,
                   (SELECT array_agg(lr.id::text) FROM public.leave_requests lr
                     WHERE lr.student_id = sd.user_id
@@ -152,7 +170,10 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
         );
 
         if (hodAlertEnabled && deptId) {
-          const { rows: hodRows } = await query<{ user_id: string; prefs: boolean | null }>(
+          const { rows: hodRows } = await query<{
+            user_id: string;
+            prefs: boolean | null;
+          }>(
             `SELECT u.id AS user_id, p.leave_alerts AS prefs
                FROM public.users u
                LEFT JOIN public.hod_alert_prefs p ON p.user_id = u.id
@@ -162,7 +183,8 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
           );
           // HOD opt-in (default off): only alert if the HOD has explicitly opted in.
           if (hodRows[0] && hodRows[0].prefs === true) {
-            const { publishNotification } = await import("@/lib/notifications/bus");
+            const { publishNotification } =
+              await import("@/lib/notifications/bus");
             for (const [studentId, leaveIds] of leaveByStudent) {
               await publishNotification({
                 eventType: "absence.leave_covered",
@@ -179,12 +201,17 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
         }
 
         if (guardianRows.length > 0) {
-          const { publishNotification } = await import("@/lib/notifications/bus");
+          const { publishNotification } =
+            await import("@/lib/notifications/bus");
           for (const g of guardianRows) {
             await publishNotification({
               eventType: "absence.leave_covered.parent",
               scope: `user:${g.user_id}`,
-              payload: { studentId: g.student_id, leaveIds: g.leave_ids ?? [], classId: body.classId },
+              payload: {
+                studentId: g.student_id,
+                leaveIds: g.leave_ids ?? [],
+                classId: body.classId,
+              },
               channels: ["in_app"],
               title: "Your child marked absent on a leave-covered day",
               message: `Your child was marked absent in class today while a hostel leave is active. No action needed — this is a leave-covered absence.`,
@@ -198,28 +225,39 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
 
     if (absentStudents.length > 0) {
       // Fetch class label + student names
-      const { rows: classRows } = await query<{ name: string; class_label: string | null }>(
+      const { rows: classRows } = await query<{
+        name: string;
+        class_label: string | null;
+      }>(
         `SELECT c.class_label, c.name AS name
            FROM public.classes c WHERE c.id = $1::uuid LIMIT 1`,
         [body.classId],
       );
-      const className = classRows[0]?.class_label || classRows[0]?.name || "Class";
+      const className =
+        classRows[0]?.class_label || classRows[0]?.name || "Class";
       const personIds = absentStudents.map((r) => r.personId!);
-      const { rows: userRows } = await query<{ id: string; name: string; unique_id: string | null }>(
+      const { rows: userRows } = await query<{
+        id: string;
+        name: string;
+        unique_id: string | null;
+      }>(
         `SELECT id, name, unique_id FROM public.users WHERE id = ANY($1::uuid[])`,
         [personIds],
       );
       const userMap = new Map(userRows.map((u) => [u.id, u]));
       // Dynamic import to avoid circular deps
-      const { notifyStudentAbsent, notifyStudentLate } = await import("@/lib/notification-service");
+      const { notifyStudentAbsent } =
+        await import("@/lib/notification-service");
       for (const r of absentStudents) {
         const u = userMap.get(r.personId!);
         if (!u) continue;
-        if (r.status === "absent") {
-          notifyStudentAbsent(u.name, u.id, u.unique_id ?? "", className, u.id).catch(() => {});
-        } else {
-          notifyStudentLate(u.name, u.id, u.unique_id ?? "", className, u.id).catch(() => {});
-        }
+        notifyStudentAbsent(
+          u.name,
+          u.id,
+          u.unique_id ?? "",
+          className,
+          u.id,
+        ).catch(() => {});
       }
     }
   } catch (e) {
@@ -229,7 +267,8 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   return ok({ classId: body.classId, inserted: rowCount ?? 0 });
 }
 
-export const POST = withRateLimit(
-  withAuthorization(implPost),
-  { keyPrefix: "faculty-attendance-take", maxRequests: 30, windowMs: 60_000 },
-);
+export const POST = withRateLimit(withAuthorization(implPost), {
+  keyPrefix: "faculty-attendance-take",
+  maxRequests: 30,
+  windowMs: 60_000,
+});

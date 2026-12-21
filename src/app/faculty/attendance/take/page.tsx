@@ -5,8 +5,8 @@
  *
  * A faculty picks a class, then a period (each period carries its own start/end
  * time, so the window is auto-filled — no manual clock-in). The roster lists
- * roll numbers; each student can be flipped to present / absent / late.
- * "Take attendance" bulk-persists today's records for that class.
+ * roll numbers; each student starts blank and is marked present or absent
+ * (no LATE state). "Take attendance" bulk-persists today's records.
  *
  * Data sources (all real, no invented roster):
  *   - /api/faculty/my-classes          → the classes this faculty teaches
@@ -31,7 +31,6 @@ import {
   Clock,
   ListChecks,
   Loader2,
-  RotateCcw,
   Users,
 } from "lucide-react";
 import {
@@ -43,15 +42,20 @@ import {
   facultyButtonClass,
 } from "@/components/faculty/shared/FacultyUI";
 
-type Mark = "present" | "absent" | "late";
+type Mark = "present" | "absent";
 
 interface MyClassResp {
   success: boolean;
   data: {
-    classRow: { id: string; name: string | null; year: number; section: string };
+    classRow: {
+      id: string;
+      name: string | null;
+      year: number;
+      section: string;
+    };
     students: { id: string; name: string; roll: string | null }[];
     totalStudents: number;
-    lastStatus?: Record<string, "present" | "late" | "absent" | undefined>;
+    lastStatus?: Record<string, "present" | "absent" | undefined>;
   };
 }
 
@@ -60,11 +64,6 @@ const MARKS: { value: Mark; label: string; selectedClass: string }[] = [
     value: "present",
     label: "Present",
     selectedClass: "border-action-success bg-action-success text-white",
-  },
-  {
-    value: "late",
-    label: "Late",
-    selectedClass: "border-action-warning bg-action-warning text-white",
   },
   {
     value: "absent",
@@ -108,11 +107,10 @@ function TakeAttendance() {
   const [message, setMessage] = useState<string | null>(null);
 
   const counts = useMemo(() => {
-    const c = { present: 0, late: 0, absent: 0, unmarked: 0 };
+    const c = { present: 0, absent: 0, unmarked: 0 };
     for (const s of students) {
       const m = marks[s.id];
       if (m === "present") c.present++;
-      else if (m === "late") c.late++;
       else if (m === "absent") c.absent++;
       else c.unmarked++;
     }
@@ -122,33 +120,6 @@ function TakeAttendance() {
   const setForAll = (mark: Mark) => {
     setMarks(Object.fromEntries(students.map((s) => [s.id, mark])));
   };
-
-  // Deterministic prefill: when a class's roster loads, carry forward each
-  // student's last recorded status (before today) so the faculty only edits
-  // who differs. Runs once per roster change; never overwrites marks the
-  // user has already touched this session.
-  const prefilledRef = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    const ls = roster.data?.data?.lastStatus;
-    const rosterStudents = roster.data?.data?.students ?? [];
-    if (!classId || !roster.data || !ls) return;
-    if (prefilledRef.current === classId) return;
-    setMarks((prev) => {
-      // Only prefill students that have no mark yet this session.
-      const next: Record<string, Mark | undefined> = { ...prev };
-      let changed = false;
-      for (const s of rosterStudents) {
-        const prior = ls[s.id];
-        if (!next[s.id] && (prior === "present" || prior === "late" || prior === "absent")) {
-          next[s.id] = prior;
-          changed = true;
-        }
-      }
-      prefilledRef.current = classId;
-      return changed ? next : prev;
-    });
-  }, [roster.data, classId]);
-  const prefilled = prefilledRef.current === classId && !!roster.data?.data?.lastStatus;
 
   const save = async () => {
     if (!classId || students.length === 0) return;
@@ -173,7 +144,9 @@ function TakeAttendance() {
           (json.error?.message as string) ?? json.error ?? `HTTP ${res.status}`,
         );
       }
-      setMessage(`Saved attendance for ${json.data?.inserted ?? students.length} students.`);
+      setMessage(
+        `Saved attendance for ${json.data?.inserted ?? students.length} students.`,
+      );
       invalidateApiCache("/api/faculty/attendance");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save attendance");
@@ -214,8 +187,8 @@ function TakeAttendance() {
             <FacultyInlineLoading label="Loading your classes…" />
           ) : focusOptions.length === 0 ? (
             <FacultyAlert tone="info">
-              No classes are assigned to you yet. Ask your department admin to map your
-              classes before taking attendance.
+              No classes are assigned to you yet. Ask your department admin to
+              map your classes before taking attendance.
             </FacultyAlert>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -245,12 +218,16 @@ function TakeAttendance() {
                 Period
                 <select
                   value={periodNo}
-                  onChange={(e) => setPeriodNo(e.target.value ? Number(e.target.value) : "")}
+                  onChange={(e) =>
+                    setPeriodNo(e.target.value ? Number(e.target.value) : "")
+                  }
                   disabled={periods.length === 0}
                   className={SELECT_CLASS}
                 >
                   <option value="">
-                    {periods.length === 0 ? "No periods scheduled" : "Select a period…"}
+                    {periods.length === 0
+                      ? "No periods scheduled"
+                      : "Select a period…"}
                   </option>
                   {periods.map((p) => (
                     <option key={p.periodNo} value={p.periodNo}>
@@ -271,7 +248,8 @@ function TakeAttendance() {
               </span>
               {period.hall && (
                 <span className="flex items-center gap-1.5 text-text-secondary">
-                  <CalendarClock className="size-4" aria-hidden="true" /> {period.hall}
+                  <CalendarClock className="size-4" aria-hidden="true" />{" "}
+                  {period.hall}
                 </span>
               )}
               <Badge variant="entry" dot={false}>
@@ -319,12 +297,6 @@ function TakeAttendance() {
                     Present
                   </span>
                   <span>
-                    <span className="font-bold tabular-nums text-action-warning">
-                      {counts.late}
-                    </span>{" "}
-                    Late
-                  </span>
-                  <span>
                     <span className="font-bold tabular-nums text-action-danger">
                       {counts.absent}
                     </span>{" "}
@@ -339,22 +311,6 @@ function TakeAttendance() {
                     </span>
                   )}
                 </div>
-                {prefilled && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-text-success">
-                      Prefilled from last marks
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setMarks({})}
-                      className={facultyButtonClass("ghost", "md", "min-h-11 px-3")}
-                      title="Clear prefilled marks and start from blank"
-                    >
-                      <RotateCcw className="size-3.5" aria-hidden="true" />
-                      Clear
-                    </button>
-                  </div>
-                )}
               </div>
             )}
 
@@ -389,7 +345,7 @@ function TakeAttendance() {
                         </span>
                       </div>
                       <div
-                        className="grid grid-cols-3 gap-1.5 sm:flex sm:shrink-0 sm:gap-1.5"
+                        className="grid grid-cols-2 gap-1.5 sm:flex sm:shrink-0 sm:gap-1.5"
                         role="group"
                         aria-label={`Attendance for ${s.name}`}
                       >
@@ -401,7 +357,10 @@ function TakeAttendance() {
                               type="button"
                               aria-pressed={selected}
                               onClick={() =>
-                                setMarks((prev) => ({ ...prev, [s.id]: m.value }))
+                                setMarks((prev) => ({
+                                  ...prev,
+                                  [s.id]: m.value,
+                                }))
                               }
                               className={cn(
                                 "inline-flex min-h-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
@@ -432,10 +391,17 @@ function TakeAttendance() {
                   type="button"
                   onClick={save}
                   disabled={!canSave || busy}
-                  className={facultyButtonClass("primary", "md", "w-full sm:w-auto")}
+                  className={facultyButtonClass(
+                    "primary",
+                    "md",
+                    "w-full sm:w-auto",
+                  )}
                 >
                   {busy ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    <Loader2
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <CheckCircle2 className="size-4" aria-hidden="true" />
                   )}

@@ -240,6 +240,30 @@ export interface Catalog {
     llmCircuitOpen: boolean;
     formSchemas: Array<{ key: string; name: string; jsonSchema: Record<string, unknown>; uiSchema: Record<string, unknown> }>;
   };
+  timetableGovernance: {
+    source: "DB" | "FALLBACK";
+    tiers: Array<{
+      scope: string;
+      stewardRoles: string[];
+      ownerRoles: string[];
+      custodianRoles: string[];
+    }>;
+  };
+  activeTemplates: Array<{
+    code: string;
+    regulationCode: string;
+    academicYear: string;
+    status: string;
+    workingDays: unknown[];
+    slots: unknown[];
+    effectiveWindow: unknown[];
+  }>;
+  roomsAndLabs: Array<{
+    code: string;
+    name: string;
+    category: string;
+    config?: Record<string, unknown>;
+  }>;
   generated_at: string;
 }
 
