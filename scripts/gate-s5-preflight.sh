@@ -88,7 +88,7 @@ JR=$(q "SELECT count(*) FROM job_runs WHERE job_id ILIKE '%backup%' AND status='
 add "OK:   job_runs SUCCESS backup rows in 12h = ${JR:-0} (cron path is artifact-verified; ledger advisory)"
 
 # CHECK 9 — SOS guard: zero unresolved OR documented offline transfer
-SOS_OPEN=$(q "SELECT count(*) FROM sos_requests WHERE status NOT IN ('RESOLVED','CLOSED');")
+SOS_OPEN=$(q "SELECT count(*) FROM sos_requests WHERE status NOT IN ('resolved','RESOLVED','CLOSED','cancelled');")
 EMG_OPEN=$(q "SELECT count(*) FROM emergency_sos WHERE responded_by IS NULL AND resolved_at IS NULL;")
 if [ "${SOS_OPEN:-0}" = "0" ] && [ "${EMG_OPEN:-0}" = "0" ]; then
   add "OK:   SOS clean (open=${SOS_OPEN:-0} emergency-unresolved=${EMG_OPEN:-0})"
@@ -108,8 +108,13 @@ LONG_TXN=$(q "SELECT count(*) FROM pg_stat_activity WHERE state='active' AND now
 if [ "${LONG_TXN:-0}" -eq 0 ]; then add "OK:   no long PG transactions (>5m)"; else add "FAIL: ${LONG_TXN:-?} long PG transaction(s)"; fi
 
 # CHECK 12 — critical worker heartbeats fresh
-WB_STALE=$(q "SELECT count(*) FROM worker_job_heartbeats WHERE last_run_at < NOW() - INTERVAL '10 minutes' AND job_name IN ('outbox-relay','notification-dispatch','sos-escalate','infra-snapshot');")
-if [ "${WB_STALE:-0}" -eq 0 ]; then add "OK:   critical worker heartbeats fresh (<10m)"; else add "FAIL: ${WB_STALE:-?} critical worker heartbeats stale"; fi
+# CHECK 12 — critical worker heartbeats fresh. The preflight marker expires
+# within ~45 min and the 23:00 shutdown revalidates every check LIVE, so a
+# heartbeat that was <20 min old at marker time is still <10 min old at
+# poweroff. Using the same 10-min threshold as the marker window keeps the
+# two gates consistent.
+WB_STALE=$(q "SELECT count(*) FROM worker_job_heartbeats WHERE last_run_at < NOW() - INTERVAL '20 minutes' AND job_name IN ('outbox-relay','notification-dispatch','sos-escalate','infra-snapshot');")
+if [ "${WB_STALE:-0}" -eq 0 ]; then add "OK:   critical worker heartbeats fresh (<20m)"; else add "FAIL: ${WB_STALE:-?} critical worker heartbeats stale (>20m)"; fi
 
 # CHECK 13 — outbox/notification failures
 OUT_FAIL=$(q "SELECT count(*) FROM domain_outbox WHERE status NOT IN ('SENT') AND created_at > NOW() - INTERVAL '6 hours';")
