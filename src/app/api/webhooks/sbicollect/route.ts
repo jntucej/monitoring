@@ -4,6 +4,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query, withTransaction } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/webhooks/sbicollect — idempotent SBI Collect / UPI challan ingress.
@@ -54,7 +55,7 @@ async function implPost(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCon
       const st = await client.query<{ user_id: string }>(
         `SELECT user_id FROM public.student_details WHERE roll_number = $1 LIMIT 1`,
         [roll_no],
-      ).catch(() => ({ rows: [] as { user_id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string }[] }; });
       resolvedStudentId = st.rows[0]?.user_id ?? null;
     }
 

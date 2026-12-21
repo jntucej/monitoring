@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/oie/bridge/reply-or-recall — OIE Bridge actions.
@@ -58,7 +59,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<BridgeBody, AuthC
 
     const activeReg = await query<{ code: string }>(
       `SELECT code FROM public.academic_regulations WHERE status = 'ACTIVE' ORDER BY version DESC LIMIT 1`,
-    ).catch(() => ({ rows: [] as { code: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });
     const tag = `[${activeReg.rows[0]?.code ?? "Reg"} · Exam Branch Official]`;
 
     // Post the tagged reply on the escalation thread + (when not private) to
@@ -92,7 +93,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<BridgeBody, AuthC
     const c = await query<{ id: string; circular_no: string | null; title: string }>(
       `SELECT id, circular_no, title FROM public.circular_requests WHERE id = $1 LIMIT 1`,
       [circularId],
-    ).catch(() => ({ rows: [] as { id: string; circular_no: string | null; title: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; circular_no: string | null; title: string }[] }; });
     if (!c.rows[0]) return fail("CIRCULAR_NOT_FOUND", "Circular not found.", 404);
     await query(
       `UPDATE public.circular_requests
@@ -117,7 +118,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<BridgeBody, AuthC
          VALUES ($1, $2, $3, 'draft', $4, 'oie', $5, NOW(), NOW())
          RETURNING id`,
         [corrigendum, "Corrigendum", c.rows[0].circular_no ?? null, circularId, auth.userId],
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       corrigendumId = ins.rows[0]?.id ?? null;
     }
     // 4. Fire the recall cascade outbox event (tombstones consumers).

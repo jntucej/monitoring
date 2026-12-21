@@ -6,6 +6,7 @@ import type { AuthContext } from "@/lib/authContext";
 import { getMyStudentDetails, isMessEligible } from "../_helpers";
 import { verifyAndRedeem, recordManualOverride } from "@/lib/mess/scan";
 import { recordSseEvent } from "@/lib/sse-ring-buffer";
+import { log } from "@/lib/log";
 
 /**
  * CAS-consume a mess meal token.
@@ -41,7 +42,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
         }>(
           `SELECT id, station_type, counter_id FROM public.location_devices WHERE id = $1::uuid LIMIT 1`,
           [deviceId],
-        ).catch(() => ({ rows: [] as { id: string; station_type: string; counter_id: string | null }[] }));
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; station_type: string; counter_id: string | null }[] }; });
         const dev = devRows[0];
         if (!dev || dev.station_type !== "mess" || (dev.counter_id && dev.counter_id !== counterId)) {
           return NextResponse.json({ outcome: "wrong_device", error: "Device not bound to this mess counter" }, { status: 403 });

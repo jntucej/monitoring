@@ -8,6 +8,7 @@ import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import type { ScanDirection, ExitReason } from "@/lib/types";
+import { log } from "@/lib/log";
 
 function getScanId(req: NextRequest): string {
   const parts = new URL(req.url).pathname.split("/").filter(Boolean);
@@ -42,7 +43,7 @@ async function handleGet(req: NextRequest) {
       WHERE m.id = $1
       LIMIT 1`,
     [scanId],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   const row = rows[0];
   if (!row) {
@@ -58,7 +59,7 @@ async function handleGet(req: NextRequest) {
       WHERE original_log_id = $1
       ORDER BY timestamp ASC`,
     [scanId],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   const original = row.original_log_id
     ? await query<Record<string, unknown>>(
@@ -67,7 +68,7 @@ async function handleGet(req: NextRequest) {
           WHERE id = $1
           LIMIT 1`,
         [row.original_log_id as string],
-      ).catch(() => ({ rows: [] as Record<string, unknown>[] }))
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; })
     : { rows: [] as Record<string, unknown>[] };
 
   return NextResponse.json({

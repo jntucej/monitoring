@@ -14,6 +14,7 @@ import { buildPrompt, type Turn } from "@/lib/rag/prompt";
 import { streamCompletion } from "@/lib/rag/llm";
 import { sanitizeModelOutput } from "@/lib/rag/guards";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const ALL_CHAT_ROLES = [
   "student", "faculty", "staff", "hod", "deputy_warden", "hostel_manager",
@@ -73,7 +74,7 @@ async function clusterAbstention(params: {
         AND (subject_code IS NULL OR subject_code = 'general')
       ORDER BY created_at DESC LIMIT 1`,
     [classId, norm],
-  ).catch(() => ({ rows: [] as { id: string; abstention_count: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; abstention_count: number }[] }; });
 
   let clusterId: string | null = null;
   let count: number;
@@ -89,7 +90,7 @@ async function clusterAbstention(params: {
        VALUES ($1::uuid, 'general', $2, $3, $4, $5::jsonb, 1, 'OPEN')
        RETURNING id`,
       [classId, sectionTag, norm, params.question.slice(0, 400), JSON.stringify([params.question])],
-    ).catch(() => ({ rows: [] as { id: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
     if (!insRows[0]) return null;
     clusterId = insRows[0].id;
     count = 1;

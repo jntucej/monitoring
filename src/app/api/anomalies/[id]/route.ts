@@ -4,6 +4,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { logAuditEvent } from "@/lib/audit";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SCOPED_ROLES = ["admin", "principal", "vice_principal", "hod", "supervisor", "operator", "worker"];
@@ -69,7 +70,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
       ORDER BY ml.timestamp, ml.id
       LIMIT 50`,
     [String(flag["person_id"]), flagDate],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Provenance: audit_trail rows that reference this flag.
   const auditR = await query(
@@ -81,7 +82,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
       ORDER BY at.created_at DESC
       LIMIT 20`,
     [id],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   await logAuditEvent({
     action: "ANOMALY_VIEWED",

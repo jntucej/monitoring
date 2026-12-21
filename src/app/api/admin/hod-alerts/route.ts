@@ -12,11 +12,12 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { logAuditEvent } from "@/lib/audit";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 async function implGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
   const { rows } = await query<{ config: Record<string, unknown> }>(
     `SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS' AND is_active LIMIT 1`,
-  ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { config: Record<string, unknown> }[] }; });
   const enabled = rows[0]?.config?.hod_leave_alert_enabled === true;
   return ok({ enabled });
 }

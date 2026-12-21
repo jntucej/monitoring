@@ -4,6 +4,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { z } from "zod";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/forms/submit — the schema-driven form ingestion endpoint.
@@ -77,7 +78,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
        FROM public.form_schemas
       WHERE form_key = $1 AND is_active LIMIT 1`,
     [form_key],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   if (schemaRow.rows.length === 0) {
     return fail("UNKNOWN_FORM", `No active schema for form_key "${form_key}"`, 404);
@@ -108,7 +109,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       `Form: ${form_key}`,
       JSON.stringify(values, null, 2),
     ],
-  ).catch(() => ({ rows: [] as { id: string; ticket_number: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; ticket_number: string }[] }; });
 
   if (ticket.rows.length === 0) {
     return fail("DB_ERROR", "Could not create the ticket", 500);

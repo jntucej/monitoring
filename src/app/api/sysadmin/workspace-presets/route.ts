@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/sysadmin/workspace-presets
@@ -91,7 +92,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE user_id = $1
       ORDER BY is_default DESC, preset_key ASC`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // Re-read raw JSONB columns (the query above only checks existence;
   // we fetch the actual arrays in a second lightweight pass).
@@ -111,7 +112,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE user_id = $1
       ORDER BY is_default DESC, preset_key ASC`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as Array<{
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{
     id: string;
     preset_key: string;
     preset_label: string;
@@ -120,7 +121,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     highlighted_widget: string | null;
     is_default: boolean;
     updated_at: string;
-  }> }));
+  }> }; });
 
   const presets: WorkspacePreset[] = raw.rows.map((x) => ({
     id: x.id,

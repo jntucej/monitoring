@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/hod/os/state — the single, zero-hardcoding state endpoint for the
@@ -208,7 +209,7 @@ async function resolveDepartment(userId: string): Promise<{ code: string; name: 
        JOIN public.departments d ON d.id = u.department_id::uuid
       WHERE u.id = $1 LIMIT 1`,
     [userId],
-  ).catch(() => ({ rows: [] as { code: string; name: string; id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; id: string }[] }; });
   const row = r.rows[0];
   return row ? { code: row.code, name: row.name, id: row.id } : null;
 }
@@ -223,7 +224,7 @@ async function deptSections(deptCode: string) {
       WHERE c.department_id = $1 AND c.is_active
       ORDER BY c.year, c.section`,
     [deptCode],
-  ).catch(() => ({ rows: [] as { year: number | null; section: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { year: number | null; section: string | null }[] }; });
 
   const pairs = classRows.rows
     .filter((c) => c.year != null && c.section)
@@ -239,7 +240,7 @@ async function deptSections(deptCode: string) {
         GROUP BY sd.year, sd.section
         ORDER BY sd.year, sd.section`,
       pairs.flatMap(([y, s]) => [y, s]),
-    ).catch(() => ({ rows: [] as { year: number; section: string; n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { year: number; section: string; n: number }[] }; });
     students = q.rows;
   }
 
@@ -253,7 +254,7 @@ async function deptSections(deptCode: string) {
         AND (sd.year, sd.section) IN (
           ${pairs.map((_, i) => `($${i * 2 + 1}::int, $${i * 2 + 2}::text)`).join(", ")})`,
     pairs.flatMap(([y, s]) => [y, s]),
-  ).catch(() => ({ rows: [] as { user_id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string }[] }; });
 
   let eligibility = {
     eligible: 0,
@@ -267,7 +268,7 @@ async function deptSections(deptCode: string) {
     const eligCfg = await query<{ min_attendance_pct: string; condonation_min_pct: string | null }>(
       `SELECT min_attendance_pct, condonation_min_pct
          FROM public.config_exam_eligibility_rules LIMIT 1`,
-    ).catch(() => ({ rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null }[] }; });
     const eligibleMin = Number(eligCfg.rows[0]?.min_attendance_pct ?? 75);
     const condonationMin = Number(eligCfg.rows[0]?.condonation_min_pct ?? 65);
     // One aggregate query across the dept's students.
@@ -278,7 +279,7 @@ async function deptSections(deptCode: string) {
         FROM public.attendance_records
        WHERE person_id = ANY ($1::uuid[])`,
       [uuids],
-    ).catch(() => ({ rows: [] as { present: number; total: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { present: number; total: number }[] }; });
     const present = Number(agg.rows[0]?.present ?? 0);
     const total = Number(agg.rows[0]?.total ?? 0);
     if (total > 0) {
@@ -292,7 +293,7 @@ async function deptSections(deptCode: string) {
           WHERE person_id = ANY ($1::uuid[])
           GROUP BY person_id`,
         [uuids],
-      ).catch(() => ({ rows: [] as { user_id: string; present: number; total: number }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string; present: number; total: number }[] }; });
       for (const p of per.rows) {
         if (p.total === 0) continue;
         const pct = (p.present / p.total) * 100;
@@ -316,7 +317,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     `SELECT u.name, u.role, u.department_id::text AS department_id
        FROM public.users u WHERE u.id = $1 LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const identity = {
     name: me.rows[0]?.name ?? null,
     role: auth.role,
@@ -386,7 +387,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
           AND u.department_id = $1
         ORDER BY u.name`,
       [dept.id],
-    ).catch(() => ({ rows: [] as { user_id: string; name: string | null; n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string; name: string | null; n: number }[] }; });
     const mentee = await query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.mentee_assignments WHERE status <> 'TERMINATED'`,
     ).catch(() => ({ rows: [{ n: 0 }] }));
@@ -425,7 +426,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         OR 'oie' = ANY (d.escalation_chain)
       ORDER BY w.due_at ASC NULLS LAST, d.created_at DESC
       LIMIT 25`,
-  ).catch(() => ({ rows: [] as { id: string; topic: string; status: string; due_at: string | null; watch_status: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; topic: string; status: string; due_at: string | null; watch_status: string | null }[] }; });
 
   const knowledgeGaps = await query<{
     cluster_id: string;
@@ -442,7 +443,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       HAVING COUNT(*) >= 3
       ORDER BY ab_count DESC
       LIMIT 10`,
-  ).catch(() => ({ rows: [] as { cluster_id: string; normalized_query: string; ab_count: number; status: string; group_slug: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { cluster_id: string; normalized_query: string; ab_count: number; status: string; group_slug: string | null }[] }; });
 
   const privateVault = await query<{
     id: string;
@@ -459,7 +460,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         AND d.status NOT IN ('ANSWERED','CLOSED')
       ORDER BY w.due_at ASC NULLS LAST, d.created_at DESC
       LIMIT 15`,
-  ).catch(() => ({ rows: [] as { id: string; topic: string; target_role: string | null; status: string; due_at: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; topic: string; target_role: string | null; status: string; due_at: string | null }[] }; });
 
   const oieEscalations = await query<{
     id: string;
@@ -472,7 +473,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         AND d.status NOT IN ('ANSWERED','CLOSED')
       ORDER BY d.created_at DESC
       LIMIT 10`,
-  ).catch(() => ({ rows: [] as { id: string; topic: string; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; topic: string; status: string }[] }; });
 
   const circulars = await query<{
     id: string;
@@ -484,7 +485,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
        FROM public.operational_announcements
       ORDER BY created_at DESC
       LIMIT 15`,
-  ).catch(() => ({ rows: [] as { id: string; title: string; state: string; category: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; title: string; state: string; category: string | null }[] }; });
 
   // ── Committees / BoS / IQAC logs (null-tolerant) ────────────────
   const [iqac, bo, drc, examRev] = await Promise.all([
@@ -505,7 +506,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   // ── LLM circuit state ────────────────────────────────────────────
   const circuit = await query<{ circuit_open: boolean }>(
     `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { circuit_open: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; });
 
   // ── HOD OS kernel: live course-offering / countersign / committee data ──
   // All dept-scoped + null-tolerant. The dashboard reads these; no row here
@@ -520,7 +521,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE department_code = $1 AND status = 'ACTIVE'
       ORDER BY enrolled DESC`,
     [dept?.code ?? null],
-  ).catch(() => ({ rows: [] as { id: string; course_code: string; course_name: string | null; semester_label: string | null; enrolled: number; faculty_name: string | null; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; course_code: string; course_name: string | null; semester_label: string | null; enrolled: number; faculty_name: string | null; status: string }[] }; });
 
   const hodCountersigns = await query<{
     id: string; course_code: string; course_name: string | null; student_name: string | null;
@@ -531,7 +532,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE department_code = $1 AND status = 'ENDORSED'
       ORDER BY created_at DESC`,
     [dept?.code ?? null],
-  ).catch(() => ({ rows: [] as { id: string; course_code: string; course_name: string | null; student_name: string | null; request_type: string; credits: number; advisor: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; course_code: string; course_name: string | null; student_name: string | null; request_type: string; credits: number; advisor: string | null }[] }; });
 
   const hodResult = await query<{
     id: string; pass_rate: number | null; distinction_count: number;
@@ -542,7 +543,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE department_code = $1
       ORDER BY created_at DESC LIMIT 1`,
     [dept?.code ?? null],
-  ).catch(() => ({ rows: [] as { id: string; pass_rate: number | null; distinction_count: number; top_backlog_course: string | null; top_backlog_count: number; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; pass_rate: number | null; distinction_count: number; top_backlog_course: string | null; top_backlog_count: number; status: string }[] }; });
 
   const hodLeave = await query<{
     id: string; nominee_name: string; status: string;
@@ -552,7 +553,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE department_code = $1 AND status IN ('PENDING_PRINCIPAL_ACTIVATION','ACTIVE')
       ORDER BY created_at DESC LIMIT 1`,
     [dept?.code ?? null],
-  ).catch(() => ({ rows: [] as { id: string; nominee_name: string; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; nominee_name: string; status: string }[] }; });
 
   const hodCommittees = await query<{
     id: string; title: string; stage: string | null; supervisor: string | null;
@@ -563,7 +564,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE department_code = $1 AND status IN ('DRAFT','CONSTITUTED')
       ORDER BY created_at DESC`,
     [dept?.code ?? null],
-  ).catch(() => ({ rows: [] as { id: string; title: string; stage: string | null; supervisor: string | null; panel_members: string[]; external_examiner: string | null; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; title: string; stage: string | null; supervisor: string | null; panel_members: string[]; external_examiner: string | null; status: string }[] }; });
 
   const hodBosLogs = await query<{
     id: string; body_type: string; resolution_title: string;
@@ -574,7 +575,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE department_code = $1
       ORDER BY created_at DESC LIMIT 20`,
     [dept?.code ?? null],
-  ).catch(() => ({ rows: [] as { id: string; body_type: string; resolution_title: string; minutes: string | null; created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; body_type: string; resolution_title: string; minutes: string | null; created_at: string }[] }; });
 
   const hodQuorum = await query<{
     id: string; action_key: string; target_authority: string; status: string; created_at: string;
@@ -584,7 +585,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       WHERE department_code = $1
       ORDER BY created_at DESC LIMIT 20`,
     [dept?.code ?? null],
-  ).catch(() => ({ rows: [] as { id: string; action_key: string; target_authority: string; status: string; created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; action_key: string; target_authority: string; status: string; created_at: string }[] }; });
 
   // ── Dept pulse: attendance trend, faculty workload, recent incidents ──
   const todayAtt = await query<{ n: number; total: number }>(
@@ -625,7 +626,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       ORDER BY classes DESC
       LIMIT 10`,
     [dept?.code ?? ""],
-  ).catch(() => ({ rows: [] as { faculty_id: string; name: string | null; classes: number; pendingSwaps: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { faculty_id: string; name: string | null; classes: number; pendingSwaps: number }[] }; });
 
   const incidents = await query<{
     id: string; type: string; title: string; severity: string | null; occurred_at: string;
@@ -642,7 +643,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       ORDER BY created_at DESC LIMIT 5
      ORDER BY occurred_at DESC LIMIT 10`,
     [dept?.code ?? ""],
-  ).catch(() => ({ rows: [] as { id: string; type: string; title: string; severity: string | null; occurred_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; type: string; title: string; severity: string | null; occurred_at: string }[] }; });
 
   const deptPulse: HodOsState["deptPulse"] = {
     attendance: { todayRate: todayRate ? Math.round(todayRate) : null, weekRate: weekRate ? Math.round(weekRate) : null, delta },

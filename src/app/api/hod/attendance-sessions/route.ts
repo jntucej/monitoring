@@ -18,6 +18,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface SessionRow {
   session_id: string;
@@ -93,7 +94,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         AND m.confirmation_state IS NOT NULL
       ORDER BY m.start_time ASC`,
     params,
-  ).catch(() => ({ rows: [] as SessionRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as SessionRow[] }; });
 
   return ok({
     date: today,

@@ -4,6 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { loadHierarchyDefinitions, resolvePersonTaxonomy } from "@/lib/presence/taxonomy-resolver";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const url = new URL(req.url);
@@ -14,7 +15,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const { rows } = await query<{ person_id: string; candidate_type: string; department_code: string | null; first_in_at: string | null; last_out_at: string | null; net_face_time_mins: number; presence_status: string; compliance_state: string }>(
     `SELECT person_id::text, candidate_type, department_code, first_in_at::text, last_out_at::text, net_face_time_mins, presence_status, compliance_state
      FROM public.daily_face_time_ledger WHERE ledger_date = $1 ORDER BY net_face_time_mins DESC LIMIT 500`, [date],
-  ).catch(() => ({ rows: [] as any }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any }; });
 
   const out: any[] = [];
   for (const r of rows) {

@@ -27,6 +27,7 @@ import { isUuid } from "@/lib/utils";
 import { ok, fail } from "@/server/http/response";
 import { getIstDateString } from "@/server/policy/dates";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 import {
   ALL_WORKFORCE_ROLES,
   CATEGORY_ROLES,
@@ -104,7 +105,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
         WHERE worker_id = $1::uuid AND active = true
         ORDER BY created_at DESC LIMIT 1`,
       [personId],
-    ).catch(() => ({ rows: [] as { id: string; block_id: string | null }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; block_id: string | null }[] }; });
     const assign = assignRes.rows[0];
 
     const note =

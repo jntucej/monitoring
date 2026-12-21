@@ -9,6 +9,7 @@ import {
   scopeAllowsStudent,
 } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hostel/passes/action — advance the 5-step Gate Pass chain or
@@ -57,7 +58,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
             department, guardian_status, admin_status, final_status
      FROM public.location_passes WHERE id = $1 LIMIT 1`,
     [passId],
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
   const pass = p.rows[0];
   if (!pass) return fail("PASS_NOT_FOUND", "Gate pass not found.", 404);
 
@@ -92,7 +93,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
       const parentCheck = await query<{ guardian_status: string }>(
         `SELECT guardian_status FROM public.location_passes WHERE id = $1 LIMIT 1`,
         [passId],
-      ).catch(() => ({ rows: [] as { guardian_status: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { guardian_status: string }[] }; });
       const gs = parentCheck.rows[0]?.guardian_status ?? "PENDING";
       if (!["APPROVED_PARENT", "APPROVED"].includes(gs)) {
         return fail(
@@ -155,7 +156,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<PassActionBody, A
       // (due_at = facilities_config.curfew_time or pass return time).
       const resident = await query<{ user_id: string }>(
         `SELECT user_id FROM public.location_passes WHERE id = $1 LIMIT 1`, [passId],
-      ).catch(() => ({ rows: [] as { user_id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string }[] }; });
       if (resident.rows[0]) {
         const due = curfewTime ? `${curfewTime}` : null;
         // If a curfew time is supplied, set due_at to that today; else +24h.

@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/shift/history
@@ -47,7 +48,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     GROUP BY u.id, u.name, u.role, u.location_id, g.name, co.current_status
      ORDER BY u.name, date DESC`,
     []
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
   return ok({
     history: rows.map((u) => ({

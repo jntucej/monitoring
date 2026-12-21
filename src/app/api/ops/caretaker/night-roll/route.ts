@@ -8,6 +8,7 @@ import {
   type HostelScope,
 } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/ops/caretaker/night-roll
@@ -103,7 +104,7 @@ async function implPost(
           AND to_datetime > now()
         LIMIT 1`,
       [sid],
-    ).catch(() => ({ rows: [] as { s: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { s: string }[] }; });
     if (pass.rows.length === 0) unexplained++;
   }
 

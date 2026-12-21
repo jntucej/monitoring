@@ -12,6 +12,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface ClassDbRow {
   id: string;
@@ -131,7 +132,7 @@ async function implGet(
      ORDER BY sd.roll, u.name
      LIMIT 500`,
     [cls.department_id, cls.year, cls.section],
-  ).catch(() => ({ rows: [] as RosterRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as RosterRow[] }; });
 
   const students = rows.map((r) => ({
     id: r.id,

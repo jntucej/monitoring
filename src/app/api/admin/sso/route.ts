@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { getSSOConfig, updateSSOConfig } from "@/lib/sso";
 import { addAudit } from "@/lib/db";
 import { Role } from "@/lib/types";
@@ -41,4 +42,4 @@ async function handlePatch(req: NextRequest) {
 }
 
 export const GET = withAuthorization(handleGet, { requiredRole: ["sysadmin"] });
-export const PATCH = withAuthorization(handlePatch, { requiredRole: ["sysadmin"] });
+export const PATCH = withMutationGuard(handlePatch, { requiredRole: ["sysadmin"] });

@@ -4,6 +4,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { bumpCatalogCache } from "@/app/api/config/catalog/route";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/principal/policy/publish-or-rollback
@@ -77,7 +78,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     `SELECT COUNT(*)::int AS n FROM public.governance_matrix
       WHERE action_key = $1 AND status IN ('ACTIVE','DRY_RUN_VERIFIED')`,
     [body.key],
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   const isGovernanceAction = Number(need.rows[0]?.n ?? 0) > 0;
 
   // The Immutable Meta-Rule: governing the matrix itself ALWAYS needs
@@ -101,7 +102,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       const targetStatus = await query<{ status: string | null }>(
         `SELECT status FROM public.${g.table} WHERE ${g.keyCol} = $1 LIMIT 1`,
         [body.key],
-      ).catch(() => ({ rows: [] as { status: string | null }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { status: string | null }[] }; });
       const st = targetStatus.rows[0]?.status;
       if (st === null) {
         return fail("NOT_FOUND", `No ${g.table} row with ${g.keyCol} = '${body.key}'.`, 404);

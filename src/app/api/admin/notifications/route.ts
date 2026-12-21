@@ -7,6 +7,7 @@ import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 const COLS = "id, type, priority, title, message, recipient_id, recipient_type, channels, delivered_at, read_at, created_at";
 const PRIORITIES = ["low", "medium", "high", "critical"];
@@ -14,7 +15,7 @@ const RECIPIENT_TYPES = ["user", "role", "department", "all", "parent"];
 
 async function list(_req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
-    const { rows } = await query(`SELECT ${COLS} FROM notifications ORDER BY created_at DESC LIMIT 200`).catch(() => ({ rows: [] as never[] }));
+    const { rows } = await query(`SELECT ${COLS} FROM notifications ORDER BY created_at DESC LIMIT 200`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     return ok(rows);
   } catch (err) {
     console.error("notifications GET:", err);

@@ -1,5 +1,6 @@
 import { query } from "@/lib/postgres";
 import { parseRollNumber } from "@/lib/rollNumber";
+import { log } from "@/lib/log";
 
 export interface ResolvedAcademicState {
   source: "history" | "roll_fallback";
@@ -50,7 +51,7 @@ export async function resolveStudentAcademicState(
     const { rows: uRows } = await query<{ unique_id: string | null }>(
       `SELECT unique_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
       [studentId],
-    ).catch(() => ({ rows: [] as { unique_id: string | null }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { unique_id: string | null }[] }; });
     const decoded = uRows[0]?.unique_id ? parseRollNumber(uRows[0].unique_id) : null;
     const refYear = atTimestamp ? new Date(atTimestamp).getFullYear() : new Date().getFullYear();
     const expectedYear = decoded

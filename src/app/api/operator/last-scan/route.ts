@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/operator/last-scan?userId=<uuid>
@@ -51,7 +52,7 @@ async function handleGet(req: NextRequest) {
           AND (expires_at IS NULL OR expires_at > now())
         LIMIT 1`,
       [r.direction === "OUT" ? "visitor" : "user"]
-    ).catch(() => ({ rows: [] as unknown[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
     watchlistHit = wl.rows.length > 0;
   }
   return NextResponse.json({

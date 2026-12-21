@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/ops/caretaker/ticket
@@ -55,7 +56,7 @@ async function implPost(
         await query<{ h: number | null }>(
           `SELECT config_json->>'maintenance_sla_hours' AS h
              FROM runtime_profiles WHERE profile_key='campus_autonomy_defaults' AND status='ACTIVE' LIMIT 1`,
-        ).catch(() => ({ rows: [] as { h: number | null }[] }))
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { h: number | null }[] }; })
       ).rows[0]?.h ?? 48,
     );
 

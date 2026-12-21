@@ -5,6 +5,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { promQuery } from "@/lib/monitoring";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/sysadmin/state — the single, zero-hardcoding state endpoint for the
@@ -130,7 +131,7 @@ async function outboxCounts() {
        COUNT(*) FILTER (WHERE status = 'DEAD_LETTER')::int AS dead,
        COUNT(*)::int AS total
      FROM public.domain_outbox`,
-  ).catch(() => ({ rows: [] as { pending: number; sent: number; dead: number; total: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { pending: number; sent: number; dead: number; total: number }[] }; });
   const row = r.rows[0];
   return row
     ? { pending: Number(row.pending), sent: Number(row.sent), deadLetter: Number(row.dead), total: Number(row.total) }
@@ -140,7 +141,7 @@ async function outboxCounts() {
 async function llmCircuit() {
   const r = await query<{ circuit_open: boolean; consecutive_failures: number; half_open_probe_at: string | null }>(
     `SELECT circuit_open, consecutive_failures, half_open_probe_at FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { circuit_open: boolean; consecutive_failures: number; half_open_probe_at: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean; consecutive_failures: number; half_open_probe_at: string | null }[] }; });
   const row = r.rows[0];
   return row
     ? { open: row.circuit_open, lastProbeAt: row.half_open_probe_at, consecutiveFailures: row.consecutive_failures }
@@ -151,7 +152,7 @@ async function retention() {
   const r = await query<{ artifact_type: string; hot_db_ttl_days: number; cold_r2_ttl_years: number; status: string; export_format: string }>(
     `SELECT artifact_type, hot_db_ttl_days, cold_r2_ttl_years, status, export_format
        FROM public.retention_policy_rules WHERE status IN ('ACTIVE','DRY_RUN_VERIFIED') ORDER BY artifact_type`,
-  ).catch(() => ({ rows: [] as { artifact_type: string; hot_db_ttl_days: number; cold_r2_ttl_years: number; status: string; export_format: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { artifact_type: string; hot_db_ttl_days: number; cold_r2_ttl_years: number; status: string; export_format: string }[] }; });
   return r.rows.map((x) => ({
     artifactType: x.artifact_type,
     hotTtlDays: Number(x.hot_db_ttl_days),
@@ -167,7 +168,7 @@ async function deadlineSweep() {
        COUNT(*) FILTER (WHERE status = 'OPEN')::int AS open,
        COUNT(*) FILTER (WHERE status = 'BREACHED')::int AS breached
      FROM public.deadline_watches`,
-  ).catch(() => ({ rows: [] as { open: number; breached: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { open: number; breached: number }[] }; });
   return r.rows[0] ?? { open: 0, breached: 0 };
 }
 
@@ -177,7 +178,7 @@ async function outboxDlq() {
        FROM public.domain_outbox
       WHERE status = 'DEAD_LETTER'
       ORDER BY created_at DESC LIMIT 25`,
-  ).catch(() => ({ rows: [] as { id: string; event_type: string; attempts: number; last_error: string | null; payload: string | null; created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; event_type: string; attempts: number; last_error: string | null; payload: string | null; created_at: string }[] }; });
   return r.rows.map((x) => ({
     id: x.id,
     eventType: x.event_type,
@@ -193,28 +194,28 @@ async function dedupHits() {
     `SELECT idempotency_key, source, event_type, processed_at::text
        FROM public.processed_events
       ORDER BY processed_at DESC NULLS LAST LIMIT 25`,
-  ).catch(() => ({ rows: [] as { idempotency_key: string; source: string; event_type: string; processed_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { idempotency_key: string; source: string; event_type: string; processed_at: string }[] }; });
   return r.rows.map((x) => ({ key: x.idempotency_key, source: x.source, eventType: x.event_type, processedAt: x.processed_at }));
 }
 
 async function runtimeProfiles() {
   const r = await query<{ profile_key: string; version: number; status: string; config_json: Record<string, unknown> }>(
     `SELECT profile_key, version, status, config_json FROM public.runtime_profiles ORDER BY profile_key`,
-  ).catch(() => ({ rows: [] as { profile_key: string; version: number; status: string; config_json: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { profile_key: string; version: number; status: string; config_json: Record<string, unknown> }[] }; });
   return r.rows.map((x) => ({ key: x.profile_key, version: x.version, status: x.status, config: x.config_json ?? {} }));
 }
 
 async function adapters() {
   const r = await query<{ adapter_key: string; direction: string; status: string; transport_kind: string | null; idempotency_key_template: string | null }>(
     `SELECT adapter_key, direction, status, transport_kind, idempotency_key_template FROM public.integration_adapters ORDER BY adapter_key`,
-  ).catch(() => ({ rows: [] as { adapter_key: string; direction: string; status: string; transport_kind: string | null; idempotency_key_template: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { adapter_key: string; direction: string; status: string; transport_kind: string | null; idempotency_key_template: string | null }[] }; });
   return r.rows.map((x) => ({ key: x.adapter_key, direction: x.direction, status: x.status, transport: x.transport_kind, idempotencyTemplate: x.idempotency_key_template }));
 }
 
 async function automationWorkflows() {
   const r = await query<{ workflow_key: string; trigger_event: string; status: string; action_pipeline: unknown }>(
     `SELECT workflow_key, trigger_event, status, action_pipeline FROM public.automation_workflows ORDER BY workflow_key`,
-  ).catch(() => ({ rows: [] as { workflow_key: string; trigger_event: string; status: string; action_pipeline: unknown }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { workflow_key: string; trigger_event: string; status: string; action_pipeline: unknown }[] }; });
   return r.rows.map((x) => {
     const pipeline = Array.isArray(x.action_pipeline) ? (x.action_pipeline as unknown[]).map((a) => (typeof a === "string" ? a : JSON.stringify(a))) : [];
     return { key: x.workflow_key, trigger: x.trigger_event, status: x.status, pipeline };
@@ -224,7 +225,7 @@ async function automationWorkflows() {
 async function programBlueprints() {
   const r = await query<{ program_key: string; program_name: string; status: string }>(
     `SELECT program_key, program_name, status FROM public.program_blueprints ORDER BY program_key`,
-  ).catch(() => ({ rows: [] as { program_key: string; program_name: string; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { program_key: string; program_name: string; status: string }[] }; });
   return r.rows.map((x) => ({ key: x.program_key, name: x.program_name, status: x.status }));
 }
 
@@ -233,7 +234,7 @@ async function rbacQuorum() {
   // governance_matrix rows where channel = 'step_up_quorum'.
   const gov = await query<{ action_key: string; channel: string; required_approvers_count: number; status: string }>(
     `SELECT action_key, channel, required_approvers_count, status FROM public.governance_matrix ORDER BY action_key`,
-  ).catch(() => ({ rows: [] as { action_key: string; channel: string; required_approvers_count: number; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { action_key: string; channel: string; required_approvers_count: number; status: string }[] }; });
   // Pending quorum co-signatures come from TWO real sources, merged:
   //   1. policy_change_requests awaiting activation (legacy two-person flow)
   //   2. governance_matrix rows still in DRAFT / DRY_RUN_VERIFIED — these are
@@ -245,16 +246,16 @@ async function rbacQuorum() {
       WHERE pcr.status IN ('DRAFT','PENDING_APPROVAL')
         AND pcr.target_ref IN ('publish_regulation','edit_thresholds','campus_lockdown','rbac_edit','governance_matrix')
       ORDER BY pcr.created_at DESC LIMIT 25`,
-  ).catch(() => ({ rows: [] as { target_ref: string; drafted_by: string | null; created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { target_ref: string; drafted_by: string | null; created_at: string }[] }; });
   const pendingGov = await query<{ action_key: string; created_by: string | null; created_at: string }>(
     `SELECT action_key, created_by, created_at::text
        FROM public.governance_matrix
       WHERE status IN ('DRAFT','DRY_RUN_VERIFIED')
       ORDER BY created_at DESC LIMIT 25`,
-  ).catch(() => ({ rows: [] as { action_key: string; created_by: string | null; created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { action_key: string; created_by: string | null; created_at: string }[] }; });
   const roles = await query<{ code: string; name: string | null }>(
     `SELECT code, name FROM public.config_roles ORDER BY code`,
-  ).catch(() => ({ rows: [] as { code: string; name: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string | null }[] }; });
   return {
     governance: gov.rows.map((g) => ({
       actionKey: g.action_key,
@@ -300,7 +301,7 @@ async function pgDatabaseStats() {
 async function lastDeploymentBackup(): Promise<string | null> {
   const r = await query<{ created_at: string }>(
     `SELECT created_at::text FROM public.deployments ORDER BY created_at DESC LIMIT 1`,
-  ).catch(() => ({ rows: [] as { created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { created_at: string }[] }; });
   return r.rows[0]?.created_at ?? null;
 }
 
@@ -313,7 +314,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   }
   const nameRow = await query<{ name: string }>(
     `SELECT name FROM public.users WHERE id = $1 LIMIT 1`, [auth.userId],
-  ).catch(() => ({ rows: [] as { name: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { name: string }[] }; });
 
   const [outbox, llm, retentionList, sweep, dlq, dedup, profiles, adapterList, workflows, blueprints, rbac, dbStats, lastBackup] =
     await Promise.all([

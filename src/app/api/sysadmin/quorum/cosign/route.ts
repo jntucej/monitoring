@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/quorum/cosign — the Immutable Meta-Rule co-signature.
@@ -46,7 +47,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<QuorumCosignBody,
        WHERE target_ref = $1 AND status IN ('DRAFT','PENDING_APPROVAL')
       ORDER BY created_at DESC LIMIT 1`,
     [targetRef],
-  ).catch(() => ({ rows: [] as { id: string; status: string; drafted_by: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; status: string; drafted_by: string }[] }; });
 
   const principalDrafted = draft.rows.length > 0 && draft.rows[0].drafted_by !== auth.userId;
   const isMetaRule = requestType === "governance_matrix" || requestType === "threshold_edit";

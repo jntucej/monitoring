@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/outbox/replay — replay a single DEAD_LETTER outbox event
@@ -35,7 +36,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<OutboxReplayBody,
     `UPDATE public.domain_outbox
         SET status = 'PENDING', attempts = 0, last_error = NULL, next_retry_at = NOW(), updated_at = NOW()
        WHERE status = 'DEAD_LETTER' RETURNING 1`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   return ok({ replayed: n.rows.length, mode, note: "All DEAD_LETTER events reset to PENDING." });
 }
 

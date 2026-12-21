@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hostel/mess/rebate-or-bill — approve/reject a Mess Rebate
@@ -32,7 +33,7 @@ export interface MessRebateBody {
 async function minConsecutiveDays(): Promise<number | null> {
   const r = await query<{ v: string | null }>(
     `SELECT config->>'mess_rebate_min_consecutive_days' AS v FROM public.facilities WHERE facility_code = 'CAMPUS_TELEMETRY_POLICY' LIMIT 1`,
-  ).catch(() => ({ rows: [] as { v: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { v: string | null }[] }; });
   return r.rows[0]?.v != null ? Number(r.rows[0].v) : null;
 }
 

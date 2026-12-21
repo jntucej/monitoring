@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/team/posts
@@ -31,7 +32,7 @@ async function handleGet(_req: NextRequest) {
      LEFT JOIN users u ON u.id = gp.assigned_user_id
     ORDER BY gp.title`,
     []
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
   return ok({
     posts: rows.map((p) => ({

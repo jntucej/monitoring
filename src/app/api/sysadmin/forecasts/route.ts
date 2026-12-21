@@ -5,6 +5,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/sysadmin/forecasts
@@ -69,13 +70,13 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
        FROM public.infra_forecasts
       ORDER BY predicted_breach_at ASC
       LIMIT 50`
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const ledger = await query<{ status: string; cnt: string }>(
     `SELECT status, count(*)::int AS cnt
        FROM public.operator_actions
       GROUP BY status`
-  ).catch(() => ({ rows: [] as Array<{ status: string; cnt: number }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ status: string; cnt: number }> }; });
 
   const ledgerMap: Record<string, number> = {
     pending: 0,

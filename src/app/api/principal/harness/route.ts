@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/principal/harness — the 6 live Dev-Harness mutations for the
@@ -58,7 +59,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       // Co-sign the most recent PENDING_APPROVAL request (the 2nd signature).
       const r = await query<{ id: string }>(
         `SELECT id FROM public.policy_change_requests WHERE status = 'PENDING_APPROVAL' ORDER BY created_at DESC LIMIT 1`,
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       if (r.rows.length === 0) return fail("NOT_FOUND", "No pending request to co-sign.", 404);
       await query(
         `UPDATE public.policy_change_requests SET approved_by = $1::uuid, status = 'PUBLISHED' WHERE id = $2::uuid`,
@@ -99,7 +100,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       // Autopilot Health KPI flips visibly.
       const cur = await query<{ circuit_open: boolean }>(
         `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-      ).catch(() => ({ rows: [] as { circuit_open: boolean }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; });
       const next = !(cur.rows[0]?.circuit_open ?? false);
       await query(
         `INSERT INTO public.llm_circuit_state (provider_key, circuit_open, updated_at)
@@ -114,7 +115,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
             `INSERT INTO public.domain_outbox (id, event_type, payload, status, created_at)
              VALUES (gen_random_uuid(), 'harness.dlq', $1, 'DEAD_LETTER', NOW()) RETURNING 1`,
             [JSON.stringify({ reason: d.reason ?? "simulated DLQ" })],
-          ).catch(() => ({ rows: [] as { n: number }[] }))).rows.length,
+          ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; })).rows.length,
         );
       }
       return ok({ action: body.action, circuitOpen: next, dlqInjected });
@@ -125,7 +126,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       // primitive, live).
       const r = await query<{ policy_key: string }>(
         `SELECT policy_key FROM public.routing_policies WHERE status = 'ACTIVE' ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-      ).catch(() => ({ rows: [] as { policy_key: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string }[] }; });
       if (r.rows.length === 0) return fail("NOT_FOUND", "No ACTIVE routing policy to roll back.", 404);
       await query(`UPDATE public.routing_policies SET status = 'DRAFT' WHERE policy_key = $1`, [r.rows[0].policy_key]);
       return ok({ action: body.action, rolledBack: r.rows[0].policy_key });

@@ -4,6 +4,7 @@ import { query } from '@/lib/postgres';
 import { ok } from '@/server/http/response';
 import { withAuthorization } from '@/middleware/authorization';
 import type { AuthContext } from '@/lib/authContext';
+import { log } from "@/lib/log";
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +37,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
      FROM public.alerts
      WHERE resolved = false
      ORDER BY timestamp DESC LIMIT 10`,
-  ).catch(() => ({ rows: [] as Array<{ id: string; title: string; severity: string; count: number; target: string }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ id: string; title: string; severity: string; count: number; target: string }> }; });
 
   return ok({
     meta: {

@@ -4,6 +4,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hod/os/bridge/reply — publish a constraint-tagged HOD reply.
@@ -43,7 +44,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   }>(
     `SELECT id, topic, question, target_role, status FROM public.class_doubt_escalations WHERE id = $1::uuid LIMIT 1`,
     [escalationId],
-  ).catch(() => ({ rows: [] as { id: string; topic: string; question: string; target_role: string | null; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; topic: string; question: string; target_role: string | null; status: string }[] }; });
   if (esc.rows.length === 0) {
     return fail("NOT_FOUND", "Escalation not found.", 404);
   }
@@ -56,7 +57,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   // dispute" is actually expressed.
   const privCats = await query<{ scope_filter: Record<string, unknown> | null }>(
     `SELECT scope_filter FROM public.routing_policies WHERE policy_key = 'doubt_bridge_academic_exam' LIMIT 1`,
-  ).catch(() => ({ rows: [] as { scope_filter: Record<string, unknown> | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { scope_filter: Record<string, unknown> | null }[] }; });
   const privList: string[] = Array.isArray(privCats.rows[0]?.scope_filter?.private_only_categories)
     ? ((privCats.rows[0].scope_filter!.private_only_categories as unknown[]) as string[])
     : ["condonation", "medical", "marks_dispute", "disciplinary", "fees", "fee"];
@@ -70,12 +71,12 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   // Dept + regulation for the constraint tag (live, never hardcoded).
   const regRow = await query<{ code: string }>(
     `SELECT code FROM public.academic_regulations WHERE is_active ORDER BY version DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { code: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });
   const reg = regRow.rows[0]?.code ?? "";
   const deptRow = await query<{ code: string }>(
     `SELECT d.code FROM public.users u JOIN public.departments d ON d.id = u.department_id::uuid WHERE u.id = $1 LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { code: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });
   const dept = deptRow.rows[0]?.code ?? "";
   const tag = `[${reg} · ${dept} · HOD Official]`;
 

@@ -6,6 +6,7 @@ import { query, withTransaction } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { recordMutationAudit } from "@/middleware/entityAuthorization";
 import { bumpCatalogCache } from "@/app/api/config/catalog/route";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/regulation/clone — dry-run-verify + clone a regulation.
@@ -41,7 +42,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
        FROM public.academic_regulations
       WHERE code = $1 AND is_active LIMIT 1`,
     [sourceCode],
-  ).catch(() => ({ rows: [] as { id: string; code: string; program_code: string; version: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; code: string; program_code: string; version: number }[] }; });
   if (src.rows.length === 0) {
     return fail("NOT_FOUND", `Source regulation "${sourceCode}" not found or not active`, 404);
   }
@@ -50,7 +51,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const exists = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.academic_regulations WHERE code = $1`,
     [newCode],
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   if ((exists.rows[0]?.n ?? 0) > 0) {
     return fail("ALREADY_EXISTS", `Regulation code "${newCode}" already exists`, 409);
   }
@@ -60,7 +61,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const second = await query<{ role: string; name: string | null }>(
     `SELECT u.role, u.name FROM public.users u WHERE u.id = $1 LIMIT 1`,
     [secondApproverId],
-  ).catch(() => ({ rows: [] as { role: string; name: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { role: string; name: string | null }[] }; });
   if (second.rows.length === 0) {
     return fail("TWO_PERSON_REQUIRED", "Second approver user not found", 409);
   }

@@ -4,6 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { loadHierarchyDefinitions, resolvePersonTaxonomy } from "@/lib/presence/taxonomy-resolver";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const date = new URL(req.url).searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
@@ -13,12 +14,12 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const { rows } = await query<{ person_id: string; candidate_type: string; department_code: string | null; presence_status: string; last_punch_at: string | null; first_in_at: string | null }>(
     `SELECT person_id::text, candidate_type, department_code, presence_status, last_punch_at::text, first_in_at::text
      FROM public.daily_face_time_ledger WHERE ledger_date = $1`, [date],
-  ).catch(() => ({ rows: [] as any }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any }; });
 
   // Also include users with no ledger row but no role assignment at all.
   const { rows: noRole } = await query<{ person_id: string; display_name: string | null }>(
     `SELECT id::text, name AS display_name FROM public.users WHERE role IS NULL OR role = '' LIMIT 100`,
-  ).catch(() => ({ rows: [] as any }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any }; });
 
   const uncat: any[] = [];
   for (const r of rows) {

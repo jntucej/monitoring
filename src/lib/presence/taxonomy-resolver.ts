@@ -4,6 +4,7 @@
  * guard_posts) against taxonomy_definitions. Zero hardcoded mappings.
  */
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 export interface ResolvedTaxonomy {
   candidateType: string;
@@ -26,7 +27,7 @@ interface TaxonomyDef { candidate_type: string; hierarchy_path: string[]; }
 export async function resolvePersonTaxonomy(personId: string): Promise<ResolvedTaxonomy> {
   const { rows: userRows } = await query<{ role: string | null }>(
     `SELECT role FROM public.users WHERE id = $1::uuid LIMIT 1`, [personId],
-  ).catch(() => ({ rows: [] as { role: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { role: string | null }[] }; });
   const role = (userRows[0]?.role ?? "").toUpperCase();
 
   let candidateType = "";
@@ -47,7 +48,7 @@ export async function resolvePersonTaxonomy(personId: string): Promise<ResolvedT
     const { rows } = await query<{ department: string | null; year: number | null; section: string | null }>(
       `SELECT department, year, section FROM public.student_details WHERE user_id = $1::uuid LIMIT 1`,
       [personId],
-    ).catch(() => ({ rows: [] as { department: string | null; year: number | null; section: string | null }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { department: string | null; year: number | null; section: string | null }[] }; });
     const r = rows[0];
     path.department_code = r?.department ?? null;
     path.branch_code = r?.department ?? null;
@@ -57,7 +58,7 @@ export async function resolvePersonTaxonomy(personId: string): Promise<ResolvedT
     const { rows } = await query<{ department_id: string | null; designation: string | null }>(
       `SELECT department_id, designation FROM public.employee_details WHERE user_id = $1::uuid LIMIT 1`,
       [personId],
-    ).catch(() => ({ rows: [] as { department_id: string | null; designation: string | null }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { department_id: string | null; designation: string | null }[] }; });
     const r = rows[0];
     // staff_category derived from role (backend roster owns categories; here role maps through).
     path.staff_category = candidateType;
@@ -70,7 +71,7 @@ export async function resolvePersonTaxonomy(personId: string): Promise<ResolvedT
   const { rows: defRows } = await query<{ hierarchy_path: string[] | null }>(
     `SELECT hierarchy_path FROM public.taxonomy_definitions WHERE candidate_type = $1 AND is_active LIMIT 1`,
     [candidateType],
-  ).catch(() => ({ rows: [] as { hierarchy_path: string[] | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { hierarchy_path: string[] | null }[] }; });
   const required = defRows[0]?.hierarchy_path ?? [];
   const missingFields = required.filter((f) => !path[f]);
   return { candidateType, resolvedPath: path, missingFields, isCategorized: missingFields.length === 0 };
@@ -79,7 +80,7 @@ export async function resolvePersonTaxonomy(personId: string): Promise<ResolvedT
 export async function loadHierarchyDefinitions(): Promise<Map<string, string[]>> {
   const { rows } = await query<TaxonomyDef>(
     `SELECT candidate_type, hierarchy_path FROM public.taxonomy_definitions WHERE is_active`,
-  ).catch(() => ({ rows: [] as TaxonomyDef[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as TaxonomyDef[] }; });
   const m = new Map<string, string[]>();
   if (rows.length === 0) {
     // tax_definitions row(s) missing → no YAML fields required (all pass as

@@ -4,6 +4,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { logAuditEvent } from "@/middleware/authorization";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/faculty/profile — the self-facing faculty profile BFF.
@@ -83,20 +84,20 @@ async function loadProfile(userId: string, role: string) {
        LEFT JOIN public.employee_details ed ON ed.user_id = u.id
       WHERE u.id = $1`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const u = idRes.rows[0];
 
   // ── teaching load: classes they teach (class_teacher) + subject rows ──
   const teacherClasses = await query<{ id: string; year: number; section: string; name: string | null }>(
     `SELECT id, year, section, name FROM public.classes WHERE class_teacher_id = $1 AND is_active`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const subjectRows = await query<{ class_id: string; subject_code: string }>(
     `SELECT class_id, subject_code FROM public.faculty_assignments
       WHERE faculty_id = $1 AND is_active AND role = 'subject_faculty'`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const classLabel = (row: { name: string | null; year: number; section: string }) =>
     row.name ?? `Class ${row.year}-${row.section}`;
@@ -137,7 +138,7 @@ async function loadProfile(userId: string, role: string) {
       WHERE fa.faculty_id = $1
       ORDER BY fa.assigned_at DESC NULLS LAST`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const assignments = (assignRes.rows as Array<{
     id: string;
     subject_code: string;
@@ -164,7 +165,7 @@ async function loadProfile(userId: string, role: string) {
        FROM public.class_session_reviews r
       WHERE r.faculty_id = $1`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const reviewRow = (reviewRes.rows as Array<{ total: string; avg: string | null }>)[0];
   const reviewAverage = reviewRow?.avg != null ? Number(reviewRow.avg) : null;
   const reviewCount = reviewRow ? Number(reviewRow.total) : 0;
@@ -176,7 +177,7 @@ async function loadProfile(userId: string, role: string) {
        FROM public.faculty_assignments fa
       WHERE fa.faculty_id = $1 AND fa.is_active`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const menteesAdvised = menteeRes.rows[0] ? Number((menteeRes.rows[0] as { count: string }).count) : 0;
 
   // Knowledge clusters closed: the faculty's classes' closed clusters
@@ -193,14 +194,14 @@ async function loadProfile(userId: string, role: string) {
              )
         AND kg.status = 'CLOSED'`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const knowledgeGapsClosed = gapRes.rows[0] ? Number((gapRes.rows[0] as { count: string }).count) : 0;
 
   // Study materials published.
   const matRes = await query<{ count: string }>(
     `SELECT COUNT(*)::text AS count FROM public.study_materials WHERE faculty_id = $1`,
     [userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const materialsPublished = matRes.rows[0] ? Number((matRes.rows[0] as { count: string }).count) : 0;
 
   return {

@@ -4,6 +4,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { randomUUID } from "node:crypto";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/family/visitor/request
@@ -38,7 +39,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   const blockType = await query<{ type: string }>(
     `SELECT type FROM zones WHERE name=$1 LIMIT 1`,
     [body.destination_block],
-  ).catch(() => ({ rows: [] as { type: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { type: string }[] }; });
   const isRestricted = RESTRICTED.has((blockType.rows[0]?.type ?? body.destination_block).toLowerCase());
   if (isRestricted && !body.hostel_permission_code) {
     return fail("HOSTEL_ENTRY_BLOCKED", "residential hostel destination requires a Warden permission code", 403);

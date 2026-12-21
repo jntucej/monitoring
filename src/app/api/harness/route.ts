@@ -5,6 +5,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { randomUUID } from "node:crypto";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/harness — the Live Dev Harness mutation surface.
@@ -275,7 +276,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         await query(
           `UPDATE public.institutional_knowledge_chunks SET tombstone_at = NOW() WHERE source_ref = $1::text AND tombstone_at IS NULL`,
           [circ.rows[0].id],
-        ).catch(() => ({ rows: [] as never[] }));
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
       }
       return ok({ action, circularId: circ.rows[0]?.id ?? null });
     }

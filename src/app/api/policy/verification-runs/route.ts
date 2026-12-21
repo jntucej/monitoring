@@ -3,6 +3,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import { TIER } from "@/server/policy/roles";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/policy/verification-runs — the dry-run/lint ledger.
@@ -44,7 +45,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: unknown }): Promise<Res
       ORDER BY pvr.started_at DESC
       LIMIT $${params.length}`,
     params
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   return ok({
     runs: rows,

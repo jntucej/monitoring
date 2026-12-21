@@ -18,6 +18,7 @@ import { query, withTransaction } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/types";
+import { log } from "@/lib/log";
 
 export type ImportMode = "all" | "regulations" | "courses" | "assignments";
 
@@ -247,7 +248,7 @@ async function loadContext(needAssignments: boolean): Promise<DbContext> {
               credits::float8 AS credits, is_active
          FROM public.academic_courses`,
     ),
-    query<{ code: string }>(`SELECT code FROM public.subjects`).catch(() => ({ rows: [] as { code: string }[] })),
+    query<{ code: string }>(`SELECT code FROM public.subjects`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; }),
     query<{ id: string; email: string | null; name: string | null }>(
       `SELECT id::text AS id, email, name FROM public.users WHERE role = 'faculty' AND deleted_at IS NULL`,
     ),

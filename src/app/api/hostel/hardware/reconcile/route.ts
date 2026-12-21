@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hostel/hardware/reconcile — resolve a non-blocking H0201
@@ -41,7 +42,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<ReconcileBody, Au
   // warden's own id as the recording actor when no specific student is known.
   const anyStudent = await query<{ id: string }>(
     `SELECT id FROM public.users WHERE role = 'student' LIMIT 1`,
-  ).catch(() => ({ rows: [] as { id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
   await query(
     `INSERT INTO public.hostel_incidents (student_id, category, description, status, logged_by, logged_at)
        VALUES ($1, $2, $3, 'RESOLVED', $4, NOW())`,

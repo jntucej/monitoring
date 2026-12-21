@@ -8,12 +8,13 @@ import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { randomUUID } from "crypto";
+import { log } from "@/lib/log";
 
 const COLS = "id, name, description, starts_at, ends_at, enabled, created_at, updated_at";
 
 async function list(_req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
-    const { rows } = await query(`SELECT ${COLS} FROM maintenance_windows ORDER BY starts_at ASC`).catch(() => ({ rows: [] as never[] }));
+    const { rows } = await query(`SELECT ${COLS} FROM maintenance_windows ORDER BY starts_at ASC`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     return ok(rows);
   } catch (err) {
     console.error("maintenance GET:", err);

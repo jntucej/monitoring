@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hostel/harness — the floating Hostel Dev Harness: 6 LIVE,
@@ -53,7 +54,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelHarnessBody
       const wid = b.watchId ?? (
         await query<{ id: string }>(
           `SELECT id::text FROM public.deadline_watches WHERE watch_type = 'CURFEW_RETURN' AND status = 'OPEN' ORDER BY created_at LIMIT 1`,
-        ).catch(() => ({ rows: [] as { id: string }[] }))
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; })
       ).rows[0]?.id;
       if (!wid) return fail("NO_WATCH", "No open CURFEW_RETURN watch to breach.", 409);
       await query(
@@ -72,13 +73,13 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelHarnessBody
         `INSERT INTO public.processed_events (idempotency_key, source, event_type, entity_ref)
            VALUES ($1, 'h0201_punch', 'GATE_OUT', $2) RETURNING 1 AS n`,
         [key, card],
-      ).catch(() => ({ rows: [] as { n: number }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
       const ins2 = await query<{ n: number }>(
         `INSERT INTO public.processed_events (idempotency_key, source, event_type, entity_ref)
            VALUES ($1, 'h0201_punch', 'GATE_OUT', $2)
            ON CONFLICT (idempotency_key) DO NOTHING RETURNING 1 AS n`,
         [key, card],
-      ).catch(() => ({ rows: [] as { n: number }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
       const first = ins1.rows.length > 0 ? "ACCEPTED" : "DEBOUNCED_300S";
       const second = ins2.rows.length > 0 ? "ACCEPTED" : "DEBOUNCED_300S";
       return ok({ mutation: b.mutation, device, card, firstHit: first, secondHit: second, note: "300s debounce held — occupancy unchanged." });
@@ -99,7 +100,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelHarnessBody
       // Drop a non-blocking UNMATCHED_EXIT reconciliation tag.
       const anyStudent = await query<{ id: string }>(
         `SELECT id FROM public.users WHERE role = 'student' LIMIT 1`,
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       await query(
         `INSERT INTO public.hostel_incidents (student_id, category, description, status, logged_by, logged_at)
            VALUES ($1, 'H0201 UNMATCHED_EXIT', 'Tailgating anomaly — non-blocking reconciliation tag injected (student not locked out).', 'LOGGED', $2, NOW())`,
@@ -113,7 +114,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelHarnessBody
       const pid = b.passId ?? (
         await query<{ id: string }>(
           `SELECT id::text FROM public.location_passes WHERE final_status = 'PENDING' ORDER BY requested_at DESC LIMIT 1`,
-        ).catch(() => ({ rows: [] as { id: string }[] }))
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; })
       ).rows[0]?.id;
       if (!pid) return fail("NO_PASS", "No pending pass to sign off.", 409);
       await query(
@@ -127,7 +128,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelHarnessBody
       // Send a 48m-accuracy ping; the 30m cutoff discards it.
       const cutoff = await query<{ v: string | null }>(
         `SELECT config->>'gps_max_accuracy_meters' AS v FROM public.facilities WHERE facility_code = 'CAMPUS_TELEMETRY_POLICY' LIMIT 1`,
-      ).catch(() => ({ rows: [] as { v: string | null }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { v: string | null }[] }; });
       const cutoffM = cutoff.rows[0]?.v != null ? Number(cutoff.rows[0].v) : 30;
       const discarded = 48 > cutoffM;
       await query(

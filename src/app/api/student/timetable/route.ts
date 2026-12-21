@@ -20,6 +20,7 @@ import type { AuthContext } from "@/lib/authContext";
 import { TIMETABLE_TENANT_ID } from "@/lib/timetable-roles";
 import { toISTDateForCron } from "@/lib/class-session";
 import { shortDayLabel, weekDatesMondayFirst } from "@/lib/timetable-slots";
+import { log } from "@/lib/log";
 import {
   evaluateSlotExclusions,
   loadFeedExclusions,
@@ -153,7 +154,7 @@ async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
     const fallback = await query<{ class_id: string }>(
       `SELECT class_id FROM public.student_details WHERE user_id = $1`,
       [auth.userId],
-    ).catch(() => ({ rows: [] as { class_id: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { class_id: string }[] }; });
     return { rows: (fallback as { rows: { class_id: string }[] }).rows ?? [] };
   });
 

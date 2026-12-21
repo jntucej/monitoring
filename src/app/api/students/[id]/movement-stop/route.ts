@@ -26,6 +26,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface Body {
   stop?: boolean;
@@ -52,7 +53,7 @@ async function implPost(req: NextRequest, { auth }: ApiChainContext<unknown, Aut
       WHERE u.id = $1::uuid
       LIMIT 1`,
     [studentId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   if (!target || target.role !== "student") {
     return fail("NOT_FOUND", "No student found with that id", 404);

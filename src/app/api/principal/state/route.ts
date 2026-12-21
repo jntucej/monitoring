@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/principal/state — the single, zero-hardcoding state endpoint for the
@@ -173,34 +174,34 @@ async function collectPolicies(): Promise<PolicyRow[]> {
   const gov = await query<{ key: string; version: number; status: string; effective_from: string | null; effective_to: string | null; has_rpb: boolean }>(
     `SELECT action_key AS key, version, status, effective_from, effective_to, rollback_pointer IS NOT NULL AS has_rpb
        FROM public.governance_matrix ORDER BY action_key`,
-  ).catch(() => ({ rows: [] as { key: string; version: number; status: string; effective_from: string | null; effective_to: string | null; has_rpb: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { key: string; version: number; status: string; effective_from: string | null; effective_to: string | null; has_rpb: boolean }[] }; });
   push(gov.rows.map((r) => ({ key: r.key, domain: "governance_matrix", version: r.version, status: r.status, effective_from: r.effective_from, effective_to: r.effective_to, scope_filter: null, has_rollback: r.has_rpb })));
 
   // academic_regulations (JJR23 / JJR27 versioning)
   const reg = await query<{ code: string; version: number; status: string; effective_from: string | null; effective_to_year: number | null }>(
     `SELECT code, version, status, effective_from, effective_to_year
        FROM public.academic_regulations ORDER BY code, version DESC`,
-  ).catch(() => ({ rows: [] as { code: string; version: number; status: string; effective_from: string | null; effective_to_year: number | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; status: string; effective_from: string | null; effective_to_year: number | null }[] }; });
   push(reg.rows.map((r) => ({ key: r.code, domain: "academic_regulation", version: r.version, status: r.status, effective_from: r.effective_from, effective_to: r.effective_to_year ? `year ${r.effective_to_year}` : null, scope_filter: null, has_rollback: false })));
 
   // routing_policies
   const routing = await query<{ key: string; status: string; effective_from: string | null; effective_to: string | null; scope_filter: Record<string, unknown> | null }>(
     `SELECT policy_key AS key, status, effective_from, effective_to, scope_filter
        FROM public.routing_policies ORDER BY policy_key`,
-  ).catch(() => ({ rows: [] as { key: string; status: string; effective_from: string | null; effective_to: string | null; scope_filter: Record<string, unknown> | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { key: string; status: string; effective_from: string | null; effective_to: string | null; scope_filter: Record<string, unknown> | null }[] }; });
   push(routing.rows.map((r) => ({ key: r.key, domain: "routing", version: 1, status: r.status, effective_from: r.effective_from, effective_to: r.effective_to, scope_filter: r.scope_filter, has_rollback: false })));
 
   // retention_policy_rules
   const retention = await query<{ key: string; status: string }>(
     `SELECT policy_key AS key, status FROM public.retention_policy_rules ORDER BY policy_key`,
-  ).catch(() => ({ rows: [] as { key: string; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { key: string; status: string }[] }; });
   push(retention.rows.map((r) => ({ key: r.key, domain: "retention", version: 1, status: r.status, effective_from: null, effective_to: null, scope_filter: null, has_rollback: false })));
 
   // lifecycle_playbooks
   const playbooks = await query<{ key: string; status: string; version: number; effective_from: string | null; effective_to: string | null; has_rpb: boolean }>(
     `SELECT playbook_key AS key, status, version, effective_from, effective_to, rollback_pointer IS NOT NULL AS has_rpb
        FROM public.lifecycle_playbooks ORDER BY playbook_key`,
-  ).catch(() => ({ rows: [] as { key: string; status: string; version: number; effective_from: string | null; effective_to: string | null; has_rpb: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { key: string; status: string; version: number; effective_from: string | null; effective_to: string | null; has_rpb: boolean }[] }; });
   push(playbooks.rows.map((r) => ({ key: r.key, domain: "lifecycle", version: r.version, status: r.status, effective_from: r.effective_from, effective_to: r.effective_to, scope_filter: null, has_rollback: r.has_rpb })));
 
   return out;
@@ -217,11 +218,11 @@ async function eligibilityPulse() {
        COUNT(DISTINCT a.person_id)::int AS students
      FROM public.attendance_records a
      JOIN public.users u ON u.id = a.person_id AND u.role = 'student'`,
-  ).catch(() => ({ rows: [] as { present: number; total: number; students: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { present: number; total: number; students: number }[] }; });
   const row = agg.rows[0] ?? { present: 0, total: 0, students: 0 };
   const cfg = await query<{ min_attendance_pct: string; condonation_min_pct: string | null }>(
     `SELECT min_attendance_pct, condonation_min_pct FROM public.config_exam_eligibility_rules LIMIT 1`,
-  ).catch(() => ({ rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null }[] }; });
   const eligMin = Number(cfg.rows[0]?.min_attendance_pct ?? 75);
   const condMin = Number(cfg.rows[0]?.condonation_min_pct ?? 65);
   const hasData = row.total > 0;
@@ -250,7 +251,7 @@ async function pendingApprovals() {
             p.retroactive_override, p.created_at::text
        FROM public.policy_change_requests p
       ORDER BY p.created_at DESC LIMIT 50`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   return rows.rows.map((r) => {
     // drafter identity — join users by uuid.
     const drafter = r.drafted_by;
@@ -289,7 +290,7 @@ async function highRiskQueue() {
          OR p.change_type ILIKE '%debar%'
          OR p.change_type ILIKE '%override%'
       ORDER BY p.created_at DESC LIMIT 25`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   return rows.rows.map((r) => ({
     id: r.id,
     kind: r.change_type,
@@ -319,7 +320,7 @@ async function delegations() {
        LEFT JOIN public.users su ON su.id = f.substitute_id
       WHERE f.status IN ('APPROVED','SUBSTITUTED','ACTIVE')
       ORDER BY f.created_at DESC LIMIT 20`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   return rows.rows.map((r) => ({
     id: r.id,
     officerName: r.faculty_name,
@@ -356,7 +357,7 @@ async function topologyAuditFeed() {
          OR a.action ILIKE '%add_course%'
          OR a.action ILIKE '%rebuild%'
       ORDER BY a.created_at DESC LIMIT 20`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   return rows.rows.map((r) => ({
     id: r.event_id,
     action: r.action,
@@ -374,7 +375,7 @@ async function rolloverPreview() {
        FROM public.lifecycle_playbooks
       WHERE playbook_key ILIKE '%rollover%' OR playbook_key ILIKE '%sem%'
       ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { playbook_key: string; status: string; state_graph: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { playbook_key: string; status: string; state_graph: Record<string, unknown> }[] }; });
   const row = pb.rows[0] ?? null;
   const graph = row?.state_graph ?? {};
   // Parse the declarative state graph into human transitions. Null-tolerant:
@@ -388,10 +389,10 @@ async function rolloverPreview() {
 
   const grads = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.student_details WHERE academic_status = 'graduated'`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   const promoted = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.student_details WHERE academic_status = 'active' AND year = 4`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   return {
     playbookKey: row?.playbook_key ?? null,
     status: row?.status ?? null,
@@ -415,7 +416,7 @@ async function governanceRows() {
   }>(
     `SELECT action_key, channel, required_approvers_count, eligible_roles, status
        FROM public.governance_matrix ORDER BY action_key`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   return rows.rows.map((r) => {
     const meta = r.action_key === "rbac_edit" || r.action_key === "governance_meta" || r.action_key === "edit_governance";
     return {
@@ -444,7 +445,7 @@ async function auditTrail() {
        FROM public.audit_events a
        LEFT JOIN public.users u ON u.id = a.actor_id
       ORDER BY a.created_at DESC LIMIT 50`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   return rows.rows.map((r) => ({
     id: r.event_id,
     action: r.action,
@@ -459,7 +460,7 @@ async function retentionLedger() {
   const rules = await query<{ policy_key: string; status: string; hot_db_ttl_days: number | null; cold_r2_ttl_years: number | null }>(
     `SELECT policy_key, status, hot_db_ttl_days, cold_r2_ttl_years
        FROM public.retention_policy_rules ORDER BY policy_key`,
-  ).catch(() => ({ rows: [] as { policy_key: string; status: string; hot_db_ttl_days: number | null; cold_r2_ttl_years: number | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string; status: string; hot_db_ttl_days: number | null; cold_r2_ttl_years: number | null }[] }; });
   const out: Array<{ policyKey: string; status: string; hotDays: number | null; coldYears: number | null; liveRows: number | null }> = [];
   for (const r of rules.rows) {
     const key = r.policy_key;
@@ -469,7 +470,7 @@ async function retentionLedger() {
       out.push({ policyKey: key, status: r.status, hotDays: r.hot_db_ttl_days, coldYears: r.cold_r2_ttl_years != null ? Math.round(r.cold_r2_ttl_years) : null, liveRows: null });
       continue;
     }
-    const c = await query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM public.${live}`).catch(() => ({ rows: [] as { n: number }[] }));
+    const c = await query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM public.${live}`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     out.push({ policyKey: key, status: r.status, hotDays: r.hot_db_ttl_days, coldYears: r.cold_r2_ttl_years != null ? Math.round(r.cold_r2_ttl_years) : null, liveRows: Number(c.rows[0]?.n ?? 0) });
   }
   return out;
@@ -491,10 +492,10 @@ function keyToTable(policyKey: string): string | null {
 async function emergencyStatus() {
   const lock = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.emergency_commands WHERE state IN ('ACTIVE','ELEVATED') AND archived_at IS NULL`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   const alerts = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.emergency_alerts WHERE resolved_at IS NULL`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   return {
     lockdownActive: Number(lock.rows[0]?.n ?? 0) > 0,
     activeCommands: Number(lock.rows[0]?.n ?? 0),
@@ -505,13 +506,13 @@ async function emergencyStatus() {
 async function outboxCounts(): Promise<{ status: string; n: number }[]> {
   const r = await query<{ status: string; n: number }>(
     `SELECT status, COUNT(*)::int AS n FROM public.domain_outbox GROUP BY status`,
-  ).catch(() => ({ rows: [] as { status: string; n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { status: string; n: number }[] }; });
   return r.rows;
 }
 async function circuitOpen(): Promise<boolean> {
   const r = await query<{ circuit_open: boolean }>(
     `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { circuit_open: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; });
   return Boolean(r.rows[0]?.circuit_open);
 }
 
@@ -523,7 +524,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const nameRow = await query<{ name: string }>(
     `SELECT name FROM public.users WHERE id = $1 LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { name: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { name: string }[] }; });
 
   // VP sub-role scoping: ?role=VICE_PRINCIPAL or the auth role is vice_principal.
   const isVP = auth.role === "vice_principal" || _req.nextUrl.searchParams.get("role") === "VICE_PRINCIPAL";
@@ -560,10 +561,10 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
 
   const totalStudents = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.student_details`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   const depts = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.departments`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
 
   const dlq = outbox.filter((r) => r.status === "DEAD_LETTER");
   const outboxPending = outbox.filter((r) => r.status === "PENDING").reduce((s, r) => s + Number(r.n), 0);
@@ -592,7 +593,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       `SELECT event_type, payload FROM public.domain_outbox
         WHERE event_type = 'hostel.config_draft' AND status = 'PENDING'
         ORDER BY created_at DESC LIMIT 50`,
-    ).catch(() => ({ rows: [] as { event_type: string; payload: Record<string, unknown> }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { event_type: string; payload: Record<string, unknown> }[] }; });
     vpFacilitiesDrafts = drafts.rows.map((r) => ({
       event_type: r.event_type,
       facilityCode: (r.payload.facilityCode as string) ?? null,
@@ -607,25 +608,25 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     const curfewOver = await query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.deadline_watches
         WHERE watch_type = 'CURFEW_RETURN' AND status = 'BREACHED'`,
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     const openWatches = await query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.deadline_watches
         WHERE watch_type = 'CURFEW_RETURN' AND status = 'OPEN'`,
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     // Estate/maintenance SLA breaches: escalated hostel_incidents or estate work orders.
     const estate = await query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.hostel_incidents
         WHERE status = 'ESCALATED'`,
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     // 14-zone anti-ragging patrol roster: count facilities in the patrol category.
     const zones = await query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.facilities
         WHERE category ILIKE '%patrol%' OR category ILIKE '%zone%' OR category ILIKE '%security%'`,
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     // Anti-ragging alerts.
     const antiRag = await query<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.anti_ragging_cases WHERE status IN ('OPEN','INVESTIGATING')`,
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
 
     vpHostelPulse = {
       curfewOverdue: Number(curfewOver.rows[0]?.n ?? 0),
@@ -675,7 +676,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
            FROM public.facilities
           WHERE is_active AND (category LIKE '%BLOCK%' OR category LIKE '%LIB%')
           ORDER BY facility_code`,
-      ).catch(() => ({ rows: [] as { facility_code: string; name: string; category: string; config: Record<string, unknown> | null }[] }))
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { facility_code: string; name: string; category: string; config: Record<string, unknown> | null }[] }; })
     ).rows.map((f) => ({
       code: String(f.config?.code ?? f.facility_code),
       name: f.name,

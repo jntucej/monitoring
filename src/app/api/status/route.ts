@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/status
@@ -33,7 +34,7 @@ async function handleGet(_req: NextRequest): Promise<Response> {
             disk_free_pct, scan_p95_ms, error_rate, container_unhealthy
        FROM public.infra_snapshots
       ORDER BY captured_at DESC LIMIT 3`
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const incidents = await query<{
     id: string;
@@ -46,7 +47,7 @@ async function handleGet(_req: NextRequest): Promise<Response> {
     `SELECT id, created_at, severity, title, detail, resolved_at
        FROM public.status_updates
       ORDER BY created_at DESC LIMIT 5`
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const ladder = await query<{
     level: number;
@@ -55,7 +56,7 @@ async function handleGet(_req: NextRequest): Promise<Response> {
     channels: string[];
   }>(
     `SELECT level, role, notify_at_min, channels FROM public.escalation_contacts ORDER BY level`
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // Overall status: green if last snapshot is < 2 min old and no unhealthy
   // containers; yellow if stale or degraded; red if web is unreachable

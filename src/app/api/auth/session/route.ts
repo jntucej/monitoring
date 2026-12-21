@@ -4,6 +4,7 @@ import { query, withTransaction } from "@/lib/postgres";
 import { verifyAccessToken, verifyRefreshToken, signAccessToken, signRefreshToken } from "@/lib/auth-token";
 import { extractClientIp, withRateLimit } from "@/lib/rate-limit";
 import { secureCookieOptions } from "@/lib/cookies";
+import { log } from "@/lib/log";
 
 async function handleSessionCheck(req: NextRequest) {
   try {
@@ -131,14 +132,14 @@ async function handleSessionCheck(req: NextRequest) {
       const probe = await query(
         "SELECT 1 FROM sessions WHERE refresh_hash = $1 AND revoked_at IS NULL AND expires_at > NOW() LIMIT 1",
         [crypto.createHash("sha256").update(refreshToken).digest("hex")]
-      ).catch(() => ({ rows: [] as unknown[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
       if (probe.rows.length === 0) {
         // Refresh row is revoked / unknown / expired. Kill the whole family
         // on reuse (theft signal) and force a re-login.
         const rev = await query<{ family_id: string | null }>(
           "SELECT family_id FROM sessions WHERE refresh_hash = $1 LIMIT 1",
           [crypto.createHash("sha256").update(refreshToken).digest("hex")]
-        ).catch(() => ({ rows: [] as { family_id: string | null }[] }));
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { family_id: string | null }[] }; });
         const fam = rev.rows[0]?.family_id;
         if (fam) {
           await query(

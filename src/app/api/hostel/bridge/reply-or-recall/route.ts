@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hostel/bridge/reply-or-recall — Hostel Bridge actions.
@@ -44,7 +45,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelBridgeBody,
     const canBroadcast = !isPrivate && broadcast === true;
     const activeReg = await query<{ code: string }>(
       `SELECT code FROM public.academic_regulations WHERE status = 'ACTIVE' ORDER BY version DESC LIMIT 1`,
-    ).catch(() => ({ rows: [] as { code: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });
     const tag = `[Hostel · Official]`;
 
     await query(
@@ -81,7 +82,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HostelBridgeBody,
          VALUES ($1, NULL, 'draft', $2, 'chief_warden', $3, NOW(), NOW())
          RETURNING id`,
         [corrigendum, circularId, auth.userId],
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       corrigendumId = ins.rows[0]?.id ?? null;
     }
     await query(

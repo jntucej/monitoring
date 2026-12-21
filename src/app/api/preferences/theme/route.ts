@@ -12,6 +12,7 @@ import { NextRequest } from "next/server";
 import { verifyAccessToken, AuthTokenClaims } from "@/lib/auth-token";
 import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 function extractToken(req: NextRequest): string | null {
   const authHeader = req.headers.get("authorization") ?? "";
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     const st = await query<{ gender: string | null }>(
       `SELECT gender FROM public.students WHERE id = $1 LIMIT 1`,
       [claims.id],
-    ).catch(() => ({ rows: [] as Array<{ gender: string | null }> }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ gender: string | null }> }; });
     theme = st.rows[0]?.gender?.toLowerCase() === "female" ? "sakuga" : "graphite";
   }
 

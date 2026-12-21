@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withRateLimit } from "@/lib/rate-limit";
 import { query } from "@/lib/postgres";
 import { getScrapeToken, unauthorizedScrapeResponse, verifyScrapeToken } from "@/lib/scrape-token";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/metrics — Prometheus text exposition of the api_metrics table
@@ -36,14 +37,14 @@ async function handleGet(req: NextRequest) {
       GROUP BY path, method
       ORDER BY total DESC
       LIMIT 200`
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   const { rows: statusRows } = await query(
     `SELECT status_code, COUNT(*)::int AS count
        FROM api_metrics
       WHERE timestamp > NOW() - INTERVAL '1 hour'
       GROUP BY status_code`
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   const lines: string[] = [
     "# HELP api_requests_total API requests (1h window, grouped by path+method)",

@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/family/harness
@@ -30,7 +31,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       const ward = await query<{ user_id: string }>(
         `SELECT sd.user_id FROM student_details sd WHERE sd.guardian_id=$1 LIMIT 1`,
         [ctx.auth.userId ?? ""],
-      ).catch(() => ({ rows: [] as { user_id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string }[] }; });
       if (ward.rows.length === 0) return fail("NO_WARD", "no ward linked to this account", 404);
       const res = await query<{ id: string }>(
         `INSERT INTO location_passes

@@ -3,6 +3,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import { TIER } from "@/server/policy/roles";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/autopilot/waves — the wave orchestrator view data.
@@ -43,7 +44,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: unknown }): Promise<Res
       ORDER BY aw.task_id, aw.wave_index
       LIMIT 200`,
     params
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   // Load the steps for each wave in one query (the step_ids are a Postgres
   // array; flatten to a set and fetch all at once).
@@ -60,7 +61,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: unknown }): Promise<Res
          FROM public.autopilot_steps
         WHERE id IN (${placeholders})`,
       allStepIds
-    ).catch(() => ({ rows: [] as unknown[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
     for (const s of stepRes.rows) {
       const id = (s as { id: string }).id;
       steps[id] = s;

@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/dashboard/hostel — boys/girls pending, stage funnel, overdue
@@ -29,7 +30,7 @@ async function handleGet() {
         WHERE p.workflow_type = 'hostel'
           AND p.status IN ('PENDING','ESCALATED')
         GROUP BY p.current_stage`
-    ).catch(() => ({ rows: [] as unknown[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; }),
     // Overdue hostel tickets
     query(
       `SELECT p.ticket_number AS ticket,
@@ -44,7 +45,7 @@ async function handleGet() {
           AND p.sla_deadline < NOW()
         ORDER BY p.sla_deadline ASC
         LIMIT 10`
-    ).catch(() => ({ rows: [] as unknown[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; }),
     // Biometric completion
     query(
       `SELECT

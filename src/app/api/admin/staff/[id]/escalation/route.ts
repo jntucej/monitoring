@@ -4,6 +4,7 @@ import { query } from "@/lib/postgres";
 import { withAdminMutation } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { z } from "zod";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/admin/staff/[id]/escalation
@@ -113,7 +114,7 @@ async function handlePost(
         escalated_by: ctx.auth.userId,
       }),
     ]
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   const newId = (insert.rows[0] as { id: string } | undefined)?.id;
   if (!newId) {

@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/principal/quorum/sign
@@ -57,7 +58,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         WHERE id = $2::uuid AND status = 'PENDING_APPROVAL'
         RETURNING 1`,
       [body.co_approver_id, body.request_id],
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     result = { request_id: body.request_id, published: upd.rows.length > 0 };
   }
 

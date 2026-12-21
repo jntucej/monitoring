@@ -10,6 +10,7 @@
 
 import { query } from "@/lib/postgres";
 import { isUuid } from "@/lib/utils";
+import { log } from "@/lib/log";
 
 export type WorkforceCategory = "faculty" | "staff" | "security" | "worker";
 
@@ -178,7 +179,7 @@ export async function loadWorkforceAttendance({
         ${deptFilter}
       ORDER BY u.name NULLS LAST`,
     userParams,
-  ).catch(() => ({ rows: [] as UserRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as UserRow[] }; });
 
   const peopleRows = usersRes.rows;
   const ids = peopleRows.map((p) => p.id).filter((id) => isUuid(id));
@@ -200,7 +201,7 @@ export async function loadWorkforceAttendance({
           AND (timestamp AT TIME ZONE 'Asia/Kolkata')::date = $2::date
         ORDER BY timestamp ASC`,
       [ids, date],
-    ).catch(() => ({ rows: [] as MovementRow[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as MovementRow[] }; });
 
     const workerRes = await query<MovementRow>(
       `SELECT id::text AS id,
@@ -217,7 +218,7 @@ export async function loadWorkforceAttendance({
           AND (logged_at AT TIME ZONE 'Asia/Kolkata')::date = $2::date
         ORDER BY logged_at ASC`,
       [ids, date],
-    ).catch(() => ({ rows: [] as MovementRow[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as MovementRow[] }; });
 
     movementRows = [...gateRes.rows, ...workerRes.rows].sort(
       (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),

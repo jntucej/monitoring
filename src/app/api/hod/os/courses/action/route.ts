@@ -4,6 +4,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query, withTransaction } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hod/os/courses/action — transactional course-offering actions.
@@ -39,7 +40,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
        JOIN public.departments d ON d.id::text = u.department_id
       WHERE u.id = $1 LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { code: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });
   const deptCode = deptRow.rows[0]?.code ?? null;
   if (!deptCode) {
     return fail("NOT_FOUND", "No department linked to this HOD user.", 404);
@@ -50,7 +51,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
     `SELECT rule_expression FROM public.academic_policy_rules
       WHERE regulation_code = 'JJR23' AND policy_category = 'COURSE_OFFERING'
       ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { rule_expression: Record<string, unknown> | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { rule_expression: Record<string, unknown> | null }[] }; });
   const co: Record<string, unknown> = coRule.rows[0]?.rule_expression ?? {};
   const maxSectionCapacity = Number(co.max_section_capacity ?? 60);
   const minEnrollment = Number(co.min_course_opt_in_students ?? 15);
@@ -66,7 +67,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       `SELECT id, course_code, enrolled FROM public.hod_course_offerings
         WHERE id = $1::uuid AND department_code = $2 AND status = 'ACTIVE'`,
       [courseId, deptCode],
-    ).catch(() => ({ rows: [] as { id: string; course_code: string; enrolled: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; course_code: string; enrolled: number }[] }; });
     if (offering.rows.length === 0) {
       return fail("NOT_FOUND", "Course offering not found.", 404);
     }
@@ -122,7 +123,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       `SELECT id, course_code, enrolled FROM public.hod_course_offerings
         WHERE id = $1::uuid AND department_code = $2 AND status = 'ACTIVE'`,
       [courseId, deptCode],
-    ).catch(() => ({ rows: [] as { id: string; course_code: string; enrolled: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; course_code: string; enrolled: number }[] }; });
     if (offering.rows.length === 0) {
       return fail("NOT_FOUND", "Course offering not found.", 404);
     }
@@ -177,7 +178,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
       `SELECT id, course_code, course_name, request_type FROM public.hod_course_registrations
         WHERE id = $1::uuid AND department_code = $2 AND status = 'ENDORSED'`,
       [registrationId, deptCode],
-    ).catch(() => ({ rows: [] as { id: string; course_code: string; course_name: string | null; request_type: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; course_code: string; course_name: string | null; request_type: string }[] }; });
     if (reg.rows.length === 0) {
       return fail("NOT_FOUND", "Registration not found or already countersigned.", 404);
     }

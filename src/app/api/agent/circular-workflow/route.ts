@@ -43,6 +43,7 @@ import {
   type UniversalRole,
 } from "@/lib/authority/universal";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface Body {
   /** The governance_matrix action_key the request targets. */
@@ -215,7 +216,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
       const coRole = await query<{ role: string }>(
         `SELECT role FROM public.users WHERE id = $1`,
         [co],
-      ).catch(() => ({ rows: [] as { role: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { role: string }[] }; });
       const coR = String(coRole.rows[0]?.role ?? "").toLowerCase();
       const pair = [callerRole, coR].sort();
       const hasPrincipal = pair.includes("principal");

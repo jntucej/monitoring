@@ -22,6 +22,7 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { sessionIdFor, toISTDateForCron } from "@/lib/class-session";
 import { TIMETABLE_TENANT_ID } from "@/lib/timetable-roles";
+import { log } from "@/lib/log";
 import {
   dayNameForWeekdayNumber,
   istWeekdayNumber,
@@ -173,7 +174,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
               WHERE session_id = ANY($1::text[])
                 AND faculty_id = ANY($2::uuid[])`,
             [sessionIds, facultyIds],
-          ).catch(() => ({ rows: [] as ConfirmationDbRow[] }))
+          ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as ConfirmationDbRow[] }; })
         : { rows: [] as ConfirmationDbRow[] };
     const confirmationByKey = new Map<string, ConfirmationDbRow>();
     for (const c of confirmations.rows) {

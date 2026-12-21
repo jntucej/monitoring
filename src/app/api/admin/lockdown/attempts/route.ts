@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
 import { findActiveLockdownRules } from "@/server/repositories/lockdown/findActive";
 import type { LockdownRule } from "@/server/policy/lockdown";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/admin/lockdown/attempts — live blocked-scan telemetry for the
@@ -83,7 +84,7 @@ async function insideOutsideForRule(rule: LockdownRule): Promise<{
       WHERE ${cohortFilter}
         AND u.status = 'ACTIVE'`,
     params,
-  ).catch(() => ({ rows: [] as { inside: number; outside: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { inside: number; outside: number }[] }; });
   const r = rows[0];
   return { inside: Number(r?.inside ?? 0), outside: Number(r?.outside ?? 0) };
 }
@@ -106,7 +107,7 @@ async function handleGet(_req: NextRequest) {
       GROUP BY 1, 2, 3
       ORDER BY attempted_at DESC
       LIMIT 50`,
-  ).catch(() => ({ rows: [] as AttemptRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as AttemptRow[] }; });
 
   const attempts = attemptRows.map((r) => ({
     roll: r.roll,
