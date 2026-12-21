@@ -87,6 +87,12 @@ async function handleGet(_req: NextRequest) {
     const disk = await promQuery(
       `(1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100`
     );
+    const cpuTemp = await promQuery(
+      `node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"}`
+    );
+    const nvmeTemp = await promQuery(
+      `max(node_hwmon_temp_celsius{chip=~"nvme_.*"}) by (sensor)`
+    );
     const first = (r: unknown) => {
       const arr = (r as { data?: { result?: Array<{ value?: [number, string] }> } }).data?.result ?? [];
       return arr.length > 0 ? Number(arr[0]?.value?.[1] ?? 0) : null;
@@ -96,6 +102,8 @@ async function handleGet(_req: NextRequest) {
       cpuPercent: first(cpu),
       memoryPercent: first(mem),
       diskPercent: first(disk),
+      cpuTempC: first(cpuTemp),
+      nvmeTempC: first(nvmeTemp),
     };
   } catch {
     out.prometheus = { reachable: false };
