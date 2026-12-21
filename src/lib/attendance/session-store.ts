@@ -9,6 +9,7 @@ export type AttendanceStatus =
   | "present_online"
   | "present_offline"
   | "present_counted"
+  | "present_verified"
   | "absent"
   | "unconfirmed";
 
@@ -248,9 +249,12 @@ export function setPhoto(sessionId: string, photo: string): { hasPhoto: boolean 
   return { hasPhoto: !!s.photo };
 }
 
-export function closeSession(sessionId: string, notes?: string): AttendanceSession | null {
+export function closeSession(
+  sessionId: string,
+  notes?: string,
+): { session: AttendanceSession; unconfirmed: number } {
   const s = store.get(sessionId);
-  if (!s) return null;
+  if (!s) throw new Error("SESSION_NOT_FOUND");
   s.status = "closed";
   s.closedAt = new Date().toISOString();
   s.roster.forEach((r) => {
@@ -261,7 +265,8 @@ export function closeSession(sessionId: string, notes?: string): AttendanceSessi
   // is also physically in the room, so summing would double-count).
   s.finalCount = s.roster.filter((r) => r.status.startsWith("present_")).length;
   if (notes) s.notes = notes;
-  return s;
+  const summary = rosterSummary(s);
+  return { session: s, unconfirmed: summary.unconfirmed };
 }
 
 export function acknowledgeResult(sessionId: string, studentId: string): boolean {
@@ -279,11 +284,51 @@ export function statusLabel(status: string): string {
       return "Present (added by faculty/CR)";
     case "present_counted":
       return "Present (counted in room)";
+    case "present_verified":
+      return "Present (verified by faculty)";
     case "absent":
       return "Absent";
     default:
       return "Unconfirmed";
   }
+}
+
+/**
+ * Faculty verification of a live roster: students confirmed online / added
+ * offline / counted in the room are re-marked as `present_verified` (the
+ * faculty has eyeballed the room and accepted the tally), and every
+ * unconfirmed student is explicitly marked absent. A session can only be
+ * closed after this review — so a finalised register is always faculty-
+ * verified, never auto-marked.
+ */
+export function verifyRoster(
+  sessionId: string,
+): { roster: AttendanceRosterEntry[]; verified: number; absent: number } | null {
+  const s = store.get(sessionId);
+  if (!s || s.status !== "open") return null;
+  let verified = 0;
+  let absent = 0;
+  for (const entry of s.roster) {
+    if (entry.status === "unconfirmed") {
+      entry.status = "absent";
+      entry.note = "Not confirmed when the session was finalized";
+      absent += 1;
+    } else if (entry.status.startsWith("present_")) {
+      entry.status = "present_verified";
+      verified += 1;
+    }
+  }
+  return { roster: s.roster, verified, absent };
+}
+
+/** Count roster entries by bucket — the "who's in / out" truth for the close gate. */
+export function rosterSummary(
+  s: AttendanceSession,
+): { present: number; absent: number; unconfirmed: number; total: number } {
+  const present = s.roster.filter((r) => r.status.startsWith("present_")).length;
+  const absent = s.roster.filter((r) => r.status === "absent").length;
+  const unconfirmed = s.roster.filter((r) => r.status === "unconfirmed").length;
+  return { present, absent, unconfirmed, total: s.roster.length };
 }
 
 // ── Student-facing projection ────────────────────────────────────────────

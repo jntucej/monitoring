@@ -105,7 +105,7 @@ async function loadSession(id: string): Promise<Session | null> {
   return j?.success ? (j.data as Session) : null;
 }
 
-const PRESENT = new Set(["present_online", "present_offline", "present_counted"]);
+const PRESENT = new Set(["present_online", "present_offline", "present_counted", "present_verified"]);
 
 const FIELD_CLASS =
   "mt-1 min-h-11 w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";

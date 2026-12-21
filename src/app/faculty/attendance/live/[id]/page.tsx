@@ -41,6 +41,7 @@ type Status =
   | "present_online"
   | "present_offline"
   | "present_counted"
+  | "present_verified"
   | "absent"
   | "unconfirmed";
 interface RosterEntry {
@@ -122,6 +123,11 @@ const STATUS_META: Record<
     label: "Present (counted)",
     className:
       "border-action-success/30 bg-action-success/10 text-action-success",
+  },
+  present_verified: {
+    label: "Verified by faculty",
+    className:
+      "border-action-success/40 bg-action-success/15 text-action-success font-medium",
   },
   absent: {
     label: "Absent",
@@ -242,6 +248,21 @@ export default function SessionDetailPage({
     }
   };
 
+  const verify = async () => {
+    if (!session) return;
+    setBusy("verify");
+    setErr(null);
+    try {
+      const r = await api("verify", sessionId!, {});
+      if (!r.success) throw new Error(r.error ?? "Failed to verify roster");
+      await refresh();
+    } catch (error) {
+      setErr(errorMessage(error, "Could not verify the roster."));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const close = async () => {
     if (!session) return;
     setBusy("close");
@@ -249,7 +270,15 @@ export default function SessionDetailPage({
     setNotice(null);
     try {
       const r = await api("close", sessionId!, { notes });
-      if (!r.success) throw new Error(r.error ?? "Failed to close");
+      if (!r.success) {
+        // 409 ROSTER_NOT_VERIFIED → surface a clear "verify first" error.
+        if (r.code === "ROSTER_NOT_VERIFIED") {
+          setErr(r.error ?? "Verify the roster before closing.");
+        } else {
+          throw new Error(r.error ?? "Failed to close");
+        }
+        return;
+      }
       const data = r.data as Session & {
         persisted?: number;
         persistenceWarning?: string | null;
@@ -629,6 +658,55 @@ export default function SessionDetailPage({
         </div>
       </FacultyCard>
 
+      {/* Verify & confirm — faculty eyeballs the room, locks the tally, then
+          closes. The close button is gated on this step so no student is
+          silently auto-marked absent without an explicit faculty decision. */}
+      {session.status === "open" && (
+        <FacultyCard
+          title="Verify & confirm"
+          icon={CheckCircle2}
+          action={
+            <button
+              type="button"
+              onClick={() => void verify()}
+              disabled={busy === "verify"}
+              className={facultyButtonClass("success", "md")}
+            >
+              {busy === "verify" ? (
+                <Loader2
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+              )}
+              Verify roster
+            </button>
+          }
+        >
+          <p className="text-sm text-text-secondary">
+            Students confirmed online or added offline are ready. Count the
+            room, then press{" "}
+            <strong className="text-text-primary">Verify roster</strong> to lock
+            the tally: everyone present gets marked{" "}
+            <em>Verified by faculty</em>, and anyone still unconfirmed is marked
+            absent. After that you can close &amp; finalize.
+          </p>
+          {unconfirmedCount > 0 && (
+            <p className="mt-2 rounded-lg border border-action-warning/30 bg-action-warning/10 px-3 py-2 text-xs text-text-secondary">
+              {unconfirmedCount} student(s) still unconfirmed — they will be
+              marked absent on verify.
+            </p>
+          )}
+          {presentCount > 0 && (
+            <p className="mt-2 text-xs text-text-muted">
+              {presentCount} present so far · {session.onlinePool.length}{" "}
+              online · {session.offlineAdded.length} offline
+            </p>
+          )}
+        </FacultyCard>
+      )}
+
       {/* Online pool */}
       <FacultyCard
         title={`Online pool (${session.onlinePool.length}) — confirmed themselves`}
@@ -733,7 +811,16 @@ export default function SessionDetailPage({
             type="button"
             onClick={() => void close()}
             disabled={busy === "close"}
-            className={facultyButtonClass("primary", "md", "w-full sm:w-auto")}
+            title={
+              unconfirmedCount > 0
+                ? "Verify the roster first — unconfirmed students will be marked absent on verify."
+                : undefined
+            }
+            className={facultyButtonClass(
+              "primary",
+              "md",
+              unconfirmedCount > 0 ? "w-full opacity-70 sm:w-auto" : "w-full sm:w-auto",
+            )}
           >
             {busy === "close" ? (
               <Loader2
@@ -743,7 +830,7 @@ export default function SessionDetailPage({
             ) : (
               <CheckCircle2 className="size-4" aria-hidden="true" />
             )}
-            Close &amp; finalize
+            {unconfirmedCount > 0 ? "Close &amp; finalize (verify first)" : "Close &amp; finalize"}
           </button>
         )}
         <Link

@@ -18,6 +18,7 @@ import {
   removeOfflineStudent,
   setPhoto,
   setPhysicalCount,
+  verifyRoster,
   type AttendanceRosterEntry,
   type AttendanceStatus,
 } from "@/lib/attendance/session-store";
@@ -84,20 +85,28 @@ async function persistClosedSession(session: {
     params,
   );
   // Faculty mismatch check: ensure the closed session's facultyId matches the
-  // class_periods.faculty_id for this class/period/date.
+  // class_periods.faculty_id for this class/period/day. class_periods is the
+  // weekly timetable template (day_of_week 1=Mon..7=Sun, no date column).
   if (session.facultyId) {
-    const { rows } = await query<{ faculty_id: string }>(
-      `SELECT faculty_id FROM public.class_periods 
-       WHERE class_id = $1::uuid 
-         AND period_no = $2 
-         AND date = $3::date
-       ORDER BY period_no LIMIT 1`,
-      [session.classId, session.periodNo, new Date(session.openedAt).toISOString().slice(0, 10)]
-    );
-    if (rows.length > 0 && rows[0].faculty_id !== session.facultyId) {
-      console.warn(
-        `[attendance/session] faculty mismatch: session ${session.id} facultyId=${session.facultyId} vs class_periods faculty_id=${rows[0].faculty_id}`
+    const openedAt = new Date(session.openedAt);
+    const dayOfWeek = openedAt.getUTCDay(); // 0=Sun..6=Sat
+    const dowIST = ((dayOfWeek + 6) % 7) + 1; // 1=Mon..7=Sun, class_periods convention
+    try {
+      const { rows } = await query<{ faculty_id: string }>(
+        `SELECT faculty_id FROM public.class_periods
+          WHERE class_id = $1::uuid
+            AND period_no = $2
+            AND day_of_week = $3
+          ORDER BY period_no LIMIT 1`,
+        [session.classId, session.periodNo, dowIST],
       );
+      if (rows.length > 0 && rows[0].faculty_id !== session.facultyId) {
+        console.warn(
+          `[attendance/session] faculty mismatch: session ${session.id} facultyId=${session.facultyId} vs class_periods faculty_id=${rows[0].faculty_id}`,
+        );
+      }
+    } catch (e) {
+      console.warn("[attendance/session] faculty mismatch check failed:", e);
     }
   }
   return rowCount ?? 0;
@@ -204,9 +213,35 @@ async function implPost(req: NextRequest, _ctx: { auth: AuthContext }) {
     if (!done) return fail("SESSION_NOT_FOUND", "Session not found", 404);
     return ok({ acknowledged: true });
   }
+  if (action === "verify") {
+    // Faculty review step: re-mark every student the roster currently holds as
+    // present_online/offline/counted to `present_verified`, and mark the
+    // unconfirmed remainder as absent. The session then becomes eligible to
+    // close (all students have a confirmed status — no silent unconfirmeds).
+    const r = verifyRoster(id);
+    if (!r) return fail("SESSION_CLOSED", "Session is not open", 400);
+    return ok(r);
+  }
   if (action === "close") {
-    const closed = closeSession(id, body.notes ? String(body.notes) : undefined);
-    if (!closed) return fail("SESSION_NOT_FOUND", "Session not found", 404);
+    // Roster guard: refuse to close while students are still unconfirmed.
+    // The faculty must first run `verify` (or mark-remaining / mark each
+    // student) so the final register is an explicit decision, not a silent
+    // auto-absent sweep.
+    const pre = getSession(id);
+    if (pre && pre.roster.some((r) => r.status === "unconfirmed")) {
+      return fail(
+        "ROSTER_NOT_VERIFIED",
+        "Some students are still unconfirmed. Verify the roster first.",
+        409,
+      );
+    }
+    let closed;
+    try {
+      const res = closeSession(id, body.notes ? String(body.notes) : undefined);
+      closed = res.session;
+    } catch {
+      return fail("SESSION_NOT_FOUND", "Session not found", 404);
+    }
 
     // When this close is a cancellation (faculty answered NO, or closed with a
     // cancel flag), record CANCELLED in class_confirmations so the pre-class
