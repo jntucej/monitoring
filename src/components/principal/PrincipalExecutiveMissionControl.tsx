@@ -632,6 +632,10 @@ export default function PrincipalMissionControl({ live = false, principalState: 
         liveFacilitiesConfig.hardware_debounce_sec ?? catalog.facilities_config.hardware_debounce_sec,
       gps_accuracy_cutoff_m:
         liveFacilitiesConfig.gps_accuracy_cutoff_m ?? catalog.facilities_config.gps_accuracy_cutoff_m,
+      girls_hostel_curfew:
+        liveFacilitiesConfig.girls_hostel_curfew ?? catalog.facilities_config.girls_hostel_curfew,
+      boys_hostel_curfew:
+        liveFacilitiesConfig.boys_hostel_curfew ?? catalog.facilities_config.boys_hostel_curfew,
     };
   }, [catalog.facilities_config, liveFacilitiesConfig]);
   const [policies, setPolicies] = useState(INITIAL_POLICIES);

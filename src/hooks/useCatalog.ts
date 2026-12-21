@@ -133,6 +133,8 @@ export interface Catalog {
     hardware_debounce_sec: number | null;
     gps_accuracy_cutoff_m: number | null;
     hostelCurfewTimes: Record<string, string>;
+    girls_hostel_curfew: string | null;
+    boys_hostel_curfew: string | null;
   };
   /**
    * HOD OS policy layer — every threshold the HOD screens render (eligibility

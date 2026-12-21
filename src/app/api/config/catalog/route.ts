@@ -527,9 +527,15 @@ async function buildTopologyLayer(): Promise<{
       ? runtimeProfile.gps_accuracy_cutoff_m
       : null;
   const hostelCurfewTimes: Record<string, string> = {};
+  let girlsHostelCurfew: string | null = null;
+  let boysHostelCurfew: string | null = null;
   for (const f of facilities.rows) {
-    const cf = f.config?.official_curfew_time;
+    const cfg = f.config ?? {};
+    const cf = cfg.official_curfew_time;
     if (typeof cf === "string" && cf) hostelCurfewTimes[f.facility_code] = cf;
+    const gender = cfg.gender_restriction;
+    if (gender === "FEMALE" && typeof cf === "string" && cf) girlsHostelCurfew = cf;
+    else if (gender === "MALE" && typeof cf === "string" && cf) boysHostelCurfew = cf;
   }
   const facilitiesConfig = {
     messDailyRateInr: (messCfg.meal_rate_inr as number) ?? 60,
@@ -539,6 +545,8 @@ async function buildTopologyLayer(): Promise<{
     hardware_debounce_sec: hardwareDebounceSec,
     gps_accuracy_cutoff_m: gpsAccuracyCutoffM,
     hostelCurfewTimes,
+    girls_hostel_curfew: girlsHostelCurfew,
+    boys_hostel_curfew: boysHostelCurfew,
   };
 
   return {
