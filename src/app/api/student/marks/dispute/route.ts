@@ -12,7 +12,6 @@
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
@@ -93,8 +92,8 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   });
 }
 
-export const POST = withRateLimit(implPost, {
-  keyPrefix: "student-marks-dispute",
-  maxRequests: 10,
-  windowMs: 60_000,
+export const POST = withApiChain(implPost, {
+  route: "/api/student/marks/dispute",
+  auth: "user",
+  rateLimit: { keyPrefix: "student-marks-dispute", maxRequests: 10, windowMs: 60_000 },
 });
