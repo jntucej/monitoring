@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
   AlertCircle,
   Loader2,
-  Info,
 } from "lucide-react";
 
 const PERIOD = {
@@ -35,6 +34,7 @@ interface FormData {
   activities: string[];
   learning: "yes" | "partially" | "no" | "no-teaching" | "na";
   incident: "no" | "yes";
+  incidentDescription?: string;
   additional: string;
 }
 
@@ -119,6 +119,31 @@ export default function Page() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const isSubmitting = submissionState === "submitting";
+  const [dirty, setDirty] = useState(false);
+
+  // Client-side guard for "one submission per student per period": block resubmit
+  // while the current period submission is already persisted locally.
+  useEffect(() => {
+    try {
+      const key = `period-feedback-submitted:${PERIOD.id}`;
+      if (sessionStorage.getItem(key)) {
+        setSubmissionState("success");
+      }
+    } catch {
+      /* storage unavailable — proceed normally */
+    }
+  }, []);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (dirty && submissionState === "idle") {
+        e.preventDefault();
+        e.returnValue = "You have unsaved feedback changes.";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty, submissionState]);
 
   const conducted = formData.conducted;
   const shouldSkipTeaching = conducted === "no";
@@ -153,6 +178,7 @@ export default function Page() {
 
   const setField = <K extends keyof FormData>(key: K, value: FormData[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
+    setDirty(true);
     if (key === "conducted") {
       setStepIndex(0);
     }
@@ -163,6 +189,7 @@ export default function Page() {
       ...prev,
       teaching: { ...prev.teaching, [field]: value },
     }));
+    setDirty(true);
   };
 
   const toggleActivity = (activity: string) => {
@@ -172,6 +199,7 @@ export default function Page() {
         ? prev.activities.filter((a) => a !== activity)
         : [...prev.activities, activity],
     }));
+    setDirty(true);
   };
 
   const canProceed = () => {
@@ -231,7 +259,13 @@ export default function Page() {
       });
 
       if (!res.ok) throw new Error("Submission failed");
+      setDirty(false);
       setSubmissionState("success");
+      try {
+        sessionStorage.setItem(`period-feedback-submitted:${PERIOD.id}`, "1");
+      } catch {
+        /* storage unavailable */
+      }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Submission failed");
       setSubmissionState("error");
@@ -262,6 +296,7 @@ export default function Page() {
                 activities: [],
                 learning: "yes",
                 incident: "no",
+                incidentDescription: "",
                 additional: "",
               });
             }}
@@ -335,46 +370,63 @@ export default function Page() {
                 <h3 className="font-medium mb-3">
                   {stepTitles.conducted}
                 </h3>
-                <label className="flex items-center space-x-2 mb-2 block">
-                  <input
-                    type="radio"
-                    name="conducted"
-                    value="yes"
-                    checked={formData.conducted === "yes"}
-                    onChange={() => setField("conducted", "yes")}
-                  />
-                  <span>Yes, class was conducted</span>
-                </label>
-                <label className="flex items-center space-x-2 mb-2 block">
-                  <input
-                    type="radio"
-                    name="conducted"
-                    value="partially"
-                    checked={formData.conducted === "partially"}
-                    onChange={() => setField("conducted", "partially")}
-                  />
-                  <span>Partially conducted</span>
-                </label>
-                <label className="flex items-center space-x-2 mb-2 block">
-                  <input
-                    type="radio"
-                    name="conducted"
-                    value="no"
-                    checked={formData.conducted === "no"}
-                    onChange={() => setField("conducted", "no")}
-                  />
-                  <span>No, class was not conducted</span>
-                </label>
-                <label className="flex items-center space-x-2 mb-2 block">
-                  <input
-                    type="radio"
-                    name="conducted"
-                    value="different"
-                    checked={formData.conducted === "different"}
-                    onChange={() => setField("conducted", "different")}
-                  />
-                  <span>Different activity took place</span>
-                </label>
+                <fieldset className="border border-gray-200 rounded-lg p-3 mb-4">
+                  <legend className="font-medium text-text-default">{stepTitles.conducted}</legend>
+                  <div className="space-y-2">
+                    <label className="flex items-center space-x-2 block">
+                      <input
+                        id="conducted-yes"
+                        type="radio"
+                        name="conducted"
+                        value="yes"
+                        required
+                        aria-required="true"
+                        checked={formData.conducted === "yes"}
+                        onChange={() => setField("conducted", "yes")}
+                      />
+                      <span className="text-sm">Yes, class was conducted</span>
+                    </label>
+                    <label className="flex items-center space-x-2 block">
+                      <input
+                        id="conducted-partially"
+                        type="radio"
+                        name="conducted"
+                        value="partially"
+                        required
+                        aria-required="true"
+                        checked={formData.conducted === "partially"}
+                        onChange={() => setField("conducted", "partially")}
+                      />
+                      <span className="text-sm">Partially conducted</span>
+                    </label>
+                    <label className="flex items-center space-x-2 block">
+                      <input
+                        id="conducted-no"
+                        type="radio"
+                        name="conducted"
+                        value="no"
+                        required
+                        aria-required="true"
+                        checked={formData.conducted === "no"}
+                        onChange={() => setField("conducted", "no")}
+                      />
+                      <span className="text-sm">No, class was not conducted</span>
+                    </label>
+                    <label className="flex items-center space-x-2 block">
+                      <input
+                        id="conducted-different"
+                        type="radio"
+                        name="conducted"
+                        value="different"
+                        required
+                        aria-required="true"
+                        checked={formData.conducted === "different"}
+                        onChange={() => setField("conducted", "different")}
+                      />
+                      <span className="text-sm">Different activity took place</span>
+                    </label>
+                  </div>
+                </fieldset>
 
                 {/* Conditional follow-ups per design spec */}
                 {formData.conducted === "partially" && (
@@ -570,23 +622,30 @@ export default function Page() {
             {/* ===== Step: Learning outcome ===== */}
             {currentStepId === "learning" && (
               <div className="mb-6">
-                <h3 className="font-medium mb-3">
-                  {stepTitles.learning}
-                </h3>
-                <div className="space-y-2">
-                  {LEARNING_OPTIONS.map((opt) => (
-                    <label key={opt.value} className="flex items-center space-x-2 block">
-                      <input
-                        type="radio"
-                        name="learning"
-                        value={opt.value}
-                        checked={formData.learning === opt.value}
-                        onChange={() => setField("learning", opt.value)}
-                      />
-                      <span>{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
+                <fieldset className="border border-gray-200 rounded-lg p-3 mb-4">
+                  <legend className="font-medium text-text-default">{stepTitles.learning}</legend>
+                  <div className="space-y-2">
+                    {LEARNING_OPTIONS.map((opt) => (
+                      <label
+                        key={opt.value}
+                        className="flex items-center space-x-2 block"
+                        htmlFor={`learning-${opt.value}`}
+                      >
+                        <input
+                          id={`learning-${opt.value}`}
+                          type="radio"
+                          name="learning"
+                          value={opt.value}
+                          required
+                          aria-required="true"
+                          checked={formData.learning === opt.value}
+                          onChange={() => setField("learning", opt.value)}
+                        />
+                        <span className="text-sm">{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
               </div>
             )}
 
@@ -599,6 +658,7 @@ export default function Page() {
                 <textarea
                   className="w-full border rounded-md p-2"
                   rows={4}
+                  maxLength={500}
                   value={formData.additional}
                   onChange={(e) => setField("additional", e.target.value)}
                   placeholder="Any other comments or suggestions?"
@@ -651,8 +711,11 @@ export default function Page() {
                     <textarea
                       className="w-full border rounded-md p-2"
                       rows={4}
-                      value={formData.additional}
-                      onChange={(e) => setField("additional", e.target.value)}
+                      maxLength={1000}
+                      value={formData.incidentDescription ?? ""}
+                      onChange={(e) =>
+                        setField("incidentDescription", e.target.value)
+                      }
                       placeholder="Who was involved, what happened, and any evidence."
                     />
                   </div>
