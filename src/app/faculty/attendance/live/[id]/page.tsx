@@ -167,12 +167,26 @@ export default function SessionDetailPage({
   const [filter, setFilter] = useState<Filter>("all");
   const [notes, setNotes] = useState("");
   const [refreshedAt, setRefreshedAt] = useState<Date | null>(null);
+  /** In-flight optimistic marks: studentId → the status the UI showed before
+   *  the tap. The 8s poller and any server round-trip must never clobber a
+   *  row while its mutation is still pending (server twin, per the
+   *  optimistic-update pattern). */
+  const inFlight = useRef<Map<string, Status>>(new Map());
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const s = await loadSession(sessionId!);
       if (s) {
+        // If any marks are still in flight, reconcile the pulled roster with
+        // the pending optimistic statuses so the poller cannot roll back a
+        // tap the user just made.
+        if (inFlight.current.size > 0) {
+          for (const [sid, pending] of inFlight.current) {
+            const entry = s.roster.find((r) => r.studentId === sid);
+            if (entry) entry.status = pending;
+          }
+        }
         setSession(s);
         setNotes((n) => n || s.notes || "");
         setRefreshedAt(new Date());
@@ -190,7 +204,11 @@ export default function SessionDetailPage({
   useEffect(() => {
     if (timer.current) clearInterval(timer.current);
     if (!session || session.status !== "open") return;
-    timer.current = setInterval(() => void refresh(), 8_000);
+    timer.current = setInterval(() => {
+      // A tap that's still in flight must not be rolled back by the poller;
+      // the reconciling refresh() applies pending optimistic statuses.
+      void refresh();
+    }, 8_000);
     return () => {
       if (timer.current) clearInterval(timer.current);
     };
@@ -199,21 +217,45 @@ export default function SessionDetailPage({
   const mark = async (sid: string, status: Status, note?: string) => {
     setBusy(sid);
     setErr(null);
+    // Optimistic: capture the pre-tap status for rollback, flip the row
+    // INSTANTLY (the counters follow in the same render), and fire the API in
+    // the background. On failure, roll the row back and surface the error.
+    const priorStatus: Status | undefined =
+      session?.roster.find((r) => r.studentId === sid)?.status;
+    inFlight.current.set(sid, status);
+    setSession((s) => {
+      if (!s) return s;
+      return {
+        ...s,
+        roster: s.roster.map((entry) =>
+          entry.studentId === sid
+            ? { ...entry, status, ...(note ? { note } : {}) }
+            : entry,
+        ),
+      };
+    });
     try {
       const r = await api("mark", sessionId!, { studentId: sid, status, note });
       if (!r.success) throw new Error(r.error ?? "Failed to mark");
-      setSession((s) => {
-        if (!s) return s;
-        return {
-          ...s,
-          roster: s.roster.map((entry) =>
-            entry.studentId === sid
-              ? { ...entry, status, ...(note ? { note } : {}) }
-              : entry,
-          ),
-        };
-      });
+      // Success: the server now holds the new value; clear the pending marker
+      // so subsequent polls can clobber it normally.
+      inFlight.current.delete(sid);
     } catch (error) {
+      // Roll back to the pre-tap status.
+      inFlight.current.delete(sid);
+      if (priorStatus !== undefined) {
+        setSession((s) => {
+          if (!s) return s;
+          return {
+            ...s,
+            roster: s.roster.map((entry) =>
+              entry.studentId === sid
+                ? { ...entry, status: priorStatus, note: undefined }
+                : entry,
+            ),
+          };
+        });
+      }
       setErr(errorMessage(error, "Could not update the student."));
     } finally {
       setBusy(null);
@@ -223,12 +265,24 @@ export default function SessionDetailPage({
   const markRemaining = async (status: "present_counted" | "absent") => {
     setBusy(`remaining-${status}`);
     setErr(null);
+    // Optimistic: flip every unconfirmed row now; the API runs in the
+    // background and reconciles on the next refresh.
+    setSession((s) => {
+      if (!s) return s;
+      return {
+        ...s,
+        roster: s.roster.map((entry) =>
+          entry.status === "unconfirmed" ? { ...entry, status } : entry,
+        ),
+      };
+    });
     try {
       const r = await api("mark-remaining", sessionId!, { status });
       if (!r.success) throw new Error(r.error ?? "Failed to update roster");
       await refresh();
     } catch (error) {
       setErr(errorMessage(error, "Could not update the roster."));
+      await refresh().catch(() => {});
     } finally {
       setBusy(null);
     }
@@ -252,11 +306,29 @@ export default function SessionDetailPage({
     if (!session) return;
     setBusy("verify");
     setErr(null);
+    // Optimistic preview: what `verify` will do server-side (present_* →
+    // present_verified, unconfirmed → absent) — so the roster flips the
+    // instant the faculty taps, before the round-trip.
+    setSession((s) => {
+      if (!s) return s;
+      return {
+        ...s,
+        roster: s.roster.map((entry) =>
+          entry.status === "unconfirmed"
+            ? { ...entry, status: "absent", note: "Not confirmed when the session was finalized" }
+            : entry.status.startsWith("present_")
+              ? { ...entry, status: "present_verified" }
+              : entry,
+        ),
+      };
+    });
     try {
       const r = await api("verify", sessionId!, {});
       if (!r.success) throw new Error(r.error ?? "Failed to verify roster");
       await refresh();
     } catch (error) {
+      // Roll back the optimistic preview on failure.
+      await refresh().catch(() => {});
       setErr(errorMessage(error, "Could not verify the roster."));
     } finally {
       setBusy(null);
