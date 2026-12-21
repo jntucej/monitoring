@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useMemo } from "react";
+import { useCatalog } from "@/hooks/useCatalog";
 import {
   ShieldCheck,
   ShieldAlert,
@@ -617,6 +618,22 @@ export default function PrincipalMissionControl({ live = false, principalState: 
 
   // Catalog & Domain State
   const [catalog, setCatalog] = useState(INITIAL_CATALOG);
+
+  // Live operational knobs (hardware debounce, GPS accuracy cutoff) are
+  // policy-as-data in GET /api/config/catalog — never hardcoded. Falls back
+  // to the simulation defaults while the catalog is loading / offline.
+  const liveCatalog = useCatalog();
+  const liveFacilitiesConfig = liveCatalog.catalog?.facilitiesConfig;
+  const effectiveFacilitiesConfig = useMemo(() => {
+    if (!liveFacilitiesConfig) return catalog.facilities_config;
+    return {
+      ...catalog.facilities_config,
+      hardware_debounce_sec:
+        liveFacilitiesConfig.hardware_debounce_sec ?? catalog.facilities_config.hardware_debounce_sec,
+      gps_accuracy_cutoff_m:
+        liveFacilitiesConfig.gps_accuracy_cutoff_m ?? catalog.facilities_config.gps_accuracy_cutoff_m,
+    };
+  }, [catalog.facilities_config, liveFacilitiesConfig]);
   const [policies, setPolicies] = useState(INITIAL_POLICIES);
   const [approvals, setApprovals] = useState(INITIAL_APPROVAL_QUEUE);
   const [delegations, setDelegations] = useState(INITIAL_DELEGATIONS);
@@ -774,7 +791,7 @@ export default function PrincipalMissionControl({ live = false, principalState: 
         return {
           badge: "PHASE: NORMAL ACADEMIC WEEKDAY · AUTOPILOT NOMINAL",
           headline: "Campus Operations, 9:40 AM Faculty Punch & Curfew Watches Steady",
-          subtext: `Girls' Hostel curfew ${catalog.facilities_config.girls_hostel_curfew} · Boys' Hostel ${catalog.facilities_config.boys_hostel_curfew} · H0201 debounce ${catalog.facilities_config.hardware_debounce_sec}s.`,
+          subtext: `Girls' Hostel curfew ${catalog.facilities_config.girls_hostel_curfew} · Boys' Hostel ${catalog.facilities_config.boys_hostel_curfew} · H0201 debounce ${effectiveFacilitiesConfig.hardware_debounce_sec}s.`,
           tone: "emerald",
           ctaLabel: "View Live Operations",
           targetWorkbench: "operations",
