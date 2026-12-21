@@ -17,8 +17,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { FocusOption } from "@/hooks/useMyClassesFocus";
 import { CalendarDays } from "lucide-react";
 import { FacultyCard } from "@/components/faculty/shared/FacultyUI";
-
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+import { dayNameForWeekdayNumber } from "@/lib/timetable-slots";
 
 interface ScheduleDay {
   day: number;
@@ -47,7 +46,8 @@ export function MyTimetableCard({
   );
 
   const focusLabel = useMemo(
-    () => focusOptions.find((o) => o.classId === focusClassId)?.className ?? null,
+    () =>
+      focusOptions.find((o) => o.classId === focusClassId)?.className ?? null,
     [focusOptions, focusClassId],
   );
 
@@ -65,7 +65,9 @@ export function MyTimetableCard({
       .sort((a, b) => a.day - b.day);
   }, [schedule, myLabels, focusLabel]);
 
-  const title = focusLabel ? `${focusLabel} timetable` : "My classes' timetable";
+  const title = focusLabel
+    ? `${focusLabel} timetable`
+    : "My classes' timetable";
 
   return (
     <FacultyCard title={title} icon={CalendarDays}>
@@ -86,9 +88,12 @@ export function MyTimetableCard({
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {days.map((d) => (
-            <div key={d.day} className="rounded-xl border border-border bg-bg-elevated p-3">
+            <div
+              key={d.day}
+              className="rounded-xl border border-border bg-bg-elevated p-3"
+            >
               <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
-                {DAY_NAMES[d.day] ?? `Day ${d.day}`}
+                {dayNameForWeekdayNumber(d.day)}
               </div>
               <ul className="space-y-1">
                 {d.periods.map((p, i) => (
@@ -98,7 +103,11 @@ export function MyTimetableCard({
                       className="group flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <Badge variant="entry" dot={false} className="shrink-0 text-[9px]">
+                        <Badge
+                          variant="entry"
+                          dot={false}
+                          className="shrink-0 text-[9px]"
+                        >
                           P{p.periodNo}
                         </Badge>
                         <span className="truncate text-xs font-medium text-text-primary">
