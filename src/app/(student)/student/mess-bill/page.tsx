@@ -113,7 +113,11 @@ export default function MessBillPage() {
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 py-6">
       <div className="flex flex-wrap justify-between items-center gap-3">
         <h1 className="text-2xl font-semibold">Mess Bill & Meal Opt-Outs</h1>
+        <label htmlFor="mess-bill-month" className="text-xs font-medium text-text-secondary">
+          Billing month
+        </label>
         <input
+          id="mess-bill-month"
           type="month"
           value={month}
           onChange={(e) => setMonth(e.target.value)}

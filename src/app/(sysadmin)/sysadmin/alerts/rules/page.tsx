@@ -87,7 +87,9 @@ export default function AlertRulesPage() {
         addToast({ variant: "success", title: "Rule Updated", message: `Rule ${!enabled ? "enabled" : "disabled"}.` });
         setRules((prev) => prev.map((r) => (r.id === id ? { ...r, enabled: !enabled } : r)));
       }
-    } catch {}
+    } catch (e) {
+      addToast({ variant: "error", title: "Error", message: `Failed to toggle rule: ${e instanceof Error ? e.message : "network error"}` });
+    }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -101,7 +103,9 @@ export default function AlertRulesPage() {
         setIsModalOpen(false);
         fetchAlerts();
       } else { addToast({ variant: "error", title: "Error", message: json.error?.message || "Failed to create" }); }
-    } catch {} finally { setSaving(false); }
+    } catch (e) {
+      addToast({ variant: "error", title: "Error", message: `Failed to create rule: ${e instanceof Error ? e.message : "network error"}` });
+    } finally { setSaving(false); }
   };
 
   return (

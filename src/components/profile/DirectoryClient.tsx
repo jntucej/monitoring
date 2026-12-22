@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Mail, Phone, MapPin, User, ShieldCheck, ArrowUpRight } from "lucide-react";
+import { Search, Mail, Phone, MapPin, ShieldCheck, ArrowUpRight, RefreshCcw, X } from "lucide-react";
 import { PersonLink } from "@/components/profile/PersonLink";
 
 interface DirectoryEntry {
@@ -23,21 +23,32 @@ export function DirectoryClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const fetchDirectory = (q: string, cancelled: boolean = false) => {
+    setLoading(true);
+    fetch(`/api/directory?q=${encodeURIComponent(q)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((json) => {
+        if (cancelled) return;
+        setEntries(json?.data?.directory ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Directory unavailable.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+  };
+
   useEffect(() => {
     let cancelled = false;
-    const t = setTimeout(() => {
-      setLoading(true);
-      fetch(`/api/directory?q=${encodeURIComponent(query)}`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-        .then((json) => {
-          if (cancelled) return;
-          setEntries(json?.data?.directory ?? []);
-        })
-        .catch(() => { if (!cancelled) setError("Directory unavailable."); })
-        .finally(() => { if (!cancelled) setLoading(false); });
-    }, 200);
+    const t = setTimeout(() => fetchDirectory(query, cancelled), 200);
     return () => { cancelled = true; clearTimeout(t); };
   }, [query]);
+
+  const handleRetry = () => {
+    setError(null);
+    fetchDirectory(query);
+  };
 
   return (
     <div className="space-y-5">
@@ -60,11 +71,34 @@ export function DirectoryClient() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-text-muted">Loading…</p>
+        <div className="space-y-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="animate-pulse rounded-xl border border-border bg-bg-elevated h-12" />
+          ))}
+          <p className="text-sm text-text-muted">Loading contacts…</p>
+        </div>
       ) : error ? (
-        <p className="text-sm text-amber-500">{error}</p>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5">
+          <p className="text-sm text-amber-800">{error}</p>
+          <button
+            onClick={handleRetry}
+            className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-action-primary hover:text-action-primary/80"
+          >
+            <RefreshCcw className="h-3 w-3" /> Try again
+          </button>
+        </div>
       ) : entries.length === 0 ? (
-        <p className="text-sm text-text-muted">No contacts match your search.</p>
+        <div className="rounded-xl border border-border bg-bg-sunken p-5 text-center">
+          <p className="text-sm text-text-muted">No contacts match your search.</p>
+          {query && (
+            <button
+              onClick={() => setQuery("")}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-action-primary hover:text-action-primary/80"
+            >
+              <X className="h-3 w-3" /> Clear search
+            </button>
+          )}
+        </div>
       ) : (
         <ul className="space-y-2.5">
           {entries.map((e) => (

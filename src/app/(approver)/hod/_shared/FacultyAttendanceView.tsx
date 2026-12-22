@@ -14,6 +14,7 @@ import {
   InspectorButton,
   type EntityInspection,
 } from "@/components/shared/EntityInspector";
+import { RefreshCcw } from "lucide-react";
 
 function StatusBadge({ text, tone }: { text: string; tone?: "ok" | "warn" | "danger" | "neutral" }) {
   const cls: Record<string, string> = {
@@ -100,10 +101,24 @@ interface FacultyAttendanceResponse {
 }
 
 export function FacultyAttendanceView() {
-  const { data, loading } = useApiResource<FacultyAttendanceResponse>("/api/faculty/attendance", {
+  const { data, loading, error, refresh } = useApiResource<FacultyAttendanceResponse>("/api/faculty/attendance", {
     ttlMs: 30_000,
   });
   const { inspection, inspect, closeInspection } = useEntityInspector();
+
+  if (error) {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
+        <p className="text-sm text-amber-800">Faculty attendance unavailable: {error}</p>
+        <button
+          onClick={() => void refresh()}
+          className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-action-primary hover:text-action-primary/80"
+        >
+          <RefreshCcw className="w-3 h-3" /> Retry
+        </button>
+      </div>
+    );
+  }
 
   const records = data?.records ?? [];
   const summary = data?.summary;

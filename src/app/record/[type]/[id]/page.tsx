@@ -527,18 +527,23 @@ function ClassRecordBody({ record, id }: { record: Record<string, unknown>; id: 
     rollup: Record<string, unknown>;
     roster: Array<Record<string, unknown>>;
   } | null>(null);
+  const [attendanceError, setAttendanceError] = useState<string | null>(null);
+  const [attendanceLoading, setAttendanceLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem("access_token");
-    if (!token) return;
+    if (!token) { setAttendanceLoading(false); return; }
     const controller = new AbortController();
+    setAttendanceLoading(true);
+    setAttendanceError(null);
     fetch(`/api/principal/class-attendance?classId=${id}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setAttendance(d as { rollup: Record<string, unknown>; roster: Array<Record<string, unknown>> }))
-      .catch(() => {});
+      .catch((e) => setAttendanceError(e instanceof Error ? e.message : "Failed to load class attendance"))
+      .finally(() => setAttendanceLoading(false));
     return () => controller.abort();
   }, [id]);
 
@@ -558,7 +563,15 @@ function ClassRecordBody({ record, id }: { record: Record<string, unknown>; id: 
         </RecordSection>
       )}
       <RecordSection label="Today's attendance" empty="No attendance recorded for this class yet.">
-        {rollup ? (
+        {attendanceLoading ? (
+          <div className="flex justify-center items-center py-4">
+            <div className="size-5 border-4 border-action-primary border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : attendanceError ? (
+          <div className="surface-card bg-amber-50 p-3 text-center text-xs text-amber-800">
+            {attendanceError}
+          </div>
+        ) : rollup ? (
           <div className="space-y-2">
             <div className="grid grid-cols-4 gap-2 text-center">
               <div>
@@ -613,9 +626,7 @@ function ClassRecordBody({ record, id }: { record: Record<string, unknown>; id: 
               </div>
             )}
           </div>
-        ) : (
-          <p className="text-xs text-text-muted">Loading attendance…</p>
-        )}
+        ) : null}
       </RecordSection>
     </div>
   );

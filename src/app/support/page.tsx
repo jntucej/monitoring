@@ -18,6 +18,7 @@ export default function UserSupportPage() {
   const { addToast } = useUIStore();
 
   const [tickets, setTickets] = useState<any[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [category, setCategory] = useState("system_issue");
   const [priority, setPriority] = useState("medium");
@@ -68,11 +69,16 @@ export default function UserSupportPage() {
   };
 
   const fetchTickets = async () => {
+    setLoadingTickets(true);
     try {
       const res = await fetch("/api/support/tickets", { headers: getHeaders() });
       const data = await res.json();
       if (data.success) setTickets(data.data || []);
-    } catch {}
+    } catch (e) {
+      addToast({ variant: "error", title: "Error", message: `Failed to load tickets: ${e instanceof Error ? e.message : "network error"}` });
+    } finally {
+      setLoadingTickets(false);
+    }
   };
 
   useEffect(() => { fetchTickets(); }, []);
@@ -92,7 +98,9 @@ export default function UserSupportPage() {
         addToast({ variant: "success", title: "Submitted", message: `Ticket #${result.data.ticket_number} created.` });
         setSubject(""); setDescription(""); setShowModal(false); fetchTickets();
       }
-    } catch {}
+    } catch (e) {
+      addToast({ variant: "error", title: "Error", message: `Failed to submit ticket: ${e instanceof Error ? e.message : "network error"}` });
+    }
   };
 
   return (
@@ -202,7 +210,12 @@ export default function UserSupportPage() {
       </Card>
 
       <div className="space-y-4">
-        {tickets.length === 0 ? (
+        {loadingTickets ? (
+          <div className="surface-card p-8 text-center bg-bg-surface">
+            <Loader2 className="w-6 h-6 animate-spin text-text-muted mx-auto mb-2" />
+            <p className="text-sm text-text-muted">Loading tickets…</p>
+          </div>
+        ) : tickets.length === 0 ? (
           <Card className="surface-card p-8 text-center bg-bg-surface">
             <LifeBuoy className="h-4 w-4 text-text-muted mx-auto mb-2" />
             <h4 className="text-sm font-semibold text-text-primary">No support tickets</h4>

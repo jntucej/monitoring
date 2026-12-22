@@ -811,7 +811,11 @@ function MealRatingCard() {
             </button>
           ))}
         </div>
+        <label htmlFor="mess-comment" className="block text-xs font-medium text-text-secondary">
+          Additional comment (optional)
+        </label>
         <textarea
+          id="mess-comment"
           className="w-full rounded-md border border-border bg-bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary resize-none"
           rows={2}
           maxLength={280}

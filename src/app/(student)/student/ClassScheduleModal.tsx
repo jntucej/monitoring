@@ -68,14 +68,15 @@ export default function ClassScheduleModal({ classId, onClose }: Props) {
     <Modal isOpen onClose={onClose} title="Edit Class Schedule">
       <div className="space-y-4">
         {loading ? (
-          <div className="flex items-center justify-center py-6 text-sm text-gray-500">
+          <div className="flex items-center justify-center py-6 text-sm text-text-muted">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </div>
         ) : (
           <>
             <div className="space-y-2">
-              <label className="text-xs text-gray-500">Start time (24‑h)</label>
+              <label htmlFor="class-schedule-start" className="text-xs font-medium text-text-muted">Start time (24‑h)</label>
               <Input
+                id="class-schedule-start"
                 type="time"
                 value={startTime}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setStartTime(e.target.value)}
@@ -83,8 +84,9 @@ export default function ClassScheduleModal({ classId, onClose }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-gray-500">End time (24‑h)</label>
+              <label htmlFor="class-schedule-end" className="text-xs font-medium text-text-muted">End time (24‑h)</label>
               <Input
+                id="class-schedule-end"
                 type="time"
                 value={endTime}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEndTime(e.target.value)}
@@ -98,7 +100,7 @@ export default function ClassScheduleModal({ classId, onClose }: Props) {
                 checked={cancel}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCancel(e.target.checked)}
               />
-              <label htmlFor="cancel-class" className="text-sm text-gray-700">
+              <label htmlFor="cancel-class" className="text-sm text-text-secondary">
                 Cancel this class
               </label>
             </div>

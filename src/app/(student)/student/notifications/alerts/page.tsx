@@ -9,7 +9,7 @@ import { AuthGuard } from "@/components/shared/AuthGuard";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { Bell } from "lucide-react";
+import { Bell, Loader2 } from "lucide-react";
 import type { Role } from "@/lib/types";
 import { NotificationRow, fmtDateTime } from "../_shared";
 
@@ -18,7 +18,7 @@ interface NotificationsPayload {
 }
 
 function Inner() {
-  const { data } = useApiResource<NotificationsPayload>("/api/notifications", {
+  const { data, loading, error, refresh } = useApiResource<NotificationsPayload>("/api/notifications", {
     ttlMs: 30_000,
   });
   const list = (Array.isArray(data?.data) ? data.data : [])
@@ -59,7 +59,24 @@ function Inner() {
         primaryAction={{ label: "All Notifications", href: "/student/notifications" }}
         secondaryAction={{ label: "Campus Announcements", href: "/student/notifications/announcements" }}
       />
-      {list.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-bg-surface p-6 text-sm text-text-muted">
+          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          Loading alerts…
+        </div>
+      ) : error ? (
+        <div className="rounded-xl border border-border bg-bg-surface p-6">
+          <p className="text-sm font-semibold text-action-danger">Could not load alerts</p>
+          <p className="mt-1 text-xs text-text-muted">{error}</p>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="mt-3 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-[var(--bg-raised)]"
+          >
+            Try again
+          </button>
+        </div>
+      ) : list.length === 0 ? (
         <EmptyState
           title="No alerts"
           description="Nothing pending."
