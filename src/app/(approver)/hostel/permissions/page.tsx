@@ -8,7 +8,6 @@ import { PageLoading } from "@/components/shared/LoadingStates";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PermissionList } from "@/components/approver/PermissionList";
 import { useAuthStore } from "@/stores/authStore";
-import { getRoleTier } from "@/lib/alert-hierarchy";
 import type { Role } from "@/lib/types";
 import { useApiResource, clearCache } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
@@ -120,7 +119,6 @@ function HostelPermissionsInner() {
   const user = useAuthStore((s) => s.user);
   const role = (user?.role ?? "caretaker") as Role;
   const isCaretaker = role === "caretaker";
-  const tier = getRoleTier(role);
   const curfew = curfewState();
   const { inspection, inspect, closeInspection } = useEntityInspector();
 
@@ -263,30 +261,34 @@ function HostelPermissionsInner() {
           </div>
           {presenceLoading && !presence ? (
             <Loader2 className="w-5 h-5 animate-spin text-text-muted" />
+          ) : presenceError ? (
+            <p className="text-2xl font-bold text-text-muted">—</p>
+          ) : presence && gates.length > 0 ? (
+            <p className="text-2xl font-bold text-action-success">{studentsInside}</p>
           ) : (
-            <p className="text-2xl font-bold text-action-success">
-              {presence ? studentsInside : "…"}
-            </p>
+            <p className="text-2xl font-bold text-text-muted">—</p>
           )}
           <p className="text-xs text-text-muted">
-            {presence
-              ? `Live across ${gates.length} gates · updated ${new Date(presence.data.lastUpdated).toLocaleTimeString()}`
-              : "Presence matrix unavailable"}
+            {presenceError
+              ? "Presence matrix unavailable — use retry above"
+              : presence && gates.length > 0
+                ? `Live across ${gates.length} gates · updated ${new Date(presence.data.lastUpdated).toLocaleTimeString()}`
+                : "No gates are reporting live presence yet"}
           </p>
         </div>
         <StatCard
           icon={Inbox}
           label="Pending Hostel Passes"
-          value={pendingCount}
-          sub={`At your stage (${role})`}
+          value={permError ? "—" : pendingCount}
+          sub={permError ? "Queue load failed — use retry above" : `At your stage (${role})`}
           accent="text-action-info"
           loading={permLoading && !permissions}
         />
         <StatCard
           icon={AlertTriangle}
           label="SLA Breached"
-          value={slaBreached}
-          sub="Passes past their 48h approval deadline"
+          value={permError ? "—" : slaBreached}
+          sub={permError ? "Queue load failed — use retry above" : "Passes past their 48h approval deadline"}
           accent="text-action-warning"
           loading={permLoading && !permissions}
         />
@@ -314,11 +316,24 @@ function HostelPermissionsInner() {
               </span>
             )}
           </div>
-          {presenceLoading ? (
+          {presenceLoading && !presence ? (
             <div className="p-4 flex items-center gap-2 text-sm text-text-muted">
               <Loader2 className="w-4 h-4 animate-spin" /> Loading occupancy…
             </div>
-          ) : presence ? (
+          ) : presenceError ? (
+            <div className="surface-card bg-amber-500/10 p-4 text-sm text-action-warning flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                Live occupancy unavailable ({presenceError}).
+              </span>
+              <button
+                onClick={() => void refreshPresence()}
+                className="surface-card px-3 py-1 text-xs font-semibold hover:bg-amber-500/20"
+              >
+                Retry
+              </button>
+            </div>
+          ) : presence && gates.length > 0 ? (
             <div className="overflow-x-auto min-w-0">
               <table className="w-full text-sm">
                 <thead>
@@ -393,7 +408,7 @@ function HostelPermissionsInner() {
               </table>
             </div>
           ) : (
-            <EmptyState message="Occupancy data unavailable. The presence matrix service did not respond for your role." />
+            <EmptyState message="No gates are reporting live presence yet. Configure gates to see live occupancy." />
           )}
         </div>
       </WidgetBoundary>

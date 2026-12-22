@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { Search, Filter, RefreshCw, AlertCircle } from "lucide-react";
+import { Search, Filter, RefreshCw, AlertCircle, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PermissionRow, type PermissionItem } from "./PermissionRow";
@@ -12,6 +12,7 @@ import { richTicketInspection } from "@/components/shared/inspectionModels";
 import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders } from "@/lib/utils";
+import { invalidateApiCache } from "@/hooks/useApiResource";
 import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import {
   LevelBadge,
@@ -48,6 +49,7 @@ export function PermissionList({
 }: PermissionListProps) {
   const [permissions, setPermissions] = useState<PermissionItem[]>(initialPermissions);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [selectedTickets, setSelectedTickets] = useState<Set<string>>(new Set());
@@ -79,6 +81,7 @@ export function PermissionList({
 
   const fetchPermissions = useCallback(async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       const url = getEffectiveUrl();
       const res = await fetch(url, {
@@ -89,14 +92,18 @@ export function PermissionList({
       if (json.success && Array.isArray(json.data)) {
         setPermissions(json.data);
       } else {
+        const msg = json.error?.message || "Failed to load permissions";
+        setFetchError(msg);
         addToast({
-          message: json.error?.message || "Failed to load permissions",
+          message: msg,
           variant: "error",
         });
       }
     } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Network error";
+      setFetchError(msg);
       addToast({
-        message: err instanceof Error ? err.message : "Network error",
+        message: msg,
         variant: "error",
       });
     } finally {
@@ -104,11 +111,12 @@ export function PermissionList({
     }
   }, [getEffectiveUrl, addToast]);
 
+  // When the parent has no rows yet (initial load / genuinely empty queue),
+  // fetch once ourselves. Keyed on `initialPermissions.length` — the parent
+  // passes a fresh `[]` reference on every render, which used to re-fetch
+  // the queue on every parent re-render while the queue was empty.
   useEffect(() => {
-    // Render from the provided initialPermissions without re-fetching when
-    // the parent already loaded the queue (prevents the double-fetch storm
-    // on exam/permissions where useApiResource already owns the data).
-    if (initialPermissions && initialPermissions.length > 0) return;
+    if (initialPermissions.length > 0) return;
     let ignore = false;
     const url = getEffectiveUrl();
     fetch(url, {
@@ -117,19 +125,35 @@ export function PermissionList({
     })
       .then((res) => res.json())
       .then((json) => {
-        if (!ignore && json.success && Array.isArray(json.data)) {
+        if (ignore) return;
+        if (json.success && Array.isArray(json.data)) {
           setPermissions(json.data);
+          setFetchError(null);
+        } else {
+          // Surface the failure instead of falling through to the misleading
+          // "No permission requests found" empty state.
+          setFetchError(json.error?.message || "Failed to load the permission queue.");
         }
       })
-      .catch(() => {});
+      .catch((err: unknown) => {
+        if (!ignore) {
+          setFetchError(err instanceof Error ? err.message : "Network error — could not load the queue.");
+        }
+      });
 
     return () => {
       ignore = true;
     };
-  }, [getEffectiveUrl, initialPermissions]);
+  }, [getEffectiveUrl, initialPermissions.length]);
+
+  // When the parent has rows, its polled data is the source of truth (the
+  // parent's useApiResource owns the fetch cycle — mirroring it here without
+  // re-fetching is what prevented the double-fetch storm on exam/permissions).
+  // Local `permissions` state is only used when we fetched on our own.
+  const sourcePermissions = initialPermissions.length > 0 ? initialPermissions : permissions;
 
   const filteredPermissions = useMemo(() => {
-    const filtered = permissions.filter((p) => {
+    const filtered = sourcePermissions.filter((p) => {
       if (statusFilter !== "ALL" && p.status !== statusFilter) {
         return false;
       }
@@ -142,7 +166,7 @@ export function PermissionList({
     });
     // Pinned (forwarded to me) -> SLA-overdue -> rest.
     return sortHostelTickets(filtered, viewerRole);
-  }, [permissions, searchQuery, statusFilter, viewerRole]);
+  }, [sourcePermissions, searchQuery, statusFilter, viewerRole]);
 
   const handleToggleSelect = (ticket: string) => {
     setSelectedTickets((prev) => {
@@ -215,6 +239,9 @@ export function PermissionList({
           variant: failCount > 0 ? "warning" : "success",
         });
         setSelectedTickets(new Set());
+        // Nudge the page-level KPI hooks (useApiResource) to revalidate so
+        // pending counts don't sit stale until the next 30s poll.
+        invalidateApiCache("/api/permissions");
         await fetchPermissions();
       } else {
         const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}`, {
@@ -228,6 +255,7 @@ export function PermissionList({
             message: `Ticket ${ticket} ${action.toLowerCase()}d successfully`,
             variant: action === "REJECT" ? "info" : "success",
           });
+          invalidateApiCache("/api/permissions");
           await fetchPermissions();
         } else {
           addToast({
@@ -321,20 +349,45 @@ export function PermissionList({
         </div>
       )}
 
-      {filteredPermissions.length === 0 ? (
-        <div className="surface-card flex flex-col items-center justify-center p-12 bg-bg-surface text-center space-y-3 min-w-0">
-          <AlertCircle className="size-6 text-text-muted" />
-          <div className="space-y-1 max-w-md">
-            <h3 className="text-base font-semibold text-text-primary">
-              No permission requests found
-            </h3>
-            <p className="text-xs text-text-muted">
-              {searchQuery || statusFilter !== "ALL"
-                ? "No items match your active search or filter criteria."
-                : "There are currently no permission requests assigned to this queue."}
-            </p>
-          </div>
+      {loading && filteredPermissions.length === 0 ? (
+        <div className="surface-card flex items-center justify-center gap-2 p-12 bg-bg-surface text-sm text-text-muted min-w-0">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          Loading queue…
         </div>
+      ) : filteredPermissions.length === 0 ? (
+        fetchError ? (
+          <div className="surface-card bg-amber-500/10 flex flex-col items-center justify-center p-12 text-center space-y-3 min-w-0">
+            <AlertCircle className="size-6 text-action-warning" />
+            <div className="space-y-1 max-w-md">
+              <h3 className="text-base font-semibold text-text-primary">Queue failed to load</h3>
+              <p className="text-xs text-text-muted">{fetchError}</p>
+            </div>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void fetchPermissions()}
+              loading={loading}
+              disabled={loading}
+            >
+              <RefreshCw className={`w-4 h-4 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <div className="surface-card flex flex-col items-center justify-center p-12 bg-bg-surface text-center space-y-3 min-w-0">
+            <AlertCircle className="size-6 text-text-muted" />
+            <div className="space-y-1 max-w-md">
+              <h3 className="text-base font-semibold text-text-primary">
+                No permission requests found
+              </h3>
+              <p className="text-xs text-text-muted">
+                {searchQuery || statusFilter !== "ALL"
+                  ? "No items match your active search or filter criteria."
+                  : "There are currently no permission requests assigned to this queue."}
+              </p>
+            </div>
+          </div>
+        )
       ) : (
         <div className="space-y-3 min-w-0">
           {filteredPermissions.map((req) => {
@@ -378,7 +431,7 @@ export function PermissionList({
 
       {activeInspectTicket && (
         (() => {
-          const item = permissions.find((p) => p.ticket_number === activeInspectTicket) ?? null;
+          const item = sourcePermissions.find((p) => p.ticket_number === activeInspectTicket) ?? null;
           const inspection = item
             ? richTicketInspection(
                 {
