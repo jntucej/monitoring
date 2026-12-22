@@ -15,6 +15,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   Briefcase,
   GraduationCap,
@@ -167,6 +168,8 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
                   { label: "Department", value: selected.department?.toUpperCase() || "—" },
                   { label: "First in", value: fmtTime(selected.firstIn) },
                   { label: "Last out", value: fmtTime(selected.lastOut) },
+                  ...(selected.loopholeRisk ? [{ label: "Loophole risk", value: "Missed scan (consecutive same-direction movements)" }] : []),
+                  ...(selected.unresolvedExit ? [{ label: "Unresolved exit", value: "Never scanned out" }] : []),
                 ]}
               />
             ),
@@ -248,6 +251,8 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
               { label: "On campus", value: summary?.onCampus ?? 0, tone: "text-action-success" },
               { label: "Late", value: summary?.late ?? 0, tone: "text-action-warning" },
               { label: "Absent", value: summary?.absent ?? 0, tone: "text-action-danger" },
+              { label: "Loopholes", value: summary?.loopholes ?? 0, tone: "text-action-danger" },
+              { label: "Unresolved exits", value: summary?.unresolvedExits ?? 0, tone: "text-action-danger" },
             ].map((k) => (
               <div key={k.label} className="rounded-lg border border-border bg-bg-surface p-2 text-center">
                 <p className={`text-lg font-bold ${k.tone}`}>{k.value}</p>
@@ -366,6 +371,18 @@ export function DepartmentWorkforceCard({ compact = false }: { compact?: boolean
                         <StIcon className="h-3 w-3" aria-hidden />
                         {st.label}
                       </span>
+                      {p.loopholeRisk && (
+                        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-action-danger/10 text-action-danger">
+                          <AlertTriangle className="h-3 w-3" aria-hidden />
+                          Loophole
+                        </span>
+                      )}
+                      {p.unresolvedExit && (
+                        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-action-danger/10 text-action-danger">
+                          <LogOut className="h-3 w-3" aria-hidden />
+                          Exit not logged
+                        </span>
+                      )}
                       <span className="hidden w-24 text-right font-mono text-[11px] text-text-muted sm:inline">
                         {fmtTime(p.firstIn)} – {fmtTime(p.lastOut)}
                       </span>

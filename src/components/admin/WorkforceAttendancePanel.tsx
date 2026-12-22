@@ -36,6 +36,7 @@ import {
   ActionRow,
   type EntityInspection,
 } from "@/components/shared/EntityInspector";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 type Category = "faculty" | "staff" | "security" | "worker";
 
@@ -64,6 +65,8 @@ interface Person {
   status: "on_campus" | "left" | "absent";
   late: boolean;
   movementCount: number;
+  loopholeRisk: boolean;
+  unresolvedExit: boolean;
   movements: Movement[];
 }
 
@@ -75,6 +78,8 @@ interface Summary {
   absent: number;
   late: number;
   movements: number;
+  loopholes: number;
+  unresolvedExits: number;
   byCategory: Record<Category, number>;
 }
 
@@ -130,6 +135,12 @@ export function WorkforceAttendancePanel() {
   const [reason, setReason] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Person awaiting confirmation before a manual/correct action is recorded. */
+  const [confirmTarget, setConfirmTarget] = useState<{
+    person: Person;
+    direction: "IN" | "OUT";
+    action: "mark" | "correct";
+  } | null>(null);
 
   const url = `/api/admin/workforce/attendance?date=${date}&category=${category}`;
   const { data, loading, error, refresh } = useApiResource<Resp>(url, { ttlMs: 15_000 });
@@ -215,6 +226,8 @@ export function WorkforceAttendancePanel() {
                   { label: "First in", value: fmtTime(selected.firstIn) },
                   { label: "Last out", value: fmtTime(selected.lastOut) },
                   { label: "Records", value: String(selected.movementCount) },
+                  ...(selected.loopholeRisk ? [{ label: "Loophole risk", value: "Missed scan (consecutive same-direction movements)" }] : []),
+                  ...(selected.unresolvedExit ? [{ label: "Unresolved exit", value: "Never scanned out" }] : []),
                 ]}
               />
             ),
@@ -268,7 +281,7 @@ export function WorkforceAttendancePanel() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void act(selected, "IN")}
+                    onClick={() => setConfirmTarget({ person: selected, direction: "IN", action: "mark" })}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-action-success px-3 text-xs font-semibold text-white disabled:opacity-50"
                   >
                     {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> : <LogIn className="h-3.5 w-3.5" />}
@@ -277,7 +290,7 @@ export function WorkforceAttendancePanel() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void act(selected, "OUT")}
+                    onClick={() => setConfirmTarget({ person: selected, direction: "OUT", action: "mark" })}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-action-warning px-3 text-xs font-semibold text-white disabled:opacity-50"
                   >
                     {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" /> : <LogOut className="h-3.5 w-3.5" />}
@@ -288,13 +301,14 @@ export function WorkforceAttendancePanel() {
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        void act(
-                          selected,
-                          selected.movements[selected.movements.length - 1].direction === "IN"
-                            ? "OUT"
-                            : "IN",
-                          "correct",
-                        )
+                        setConfirmTarget({
+                          person: selected,
+                          direction:
+                            selected.movements[selected.movements.length - 1].direction === "IN"
+                              ? "OUT"
+                              : "IN",
+                          action: "correct",
+                        })
                       }
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-text-primary hover:bg-bg-elevated disabled:opacity-50"
                     >
@@ -382,6 +396,8 @@ export function WorkforceAttendancePanel() {
           { label: "Left", value: summary?.left ?? 0, tone: "text-action-info" },
           { label: "Absent", value: summary?.absent ?? 0, tone: "text-action-danger" },
           { label: "Late", value: summary?.late ?? 0, tone: "text-action-warning" },
+          { label: "Loopholes", value: summary?.loopholes ?? 0, tone: "text-action-danger" },
+          { label: "Unresolved exits", value: summary?.unresolvedExits ?? 0, tone: "text-action-danger" },
           { label: "Movements", value: summary?.movements ?? 0, tone: "text-text-primary" },
         ].map((k) => (
           <div key={k.label} className="min-w-0 rounded-xl border border-border bg-bg-surface p-3 text-center">
@@ -455,6 +471,16 @@ export function WorkforceAttendancePanel() {
                   {p.late && (
                     <span className="inline-flex items-center gap-1 font-medium text-action-warning">
                       <Clock className="h-3 w-3" aria-hidden /> Late
+                    </span>
+                  )}
+                  {p.loopholeRisk && (
+                    <span className="inline-flex items-center gap-1 font-medium text-action-danger" title="Missed scan detected: consecutive same-direction movements (IN-IN or OUT-OUT)">
+                      <AlertTriangle className="h-3 w-3" aria-hidden /> Loophole
+                    </span>
+                  )}
+                  {p.unresolvedExit && (
+                    <span className="inline-flex items-center gap-1 font-medium text-action-danger" title="Never scanned out: last movement of the day was an IN">
+                      <LogOut className="h-3 w-3" aria-hidden /> Exit not logged
                     </span>
                   )}
                 </div>
@@ -555,6 +581,21 @@ export function WorkforceAttendancePanel() {
         {fmtDay(date)} · {summary?.total ?? 0} people · click a row for the full movement record
         and actions.
       </p>
+
+      {/* Confirm before recording a manual / corrected movement (destructive log write). */}
+      {confirmTarget && (
+        <ConfirmDialog
+          open
+          onClose={() => setConfirmTarget(null)}
+          title={`Record ${confirmTarget.action === "correct" ? "correction" : "manual entry"}?`}
+          body={`Mark ${confirmTarget.direction} for ${confirmTarget.person.name} (${confirmTarget.person.employeeId ?? "no employee ID"}). This writes directly to the attendance log.`}
+          confirmText={confirmTarget.action === "correct" ? "Correct record" : "Mark now"}
+          onConfirm={() => {
+            void act(confirmTarget.person, confirmTarget.direction, confirmTarget.action);
+            setConfirmTarget(null);
+          }}
+        />
+      )}
 
       <EntityInspector inspection={inspection} onClose={() => setSelectedId(null)} />
     </div>

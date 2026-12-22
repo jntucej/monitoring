@@ -90,6 +90,11 @@ export interface WorkforcePerson {
   status: "on_campus" | "left" | "absent";
   late: boolean;
   movementCount: number;
+  /** true when movements contain consecutive IN-IN or OUT-OUT — a missed scan
+   * (they re-entered without logging an exit, or exited without logging an entry). */
+  loopholeRisk: boolean;
+  /** true when their last movement of the day was an IN (never scanned out). */
+  unresolvedExit: boolean;
   movements: WorkforceMovement[];
 }
 
@@ -101,6 +106,8 @@ export interface WorkforceSummary {
   absent: number;
   late: number;
   movements: number;
+  loopholes: number;
+  unresolvedExits: number;
   byCategory: Record<WorkforceCategory, number>;
 }
 
@@ -268,6 +275,19 @@ export async function loadWorkforceAttendance({
 
     const late = firstIn != null && istMinutes(firstIn.timestamp) > LATE_CUTOFF_MIN[cat];
 
+    // Loophole detection: consecutive same-direction movements mean at least one
+    // scan was missed (re-entry without logged exit, or exit without logged entry).
+    let loopholeRisk = false;
+    for (let i = 1; i < movements.length; i++) {
+      if (movements[i].direction === movements[i - 1].direction) {
+        loopholeRisk = true;
+        break;
+      }
+    }
+
+    // Unresolved exit: their last movement of the day was an IN (never scanned out).
+    const unresolvedExit = last?.direction === "IN";
+
     result.push({
       id: u.id,
       name,
@@ -283,6 +303,8 @@ export async function loadWorkforceAttendance({
       status,
       late,
       movementCount: movements.length,
+      loopholeRisk,
+      unresolvedExit,
       movements,
     });
   }
@@ -303,6 +325,8 @@ export async function loadWorkforceAttendance({
     absent: result.filter((p) => p.status === "absent").length,
     late: result.filter((p) => p.late).length,
     movements: result.reduce((n, p) => n + p.movementCount, 0),
+    loopholes: result.filter((p) => p.loopholeRisk).length,
+    unresolvedExits: result.filter((p) => p.unresolvedExit).length,
     byCategory: {
       faculty: result.filter((p) => p.category === "faculty").length,
       staff: result.filter((p) => p.category === "staff").length,
