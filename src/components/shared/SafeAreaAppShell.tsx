@@ -92,10 +92,18 @@ export function SafeAreaAppShell({ children }: SafeAreaAppShellProps) {
 
   return (
     <div
-      className={`relative min-h-[100dvh] flex flex-col text-text-primary antialiased selection:bg-action-primary selection:text-white pt-safe pb-safe pl-safe pr-safe ${
-        // Home paints its own navy canvas; the themed `bg-bg-base` would show
-        // through at the scroll container's edges and during overscroll.
-        isHome ? "bg-[#0A1128]" : "bg-bg-base"
+      className={`relative min-h-[100dvh] flex flex-col antialiased selection:bg-action-primary selection:text-white pt-safe pb-safe pl-safe pr-safe ${
+        // Home + login paint the landing's light "Graphite" canvas. The
+        // [data-home] / [data-login-light] token blocks in globals.css are
+        // light (#F3F4F6 canvas, #111827 ink) and every section surface sits
+        // inside this div. A themed `bg-bg-base` / `text-text-primary` here
+        // resolves to the per-user console theme (often a dark navy canvas),
+        // which shows through behind the transparent hero/section areas and
+        // at the overscroll edges — dark ink text on a dark canvas. Hardcode
+        // the landing canvas so it matches `html:has([data-home]) body`.
+        isHome || isLogin
+          ? "bg-[#F3F4F6] text-[#111827]"
+          : "bg-bg-base text-text-primary"
       }`}
     >
       {/* Global loading overlay — covers the entire shell until auth hydrates.

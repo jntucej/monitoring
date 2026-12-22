@@ -1,17 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { Menu, X, ShieldAlert } from "lucide-react";
 import { RoleSidebar } from "./RoleSidebar";
 import { RoleNotificationBell } from "./RoleNotificationBell";
 import { RoleSearchBar } from "@/components/shared/RoleSearchBar";
 import type { RoleManifest } from "./types";
-
-const AgentConsoleDrawer = dynamic(
-  () => import("@/components/bot/AgentConsoleDrawer").then((m) => m.AgentConsoleDrawer),
-  { ssr: false },
-);
 
 /**
  * MobileTabBar — the reference's fixed bottom tab bar. Renders only on
@@ -166,7 +160,6 @@ export function RoleResponsiveShell({
         >
           {children}
         </main>
-        <AgentConsoleDrawer role={manifest.role} />
       </div>
 
       {/* Mobile bottom tab bar — JJR23 catalog visibility rules: each tab's

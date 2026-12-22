@@ -1,7 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Bell, Check, CheckCheck, Info, AlertTriangle, AlertCircle, ExternalLink } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bell,
+  Check,
+  CheckCheck,
+  Info,
+  AlertTriangle,
+  AlertCircle,
+  ExternalLink,
+  RefreshCw,
+  Undo2,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -13,6 +23,8 @@ import {
 import {
   buildNotificationInspection,
 } from '@/components/shared/notificationInspection';
+import { useOptionalToast } from '@/components/ui/toast';
+import { getAuthHeaders } from '@/lib/utils';
 
 const PRIORITY_ICONS = {
   low: Info,
@@ -38,16 +50,36 @@ const BELL_SUPPORTED_ROLES = new Set([
   'parent', 'guardian', 'caretaker', 'deputy_warden', 'hostel_manager',
 ]);
 
+function normalizeNotification(raw: Record<string, unknown>): Notification {
+  const readAt = raw.readAt ?? raw.read_at ?? undefined;
+  return {
+    ...(raw as unknown as Notification),
+    readAt: typeof readAt === 'string' ? readAt : undefined,
+  };
+}
+
 export function NotificationBell() {
   const { user } = useAuthStore();
-  const bellSupported = BELL_SUPPORTED_ROLES.has(user?.role ?? '');
+  const userId = user?.id;
+  const userRole = user?.role ?? "";
+  const bellSupported = BELL_SUPPORTED_ROLES.has(userRole);
+  const toast = useOptionalToast();
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const isGlossyMotion = useGlossyMotion();
+
+  // The single read-state predicate: the notifications table stores read
+  // state as `read_at` (mapped to `readAt` by the server), so a row is
+  // unread iff `readAt` is absent. Badge, header count, tabs, and rows all
+  // derive from this same list — never a separate drifting counter.
+  const unreadCount = useMemo(
+    () => notifications.filter((n) => !n.readAt).length,
+    [notifications]
+  );
 
   // ── Entity inspector state ────────────────────────────────────────────
   // Clicking a notification row opens the inspector for the referenced
@@ -75,26 +107,36 @@ export function NotificationBell() {
       })
     : null;
 
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async () => {
     if (!bellSupported) return; // role not served by /api/notifications — stay inert
-    if (!user?.id) return;
+    if (!userId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/notifications?type=${encodeURIComponent(user.role || 'all')}&id=${encodeURIComponent(user.id)}`);
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setNotifications(json.data);
-        setUnreadCount(json.data.filter((n: any) => !n.readAt && !n.resolved).length);
+      const res = await fetch(
+        `/api/notifications?type=${encodeURIComponent(userRole || 'all')}&id=${encodeURIComponent(userId)}`,
+        { headers: getAuthHeaders() }
+      );
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
       }
+      const json = await res.json();
+      if (!json?.success || !Array.isArray(json.data)) {
+        throw new Error(json?.error?.message ?? 'Invalid response');
+      }
+      setNotifications(
+        json.data.map((n: Record<string, unknown>) => normalizeNotification(n))
+      );
+      setError(null);
     } catch (err) {
-      console.error('Failed to load notifications:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load notifications');
     } finally {
       setLoading(false);
     }
-  };
+  }, [bellSupported, userId, userRole]);
 
   useEffect(() => {
-    if (bellSupported && user?.id) {
+    if (bellSupported && userId) {
       loadNotifications();
 
       // Realtime Server-Sent Events (SSE) stream for instant alerts.
@@ -128,7 +170,7 @@ export function NotificationBell() {
       };
 
       try {
-        const streamUrl = `/api/notifications/stream?userId=${encodeURIComponent(user.id)}&role=${encodeURIComponent(user.role || 'user')}`;
+        const streamUrl = `/api/notifications/stream?userId=${encodeURIComponent(userId)}&role=${encodeURIComponent(userRole || 'user')}`;
         eventSource = new EventSource(streamUrl);
 
         eventSource.onopen = () => {
@@ -141,8 +183,10 @@ export function NotificationBell() {
           try {
             const parsed = JSON.parse(event.data);
             if (parsed.type === 'notifications' && Array.isArray(parsed.data)) {
-              setNotifications(parsed.data);
-              setUnreadCount(parsed.data.filter((n: Notification) => !n.readAt).length);
+              setNotifications(
+                parsed.data.map((n: Record<string, unknown>) => normalizeNotification(n))
+              );
+              setError(null);
             }
           } catch (parseErr) {
             console.error('Failed to parse SSE notification message:', parseErr);
@@ -174,7 +218,7 @@ export function NotificationBell() {
         stopPolling();
       };
     }
-  }, [bellSupported, user?.id, user?.role]);
+  }, [bellSupported, userId, userRole, loadNotifications]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -186,41 +230,82 @@ export function NotificationBell() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMarkRead = async (id: string) => {
-    // Optimistic update
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n))
-    );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
-    // Persist server-side so SSE re-fetch doesn't resurrect the notification
-    try {
-      await fetch(`/api/notifications/${encodeURIComponent(id)}`, { method: "PATCH" });
-    } catch {
-      // best-effort — local state already updated
-    }
-  };
+  const setReadState = useCallback(
+    async (id: string, read: boolean) => {
+      const current = notifications.find((n) => n.id === id);
+      if (!current) return;
+      if (Boolean(current.readAt) === read) return;
+
+      const previousReadAt = current.readAt;
+      const ts = new Date().toISOString();
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, readAt: read ? ts : undefined } : n))
+      );
+
+      try {
+        const res = await fetch(`/api/notifications/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ read }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        toast?.addToast({
+          message: read ? 'Marked as read.' : 'Marked as unread.',
+          variant: 'success',
+        });
+      } catch {
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, readAt: previousReadAt } : n))
+        );
+        toast?.addToast({
+          message: `Could not mark the notification ${read ? 'read' : 'unread'}. Please try again.`,
+          variant: 'error',
+        });
+      }
+    },
+    [notifications, toast]
+  );
 
   /**
    * Click on a notification row: mark it read AND open the entity inspector
    * for the referenced entity (ticket / alert).
    */
   const handleRowClick = (n: Notification) => {
-    if (!n.readAt) handleMarkRead(n.id);
+    if (!n.readAt) void setReadState(n.id, true);
     setActiveNotif(n);
   };
 
   const handleMarkAllRead = async () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
-    setUnreadCount(0);
+    if (unreadCount === 0) return;
+    const previous = notifications;
+    const count = unreadCount;
+    const ts = new Date().toISOString();
+    setNotifications((prev) =>
+      prev.map((n) => (n.readAt ? n : { ...n, readAt: ts }))
+    );
     try {
-      await fetch("/api/notifications/read-all", { method: "POST" });
+      const res = await fetch('/api/notifications/read-all', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      toast?.addToast({
+        message: `Marked ${count} notification${count === 1 ? '' : 's'} as read.`,
+        variant: 'success',
+      });
     } catch {
-      // best-effort
+      setNotifications(previous);
+      toast?.addToast({
+        message: 'Could not mark all notifications as read. Please try again.',
+        variant: 'error',
+      });
     }
   };
 
   const getTimeAgo = (date: string) => {
+    if (!date) return '';
     const seconds = Math.floor((new Date().getTime() - new Date(date).getTime()) / 1000);
+    if (Number.isNaN(seconds)) return '';
     if (seconds < 60) return 'just now';
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes}m ago`;
@@ -230,8 +315,8 @@ export function NotificationBell() {
     return `${days}d ago`;
   };
 
-  const filteredNotifications = filter === 'unread' 
-    ? notifications.filter((n) => !n.readAt) 
+  const filteredNotifications = filter === 'unread'
+    ? notifications.filter((n) => !n.readAt)
     : notifications;
 
   return (
@@ -245,7 +330,7 @@ export function NotificationBell() {
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-4 h-4 bg-action-danger text-white text-xs font-bold flex items-center justify-center animate-pulse">
+          <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-action-danger text-white text-xs font-bold flex items-center justify-center animate-pulse">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -288,13 +373,19 @@ export function NotificationBell() {
             <div className="surface-card flex bg-bg-base/50 px-4 py-2 gap-2 text-xs shrink-0">
               <button
                 onClick={() => setFilter('all')}
-                className="px-2.5 py-1 transition-colors font-medium"
+                aria-pressed={filter === 'all'}
+                className={`px-2.5 py-1 transition-colors font-medium ${
+                  filter === 'all' ? 'text-text-primary underline underline-offset-2' : 'text-text-muted hover:text-text-primary'
+                }`}
               >
                 All ({notifications.length})
               </button>
               <button
                 onClick={() => setFilter('unread')}
-                className="px-2.5 py-1 transition-colors font-medium"
+                aria-pressed={filter === 'unread'}
+                className={`px-2.5 py-1 transition-colors font-medium ${
+                  filter === 'unread' ? 'text-text-primary underline underline-offset-2' : 'text-text-muted hover:text-text-primary'
+                }`}
               >
                 Unread ({unreadCount})
               </button>
@@ -302,19 +393,49 @@ export function NotificationBell() {
 
             {/* Notification List */}
             <div className="overflow-y-auto flex-1 min-h-0 divide-y divide-border overscroll-contain">
+              {error && notifications.length > 0 && (
+                <div className="flex items-center justify-between gap-2 px-4 py-2 text-[11px] text-text-muted bg-bg-base/40">
+                  <span className="min-w-0 truncate">Could not refresh notifications.</span>
+                  <button
+                    type="button"
+                    onClick={() => void loadNotifications()}
+                    className="inline-flex shrink-0 items-center gap-1 font-medium text-action-info hover:underline"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Retry
+                  </button>
+                </div>
+              )}
               {loading && notifications.length === 0 ? (
                 <div className="p-8 text-center text-xs text-text-muted">
                   Loading notifications...
                 </div>
+              ) : error && notifications.length === 0 ? (
+                <div className="p-8 text-center text-xs text-text-muted flex flex-col items-center gap-2">
+                  <AlertTriangle className="size-5 text-action-danger" />
+                  <p className="text-xs font-medium text-text-primary">Could not load notifications</p>
+                  <p className="text-xs text-text-muted break-words max-w-full">{error}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadNotifications()}
+                    className="surface-card mt-1 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-action-info hover:underline"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Retry
+                  </button>
+                </div>
               ) : filteredNotifications.length === 0 ? (
                 <div className="p-8 text-center text-text-muted flex flex-col items-center gap-2">
                   <Bell className="size-5 opacity-20" />
-                  <p className="text-xs">No notifications yet</p>
+                  <p className="text-xs">
+                    {filter === 'unread' && notifications.length > 0
+                      ? "You're all caught up"
+                      : 'No notifications yet'}
+                  </p>
                 </div>
               ) : (
                 filteredNotifications.map((n) => {
                   const Icon = PRIORITY_ICONS[n.priority] || Bell;
                   const color = PRIORITY_COLORS[n.priority] || 'text-text-muted';
+                  const createdAt = n.createdAt || (n as unknown as { created_at?: string }).created_at;
 
                   return (
                     <div
@@ -338,15 +459,15 @@ export function NotificationBell() {
                             {n.title}
                           </h4>
                           <span className="text-xs text-text-muted shrink-0">
-                            {getTimeAgo(n.createdAt || (n as any).created_at)}
+                            {createdAt ? getTimeAgo(createdAt) : ''}
                           </span>
                         </div>
                         <p className="text-xs text-text-muted mt-1 line-clamp-2 leading-relaxed break-words">
                           {n.message}
                         </p>
-                        {(n as any).action_url && (
+                        {(n as unknown as { action_url?: string }).action_url && (
                           <a
-                            href={(n as any).action_url}
+                            href={(n as unknown as { action_url?: string }).action_url}
                             className="inline-flex items-center gap-1 text-xs text-action-info hover:text-action-info mt-2 font-medium"
                             onClick={(e) => e.stopPropagation()}
                           >
@@ -355,18 +476,18 @@ export function NotificationBell() {
                           </a>
                         )}
                       </div>
-                      {!n.readAt && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleMarkRead(n.id);
-                          }}
-                          className="surface-card text-text-muted hover:text-action-success p-1 hover:bg-bg-base transition-colors mt-0.5 shrink-0"
-                          title="Mark as read"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void setReadState(n.id, !n.readAt);
+                        }}
+                        className="surface-card text-text-muted hover:text-action-success p-1 hover:bg-bg-base transition-colors mt-0.5 shrink-0"
+                        title={n.readAt ? 'Mark as unread' : 'Mark as read'}
+                        aria-label={n.readAt ? 'Mark as unread' : 'Mark as read'}
+                      >
+                        {n.readAt ? <Undo2 className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                      </button>
                     </div>
                   );
                 })

@@ -32,6 +32,7 @@ export function NotificationActionButtons({
   const { actions, dispatch } = useNotificationActions(type);
   const [acting, setActing] = useState<string | null>(null);
   const [acted, setActed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
 
   const visible = actions.slice(0, max);
   if (visible.length === 0) return null;
@@ -39,9 +40,11 @@ export function NotificationActionButtons({
   const handle = async (actionId: string) => {
     if (acting) return;
     setActing(actionId);
+    setFailed(null);
     const ok = await dispatch(actionId, notificationId);
     setActing(null);
     if (ok) setActed(actionId);
+    else setFailed(actionId);
   };
 
   return (
@@ -63,6 +66,8 @@ export function NotificationActionButtons({
             <Loader2 className="h-3 w-3 animate-spin" />
           ) : acted === a.id ? (
             "Done ✓"
+          ) : failed === a.id ? (
+            "Retry"
           ) : (
             a.label
           )}

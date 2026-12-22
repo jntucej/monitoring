@@ -115,3 +115,12 @@ export function useToast() {
   }
   return ctx;
 }
+
+/**
+ * Non-throwing variant for components that can be rendered in isolation
+ * (tests, storybook-style harnesses). Returns null when no ToastProvider is
+ * mounted; callers simply skip the toast.
+ */
+export function useOptionalToast() {
+  return React.useContext(ToastContext);
+}

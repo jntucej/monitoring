@@ -173,7 +173,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
               inert on desktop / no sensor API. Mounted in every non-marketing
               page so mobile users get one-shake bug reporting anywhere. */}
           {!isMarketing && <ShakeDetector />}
-          {!isMarketing && <ShakeDetector />}
           {!isMarketing && !isGateKiosk && <FloatingAgent />}
           {/* InspectOverlay: dev-only click interceptor that reads .app-map.json
               and shows a passive inspect panel. No-ops in production builds and

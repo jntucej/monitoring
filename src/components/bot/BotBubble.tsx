@@ -1,11 +1,13 @@
 "use client";
 import { memo, useState } from "react";
 import { motion } from "framer-motion";
-import { ThumbsUp, ThumbsDown, AlertCircle, RotateCcw, Copy, RefreshCw } from "lucide-react";
+import { ThumbsUp, ThumbsDown, AlertCircle, RotateCcw, Copy, RefreshCw, CheckCircle2, Send } from "lucide-react";
 import { MarkdownLite } from "./MarkdownLite";
 import { CitationChip } from "./CitationChip";
-import type { BotMsg } from "./store";
+import { useBotStore, type BotMsg } from "./store";
 import { playAudioFeedback } from "@/lib/sound";
+import { useApi } from "@/hooks/useApi";
+import { useOptionalToast } from "@/components/ui/toast";
 
 interface BubbleProps {
   m: BotMsg;
@@ -20,7 +22,11 @@ export const BotBubble = memo(function BotBubble({
 }: BubbleProps) {
   const isUser = m.role === "user";
   const cites = m.citations ?? [];
+  const api = useApi();
+  const toast = useOptionalToast();
   const [thanked, setThanked] = useState(false);
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
   const isError = m.status === "error";
   const isStreaming = m.status === "streaming";
   // Feedback is only valid once the message has been persisted server-side
@@ -37,6 +43,43 @@ export const BotBubble = memo(function BotBubble({
 
   const retryThis = () => {
     onRetry(m.__retryOf ?? "");
+  };
+
+  const confirmDraft = async () => {
+    if (!m.draft || draftBusy) return;
+    setDraftBusy(true);
+    setDraftError(null);
+    try {
+      const res = await api.post(m.draft.endpoint, m.draft.payload);
+      if (!res.success) {
+        const message = res.error ?? "Failed to execute the proposed action.";
+        setDraftError(message);
+        toast?.addToast({
+          message: `Could not execute action: ${message}`,
+          variant: "error",
+        });
+        return;
+      }
+      toast?.addToast({
+        message: "Action confirmed and executed.",
+        variant: "success",
+      });
+      useBotStore.getState().setDraftAction(m.id, null);
+    } catch {
+      const message = "Failed to execute the proposed action.";
+      setDraftError(message);
+      toast?.addToast({
+        message: "Could not execute action. Please try again.",
+        variant: "error",
+      });
+    } finally {
+      setDraftBusy(false);
+    }
+  };
+
+  const dismissDraft = () => {
+    setDraftError(null);
+    useBotStore.getState().setDraftAction(m.id, null);
   };
 
   return (
@@ -81,6 +124,57 @@ export const BotBubble = memo(function BotBubble({
         {!isUser && cites.length > 0 && !isStreaming && (
           <div className="surface-card mt-2 pt-2">
             <CitationChip cites={cites} />
+          </div>
+        )}
+
+        {!isUser && m.toolData !== undefined && (
+          <details className="mt-2 rounded-lg border border-border bg-bg-base p-2 text-xs">
+            <summary className="cursor-pointer font-medium text-text-secondary">
+              Scoped tool data
+            </summary>
+            <pre className="mt-2 overflow-x-auto text-[11px] text-text-secondary">
+              {JSON.stringify(m.toolData, null, 2)}
+            </pre>
+          </details>
+        )}
+
+        {!isUser && m.draft && (
+          <div className="mt-2 space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              <span>Proposed action draft — confirmation required</span>
+            </div>
+            <p className="text-xs font-medium text-text-primary">{m.draft.title}</p>
+            <p className="text-xs text-text-secondary">{m.draft.summary}</p>
+            {m.draft.approval_chain?.length > 0 && (
+              <p className="text-[11px] text-text-muted">
+                Approval chain: {m.draft.approval_chain.join(" → ")}
+              </p>
+            )}
+            {draftError && (
+              <p role="alert" className="text-xs text-action-danger">
+                {draftError}
+              </p>
+            )}
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => void confirmDraft()}
+                disabled={draftBusy}
+                className="inline-flex items-center gap-1 rounded-md bg-action-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
+              >
+                <Send className="size-3.5" aria-hidden="true" />
+                {draftBusy ? "Submitting…" : "Confirm & Send"}
+              </button>
+              <button
+                type="button"
+                onClick={dismissDraft}
+                disabled={draftBusy}
+                className="rounded-md border border-border px-3 py-1.5 text-xs text-text-secondary hover:bg-bg-elevated disabled:opacity-50"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
