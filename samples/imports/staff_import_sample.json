@@ -1,0 +1,36 @@
+[
+  {
+    "emp_code": "TF-0001",
+    "full_name": "Dr. Ramesh Kumar",
+    "email": "ramesh.kumar@cej.ac.in",
+    "role": "faculty",
+    "staff_category": "TEACHING",
+    "designation": "Associate Professor",
+    "department": "CSE",
+    "employment_type": "PERMANENT",
+    "status": "ACTIVE",
+    "photo_url": "/photos/tej/tf-0001.jpg",
+    "qr_code": "QR-TF0001"
+  },
+  {
+    "full_name": "Ms. Lakshmi Rao",
+    "email": "lakshmi.rao@cej.ac.in",
+    "role": "faculty",
+    "staff_category": "TEACHING",
+    "designation": "Lecturer",
+    "department": "ECE",
+    "employment_type": "PERMANENT"
+  },
+  {
+    "emp_code": "DRIV-0001",
+    "full_name": "Mr. Ravi Kumar",
+    "email": "ravi.driver@cej.ac.in",
+    "role": "staff",
+    "staff_category": "ADMINISTRATIVE",
+    "designation": "Driver",
+    "department": "Campus Ops",
+    "employment_type": "OUTSOURCED",
+    "vendor_contract_ref": "VND-2026-014",
+    "vendor_contract_expires_at": "2027-06-30"
+  }
+]

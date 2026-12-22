@@ -59,7 +59,7 @@ ACTIVE_LOCK=$(q "SELECT count(*) FROM backup_locks WHERE status='active';")
 [ "${ACTIVE_LOCK:-0}" -eq 0 ] || alert_fail "active backup_locks reappeared"
 
 # CHECK: SOS still clear
-SOS_OPEN=$(q "SELECT count(*) FROM sos_requests WHERE status NOT IN ('RESOLVED','CLOSED');")
+SOS_OPEN=$(q "SELECT count(*) FROM sos_requests WHERE status NOT IN ('resolved','RESOLVED','CLOSED','cancelled');")
 EMG_OPEN=$(q "SELECT count(*) FROM emergency_sos WHERE responded_by IS NULL AND resolved_at IS NULL;")
 if { [ "${SOS_OPEN:-0}" -gt 0 ] || [ "${EMG_OPEN:-0}" -gt 0 ]; } && [ ! -f /run/gate-sos-offline-transfer.ok ]; then
   alert_fail "SOS/emergency incident appeared after preflight (open=${SOS_OPEN} emg=${EMG_OPEN})"

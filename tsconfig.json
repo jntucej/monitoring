@@ -50,6 +50,7 @@
     "packages",
     "scripts/provision-role-accounts.mts",
     "scripts/prov",
-    "videoeditor"
+    "videoeditor",
+    "unslop.config.ts"
   ]
 }

@@ -100,6 +100,48 @@ groups:
           summary: "5xx burn rate is >100× the 99.9% budget"
           description: "The SLO is being consumed fast enough to exhaust the 30-day budget in hours."
 
+  - name: gate-monitor-thermal
+    rules:
+      # CPU package temperature from node_exporter hwmon (platform_coretemp_0).
+      # sensor "temp1" = Package id 0. warning 75°C sustained; critical 90°C.
+      - alert: host_cpu_temp_high
+        expr: node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"} > 75
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU package temperature above 75°C for 10 minutes"
+          description: "Sustained high CPU temp — check cooling, dust, fan policy, or heavy container load (cadvisor CPU metrics)."
+
+      - alert: host_cpu_temp_critical
+        expr: node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"} > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Host CPU package temperature above 90°C — thermal throttling likely"
+          description: "Critical CPU temp. If the S5 night window is approaching, a hot box may not survive the power cycle. Check fans and ambient."
+
+      # NVMe temperature (data integrity risk).
+      - alert: nvme_temp_high
+        expr: node_hwmon_temp_celsius{chip=~"nvme_.*"} > 70
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "NVMe drive temperature above 70°C"
+          description: "Sustained hot NVMe degrades performance and lifespan. Check container I/O load and disk workload."
+
+      # Container CPU usage spike (correlates with thermal rise).
+      - alert: container_cpu_spike
+        expr: rate(container_cpu_usage_seconds_total{name=~"gate_.*"}[5m]) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "gate_ container using >80% of a core for 5 minutes"
+          description: "Heavy container CPU is the most common cause of host thermal rise during the S5 window. Identify which container: {{ $labels.name }}"
+
   - name: gate-monitor-auth
     rules:
       # A non-zero refresh_reuse_detected_total in a 5-minute window means a

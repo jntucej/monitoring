@@ -1,0 +1,118 @@
+# Prometheus alert rules for the Gate Monitor stack.
+# Mounted into the prometheus container via prometheus.yml `rule_files`.
+# No Alertmanager in this stack — alert_for windows make Prometheus fire
+# natively; wire an Alertmanager receive path later if delivery beyond
+# "Prometheus knows" is needed.
+groups:
+  - name: gate-monitor-availability
+    rules:
+      - alert: web_process_down
+        expr: up{job="gate_web"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "gate_web process not visible in cAdvisor"
+          description: "The web container has exited or is not exposing process metrics — the public app is down."
+
+      - alert: container_oom_killed
+        expr: increase(container_oom_events_total{name=~"gate_.*"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.name }} was OOM-killed in the last 5 minutes"
+          description: "Container {{ $labels.name }} exceeded its memory limit and was killed. Check the compose resource limit."
+
+      - alert: postgres_high_memory
+        expr: container_memory_usage_bytes{name="gate_postgres"} / container_spec_memory_limit_bytes{name="gate_postgres"} > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "gate_postgres is above 85% of its memory limit"
+          description: "Sustained high memory on the database container — watch for OOM kills and query spikes."
+
+  - name: gate-monitor-disk
+    rules:
+      - alert: volume_fill_ratio_high
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint=~"/|/var/lib/docker"} / node_filesystem_size_bytes{mountpoint=~"/|/var/lib/docker"})) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host volume above 85% full"
+          description: "Disk filling up (backups land on this host). Check /opt/monitoring/backups and docker system df."
+
+  - name: gate-monitor-app
+    rules:
+      - alert: web_5xx_rate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of HTTP requests returning 5xx"
+          description: "Web container error rate above 5% over 5 minutes."
+
+      # D6: cAdvisor's per-container process metrics are unreliable across
+      # kernel versions (the gate_worker container was frequently absent
+      # from the cadvisor scrape even while running). Use the /health
+      # endpoint instead: a healthy process answers 200; a dead process
+      # returns 000 (connection refused) → up==0 after 2m.
+      - alert: worker_http_health_down
+        expr: up{job="gate_worker"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+            summary: "gate_worker /health endpoint not responding"
+            description: "The worker container has exited or its HTTP listener (port 3001) is down — notification/SMS dispatch is halted."
+
+  # Batch I3: SLO error-budget burn-rate alerts.
+  # The SLO snapshot job (worker/jobs/slo_snapshot.js) records the actual
+  # availability/burn values into public.slo_snapshots every 5 minutes;
+  # these rules fire when the live burn rate exceeds thresholds relative
+  # to the 30-day 99.9% budget (14× → warning, 100× → critical).
+  - name: gate-monitor-slo
+    rules:
+      - alert: SloBudgetBurnHigh
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[1h]))
+            / clamp_min(sum(rate(http_requests_total[1h])), 0.001)
+          ) > 14.4 * 0.001
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: "5xx burn rate is >14× the 99.9% budget"
+          description: "At this rate the 30-day error budget will exhaust in <2 days."
+
+      - alert: SloBudgetBurnCritical
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 0.001)
+          ) > 100 * 0.001
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "5xx burn rate is >100× the 99.9% budget"
+          description: "The SLO is being consumed fast enough to exhaust the 30-day budget in hours."
+
+  - name: gate-monitor-auth
+    rules:
+      # A non-zero refresh_reuse_detected_total in a 5-minute window means a
+      # stolen refresh token was re-presented outside the grace window. The
+      # session family is already revoked by the handler; this alert pages
+      # the operator so the incident is investigated.
+      - alert: RefreshReuseDetected
+        expr: refresh_reuse_detected_total > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Refresh-token reuse detected in last 5 minutes"
+          description: "{{ $value }} REFRESH_REUSE_DETECTED event(s). The session family was revoked automatically. Review audit_logs for details."
+
+

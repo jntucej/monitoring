@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { EntityInspector } from "@/components/shared/EntityInspector";
 import { scanInspection } from "@/components/shared/inspectionModels";
@@ -24,13 +24,21 @@ interface ScanModel {
   is_correction: boolean | null;
 }
 
-export default function ExceptionDetailPage({ params }: { params: { id: string } }) {
+export default function ExceptionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { addToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [record, setRecord] = useState<ScanModel | null>(null);
+  const [id, setId] = useState<string>("");
 
-  const id = params.id;
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const p = await params;
+      if (!cancelled) setId(p.id);
+    })();
+    return () => { cancelled = true; };
+  }, [params]);
 
   useEffect(() => {
     let cancelled = false;
