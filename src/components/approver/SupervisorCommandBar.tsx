@@ -26,6 +26,7 @@ import {
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 import { getConsoleConfig } from "@/config/consoles";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 interface CommandDef {
   id: string;
@@ -161,6 +162,8 @@ export function SupervisorCommandBar({ role, open, onClose }: SupervisorCommandB
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** Command awaiting confirmation before mutating server state. */
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
 
   const available = useMemo(() => {
     const cfg = getConsoleConfig(role);
@@ -190,6 +193,18 @@ export function SupervisorCommandBar({ role, open, onClose }: SupervisorCommandB
     async (parsed: ParsedCommand) => {
       if (parsed.action === "UNKNOWN") {
         addToast({ variant: "error", message: "Unknown command. Type a command from the list below." });
+        return;
+      }
+
+      // Destructive actions require confirmation before mutating server state.
+      if (
+        parsed.action === "APPROVE" ||
+        parsed.action === "ESCALATE" ||
+        parsed.action === "ASSIGN" ||
+        parsed.action === "RESOLVE" ||
+        parsed.action === "HANDOVER"
+      ) {
+        setPendingCommand(parsed);
         return;
       }
 
@@ -330,6 +345,95 @@ export function SupervisorCommandBar({ role, open, onClose }: SupervisorCommandB
     [addToast, onClose]
   );
 
+  const executePendingCommand = useCallback(async () => {
+    if (!pendingCommand) return;
+    const { action, ticket, targetRole, alertId, assignee, handoverText } = pendingCommand;
+    setBusy(true);
+    try {
+      if (action === "APPROVE") {
+        const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}`, {
+          method: "PATCH",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ action: "APPROVE" }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: `Approved ${ticket}` });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || `Failed to approve ${ticket}` });
+        }
+      } else if (action === "ESCALATE") {
+        const body: Record<string, string> = { action: "ESCALATE" };
+        if (targetRole) body.targetRole = targetRole;
+        const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}`, {
+          method: "PATCH",
+          headers: getAuthHeaders(),
+          body: JSON.stringify(body),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: `Escalated ${ticket}${targetRole ? ` to ${targetRole}` : ""}` });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || `Failed to escalate ${ticket}` });
+        }
+      } else if (action === "ASSIGN") {
+        const res = await fetch("/api/alerts/assign", {
+          method: "POST",
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ alert_id: alertId, assignee_user_id: assignee }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: `Assigned alert ${alertId}` });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || `Failed to assign alert ${alertId}` });
+        }
+      } else if (action === "RESOLVE") {
+        const res = await fetch(`/api/alerts/${encodeURIComponent(ticket)}`, {
+          method: "PATCH",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ action: "RESOLVE" }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: `Resolved ${ticket}` });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || `Failed to resolve ${ticket}` });
+        }
+      } else if (action === "HANDOVER") {
+        const res = await fetch("/api/campus-extra/handover", {
+          method: "POST",
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({
+            toRole: targetRole,
+            items: [{ title: "Shift handover", details: handoverText || "(no note)" }],
+            notes: handoverText || undefined,
+          }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: "Shift handover created" });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || "Failed to create handover" });
+        }
+      }
+    } catch {
+      addToast({ variant: "error", message: "Network error while processing command" });
+    } finally {
+      setBusy(false);
+    }
+  }, [addToast, onClose, pendingCommand]);
+
   const handleSelect = useCallback((cmd: CommandDef) => {
     setQuery(cmd.id);
     inputRef.current?.focus();
@@ -392,13 +496,14 @@ export function SupervisorCommandBar({ role, open, onClose }: SupervisorCommandB
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Supervisor command palette"
-    >
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Supervisor command palette"
+      >
       <div
         className="w-full max-w-md bg-bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -535,6 +640,35 @@ export function SupervisorCommandBar({ role, open, onClose }: SupervisorCommandB
         </ul>
       </div>
     </div>
+
+    {/* Confirm before mutating server state (approve / escalate / assign / resolve / handover). */}
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action.toLowerCase()}`}
+        body={`Confirm ${
+          pendingCommand.action === "HANDOVER"
+            ? "creating shift handover"
+            : `${pendingCommand.action.toLowerCase()} ${
+                ["APPROVE", "ESCALATE", "RESOLVE"].includes(pendingCommand.action)
+                  ? `ticket ${pendingCommand.ticket}`
+                  : pendingCommand.action === "ASSIGN"
+                    ? `alert ${pendingCommand.alertId}`
+                    : ""
+              }`
+        }. This mutates server state.`}
+        confirmText={
+          pendingCommand.action === "HANDOVER"
+            ? "Create handover"
+            : pendingCommand.action === "ASSIGN"
+              ? "Assign alert"
+              : `${pendingCommand.action.toLowerCase()}`
+        }
+        onConfirm={() => void executePendingCommand()}
+      />
+    )}
+  </>
   );
 }
 

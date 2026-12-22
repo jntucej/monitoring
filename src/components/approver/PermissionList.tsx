@@ -12,6 +12,7 @@ import { richTicketInspection } from "@/components/shared/inspectionModels";
 import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import {
   LevelBadge,
   ForwardedFromChip,
@@ -54,6 +55,13 @@ export function PermissionList({
   const [activeInspectTicket, setActiveInspectTicket] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const addToast = useUIStore((s) => s.addToast);
+  /** Pending destructive action awaiting user confirmation. */
+  const [pendingAction, setPendingAction] = useState<{
+    ticket: string;
+    action: "APPROVE" | "REJECT" | "FORWARD" | "ESCALATE";
+    comment?: string;
+    bulk: boolean;
+  } | null>(null);
   const viewerRole = useAuthStore((s) => s.role);
 
   const effectiveDescription = description || subtitle || "";
@@ -156,39 +164,12 @@ export function PermissionList({
     }
   };
 
-  const handleSingleAction = async (
+  const handleSingleAction = (
     ticket: string,
     action: "APPROVE" | "REJECT" | "FORWARD" | "ESCALATE",
     comment?: string
   ) => {
-    setActionLoading(true);
-    try {
-      const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}`, {
-        method: "PATCH",
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ action, comment }),
-      });
-      const json = await res.json();
-      if (json.success) {
-        addToast({
-          message: `Ticket ${ticket} ${action.toLowerCase()}d successfully`,
-          variant: action === "REJECT" ? "info" : "success",
-        });
-        await fetchPermissions();
-      } else {
-        addToast({
-          message: json.error?.message || `Failed to ${action.toLowerCase()} ticket`,
-          variant: "error",
-        });
-      }
-    } catch (err: unknown) {
-      addToast({
-        message: err instanceof Error ? err.message : "Action failed",
-        variant: "error",
-      });
-    } finally {
-      setActionLoading(false);
-    }
+    setPendingAction({ ticket, action, comment, bulk: false });
   };
 
   const handleBulkAction = async (
@@ -196,12 +177,46 @@ export function PermissionList({
     comment?: string
   ) => {
     if (selectedTickets.size === 0) return;
-    setActionLoading(true);
-    let successCount = 0;
-    let failCount = 0;
+    setPendingAction({
+      ticket: Array.from(selectedTickets)[0],
+      action,
+      comment,
+      bulk: true,
+    });
+  };
 
-    for (const ticket of Array.from(selectedTickets)) {
-      try {
+  const executePendingAction = async () => {
+    if (!pendingAction) return;
+    const { ticket, action, comment, bulk } = pendingAction;
+    setActionLoading(true);
+    try {
+      if (bulk) {
+        let successCount = 0;
+        let failCount = 0;
+        for (const t of Array.from(selectedTickets)) {
+          try {
+            const res = await fetch(
+              `/api/permissions/${encodeURIComponent(t)}`,
+              {
+                method: "PATCH",
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ action, comment }),
+              }
+            );
+            const json = await res.json();
+            if (json.success) successCount++;
+            else failCount++;
+          } catch {
+            failCount++;
+          }
+        }
+        addToast({
+          message: `Bulk ${action.toLowerCase()}: ${successCount} succeeded, ${failCount} failed`,
+          variant: failCount > 0 ? "warning" : "success",
+        });
+        setSelectedTickets(new Set());
+        await fetchPermissions();
+      } else {
         const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}`, {
           method: "PATCH",
           headers: getAuthHeaders(),
@@ -209,27 +224,32 @@ export function PermissionList({
         });
         const json = await res.json();
         if (json.success) {
-          successCount++;
+          addToast({
+            message: `Ticket ${ticket} ${action.toLowerCase()}d successfully`,
+            variant: action === "REJECT" ? "info" : "success",
+          });
+          await fetchPermissions();
         } else {
-          failCount++;
+          addToast({
+            message: json.error?.message || `Failed to ${action.toLowerCase()} ticket`,
+            variant: "error",
+          });
         }
-      } catch {
-        failCount++;
       }
+    } catch (err: unknown) {
+      addToast({
+        message: err instanceof Error ? err.message : "Action failed",
+        variant: "error",
+      });
+    } finally {
+      setPendingAction(null);
+      setActionLoading(false);
     }
-
-    addToast({
-      message: `Bulk ${action.toLowerCase()}: ${successCount} succeeded, ${failCount} failed`,
-      variant: failCount > 0 ? "warning" : "success",
-    });
-
-    setSelectedTickets(new Set());
-    await fetchPermissions();
-    setActionLoading(false);
   };
 
   return (
-    <div className="space-y-6 min-w-0">
+    <>
+      <div className="space-y-6 min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 min-w-0">
         <div className="min-w-0">
           <p className="text-xl sm:text-2xl font-bold text-text-primary min-w-0 truncate">{title}</p>
@@ -403,6 +423,22 @@ export function PermissionList({
         />
       )}
     </div>
+
+    {pendingAction && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingAction(null)}
+        title={`Confirm ${pendingAction.action.toLowerCase()}`}
+        body={`Confirm ${pendingAction.action.toLowerCase()} ${
+          pendingAction.bulk
+            ? `${selectedTickets.size} selected ticket(s)`
+            : `ticket ${pendingAction.ticket}`
+        }. This mutates permission state.`}
+        confirmText={pendingAction.bulk ? "Confirm bulk action" : "Confirm action"}
+        onConfirm={() => void executePendingAction()}
+      />
+    )}
+    </>
   );
 }
 
