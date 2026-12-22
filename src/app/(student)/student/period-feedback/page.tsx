@@ -14,14 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import {
-  DashSurface,
-  Pill,
-  TONE_SOFT,
-  TONE_BAR,
-  TONE_TEXT,
-  type Tone,
-} from "@/components/student/dashboard/DashboardSurface";
+import { DashSurface } from "@/components/student/dashboard/DashboardSurface";
 import { fmtRelative } from "@/components/student/dashboard/format";
 
 const PERIOD = {
@@ -287,9 +280,6 @@ export default function PeriodFeedbackPage() {
 
   const progress = (visibleStepIds.indexOf(currentStepId) + 1) / visibleStepIds.length;
 
-  const statusTone: Tone =
-    submissionState === "error" ? "danger" : submissionState === "success" ? "ok" : "neutral";
-
   return (
     <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-6 min-h-screen">
       <PageHeader
@@ -313,7 +303,6 @@ export default function PeriodFeedbackPage() {
           title="Feedback submitted"
           subtitle="Thank you — your period feedback has been recorded."
           icon={CheckCircle2}
-          action={{ label: "Submit another", href: "#" }}
         >
           <p className="text-sm text-text-secondary">
             Your feedback for <strong>{PERIOD.subject}</strong> ({PERIOD.section}) has been
