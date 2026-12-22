@@ -1,6 +1,7 @@
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { sanitizeAgentPayload } from "./redactor";
+import { log } from "@/lib/log";
 
 export interface ConfirmedKnowledgeRow {
   id: string;
@@ -49,7 +50,7 @@ export async function matchConfirmedKnowledge(
         AND (effective_to IS NULL OR effective_to > NOW())
       ORDER BY created_at DESC
       LIMIT 50`,
-  ).catch(() => ({ rows: [] as ConfirmedKnowledgeRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as ConfirmedKnowledgeRow[] }; });
 
   let best: ConfirmedKnowledgeRow | null = null;
   let bestScore = 0;

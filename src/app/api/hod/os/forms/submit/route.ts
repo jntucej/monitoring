@@ -5,6 +5,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { randomUUID } from "node:crypto";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hod/os/forms/submit — schema-driven HOD form submission.
@@ -32,7 +33,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const schemaRow = await query<{ json_schema: Record<string, unknown> }>(
     `SELECT json_schema FROM public.form_schemas WHERE form_key = $1 AND is_active LIMIT 1`,
     [formKey],
-  ).catch(() => ({ rows: [] as { json_schema: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { json_schema: Record<string, unknown> }[] }; });
   if (schemaRow.rows.length === 0) {
     return fail("NOT_FOUND", `Form schema ${formKey} not found or inactive.`, 404);
   }
@@ -58,7 +59,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         WHERE action_key = $1 AND status = 'ACTIVE'
         ORDER BY effective_from DESC LIMIT 1`,
       [payload.action_key],
-    ).catch(() => ({ rows: [] as { channel: string; required_approvers_count: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { channel: string; required_approvers_count: number }[] }; });
     const gov = govRow.rows[0];
     const isQuorumLocked =
       gov != null && (gov.channel === "step_up_quorum" || gov.required_approvers_count > 1);

@@ -8,12 +8,13 @@ import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { randomUUID } from "crypto";
+import { log } from "@/lib/log";
 
 const COLS = "id, name, url, event, secret, enabled, last_status, last_at, created_at, updated_at";
 
 async function list(_req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
-    const { rows } = await query(`SELECT ${COLS} FROM webhooks ORDER BY name ASC`).catch(() => ({ rows: [] as never[] }));
+    const { rows } = await query(`SELECT ${COLS} FROM webhooks ORDER BY name ASC`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     return ok(rows);
   } catch (err) {
     console.error("webhooks GET:", err);

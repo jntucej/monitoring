@@ -15,6 +15,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 export const POST = withMutationGuard(async (req: NextRequest, { auth }: { auth: AuthContext }) => {
   if (!["staff"].includes(auth.role)) {
@@ -60,7 +61,7 @@ export const POST = withMutationGuard(async (req: NextRequest, { auth }: { auth:
       const overdue = await query<{ id: string; utr_ref: string; student_id: string }>(
         `SELECT id, utr_ref, student_id FROM fee_payment_references
           WHERE status IN ('PENDING','OVERDUE') LIMIT 1`,
-      ).catch(() => ({ rows: [] as never[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
       if (overdue.rows.length === 0) {
         return fail("NO_DATA", "No overdue challan found to verify", 404);
@@ -110,7 +111,7 @@ export const POST = withMutationGuard(async (req: NextRequest, { auth }: { auth:
                  'Spot-admission document verification (harness)', 'OPEN', NOW(), NOW())
          RETURNING id`,
         [`HARNESS_SPOT_${Date.now()}`],
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
 
       await addAudit({
         action: "admission_doc_logged",
@@ -134,7 +135,7 @@ export const POST = withMutationGuard(async (req: NextRequest, { auth }: { auth:
             SET due_at = NOW() - INTERVAL '1 hour', status = 'BREACHED'
           WHERE watch_type = 'COUNTER_SLA' AND status = 'OPEN'
           RETURNING id LIMIT 1`,
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
 
       if (watch.rows.length === 0) {
         // No open watch — create a breached one

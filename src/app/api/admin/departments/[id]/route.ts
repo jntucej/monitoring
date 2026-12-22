@@ -13,6 +13,7 @@ import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 interface DepartmentRow {
   id: string;
@@ -126,7 +127,7 @@ export const GET = withApiChain(
             ORDER BY (u.role = 'student') DESC, (u.role = 'faculty') DESC, u.name ASC
             LIMIT 1000`,
           [keys],
-        ).catch(() => ({ rows: [] as MemberRow[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as MemberRow[] }; }),
 
         query<AggregateRow>(
           `SELECT COUNT(*)::int AS total,
@@ -139,7 +140,7 @@ export const GET = withApiChain(
              LEFT JOIN public.student_details sd ON sd.user_id = u.id
             WHERE ${membershipWhere}`,
           [keys],
-        ).catch(() => ({ rows: [] as AggregateRow[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as AggregateRow[] }; }),
 
         query<BucketRow>(
           `SELECT u.role AS key, COUNT(*)::int AS count
@@ -148,7 +149,7 @@ export const GET = withApiChain(
             WHERE ${membershipWhere}
             GROUP BY u.role ORDER BY count DESC`,
           [keys],
-        ).catch(() => ({ rows: [] as BucketRow[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as BucketRow[] }; }),
 
         query<BucketRow>(
           `SELECT COALESCE(sd.year::text, 'Unknown') AS key, COUNT(*)::int AS count
@@ -157,7 +158,7 @@ export const GET = withApiChain(
             WHERE ${membershipWhere} AND u.role = 'student'
             GROUP BY COALESCE(sd.year::text, 'Unknown') ORDER BY 1`,
           [keys],
-        ).catch(() => ({ rows: [] as BucketRow[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as BucketRow[] }; }),
 
         query<BucketRow>(
           `SELECT COALESCE(NULLIF(sd.gender, ''), 'Unknown') AS key, COUNT(*)::int AS count
@@ -166,7 +167,7 @@ export const GET = withApiChain(
             WHERE ${membershipWhere} AND u.role = 'student'
             GROUP BY COALESCE(NULLIF(sd.gender, ''), 'Unknown') ORDER BY count DESC`,
           [keys],
-        ).catch(() => ({ rows: [] as BucketRow[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as BucketRow[] }; }),
 
         query<BucketRow>(
           `SELECT CASE WHEN sd.hostel_block IS NULL OR btrim(sd.hostel_block) = ''
@@ -177,7 +178,7 @@ export const GET = withApiChain(
             WHERE ${membershipWhere} AND u.role = 'student'
             GROUP BY 1 ORDER BY count DESC`,
           [keys],
-        ).catch(() => ({ rows: [] as BucketRow[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as BucketRow[] }; }),
 
         query<BucketRow>(
           `SELECT u.status AS key, COUNT(*)::int AS count
@@ -186,7 +187,7 @@ export const GET = withApiChain(
             WHERE ${membershipWhere}
             GROUP BY u.status ORDER BY count DESC`,
           [keys],
-        ).catch(() => ({ rows: [] as BucketRow[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as BucketRow[] }; }),
 
         query<{ id: string; department_id: string; year: number | null; section: string | null; class_teacher_id: string | null }>(
           `SELECT id, department_id, year, section, class_teacher_id
@@ -194,7 +195,7 @@ export const GET = withApiChain(
             WHERE department_id = ANY($1::text[])
             ORDER BY year ASC, section ASC`,
           [keys],
-        ).catch(() => ({ rows: [] as { id: string; department_id: string; year: number | null; section: string | null; class_teacher_id: string | null }[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; department_id: string; year: number | null; section: string | null; class_teacher_id: string | null }[] }; }),
 
         query<{ code: string; short_name: string; full_name: string; is_active: boolean }>(
           `SELECT code, short_name, full_name, is_active
@@ -203,7 +204,7 @@ export const GET = withApiChain(
                OR upper(short_name) = ANY($1::text[])
             ORDER BY code ASC`,
           [keys.map((k) => k.toUpperCase())],
-        ).catch(() => ({ rows: [] as { code: string; short_name: string; full_name: string; is_active: boolean }[] })),
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; short_name: string; full_name: string; is_active: boolean }[] }; }),
       ]);
 
     const aggregate = aggregateRes.rows[0] ?? {

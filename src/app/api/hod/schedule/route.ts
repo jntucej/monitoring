@@ -5,6 +5,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { getHolidays, holidaysAffectingClass } from "@/lib/holidays";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const DAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -39,7 +40,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         ORDER BY c.section
         LIMIT 100`,
       [auth.userId]
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
     return ok({
       schedule: rows.map((r) => ({
@@ -79,7 +80,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       WHERE cp.class_id = $1
       ORDER BY cp.day_of_week, cp.period_no, cp.start_time`,
     [classId]
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
   // Holidays affecting this class in the current week (campus + class scope).
   const { from, to } = weekRange(new Date());
@@ -152,7 +153,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
       const { rows } = await query<{ id: string }>(
         `SELECT id FROM public.users WHERE name = $1 LIMIT 1`,
         [p.faculty]
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
       facultyId = rows[0]?.id ?? null;
     }
     try {

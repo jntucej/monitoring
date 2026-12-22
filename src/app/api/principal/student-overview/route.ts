@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { query } from '@/lib/postgres';
 import { ok } from '@/server/http/response';
 import { withAuthorization, type AuthContext } from '@/middleware/authorization';
+import { log } from "@/lib/log";
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
      FROM public.attendance_disputes d
      LEFT JOIN public.students s ON s.id = d.person_id
      ORDER BY d.created_at DESC LIMIT 5`,
-  ).catch(() => ({ rows: [] as Array<{ id: string; student: string; subject: string; status: string }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ id: string; student: string; subject: string; status: string }> }; });
   const disputeList = disputes.map((d) => ({
     id: d.id, student: d.student, subject: d.subject, status: d.status, hoursLeft: null as number | null,
   }));

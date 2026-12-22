@@ -20,6 +20,7 @@
  */
 
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 const POLICY_FACILITY = "CAMPUS_TELEMETRY_POLICY";
 
@@ -67,7 +68,7 @@ export async function loadGovernance(actionKey: string): Promise<GovernanceRow |
       ORDER BY effective_from DESC, version DESC
       LIMIT 1`,
     [actionKey],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   if (!rows[0]) return null;
   return {
     action_key: rows[0].action_key,
@@ -102,7 +103,7 @@ export async function loadRoutingPolicy(category: string): Promise<RoutingRow | 
       ORDER BY effective_from DESC, version DESC
       LIMIT 1`,
     [category],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   if (!rows[0]) return null;
   return {
     policy_key: rows[0].policy_key,

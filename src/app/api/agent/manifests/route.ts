@@ -3,6 +3,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import { TIER } from "@/server/policy/roles";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/agent/manifests — the 48 logical agent manifest registry.
@@ -34,7 +35,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: unknown }): Promise<Res
       WHERE ${where.join(" AND ")}
       ORDER BY am.division, am.agent_key`,
     params
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   // Group by division so the Agent Mesh renders 8 clusters.
   const byDivision: Record<string, unknown[]> = {};

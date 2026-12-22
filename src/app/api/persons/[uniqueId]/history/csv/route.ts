@@ -7,6 +7,7 @@ import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
 import { csvRow } from "@/lib/csv";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 function getUniqueId(req: NextRequest): string {
   // Route path: /api/persons/[uniqueId]/history/csv
@@ -27,7 +28,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     const { rows: selfRows } = await query<{ unique_id: string | null }>(
       `SELECT unique_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
       [auth.userId],
-    ).catch(() => ({ rows: [] as { unique_id: string | null }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { unique_id: string | null }[] }; });
     const isOwn = selfRows[0]?.unique_id != null && selfRows[0].unique_id === uniqueId;
 
     let isGuardianOfStudent = false;

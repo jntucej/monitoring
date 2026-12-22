@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/family/state?role=PARENT|GUARDIAN|VISITOR
@@ -27,7 +28,7 @@ async function linkedWard(auth: AuthContext): Promise<{ userId: string; name: st
       WHERE sd.guardian_id = $1
       LIMIT 1`,
     [auth.userId ?? ""],
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
   if (res.rows.length === 0) return null;
   const r = res.rows[0];
   return { userId: r.user_id, name: r.name, handle: r.handle, hostelBlock: r.hostel_block };
@@ -36,7 +37,7 @@ async function linkedWard(auth: AuthContext): Promise<{ userId: string; name: st
 async function guardianAllowedPassTypes(): Promise<string[]> {
   const res = await query<{ band: unknown }>(
     `SELECT config FROM facilities WHERE source_kind='facilities_config' LIMIT 1`,
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
   const cfg = (res.rows[0]?.config ?? {}) as Record<string, unknown>;
   const list = cfg.guardian_consent_allowed_pass_types;
   return Array.isArray(list) ? list.map(String) : ["Day Out", "Medical"];
@@ -45,7 +46,7 @@ async function guardianAllowedPassTypes(): Promise<string[]> {
 async function canViewOrPayFees(): Promise<boolean> {
   const res = await query<{ band: unknown }>(
     `SELECT config FROM facilities WHERE source_kind='facilities_config' LIMIT 1`,
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
   const cfg = (res.rows[0]?.config ?? {}) as Record<string, unknown>;
   return cfg.guardian_can_view_or_pay_fees !== false;
 }
@@ -56,7 +57,7 @@ async function wardAcademicPulse(wardUserId: string) {
     `SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE attended) AS present
        FROM attendance_records WHERE user_id=$1 AND record_date >= now() - interval '90 days'`,
     [wardUserId],
-  ).catch(() => ({ rows: [] as { n: number; present: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number; present: number }[] }; });
   const total = Number(att.rows[0]?.n ?? 0);
   const present = Number(att.rows[0]?.present ?? 0);
   const attendancePct = total > 0 ? Math.round((present / total) * 100) : null;
@@ -70,7 +71,7 @@ async function wardAcademicPulse(wardUserId: string) {
       WHERE user_id=$1 AND record_date >= now() - interval '90 days'
       GROUP BY subject_code ORDER BY subject_code`,
     [wardUserId],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Dues: live fee_items balance (sum of unpaid).
   const dues = await query<{ balance: string }>(
@@ -85,13 +86,13 @@ async function wardAcademicPulse(wardUserId: string) {
     `SELECT utr_number, amount, paid_at FROM fee_payment_references
       WHERE user_id=$1 ORDER BY paid_at DESC NULLS LAST LIMIT 5`,
     [wardUserId],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Hall Ticket gate: attendance threshold + zero dues + no disciplinary.
   const thresholdRes = await query<{ t: number }>(
     `SELECT coalesce((config_json->>'attendance_eligibility_pct')::int, 75) AS t
        FROM runtime_profiles WHERE profile_key='campus_autonomy_defaults' AND status='ACTIVE' LIMIT 1`,
-  ).catch(() => ({ rows: [] as { t: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { t: number }[] }; });
   const threshold = Number(thresholdRes.rows[0]?.t ?? 75);
   const attOk = attendancePct !== null && attendancePct >= threshold;
   const duesOk = duesBalance <= 0;
@@ -119,7 +120,7 @@ async function pendingConsents(wardUserId: string, allowedTypes: string[] | null
       ${allowedTypes ? "AND gp.reason = ANY($2::text[])" : ""}
       ORDER BY gp.requested_at DESC LIMIT 20`,
     allowedTypes ? [wardUserId, JSON.stringify(allowedTypes)] : [wardUserId],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
   // For GUARDIAN, mark which are within scope (allowed pass types).
   return res.rows.map((r) => ({
     ...r,
@@ -134,7 +135,7 @@ async function passHistory(wardUserId: string) {
        FROM location_passes WHERE user_id=$1
       ORDER BY requested_at DESC NULLS LAST LIMIT 20`,
     [wardUserId],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
   return res.rows;
 }
 
@@ -144,7 +145,7 @@ async function visitorState(auth: AuthContext) {
   const ph = await query<{ phone: string }>(
     `SELECT phone FROM users WHERE id=$1 LIMIT 1`,
     [auth.userId ?? ""],
-  ).catch(() => ({ rows: [] as { phone: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { phone: string }[] }; });
   const visitorPhone = ph.rows[0]?.phone ?? "";
 
   const active = await query<Record<string, unknown>>(
@@ -154,20 +155,20 @@ async function visitorState(auth: AuthContext) {
       WHERE visitor_phone=$1 AND status IN ('PENDING_HOST','APPROVED','CHECKED_IN')
       ORDER BY requested_at DESC LIMIT 1`,
     [visitorPhone],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   const history = await query<Record<string, unknown>>(
     `SELECT id, purpose, destination_block, status, gate_in_at, gate_out_at, operator_location_id
        FROM visitor_passes WHERE visitor_phone=$1
       ORDER BY requested_at DESC LIMIT 10`,
     [visitorPhone],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Static wayfinding: live `zones` (campus blocks) with residential hostels
   // marked restricted (zero GPS/biometric telemetry).
   const zones = await query<Record<string, unknown>>(
     `SELECT id, name, type, capacity FROM zones ORDER BY name LIMIT 40`,
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
   const restricted = new Set(["hostel", "hostel_residential", "boys_hostel", "girls_hostel", "residential"]);
   const staticMap = zones.rows.map((z) => ({
     ...z,
@@ -215,7 +216,7 @@ async function implGet(req: NextRequest, ctx: { auth: AuthContext }) {
     `SELECT event_type, payload, created_at FROM domain_outbox
       WHERE event_type IN ('CURFEW_OVERDUE','SLA_ESCALATED') AND status IN ('PENDING','SENT')
       ORDER BY created_at DESC LIMIT 10`,
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   return ok({
     role,

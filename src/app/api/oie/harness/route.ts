@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/oie/harness — the floating OIE Dev Harness: 6 LIVE, reversible
@@ -67,7 +68,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HarnessBody, Auth
         `SELECT id, status FROM public.academic_semesters
            WHERE academic_year_code = (SELECT code FROM public.academic_years WHERE is_current LIMIT 1)
           ORDER BY semester_number DESC LIMIT 1`,
-      ).catch(() => ({ rows: [] as { id: string; status: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; status: string }[] }; });
       const prevSemStatus = targetSem.rows[0]?.status ?? null;
       const newSemStatus = phaseToSemStatus[phase] ?? "active";
       if (targetSem.rows[0]) {
@@ -118,7 +119,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HarnessBody, Auth
            VALUES ($1, 'sbi_collect_upi_fee', 'payment_received', $2)
           RETURNING 1 AS n`,
         [utr, String(amount)],
-      ).catch(() => ({ rows: [] as { n: number }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
       const firstHit = ins1.rows.length > 0 ? "PROCESSED" : "DUPLICATE_IGNORED";
       // 2nd hit: same idempotency_key → ON CONFLICT DO NOTHING.
       const ins2 = await query<{ n: number }>(
@@ -127,7 +128,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HarnessBody, Auth
            ON CONFLICT (idempotency_key) DO NOTHING
           RETURNING 1 AS n`,
         [utr, String(amount)],
-      ).catch(() => ({ rows: [] as { n: number }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
       const secondHit = ins2.rows.length > 0 ? "PROCESSED" : "DUPLICATE_IGNORED";
       return ok({
         mutation: b.mutation,
@@ -145,12 +146,12 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HarnessBody, Auth
       const draft = await query<{ code: string; version: number; effective_from: string | null; effective_to: string | null }>(
         `SELECT code, version, effective_from, effective_to FROM public.academic_regulations
            WHERE status = 'DRAFT' ORDER BY version DESC, created_at DESC LIMIT 1`,
-      ).catch(() => ({ rows: [] as { code: string; version: number; effective_from: string | null; effective_to: string | null }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; effective_from: string | null; effective_to: string | null }[] }; });
       if (!draft.rows[0]) {
         // No draft: create one overlapping the active version.
         const active = await query<{ code: string; version: number; effective_from: string; effective_to: string | null }>(
           `SELECT code, version, effective_from, effective_to FROM public.academic_regulations WHERE status='ACTIVE' ORDER BY version DESC LIMIT 1`,
-        ).catch(() => ({ rows: [] as { code: string; version: number; effective_from: string; effective_to: string | null }[] }));
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; effective_from: string; effective_to: string | null }[] }; });
         if (!active.rows[0]) return fail("NO_DRAFT", "No regulation version to overlap.", 409);
         const nv = (active.rows[0].version ?? 0) + 1;
         await query(
@@ -187,7 +188,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<HarnessBody, Auth
                    'Injected statutory grievance — bypasses class staging.', 'open', NOW(), NOW())
           RETURNING id::text`,
         [auth.userId],
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       const id = tid.rows[0]?.id ?? null;
       if (id) {
         await query(

@@ -9,6 +9,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { z } from "zod";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   const { auth } = ctx;
@@ -20,7 +21,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
     `SELECT id, fee_type, amount, COALESCE(paid,0) AS paid, due_date, status, receipt_no, paid_at
        FROM public.fee_items WHERE student_id = $1 ORDER BY due_date NULLS LAST`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { id: string; fee_type: string; amount: string; paid: string; due_date: string | null; status: string; receipt_no: string | null; paid_at: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; fee_type: string; amount: string; paid: string; due_date: string | null; status: string; receipt_no: string | null; paid_at: string | null }[] }; });
 
   // Scholarship / aid records (scholarship_awards table, migration 60).
   const aidRows = await query<{
@@ -31,7 +32,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       WHERE student_id = $1 AND status IN ('APPROVED','AWARDED','PENDING')
       ORDER BY created_at DESC`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { id: string; scheme_name: string; amount: string; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; scheme_name: string; amount: string; status: string }[] }; });
 
   const items = rows.map((r) => ({
     id: r.id, feeType: r.fee_type, amount: Number(r.amount),

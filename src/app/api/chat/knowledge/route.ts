@@ -5,6 +5,7 @@ import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import { sanitizeAgentPayload } from "@/lib/agent/redactor";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const ALL_CHAT_ROLES = [
   "student", "faculty", "staff", "hod", "deputy_warden", "hostel_manager",
@@ -38,13 +39,13 @@ async function handleGet(req: Request, { auth }: { auth: AuthContext }) {
         ORDER BY abstention_count DESC, created_at DESC
         LIMIT 25`,
       [classId ?? null],
-    ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<Record<string, unknown>> }; });
     const { rows: msgRows } = await query<{ cluster_id: string; count: number }>(
       `SELECT metadata->>'knowledge_gap_cluster' AS cluster_id, count(*)::int AS count
          FROM public.chat_messages
         WHERE message_type = 'knowledge_gap_card' AND metadata->>'knowledge_gap_cluster' IS NOT NULL
         GROUP BY metadata->>'knowledge_gap_cluster'`,
-    ).catch(() => ({ rows: [] as { cluster_id: string; count: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { cluster_id: string; count: number }[] }; });
     const posted = new Map(msgRows.map((m) => [m.cluster_id, m.count]));
     const gaps = gapRows.map((g) => ({ ...(g as object), gap_card_posted: posted.get((g as { id: string }).id) ?? 0 }));
     return ok({ gaps: sanitizeAgentPayload(gaps, auth.role) });

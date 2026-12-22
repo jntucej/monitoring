@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 export interface RoleActivity {
   role: string;
@@ -75,7 +76,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
                AND e.created_at::date = d.day::date
         GROUP BY rc.role_context, d.day
         ORDER BY rc.role_context, d.day`
-    ).catch(() => ({ rows: [] as Array<{ role_context: string; day: string; n: number }> }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ role_context: string; day: string; n: number }> }; });
 
     const seriesByRole = new Map<string, number[]>();
     for (const r of dailyRows) {

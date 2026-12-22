@@ -19,6 +19,7 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 // Roll call is strictly Blank → Present → Absent (no LATE state).
 const VALID_STATUS = new Set(["present", "absent"]);
@@ -138,7 +139,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
           config: Record<string, unknown>;
         }>(
           `SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS' AND is_active LIMIT 1`,
-        ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] }));
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { config: Record<string, unknown> }[] }; });
         const hodAlertEnabled =
           cfgRows[0]?.config?.hod_leave_alert_enabled === true;
 

@@ -50,7 +50,9 @@ export default function AdminGatesPage() {
       if (json?.success && json?.data?.mode) {
         setGateMode(json.data.mode);
       }
-    } catch {}
+    } catch {
+      setError("Could not load gate operating mode.");
+    }
   };
 
   const handleSetGateMode = async (newMode: "OPEN" | "CURFEW" | "MAINTENANCE") => {

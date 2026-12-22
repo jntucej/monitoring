@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/oie/results/publish-or-hold — Semester result publication /
@@ -57,7 +58,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<ResultsPublishBod
       `SELECT id, student_id, subject_code, score FROM public.marks
          WHERE status = 'LOCKED' AND term = $1`,
       [String(sem ?? "")],
-    ).catch(() => ({ rows: [] as { id: string; student_id: string; subject_code: string; score: number | null }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; student_id: string; subject_code: string; score: number | null }[] }; });
     const n = locked.rows.length;
     if (n > 0) {
       await query(

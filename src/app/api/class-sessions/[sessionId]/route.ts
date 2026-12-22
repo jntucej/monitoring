@@ -19,6 +19,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_NAMES = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -58,7 +59,7 @@ async function resolveSession(sessionId: string): Promise<ResolvedSession | null
     `SELECT class_id::text, period, faculty_id::text, session_date::text
        FROM public.class_session_markers WHERE session_id = $1 LIMIT 1`,
     [sessionId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   if (marker.rows[0]) {
     const m = marker.rows[0];
     return {
@@ -88,7 +89,7 @@ async function resolveSession(sessionId: string): Promise<ResolvedSession | null
               start_time::text, end_time::text, hall
          FROM public.class_periods WHERE id = $1 LIMIT 1`,
       [sessionId],
-    ).catch(() => ({ rows: [] as never[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     if (period.rows[0]) {
       const p = period.rows[0];
       return {
@@ -117,7 +118,7 @@ async function resolveSession(sessionId: string): Promise<ResolvedSession | null
             start_time::text, end_time::text
        FROM public.class_sessions WHERE session_id = $1 LIMIT 1`,
     [sessionId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   if (live.rows[0]) {
     const s = live.rows[0];
     return {
@@ -154,7 +155,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
     `SELECT id::text, name, section, year, department_id, room_number, class_teacher_id::text
        FROM public.classes WHERE id = $1 LIMIT 1`,
     [resolved.classId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   if (classRows.length === 0) return fail("NOT_FOUND", "Class not found", 404);
   const cls = classRows[0];
 
@@ -177,7 +178,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
         WHERE class_id = $1 AND period_no = $2
         ORDER BY day_of_week ASC LIMIT 1`,
       [resolved.classId, resolved.periodNo],
-    ).catch(() => ({ rows: [] as never[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     if (slot.rows[0]) {
       startTime = startTime ?? slot.rows[0].start_time;
       endTime = endTime ?? slot.rows[0].end_time;
@@ -191,7 +192,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
     const f = await query<{ name: string }>(
       `SELECT name FROM public.users WHERE id = $1 LIMIT 1`,
       [facultyId],
-    ).catch(() => ({ rows: [] as never[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     facultyName = f.rows[0]?.name ?? null;
   }
 
@@ -226,7 +227,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
       ORDER BY sd.roll, u.name
       LIMIT 500`,
     [cls.department_id, cls.year, cls.section, resolved.sessionDate],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const students = roster.rows.map((r) => ({
     id: r.id,
@@ -249,7 +250,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
     `SELECT COUNT(*)::text AS count, AVG(rating)::text AS average
        FROM public.class_session_reviews WHERE session_id = $1`,
     [sessionId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // Live / upcoming / ended is time-based (same rule as /api/class-sessions/live).
   const now = new Date();

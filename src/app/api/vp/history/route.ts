@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 function formatDate(d: Date): string {
   const yyyy = d.getFullYear();
@@ -59,7 +60,7 @@ async function handleGet(req: NextRequest, _context: { auth: AuthContext }) {
        ORDER BY p.updated_at DESC
        LIMIT 100`,
       [days.toString()]
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
     // Chart daily aggregate
     query<{
@@ -76,7 +77,7 @@ async function handleGet(req: NextRequest, _context: { auth: AuthContext }) {
          AND p.status IN ('APPROVED', 'REJECTED')
        GROUP BY TO_CHAR(p.updated_at, 'YYYY-MM-DD')`,
       [days.toString()]
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
   ]);
 
   const totalsRaw = totalsRes.rows[0] ?? {

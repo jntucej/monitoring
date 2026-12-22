@@ -3,6 +3,7 @@
 
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/db";
 import { allowedHostelBlock } from "@/lib/hostel-scope";
@@ -217,4 +218,4 @@ async function handlePost(
   });
 }
 
-export const POST = withAuthorization(handlePost);
+export const POST = withMutationGuard(handlePost);

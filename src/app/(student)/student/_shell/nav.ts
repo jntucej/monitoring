@@ -48,6 +48,7 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/attendance/dispute", label: "File Attendance Dispute" },
       { href: "/student/attendance-calendar", label: "Attendance Calendar" },
       { href: "/student/today-class", label: "Today's Classes" },
+      { href: "/student/period-feedback", label: "Period Feedback" },
       { href: "/student/timetable", label: "Class Timetable" },
       { href: "/student/class-dashboard", label: "Class Dashboard" },
       { href: "/student/exams", label: "Exam Schedule" },

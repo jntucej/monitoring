@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 function relativeAge(iso: string, now: number): string {
   const ms = now - new Date(iso).getTime();
@@ -20,7 +21,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const junction = await query<{ department_id: string }>(
     `SELECT DISTINCT department_id FROM user_departments WHERE user_id = $1::uuid`,
     [auth.userId]
-  ).catch(() => ({ rows: [] as { department_id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { department_id: string }[] }; });
   const homeCode = auth.departmentId ? [auth.departmentId] : [];
   const allDepts = Array.from(new Set([...homeCode, ...junction.rows.map((r) => r.department_id)]));
 
@@ -102,7 +103,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
           ORDER BY p.sla_deadline ASC NULLS LAST, p.created_at ASC
           LIMIT 20`,
         [deptIn, deptIn]
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
       // Faculty needing attention
       query<{
@@ -219,7 +220,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
              AND c.is_active = TRUE
            ORDER BY c.section`,
         [auth.userId]
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
       // Live classes: today's sessions with status
       query<{
@@ -256,7 +257,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
            ORDER BY c.section
            LIMIT 10`,
         [auth.userId]
-      ).catch(() => ({ rows: [] as never[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; }),
 
       // Personal pace vs. previous 7d (insights) — mirrors the VP dashboard
       // but scoped to this HOD's department and the 'hod' approval stage.
@@ -297,7 +298,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const deptNames = await query<{ code: string; name: string | null }>(
     `SELECT code, name FROM departments WHERE code = ANY($1::text[])`,
     [deptIn]
-  ).catch(() => ({ rows: [] as { code: string; name: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string | null }[] }; });
   const nameMap = new Map(deptNames.rows.map((r) => [r.code, r.name ?? r.code]));
 
   return ok({

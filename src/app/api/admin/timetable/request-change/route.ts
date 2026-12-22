@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
@@ -193,6 +194,6 @@ async function handlePost(
   }
 }
 
-export const POST = withAuthorization(handlePost, {
+export const POST = withMutationGuard(handlePost, {
   requiredRole: TIMETABLE_VIEW_ROLES,
 });

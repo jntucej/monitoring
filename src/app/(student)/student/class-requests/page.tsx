@@ -1,5 +1,6 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AlertCircle } from "lucide-react";
 // src/app/(student)/student/class-requests/page.tsx
 // Student portal: "Raise a request" picker + "My requests" + coordinator card.
 // All mutations go through the API routes (the kernel boundary).
@@ -39,6 +40,7 @@ export default function StudentClassRequestsPage() {
   const user = useAuthStore(s => s.user);
   const [requests, setRequests] = useState<MyRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Raise form
   const [category, setCategory] = useState<string>("ACADEMIC");
@@ -46,26 +48,43 @@ export default function StudentClassRequestsPage() {
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [classId, setClassId] = useState<string | null>(null);
+  const [classError, setClassError] = useState<string | null>(null);
   const [anonymous, setAnonymous] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Resolve the student's class (uuid) from their department code.
-  useEffect(() => {
+  const loadClass = useCallback(async () => {
     if (!user?.id || !user.departmentId) return;
-    fetch("/api/students/me/class", { headers: getAuthHeaders(), cache: "no-store" })
-      .then(r => r.json())
-      .then(d => { if (d?.classId) setClassId(d.classId); })
-      .catch(() => {});
+    try {
+      const res = await fetch("/api/students/me/class", { headers: getAuthHeaders(), cache: "no-store" });
+      const d = await res.json();
+      if (d?.classId) {
+        setClassId(d.classId);
+        setClassError(null);
+      } else {
+        setClassError("Could not resolve your class — try refreshing.");
+      }
+    } catch {
+      setClassError("Could not resolve your class — try refreshing.");
+    }
   }, [user?.id, user?.departmentId]);
+
+  useEffect(() => {
+    void loadClass();
+  }, [loadClass]);
 
   const load = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch("/api/class-requests", { headers: getAuthHeaders(), cache: "no-store" });
       const data = await res.json();
       if (data.success) setRequests((data.data ?? []) as MyRequest[]);
-    } catch { /* network */ }
+      else setLoadError(data.error?.message ?? "Failed to load requests.");
+    } catch {
+      setLoadError("Network error — unable to load your requests.");
+    }
     setLoading(false);
   }, [user?.id]);
 
@@ -112,15 +131,30 @@ export default function StudentClassRequestsPage() {
         statusPill={
           loading
             ? "Loading…"
-            : requests.length > 0
-              ? `${requests.length} total (${requests.filter((r) => r.status === "open" || r.status === "in_progress").length} active)`
-              : "No requests"
+            : loadError
+              ? "Load error"
+              : requests.length > 0
+                ? `${requests.length} total (${requests.filter((r) => r.status === "open" || r.status === "in_progress").length} active)`
+                : "No requests"
         }
         statusSummary="Raise academic or classroom issues that automatically route to your class representative and faculty."
         why="Category selections dictate automatic routing to your HOD, lab in-charge, or CR to resolve batch-wide issues."
         primaryAction={{ label: "Coordinator Portal", href: "/student/coordinator" }}
         secondaryAction={{ label: "General Complaints", href: "/student/complaints" }}
       />
+
+      {classError && !classId && (
+        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 flex items-center gap-2">
+          <AlertCircle className="h-4 w-4" />
+          <span>{classError}</span>
+          <button
+            onClick={() => void loadClass()}
+            className="ml-auto underline underline-offset-2 hover:text-amber-900"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Raise a request */}
       <section className="surface-card p-2.5 space-y-3">
@@ -143,15 +177,24 @@ export default function StudentClassRequestsPage() {
           ))}
         </div>
         <form onSubmit={raise} className="space-y-2.5">
+          <label htmlFor="request-title" className="block text-xs font-medium text-text-muted">
+            Short title
+          </label>
           <input
+            id="request-title"
             value={title}
             onChange={e => setTitle(e.target.value)}
             maxLength={120}
             required
+            aria-required="true"
             placeholder="Short title (max 120 chars)"
             className="surface-card w-full p-2 bg-bg-base text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary"
           />
+          <label htmlFor="request-body" className="block text-xs font-medium text-text-muted">
+            Details
+          </label>
           <textarea
+            id="request-body"
             value={body}
             onChange={e => setBody(e.target.value)}
             rows={2}
@@ -184,9 +227,28 @@ export default function StudentClassRequestsPage() {
       <section className="space-y-2">
         <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">My requests</h2>
         {loading ? (
-          <p className="text-xs text-text-muted">Loading…</p>
+          <div className="flex items-center gap-2 text-xs text-text-muted animate-pulse">
+            <div className="h-3 w-3 rounded-full border-2 border-t-current animate-spin" />
+            Loading…
+          </div>
+        ) : loadError ? (
+          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 flex items-center gap-2">
+            <AlertCircle className="h-4 w-4" />
+            <span>{loadError}</span>
+            <button
+              onClick={() => void load()}
+              className="ml-auto underline underline-offset-2 hover:text-amber-900"
+            >
+              Retry
+            </button>
+          </div>
         ) : requests.length === 0 ? (
-          <p className="text-xs text-text-muted italic">No requests yet.</p>
+          <div className="rounded-xl border border-border bg-bg-sunken p-4 text-center">
+            <p className="text-xs text-text-muted italic">No requests yet.</p>
+            <p className="text-[10px] text-text-muted mt-1">
+              Raise your first request above — it routes automatically to your coordinator.
+            </p>
+          </div>
         ) : (
           <ul className="space-y-2">
             {requests.map(r => (

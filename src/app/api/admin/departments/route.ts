@@ -14,6 +14,7 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query, withTransaction } from "@/lib/postgres";
 import { generateClassesForDepartment } from "@/lib/department-chain";
+import { log } from "@/lib/log";
 
 export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthContext }): Promise<Response> => {
   try {
@@ -75,7 +76,7 @@ export const GET = withApiChain(async (_req: NextRequest, _ctx: { auth: AuthCont
         ) hod ON TRUE
        GROUP BY d.id, hod.name
        ORDER BY d.name ASC
-    `).catch(() => ({ rows: [] as never[] }));
+    `).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     return ok(rows);
   } catch (err) {
     console.error("departments GET error:", err);

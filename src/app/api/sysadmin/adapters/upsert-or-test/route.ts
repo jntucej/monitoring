@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/adapters/upsert-or-test — edit an integration adapter's
@@ -28,7 +29,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<AdapterUpsertBody
 
   const adapter = await query<{ id: string; status: string }>(
     `SELECT id, status FROM public.integration_adapters WHERE adapter_key = $1 LIMIT 1`, [adapterKey],
-  ).catch(() => ({ rows: [] as { id: string; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; status: string }[] }; });
   if (!adapter.rows[0]) return fail("ADAPTER_NOT_FOUND", "Adapter not registered.", 404);
 
   if (action === "edit_mapping") {
@@ -53,7 +54,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<AdapterUpsertBody
          ON CONFLICT (idempotency_key) DO NOTHING
          RETURNING 1 AS n`,
       [probeKey, adapterKey, JSON.stringify(testPayload ?? {})],
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     return ok({ tested: true, adapterKey, probeKey, deduped: ins.rows.length === 0, note: "Dry-run test payload sent; idempotency dedup verified." });
   }
 

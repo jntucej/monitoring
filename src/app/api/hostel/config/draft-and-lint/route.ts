@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hostel/config/draft-and-lint — Chief Warden (Steward) drafts
@@ -42,7 +43,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<ConfigDraftBody, 
       const fac = b.facilityCode ?? "CAMPUS_TELEMETRY_POLICY";
       const current = await query<{ config: Record<string, unknown> }>(
         `SELECT config FROM public.facilities WHERE facility_code = $1 LIMIT 1`, [fac],
-      ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { config: Record<string, unknown> }[] }; });
       const draft = { ...(current.rows[0]?.config ?? {}), curfew_time: b.curfewTime ?? b.curfewTime };
       await query(
         `INSERT INTO public.domain_outbox (event_type, payload, status)
@@ -75,7 +76,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<ConfigDraftBody, 
       // Policy Linter + Dry-Run over the facilities config.
       const fac = await query<{ facility_code: string; config: Record<string, unknown> }>(
         `SELECT facility_code, config FROM public.facilities WHERE facility_code = 'CAMPUS_TELEMETRY_POLICY' LIMIT 1`,
-      ).catch(() => ({ rows: [] as { facility_code: string; config: Record<string, unknown> }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { facility_code: string; config: Record<string, unknown> }[] }; });
       const issues: Array<{ code: string; message: string; blocking: boolean }> = [];
       const cfg = fac.rows[0]?.config ?? {};
       // Lint rules (live, structural — no hardcoded thresholds except the

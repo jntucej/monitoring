@@ -1,8 +1,8 @@
 "use client";
 // src/app/(student)/student/anti-ragging/page.tsx
-"use client";
 
 import { useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 import { AntiRaggingProgress } from "@/components/student/AntiRaggingProgress";
@@ -22,23 +22,30 @@ export default function AntiRaggingPage() {
   });
   const [busy, setBusy] = useState(false);
   const [caseNumber, setCaseNumber] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const addToast = useUIStore((s) => s.addToast);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const r = await fetch("/api/anti-ragging/report", {
-      method: "POST",
-      headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    const j = await r.json();
-    setBusy(false);
-    if (j.success) {
-      setCaseNumber(j.data.caseNumber);
-      addToast({ variant: "success", message: "Case filed successfully" });
-    } else {
-      addToast({ variant: "error", message: j.error?.message ?? "Failed" });
+    setSubmitError(null);
+    try {
+      const r = await fetch("/api/anti-ragging/report", {
+        method: "POST",
+        headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const j = await r.json();
+      if (j.success) {
+        setCaseNumber(j.data.caseNumber);
+        addToast({ variant: "success", message: "Case filed successfully" });
+      } else {
+        setSubmitError(j.error?.message ?? "Failed to file the report.");
+      }
+    } catch {
+      setSubmitError("Network error — check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -138,6 +145,19 @@ export default function AntiRaggingPage() {
         />
       </div>
 
+      {submitError && (
+        <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 flex items-center gap-2">
+          <AlertCircle className="h-4 w-4" />
+          <span>{submitError}</span>
+          <button
+            type="button"
+            onClick={() => setSubmitError(null)}
+            className="ml-auto underline underline-offset-2 hover:text-amber-900"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <button type="submit" disabled={busy} className="surface-card inline-flex min-h-11 items-center justify-center px-4 py-2 bg-action-danger text-white text-sm font-medium disabled:opacity-50">
         {busy ? "Filing confidential report..." : "Submit Confidential Report"}
       </button>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
 import { invalidateCatalogCache } from "@/lib/kernel/catalog-cache";
@@ -138,4 +139,6 @@ async function handlePost(
 }
 
 export const GET = withAuthorization(handleGet, { requiredRole: TIMETABLE_VIEW_ROLES });
-export const POST = withAuthorization(handlePost, { requiredRole: TIMETABLE_MANAGE_ROLES });
+export const POST = withMutationGuard(handlePost, {
+  requiredRole: TIMETABLE_MANAGE_ROLES,
+});

@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { ok } from "@/server/http/response";
 import { AppError } from "@/server/http/errors";
@@ -153,7 +152,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   });
 }
 
-export const POST = withAuthorization(
-  withRateLimit(handlePost, { maxRequests: 5, windowMs: 10 * 60 * 1000 }),
-  { requiredRole: ["student", "staff", "worker", "operator", "supervisor", "admin", "sysadmin"] },
-);
+export const POST = withMutationGuard(handlePost, {
+  requiredRole: ["student", "staff", "worker", "operator", "supervisor", "admin", "sysadmin"],
+  rateLimit: { maxRequests: 5, windowMs: 10 * 60 * 1000 },
+});

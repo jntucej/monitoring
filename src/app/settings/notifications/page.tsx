@@ -15,6 +15,7 @@ export default function NotificationSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<NotificationPreferences>({
     userId: user?.id || "",
     channels: { push: true, sms: true, email: true, in_app: true },
@@ -45,11 +46,18 @@ export default function NotificationSettingsPage() {
     async function load() {
       if (!user?.id) return;
       setLoading(true);
-      const res = await fetch("/api/notifications/preferences"); const json = await res.json().catch(() => null); const data = json?.data;
-      if (data) {
-        setPrefs(data);
+      setError(null);
+      try {
+        const res = await fetch("/api/notifications/preferences");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json().catch(() => null);
+        const data = json?.data;
+        if (data) setPrefs(data);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to load notification preferences.");
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
     load();
   }, [user?.id]);
@@ -77,12 +85,22 @@ export default function NotificationSettingsPage() {
   const handleSave = async () => {
     if (!user?.id) return;
     setSaving(true);
-    setSavedSuccess(false);
-    const res = await fetch("/api/notifications/preferences", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prefs) }); const json = await res.json().catch(() => null); const success = Boolean(json?.success);
-    setSaving(false);
-    if (success) {
-      setSavedSuccess(true);
-      setTimeout(() => setSavedSuccess(false), 3000);
+    setError(null);
+    try {
+      const res = await fetch("/api/notifications/preferences", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prefs) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json().catch(() => null);
+      const success = Boolean(json?.success);
+      if (success) {
+        setSavedSuccess(true);
+        setTimeout(() => setSavedSuccess(false), 3000);
+      } else {
+        setError(json?.error?.message ?? "Failed to save preferences.");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save preferences.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -90,6 +108,15 @@ export default function NotificationSettingsPage() {
     return (
       <div className="flex items-center justify-center min-h100">
         <div className="size-5 border-4 border-action-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="surface-card bg-amber-50 border border-amber-200 p-6 text-center max-w-md mx-auto">
+        <AlertCircle className="w-5 h-5 text-amber-600 mx-auto mb-2" />
+        <p className="text-sm text-amber-800">{error}</p>
       </div>
     );
   }

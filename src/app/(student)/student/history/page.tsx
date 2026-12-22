@@ -1,8 +1,8 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ArrowLeft, Loader2, Filter, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, ArrowLeft, Loader2, Filter, X, AlertCircle, RefreshCcw } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -25,38 +25,51 @@ const api = useApi();
 
   const [scans, setScans] = useState<Scan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"ALL" | "IN" | "OUT">("ALL");
   // Contextual in-page filters driven by the infographics: clicking a day on the
   // trend chart or a gate in the activity list narrows the scan log below.
   const [dayFilter, setDayFilter] = useState<string | null>(null); // ISO day key
   const [gateFilter, setGateFilter] = useState<string | null>(null);
 
+  const cancelledRef = useRef(false);
+  const loadHistoryRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
+    cancelledRef.current = false;
+    const loadHistory = async () => {
+      if (cancelledRef.current) return;
+      setLoading(true);
+      setError(null);
       try {
         const auth = useAuthStore.getState();
         const roll = auth?.user?.uniqueId;
         if (!roll) {
-          if (!cancelled) setLoading(false);
+          setLoading(false);
+          setError(null);
           return;
         }
         const res = await fetch(`/api/persons/${encodeURIComponent(roll)}/history?limit=200`, {
           headers: api.getHeaders(),
           cache: "no-store",
         });
+        if (cancelledRef.current) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        if (!cancelled) {
-          setScans(Array.isArray(json?.data?.history) ? json.data.history : []);
-          setLoading(false);
-        }
+        if (cancelledRef.current) return;
+        setScans(Array.isArray(json?.data?.history) ? json.data.history : []);
+        setLoading(false);
+        setError(null);
       } catch {
-        if (!cancelled) setLoading(false);
+        if (cancelledRef.current) return;
+        setLoading(false);
+        setError("Could not load your gate history.");
       }
     };
-    load();
+    void loadHistory();
+    loadHistoryRef.current = loadHistory;
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
     };
   }, []);
 
@@ -339,6 +352,17 @@ const api = useApi();
       {loading ? (
           <div className="p-8 flex items-center justify-center gap-2 text-text-muted text-sm">
             <Loader2 className="w-4 h-4 animate-spin" /> Loading history…
+          </div>
+        ) : error ? (
+          <div className="p-8 text-center">
+            <AlertCircle className="size-5 mx-auto text-action-danger mb-2" />
+            <p className="text-sm text-text-muted">{error}</p>
+            <button
+              onClick={() => { loadHistoryRef.current?.(); }}
+              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-action-primary hover:text-action-primary/80"
+            >
+              <RefreshCcw className="w-3 h-3" /> Retry
+            </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-sm text-text-muted">

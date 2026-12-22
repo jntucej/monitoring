@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 function relativeAge(iso: string, now: number): string {
   const ms = now - new Date(iso).getTime();
@@ -67,7 +68,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
             p.sla_deadline ASC NULLS LAST,
             p.created_at ASC
           LIMIT 20`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
       // Chain impact: how many people are waiting on Principal
       query<{ students: string; faculty: string; total: string }>(
@@ -115,7 +116,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
             AND (COALESCE(p.priority, 'normal') = 'urgent' OR p.reason ILIKE '%emergency%')
           ORDER BY p.created_at DESC
           LIMIT 3`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
       // Exams overview
       query<{
@@ -151,7 +152,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
           WHERE a.resolved = FALSE
           ORDER BY a.timestamp DESC
           LIMIT 5`
-      ).catch(() => ({ rows: [] as any[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
     ]);
 
   const c = countsRes.rows[0];

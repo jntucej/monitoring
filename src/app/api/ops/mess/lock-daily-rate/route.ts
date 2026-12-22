@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/ops/mess/lock-daily-rate
@@ -48,7 +49,7 @@ async function implPost(
   // Catalog rate band (zero-hardcoded): read from facilities_config if present.
   const band = await query<Record<string, unknown>>(
     `SELECT config FROM facilities WHERE source_kind='facilities_config' LIMIT 1`,
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
   const bandNum = band.rows[0]?.config as Record<string, unknown> | undefined;
   const bandMin = Number(bandNum?.daily_mess_rate_band_min ?? 0);
   const bandMax = Number(bandNum?.daily_mess_rate_band_max ?? 0);

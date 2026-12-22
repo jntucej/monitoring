@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/ops/state?role=MESS_INCHARGE|CARETAKER|SUPERVISOR|WORKER&scope=...
@@ -29,7 +30,7 @@ async function messInchargeState(
          SELECT COUNT(*) AS n FROM student_details WHERE is_residential
            AND btrim(coalesce(hostel_block,'')) <> ''
        ) x`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   const totalResidents = Number(strength.rows[0]?.n ?? 0);
 
   // Approved >=3-day rebates for today (live rebate-or-bill state).
@@ -44,7 +45,7 @@ async function messInchargeState(
   const rate = await query<Record<string, unknown>>(
     `SELECT * FROM daily_mess_rates WHERE mess_unit=$1 AND rate_date=$2::date ORDER BY created_at DESC LIMIT 1`,
     [mess, today],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
   const locked = rate.rows[0] ?? null;
 
   // Procurement ledger: recent locked rows synced to HOSTEL_MANAGER.
@@ -56,7 +57,7 @@ async function messInchargeState(
       WHERE mess_unit=$1
       ORDER BY rate_date DESC LIMIT 14`,
     [mess],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Upcoming rebate-adjusted forecast: next 7 days net plates (rebate projection).
   const forecast = await Promise.all(
@@ -91,7 +92,7 @@ async function messInchargeState(
        FROM work_orders
       WHERE source_role='mess_incharge' AND status IN ('OPEN','ASSIGNED','IN_PROGRESS','PENDING_VERIFICATION')
       ORDER BY opened_at DESC LIMIT 20`,
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Weekly menu (live mess_menus/mess_menu_items) — zero hardcoded days.
   const menu = await query<Record<string, unknown>>(
@@ -100,7 +101,7 @@ async function messInchargeState(
        FROM mess_days md
        LEFT JOIN mess_day_items mdi ON mdi.mess_day_id = md.id
       ORDER BY md.day_of_week, mdi.name`,
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Hygiene checklist: live mess_meal_reviews / mess_rule_violations (no mock).
   const hygiene = await query<Record<string, unknown>>(
@@ -147,7 +148,7 @@ async function caretakerState(
         AND ro.vacated_at IS NULL
       ORDER BY ro.room_code, ro.bed_no`,
     [block],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   // Open block repair tickets (work_orders scoped to this block).
   const tickets = await query<{ status: string; [k: string]: unknown }>(
@@ -157,7 +158,7 @@ async function caretakerState(
       WHERE source_role='caretaker' AND block_code=$1
       ORDER BY opened_at DESC LIMIT 30`,
     [block],
-  ).catch(() => ({ rows: [] as { status: string; [k: string]: unknown }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { status: string; [k: string]: unknown }[] }; });
 
   // Night roll status today: dedup on processed_events {{block}}:{{date}}:NIGHT_ROLL.
   const today = new Date().toISOString().slice(0, 10);
@@ -168,7 +169,7 @@ async function caretakerState(
       WHERE idempotency_key=$1
       ORDER BY processed_at DESC LIMIT 1`,
     [rollKey],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   return {
     role: "CARETAKER",
@@ -205,7 +206,7 @@ async function supervisorState(auth: AuthContext) {
         CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 ELSE 4 END,
         opened_at ASC
       LIMIT 60`,
-  ).catch(() => ({ rows: [] as { status: string; sla_watch_id: unknown; [k: string]: unknown }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { status: string; sla_watch_id: unknown; [k: string]: unknown }[] }; });
 
   // Worker roster: live users with role='worker' + active load.
   const roster = await query<Record<string, unknown>>(
@@ -216,7 +217,7 @@ async function supervisorState(auth: AuthContext) {
       WHERE u.role='worker' AND u.status='active'
       GROUP BY u.id, u.name
       ORDER BY active_tasks DESC`,
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   return {
     role: "SUPERVISOR",
@@ -244,7 +245,7 @@ async function workerState(auth: AuthContext, workerId: string) {
         CASE status WHEN 'REOPENED' THEN 0 WHEN 'IN_PROGRESS' THEN 1 WHEN 'ASSIGNED' THEN 2 ELSE 3 END,
         CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 ELSE 4 END`,
     [workerId],
-  ).catch(() => ({ rows: [] as { status: string; [k: string]: unknown }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { status: string; [k: string]: unknown }[] }; });
 
   const history = await query<Record<string, unknown>>(
     `SELECT id, subject, status, verified_at, closed_at
@@ -252,7 +253,7 @@ async function workerState(auth: AuthContext, workerId: string) {
       WHERE assigned_worker_id=$1::uuid AND status IN ('PENDING_VERIFICATION','CLOSED')
       ORDER BY closed_at DESC NULLS LAST LIMIT 20`,
     [workerId],
-  ).catch(() => ({ rows: [] as Record<string, unknown>[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Record<string, unknown>[] }; });
 
   return {
     role: "WORKER",

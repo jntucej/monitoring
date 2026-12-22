@@ -3,6 +3,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import { TIER } from "@/server/policy/roles";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/omniroute/usage — the model-gateway usage + cost ledger.
@@ -46,7 +47,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: unknown }): Promise<Res
       ORDER BY oul.created_at DESC
       LIMIT 500`,
     params
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   // Per-agent rollup (sum tokens + cost, count calls).
   const rollupWhere: string[] = [`oul.created_at >= NOW() - ($1 || ' days')::interval`];
@@ -66,7 +67,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: unknown }): Promise<Res
       GROUP BY oul.agent_key
       ORDER BY total_cost_cents DESC`,
     rollupParams
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   // The circuit-breaker state (which providers are in the 60s deterministic
   // fallback window right now).
@@ -75,7 +76,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: unknown }): Promise<Res
             last_failure_at, half_open_probe_at
        FROM public.llm_circuit_state
       ORDER BY provider_key`
-  ).catch(() => ({ rows: [] as unknown[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as unknown[] }; });
 
   return ok({
     ledger: rows,

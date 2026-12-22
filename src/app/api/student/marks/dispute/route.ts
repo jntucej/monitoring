@@ -11,17 +11,13 @@
 // is set OPEN so the CR portal / authority bridge can track it.
 
 import { NextRequest } from "next/server";
-import { withAuthorization } from "@/middleware/authorization";
-import { assertCsrf } from "@/lib/csrf";
-import { withRateLimit } from "@/lib/rate-limit";
+import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { sendNotification } from "@/lib/notification-service";
 
 async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
-  const csrf = assertCsrf(req);
-  if (csrf) return csrf;
   const { auth } = ctx;
   const body = (await req.json().catch(() => null)) as {
     markId?: string;
@@ -96,11 +92,8 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   });
 }
 
-export const POST = withRateLimit(
-  withAuthorization(implPost, { requiredRole: ["student"] }),
-  {
-    keyPrefix: "student-marks-dispute",
-    maxRequests: 10,
-    windowMs: 60_000,
-  }
-);
+export const POST = withApiChain(implPost, {
+  route: "/api/student/marks/dispute",
+  auth: "user",
+  rateLimit: { keyPrefix: "student-marks-dispute", maxRequests: 10, windowMs: 60_000 },
+});

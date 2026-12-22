@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface DepartmentRow {
   code: string;
@@ -126,7 +127,7 @@ async function handleGet(_req: NextRequest, _context: { auth: AuthContext }) {
          WHERE u.status = 'ACTIVE' AND u.department_id IS NOT NULL
          GROUP BY u.department_id
          ORDER BY u.department_id ASC`
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
     }),
 
     // Exceptions today: absent, late arrivals, flagged users
@@ -169,7 +170,7 @@ async function handleGet(_req: NextRequest, _context: { auth: AuthContext }) {
        LEFT JOIN departments d ON d.code = u.department_id
        WHERE u.status = 'ACTIVE'
          AND u.role IN ('student', 'faculty', 'staff', 'hod')`
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
   ]);
 
   // Transform department stats

@@ -19,6 +19,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 const DESKS = ["ADMISSIONS", "ACCOUNTS", "ACADEMIC_SECTION", "LIBRARY"] as const;
 
@@ -59,7 +60,7 @@ export const GET = withAuthorization(async (req: NextRequest, { auth }: { auth: 
     assignedTo: string;
     createdAt: string;
     updatedAt: string;
-  }>(ticketQuery).catch(() => ({ rows: [] as never[] }));
+  }>(ticketQuery).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // ── SLA watches (deadline_watches) for counter tickets ────────────
   const slaWatches = await query<{
@@ -75,7 +76,7 @@ export const GET = withAuthorization(async (req: NextRequest, { auth }: { auth: 
        FROM deadline_watches
       WHERE watch_type = 'COUNTER_SLA' AND status IN ('OPEN','BREACHED')
       ORDER BY due_at ASC LIMIT 50`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // ── Verified ledger (fee_payment_references + processed_events) ──
   const verifiedChallans = await query<{
@@ -92,7 +93,7 @@ export const GET = withAuthorization(async (req: NextRequest, { auth }: { auth: 
        FROM fee_payment_references
       WHERE status IN ('VERIFIED','PROCESSED','RECONCILED')
       ORDER BY reconciled_at DESC NULLS LAST LIMIT 50`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // Dedup hits (same UTR appearing more than once in processed_events)
   const dedupHits = await query<{
@@ -105,19 +106,19 @@ export const GET = withAuthorization(async (req: NextRequest, { auth }: { auth: 
        FROM processed_events
       WHERE event_type IN ('sbi_collect_payment','upi_payment','challan_verified','no_dues_cleared')
       ORDER BY processed_at DESC LIMIT 50`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // Count verified today
   const verifiedToday = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM fee_payment_references
       WHERE status IN ('VERIFIED','PROCESSED','RECONCILED')
         AND reconciled_at::date = CURRENT_DATE`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
 
   // Open counter queue count
   const openQueue = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM support_tickets WHERE status IN ('OPEN','IN_PROGRESS','PENDING')`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
 
   // SLA-warning tickets (due within 24h or breached)
   const slaWarnings = slaWatches.rows.filter((w: any) => {

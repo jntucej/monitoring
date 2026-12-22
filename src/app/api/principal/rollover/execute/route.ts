@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/principal/rollover/execute
@@ -39,7 +40,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
        FROM public.lifecycle_playbooks
       WHERE playbook_key ILIKE '%rollover%' OR playbook_key ILIKE '%semester%'
       ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { playbook_key: string; status: string; state_graph: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { playbook_key: string; status: string; state_graph: Record<string, unknown> }[] }; });
   const row = pb.rows[0];
 
   // Mark the playbook ACTIVE (the "executed" marker).

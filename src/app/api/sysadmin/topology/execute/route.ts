@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/topology/execute — EXCLUSIVE 1-Click Campus Topology.
@@ -40,7 +41,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<TopologyBody, Aut
       const deptId = await query<{ id: string }>(
         `SELECT id FROM public.departments WHERE code = coalesce($1, (SELECT code FROM public.departments LIMIT 1)) LIMIT 1`,
         [(detail.deptCode as string) ?? null],
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       if (deptId.rows[0]) {
         await query(
           `INSERT INTO public.classes (department_id, year, section, is_active, created_at, updated_at)

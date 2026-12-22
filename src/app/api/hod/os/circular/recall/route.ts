@@ -4,6 +4,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hod/os/circular/recall — recall a published department circular.
@@ -29,7 +30,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const circ = await query<{ id: string; title: string }>(
     `SELECT id, title FROM public.operational_announcements WHERE id = $1::uuid LIMIT 1`,
     [circularId],
-  ).catch(() => ({ rows: [] as { id: string; title: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; title: string }[] }; });
   if (circ.rows.length === 0) {
     return fail("NOT_FOUND", "Circular not found.", 404);
   }
@@ -50,7 +51,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
         SET is_tombstoned = true, valid_until = NOW()
       WHERE source_document_id = $1::uuid AND is_tombstoned = false`,
     [circularId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   // Audit the recall + corrigendum link.
   await query(

@@ -79,10 +79,11 @@ export default function StudentAttendanceDisputePage() {
         <CardContent>
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+              <label htmlFor="dispute-date" className="block text-xs font-medium text-text-secondary mb-1.5">
                 Date of the session
               </label>
               <Input
+                id="dispute-date"
                 type="date"
                 value={date}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDate(e.target.value)}
@@ -90,10 +91,11 @@ export default function StudentAttendanceDisputePage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+              <label htmlFor="dispute-reason" className="block text-xs font-medium text-text-secondary mb-1.5">
                 Reason for dispute
               </label>
               <textarea
+                id="dispute-reason"
                 value={reason}
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)}
                 placeholder="Explain why your attendance was marked incorrectly…"
@@ -102,10 +104,11 @@ export default function StudentAttendanceDisputePage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+              <label htmlFor="dispute-corrected-mark" className="block text-xs font-medium text-text-secondary mb-1.5">
                 Corrected mark (optional)
               </label>
               <select
+                id="dispute-corrected-mark"
                 value={correctedMark}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                   setCorrectedMark(e.target.value as "" | "present" | "absent")
@@ -121,10 +124,11 @@ export default function StudentAttendanceDisputePage() {
               </p>
             </div>
             <div>
-              <label className="block text-xs font-medium text-text-secondary mb-1.5">
+              <label htmlFor="dispute-evidence" className="block text-xs font-medium text-text-secondary mb-1.5">
                 Evidence (optional)
               </label>
               <textarea
+                id="dispute-evidence"
                 value={evidence}
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEvidence(e.target.value)}
                 placeholder="Any supporting evidence (e.g., gate entry log, screenshot link)…"

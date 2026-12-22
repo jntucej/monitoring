@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const dept = req.nextUrl.searchParams.get("dept") ?? undefined;
@@ -56,7 +57,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
          LIMIT 5)
        ORDER BY created_at DESC
        LIMIT 10`
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
     // Gates under this supervisor
     query<{
@@ -75,7 +76,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
          WHERE g.id = ANY($1)
          ORDER BY g.name`,
       [auth.supervisedGates ?? []]
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
     // Recent incidents
     query<{
@@ -90,7 +91,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
         WHERE timestamp >= NOW() - INTERVAL '24 hours'
         ORDER BY timestamp DESC
         LIMIT 10`
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
     // Current shift (from a shift_assignments table if present, else placeholder)
     query<{

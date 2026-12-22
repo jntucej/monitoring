@@ -12,6 +12,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface MemberPerf {
   id: string;
@@ -97,7 +98,7 @@ async function implGet(req: NextRequest, { auth }: ApiChainContext<unknown, Auth
 
   const finalParams = search ? [...scopeParams, `%${search}%`] : scopeParams;
   const { rows } = await query<MemberPerf>(sql, finalParams)
-    .catch(() => ({ rows: [] as MemberPerf[] }));
+    .catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as MemberPerf[] }; });
 
   return ok({
     role,

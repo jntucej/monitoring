@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/config/catalog — the unified, zero-hardcoding metadata layer.
@@ -365,13 +366,13 @@ async function buildTopologyLayer(): Promise<{
     await Promise.all([
     query<{ code: string; name: string; unit_type: string }>(
       `SELECT code, name, unit_type FROM public.org_units WHERE is_active ORDER BY code`,
-    ).catch(() => ({ rows: [] as { code: string; name: string; unit_type: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; unit_type: string }[] }; }),
     query<{ facility_code: string; name: string; category: string; config: Record<string, unknown> | null }>(
       `SELECT facility_code, name, category, config FROM public.facilities WHERE is_active ORDER BY facility_code`,
-    ).catch(() => ({ rows: [] as { facility_code: string; name: string; category: string; config: Record<string, unknown> | null }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { facility_code: string; name: string; category: string; config: Record<string, unknown> | null }[] }; }),
     query<{ code: string; version: number; status: string }>(
       `SELECT code, version, status FROM public.academic_regulations WHERE is_active ORDER BY code`,
-    ).catch(() => ({ rows: [] as { code: string; version: number; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; status: string }[] }; }),
     // Multi-branch / multi-regulation catalog layer (zero-hardcoding).
     // A new branch or regulation is a DB row, not a frontend deploy.
     query<{
@@ -387,7 +388,7 @@ async function buildTopologyLayer(): Promise<{
                is_active
          FROM public.academic_branches
         ORDER BY code`,
-    ).catch(() => ({ rows: [] as { code: string; short_name: string; full_name: string; program_code: string; default_sections: string[]; assignment_mode: string; auto_show_on_pages: boolean; linked_regulation_codes: string[]; is_active: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; short_name: string; full_name: string; program_code: string; default_sections: string[]; assignment_mode: string; auto_show_on_pages: boolean; linked_regulation_codes: string[]; is_active: boolean }[] }; }),
     query<{
       code: string; version: number; status: string; name: string | null;
       min_credits: number; max_credits: number;
@@ -402,7 +403,7 @@ async function buildTopologyLayer(): Promise<{
                is_active
          FROM public.academic_regulations
         ORDER BY code`,
-    ).catch(() => ({ rows: [] as { code: string; version: number; status: string; name: string | null; min_credits: number; max_credits: number; attendance_gate_pct: number; condonation_floor_pct: number; target_batches_label: string | null; cloned_from_code: string | null; is_active: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; status: string; name: string | null; min_credits: number; max_credits: number; attendance_gate_pct: number; condonation_floor_pct: number; target_batches_label: string | null; cloned_from_code: string | null; is_active: boolean }[] }; }),
     query<{
       branch_code: string; regulation_code: string;
       scope_mode: string; assignment_mode: string;
@@ -418,10 +419,10 @@ async function buildTopologyLayer(): Promise<{
                is_active
          FROM public.branch_regulation_bindings
         ORDER BY branch_code, regulation_code`,
-    ).catch(() => ({ rows: [] as { branch_code: string; regulation_code: string; scope_mode: string; assignment_mode: string; target_admission_years: number[]; assigned_sections: string[]; allocation_window_status: string; window_opens_at: string | null; window_closes_at: string | null; is_active: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { branch_code: string; regulation_code: string; scope_mode: string; assignment_mode: string; target_admission_years: number[]; assigned_sections: string[]; allocation_window_status: string; window_opens_at: string | null; window_closes_at: string | null; is_active: boolean }[] }; }),
     query<{ code: string; name: string; states: Record<string, unknown>; form_schema: Record<string, unknown> }>(
       `SELECT code, name, states, form_schema FROM public.workflow_definitions WHERE is_active ORDER BY code`,
-    ).catch(() => ({ rows: [] as { code: string; name: string; states: Record<string, unknown>; form_schema: Record<string, unknown> }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; states: Record<string, unknown>; form_schema: Record<string, unknown> }[] }; }),
     // form_schemas registry (migration 59) — JSON Schema + UI Schema the
     // student OS renders with zero hardcoded fields.
     query<{
@@ -431,26 +432,26 @@ async function buildTopologyLayer(): Promise<{
     }>(
       `SELECT form_key, name, description, json_schema, ui_schema, workflow_code, bypass_staging
          FROM public.form_schemas WHERE is_active ORDER BY form_key`,
-    ).catch(() => ({ rows: [] as { form_key: string; name: string; description: string | null; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown>; workflow_code: string | null; bypass_staging: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { form_key: string; name: string; description: string | null; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown>; workflow_code: string | null; bypass_staging: boolean }[] }; }),
     // config_exam_eligibility_rules — the What-If simulator's thresholds.
     query<{ min_attendance_pct: string; condonation_min_pct: string | null; require_fees_paid: boolean; require_academic_active: boolean }>(
       `SELECT min_attendance_pct, condonation_min_pct, require_fees_paid, require_academic_active
        FROM public.config_exam_eligibility_rules LIMIT 1`,
-    ).catch(() => ({ rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null; require_fees_paid: boolean; require_academic_active: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null; require_fees_paid: boolean; require_academic_active: boolean }[] }; }),
     // The four versioned policy tables (migration 55). Each may be absent on a
     // pre-migration DB — catch() keeps the catalog building.
     query<{ policy_key: string; category: string; stage_1_role: string; status: string; version: number }>(
       `SELECT policy_key, category, stage_1_role, status, version FROM public.routing_policies ORDER BY policy_key, version DESC`,
-    ).catch(() => ({ rows: [] as { policy_key: string; category: string; stage_1_role: string; status: string; version: number }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string; category: string; stage_1_role: string; status: string; version: number }[] }; }),
     query<{ action_key: string; channel: string; required_approvers_count: number; status: string; version: number }>(
       `SELECT action_key, channel, required_approvers_count, status, version FROM public.governance_matrix ORDER BY action_key, version DESC`,
-    ).catch(() => ({ rows: [] as { action_key: string; channel: string; required_approvers_count: number; status: string; version: number }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { action_key: string; channel: string; required_approvers_count: number; status: string; version: number }[] }; }),
     query<{ policy_key: string; artifact_type: string; hot_db_ttl_days: number; cold_r2_ttl_years: number; status: string }>(
       `SELECT policy_key, artifact_type, hot_db_ttl_days, cold_r2_ttl_years, status FROM public.retention_policy_rules ORDER BY policy_key`,
-    ).catch(() => ({ rows: [] as { policy_key: string; artifact_type: string; hot_db_ttl_days: number; cold_r2_ttl_years: number; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string; artifact_type: string; hot_db_ttl_days: number; cold_r2_ttl_years: number; status: string }[] }; }),
     query<{ policy_key: string; role_id: string; map_layer_access: string[]; status: string }>(
       `SELECT policy_key, role_id, map_layer_access, status FROM public.spatial_policies ORDER BY policy_key`,
-    ).catch(() => ({ rows: [] as { policy_key: string; role_id: string; map_layer_access: string[]; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string; role_id: string; map_layer_access: string[]; status: string }[] }; }),
     // Program-agnostic, NEP-ready degree tracks (versioned blueprints).
     query<{
       program_key: string;
@@ -462,7 +463,7 @@ async function buildTopologyLayer(): Promise<{
     }>(
       `SELECT program_key, program_name, total_semesters, entry_semester, credit_categories, status
          FROM public.program_blueprints ORDER BY program_key`,
-    ).catch(() => ({ rows: [] as { program_key: string; program_name: string; total_semesters: number; entry_semester: number; credit_categories: string[]; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { program_key: string; program_name: string; total_semesters: number; entry_semester: number; credit_categories: string[]; status: string }[] }; }),
     // Cross-regulation credit transfer (subject_equivalency_maps) — may be
     // empty on a pre-NEP DB; the UI renders "no equivalency mapped".
     query<{
@@ -475,7 +476,7 @@ async function buildTopologyLayer(): Promise<{
     }>(
       `SELECT from_reg_id, from_subject_code, to_reg_id, to_subject_code, credit_delta, 'DRY_RUN_VERIFIED'::text AS status
          FROM public.subject_equivalency_maps ORDER BY from_subject_code`,
-    ).catch(() => ({ rows: [] as { from_reg_id: string; from_subject_code: string; to_reg_id: string; to_subject_code: string; credit_delta: string; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { from_reg_id: string; from_subject_code: string; to_reg_id: string; to_subject_code: string; credit_delta: string; status: string }[] }; }),
     // Calendar-driven state graphs (lifecycle_playbooks).
     query<{
       playbook_key: string;
@@ -485,25 +486,25 @@ async function buildTopologyLayer(): Promise<{
     }>(
       `SELECT playbook_key, trigger_event, state_graph, status
          FROM public.lifecycle_playbooks ORDER BY playbook_key`,
-    ).catch(() => ({ rows: [] as { playbook_key: string; trigger_event: string; state_graph: Record<string, unknown>; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { playbook_key: string; trigger_event: string; state_graph: Record<string, unknown>; status: string }[] }; }),
     // Swappable vendor adapters (integration_adapters) — code-keyed, no secrets.
     query<{ adapter_key: string; direction: string; transport_kind: string; status: string }>(
       `SELECT adapter_key, direction, transport_kind, status
          FROM public.integration_adapters ORDER BY adapter_key`,
-    ).catch(() => ({ rows: [] as { adapter_key: string; direction: string; transport_kind: string; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { adapter_key: string; direction: string; transport_kind: string; status: string }[] }; }),
     // System settings (mess billing rules, etc.) — policy-as-data so the
     // student mess/rebate UI never hardcodes a daily rate or rebate floor.
     query<{ id: string; value: Record<string, unknown> }>(
       `SELECT id, value FROM public.system_settings
         WHERE id IN ('mess_billing_config', 'gate_operations')`,
-    ).catch(() => ({ rows: [] as { id: string; value: Record<string, unknown> }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; value: Record<string, unknown> }[] }; }),
     // Operational knobs (hardware debounce, GPS accuracy cutoff) — single
     // ACTIVE runtime profile, policy-as-data so the gate/occupancy UI never
     // hardcodes 300/30.
     query<{ profile_key: string; config_json: Record<string, unknown> }>(
       `SELECT profile_key, config_json FROM public.runtime_profiles
         WHERE status = 'ACTIVE' ORDER BY effective_from DESC LIMIT 1`,
-    ).catch(() => ({ rows: [] as { profile_key: string; config_json: Record<string, unknown> }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { profile_key: string; config_json: Record<string, unknown> }[] }; }),
   ]);
 
   const examRow = examElig.rows[0];
@@ -719,57 +720,57 @@ async function buildHodOsLayer(): Promise<CatalogPayload["hodOsPolicy"]> {
     await Promise.all([
       query<{ code: string; version: number; status: string }>(
         `SELECT code, version, status FROM public.academic_regulations WHERE is_active ORDER BY code`,
-      ).catch(() => ({ rows: [] as { code: string; version: number; status: string }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; status: string }[] }; }),
       query<{ min_attendance_pct: string; condonation_min_pct: string | null; require_fees_paid: boolean; require_academic_active: boolean }>(
         `SELECT min_attendance_pct, condonation_min_pct, require_fees_paid, require_academic_active
            FROM public.config_exam_eligibility_rules LIMIT 1`,
-      ).catch(() => ({ rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null; require_fees_paid: boolean; require_academic_active: boolean }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { min_attendance_pct: string; condonation_min_pct: string | null; require_fees_paid: boolean; require_academic_active: boolean }[] }; }),
       // The JJR23 ATTENDANCE rule (JSONLogic) — the kernel's eligibility source.
       query<{ rule_expression: Record<string, unknown> }>(
         `SELECT rule_expression
            FROM public.academic_policy_rules
           WHERE regulation_code = 'JJR23' AND policy_category = 'ATTENDANCE'
           ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-      ).catch(() => ({ rows: [] as { rule_expression: Record<string, unknown> }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { rule_expression: Record<string, unknown> }[] }; }),
       // Routing policies that carry SLA timeout + escalation chain.
       query<{ policy_key: string; category: string; stage_1_role: string; scope_filter: Record<string, unknown> | null }>(
         `SELECT policy_key, category, stage_1_role, scope_filter
            FROM public.routing_policies ORDER BY policy_key`,
-      ).catch(() => ({ rows: [] as { policy_key: string; category: string; stage_1_role: string; scope_filter: Record<string, unknown> | null }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string; category: string; stage_1_role: string; scope_filter: Record<string, unknown> | null }[] }; }),
       // LLM circuit breaker state.
       query<{ circuit_open: boolean }>(
         `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-      ).catch(() => ({ rows: [] as { circuit_open: boolean }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; }),
       // Governance matrix — the HOD one-click vs quorum-locked split.
       query<{ action_key: string; channel: string; eligible_roles: string[]; required_approvers_count: number; status: string }>(
         `SELECT action_key, channel, eligible_roles, required_approvers_count, status
            FROM public.governance_matrix ORDER BY action_key`,
-      ).catch(() => ({ rows: [] as { action_key: string; channel: string; eligible_roles: string[]; required_approvers_count: number; status: string }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { action_key: string; channel: string; eligible_roles: string[]; required_approvers_count: number; status: string }[] }; }),
       // HOD form schemas: the form_schemas whose workflow_code maps to an HOD
       // action (or that explicitly carry hod_scope = true in metadata).
       query<{ form_key: string; name: string; description: string | null; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown>; workflow_code: string | null; bypass_staging: boolean }>(
         `SELECT form_key, name, description, json_schema, ui_schema, workflow_code, bypass_staging
            FROM public.form_schemas WHERE is_active ORDER BY form_key`,
-      ).catch(() => ({ rows: [] as { form_key: string; name: string; description: string | null; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown>; workflow_code: string | null; bypass_staging: boolean }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { form_key: string; name: string; description: string | null; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown>; workflow_code: string | null; bypass_staging: boolean }[] }; }),
       // Academic calendar phase (facilities[CAMPUS].config.academic_calendar_phase)
       // — drives the context-shifting hero banner. NULL = default NORMAL_WEEKDAY.
       query<{ config: Record<string, unknown> }>(
         `SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS' AND is_active LIMIT 1`,
-      ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { config: Record<string, unknown> }[] }; }),
       // Retention TTLs for HOD official artifacts (circular_card / confirmed_knowledge).
       query<{ hot_db_ttl_days: number; cold_r2_ttl_years: number }>(
         `SELECT hot_db_ttl_days, cold_r2_ttl_years
            FROM public.retention_policy_rules
           WHERE policy_key = 'hod_official_artifact' AND status = 'ACTIVE'
           ORDER BY cold_r2_ttl_years DESC LIMIT 1`,
-      ).catch(() => ({ rows: [] as { hot_db_ttl_days: number; cold_r2_ttl_years: number }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { hot_db_ttl_days: number; cold_r2_ttl_years: number }[] }; }),
       // HOD course-offering thresholds (academic_policy_rules, JJR23 COURSE_OFFERING).
       query<{ rule_expression: Record<string, unknown> }>(
         `SELECT rule_expression
            FROM public.academic_policy_rules
           WHERE regulation_code = 'JJR23' AND policy_category = 'COURSE_OFFERING'
           ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-      ).catch(() => ({ rows: [] as { rule_expression: Record<string, unknown> }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { rule_expression: Record<string, unknown> }[] }; }),
     ]);
 
   const reg = regulations.rows[0];
@@ -890,21 +891,21 @@ async function buildPrincipalOsLayer(): Promise<CatalogPayload["principalOsPolic
   const [regs, gov, retention, circuit, playbooks] = await Promise.all([
     query<{ code: string; version: number; status: string }>(
       `SELECT code, version, status FROM public.academic_regulations WHERE is_active ORDER BY version DESC NULLS LAST LIMIT 1`,
-    ).catch(() => ({ rows: [] as { code: string; version: number; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; status: string }[] }; }),
     query<{ action_key: string; channel: string; eligible_roles: string[]; required_approvers_count: number; status: string }>(
       `SELECT action_key, channel, eligible_roles, required_approvers_count, status
          FROM public.governance_matrix WHERE status IN ('ACTIVE','DRY_RUN_VERIFIED') ORDER BY action_key`,
-    ).catch(() => ({ rows: [] as { action_key: string; channel: string; eligible_roles: string[]; required_approvers_count: number; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { action_key: string; channel: string; eligible_roles: string[]; required_approvers_count: number; status: string }[] }; }),
     query<{ policy_key: string; hot_db_ttl_days: number | null; cold_r2_ttl_years: number | null }>(
       `SELECT policy_key, hot_db_ttl_days, cold_r2_ttl_years
          FROM public.retention_policy_rules ORDER BY policy_key`,
-    ).catch(() => ({ rows: [] as { policy_key: string; hot_db_ttl_days: number | null; cold_r2_ttl_years: number | null }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string; hot_db_ttl_days: number | null; cold_r2_ttl_years: number | null }[] }; }),
     query<{ circuit_open: boolean }>(
       `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-    ).catch(() => ({ rows: [] as { circuit_open: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; }),
     query<{ playbook_key: string; status: string; state_graph: Record<string, unknown> }>(
       `SELECT playbook_key, status, state_graph FROM public.lifecycle_playbooks WHERE playbook_key ILIKE '%rollover%' OR playbook_key ILIKE '%sem%' ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-    ).catch(() => ({ rows: [] as { playbook_key: string; status: string; state_graph: Record<string, unknown> }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { playbook_key: string; status: string; state_graph: Record<string, unknown> }[] }; }),
   ]);
 
   const META = new Set(["rbac_edit", "edit_governance", "governance_meta", "publish_regulation", "edit_thresholds", "debar_student", "campus_lockdown"]);
@@ -963,25 +964,25 @@ async function buildFacultyGatekeeperLayer(): Promise<CatalogPayload["facultyGat
       `SELECT config_payload FROM public.policy_versions
         WHERE policy_domain = 'faculty_gatekeeper' AND status = 'ACTIVE'
         ORDER BY effective_window DESC NULLS LAST LIMIT 1`,
-    ).catch(() => ({ rows: [] as { config_payload: Record<string, unknown> }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { config_payload: Record<string, unknown> }[] }; }),
     // routing_policies: private-only categories + SLA + abstention threshold
     query<{ policy_key: string; category: string; scope_filter: Record<string, unknown> }>(
       `SELECT policy_key, category, scope_filter FROM public.routing_policies ORDER BY policy_key`,
-    ).catch(() => ({ rows: [] as { policy_key: string; category: string; scope_filter: Record<string, unknown> }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_key: string; category: string; scope_filter: Record<string, unknown> }[] }; }),
     // llm_circuit_state
     query<{ circuit_open: boolean }>(
       `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-    ).catch(() => ({ rows: [] as { circuit_open: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; }),
     // form_schemas for the faculty form registry
     query<{ key: string; name: string; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown> }>(
       `SELECT form_key AS key, name, json_schema, ui_schema FROM public.form_schemas
         WHERE key IN ('attendance_amendment','class_reschedule','lab_swap','leave_delegation','faculty_grievance')
         ORDER BY key`,
-    ).catch(() => ({ rows: [] as { key: string; name: string; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown> }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { key: string; name: string; json_schema: Record<string, unknown>; ui_schema: Record<string, unknown> }[] }; }),
     // faculty_nav_items (the nav array — policy-as-data, no hardcoded nav)
     query<{ item_key: string; label: string; icon: string; href: string }>(
       `SELECT item_key, label, icon, href FROM public.faculty_nav_items ORDER BY sort_order`,
-    ).catch(() => ({ rows: [] as { item_key: string; label: string; icon: string; href: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { item_key: string; label: string; icon: string; href: string }[] }; }),
   ]);
 
   // Attendance policy from the faculty_gatekeeper policy row
@@ -1193,40 +1194,40 @@ async function buildCatalog(): Promise<CatalogPayload> {
                   AND true) AS n
            FROM public.departments d
           ORDER BY d.code`,
-      ).catch(() => ({ rows: [] as { code: string; name: string; n: number }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; n: number }[] }; }),
       query<{ block: string; n: number }>(
         `SELECT btrim(sd.hostel_block) AS block, COUNT(*) AS n
            FROM public.student_details sd
           WHERE sd.hostel_block IS NOT NULL AND btrim(sd.hostel_block) <> ''
           GROUP BY 1 ORDER BY n DESC, block`,
-      ).catch(() => ({ rows: [] as { block: string; n: number }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { block: string; n: number }[] }; }),
       query<{ year: number; section: string }>(
         `SELECT DISTINCT sd.year, sd.section
            FROM public.student_details sd
           WHERE sd.year IS NOT NULL
           ORDER BY sd.year, sd.section`,
-      ).catch(() => ({ rows: [] as { year: number; section: string }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { year: number; section: string }[] }; }),
       query<{ code: string; name: string; active: number }>(
         `SELECT location_code AS code, name,
                 COUNT(*) FILTER (WHERE is_active) AS active
            FROM public.gates
           GROUP BY location_code, name
           ORDER BY location_code`,
-      ).catch(() => ({ rows: [] as { code: string; name: string; active: number }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; active: number }[] }; }),
       query<{ code: string; name: string; requires_approval: boolean; approval_flow: string | null }>(
         `SELECT code, name, requires_approval, approval_flow
            FROM public.config_pass_types
           WHERE is_active
           ORDER BY code`,
-      ).catch(() => ({ rows: [] as { code: string; name: string; requires_approval: boolean; approval_flow: string | null }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; requires_approval: boolean; approval_flow: string | null }[] }; }),
       query<{ code: string; display: string }>(
         `SELECT code, display_name AS display FROM public.config_roles WHERE is_active ORDER BY code`,
-      ).catch(() => ({ rows: [] as { code: string; display: string }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; display: string }[] }; }),
       query<{ category: string; n: number }>(
         `SELECT btrim(coalesce(t.tag, 'general')) AS category, COUNT(*) AS n
            FROM public.support_tickets t
           GROUP BY 1 ORDER BY n DESC`,
-      ).catch(() => ({ rows: [] as { category: string; n: number }[] })),
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { category: string; n: number }[] }; }),
     ]);
 
   const payload: CatalogPayload = {
@@ -1265,7 +1266,7 @@ async function buildCatalog(): Promise<CatalogPayload> {
 async function buildFaceTimePolicies(): Promise<CatalogPayload["faceTimePolicies"]> {
   const res = await query<{ record: Record<string, unknown> }>(
     `SELECT record FROM public.catalog_face_time_policies WHERE is_active ORDER BY record->>'candidateType'`,
-  ).catch(() => ({ rows: [] as { record: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { record: Record<string, unknown> }[] }; });
   if (res.rows.length) return res.rows.map((r) => r.record) as unknown as CatalogPayload["faceTimePolicies"];
   // Fallback defaults when the catalog table has no rows yet (first deploy).
   return [

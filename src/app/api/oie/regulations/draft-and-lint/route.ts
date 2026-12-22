@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/oie/regulations/draft-and-lint
@@ -44,7 +45,7 @@ async function activeReg(): Promise<{ code: string; version: number; status: str
   const r = await query<{ code: string; version: number; status: string }>(
     `SELECT code, version, status FROM public.academic_regulations
        WHERE status = 'ACTIVE' ORDER BY code, version DESC LIMIT 1`,
-  ).catch(() => ({ rows: [] as { code: string; version: number; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; version: number; status: string }[] }; });
   return r.rows[0] ?? null;
 }
 
@@ -52,7 +53,7 @@ async function nextVersionFor(code: string): Promise<number> {
   const r = await query<{ version: number }>(
     `SELECT version FROM public.academic_regulations WHERE code = $1 ORDER BY version DESC LIMIT 1`,
     [code],
-  ).catch(() => ({ rows: [] as { version: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { version: number }[] }; });
   return (r.rows[0]?.version ?? 0) + 1;
 }
 
@@ -73,7 +74,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<DraftLintBody, Au
       const src = await query<{ policy_text: string; program_code: string | null; title: string | null }>(
         `SELECT policy_text, program_code, title FROM public.academic_regulations WHERE code = $1 AND status = 'ACTIVE' ORDER BY version DESC LIMIT 1`,
         [code],
-      ).catch(() => ({ rows: [] as { policy_text: string; program_code: string | null; title: string | null }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_text: string; program_code: string | null; title: string | null }[] }; });
       if (!src.rows[0]) return fail("SOURCE_NOT_FOUND", "No active source version.", 409);
       await query(
         `INSERT INTO public.academic_regulations
@@ -111,7 +112,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<DraftLintBody, Au
       const draft = await query<{ policy_text: string; version: number; status: string }>(
         `SELECT policy_text, version, status FROM public.academic_regulations WHERE code = $1 ORDER BY version DESC LIMIT 1`,
         [code],
-      ).catch(() => ({ rows: [] as { policy_text: string; version: number; status: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { policy_text: string; version: number; status: string }[] }; });
       const issues = await runPolicyLinter(code, draft);
       let dryRunDelta: unknown = null;
       if (body.action === "dry_run" && code && draft.rows[0]) {
@@ -125,13 +126,13 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<DraftLintBody, Au
                FROM public.attendance_records a
               JOIN public.users u ON u.id = a.person_id AND u.role = 'student'
               GROUP BY a.person_id`,
-          ).catch(() => ({ rows: [] as { user_id: string; present: number; total: number }[] }));
+          ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string; present: number; total: number }[] }; });
           const currentRow = await query<{ rule_expression: Record<string, unknown> }>(
             `SELECT rule_expression FROM public.academic_policy_rules
                WHERE regulation_code = (SELECT code FROM public.academic_regulations WHERE is_active ORDER BY version DESC LIMIT 1)
                  AND policy_category = 'ATTENDANCE'
               ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-          ).catch(() => ({ rows: [] as { rule_expression: Record<string, unknown> }[] }));
+          ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { rule_expression: Record<string, unknown> }[] }; });
           const currentPolicy = (currentRow.rows[0]?.rule_expression as { rules?: unknown } | undefined) ?? { rules: [] };
           const facts = cohort.rows.map((s) => ({
             user_id: s.user_id,
@@ -192,7 +193,7 @@ async function runPolicyLinter(code: string | undefined, draft: { rows: { policy
              AND tstzrange(a.effective_from, a.effective_to) && tstzrange(b.effective_from, b.effective_to)
          )`,
     [code],
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   if (Number(overlap.rows[0]?.n ?? 0) > 0) errors.push("tstzrange overlap: two ACTIVE versions of the same regulation overlap in time.");
   // Coverage gap: a cohort with no active policy.
   const gap = await query<{ n: number }>(
@@ -204,7 +205,7 @@ async function runPolicyLinter(code: string | undefined, draft: { rows: { policy
           AND a.scope_filter @> jsonb_build_object('cohort_id', c.id)
           AND tstzrange(a.effective_from, a.effective_to) @> c.enrollment_year::date
       )`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   if (Number(gap.rows[0]?.n ?? 0) > 0) errors.push("Cohort coverage gap: at least one enrollment cohort has no ACTIVE regulation.");
   // Role integrity: policy references a role not in config_roles.
   const dangling = await query<{ n: number }>(
@@ -216,7 +217,7 @@ async function runPolicyLinter(code: string | undefined, draft: { rows: { policy
           WHERE NOT EXISTS (SELECT 1 FROM public.config_roles cr WHERE cr.code = r.v)
         )`,
     [code],
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   if (Number(dangling.rows[0]?.n ?? 0) > 0) errors.push("Dangling role: regulation scope references a role not present in config_roles.");
   return { errors, warnings };
 }

@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/runtime/update — validate runtime_profiles / spatial
@@ -64,7 +65,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<RuntimeUpdateBody
   const current = await query<{ config_json: Record<string, unknown>; version: number }>(
     `SELECT config_json, version FROM public.runtime_profiles WHERE profile_key = $1 AND status = 'ACTIVE' ORDER BY version DESC LIMIT 1`,
     [profileKey],
-  ).catch(() => ({ rows: [] as { config_json: Record<string, unknown>; version: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { config_json: Record<string, unknown>; version: number }[] }; });
   const nextConfig = { ...(current.rows[0]?.config_json ?? {}), ...knobs };
 
   if (body.spatialOnly) {

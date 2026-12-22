@@ -7,6 +7,7 @@ import { withActiveShift } from "@/middleware/activeShift";
 import { getBlueprint, getRefCategories, type GateEventType, type GateContext } from "@/lib/gate/blueprints";
 import { recordGateEvent, GateValidationError } from "@/lib/gate/events";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/gate/events?role=&gateType=&eventType=&context=
@@ -75,7 +76,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
     const { rows: devRows } = await query<{ station_type: string }>(
       `SELECT station_type FROM public.location_devices WHERE id = $1::uuid LIMIT 1`,
       [deviceId],
-    ).catch(() => ({ rows: [] as { station_type: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { station_type: string }[] }; });
     if (devRows[0]?.station_type === "mess") {
       return NextResponse.json(
         { success: false, error: "Mess station device cannot post gate events" },

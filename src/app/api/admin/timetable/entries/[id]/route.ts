@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
@@ -227,5 +228,9 @@ async function handleDelete(
   }
 }
 
-export const PATCH = withAuthorization(handlePatch, { requiredRole: TIMETABLE_MANAGE_ROLES });
-export const DELETE = withAuthorization(handleDelete, { requiredRole: TIMETABLE_MANAGE_ROLES });
+export const PATCH = withMutationGuard(handlePatch, {
+  requiredRole: TIMETABLE_MANAGE_ROLES,
+});
+export const DELETE = withMutationGuard(handleDelete, {
+  requiredRole: TIMETABLE_MANAGE_ROLES,
+});

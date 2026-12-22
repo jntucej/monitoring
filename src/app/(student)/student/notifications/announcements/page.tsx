@@ -9,7 +9,7 @@ import { AuthGuard } from "@/components/shared/AuthGuard";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { Megaphone, FileText, CalendarDays, AlertTriangle, Siren, Bell } from "lucide-react";
+import { Megaphone, FileText, CalendarDays, AlertTriangle, Siren, Bell, Loader2 } from "lucide-react";
 import type { Role } from "@/lib/types";
 import { AnnouncementsResponse, fmtDateTime, KIND_LABELS } from "../_shared";
 
@@ -24,7 +24,7 @@ const KIND_ICONS: Record<string, typeof Megaphone> = {
 const FILTERS = Object.keys(KIND_LABELS);
 
 function Inner() {
-  const { data } = useApiResource<AnnouncementsResponse>("/api/announcements/active", {
+  const { data, loading, error, refresh } = useApiResource<AnnouncementsResponse>("/api/announcements/active", {
     ttlMs: 30_000,
   });
   const [activeKind, setActiveKind] = useState<string>("all");
@@ -110,7 +110,24 @@ function Inner() {
         })}
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-bg-surface p-6 text-sm text-text-muted">
+          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          Loading announcements…
+        </div>
+      ) : error ? (
+        <div className="rounded-xl border border-border bg-bg-surface p-6">
+          <p className="text-sm font-semibold text-action-danger">Could not load announcements</p>
+          <p className="mt-1 text-xs text-text-muted">{error}</p>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="mt-3 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-[var(--bg-raised)]"
+          >
+            Try again
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
         <EmptyState
           title="No announcements"
           description={activeKind !== "all" ? `No ${KIND_LABELS[activeKind]?.toLowerCase() ?? activeKind} published yet.` : "Nothing new."}
@@ -126,7 +143,7 @@ function Inner() {
                   <div
                     className={`mt-0.5 rounded-md p-1.5 ${
                       item.priority === "urgent"
-                        ? "bg-red-500/10 text-red-600"
+                        ? "bg-action-danger/10 text-action-danger"
                         : "bg-bg-surface-muted text-text-secondary"
                     }`}
                   >
@@ -136,7 +153,7 @@ function Inner() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-text-primary">{item.title}</span>
                       {item.priority === "urgent" && (
-                        <span className="rounded-full bg-red-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
+                        <span className="rounded-full bg-action-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-action-danger">
                           URGENT
                         </span>
                       )}

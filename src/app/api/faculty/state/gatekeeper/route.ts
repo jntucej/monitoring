@@ -15,6 +15,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 export interface FacultyGatekeeperState {
   identity: { name: string; role: string };
@@ -79,17 +80,17 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
 
   // 1) Identity + active leave delegation.
   const [identity, delegation, circuit] = await Promise.all([
-    query<{ name: string }>(`SELECT name FROM public.users WHERE id = $1`, [auth.userId]).catch(() => ({ rows: [] as { name: string }[] })),
+    query<{ name: string }>(`SELECT name FROM public.users WHERE id = $1`, [auth.userId]).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { name: string }[] }; }),
     query<{ delegate_label: string; window_start: string; window_end: string; status: string }>(
       `SELECT delegate_label, window_start::text, window_end::text, status
          FROM public.faculty_delegations
         WHERE faculty_id = $1 AND status = 'ACTIVE'
         ORDER BY requested_at DESC LIMIT 1`,
       [auth.userId],
-    ).catch(() => ({ rows: [] as { delegate_label: string; window_start: string; window_end: string; status: string }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { delegate_label: string; window_start: string; window_end: string; status: string }[] }; }),
     query<{ circuit_open: boolean }>(
       `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-    ).catch(() => ({ rows: [] as { circuit_open: boolean }[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; }),
   ]);
 
   const activeDel = delegation.rows[0];
@@ -113,7 +114,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
         ))
       ORDER BY c.name NULLS LAST`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { class_id: string; class_label: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { class_id: string; class_label: string }[] }; });
 
   const registerLocks: FacultyGatekeeperState["registerLocks"] = [];
   for (const cid of classIds.rows) {
@@ -123,7 +124,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
         WHERE class_id = $1
         ORDER BY period_start DESC NULLS LAST`,
       [cid.class_id],
-    ).catch(() => ({ rows: [] as Array<{ period_label: string; lock_status: string; amendment_count: number; total_periods: number; mid_term_bonus_applied: boolean }> }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ period_label: string; lock_status: string; amendment_count: number; total_periods: number; mid_term_bonus_applied: boolean }> }; });
     for (const l of locks.rows) {
       registerLocks.push({
         classId: cid.class_id,
@@ -155,7 +156,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
           AND EXISTS (SELECT 1 FROM public.classes c WHERE c.id = $1 AND c.department_id = u.department_id)
         ORDER BY u.unique_id`,
       [cid.class_id] as string[],
-    ).catch(() => ({ rows: [] as Array<{ student_id: string; roll: string; name: string; subject_code: string; exam_type: string; term: string; max_marks: number; score: number }> }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ student_id: string; roll: string; name: string; subject_code: string; exam_type: string; term: string; max_marks: number; score: number }> }; });
     const byStudent = new Map<string, FacultyGatekeeperState["cieMarks"][number]>();
     for (const m of marks.rows) {
       const absent = m.score === -1;
@@ -185,7 +186,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       WHERE class_id = ANY($1::uuid[]) AND status IN ('OPEN','ANSWERED')
       ORDER BY abstention_count DESC NULLS LAST, created_at DESC`,
     [JSON.stringify(classIds.rows.map((c) => c.class_id))] as unknown as string[],
-  ).catch(() => ({ rows: [] as Array<{ id: string; topic: string; question: string; abstention_count: number; status: string; section_tag: string }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ id: string; topic: string; question: string; abstention_count: number; status: string; section_tag: string }> }; });
   const knowledgeGaps = kg.rows.map((r) => ({
     clusterId: r.id,
     topic: r.topic,
@@ -212,7 +213,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
        ) w ON TRUE
       WHERE d.target_role = 'faculty' AND d.status IN ('submitted','routed')
       ORDER BY COALESCE(w.due_at, '9999-12-31'::timestamp)::text`,
-  ).catch(() => ({ rows: [] as Array<{ id: string; roll: string; name: string; topic: string; question: string; due_at: string | null }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ id: string; roll: string; name: string; topic: string; question: string; due_at: string | null }> }; });
 
   // Private-category detection from the question prefix (seed convention)
   // — the authoritative list is catalog routing.privateOnlyCategories;
@@ -247,7 +248,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       WHERE ma.mentor_id = $1 AND ma.status = 'ACTIVE' AND ma.academic_year = 2027
       ORDER BY u.unique_id`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as Array<{ mentee_id: string; roll: string; name: string; status: string }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ mentee_id: string; roll: string; name: string; status: string }> }; });
 
   const mentees: FacultyGatekeeperState["mentees"] = [];
   for (const r of menteeRows.rows) {
@@ -258,7 +259,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
          LEFT JOIN public.attendance_records ar ON ar.person_id = u.id AND ar.date >= (NOW() - interval '30 days')::date
         WHERE u.id = $1`,
       [r.mentee_id],
-    ).catch(() => ({ rows: [] as { present: string; total: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { present: string; total: string }[] }; });
     const present = Number(att.rows[0]?.present ?? 0);
     const total = Number(att.rows[0]?.total ?? 0);
     const pct = total > 0 ? Math.round((present / total) * 1000) / 10 : null;
@@ -279,7 +280,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
     `SELECT id::text, event_type, status, created_at::text
        FROM public.domain_outbox
       ORDER BY created_at DESC NULLS LAST LIMIT 8`,
-  ).catch(() => ({ rows: [] as Array<{ id: string; event_type: string; status: string; created_at: string }> }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Array<{ id: string; event_type: string; status: string; created_at: string }> }; });
 
   return ok<FacultyGatekeeperState>({
     identity: {

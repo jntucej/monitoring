@@ -4,6 +4,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { computeCohortImpactDelta } from "@/lib/policy-engine";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/principal/policy/lint-and-dryrun
@@ -61,7 +62,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
           AND (effective_from, coalesce(effective_to, 'infinity'::timestamptz))
               && ($2::timestamptz, coalesce($3, 'infinity'::timestamptz))`,
       [body.key, body.cohortFrom ?? "1900-01-01", body.cohortTo ?? null],
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     if (Number(overlap.rows[0]?.n ?? 0) > 0) {
       issues.push({ code: "TSTZRANGE_OVERLAP", message: `Overlaps ${overlap.rows![0].n} ACTIVE ${g.table} rows on the same scope.`, blocking: true });
     }
@@ -80,7 +81,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
                  WHERE NOT EXISTS (SELECT 1 FROM public.config_roles cr WHERE cr.code = r)
                ))`,
       [body.key],
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     if (Number(dangling.rows[0]?.n ?? 0) > 0) {
       issues.push({ code: "DANGLING_ROLES", message: "eligible_roles is empty or references a role not in config_roles.", blocking: true });
     }
@@ -96,7 +97,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
           AND year::text >= $1::int
           AND year::text <= $2::int`,
       [body.cohortFrom, body.cohortTo],
-    ).catch(() => ({ rows: [] as { n: number }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
     if (Number(covered.rows[0]?.n ?? 0) === 0) {
       issues.push({ code: "UNCOVERED_COHORT", message: `No active students in cohort ${body.cohortFrom}–${body.cohortTo}.`, blocking: false });
     }
@@ -121,14 +122,14 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
            FROM public.attendance_records a
           JOIN public.users u ON u.id = a.person_id AND u.role = 'student'
           GROUP BY a.person_id`,
-      ).catch(() => ({ rows: [] as { user_id: string; present: number; total: number }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { user_id: string; present: number; total: number }[] }; });
       // The current active policy tree (for the before/after comparison).
       const currentPolicyRow = await query<{ rule_expression: Record<string, unknown> }>(
         `SELECT rule_expression FROM public.academic_policy_rules
           WHERE regulation_code = (SELECT code FROM public.academic_regulations WHERE is_active ORDER BY version DESC LIMIT 1)
             AND policy_category = 'ATTENDANCE'
           ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-      ).catch(() => ({ rows: [] as { rule_expression: Record<string, unknown> }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { rule_expression: Record<string, unknown> }[] }; });
       const currentPolicy = (currentPolicyRow.rows[0]?.rule_expression as { rules?: unknown } | undefined) ?? { rules: [] };
       const facts = cohort.rows.map((s) => ({
         user_id: s.user_id,

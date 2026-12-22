@@ -8,6 +8,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface MovementRow {
   id: string;
@@ -24,7 +25,7 @@ async function implGet(_req: NextRequest, { auth }: ApiChainContext<unknown, Aut
   const { rows: user } = await query<{ id: string }>(
     `SELECT id FROM public.users WHERE id = $1 LIMIT 1`,
     [_req.nextUrl.pathname.split("/").filter(Boolean).pop() ?? ""],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   // Fallback: parse the ID from the URL.
   const segments = _req.nextUrl.pathname.split("/").filter(Boolean);
   const studentId = decodeURIComponent(segments[segments.length - 1] ?? "");
@@ -40,7 +41,7 @@ async function implGet(_req: NextRequest, { auth }: ApiChainContext<unknown, Aut
       ORDER BY m.timestamp DESC
       LIMIT 100`,
     [studentId],
-  ).catch(() => ({ rows: [] as MovementRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as MovementRow[] }; });
 
   return ok({ studentId, movements: rows });
 }

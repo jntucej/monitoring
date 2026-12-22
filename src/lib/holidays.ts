@@ -12,6 +12,7 @@
 // everywhere. Pure reads; no writes here.
 // ─────────────────────────────────────────────────────────────────────────────
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 export interface Holiday {
   id: string;
@@ -46,7 +47,7 @@ export async function getHolidays(
         ${scopeClause}
       ORDER BY exception_date ASC`,
     params,
-  ).catch(() => ({ rows: [] as Holiday[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as Holiday[] }; });
   return rows ?? [];
 }
 

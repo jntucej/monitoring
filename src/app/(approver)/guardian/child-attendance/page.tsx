@@ -12,7 +12,8 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { useAuthStore } from "@/stores/authStore";
 import { getAuthHeaders } from "@/lib/utils";
 import {
-  BarChart3
+  BarChart3,
+  RefreshCcw
 } from "lucide-react";
 
 const ChildActivityReviewPanel = lazy(
@@ -79,6 +80,7 @@ function ChildAttendanceInner() {
 function ChildSelector({ onPick }: { onPick: (id: string) => void }) {
   const [children, setChildren] = useState<Array<{ id: string; name: string }>>([]);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,12 +88,17 @@ function ChildSelector({ onPick }: { onPick: (id: string) => void }) {
       try {
         const authUser = useAuthStore.getState().user;
         const parentId = authUser?.id;
-        if (!parentId) return;
+        if (!parentId) { setLoaded(true); return; }
         const res = await fetch(`/api/students?parentId=${parentId}`, {
           headers: getAuthHeaders(),
           cache: "no-store",
         });
-        if (cancelled || !res.ok) return;
+        if (cancelled) return;
+        if (!res.ok) {
+          setError(`Could not load linked children (HTTP ${res.status}).`);
+          setLoaded(true);
+          return;
+        }
         const json = await res.json().catch(() => null);
         const kids = Array.isArray(json?.data) ? json.data : [];
         setChildren(
@@ -100,6 +107,8 @@ function ChildSelector({ onPick }: { onPick: (id: string) => void }) {
             name: k.fullName ?? k.name ?? "Child",
           })).filter((k: { id: string }) => k.id)
         );
+      } catch {
+        setError("Network error — check your connection and try again.");
       } finally {
         if (!cancelled) setLoaded(true);
       }
@@ -110,6 +119,19 @@ function ChildSelector({ onPick }: { onPick: (id: string) => void }) {
   }, []);
 
   if (!loaded) return <PageLoading />;
+  if (error) {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
+        <p className="text-sm text-amber-800">{error}</p>
+        <button
+          onClick={() => { setLoaded(false); setError(null); }}
+          className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-action-primary hover:text-action-primary/80"
+        >
+          <RefreshCcw className="w-3 h-3" /> Retry
+        </button>
+      </div>
+    );
+  }
   if (children.length === 0)
     return (
       <div className="surface-card mt-3 space-y-2 bg-bg-surface p-6 text-center">

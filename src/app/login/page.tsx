@@ -2,13 +2,14 @@ import Link from "next/link";
 import { LoginForm } from "@/components/shared/LoginForm";
 import { Suspense } from "react";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { PageLoading } from "@/components/shared/LoadingStates";
 
 export default function CinematicLoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh flex items-center justify-center bg-bg-base text-text-muted">
-          Loading...
+        <div className="min-h-dvh flex items-center justify-center bg-bg-base">
+          <PageLoading />
         </div>
       }
     >

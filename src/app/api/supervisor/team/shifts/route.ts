@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/team/shifts
@@ -44,7 +45,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
      WHERE u.role IN ('operator','supervisor','worker','staff')
      ORDER BY u.name`,
     []
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
   return ok({
     workers: rows.map((u) => ({

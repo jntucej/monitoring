@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/admin/categories — live, DB-derived categories.
@@ -27,7 +28,7 @@ async function handleGet(_req: NextRequest) {
        LEFT JOIN public.student_details sd ON sd.department = d.code
       GROUP BY d.code, d.name
       ORDER BY students DESC, d.code`,
-  ).catch(() => ({ rows: [] as { code: string; name: string; students: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; students: number }[] }; });
 
   const departments: Cat<string>[] = deptRows.map((r) => ({
     code: r.code,
@@ -42,7 +43,7 @@ async function handleGet(_req: NextRequest) {
       WHERE sd.hostel_block IS NOT NULL AND btrim(sd.hostel_block) <> ''
       GROUP BY 1
       ORDER BY students DESC, block`,
-  ).catch(() => ({ rows: [] as { block: string; students: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { block: string; students: number }[] }; });
 
   const hostelBlocks: Cat<string>[] = blockRows.map((r) => ({
     code: r.block,
@@ -56,7 +57,7 @@ async function handleGet(_req: NextRequest) {
        FROM public.gates
       GROUP BY location_code, name
       ORDER BY location_code`,
-  ).catch(() => ({ rows: [] as { code: string; name: string; active: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; active: number }[] }; });
 
   const gates: Cat<string>[] = gateRows.map((r) => ({
     code: r.code,
@@ -71,7 +72,7 @@ async function handleGet(_req: NextRequest) {
       WHERE u.status = 'ACTIVE'
       GROUP BY 1
       ORDER BY headcount DESC`,
-  ).catch(() => ({ rows: [] as { role: string; headcount: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { role: string; headcount: number }[] }; });
 
   const roles: Cat<string>[] = roleRows.map((r) => ({
     code: r.role,

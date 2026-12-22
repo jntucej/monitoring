@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/health/public — the single cached aggregator that powers the entire
@@ -97,17 +98,17 @@ export async function GET() {
 
   const [portalRes, countsRes, regsRes, telemetryRes] = await Promise.all([
     query(`SELECT hero_word, hero_thesis, show_simulator, show_public_notices, cta_primary_label, cta_primary_href
-       FROM public.public_portal_config WHERE config_key = 'HOMEPAGE_MAIN' LIMIT 1`).catch(() => ({ rows: [] as any[] })),
+       FROM public.public_portal_config WHERE config_key = 'HOMEPAGE_MAIN' LIMIT 1`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
     query(`SELECT
          (SELECT COUNT(*)::int FROM public.facilities WHERE category = 'GATE' AND is_active = TRUE) AS active_gates,
          (SELECT COUNT(*)::int FROM public.facilities WHERE category = 'HOSTEL_BLOCK' AND is_active = TRUE) AS active_hostels,
          (SELECT COUNT(*)::int FROM public.org_units WHERE unit_type = 'DEPARTMENT' AND is_active = TRUE) AS active_departments,
-         (SELECT COUNT(*)::int FROM public.academic_regulations WHERE is_active = TRUE) AS active_regulations`).catch(() => ({ rows: [] as any[] })),
+         (SELECT COUNT(*)::int FROM public.academic_regulations WHERE is_active = TRUE) AS active_regulations`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
     query(`SELECT ar.code AS regulation_code, apr.rule_expression AS attendance_policy
        FROM public.academic_regulations ar
        LEFT JOIN public.academic_policy_rules apr ON apr.regulation_code = ar.code AND apr.policy_category = 'ATTENDANCE'
-       WHERE ar.is_active = TRUE ORDER BY ar.effective_from DESC LIMIT 6`).catch(() => ({ rows: [] as any[] })),
-    query(`SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS_TELEMETRY_POLICY' LIMIT 1`).catch(() => ({ rows: [] as any[] })),
+       WHERE ar.is_active = TRUE ORDER BY ar.effective_from DESC LIMIT 6`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
+    query(`SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS_TELEMETRY_POLICY' LIMIT 1`).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
   ]);
 
   const portal = portalRes.rows[0] ?? {

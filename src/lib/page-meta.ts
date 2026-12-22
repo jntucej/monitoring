@@ -46,6 +46,7 @@ export const PAGE_META: Record<string, { title: string; description?: string }> 
   "/sysadmin/people": { title: "People Management", description: "User provisioning and lifecycle" },
   "/sysadmin/promotions": { title: "Promotions", description: "Role promotions and approvals" },
   "/sysadmin/roles": { title: "Roles & Permissions", description: "Role registry and permission matrix" },
+  "/sysadmin/s5-power-schedule": { title: "S5 Power Schedule", description: "Nightly auto power-off and RTC wake schedule" },
   "/sysadmin/safety": { title: "Safety", description: "Security status and zero-trust policies" },
   "/sysadmin/scheduling": { title: "Smart Scheduling", description: "AI-powered scheduling suggestions" },
   "/sysadmin/security": { title: "Security", description: "Zero-trust security and IP policies" },

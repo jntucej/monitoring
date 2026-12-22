@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/hostel/state — the single, zero-hardcoding state endpoint for the
@@ -92,12 +93,12 @@ async function occupancy() {
   // OUTSIDE = residents on an active home/outing pass. Live data only.
   const totalResidents = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.hostel_room_allotments WHERE vacated_at IS NULL`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   const outside = await query<{ n: number }>(
     `SELECT COUNT(*)::int AS n FROM public.location_passes
        WHERE final_status IN ('APPROVED','APPROVED_PARENT','APPROVED_ADMIN')
          AND to_datetime >= NOW()`,
-  ).catch(() => ({ rows: [] as { n: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
   const total = Number(totalResidents.rows[0]?.n ?? 0);
   const out = Number(outside.rows[0]?.n ?? 0);
   return { inside: Math.max(0, total - out), outside: out, total };
@@ -113,7 +114,7 @@ async function gatePasses(teleOneClick: Set<string>) {
             qr_code
        FROM public.location_passes
       ORDER BY requested_at DESC NULLS LAST LIMIT 50`,
-  ).catch(() => ({ rows: [] as { id: string; roll: string; reason: string; guardian_status: string; admin_status: string; final_status: string; from_datetime: string; to_datetime: string; qr_code: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; roll: string; reason: string; guardian_status: string; admin_status: string; final_status: string; from_datetime: string; to_datetime: string; qr_code: string | null }[] }; });
   return rows.rows.map((r) => ({
     id: r.id,
     roll: r.roll,
@@ -140,7 +141,7 @@ async function curfewReturns() {
        FROM public.curfew_returns cr
        LEFT JOIN public.users u ON u.id = cr.resident_id
       ORDER BY cr.expected_return DESC NULLS LAST LIMIT 25`,
-  ).catch(() => ({ rows: [] as { id: string; roll: string | null; leave_type: string; expected_return: string; actual_return: string | null; curfew_compliance: string; escalated: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; roll: string | null; leave_type: string; expected_return: string; actual_return: string | null; curfew_compliance: string; escalated: boolean }[] }; });
   return rows.rows.map((r) => ({
     id: r.id, roll: r.roll, leaveType: r.leave_type,
     expectedReturn: r.expected_return, actualReturn: r.actual_return,
@@ -157,7 +158,7 @@ async function curfewWatches() {
        COUNT(*)::int AS total
      FROM public.deadline_watches
      WHERE watch_type = 'CURFEW_RETURN'`,
-  ).catch(() => ({ rows: [] as { open: number; breached: number; total: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { open: number; breached: number; total: number }[] }; });
   return r.rows[0] ?? { open: 0, breached: 0, total: 0 };
 }
 
@@ -182,7 +183,7 @@ async function biometricFeed() {
        FROM public.processed_events pe
        LEFT JOIN public.integration_adapters adapter ON adapter.adapter_key LIKE '%h0201%'
       ORDER BY pe.processed_at DESC NULLS LAST LIMIT 25`,
-  ).catch(() => ({ rows: [] as { id: string; device: string; punch_type: string; idempotency: string; anomaly_tag: string | null; processed_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; device: string; punch_type: string; idempotency: string; anomaly_tag: string | null; processed_at: string }[] }; });
   return rows.rows.map((r) => ({
     id: r.id, device: r.device, punchType: r.punch_type,
     idempotency: r.idempotency, anomalyTag: r.anomaly_tag, at: r.processed_at,
@@ -192,15 +193,15 @@ async function biometricFeed() {
 async function messLedger() {
   const counters = await query<{ block_id: string; active: boolean }>(
     `SELECT block_id, active FROM public.mess_counters ORDER BY block_id`,
-  ).catch(() => ({ rows: [] as { block_id: string; active: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { block_id: string; active: boolean }[] }; });
   const recon = await query<{ day: string; issued: number; consumed: number; boarders: number; anomalies: number }>(
     `SELECT day::text, issued, consumed, boarders, anomalies FROM public.mess_reconciliation ORDER BY day DESC LIMIT 14`,
-  ).catch(() => ({ rows: [] as { day: string; issued: number; consumed: number; boarders: number; anomalies: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { day: string; issued: number; consumed: number; boarders: number; anomalies: number }[] }; });
   // Rebate minimum consecutive days — read live from the facilities config
   // (the mess rebate validation threshold). Null when unset.
   const rebateMin = await query<{ v: string }>(
     `SELECT config->>'mess_rebate_min_consecutive_days' AS v FROM public.facilities WHERE facility_code = 'CAMPUS_TELEMETRY_POLICY' LIMIT 1`,
-  ).catch(() => ({ rows: [] as { v: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { v: string }[] }; });
   return {
     counters: counters.rows.map((c) => ({ block: c.block_id, active: c.active })),
     reconciliation: recon.rows.map((r) => ({ day: r.day, issued: Number(r.issued), consumed: Number(r.consumed), boarders: Number(r.boarders), anomalies: Number(r.anomalies) })),
@@ -213,18 +214,18 @@ async function facilitiesConfig() {
   const curfew = await query<{ facility_code: string; name: string; config: Record<string, unknown> }>(
     `SELECT facility_code, name, config FROM public.facilities
        WHERE category IN ('HOSTEL_BLOCK','GATE') AND (config->>'official_curfew_time' IS NOT NULL OR config->>'curfew_time' IS NOT NULL)`,
-  ).catch(() => ({ rows: [] as { facility_code: string; name: string; config: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { facility_code: string; name: string; config: Record<string, unknown> }[] }; });
   // GPS accuracy cutoff + web 1-click actions (CAMPUS_TELEMETRY_POLICY).
   const telemetry = await query<{ config: Record<string, unknown> }>(
     `SELECT config FROM public.facilities WHERE facility_code = 'CAMPUS_TELEMETRY_POLICY' LIMIT 1`,
-  ).catch(() => ({ rows: [] as { config: Record<string, unknown> }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { config: Record<string, unknown> }[] }; });
   const tel = telemetry.rows[0]?.config ?? {};
   const gpsCutoff = tel.gps_max_accuracy_meters != null ? Number(tel.gps_max_accuracy_meters) : null;
   const webActions = Array.isArray(tel.web_1click_allowed) ? (tel.web_1click_allowed as unknown as string[]) : [];
   // H0201 hardware profile.
   const hw = await query<{ hardware_profile: string | null }>(
     `SELECT hardware_profile FROM public.spatial_policies WHERE policy_key LIKE '%hostel%' OR policy_key LIKE '%gate%' ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { hardware_profile: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { hardware_profile: string | null }[] }; });
   return {
     curfewTimes: curfew.rows.map((c) => ({
       facility: c.facility_code,
@@ -251,19 +252,19 @@ async function hostelBridge() {
          OR 'hostel_manager' = ANY (d.escalation_chain)
          OR 'deputy_warden' = ANY (d.escalation_chain)
       ORDER BY d.created_at DESC LIMIT 25`,
-  ).catch(() => ({ rows: [] as { id: string; subject: string; status: string; created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; subject: string; status: string; created_at: string }[] }; });
 
   const antiRagging = await query<{ id: string; subject: string; status: string; created_at: string }>(
     `SELECT h.id::text, h.description AS subject, h.status, h.logged_at::text AS created_at
        FROM public.hostel_incidents h
       WHERE lower(h.category) LIKE '%rag%' OR lower(h.description) LIKE '%ragging%'
       ORDER BY h.logged_at DESC NULLS LAST LIMIT 15`,
-  ).catch(() => ({ rows: [] as { id: string; subject: string; status: string; created_at: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; subject: string; status: string; created_at: string }[] }; });
 
   // Ticking SLA watch on staged doubts.
   const sla = await query<{ entity_id: string; status: string }>(
     `SELECT entity_id::text, status FROM public.deadline_watches WHERE entity_type IN ('doubt_escalation','hostel_ticket') AND status IN ('OPEN','BREACHED')`,
-  ).catch(() => ({ rows: [] as { entity_id: string; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { entity_id: string; status: string }[] }; });
   const slaMap = new Map(sla.rows.map((r) => [r.entity_id, r.status]));
 
   return {
@@ -275,7 +276,7 @@ async function hostelBridge() {
 async function circuitOpen(): Promise<boolean> {
   const r = await query<{ circuit_open: boolean }>(
     `SELECT circuit_open FROM public.llm_circuit_state ORDER BY updated_at DESC NULLS LAST LIMIT 1`,
-  ).catch(() => ({ rows: [] as { circuit_open: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { circuit_open: boolean }[] }; });
   return Boolean(r.rows[0]?.circuit_open);
 }
 
@@ -287,7 +288,7 @@ async function implGet(_req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const nameRow = await query<{ name: string }>(
     `SELECT name FROM public.users WHERE id = $1 LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { name: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { name: string }[] }; });
 
   // Read the 1-click allowed actions live (CAMPUS_TELEMETRY_POLICY).
   const fac = await facilitiesConfig();

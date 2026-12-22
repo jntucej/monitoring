@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
 import { invalidateCatalogCache } from "@/lib/kernel/catalog-cache";
@@ -155,4 +156,6 @@ async function handlePatch(
   }
 }
 
-export const PATCH = withAuthorization(handlePatch, { requiredRole: TIMETABLE_MANAGE_ROLES });
+export const PATCH = withMutationGuard(handlePatch, {
+  requiredRole: TIMETABLE_MANAGE_ROLES,
+});

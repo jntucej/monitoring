@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/oie/rcrv/process — Recounting / Revaluation (RC/RV) handling.
@@ -35,7 +36,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<RcRvProcessBody, 
   const current = await query<{ id: string; status: string; score: number | null; subject_code: string; student_id: string; term: string }>(
     `SELECT id, status, score, subject_code, student_id, term FROM public.marks WHERE id = $1 LIMIT 1`,
     [markId],
-  ).catch(() => ({ rows: [] as { id: string; status: string; score: number | null; subject_code: string; student_id: string; term: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; status: string; score: number | null; subject_code: string; student_id: string; term: string }[] }; });
   const m = current.rows[0];
   if (!m) return fail("MARK_NOT_FOUND", "Mark row not found.", 404);
 
@@ -73,7 +74,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<RcRvProcessBody, 
        WHERE entity_id = $1 AND watch_type = 'SLA_ESCALATION' AND status IN ('OPEN','BREACHED')
       ORDER BY created_at DESC LIMIT 1`,
     [markId],
-  ).catch(() => ({ rows: [] as { id: string; status: string; due_at: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; status: string; due_at: string | null }[] }; });
   let watchClosed = false;
   if (watch.rows[0]) {
     // chk_watch_due: on RESOLVED, due_at must be > created_at.

@@ -4,6 +4,7 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { loadHierarchyDefinitions, resolvePersonTaxonomy } from "@/lib/presence/taxonomy-resolver";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const date = new URL(req.url).searchParams.get("date") ?? new Date().toISOString().slice(0, 10);
@@ -13,7 +14,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const { rows: ledger } = await query<{ person_id: string; candidate_type: string; department_code: string | null; presence_status: string; first_in_at: string | null; last_out_at: string | null; net_face_time_mins: number }>(
     `SELECT person_id::text, candidate_type, department_code, presence_status, first_in_at::text, last_out_at::text, net_face_time_mins
      FROM public.daily_face_time_ledger WHERE ledger_date = $1`, [date],
-  ).catch(() => ({ rows: [] as any }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any }; });
 
   // Resolve taxonomy for each person (DB-driven).
   const nodes = new Map<string, { total: number; present: number; absent: number; on_pass: number; unmatched: number }>();

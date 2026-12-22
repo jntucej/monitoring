@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/gate-live
@@ -36,7 +37,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
      WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))
      ORDER BY g.name`,
     [auth.supervisedGates && auth.supervisedGates.length > 0 ? auth.supervisedGates : null]
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
   // D-009 fix: heartbeat guard — retry query once on failure, add updatedAt
   let finalRows = rows;
@@ -54,7 +55,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
        FROM gates g WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))
        ORDER BY g.name`,
       [auth.supervisedGates && auth.supervisedGates.length > 0 ? auth.supervisedGates : null]
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
     finalRows = retry.rows;
   }
 

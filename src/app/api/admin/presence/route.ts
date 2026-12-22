@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
 import { allowedHostelBlock } from "@/lib/hostel-scope";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/admin/presence — live Inside vs. Outside headcount split for the
@@ -56,7 +57,7 @@ async function resolveHodDepartmentIds(
   const junction = await query<{ department_id: string }>(
     `SELECT DISTINCT department_id FROM public.user_departments WHERE user_id = $1::uuid`,
     [userId],
-  ).catch(() => ({ rows: [] as { department_id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { department_id: string }[] }; });
   const home = homeCode ? [homeCode] : [];
   return Array.from(new Set([...home, ...junction.rows.map((r) => r.department_id)]));
 }
@@ -201,7 +202,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       ORDER BY hb.code`,
     [],
     { currentRole: auth.role, currentUserId: auth.userId },
-  ).catch(() => ({ rows: [] as { block: string; capacity: number; occupancy: number; rooms: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { block: string; capacity: number; occupancy: number; rooms: number }[] }; });
 
   const capacityByBlock = new Map<string, BlockCapacityRow>();
   for (const r of capRows) {

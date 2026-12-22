@@ -4,6 +4,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/hod/os/bridge/escalate-oie — formally escalate an unresolved
@@ -31,7 +32,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   const esc = await query<{ id: string; topic: string }>(
     `SELECT id, topic FROM public.class_doubt_escalations WHERE id = $1::uuid LIMIT 1`,
     [escalationId],
-  ).catch(() => ({ rows: [] as { id: string; topic: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string; topic: string }[] }; });
   if (esc.rows.length === 0) {
     return fail("NOT_FOUND", "Escalation not found.", 404);
   }

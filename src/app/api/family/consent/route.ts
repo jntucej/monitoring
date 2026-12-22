@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/family/consent
@@ -37,7 +38,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   if (role === "guardian") {
     const cfg = await query<{ config: unknown }>(
       `SELECT config FROM facilities WHERE source_kind='facilities_config' LIMIT 1`,
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
     const allowed: string[] =
       ((cfg.rows[0]?.config as Record<string, unknown>)?.guardian_consent_allowed_pass_types as string[]) ??
       ["Day Out", "Medical"];

@@ -19,6 +19,7 @@ import { verifyAccessToken } from "@/lib/auth-token";
 import { query } from "@/lib/postgres";
 import { extractClientIp } from "@/lib/rate-limit";
 import { isPrivateIp, resolveIpLocation } from "@/lib/session-geo";
+import { log } from "@/lib/log";
 
 const UNKNOWN_IP = "unknown";
 
@@ -45,7 +46,7 @@ async function handleHeartbeat(req: NextRequest) {
   const userRes = await query<{ session_version: number | null; status: string }>(
     "SELECT session_version, status FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1",
     [payload.sub],
-  ).catch(() => ({ rows: [] as { session_version: number | null; status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { session_version: number | null; status: string }[] }; });
 
   const user = userRes.rows[0];
   if (!user) return unauthorized("User account not found.");

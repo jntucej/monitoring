@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
   const [winsRes, insightsRes] = await Promise.all([
@@ -24,7 +25,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
           AND p.current_stage IN ('principal','completed')
         ORDER BY p.updated_at DESC
         LIMIT 30`
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
     query<{
       this_week: string;

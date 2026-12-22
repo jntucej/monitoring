@@ -7,12 +7,13 @@ import { withApiChain } from "@/lib/api-chain";
 import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 async function list(_req: NextRequest, _ctx: { auth: AuthContext }) {
   try {
     const { rows } = await query(
       `SELECT id, value, updated_at FROM system_settings ORDER BY id ASC`,
-    ).catch(() => ({ rows: [] as never[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     return ok(rows);
   } catch (err) {
     console.error("settings GET:", err);

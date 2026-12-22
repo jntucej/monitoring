@@ -14,6 +14,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { logAuditEvent } from "@/lib/audit";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface PrefRow {
   user_id: string;
@@ -29,7 +30,7 @@ async function implGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     `SELECT user_id::text, leave_alerts, updated_at::text FROM public.hod_alert_prefs
       WHERE user_id = $1::uuid LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as PrefRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as PrefRow[] }; });
   const row = rows[0];
   return ok({
     leaveAlerts: row?.leave_alerts ?? false,

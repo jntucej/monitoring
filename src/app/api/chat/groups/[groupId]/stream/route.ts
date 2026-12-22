@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import { getAuthHeaders } from "@/lib/utils";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 3600;
@@ -31,7 +32,7 @@ async function resolveGroup(groupIdOrSlug: string, userId: string): Promise<stri
         AND (m.effective_to IS NULL OR m.effective_to > NOW())
       LIMIT 1`,
     [groupIdOrSlug, userId],
-  ).catch(() => ({ rows: [] as { id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
   return rows[0]?.id ?? null;
 }
 

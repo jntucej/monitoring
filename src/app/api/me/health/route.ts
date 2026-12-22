@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/me/health
@@ -36,7 +37,7 @@ async function handleGet(_req: NextRequest): Promise<Response> {
             scan_p95_ms, error_rate, container_unhealthy
        FROM public.infra_snapshots
       ORDER BY captured_at DESC LIMIT 1`
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const latest = snapshot.rows[0];
 
@@ -71,7 +72,7 @@ async function handleGet(_req: NextRequest): Promise<Response> {
       `SELECT severity, title FROM public.status_updates
         WHERE severity = 'SEV-1' AND resolved_at IS NULL
         ORDER BY created_at DESC LIMIT 1`
-    ).catch(() => ({ rows: [] as never[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
     if (inc.rows[0]) openIncident = inc.rows[0];
   }
 

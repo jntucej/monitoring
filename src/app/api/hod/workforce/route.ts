@@ -22,6 +22,7 @@ import { query } from "@/lib/postgres";
 import { ok } from "@/server/http/response";
 import { getIstDateString } from "@/server/policy/dates";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 import {
   CATEGORY_ROLES,
   loadWorkforceAttendance,
@@ -73,7 +74,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const deptRes = await query<{ code: string; name: string | null; short_name: string | null }>(
     `SELECT code, name, short_name FROM public.departments WHERE code = $1 LIMIT 1`,
     [departmentId],
-  ).catch(() => ({ rows: [] as { code: string; name: string | null; short_name: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string | null; short_name: string | null }[] }; });
   const deptRow = deptRes.rows[0];
 
   const { people, summary } = await loadWorkforceAttendance({

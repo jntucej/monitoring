@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * M:1 department wiring — the HOD's effective department set.
@@ -21,7 +22,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       WHERE user_id = $1::uuid
       ORDER BY is_primary DESC, department_id`,
     [auth.userId]
-  ).catch(() => ({ rows: [] as { department_id: string; is_primary: boolean }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { department_id: string; is_primary: boolean }[] }; });
 
   const codes = Array.from(new Set([...home, ...junction.rows.map((r) => r.department_id)]));
   if (codes.length === 0) {
@@ -31,7 +32,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const names = await query<{ code: string; name: string | null }>(
     `SELECT code, name FROM departments WHERE code = ANY($1::text[])`,
     [codes]
-  ).catch(() => ({ rows: [] as { code: string; name: string | null }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string | null }[] }; });
   const nameMap = new Map(names.rows.map((r) => [r.code, r.name ?? r.code]));
 
   // Requested department (from query string) — must be one of the HOD's.

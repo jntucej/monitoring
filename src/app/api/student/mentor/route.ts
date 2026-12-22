@@ -15,6 +15,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { query } from "@/lib/postgres";
 import { ok } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface MentorRow {
   assignment_id: string;
@@ -44,7 +45,7 @@ async function implGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       ORDER BY ma.academic_year DESC NULLS LAST, ma.created_at DESC
       LIMIT 1`,
     [studentId],
-  ).catch(() => ({ rows: [] as MentorRow[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as MentorRow[] }; });
 
   const row = mentorRes.rows[0];
 

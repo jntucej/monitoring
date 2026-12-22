@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/retention
@@ -39,7 +40,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
        ORDER BY al.timestamp DESC
        LIMIT 20`,
       [auth.userId]
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; }),
 
     query<{
       this_week: string;

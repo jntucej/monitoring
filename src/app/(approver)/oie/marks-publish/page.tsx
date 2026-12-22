@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ListSkeleton } from "@/components/shared/ListSkeleton";
+import { PageLoading } from "@/components/shared/LoadingStates";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { postJson } from "@/lib/utils";
 import { CheckCircle2, Loader2, Send, AlertTriangle } from "lucide-react";
@@ -178,7 +179,7 @@ function MarksPublishInner() {
 export default function MarksPublishPage() {
   return (
     <AuthGuard allowedRoles={["controller_examinations", "admin", "sysadmin", "oie", "principal"] as Role[]}>
-      <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center text-sm text-text-muted">Loading...</div>}>
+      <Suspense fallback={<div className="flex min-h-[40vh] items-center justify-center"><PageLoading /></div>}>
         <MarksPublishInner />
       </Suspense>
     <DrillDownNav links={[

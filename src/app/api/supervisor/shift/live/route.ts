@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/supervisor/shift/live
@@ -40,7 +41,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       AND u.location_id IS NOT NULL
     ORDER BY u.name`,
     []
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
   return ok({
     shift: rows.map((u) => ({

@@ -17,6 +17,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 export const POST = withMutationGuard(async (req: NextRequest, { auth }: { auth: AuthContext }) => {
   if (!["staff"].includes(auth.role)) {
@@ -46,7 +47,7 @@ export const POST = withMutationGuard(async (req: NextRequest, { auth }: { auth:
   const dupCheck = await query<{ count: number }>(
     `SELECT COUNT(*)::int AS count FROM processed_events WHERE idempotency_key = $1`,
     [idempotencyKey],
-  ).catch(() => ({ rows: [] as { count: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { count: number }[] }; });
   const isDuplicate = Number(dupCheck.rows[0]?.count ?? 0) > 0;
 
   if (isDuplicate) {

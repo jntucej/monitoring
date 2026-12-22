@@ -5,6 +5,7 @@ import { query } from "@/lib/postgres";
 import { resolveAttendanceVerdict } from "@/server/policy/attendance-verdict";
 import { resolveScope } from "@/lib/student/scope";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * GET /api/student/state — the single, zero-hardcoding state endpoint for the
@@ -120,7 +121,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
        FROM public.student_details sd
       WHERE sd.user_id = $1 LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const d = details.rows[0];
   const isResidential = Boolean(d?.hostel_block && String(d.hostel_block).trim() !== "");
 
@@ -135,7 +136,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
        FROM public.attendance_records ar
       WHERE ar.person_id = $1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { attended: number; total: number }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { attended: number; total: number }[] }; });
   const attended = Number(att.rows[0]?.attended ?? 0);
   const total = Number(att.rows[0]?.total ?? 0);
   const aggregatePct = total > 0 ? Math.round((attended / total) * 1000) / 10 : null;
@@ -162,7 +163,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
        FROM public.fee_items fi
       WHERE fi.student_id = $1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { bal: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { bal: string }[] }; });
 
   // ── Gate & watch state ─────────────────────────────────────────────
   const pass = await query<{
@@ -178,7 +179,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
         AND to_datetime >= NOW()
       ORDER BY from_datetime ASC LIMIT 1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
   const p = pass.rows[0];
 
   // Live curfew / return deadline watch (deadline_watches, entity = pass id;
@@ -191,7 +192,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
           AND status = 'OPEN'
         ORDER BY due_at ASC LIMIT 1`,
       [p.id],
-    ).catch(() => ({ rows: [] as { due_at: string }[] }));
+    ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { due_at: string }[] }; });
     deadlineWatchDueAt = dw.rows[0]?.due_at ?? p.to_datetime;
   }
 
@@ -200,7 +201,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   const occupancy = await query<{ current_status: string }>(
     `SELECT current_status FROM public.campus_occupancy WHERE user_id = $1`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { current_status: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { current_status: string }[] }; });
   const rawStatus = occupancy.rows[0]?.current_status ?? null;
   const campusStatus = rawStatus === "IN" ? "INSIDE" : rawStatus === "OUT" ? "OUTSIDE" : null;
 
@@ -237,7 +238,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
     `SELECT id, topic, answer_text, regulation, confirmed_by_role, created_at
        FROM public.confirmed_knowledge
       ORDER BY created_at DESC LIMIT 20`,
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   const feedItems: StudentStatePayload["authorityBridge"]["classFeedItems"] =
     knowledge.rows.map((k) => ({
@@ -260,7 +261,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
       WHERE user_id = $1
       ORDER BY updated_at DESC LIMIT 10`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as never[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as never[] }; });
 
   return ok({
     identity: {

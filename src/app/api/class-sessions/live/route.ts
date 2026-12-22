@@ -39,6 +39,7 @@ import {
   type LiveSession,
 } from "@/lib/class-live-state";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 interface LegacySession {
   sessionId: string;
@@ -91,7 +92,7 @@ async function resolveHodDepartmentIds(auth: AuthContext): Promise<string[]> {
   const junction = await query<{ department_id: string }>(
     `SELECT DISTINCT department_id FROM public.user_departments WHERE user_id = $1::uuid`,
     [auth.userId],
-  ).catch(() => ({ rows: [] as { department_id: string }[] }));
+  ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { department_id: string }[] }; });
   const home = auth.departmentId ? [auth.departmentId] : [];
   return Array.from(new Set([...home, ...junction.rows.map((r) => r.department_id)]));
 }

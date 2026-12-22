@@ -3,6 +3,7 @@ import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import { log } from "@/lib/log";
 
 /**
  * POST /api/sysadmin/harness — the floating Sysadmin Dev Harness: 6 LIVE,
@@ -51,7 +52,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<SysadminHarnessBo
            VALUES ($1, $2, 'DEAD_LETTER', 5, 'simulated 5/5 retry exhaustion', NOW())
           RETURNING id::text`,
         [et, JSON.stringify({ simulated: true, at: new Date().toISOString(), by: auth.userId })],
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       return ok({ mutation: b.mutation, outboxId: ins.rows[0]?.id ?? null, dlqInjected: ins.rows.length > 0, note: "DEAD_LETTER event injected at 5/5 attempts." });
     }
 
@@ -72,7 +73,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<SysadminHarnessBo
       // can test the Immutable Meta-Rule co-sign).
       const principal = await query<{ id: string }>(
         `SELECT id FROM public.users WHERE role = 'principal' LIMIT 1`,
-      ).catch(() => ({ rows: [] as { id: string }[] }));
+      ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { id: string }[] }; });
       const pid = principal.rows[0]?.id ?? auth.userId;
       await query(
         `INSERT INTO public.policy_change_requests
@@ -94,7 +95,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<SysadminHarnessBo
              ON CONFLICT (idempotency_key) DO NOTHING
              RETURNING 1 AS n`,
           [key, JSON.stringify({ burst: i })],
-        ).catch(() => ({ rows: [] as { n: number }[] }));
+        ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { n: number }[] }; });
         if (ins.rows.length > 0) accepted += 1; else deduped += 1;
       }
       return ok({ mutation: b.mutation, key, accepted, deduped, note: `Duplicate burst: ${accepted} accepted, ${deduped} deduplicated silently.` });
