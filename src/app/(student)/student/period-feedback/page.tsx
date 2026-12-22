@@ -1,13 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
   AlertCircle,
   Loader2,
+  CalendarDays,
+  ArrowRight,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+import {
+  DashSurface,
+  Pill,
+  TONE_SOFT,
+  TONE_BAR,
+  TONE_TEXT,
+  type Tone,
+} from "@/components/student/dashboard/DashboardSurface";
+import { fmtRelative } from "@/components/student/dashboard/format";
 
 const PERIOD = {
   id: "IT3-2026-12-20-P3",
@@ -73,11 +88,16 @@ const TEACHING_CONCERNS = [
   "Only reading PPT",
   "Dictation without explanation",
   "No meaningful teaching",
-  "Incomplete topic",
-  "Incorrect explanation",
-  "Teacher absent",
-  "Late arrival",
-  "Early departure",
+  "Rushed through syllabus",
+  "Ignored student questions",
+];
+
+const LEARNING_OPTIONS: { value: FormData["learning"]; label: string }[] = [
+  { value: "yes", label: "Yes, learned something useful" },
+  { value: "partially", label: "Partially useful" },
+  { value: "no", label: "No, not useful" },
+  { value: "no-teaching", label: "No teaching happened" },
+  { value: "na", label: "Not applicable" },
 ];
 
 const CLASSROOM_DISRUPTIONS = [
@@ -95,21 +115,14 @@ const TEACHING_FIELDS: { key: keyof FormData["teaching"]; label: string }[] = [
   { key: "interaction", label: "Interaction & doubt clarification" },
 ];
 
-const LEARNING_OPTIONS: { value: FormData["learning"]; label: string }[] = [
-  { value: "yes", label: "Yes, I understood the topic" },
-  { value: "partially", label: "I understood partially" },
-  { value: "no", label: "I didn't understand" },
-  { value: "no-teaching", label: "No meaningful teaching occurred" },
-  { value: "na", label: "Not applicable" },
-];
-
-export default function Page() {
+export default function PeriodFeedbackPage() {
   const [formData, setFormData] = useState<FormData>({
     conducted: "yes",
     teaching: { clarity: 3, engagement: 3, time: 3, interaction: 3 },
     activities: [],
     learning: "yes",
     incident: "no",
+    incidentDescription: "",
     additional: "",
   });
 
@@ -149,18 +162,17 @@ export default function Page() {
   const shouldSkipTeaching = conducted === "no";
   const shouldSkipActivities = conducted === "no";
 
-  // Visible step order respects conditional skipping.
-  const teachingAndActivities: Array<"teaching" | "activities"> = shouldSkipTeaching
-    ? []
-    : ["teaching", "activities"];
+  const teachingAndActivities: Array<"teaching" | "activities"> =
+    shouldSkipTeaching ? [] : ["teaching", "activities"];
 
-  const visibleStepIds: Array<"conducted" | "teaching" | "activities" | "learning" | "feedback" | "incident"> = [
-    "conducted",
-    ...teachingAndActivities,
-    "learning",
-    "feedback",
-    "incident",
-  ];
+  const visibleStepIds: Array<
+    | "conducted"
+    | "teaching"
+    | "activities"
+    | "learning"
+    | "feedback"
+    | "incident"
+  > = ["conducted", ...teachingAndActivities, "learning", "feedback", "incident"];
 
   // Clamp index when conditional steps disappear.
   const clampedIndex = Math.min(stepIndex, Math.max(0, visibleStepIds.length - 1));
@@ -228,7 +240,8 @@ export default function Page() {
 
   const goNext = () => {
     if (!canProceed()) return;
-    if (stepIndex < visibleStepIds.length - 1) {
+    const idx = visibleStepIds.indexOf(currentStepId);
+    if (idx < visibleStepIds.length - 1) {
       setStepIndex((i) => i + 1);
     } else {
       handleSubmit();
@@ -274,104 +287,140 @@ export default function Page() {
 
   const progress = (visibleStepIds.indexOf(currentStepId) + 1) / visibleStepIds.length;
 
+  const statusTone: Tone =
+    submissionState === "error" ? "danger" : submissionState === "success" ? "ok" : "neutral";
+
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-6 bg-gray-50 min-h-screen">
-      {/* Submission success / error overlay */}
+    <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-6 min-h-screen">
+      <PageHeader
+        title="Period Feedback"
+        subtitle={fmtsubtitle()}
+        showMobileTitle
+      />
+      <ContextSituationBar
+        roleLabel="Student"
+        contextLabel={fmtsubtitle()}
+        purpose="Rate each scheduled class. One submission per student per period."
+        summary="Feedback is routed to the department and faculty for review."
+        statusPill={fmtRelative(new Date().toISOString())}
+        statusTone="info"
+        primaryAction={{ label: "Dashboard", href: "/student/dashboard" }}
+      />
+
+      {/* Submission outcome panels */}
       {submissionState === "success" && (
-        <div className="border rounded-lg p-6 bg-white shadow-sm">
-          <div className="flex items-center gap-3 mb-4">
-            <CheckCircle2 className="w-8 h-8 text-green-600" />
-            <h2 className="text-xl font-semibold">Feedback submitted</h2>
-          </div>
-          <p className="text-text-secondary mb-4">
-            Thank you — your period feedback has been recorded.
+        <DashSurface
+          title="Feedback submitted"
+          subtitle="Thank you — your period feedback has been recorded."
+          icon={CheckCircle2}
+          action={{ label: "Submit another", href: "#" }}
+        >
+          <p className="text-sm text-text-secondary">
+            Your feedback for <strong>{PERIOD.subject}</strong> ({PERIOD.section}) has been
+            recorded and will not be accepted again for this period.
           </p>
-          <button
-            className="btn-primary"
-            onClick={() => {
-              setSubmissionState("idle");
-              setFormData({
-                conducted: "yes",
-                teaching: { clarity: 3, engagement: 3, time: 3, interaction: 3 },
-                activities: [],
-                learning: "yes",
-                incident: "no",
-                incidentDescription: "",
-                additional: "",
-              });
-            }}
-          >
-            Submit another
-          </button>
-          &nbsp;
-          <a href="/student/dashboard" className="text-sm underline">
-            Return to dashboard
-          </a>
-        </div>
+          <div className="mt-4 flex items-center gap-3">
+            <Button
+              onClick={() => {
+                setSubmissionState("idle");
+                setFormData({
+                  conducted: "yes",
+                  teaching: { clarity: 3, engagement: 3, time: 3, interaction: 3 },
+                  activities: [],
+                  learning: "yes",
+                  incident: "no",
+                  incidentDescription: "",
+                  additional: "",
+                });
+              }}
+            >
+              Submit another
+            </Button>
+            <Link
+              href="/student/dashboard"
+              className="inline-flex items-center gap-1 text-sm font-medium text-action-primary hover:text-action-primary/80"
+            >
+              Return to dashboard <ArrowRight className="w-3 h-3 ml-0.5" />
+            </Link>
+          </div>
+        </DashSurface>
       )}
       {submissionState === "error" && (
-        <div className="border rounded-lg p-6 bg-white shadow-sm border-red-200 bg-red-50">
-          <div className="flex items-center gap-3 mb-4">
-            <AlertCircle className="w-8 h-8 text-red-600" />
-            <h2 className="text-xl font-semibold">Submission failed</h2>
+        <DashSurface
+          title="Submission failed"
+          subtitle={submitError ?? "Could not record your feedback."}
+          icon={AlertCircle}
+        >
+          <p className="text-sm text-text-secondary">
+            Please check your connection and try again. No data was lost.
+          </p>
+          <div className="mt-4">
+            <Button variant="primary" onClick={() => handleSubmit()} disabled={isSubmitting}>
+              Try again
+            </Button>
           </div>
-          <p className="text-red-700 mb-3">{submitError}</p>
-          <button className="btn-primary" onClick={() => setSubmissionState("idle")}>
-            Try again
-          </button>
-        </div>
+        </DashSurface>
       )}
 
       {submissionState === "idle" && (
         <>
-          <h1 className="text-2xl font-bold mb-2">Period Feedback</h1>
-          <p className="text-sm text-text-muted mb-6">
-            Rate each scheduled class. One submission per student per period.
-          </p>
+          <DashSurface
+            title={PERIOD.subject}
+            subtitle={[
+              PERIOD.section,
+              PERIOD.scheduled,
+              PERIOD.date,
+            ].join(" · ")}
+            icon={CalendarDays}
+          >
+            <p className="text-xs text-text-muted mb-4">
+              Rate this scheduled class. One submission per student per period.
+            </p>
 
-          {/* Progress indicator */}
-          <div className="mb-6">
-            <div className="flex items-center gap-1 mb-2">
-              {visibleStepIds.map((id, i) => (
-                <div key={id} className="flex items-center gap-1">
-                  <span className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-medium ${
-                    i <= visibleStepIds.indexOf(currentStepId)
-                      ? "bg-blue-600 border-blue-600 text-white"
-                      : "bg-white border-gray-300 text-gray-500"
-                  }`}>
-                    {i + 1}
-                  </span>
-                  {i < visibleStepIds.length - 1 && (
-                    <span className={`w-4 h-px ${
-                      i < visibleStepIds.indexOf(currentStepId)
-                        ? "bg-blue-600"
-                        : "bg-gray-300"
-                    }`} />
-                  )}
-                </div>
-              ))}
+            {/* Progress indicator */}
+            <div className="mb-6">
+              <div className="flex items-center gap-1 mb-2">
+                {visibleStepIds.map((id, i) => (
+                  <div key={id} className="flex items-center gap-1">
+                    <span
+                      className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-medium ${
+                        i <= visibleStepIds.indexOf(currentStepId)
+                          ? "bg-action-primary border-action-primary text-white"
+                          : "bg-bg-surface border-border text-text-muted"
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
+                    {i < visibleStepIds.length - 1 && (
+                      <span
+                        className={`w-4 h-px ${
+                          i < visibleStepIds.indexOf(currentStepId)
+                            ? "bg-action-primary"
+                            : "bg-border"
+                        }`}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] font-medium text-text-muted">
+                {currentStepId} step of {visibleStepIds.length}
+              </p>
+              <div className="mt-2 h-1.5 w-full rounded-full bg-border overflow-hidden">
+                <div
+                  className="h-full bg-action-primary transition-all duration-300"
+                  style={{ width: `${Math.round(progress * 100)}%` }}
+                />
+              </div>
             </div>
-            <p className="text-sm text-text-muted">
-              {currentStepId} step of {visibleStepIds.length}
-            </p>
-          </div>
-
-          <div className="border rounded-lg p-6 bg-white shadow-sm">
-            <h2 className="text-xl font-semibold mb-2">
-              {PERIOD.subject} — Section {PERIOD.section}
-            </h2>
-            <p className="text-text-secondary mb-6">
-              {PERIOD.date} · {PERIOD.scheduled}
-            </p>
 
             {/* ===== Step: Conducted? ===== */}
             {currentStepId === "conducted" && (
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">
-                  {stepTitles.conducted}
-                </h3>
-                <fieldset className="border border-gray-200 rounded-lg p-3 mb-4">
-                  <legend className="font-medium text-text-default">{stepTitles.conducted}</legend>
+              <div className="space-y-4">
+                <fieldset className="border border-border rounded-lg p-3">
+                  <legend className="font-medium text-text-default px-1">
+                    {stepTitles.conducted}
+                  </legend>
                   <div className="space-y-2">
                     <label className="flex items-center space-x-2 block">
                       <input
@@ -430,50 +479,58 @@ export default function Page() {
 
                 {/* Conditional follow-ups per design spec */}
                 {formData.conducted === "partially" && (
-                  <div className="mt-4 pl-8 border-l-2 border-gray-200 bg-gray-50 p-3 rounded">
+                  <div className="mt-4 pl-4 border-l-2 border-action-primary bg-action-primary/5 p-3 rounded-lg">
                     <p className="text-sm text-text-muted mb-2">
                       What portion of the period was actually conducted?
                     </p>
-                    {[25, 50, 75, 100].map((pct) => (
-                      <label key={pct} className="flex items-center space-x-2 text-sm">
-                        <input
-                          type="radio"
-                          name="portion"
-                          value={pct}
-                          checked={formData.portionConducted === pct}
-                          onChange={() =>
-                            setField("portionConducted", pct)
-                          }
-                        />
-                        {pct}%
-                      </label>
-                    ))}
+                    <div className="flex gap-2">
+                      {[25, 50, 75, 100].map((pct) => (
+                        <label
+                          key={pct}
+                          className="flex items-center justify-center flex-1 min-w-0 border border-border rounded-lg p-2 text-sm font-medium transition-colors hover:bg-bg-elevated focus-within:ring-2 focus-within:ring-action-primary/50"
+                        >
+                          <input
+                            type="radio"
+                            name="portionConducted"
+                            value={pct}
+                            checked={formData.portionConducted === pct}
+                            onChange={() =>
+                              setField("portionConducted", pct)
+                            }
+                            className="peer sr-only"
+                          />
+                          <span className={`text-text-primary ${formData.portionConducted === pct ? "text-action-primary font-bold" : "text-text-secondary"}`}>
+                            {pct}%
+                          </span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                 )}
                 {formData.conducted === "different" && (
-                  <div className="mt-4 pl-8 border-l-2 border-gray-200 bg-gray-50 p-3 rounded">
-                    <label className="block text-sm text-text-muted mb-1">
-                      What replaced the lecture?
-                    </label>
+                  <div className="mt-4 pl-4 border-l-2 border-action-primary bg-action-primary/5 p-3 rounded-lg">
+                    <p className="text-sm text-text-muted mb-2">
+                      What activity took place instead?
+                    </p>
                     <input
                       type="text"
-                      className="w-full border rounded-md p-2"
+                      className="w-full border rounded-lg p-2 text-sm"
                       value={formData.replacementActivity ?? ""}
                       onChange={(e) =>
                         setField("replacementActivity", e.target.value)
                       }
-                      placeholder="e.g. guest talk, lab session, revision"
+                      placeholder="Describe the replacement activity"
                     />
                   </div>
                 )}
                 {formData.conducted === "no" && (
-                  <div className="mt-4 pl-8 border-l-2 border-gray-200 bg-gray-50 p-3 rounded">
-                    <label className="block text-sm text-text-muted mb-1">
+                  <div className="mt-4 pl-4 border-l-2 border-action-primary bg-action-primary/5 p-3 rounded-lg">
+                    <p className="text-sm text-text-muted mb-2">
                       Reason (if known)
-                    </label>
+                    </p>
                     <input
                       type="text"
-                      className="w-full border rounded-md p-2"
+                      className="w-full border rounded-lg p-2 text-sm"
                       value={formData.reasonNotConducted ?? ""}
                       onChange={(e) =>
                         setField("reasonNotConducted", e.target.value)
@@ -487,143 +544,166 @@ export default function Page() {
 
             {/* ===== Step: Teaching ratings ===== */}
             {currentStepId === "teaching" && !shouldSkipTeaching && (
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">
-                  {stepTitles.teaching}
-                </h3>
-                <p className="text-sm text-text-muted mb-4">
-                  How effectively was the class conducted?
-                </p>
-                <div className="space-y-4">
-                  {TEACHING_FIELDS.map(({ key, label }) => (
-                    <div key={key} className="mb-2">
-                      <div className="flex justify-between mb-1">
-                        <span className="text-sm font-medium">{label}</span>
+              <div className="space-y-4">
+                <fieldset className="border border-border rounded-lg p-3">
+                  <legend className="font-medium text-text-default px-1">
+                    {stepTitles.teaching}
+                  </legend>
+                  <p className="text-xs text-text-muted mb-4">
+                    How effectively was the class conducted?
+                  </p>
+                  <div className="space-y-3">
+                    {TEACHING_FIELDS.map(({ key, label }) => (
+                      <div key={key} className="space-y-1">
+                        <span className="text-xs font-medium text-text-secondary">
+                          {label}
+                        </span>
+                        <div className="flex gap-1">
+                          {[1, 2, 3, 4, 5].map((rating) => (
+                            <label
+                              key={rating}
+                              className="flex items-center justify-center w-6 h-6 rounded border cursor-pointer transition-all hover:bg-action-primary/10 focus-within:ring-2 focus-within:ring-action-primary/50"
+                            >
+                              <input
+                                type="radio"
+                                name={`teaching-${key}`}
+                                value={rating}
+                                checked={formData.teaching[key] === rating}
+                                onChange={() => setTeachingRating(key, rating)}
+                                className="peer sr-only"
+                              />
+                              <span
+                                className={`text-xs font-medium ${
+                                  formData.teaching[key] === rating
+                                    ? "bg-action-primary text-white border-action-primary"
+                                    : "text-text-muted border-border"
+                                }`}
+                              >
+                                {rating}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex gap-2">
-                        {[1, 2, 3, 4, 5].map((rating) => (
-                          <label key={rating} className="flex items-center gap-1 text-sm">
-                            <input
-                              type="radio"
-                              name={`teaching-${key}`}
-                              value={rating}
-                              checked={formData.teaching[key] === rating}
-                              onChange={() =>
-                                setTeachingRating(key, rating)
-                              }
-                            />
-                            {rating}
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                </fieldset>
               </div>
             )}
 
             {/* ===== Step: Activities ===== */}
             {currentStepId === "activities" && !shouldSkipActivities && (
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">
-                  {stepTitles.activities}
-                </h3>
-                <p className="text-sm text-text-muted mb-4">
-                  Select all applicable activities. Positive and negative activities can coexist.
-                </p>
+              <div className="space-y-4">
+                <fieldset className="border border-border rounded-lg p-3">
+                  <legend className="font-medium text-text-default px-1">
+                    {stepTitles.activities}
+                  </legend>
+                  <p className="text-xs text-text-muted mb-4">
+                    Select all that applied during this period.
+                  </p>
 
-                <div className="mb-4">
-                  <p className="text-sm font-medium mb-2">Teaching activities</p>
-                  <div className="flex flex-wrap gap-2">
-                    {TEACHING_ACTIVITIES.map((activity) => (
-                      <label key={activity} className="flex items-center gap-1 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          value={activity}
-                          checked={formData.activities.includes(activity)}
-                          onChange={() => toggleActivity(activity)}
-                        />
-                        {activity}
-                      </label>
-                    ))}
+                  <div className="mb-4">
+                    <p className="text-xs font-medium text-text-secondary mb-2">
+                      Teaching activities
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {TEACHING_ACTIVITIES.map((activity) => (
+                        <label
+                          key={activity}
+                          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer hover:bg-bg-elevated focus-within:ring-2 focus-within:ring-action-primary/50"
+                        >
+                          <input
+                            type="checkbox"
+                            value={activity}
+                            checked={formData.activities.includes(activity)}
+                            onChange={() => toggleActivity(activity)}
+                            className="peer sr-only"
+                          />
+                          <span
+                            className={`text-text-secondary ${formData.activities.includes(activity) ? "text-action-primary font-semibold border-action-primary bg-action-primary/10" : "text-text-muted border-border hover:text-text-primary"}`}
+                          >
+                            {activity}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div className="mb-4">
-                  <p className="text-sm font-medium mb-2">Non-academic activities</p>
-                  <div className="flex flex-wrap gap-2">
-                    {NON_ACADEMIC_ACTIVITIES.map((activity) => (
-                      <label key={activity} className="flex items-center gap-1 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          value={activity}
-                          checked={formData.activities.includes(activity)}
-                          onChange={() => toggleActivity(activity)}
-                        />
-                        {activity}
-                      </label>
-                    ))}
+                  <div className="mb-4">
+                    <p className="text-xs font-medium text-text-secondary mb-2">
+                      Non-academic activities
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {NON_ACADEMIC_ACTIVITIES.map((activity) => (
+                        <label
+                          key={activity}
+                          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer hover:bg-bg-elevated focus-within:ring-2 focus-within:ring-action-primary/50"
+                        >
+                          <input
+                            type="checkbox"
+                            value={activity}
+                            checked={formData.activities.includes(activity)}
+                            onChange={() => toggleActivity(activity)}
+                            className="peer sr-only"
+                          />
+                          <span
+                            className={`text-text-secondary ${formData.activities.includes(activity) ? "text-action-primary font-semibold border-action-primary bg-action-primary/10" : "text-text-muted border-border hover:text-text-primary"}`}
+                          >
+                            {activity}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div className="mb-4">
-                  <p className="text-sm font-medium mb-2">Teaching concerns</p>
-                  <div className="flex flex-wrap gap-2">
-                    {TEACHING_CONCERNS.map((activity) => (
-                      <label key={activity} className="flex items-center gap-1 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          value={activity}
-                          checked={formData.activities.includes(activity)}
-                          onChange={() => toggleActivity(activity)}
-                        />
-                        {activity}
-                      </label>
-                    ))}
+                  <div>
+                    <p className="text-xs font-medium text-text-secondary mb-2">
+                      Classroom disruptions
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {CLASSROOM_DISRUPTIONS.map((activity) => (
+                        <label
+                          key={activity}
+                          className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer hover:bg-bg-elevated focus-within:ring-2 focus-within:ring-action-primary/50"
+                        >
+                          <input
+                            type="checkbox"
+                            value={activity}
+                            checked={formData.activities.includes(activity)}
+                            onChange={() => toggleActivity(activity)}
+                            className="peer sr-only"
+                          />
+                          <span
+                            className={`text-text-secondary ${formData.activities.includes(activity) ? "text-action-primary font-semibold border-action-primary bg-action-primary/10" : "text-text-muted border-border hover:text-text-primary"}`}
+                          >
+                            {activity}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div className="mb-4">
-                  <p className="text-sm font-medium mb-2">Classroom disruptions</p>
-                  <div className="flex flex-wrap gap-2">
-                    {CLASSROOM_DISRUPTIONS.map((activity) => (
-                      <label key={activity} className="flex items-center gap-1 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          value={activity}
-                          checked={formData.activities.includes(activity)}
-                          onChange={() => toggleActivity(activity)}
-                        />
-                        {activity}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <p className="text-sm font-medium mb-2">Behaviour concerns</p>
-                  <div className="flex flex-wrap gap-2">
-                    {BEHAVIOUR_CONCERNS.map((activity) => (
-                      <label key={activity} className="flex items-center gap-1 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          value={activity}
-                          checked={formData.activities.includes(activity)}
-                          onChange={() => toggleActivity(activity)}
-                        />
-                        {activity}
-                      </label>
-                    ))}
-                  </div>
-                </div>
+                  {formData.activities.some((a) =>
+                    BEHAVIOUR_CONCERNS.includes(a)
+                  ) && (
+                    <div className="mt-4 pl-4 border-l-2 border-action-danger bg-action-danger/5 p-3 rounded-lg">
+                      <p className="text-sm text-action-danger mb-2">
+                        A behaviour concern was selected — consider reporting it as a serious incident
+                        on the next step.
+                      </p>
+                    </div>
+                  )}
+                </fieldset>
               </div>
             )}
 
             {/* ===== Step: Learning outcome ===== */}
             {currentStepId === "learning" && (
-              <div className="mb-6">
-                <fieldset className="border border-gray-200 rounded-lg p-3 mb-4">
-                  <legend className="font-medium text-text-default">{stepTitles.learning}</legend>
+              <div className="space-y-4">
+                <fieldset className="border border-border rounded-lg p-3">
+                  <legend className="font-medium text-text-default px-1">
+                    {stepTitles.learning}
+                  </legend>
                   <div className="space-y-2">
                     {LEARNING_OPTIONS.map((opt) => (
                       <label
@@ -651,119 +731,120 @@ export default function Page() {
 
             {/* ===== Step: Additional feedback ===== */}
             {currentStepId === "feedback" && (
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">
-                  {stepTitles.feedback}
-                </h3>
-                <textarea
-                  className="w-full border rounded-md p-2"
-                  rows={4}
-                  maxLength={500}
-                  value={formData.additional}
-                  onChange={(e) => setField("additional", e.target.value)}
-                  placeholder="Any other comments or suggestions?"
-                />
-                <p className="text-xs text-text-muted mt-1">
-                  {formData.additional.length}/500 characters
-                </p>
+              <div className="space-y-4">
+                <fieldset className="border border-border rounded-lg p-3">
+                  <legend className="font-medium text-text-default px-1">
+                    {stepTitles.feedback}
+                  </legend>
+                  <textarea
+                    className="w-full border rounded-lg p-2 text-sm"
+                    maxLength={500}
+                    value={formData.additional}
+                    onChange={(e) => setField("additional", e.target.value)}
+                    placeholder="Any other comments or suggestions?"
+                  />
+                  <p className="text-xs text-text-muted mt-1">
+                    {formData.additional.length}/500 characters
+                  </p>
+                </fieldset>
               </div>
             )}
 
             {/* ===== Step: Serious incident ===== */}
             {currentStepId === "incident" && (
-              <div className="mb-6">
-                <h3 className="font-medium mb-3">
-                  {stepTitles.incident}
-                </h3>
-                <p className="text-sm text-text-muted mb-3">
-                  Routine feedback is anonymous to teaching staff. Serious complaints are handled
-                  confidentially by grievance officers.
-                </p>
-                <label className="flex items-center space-x-2 mb-2 block">
-                  <input
-                    type="radio"
-                    name="incident"
-                    value="no"
-                    checked={formData.incident === "no"}
-                    onChange={() => setField("incident", "no")}
-                  />
-                  <span>No serious incident</span>
-                </label>
-                <label className="flex items-center space-x-2 mb-2 block">
-                  <input
-                    type="radio"
-                    name="incident"
-                    value="yes"
-                    checked={formData.incident === "yes"}
-                    onChange={() => setField("incident", "yes")}
-                  />
-                  <span>Yes, I want to report an incident</span>
-                </label>
-
-                {(formData.incident === "yes" ||
-                  formData.activities.some((a) =>
-                    BEHAVIOUR_CONCERNS.includes(a)
-                  )) && (
-                  <div className="mt-4 pl-8 border-l-2 border-gray-200 bg-gray-50 p-3 rounded">
-                    <label className="block text-sm text-text-muted mb-1">
-                      Describe the incident
+              <div className="space-y-4">
+                <fieldset className="border border-border rounded-lg p-3">
+                  <legend className="font-medium text-text-default px-1">
+                    {stepTitles.incident}
+                  </legend>
+                  <div className="space-y-2">
+                    <label className="flex items-center space-x-2 block">
+                      <input
+                        id="incident-no"
+                        type="radio"
+                        name="incident"
+                        value="no"
+                        required
+                        aria-required="true"
+                        checked={formData.incident === "no"}
+                        onChange={() => setField("incident", "no")}
+                      />
+                      <span className="text-sm">No serious incident</span>
                     </label>
-                    <textarea
-                      className="w-full border rounded-md p-2"
-                      rows={4}
-                      maxLength={1000}
-                      value={formData.incidentDescription ?? ""}
-                      onChange={(e) =>
-                        setField("incidentDescription", e.target.value)
-                      }
-                      placeholder="Who was involved, what happened, and any evidence."
-                    />
+                    <label className="flex items-center space-x-2 block">
+                      <input
+                        id="incident-yes"
+                        type="radio"
+                        name="incident"
+                        value="yes"
+                        required
+                        aria-required="true"
+                        checked={formData.incident === "yes"}
+                        onChange={() => setField("incident", "yes")}
+                      />
+                      <span className="text-sm">Yes, I want to report an incident</span>
+                    </label>
                   </div>
-                )}
+
+                  {(formData.incident === "yes" ||
+                    formData.activities.some((a) =>
+                      BEHAVIOUR_CONCERNS.includes(a)
+                    )) && (
+                    <div className="mt-4 pl-4 border-l-2 border-action-danger bg-action-danger/5 p-3 rounded-lg">
+                      <label className="block text-xs font-medium text-action-danger mb-1">
+                        Describe the incident
+                      </label>
+                      <textarea
+                        className="w-full border rounded-lg p-2 text-sm"
+                        maxLength={1000}
+                        value={formData.incidentDescription ?? ""}
+                        onChange={(e) =>
+                          setField("incidentDescription", e.target.value)
+                        }
+                        placeholder="Who was involved, what happened, and any evidence."
+                      />
+                    </div>
+                  )}
+
+                  <p className="text-xs text-text-muted mt-2 mb-3">
+                    Routine feedback is anonymous to teaching staff. Serious complaints are handled
+                    confidentially by grievance officers.
+                  </p>
+                </fieldset>
               </div>
             )}
+          </DashSurface>
 
-            {/* Navigation */}
-            <div className="mt-8 flex items-center justify-between gap-3">
-              {visibleStepIds.indexOf(currentStepId) > 0 && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={goPrev}
-                  disabled={isSubmitting}
-                >
-                  <ChevronLeft className="w-4 h-4 mr-2" /> Back
-                </button>
+          {/* Navigation */}
+          <div className="mt-8 flex items-center justify-between gap-3">
+            {visibleStepIds.indexOf(currentStepId) > 0 && (
+              <Button variant="secondary" onClick={goPrev} disabled={isSubmitting}>
+                <ChevronLeft className="w-4 h-4 mr-2" /> Back
+              </Button>
+            )}
+            <span className="text-[11px] font-medium text-text-muted ml-auto hidden sm:block">
+              {Math.round(progress * 100)}% complete
+            </span>
+            <Button
+              onClick={goNext}
+              disabled={!canProceed() || isSubmitting}
+              loading={isSubmitting}
+            >
+              {visibleStepIds.indexOf(currentStepId) === visibleStepIds.length - 1 ? (
+                "Submit Feedback"
+              ) : (
+                <>
+                  Next <ChevronRight className="w-4 h-4 ml-2" />
+                </>
               )}
-              <span className="text-xs text-text-muted ml-auto hidden sm:block">
-                {Math.round(progress * 100)}% complete
-              </span>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={goNext}
-                disabled={!canProceed() || isSubmitting}
-              >
-                {visibleStepIds.indexOf(currentStepId) ===
-                visibleStepIds.length - 1 ? (
-                  <>
-                    <Loader2
-                      className={`w-4 h-4 mr-2 animate-spin ${
-                        isSubmitting ? "opacity-100" : "opacity-0"
-                      }`}
-                    />
-                    Submit Feedback
-                  </>
-                ) : (
-                  <>
-                    Next <ChevronRight className="w-4 h-4 ml-2" />
-                  </>
-                )}
-              </button>
-            </div>
+            </Button>
           </div>
         </>
       )}
     </div>
   );
+}
+
+function fmtsubtitle(): string {
+  return `${PERIOD.section} · ${PERIOD.scheduled} · ${PERIOD.date}`;
 }
