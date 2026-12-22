@@ -80,7 +80,7 @@ function passStatusTone(status: string): string {
   if (s.startsWith("APPROVED")) return "bg-action-success/10 text-action-success";
   if (s.includes("PENDING") || s.includes("SUBMIT")) return "bg-action-warning/10 text-action-warning";
   if (s.includes("REJECT") || s.includes("EXPIRE") || s.includes("CANCEL"))
-    return "bg-red-100 text-red-800";
+    return "bg-action-danger/10 text-action-danger";
   return "bg-bg-elevated text-text-primary";
 }
 

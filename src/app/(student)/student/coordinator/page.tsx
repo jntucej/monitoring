@@ -172,18 +172,29 @@ export default function CoordinatorPage() {
         <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Collect a concern</h2>
         <p className="text-xs text-text-muted">Raise a signed collective issue on behalf of the batch.</p>
         <form onSubmit={collect} className="space-y-2">
+          <label htmlFor="concern-title" className="block text-xs font-medium text-text-muted">
+            Short title
+          </label>
           <input
+            id="concern-title"
             value={collectTitle}
             onChange={e => setCollectTitle(e.target.value)}
             maxLength={120}
             required
+            aria-required="true"
             placeholder="Short title"
             className="w-full p-2.5 bg-bg-base border border-border text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-action-primary"
           />
+          <label htmlFor="concern-body" className="block text-xs font-medium text-text-muted">
+            What is the class's concern?
+          </label>
           <textarea
+            id="concern-body"
             value={collectBody}
             onChange={e => setCollectBody(e.target.value)}
             rows={2}
+            required
+            aria-required="true"
             placeholder="What is the class's concern?"
             className="w-full p-2.5 bg-bg-base border border-border text-sm text-text-primary resize-none focus:outline-none focus:ring-1 focus:ring-action-primary"
           />
