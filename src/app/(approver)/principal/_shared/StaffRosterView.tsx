@@ -20,6 +20,8 @@ import type {
 } from "@/lib/staff-roster-contract";
 import { KpiCard } from "./KpiCard";
 import { ListSkeleton } from "./ListSkeleton";
+import Link from "next/link";
+import { Clock, MapPin, UserCircle, CalendarDays } from "lucide-react";
 
 /**
  * StaffRosterView — the leadership-tier "People → Staff" register.
