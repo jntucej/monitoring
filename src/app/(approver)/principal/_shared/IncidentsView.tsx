@@ -18,6 +18,7 @@ import {
   type RoleGate,
 } from "./entityInspectionModels";
 import { SmartTextRef } from "@/components/nav/SmartTextRef";
+import { CheckCircle2, Trash2 } from "lucide-react";
 
 export interface AlertItem {
   id: string;
@@ -45,6 +46,8 @@ export function IncidentsView() {
   });
 
   const [actingId, setActingId] = useState<string | null>(null);
+  const [bulkActing, setBulkActing] = useState(false);
+  const [showOnlyUnresolved, setShowOnlyUnresolved] = useState(true);
   const addToast = useUIStore((s) => s.success);
   const errorToast = useUIStore((s) => s.error);
 
@@ -115,6 +118,27 @@ export function IncidentsView() {
     return true;
   });
 
+  const clearAllResolved = useCallback(async () => {
+    const resolved = alerts.filter(isResolved);
+    if (resolved.length === 0) return;
+    if (!window.confirm(`Clear ${resolved.length} resolved alert(s) from your view? This does not delete audit records.`)) return;
+    setBulkActing(true);
+    let ok = 0, failed = 0;
+    for (const a of resolved) {
+      try {
+        const res = await fetch(`/api/alerts/${encodeURIComponent(a.id)}`, {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        });
+        if (res.ok) ok++; else failed++;
+      } catch { failed++; }
+    }
+    setBulkActing(false);
+    addToast(`Cleared ${ok} resolved alert(s)${failed ? `, ${failed} failed` : ""}`);
+    invalidateApiCache(["/api/alerts", "/api/principal/dashboard"]);
+    await refresh();
+  }, [alerts, addToast, refresh]);
+
   /**
    * Resolve the related records for an alert, honestly. The alert row carries
    * gateId + studentRoll; we look them up by id/roll. A failed/absent lookup
@@ -176,6 +200,30 @@ export function IncidentsView() {
           tone={highSeverity > 0 ? "warn" : "ok"}
           onClick={() => setFilter("open")}
         />
+      </div>
+
+      {/* P15: Quick actions */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={clearAllResolved}
+          disabled={bulkActing || alerts.filter(isResolved).length === 0}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated disabled:opacity-40"
+        >
+          <Trash2 className="size-3.5" />
+          {bulkActing ? "Clearing…" : `Clear all resolved (${alerts.filter(isResolved).length})`}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowOnlyUnresolved((v) => !v)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated"
+        >
+          <CheckCircle2 className="size-3.5" />
+          {showOnlyUnresolved ? "Show all" : "Hide resolved"}
+        </button>
+        <p className="ml-auto text-[11px] text-text-muted">
+          Resolve marks an alert as handled. Clear removes resolved alerts from the list (audit trail preserved).
+        </p>
       </div>
 
       {loading && alerts.length === 0 ? (
