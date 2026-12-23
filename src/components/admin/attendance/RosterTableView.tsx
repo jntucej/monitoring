@@ -82,7 +82,6 @@ function fmtDuration(min: number | null): string {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-const MEMBER_TYPES: Array<MemberType | "all"> = ["all", "student", "faculty", "staff", "security", "worker"];
 const STATUSES: Array<AttendanceStatus | ""> = ["", "present", "late", "partial", "absent", "excused", "pending"];
 
 // ---------------------------------------------------------------------------

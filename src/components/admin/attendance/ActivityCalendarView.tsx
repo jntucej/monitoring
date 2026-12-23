@@ -72,7 +72,6 @@ export function ActivityCalendarView({ memberId, year, onSelectDate }: Props) {
     const start = new Date(yearStart + "T00:00:00Z");
     // Pad leading days so the first week starts on a Sunday.
     const lead = start.getUTCDay();
-    const totalDays = data.days.length;
 
     let cursor = start.getTime() - lead * 86_400_000;
     while (cursor < new Date(`${data.year + 1}-01-01T00:00:00Z`).getTime()) {

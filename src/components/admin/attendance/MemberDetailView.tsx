@@ -9,8 +9,8 @@
 import { useEffect, useState } from "react";
 import { Loader2, User } from "lucide-react";
 import { ActivityCalendarView } from "@/components/admin/attendance/ActivityCalendarView";
-import { fetchAttendanceActivity, fetchAttendanceRoster } from "@/lib/attendance/api";
-import type { ActivityResponse, RosterResponse } from "@/lib/attendance/types";
+import { fetchAttendanceRoster } from "@/lib/attendance/api";
+import type { RosterResponse } from "@/lib/attendance/types";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -31,7 +31,6 @@ function fmtTime(iso: string | null): string {
 }
 
 export function MemberDetailView({ memberId, selectedDate, onSelectDate }: Props) {
-  const [activity, setActivity] = useState<ActivityResponse | null>(null);
   const [roster, setRoster] = useState<RosterResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,15 +39,12 @@ export function MemberDetailView({ memberId, selectedDate, onSelectDate }: Props
     let cancelled = false;
     setLoading(true);
     setError(null);
-    Promise.all([fetchAttendanceActivity({ memberId }), fetchAttendanceRoster({ date: selectedDate })]).then(
-      ([act, ros]) => {
-        if (cancelled) return;
-        setActivity(act);
-        setRoster(ros);
-        setLoading(false);
-        if (!act && !ros) setError("Failed to load member attendance");
-      },
-    );
+    fetchAttendanceRoster({ date: selectedDate }).then((ros) => {
+      if (cancelled) return;
+      setRoster(ros);
+      setLoading(false);
+      if (!ros) setError("Failed to load member attendance");
+    });
     return () => {
       cancelled = true;
     };

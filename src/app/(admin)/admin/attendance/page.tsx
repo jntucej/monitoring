@@ -250,16 +250,15 @@ function OverviewPane({ date, onPickMember }: { date: string; onPickMember: (row
     let cancelled = false;
     setLoading(true);
     setError(null);
-    Promise.all([
-      fetchAttendanceSummary({ date }),
-      fetchAttendanceRoster({ date, limit: 8 }),
-    ]).then(([sum, ros]) => {
-      if (cancelled) return;
-      setSummary(sum);
-      setRoster(ros?.rows ?? []);
-      setLoading(false);
-      if (!sum && !ros) setError("Failed to load attendance summary");
-    });
+    Promise.all([fetchAttendanceSummary({ date }), fetchAttendanceRoster({ date, limit: 8 })]).then(
+      ([sum, ros]) => {
+        if (cancelled) return;
+        setSummary(sum);
+        setRoster(ros?.rows ?? []);
+        setLoading(false);
+        if (!sum && !ros) setError("Failed to load attendance summary");
+      },
+    );
     return () => {
       cancelled = true;
     };
