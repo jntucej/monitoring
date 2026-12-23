@@ -159,13 +159,31 @@ export function StaffRosterView() {
                 : "—",
           },
           {
-            header: "Presence",
+            header: "On Campus",
             accessor: (r) =>
-              r.current_status === "UNKNOWN"
-                ? "No gate data"
-                : r.current_status === "IN"
-                  ? "On campus"
-                  : "Out",
+              r.current_status === "IN" ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
+                  <span className="size-1.5 rounded-full bg-emerald-500" /> IN
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-600">
+                  <span className="size-1.5 rounded-full bg-rose-500" /> OUT
+                </span>
+              ),
+          },
+          {
+            // P11: in/out times + 7-day attendance summary
+            header: "In / Out",
+            accessor: (r) => (
+              <div className="space-y-0.5">
+                <p className="text-[10px] text-text-muted">
+                  In: {r.first_in ? new Date(r.first_in).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }) : "—"}
+                </p>
+                <p className="text-[10px] text-text-muted">
+                  Out: {r.last_out ? new Date(r.last_out).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }) : "—"}
+                </p>
+              </div>
+            ),
           },
           {
             header: "Open approvals",
@@ -201,7 +219,7 @@ export function StaffRosterView() {
       </header>
 
       {/* KPI strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <KpiCard
           label="Total staff"
           value={d?.total ?? "—"}
@@ -227,6 +245,31 @@ export function StaffRosterView() {
             (d?.open_watches ?? 0) > 0 ? "warn" : "neutral"
           }
         />
+        <KpiCard
+          label="Currently IN"
+          value={(d?.groups ?? []).reduce((s, g) => s + g.rows.filter((r) => r.current_status === "IN").length, 0)}
+          tone="ok"
+          onClick={() => setCategory(null)}
+        />
+      </div>
+
+      {/* P11: Attendance deep-link — 7-day history + in/out log */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/principal/people/attendance"
+          className="rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-action-primary hover:bg-bg-elevated"
+        >
+          7-Day Staff Attendance &rarr;
+        </Link>
+        <Link
+          href="/principal/people/presence"
+          className="rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated"
+        >
+          Live Presence Map
+        </Link>
+        <p className="text-[11px] text-text-muted">
+          Click any row for the full inspector: gate state, assignment, open watches.
+        </p>
       </div>
 
       {/* Control-overflow strip (rules 1 & 4): breached SLA + circuit state */}
