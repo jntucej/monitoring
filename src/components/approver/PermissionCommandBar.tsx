@@ -349,5 +349,6 @@ export function PermissionCommandBar({ role, open, onClose }: PermissionCommandB
         onConfirm={executePendingCommand}
       />
     )}
+    </>
   );
 }
