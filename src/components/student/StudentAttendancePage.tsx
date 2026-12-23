@@ -45,6 +45,8 @@ import type { PeriodKey } from "@/lib/period";
 import { AttendanceNextPeriodRadar } from "@/components/student/AttendanceNextPeriodRadar";
 import { StatusCalendar } from "@/components/shared/StatusCalendar";
 import { AttendanceThresholdMeter } from "@/components/student/AttendanceThresholdMeter";
+import { StudentAttendanceLogs } from "@/components/student/StudentAttendanceLogs";
+import { StudentSubjectAttendance } from "@/components/student/StudentSubjectAttendance";
 import { ErrorRecoveryBanner } from "@/components/shared/ErrorRecoveryBanner";
 import {
   useEntityInspector,
@@ -201,6 +203,16 @@ export function StudentAttendancePage() {
   }, []);
   const [month, setMonth] = useState(() => monthFor("this-month"));
   const [selectedDay, setSelectedDay] = useState(() => new Date().toISOString().slice(0, 10));
+  // Config-driven eligibility threshold (never hardcode 75%).
+  const [targetPct, setTargetPct] = useState(75);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/student/attendance/threshold", { headers: getAuthHeaders(), cache: "no-store" })
+      .then((r) => r.json())
+      .then((b) => { if (!cancelled && b?.data?.targetPct != null) setTargetPct(Number(b.data.targetPct)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
   // Keep the focused day inside the active month whenever the month changes
   // (tab switch or chevron nav) so the calendar lands on that month.
   useEffect(() => {
@@ -496,8 +508,14 @@ export function StudentAttendancePage() {
 
             {/* 75% threshold cushion meter (real present/total) */}
             <div className="rounded-xl border border-border bg-bg-elevated p-4">
-              <AttendanceThresholdMeter attended={s.present} total={s.total} targetPct={75} />
+              <AttendanceThresholdMeter attended={s.present} total={s.total} targetPct={targetPct} />
             </div>
+
+            {/* Subject-wise attendance */}
+            <StudentSubjectAttendance />
+
+            {/* Subject-wise attendance */}
+            <StudentSubjectAttendance />
 
             {/* Leave / Condonation / Disputes status strip */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -793,6 +811,9 @@ export function StudentAttendancePage() {
                   </button>
                 </div>
               )}
+            {/* Evidence log — immutable RFID records with reader + verification */}
+            <StudentAttendanceLogs />
+
             </div>
           </>
         )}
