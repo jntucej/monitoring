@@ -68,6 +68,8 @@
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
     "@supabase/supabase-js": "^2.112.3",
+    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-virtual": "^3.15.4",
     "@types/bcryptjs": "^2.4.6",
     "@types/pg": "^8.23.1",
     "@xyflow/react": "^13.1.0",
