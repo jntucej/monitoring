@@ -4,7 +4,8 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Users, GraduationCap, CheckCircle2, AlertTriangle } from "lucide-react";
+import { useMemo } from "react";
+import { ArrowLeft, Users, GraduationCap, CheckCircle2, AlertTriangle, Flame } from "lucide-react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
 import { PageLoading as Loading } from "@/components/shared/LoadingStates";
@@ -45,6 +46,35 @@ interface PermissionRow {
   student?: { name?: string } | null;
 }
 
+interface EscalationRow {
+  id: string;
+  case_id: string;
+  reason: string;
+  severity: string;
+  status: string;
+  source?: string | null;
+  target_context?: string | null;
+  created_at: string;
+}
+
+interface EscalationsResponse {
+  success?: boolean;
+  data?: { escalations: EscalationRow[]; total: number };
+}
+
+interface StudentRow {
+  id: string;
+  fullName?: string;
+  name?: string;
+  uniqueId?: string;
+  department?: string | null;
+}
+
+interface PersonsResponse {
+  success?: boolean;
+  data?: StudentRow[];
+}
+
 export default function PrincipalDepartmentDetailPage() {
   const params = useParams<{ code: string }>();
   const router = useRouter();
@@ -57,10 +87,37 @@ export default function PrincipalDepartmentDetailPage() {
     `/api/permissions?limit=100`,
     { ttlMs: 30_000 },
   );
+  const { data: escalationsData } = useApiResource<EscalationsResponse>(
+    "/api/principal/escalations?open=true&limit=50",
+    { ttlMs: 60_000 },
+  );
+  const { data: personsData } = useApiResource<PersonsResponse>(
+    "/api/persons?limit=500",
+    { ttlMs: 60_000 },
+  );
 
   const dept = (data?.data?.departments ?? []).find(
     (d) => d.code.toLowerCase() === code.toLowerCase() || d.name.toLowerCase() === code.toLowerCase(),
   );
+
+  // Department-scoped students (match by code in department field)
+  const deptStudents = useMemo(() => {
+    const all = personsData?.data ?? [];
+    return all.filter((p) => {
+      const d = (p.department ?? "").toLowerCase();
+      return d === code.toLowerCase() || (p.uniqueId ?? "").toLowerCase().includes(code.toLowerCase());
+    });
+  }, [personsData, code]);
+
+  const deptEscalations = useMemo(() => {
+    const all = escalationsData?.data?.escalations ?? [];
+    const codeLc = code.toLowerCase();
+    return all.filter(
+      (e) =>
+        (e.target_context ?? "").toLowerCase().includes(codeLc) ||
+        (e.source ?? "").toLowerCase().includes(codeLc),
+    );
+  }, [escalationsData, code]);
 
   const exceptions = data?.data?.exceptions;
   const deptFlagged = (exceptions?.flagged ?? []).filter(
@@ -125,8 +182,8 @@ export default function PrincipalDepartmentDetailPage() {
           />
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <KpiCard label="Students" value={dept.students} onClick={() => router.push("/principal/people")} />
-            <KpiCard label="Faculty" value={dept.faculty} onClick={() => router.push("/principal/people")} />
+            <KpiCard label="Students" value={dept.students} onClick={() => router.push("/principal/people?department=" + code)} />
+            <KpiCard label="Faculty" value={dept.faculty} onClick={() => router.push("/principal/staff?department=" + code)} />
             <KpiCard label="Ratio" value={`1:${dept.ratio}`} />
             <KpiCard
               label="Attendance"
@@ -135,6 +192,63 @@ export default function PrincipalDepartmentDetailPage() {
               onClick={() => router.push("/principal/people/attendance")}
             />
           </div>
+
+          {/* Department-scoped student register */}
+          <section className="surface-card p-4 space-y-3">
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <Users className="size-4 text-action-primary" />
+              Student Register ({deptStudents.length})
+            </h2>
+            {deptStudents.length === 0 ? (
+              <p className="text-xs text-text-muted">No students matched this department code in the loaded roster.</p>
+            ) : (
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-72 overflow-y-auto">
+                {deptStudents.slice(0, 50).map((s) => (
+                  <li key={s.id}>
+                    <Link
+                      href={`/principal/students/${s.id}`}
+                      className="block border border-border bg-bg-base p-2.5 hover:bg-bg-elevated transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-text-primary truncate">
+                          {s.fullName || s.name || s.uniqueId}
+                        </span>
+                        <span className="font-mono text-[11px] text-action-primary shrink-0">{s.uniqueId}</span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Open escalations tied to this department */}
+          {deptEscalations.length > 0 && (
+            <section className="surface-card p-4 space-y-3">
+              <h2 className="text-sm font-semibold flex items-center gap-2">
+                <Flame className="size-4 text-action-danger" />
+                Open Escalations ({deptEscalations.length})
+              </h2>
+              <ul className="divide-y divide-border text-xs space-y-2">
+                {deptEscalations.map((e) => (
+                  <li key={e.id} className="flex items-start justify-between gap-2 py-1.5">
+                    <div className="min-w-0">
+                      <p className="font-medium text-text-primary truncate">{e.reason}</p>
+                      <p className="text-[11px] text-text-muted">
+                        {e.severity} · {new Date(e.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/principal/escalations/${e.id}`}
+                      className="shrink-0 text-xs font-medium text-action-primary hover:underline"
+                    >
+                      View &rarr;
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <section className="surface-card p-4 space-y-3">

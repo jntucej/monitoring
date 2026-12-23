@@ -16,7 +16,7 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PresenceCommandCenter } from "@/components/presence/PresenceCommandCenter";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
-import { LogIn, LogOut, Search, Filter } from "lucide-react";
+import { LogIn, LogOut, Search, Filter, Users } from "lucide-react";
 
 interface PersonRow {
   id: string;
@@ -80,6 +80,26 @@ export default function PrincipalPresencePage() {
 
   const inCount = rawPeople.filter((p) => isOnCampus(p)).length;
   const outCount = rawPeople.length - inCount;
+
+  // Role-wise metrics
+  const roleMetrics = useMemo(() => {
+    const map = new Map<string, { in: number; out: number; total: number }>();
+    for (const p of rawPeople) {
+      const r = p.role ?? "unknown";
+      const entry = map.get(r) ?? { in: 0, out: 0, total: 0 };
+      entry.total += 1;
+      if (isOnCampus(p)) entry.in += 1;
+      else entry.out += 1;
+      map.set(r, entry);
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => b[1].total - a[1].total)
+      .map(([roleName, counts]) => ({
+        role: roleName,
+        ...counts,
+        pct: counts.total > 0 ? Math.round((counts.in / counts.total) * 100) : 0,
+      }));
+  }, [rawPeople]);
 
   return (
     <div className="space-y-4">
@@ -151,6 +171,50 @@ export default function PrincipalPresencePage() {
               <div className="text-[10px] uppercase text-text-muted">Total</div>
             </div>
           </div>
+
+          {/* Role-wise breakdown */}
+          {roleMetrics.length > 0 && (
+            <div className="rounded-lg border border-border bg-bg-base p-3">
+              <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-text-primary">
+                <Users className="size-3.5" />
+                Role-wise Presence
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-left text-text-muted">
+                      <th className="py-1 pr-2">Role</th>
+                      <th className="py-1 pr-2 text-right">On Campus</th>
+                      <th className="py-1 pr-2 text-right">Off Campus</th>
+                      <th className="py-1 pr-2 text-right">Total</th>
+                      <th className="py-1">Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {roleMetrics.map((m) => (
+                      <tr key={m.role} className="text-text-primary">
+                        <td className="py-1.5 pr-2 font-medium">{roleLabel(m.role)}</td>
+                        <td className="py-1.5 pr-2 text-right tabular-nums text-emerald-500">{m.in}</td>
+                        <td className="py-1.5 pr-2 text-right tabular-nums text-rose-500">{m.out}</td>
+                        <td className="py-1.5 pr-2 text-right tabular-nums">{m.total}</td>
+                        <td className="py-1.5">
+                          <div className="flex items-center gap-1.5">
+                            <div className="h-1.5 w-16 rounded-full bg-bg-elevated overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${m.pct >= 75 ? "bg-emerald-500" : "bg-amber-500"}`}
+                                style={{ width: `${m.pct}%` }}
+                              />
+                            </div>
+                            <span className="tabular-nums text-text-muted">{m.pct}%</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {/* Roster */}
           {rawPeople.length === 0 ? (

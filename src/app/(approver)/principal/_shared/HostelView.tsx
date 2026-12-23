@@ -1,19 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronDown, KeyRound, Utensils, AlertTriangle } from "lucide-react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useRoleContext } from "@/hooks/useRoleContext";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { EntityInspector } from "@/components/shared/EntityInspector";
-import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
-import { buildHostelInspection } from "@/lib/principal/registerInspections";
-import {
-  buildHostelInspection as buildMainHostelInspection,
-  type HostelRecord,
-  type RoleGate,
-} from "./entityInspectionModels";
 import { DataTable } from "@/components/ui/DataTable";
 import { KpiCard } from "./KpiCard";
 import { ListSkeleton } from "./ListSkeleton";
@@ -50,6 +42,7 @@ interface PendingPassesResponse {
 }
 
 export function HostelView() {
+  const router = useRouter();
   const { data, loading } = useApiResource<HostelBlocksResponse>("/api/hostel/blocks", {
     ttlMs: 30_000,
   });
@@ -60,33 +53,16 @@ export function HostelView() {
   );
   const pendingPasses: PendingPass[] = (passesData?.data?.items ?? []) as PendingPass[];
 
-  const role = useRoleContext();
-  const gate: RoleGate = {
-    isPrincipal: role.isPrincipal,
-    isFaculty: role.isFaculty,
-    role: role.role ?? null,
-  };
-  const [mainInspection, setMainInspection] = useState<
-    ReturnType<typeof buildMainHostelInspection> | null
-  >(null);
-  const inspectMain = (block: HostelBlock) => {
-    const name = block.name ?? block.block_name ?? "block";
-    setMainInspection(
-      buildMainHostelInspection(
-        {
-          block: name,
-          total: block.capacity ?? block.total_rooms ?? 0,
-          occupied: block.occupied ?? 0,
-        } as HostelRecord,
-        gate
-      )
-    );
+  // P1: clicking a block now navigates to the dedicated detail page instead of
+  // opening an EntityInspector side panel (per user preference: no drawers).
+  const openBlock = (b: HostelBlock) => {
+    const name = b.name ?? b.block_name ?? b.id;
+    if (name) router.push(`/principal/operations/hostel/${encodeURIComponent(name)}`);
   };
 
   const blocks = Array.isArray(data?.data) ? data.data : [];
   const totalCapacity = blocks.reduce((sum, b) => sum + (b.capacity ?? b.total_rooms ?? 0), 0);
   const totalOccupied = blocks.reduce((sum, b) => sum + (b.occupied ?? 0), 0);
-  const openInspector = (b: HostelBlock) => inspectMain(b);
 
   return (
     <div className="space-y-4">
@@ -115,10 +91,10 @@ export function HostelView() {
         <KpiCard
           label="Blocks"
           value={blocks.length}
-          onClick={blocks.length > 0 ? () => openInspector(blocks[0]) : undefined}
+          onClick={blocks.length > 0 ? () => openBlock(blocks[0]) : undefined}
         />
-        <KpiCard label="Capacity" value={totalCapacity} onClick={blocks.length > 0 ? () => openInspector(blocks[0]) : undefined} />
-        <KpiCard label="Occupied" value={totalOccupied} onClick={blocks.length > 0 ? () => openInspector(blocks[0]) : undefined} />
+        <KpiCard label="Capacity" value={totalCapacity} onClick={blocks.length > 0 ? () => openBlock(blocks[0]) : undefined} />
+        <KpiCard label="Occupied" value={totalOccupied} onClick={blocks.length > 0 ? () => openBlock(blocks[0]) : undefined} />
         <KpiCard
           label="Occupancy Rate"
           value={totalCapacity > 0 ? `${Math.round((totalOccupied / totalCapacity) * 100)}%` : "—"}
@@ -228,7 +204,7 @@ export function HostelView() {
                   <button
                     key={b.id ?? idx}
                     type="button"
-                    onClick={() => openInspector(b)}
+                    onClick={() => openBlock(b)}
                     className="surface-card bg-bg-surface p-4 text-left hover:bg-bg-elevated/40 transition-colors flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -247,7 +223,7 @@ export function HostelView() {
                     </div>
                     <div className="flex items-center justify-between text-xs text-text-muted pt-1 border-t border-border">
                       <span>Capacity: {cap || "—"}</span>
-                      <span className="font-semibold text-action-primary">Inspect &rarr;</span>
+                      <span className="font-semibold text-action-primary">Open block &rarr;</span>
                     </div>
                   </button>
                 );
@@ -263,7 +239,7 @@ export function HostelView() {
             </summary>
             <div className="mt-3">
               <DataTable<HostelBlock>
-                onRowClick={openInspector}
+                onRowClick={openBlock}
                 columns={[
                   {
                     header: "Block",
@@ -293,8 +269,6 @@ export function HostelView() {
           </details>
         </div>
       )}
-
-      <EntityInspector inspection={mainInspection} onClose={() => setMainInspection(null)} />
     </div>
   );
 }
