@@ -344,7 +344,7 @@ async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }) {
 }
 
 export const GET = withApiChain(handleGet, {
-  route: "/api/students/[roll]",
+  route: "/api/students/[id]",
   auth: "user",
   requiredRole: ["admin", "sysadmin", "student"],
   rateLimit: { keyPrefix: "student_details", maxRequests: 100 },
