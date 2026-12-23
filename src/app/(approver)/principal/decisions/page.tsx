@@ -1,129 +1,103 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+
+import Link from "next/link";
+import { useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageLoading as Loading } from "@/components/shared/LoadingStates";
-import { humanizeCode } from "@/lib/utils";
-import { useState } from "react";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { formatDateTime, humanizeCode } from "@/lib/utils";
+import { ChevronRight } from "lucide-react";
 import type { DecisionView } from "@/app/api/principal/decisions/route";
-import { EntityInspector, KVPairs, Timeline, InspectorButton } from "@/components/shared/EntityInspector";
 
+interface DecisionsResponse {
+  decisions: DecisionView[];
+  total: number;
+}
+
+/**
+ * /principal/decisions — the decision ledger register.
+ * Each row links out to /principal/decisions/[id] for the full record.
+ */
 export default function DecisionsPage() {
-  const [active, setActive] = useState<DecisionView | null>(null);
-
-  /** The standardized inspection model for a durable decision. */
-  const inspection = active
-    ? {
-        kind: "decision",
-        title: active.decision_no,
-        subtitle: `${active.operation} · ${active.actor_role}`,
-        status: (
-          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-bg-elevated text-text-muted">
-            {active.resulting_state ?? "—"}
-          </span>
-        ),
-        sections: [
-          {
-            title: "Provenance",
-            content: (
-              <KVPairs
-                items={[
-                  { label: "Operation", value: <span className="font-mono">{active.operation}</span> },
-                  { label: "Actor role", value: active.actor_role },
-                  { label: "Role context", value: <span className="capitalize">{humanizeCode(active.role_context)}</span> },
-                  {
-                    label: "Authority source",
-                    value: (
-                      <span className="font-mono text-action-primary">{active.authority_source}</span>
-                    ),
-                  },
-                  { label: "Case", value: <span className="font-mono text-xs">{active.case_id}</span> },
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Reason",
-            content: <p className="text-xs text-text-secondary">{active.reason}</p>,
-          },
-          {
-            title: "Timeline",
-            content: (
-              <Timeline
-                items={[
-                  {
-                    label: "Decision recorded",
-                    time: new Date(active.timestamp).toLocaleString(),
-                    tone: "neutral",
-                  },
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Actions",
-            content: (
-              <div className="flex flex-wrap gap-2">
-                <InspectorButton href="/principal/governance/audit" variant="ghost">
-                  <ExternalLink className="size-3.5" /> Audit trail
-                </InspectorButton>
-                <InspectorButton href="/principal/escalations" variant="ghost">
-                  <ChevronRight className="size-3.5" /> Related escalations
-                </InspectorButton>
-              </div>
-            ),
-          },
-        ],
-      }
-    : null;
-  const { data, loading } = useApiResource<{ success: boolean; data: { decisions: DecisionView[]; total: number } }>(
+  const { data, loading } = useApiResource<DecisionsResponse>(
     "/api/principal/decisions?limit=100",
     { ttlMs: 30_000, enabled: true },
   );
-  const rows = data?.data?.decisions ?? [];
+  const rows = data?.decisions ?? [];
+
   return (
     <div className="space-y-4">
-      <PageHeader title="Decision Ledger" subtitle="Every consequential action — the institutional decision history" />
+      <PageHeader
+        title="Decision Ledger"
+        subtitle="Every consequential institutional action — open any record for its full page"
+      />
       <ContextSituationBar
         roleLabel="Principal"
         purpose="Immutable institutional decision ledger recording all executive determinations with proof of provenance"
         why="An immutable decision ledger ensures institutional accountability, audit readiness, and verifiable action provenance."
         contextLabel="Executive Decision Ledger"
-        statusSummary="Audit all past approvals, rejections, overrides, and delegations with complete timestamps."
+        statusSummary={`${rows.length} decision records in the register.`}
         primaryAction={{ label: "Audit Ledger", href: "/principal/governance/audit" }}
         secondaryAction={{ label: "Command Center", href: "/principal" }}
       />
-      {loading && <Loading />}
-      {!loading && rows.length === 0 && <EmptyState title="No decisions recorded" description="The decision ledger is empty." />}
-      {!loading && rows.length > 0 && (
+
+      {loading ? (
+        <Loading />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="No decisions recorded"
+          description="The decision ledger is empty. Decisions appear here as consequential actions are taken."
+        />
+      ) : (
         <div className="surface-card overflow-x-auto">
-          <table className="w-full min-w-[640px] text-xs">
+          <table className="w-full min-w-[760px] text-xs">
             <thead>
-              <tr className="border-b border-border-1 text-left text-text-muted">
-                <th className="p-3 font-medium">Decision</th>
-                <th className="p-3 font-medium">Operation</th>
-                <th className="p-3 font-medium">Actor</th>
-                <th className="p-3 font-medium">Authority</th>
-                <th className="p-3 font-medium">Reason</th>
-                <th className="p-3 font-medium">When</th>
+              <tr className="border-b border-border text-left text-text-muted">
+                <th className="px-3 py-2.5 font-medium">Decision</th>
+                <th className="px-3 py-2.5 font-medium">Operation</th>
+                <th className="px-3 py-2.5 font-medium">Actor</th>
+                <th className="px-3 py-2.5 font-medium">Authority</th>
+                <th className="px-3 py-2.5 font-medium">Result</th>
+                <th className="px-3 py-2.5 font-medium">When</th>
+                <th className="px-3 py-2.5" />
               </tr>
             </thead>
             <tbody>
               {rows.map((d) => (
                 <tr
                   key={d.id}
-                  className="border-b border-border-1 last:border-0 hover:bg-bg-surface/50 cursor-pointer transition-colors"
-                  onClick={() => setActive(d)}
+                  className="border-b border-border-1 last:border-0"
                 >
-                  <td className="p-3 font-mono text-text-primary">{d.decision_no}</td>
-                  <td className="p-3 text-text-secondary">{d.operation}</td>
-                  <td className="p-3 text-text-secondary">{d.actor_role}</td>
-                  <td className="p-3 text-text-secondary">{d.authority_source}</td>
-                  <td className="p-3 text-text-secondary max-w-[16rem] truncate">{d.reason}</td>
-                  <td className="p-3 text-text-muted">{new Date(d.timestamp).toLocaleString()}</td>
+                  <td className="px-3 py-2.5 font-mono text-text-primary">
+                    {d.decision_no}
+                  </td>
+                  <td className="px-3 py-2.5 text-text-secondary">{d.operation}</td>
+                  <td className="px-3 py-2.5 text-text-secondary">
+                    <span className="capitalize">{humanizeCode(d.actor_role)}</span>
+                  </td>
+                  <td className="px-3 py-2.5 font-mono text-[11px] text-text-muted">
+                    {d.authority_source}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className="rounded-full bg-bg-elevated px-2 py-0.5 text-[11px] capitalize">
+                      {d.resulting_state ?? "—"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 whitespace-nowrap text-text-muted">
+                    {formatDateTime(d.timestamp)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right">
+                    <Link
+                      href={`/principal/decisions/${d.id}`}
+                      className="inline-flex items-center gap-1 font-semibold text-action-primary hover:underline"
+                    >
+                      Full record
+                      <ChevronRight className="size-3.5" />
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -131,14 +105,14 @@ export default function DecisionsPage() {
         </div>
       )}
 
-      <EntityInspector inspection={inspection} onClose={() => setActive(null)} />
-    <DrillDownNav links={[
-  { href: "/principal", label: "Approvals" },
-  { href: "/principal/home", label: "Today" },
-  { href: "/principal/approvals", label: "Pending" },
-  { href: "/principal/people", label: "People" },
-  { href: "/principal/operations", label: "Operations" }
-]} />
-</div>
+      <DrillDownNav
+        links={[
+          { href: "/principal", label: "Command Center" },
+          { href: "/principal/governance/audit", label: "Audit Ledger" },
+          { href: "/principal/escalations", label: "Escalations" },
+          { href: "/principal/attention", label: "Attention Queue" },
+        ]}
+      />
+    </div>
   );
 }

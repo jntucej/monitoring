@@ -131,7 +131,7 @@ function MobileHierarchyTree({ area, roleLabel }: { area: string; roleLabel: str
         </button>
         {isExpanded && hasChildren && (
           <div className="space-y-0.5 py-0.5">
-            {node.children.map((child) => renderNode(child, depth + 1))}
+            {node.children.map((child) => renderNode(child as OrgNode & { children: OrgNode[] }, depth + 1))}
           </div>
         )}
       </div>

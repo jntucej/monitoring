@@ -5,11 +5,10 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageLoading as Loading } from "@/components/shared/LoadingStates";
-import { useState } from "react";
-import { displayId } from "@/lib/utils";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { displayId, formatDateTime } from "@/lib/utils";
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import type { AttentionItemRow } from "@/lib/institutional/attention";
-import { EntityInspector, KVPairs, Timeline, InspectorButton } from "@/components/shared/EntityInspector";
 
 const SEV_ORDER: Record<string, number> = { CRITICAL: 0, WARNING: 1, INFO: 2 };
 
@@ -19,100 +18,15 @@ export default function AttentionPage() {
     { ttlMs: 15_000 },
   );
   const items = (data?.data?.items ?? []).slice().sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity]);
-  const [active, setActive] = useState<AttentionItemRow | null>(null);
 
-  /** Standardized inspection model for an attention item (what → source →
-   *  suggested action → expiry → act). */
-  const inspection = active
-    ? {
-        kind: "attention",
-        title: active.title,
-        subtitle: active.detail,
-        status: (
-          <span
-            className={
-              "rounded px-1.5 py-0.5 text-[10px] font-bold " +
-              (active.severity === "CRITICAL"
-                ? "bg-red-500/10 text-red-600"
-                : active.severity === "WARNING"
-                  ? "bg-amber-500/10 text-amber-600"
-                  : "bg-blue-500/10 text-blue-600")
-            }
-          >
-            {active.severity}
-          </span>
-        ),
-        sections: [
-          {
-            title: "What needs your attention",
-            content: (
-              <KVPairs
-                columns={1}
-                items={[
-                  { label: "Detail", value: active.detail },
-                  {
-                    label: "Source",
-                    value: (
-                      <span className="font-mono text-xs">
-                        {active.source_kind} · {displayId(active.source_id, "unknown")}
-                      </span>
-                    ),
-                  },
-                  ...(active.case_id
-                    ? [{ label: "Case", value: <span className="font-mono text-xs">{displayId(active.case_id, "Case")}</span> }]
-                    : []),
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Suggested action",
-            content: active.recommended_action ? (
-              <p className="text-xs text-text-secondary">{active.recommended_action}</p>
-            ) : (
-              <p className="text-xs text-text-muted">No suggested action recorded.</p>
-            ),
-          },
-          {
-            title: "Timeline",
-            content: (
-              <Timeline
-                items={[
-                  {
-                    label: "Raised",
-                    time: new Date(active.created_at).toLocaleString(),
-                    tone: "neutral",
-                  },
-                  ...(active.expires_at
-                    ? [{
-                        label: "Expires",
-                        time: new Date(active.expires_at).toLocaleString(),
-                        tone: "warn" as const,
-                      }]
-                    : []),
-                  ...(active.resolved ? [{ label: "Resolved", tone: "ok" as const }] : []),
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Actions",
-            content: (
-              <div className="flex flex-wrap gap-2">
-                {active.case_id ? (
-                  <InspectorButton href="/principal/decisions" variant="ghost">
-                    <ExternalLink className="size-3.5" /> Decision ledger
-                  </InspectorButton>
-                ) : null}
-                <InspectorButton href="/principal/escalations" variant="ghost">
-                  <ChevronRight className="size-3.5" /> Escalations
-                </InspectorButton>
-              </div>
-            ),
-          },
-        ],
-      }
-    : null;
+  const sevChip = (sev: string) => {
+    const map: Record<string, string> = {
+      CRITICAL: "bg-red-500/15 text-red-600",
+      WARNING: "bg-amber-500/15 text-amber-600",
+      INFO: "bg-sky-500/15 text-sky-600",
+    };
+    return <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${map[sev] ?? "bg-bg-elevated text-text-muted"}`}>{sev}</span>;
+  };
 
   return (
     <div className="space-y-4">
@@ -132,44 +46,71 @@ export default function AttentionPage() {
       />
       {loading && <Loading />}
       {!loading && items.length === 0 && <EmptyState title="Nothing requires attention" description="The executive attention queue is clear." />}
-      <div className="space-y-2">
+      <div className="space-y-3">
         {items.map((i) => (
-          <article
-            key={i.id}
-            className="surface-card p-4 cursor-pointer hover:bg-bg-surface/60 transition-colors"
-            onClick={() => setActive(i)}
-          >
-            <header className="flex items-center gap-2">
-              <span
-                className={
-                  "rounded px-1.5 py-0.5 text-[10px] font-medium " +
-                  (i.severity === "CRITICAL"
-                    ? "bg-red-500/10 text-red-600"
-                    : i.severity === "WARNING"
-                      ? "bg-amber-500/10 text-amber-600"
-                      : "bg-blue-500/10 text-blue-600")
-                }
-              >
-                {i.severity}
-              </span>
-              <h2 className="text-sm font-medium text-text-primary truncate">{i.title}</h2>
+          <section key={i.id} className="surface-card p-4 space-y-3">
+            <header className="flex items-start gap-3">
+              {sevChip(i.severity)}
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-medium text-text-primary">{i.title}</h2>
+                <p className="mt-0.5 text-xs text-text-muted">{i.detail}</p>
+              </div>
             </header>
-            <p className="mt-1 text-xs text-text-muted">{i.detail}</p>
-            {i.recommended_action ? (
-              <p className="mt-1 text-xs text-text-muted">
-                <span className="font-medium text-text-secondary">Suggested:</span> {i.recommended_action}
-              </p>
-            ) : null}
-          </article>
+            {i.recommended_action && (
+              <div className="rounded-lg bg-bg-elevated px-3 py-2">
+                <span className="text-[11px] font-medium text-text-muted">Suggested action</span>
+                <p className="text-xs text-text-secondary">{i.recommended_action}</p>
+              </div>
+            )}
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
+              <div>
+                <dt className="text-text-muted">Source</dt>
+                <dd className="font-mono text-[11px]">{i.source_kind} · {displayId(i.source_id, "?")}</dd>
+              </div>
+              {i.case_id && (
+                <div>
+                  <dt className="text-text-muted">Case</dt>
+                  <dd><span className="font-mono text-[11px]">{displayId(i.case_id, "?")}</span></dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-text-muted">Raised</dt>
+                <dd>{formatDateTime(i.created_at)}</dd>
+              </div>
+              {i.expires_at && (
+                <div>
+                  <dt className="text-text-muted">Expires</dt>
+                  <dd>{formatDateTime(i.expires_at)}</dd>
+                </div>
+              )}
+            </dl>
+            {(i.case_id || !i.case_id) && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {i.case_id ? (
+                  <Link
+                    href={`/principal/cases/${i.case_id}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-text-inverted hover:opacity-90"
+                  >
+                    <ExternalLink className="size-3.5" /> Open Case Record
+                  </Link>
+                ) : null}
+                <Link
+                  href="/principal/escalations"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated"
+                >
+                  <ExternalLink className="size-3.5" /> Escalations
+                </Link>
+              </div>
+            )}
+          </section>
         ))}
       </div>
 
-      <EntityInspector inspection={inspection} onClose={() => setActive(null)} />
-    <DrillDownNav links={[
+      <DrillDownNav links={[
   { href: "/principal", label: "Approvals" },
   { href: "/principal/home", label: "Today" },
   { href: "/principal/approvals", label: "Pending" },
-  { href: "/principal/people", label: "People" },
+  { href: "/principal/cases", label: "Cases" },
   { href: "/principal/operations", label: "Operations" }
 ]} />
 </div>

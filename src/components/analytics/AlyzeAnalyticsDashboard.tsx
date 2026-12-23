@@ -147,7 +147,7 @@ interface SankeyStep {
 
 function FunnelStep({ step, idx, total }: { step: SankeyStep; idx: number; total: number }) {
   const notTracked = step.count === null;
-  const pct = !notTracked && total > 0 ? Math.round((step.count / total) * 100) : null;
+  const pct = !notTracked && total > 0 && step.count !== null ? Math.round((step.count / total) * 100) : null;
   const stepColors = ['bg-orange-500', 'bg-orange-400', 'bg-amber-500', 'bg-amber-400'];
   const bg = stepColors[idx] ?? 'bg-orange-400';
 

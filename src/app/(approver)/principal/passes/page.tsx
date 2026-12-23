@@ -10,8 +10,6 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { useEffect, useMemo, useState } from "react";
 import { getAuthHeaders, displayId } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
-import { EntityInspector, KVPairs, Timeline, InspectorButton } from "@/components/shared/EntityInspector";
-import { ChevronRight } from "lucide-react";
 import type { PermissionItem } from "@/components/approver/PermissionRow";
 
 const REASONS = [
@@ -32,7 +30,6 @@ export default function PrincipalPassesPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [recent, setRecent] = useState<PermissionItem[]>([]);
-  const [activePass, setActivePass] = useState<PermissionItem | null>(null);
 
   const role = user?.role ?? "principal";
 
@@ -90,67 +87,6 @@ export default function PrincipalPassesPage() {
       setBusy(false);
     }
   }
-
-  const active = activePass
-    ? {
-        kind: "gate pass",
-        title: `${activePass.student?.name ?? activePass.ticket_number} · ${activePass.reason ?? activePass.workflow_type}`,
-        subtitle: activePass.ticket_number,
-        status: (
-          <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-action-success">
-            {activePass.status}
-          </span>
-        ),
-        sections: [
-          {
-            title: "Overview",
-            content: (
-              <KVPairs
-                items={[
-                  { label: "Ticket", value: <span className="font-mono">{activePass.ticket_number}</span> },
-                  { label: "Workflow", value: activePass.workflow_type },
-                  { label: "Student", value: (
-                    <span>
-                      {activePass.student?.name ?? "Unknown"}
-                      {activePass.student?.student_details?.roll && (
-                        <span className="ml-1 font-mono text-xs text-text-muted">({activePass.student.student_details.roll})</span>
-                      )}
-                    </span>
-                  ) },
-                  { label: "From", value: activePass.from_date ? new Date(activePass.from_date).toLocaleString() : "—" },
-                  { label: "To", value: activePass.to_date ? new Date(activePass.to_date).toLocaleString() : "—" },
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Timeline",
-            collapsible: true,
-            content: (
-              <Timeline
-                items={[
-                  {
-                    label: "Generated directly (authority-issued)",
-                    time: new Date(activePass.created_at).toLocaleString(),
-                    tone: "neutral",
-                  },
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Actions",
-            content: (
-              <div className="flex flex-wrap gap-2">
-                <InspectorButton href="/principal/passes" variant="ghost">
-                  <ChevronRight className="size-3.5" /> Back to generator
-                </InspectorButton>
-              </div>
-            ),
-          },
-        ],
-      }
-    : null;
 
   const input =
     "w-full rounded-lg border border-border bg-bg-elevated px-3 py-2 text-sm text-text-primary focus:border-primary focus:outline-none";
@@ -231,7 +167,7 @@ export default function PrincipalPassesPage() {
 
       <section className="rounded-xl border border-border bg-bg-base p-4">
         <h2 className="mb-2 text-sm font-semibold text-text-primary">
-          Recently generated <span className="text-xs font-normal text-text-muted">· click any row to inspect</span>
+          Recently generated <span className="text-xs font-normal text-text-muted">· authority-issued, no approval chain</span>
         </h2>
         {recent.length === 0 ? (
           <p className="text-xs text-text-muted">No generated passes in this view yet.</p>
@@ -245,22 +181,20 @@ export default function PrincipalPassesPage() {
                 <th className="pb-1 pr-3">Roll</th>
                 <th className="pb-1 pr-3">From</th>
                 <th className="pb-1 pr-3">To</th>
-                <th className="pb-1">Reason</th>
+                <th className="pb-1 pr-3">Reason</th>
+                <th className="pb-1">Status</th>
               </tr>
             </thead>
             <tbody>
               {recent.map((r) => (
-                <tr
-                  key={r.id}
-                  className="border-t border-border cursor-pointer hover:bg-bg-elevated transition-colors"
-                  onClick={() => setActivePass(r)}
-                >
+                <tr key={r.id} className="border-t border-border transition-colors hover:bg-bg-elevated">
                   <td className="py-1.5 pr-3 font-mono">{r.ticket_number}</td>
                   <td className="py-1.5 pr-3">{r.student?.name ?? displayId(r.student_user_id, "Student")}</td>
                   <td className="py-1.5 pr-3 font-mono">{r.student?.student_details?.roll ?? "—"}</td>
-                  <td className="py-1.5 pr-3">{new Date(r.from_date ?? 0).toLocaleString()}</td>
+                  <td className="py-1.5 pr-3">{r.from_date ? new Date(r.from_date).toLocaleString() : "—"}</td>
                   <td className="py-1.5 pr-3">{r.to_date ? new Date(r.to_date).toLocaleString() : "—"}</td>
-                  <td className="py-1.5">{r.reason}</td>
+                  <td className="py-1.5 pr-3">{r.reason}</td>
+                  <td className="py-1.5"><span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-action-success">{r.status}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -269,8 +203,7 @@ export default function PrincipalPassesPage() {
         )}
       </section>
 
-      <EntityInspector inspection={active} onClose={() => setActivePass(null)} />
-    <DrillDownNav links={[
+      <DrillDownNav links={[
   { href: "/principal", label: "Approvals" },
   { href: "/principal/home", label: "Today" },
   { href: "/principal/approvals", label: "Pending" },
