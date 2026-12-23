@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut } from "lucide-react";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { cn } from "@/lib/utils";
 import type { NavGroup, NavLink, NavEntry, NavContext, NavChild, RoleManifest } from "./types";
@@ -46,7 +46,22 @@ export function RoleSidebar({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = useCallback(async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // clear cookies locally as a fallback
+    }
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("session-token");
+    router.push("/login");
+  }, [router, loggingOut]);
   // P1: the live context the `when(ctx)` predicates evaluate against.
   const navCtx = manifest.navContext;
 
@@ -150,6 +165,15 @@ export function RoleSidebar({
             Account settings
           </Link>
         )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="surface-card flex w-full items-center gap-2 px-3 py-1.5 text-xs text-rose-600 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+        >
+          <LogOut className="size-3.5" />
+          {loggingOut ? "Signing out…" : "Sign out"}
+        </button>
       </footer>
     </div>
   );

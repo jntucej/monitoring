@@ -169,16 +169,16 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
   const days = lastNDays();
   const attByDay: Array<{ label: string; present: number; absent: number; late: number }> =
     days.map((d) => {
-      const row = data.timeline.find((t) => t.day === d);
+      const row = (data.timeline ?? []).find((t) => t.day === d);
       return { label: shortDay(d), present: row?.present ?? 0, absent: row?.absent ?? 0, late: row?.late ?? 0 };
     });
   const movByDay: Array<{ label: string; inCount: number; outCount: number }> =
     days.map((d) => {
-      const row = data.movement.byDay.find((m) => m.day === d);
+      const row = (data.movement?.byDay ?? []).find((m) => m.day === d);
       return { label: shortDay(d), inCount: row?.ins ?? 0, outCount: row?.outs ?? 0 };
     });
 
-  const today = data.movement.today;
+  const today = data.movement?.today ?? null;
   const isHostel = (data.identity?.studentType ?? "").startsWith("H");
   const openComplaints = data.complaints.open;
 

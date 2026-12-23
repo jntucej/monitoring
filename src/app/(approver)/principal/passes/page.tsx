@@ -109,7 +109,14 @@ export default function PrincipalPassesPage() {
                 items={[
                   { label: "Ticket", value: <span className="font-mono">{activePass.ticket_number}</span> },
                   { label: "Workflow", value: activePass.workflow_type },
-                  { label: "Student", value: activePass.student?.name ?? "Unknown" },
+                  { label: "Student", value: (
+                    <span>
+                      {activePass.student?.name ?? "Unknown"}
+                      {activePass.student?.student_details?.roll && (
+                        <span className="ml-1 font-mono text-xs text-text-muted">({activePass.student.student_details.roll})</span>
+                      )}
+                    </span>
+                  ) },
                   { label: "From", value: activePass.from_date ? new Date(activePass.from_date).toLocaleString() : "—" },
                   { label: "To", value: activePass.to_date ? new Date(activePass.to_date).toLocaleString() : "—" },
                 ]}
@@ -172,7 +179,8 @@ export default function PrincipalPassesPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
             <span className="mb-1 block text-xs font-medium text-text-muted">Student ID</span>
-            <input className={input} value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="uuid" />
+            <input className={input} value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="UUID or roll number" />
+            <span className="mt-0.5 block text-[10px] text-text-muted">Enter the student's UUID or roll number from the People register</span>
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-xs font-medium text-text-muted">Student name (optional)</span>
@@ -234,6 +242,7 @@ export default function PrincipalPassesPage() {
               <tr className="text-text-muted">
                 <th className="pb-1 pr-3">Ticket</th>
                 <th className="pb-1 pr-3">Student</th>
+                <th className="pb-1 pr-3">Roll</th>
                 <th className="pb-1 pr-3">From</th>
                 <th className="pb-1 pr-3">To</th>
                 <th className="pb-1">Reason</th>
@@ -247,7 +256,8 @@ export default function PrincipalPassesPage() {
                   onClick={() => setActivePass(r)}
                 >
                   <td className="py-1.5 pr-3 font-mono">{r.ticket_number}</td>
-                  <td className="py-1.5 pr-3">{displayId(r.student_user_id, "Student")}</td>
+                  <td className="py-1.5 pr-3">{r.student?.name ?? displayId(r.student_user_id, "Student")}</td>
+                  <td className="py-1.5 pr-3 font-mono">{r.student?.student_details?.roll ?? "—"}</td>
                   <td className="py-1.5 pr-3">{new Date(r.from_date ?? 0).toLocaleString()}</td>
                   <td className="py-1.5 pr-3">{r.to_date ? new Date(r.to_date).toLocaleString() : "—"}</td>
                   <td className="py-1.5">{r.reason}</td>

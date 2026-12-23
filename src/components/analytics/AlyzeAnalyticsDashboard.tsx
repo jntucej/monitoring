@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import type {
   AlyzeAnalyticsPayload,
   FunnelTabKey,
@@ -65,10 +66,12 @@ function PillListCard({
   title,
   rows,
   tone,
+  emptyHint,
 }: {
   title: string;
   rows: PillRow[];
   tone: 'orange' | 'blue' | 'green';
+  emptyHint?: string;
 }) {
   const barColors = {
     orange: 'bg-orange-500/90 text-white',
@@ -79,23 +82,91 @@ function PillListCard({
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
       <h3 className="mb-3 text-sm font-semibold text-slate-800">{title}</h3>
-      <div className="space-y-2">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between gap-3">
-            <div className="relative h-7 flex-1 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className={`flex h-full items-center rounded-full px-3 text-xs font-medium ${barColors}`}
-                style={{ width: `${Math.max(24, row.pct)}%` }}
-              >
-                <span className="truncate">{row.label}</span>
+      {rows.length === 0 ? (
+        <p className="py-6 text-center text-xs text-slate-400">{emptyHint ?? 'No data recorded yet.'}</p>
+      ) : (
+        <div className="space-y-2">
+          {rows.map((row) => (
+            <div key={row.label} className="flex items-center justify-between gap-3">
+              <div className="relative h-7 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className={`flex h-full items-center rounded-full px-3 text-xs font-medium ${barColors}`}
+                  style={{ width: `${Math.max(24, row.pct ?? 0)}%` }}
+                >
+                  <span className="truncate">{row.label}</span>
+                </div>
               </div>
+              <span className="w-14 text-right text-xs font-semibold tabular-nums text-slate-700">
+                {row.count?.toLocaleString() ?? 0}
+              </span>
             </div>
-            <span className="w-14 text-right text-xs font-semibold tabular-nums text-slate-700">
-              {row.count.toLocaleString()}
-            </span>
-          </div>
-        ))}
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── KPI card (API shape: { label, value, delta, tone, sub }) ────────────────
+function KpiCard({
+  kpi,
+  loading,
+}: {
+  kpi: { label: string; value: string; delta: string; tone: string; sub?: string };
+  loading: boolean;
+}) {
+  const toneMap: Record<string, string> = {
+    emerald: 'bg-emerald-50 text-emerald-700',
+    indigo: 'bg-indigo-50 text-indigo-700',
+    rose: 'bg-rose-50 text-rose-700',
+    amber: 'bg-amber-50 text-amber-700',
+    navy: 'bg-slate-100 text-slate-700',
+  };
+  const tone = toneMap[kpi.tone] ?? toneMap.navy;
+
+  return (
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-orange-300">
+      <p className="truncate text-xs font-medium text-slate-500">{kpi.label}</p>
+      <div className="mt-2 flex items-baseline justify-between gap-2">
+        <span className="text-xl font-bold tabular-nums text-slate-900">{loading ? '…' : kpi.value}</span>
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>
+          {kpi.delta}
+        </span>
       </div>
+      {kpi.sub && <p className="mt-1.5 text-[11px] text-slate-400">{kpi.sub}</p>}
+    </div>
+  );
+}
+
+// ── Sankey funnel step ────────────────────────────────────────────────────────
+interface SankeyStep {
+  step: string;
+  count: number | null;
+  source: string | null;
+}
+
+function FunnelStep({ step, idx, total }: { step: SankeyStep; idx: number; total: number }) {
+  const notTracked = step.count === null;
+  const pct = !notTracked && total > 0 ? Math.round((step.count / total) * 100) : null;
+  const stepColors = ['bg-orange-500', 'bg-orange-400', 'bg-amber-500', 'bg-amber-400'];
+  const bg = stepColors[idx] ?? 'bg-orange-400';
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{step.step}</p>
+      <div className={`rounded-2xl ${bg} p-4 text-white shadow-sm`}>
+        <p className="text-xs font-medium opacity-90">
+          {notTracked ? 'Not yet tracked' : `${pct}% of cohort`}
+        </p>
+        <p className="mt-1 text-xl font-bold tabular-nums">
+          {notTracked ? '—' : (step.count ?? 0).toLocaleString()}
+        </p>
+      </div>
+      {notTracked && (
+        <p className="text-[10px] text-slate-400">
+          {step.source ? `Source: ${step.source}` : 'Telemetry collection pending'}
+        </p>
+      )}
     </div>
   );
 }
@@ -109,15 +180,27 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
   const [mapZoom, setMapZoom] = useState(1);
   const [data, setData] = useState<AlyzeAnalyticsPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     const params = new URLSearchParams({ surface, timeframe, dept });
-    fetch(`/api/admin/analytics/alyze?${params.toString()}`)
-      .then((r) => r.json())
-      .then((json: AlyzeAnalyticsPayload) => {
-        if (active) setData(json);
+    fetch(`/api/admin/analytics/analyze?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+      .then((json) => {
+        if (!active) return;
+        // Accept both { data: {...} } and bare object shapes
+        const payload = (json?.data ?? json) as AlyzeAnalyticsPayload;
+        if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+          setData(payload);
+          setLoadError(false);
+        } else {
+          setLoadError(true);
+        }
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -127,8 +210,81 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
     };
   }, [surface, timeframe, dept]);
 
-  const maxHour = Math.max(...(data?.hourlyBars.map((b) => b.count) ?? [1]));
-  const activeFunnel = data?.sankey[funnelTab];
+  // Safe normalised access — the API returns real data or null; never fabricate.
+  const hourlyBars: Array<{ hour: string | number; label?: string; count: number; isPeak?: boolean }> =
+    data?.hourlyBars ?? [];
+  const maxHour = Math.max(...(hourlyBars.length > 0 ? hourlyBars.map((b) => b.count) : [1]));
+
+  const sankey: Record<string, SankeyStep[]> =
+    (data?.sankey as unknown as Record<string, SankeyStep[]>) ?? {};
+  const activeFunnel: SankeyStep[] | undefined = sankey[funnelTab];
+
+  const kpis: Array<{ label: string; value: string; delta: string; tone: string; sub?: string }> =
+    (data?.kpis as unknown as Array<{ label: string; value: string; delta: string; tone: string; sub?: string }>) ?? [];
+
+  const topRoutes: PillRow[] = ((data as unknown as Record<string, unknown>)?.topRoutes as PillRow[]) ?? [];
+  const topDeptsAndBlocks: PillRow[] = ((data as unknown as Record<string, unknown>)?.topDeptsAndBlocks as PillRow[]) ??
+    ((data as unknown as Record<string, unknown>)?.topDepts as unknown as PillRow[] ?? []);
+  const entryChannels: PillRow[] = ((data as unknown as Record<string, unknown>)?.entryChannels as PillRow[]) ?? [];
+  const topActions: PillRow[] = ((data as unknown as Record<string, unknown>)?.topActions as PillRow[]) ?? [];
+  const browsers: PillRow[] | null = ((data as unknown as Record<string, unknown>)?.browsers as PillRow[] | null) ?? null;
+
+  const campusZones: Array<{ id: string; name: string; count: number; sharePct: number }> =
+    ((data as unknown as Record<string, unknown>)?.campusZones as Array<{ id: string; name: string; count: number; sharePct: number }>) ??
+    ((data as unknown as Record<string, unknown>)?.campusZones as Array<{ id: string; label: string; scans: number | null }>)?.map((z) => {
+      const total = ((data as unknown as Record<string, unknown>)?.campusZones as Array<{ scans: number | null }>)?.reduce(
+        (s, zz) => s + (zz.scans ?? 0),
+        0,
+      );
+      const cnt = z.scans ?? 0;
+      return { id: z.id, name: z.label ?? z.id, count: cnt, sharePct: total > 0 ? Math.round((cnt / total) * 100) : 0 };
+    }) ?? [];
+
+  const devices = (data?.devices ?? { mobile: { pct: 0 }, desktop: { pct: 0 }, os: [] }) as {
+    mobile?: { pct: number };
+    desktop?: { pct: number };
+    os?: Array<{ name: string; pct: number }>;
+  };
+
+  // ── Error / not-loaded state ───────────────────────────────────────────────
+  if (loadError) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/40 p-10 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100">
+          <svg className="h-6 w-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9.75 1.5A9.75 9.75 0 0 1 21 12c0-5.384-4.384-9.75-9.75-9.75S1.5 6.616 1.5 12a9.75 9.75 0 0 0 3.75 7.688m12.962 0A9.75 9.75 0 0 1 12 21.75c-5.384 0-9.75-4.384-9.75-9.75m18.962 0h.008a.5.5 0 0 1 .496.583L21.25 17.5" />
+          </svg>
+        </div>
+        <p className="text-sm font-semibold text-amber-800">Unable to load analytics data</p>
+        <p className="max-w-sm text-xs text-amber-600">
+          The analytics service may be temporarily unavailable. Check your connection and try again.
+        </p>
+        <button
+          onClick={() => {
+            setLoadError(false);
+            setLoading(true);
+            const params = new URLSearchParams({ surface, timeframe, dept });
+            fetch(`/api/admin/analytics/analyze?${params.toString()}`)
+              .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+              .then((json) => {
+                const payload = (json?.data ?? json) as AlyzeAnalyticsPayload;
+                if (payload && typeof payload === 'object') {
+                  setData(payload);
+                  setLoadError(false);
+                } else {
+                  setLoadError(true);
+                }
+              })
+              .catch(() => setLoadError(true))
+              .finally(() => setLoading(false));
+          }}
+          className="mt-2 rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F6F7F9] p-4 text-slate-900 md:p-6">
@@ -176,7 +332,7 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
               {TIMEFRAMES.map((tf) => (
                 <button
                   key={tf.key}
-                  onClick={() => setTimeframe(tf.key)}
+                  onClick={() => setTimeframe(tf.key as TimeframeKey)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                     timeframe === tf.key
                       ? 'bg-white text-slate-900 shadow-sm'
@@ -194,70 +350,64 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
         <LiveTrafficStrip />
 
         {/* 6 Top KPI Cards */}
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-          {(data?.kpis ?? []).map((kpi) => {
-            const isGood = kpi.positiveIsGood ? kpi.deltaPct >= 0 : kpi.deltaPct <= 0;
-            return (
-              <div
-                key={kpi.label}
-                className="rounded-2xl border border-slate-200/80 bg-white p-4 transition hover:border-orange-300"
-              >
-                <p className="truncate text-xs font-medium text-slate-500">{kpi.label}</p>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-xl font-bold tabular-nums text-slate-900">
-                    {loading ? '…' : kpi.value}
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-                      isGood ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                    }`}
-                  >
-                    {kpi.deltaPct > 0 ? `+${kpi.deltaPct}%` : `${kpi.deltaPct}%`}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </section>
+        {kpis.length > 0 && (
+          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+            {kpis.map((kpi) => (
+              <KpiCard key={kpi.label} kpi={kpi} loading={loading} />
+            ))}
+          </section>
+        )}
 
         {/* Row 2: 24h Activity Histogram + Top Routes */}
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 lg:col-span-2">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-800">Hourly Campus & Gate Activity (24h)</h3>
+              <h3 className="text-sm font-semibold text-slate-800">Hourly Campus &amp; Gate Activity (24h)</h3>
               <span className="text-xs text-slate-500">
-                {hoveredHour !== null && data
-                  ? `${data.hourlyBars[hoveredHour].hour} · ${data.hourlyBars[hoveredHour].count.toLocaleString()} events`
-                  : 'Peaks: 08–10 AM, 01 PM, 08–09 PM'}
+                {hoveredHour !== null && hourlyBars[hoveredHour]
+                  ? `${hourlyBars[hoveredHour].label ?? hourlyBars[hoveredHour].hour} · ${hourlyBars[hoveredHour].count.toLocaleString()} events`
+                  : 'Hover a bar to see hourly detail'}
               </span>
             </div>
-            <div className="flex h-48 items-end gap-1.5 pt-4">
-              {(data?.hourlyBars ?? []).map((bar, idx) => {
-                const heightPct = Math.max(8, Math.round((bar.count / maxHour) * 100));
-                const active = hoveredHour === idx || bar.isPeak;
-                return (
-                  <div
-                    key={bar.hour}
-                    onMouseEnter={() => setHoveredHour(idx)}
-                    onMouseLeave={() => setHoveredHour(null)}
-                    className="group relative flex h-full flex-1 flex-col items-center justify-end"
-                  >
+            {hourlyBars.length > 0 ? (
+              <div className="flex h-48 items-end gap-1.5 pt-4">
+                {hourlyBars.map((bar, idx) => {
+                  const heightPct = Math.max(8, Math.round((bar.count / maxHour) * 100));
+                  const active = hoveredHour === idx || bar.isPeak;
+                  const hourLabel = typeof bar.hour === 'string' ? bar.hour : String(bar.hour).padStart(2, '0');
+                  return (
                     <div
-                      className={`w-full rounded-full transition-all ${
-                        active ? 'bg-orange-500' : 'bg-slate-200 group-hover:bg-orange-400'
-                      }`}
-                      style={{ height: `${heightPct}%` }}
-                    />
-                    {idx % 4 === 0 && (
-                      <span className="mt-1.5 text-[10px] tabular-nums text-slate-400">{bar.hour.slice(0, 2)}</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                      key={idx}
+                      onMouseEnter={() => setHoveredHour(idx)}
+                      onMouseLeave={() => setHoveredHour(null)}
+                      className="group relative flex h-full flex-1 flex-col items-center justify-end"
+                    >
+                      <div
+                        className={`w-full rounded-full transition-all ${
+                          active ? 'bg-orange-500' : 'bg-slate-200 group-hover:bg-orange-400'
+                        }`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                      {idx % 4 === 0 && (
+                        <span className="mt-1.5 text-[10px] tabular-nums text-slate-400">{hourLabel.slice(0, 2)}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex h-48 items-center justify-center text-xs text-slate-400">
+                No activity recorded for this period yet.
+              </div>
+            )}
           </div>
 
-          <PillListCard title="Most Used Routes" rows={data?.topRoutes ?? []} tone="orange" />
+          <PillListCard
+            title="Most Used Routes"
+            rows={topRoutes}
+            tone="orange"
+            emptyHint="No route telemetry recorded yet."
+          />
         </section>
 
         {/* Row 3: UCEJ Campus Spatial Map + Top Depts/Blocks + Entry Channels */}
@@ -281,67 +431,99 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
               </div>
             </div>
             <div className="overflow-hidden rounded-xl bg-slate-50 p-3">
-              <div
-                className="grid grid-cols-2 gap-2 transition-transform"
-                style={{ transform: `scale(${mapZoom})`, transformOrigin: 'center' }}
-              >
-                {(data?.campusZones ?? []).map((zone) => (
-                  <div
-                    key={zone.id}
-                    className="rounded-xl border border-slate-200 bg-white p-2.5 hover:border-orange-400"
-                  >
-                    <p className="truncate text-xs font-semibold text-slate-800">{zone.name}</p>
-                    <p className="mt-1 text-xs tabular-nums text-slate-500">
-                      {zone.count.toLocaleString()} · <span className="font-semibold text-orange-600">{zone.sharePct}%</span>
-                    </p>
-                  </div>
-                ))}
-              </div>
+              {campusZones.length > 0 ? (
+                <div
+                  className="grid grid-cols-2 gap-2 transition-transform"
+                  style={{ transform: `scale(${mapZoom})`, transformOrigin: 'center' }}
+                >
+                  {campusZones.map((zone) => (
+                    <div
+                      key={zone.id}
+                      className="rounded-xl border border-slate-200 bg-white p-2.5 hover:border-orange-400"
+                    >
+                      <p className="truncate text-xs font-semibold text-slate-800">{zone.name}</p>
+                      <p className="mt-1 text-xs tabular-nums text-slate-500">
+                        {zone.count.toLocaleString()} · <span className="font-semibold text-orange-600">{zone.sharePct}%</span>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-24 items-center justify-center text-xs text-slate-400">
+                  No gate scan telemetry recorded yet.
+                </div>
+              )}
             </div>
           </div>
 
-          <PillListCard title="Top Departments & Hostel Blocks" rows={data?.topDeptsAndBlocks ?? []} tone="blue" />
-          <PillListCard title="Entry Channels" rows={data?.entryChannels ?? []} tone="green" />
+          <PillListCard
+            title="Top Departments & Hostel Blocks"
+            rows={topDeptsAndBlocks}
+            tone="blue"
+            emptyHint="No department breakdown recorded yet."
+          />
+          <PillListCard
+            title="Entry Channels"
+            rows={entryChannels}
+            tone="green"
+            emptyHint="Entry channel telemetry is not yet tracked."
+          />
         </section>
 
         {/* Row 4: Devices & OS + Top Actions + Browsers */}
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
-            <h3 className="mb-3 text-sm font-semibold text-slate-800">Devices & OS Split</h3>
+            <h3 className="mb-3 text-sm font-semibold text-slate-800">Devices &amp; OS Split</h3>
             <div className="mb-4 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-blue-50/70 p-3">
                 <p className="text-xs text-slate-500">Mobile</p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-blue-700">
-                  {data?.devices.mobile.pct ?? 0}%
+                  {devices.mobile?.pct ?? 0}%
                 </p>
               </div>
               <div className="rounded-xl bg-emerald-50/70 p-3">
                 <p className="text-xs text-slate-500">Desktop / Kiosk</p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-emerald-700">
-                  {data?.devices.desktop.pct ?? 0}%
+                  {devices.desktop?.pct ?? 0}%
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {(data?.devices.os ?? []).map((os) => (
-                <span
-                  key={os.name}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${
-                    os.name === 'iOS' || os.name === 'macOS'
-                      ? 'bg-indigo-950 text-white'
-                      : os.name === 'Android'
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-blue-600 text-white'
-                  }`}
-                >
-                  {os.name} · {os.pct}%
-                </span>
-              ))}
-            </div>
+            {devices.os && devices.os.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {devices.os.map((os) => (
+                  <span
+                    key={os.name}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${
+                      os.name === 'iOS' || os.name === 'macOS'
+                        ? 'bg-indigo-950 text-white'
+                        : os.name === 'Android'
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-blue-600 text-white'
+                    }`}
+                  >
+                    {os.name} · {os.pct}%
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">No OS breakdown recorded yet.</p>
+            )}
           </div>
 
-          <PillListCard title="Top Actions Triggered" rows={data?.topActions ?? []} tone="blue" />
-          <PillListCard title="Client / Browser Breakdown" rows={data?.browsers ?? []} tone="green" />
+          <PillListCard
+            title="Top Actions Triggered"
+            rows={topActions}
+            tone="blue"
+            emptyHint="No audit actions recorded yet."
+          />
+          {browsers && browsers.length > 0 ? (
+            <PillListCard title="Client / Browser Breakdown" rows={browsers} tone="green" />
+          ) : (
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+              <h3 className="mb-3 text-sm font-semibold text-slate-800">Client / Browser Breakdown</h3>
+              <p className="py-6 text-center text-xs text-slate-400">No session data recorded yet.</p>
+            </div>
+          )}
         </section>
 
         {/* Row 5: Full-Width 3-Tab 4-Step Sankey Funnel */}
@@ -358,7 +540,7 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
               ).map(([key, label]) => (
                 <button
                   key={key}
-                  onClick={() => setFunnelTab(key)}
+                  onClick={() => setFunnelTab(key as FunnelTabKey)}
                   className={`rounded-lg px-3 py-1 transition ${
                     funnelTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
                   }`}
@@ -369,35 +551,17 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
             </div>
           </div>
 
-          {activeFunnel?.empty ? (
-            <div className="py-10 text-center text-xs text-slate-500">
-              No funnel events recorded for the selected filters.
-            </div>
-          ) : (
+          {activeFunnel && activeFunnel.length > 0 ? (
             <div className="overflow-x-auto pb-2">
               <div className="grid min-w-[720px] grid-cols-4 gap-4">
-                {(activeFunnel?.steps ?? []).map((step) => (
-                  <div key={step.step} className="space-y-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                      {step.title}
-                    </p>
-                    <div className="rounded-2xl bg-gradient-to-br from-orange-500 to-orange-400 p-4 text-white shadow-sm">
-                      <p className="text-xs font-medium opacity-90">{step.activeLabel}</p>
-                      <p className="mt-1 text-xl font-bold tabular-nums">
-                        {step.activeCount.toLocaleString()}
-                      </p>
-                    </div>
-                    {step.dropOffLabel && (
-                      <div className="rounded-xl bg-slate-200/80 p-3 text-slate-700">
-                        <p className="text-[11px] font-medium text-slate-500">Drop Off · {step.dropOffLabel}</p>
-                        <p className="mt-0.5 text-sm font-bold tabular-nums">
-                          {step.dropOffCount?.toLocaleString()}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                {activeFunnel.map((step, idx) => (
+                  <FunnelStep key={step.step} step={step} idx={idx} total={activeFunnel[0]?.count ?? 0} />
                 ))}
               </div>
+            </div>
+          ) : (
+            <div className="py-10 text-center text-xs text-slate-500">
+              No funnel events recorded for the selected filters.
             </div>
           )}
         </section>
