@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { getConsoleConfig } from "@/config/consoles";
 
 interface CommandDef {
@@ -151,6 +152,7 @@ export function DeputyWardenCommandBar({ role, open, onClose }: DeputyWardenComm
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const available = useMemo(() => {
@@ -330,7 +332,11 @@ export function DeputyWardenCommandBar({ role, open, onClose }: DeputyWardenComm
         return;
       }
     }
-    executeCommand(parsed);
+    if (parsed.action === "UNKNOWN" || parsed.action === "DELEGATE") {
+      executeCommand(parsed);
+      return;
+    }
+    setPendingCommand(parsed);
   }, [executeCommand, query]);
 
   const onListKeyDown = useCallback(
