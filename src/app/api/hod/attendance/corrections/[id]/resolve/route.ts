@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { recordMutationAudit } from "@/middleware/entityAuthorization";
 import type { AuthContext } from "@/lib/authContext";
 
 async function handlePost(
@@ -47,6 +48,14 @@ async function handlePost(
     if (rows.length === 0) {
       return NextResponse.json({ success: false, error: { code: "NOT_FOUND", message: "Correction not found or not authorized" } }, { status: 404 });
     }
+    await recordMutationAudit({
+      actorId: auth.userId,
+      roleContext: auth.role,
+      action: "attendance_dispute_resolve",
+      resource: "attendance_disputes",
+      resourceId: id,
+      afterState: { status, resolution },
+    }).catch(() => {});
     return NextResponse.json({ success: true, data: { correction: rows[0] } });
   } catch (e) {
     return NextResponse.json({ success: false, error: { code: "DB_ERROR", message: e instanceof Error ? e.message : "resolve failed" } }, { status: 500 });

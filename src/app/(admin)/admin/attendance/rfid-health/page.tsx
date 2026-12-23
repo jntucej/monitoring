@@ -65,6 +65,36 @@ export default function AdminRfidHealthPage() {
   const devices = data?.devices ?? [];
   const activeGates = gates.filter((g) => g.is_active).length;
   const enabledDevices = devices.filter((d) => d.enabled).length;
+  // Derive health from actual gate/device configuration rather than always
+  // reporting OK. There is no live ingestion heartbeat in this endpoint.
+  const hasConfiguration = gates.length > 0 || devices.length > 0;
+  const health: "unconfigured" | "degraded" | "healthy" = !hasConfiguration
+    ? "unconfigured"
+    : gates.length === 0
+      ? "degraded"
+      : devices.length === 0
+        ? "degraded"
+        : activeGates === 0 || enabledDevices === 0
+          ? "degraded"
+          : "healthy";
+  const healthLabel =
+    health === "healthy" ? "OK" : health === "degraded" ? "CHECK" : "N/A";
+  const healthTone =
+    health === "healthy"
+      ? "text-action-success"
+      : health === "degraded"
+        ? "text-action-warning"
+        : "text-text-muted";
+  const healthDetail =
+    health === "healthy"
+      ? `${activeGates}/${gates.length} gates active · ${enabledDevices}/${devices.length} devices enabled`
+      : health === "degraded"
+        ? activeGates === 0
+          ? "No active gates"
+          : enabledDevices === 0
+            ? "No enabled devices"
+            : "Incomplete reader setup"
+        : "No gates or devices configured";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-4 pb-24">
@@ -116,9 +146,10 @@ export default function AdminRfidHealthPage() {
         <Card>
           <CardContent className="p-4">
             <p className="text-[10px] text-text-muted uppercase tracking-wide">Status</p>
-            <p className="text-2xl font-bold tabular-nums text-action-success mt-1 flex items-center gap-1">
-              <Activity className="h-5 w-5" /> OK
+            <p className={`text-2xl font-bold tabular-nums mt-1 flex items-center gap-1 ${healthTone}`}>
+              <Activity className="h-5 w-5" /> {healthLabel}
             </p>
+            <p className="text-[10px] text-text-muted mt-1">{healthDetail}</p>
           </CardContent>
         </Card>
       </div>

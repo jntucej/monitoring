@@ -56,10 +56,12 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const pageSize = Math.min(100, Math.max(1, Number(sp.get("pageSize") ?? 25) || 25));
   const offset = (page - 1) * pageSize;
 
-  const statusClause = statusFilter ? ` AND lower(COALESCE(ar.status, '')) = $3` : "";
-  const subjectClause = subjectFilter ? ` AND UPPER(COALESCE(ar.meta->>'subject_code', '')) = $${statusFilter ? 4 : 3}` : "";
+  const statusClause = statusFilter ? ` AND lower(COALESCE(ar.status, '')) = $4` : "";
+  const subjectClause = subjectFilter
+    ? ` AND UPPER(COALESCE(ar.meta->>'subject_code', '')) = $${statusFilter ? 5 : 4}`
+    : "";
 
-  // Count total matching
+  // Count total matching (placeholder order: userId=$1, from=$2, to=$3, then filters)
   const countParams: (string | number)[] = [auth.userId, from, to];
   if (statusFilter) countParams.push(statusFilter);
   if (subjectFilter) countParams.push(subjectFilter);
@@ -76,24 +78,24 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   // Page of rows, with latest dispute status joined by date
   const rowParams: (string | number)[] = [auth.userId, from, to];
-  let idx = 4;
-  if (statusFilter) { rowParams.push(statusFilter); idx += 1; }
-  if (subjectFilter) { rowParams.push(subjectFilter); idx += 1; }
+  if (statusFilter) rowParams.push(statusFilter);
+  if (subjectFilter) rowParams.push(subjectFilter);
+  let nextIdx = rowParams.length + 1;
   rowParams.push(pageSize);
-  const limitIdx = idx;
+  const limitIdx = nextIdx++;
   rowParams.push(offset);
-  const offsetIdx = idx + 1;
+  const offsetIdx = nextIdx;
 
   const { rows } = await query<LogRow>(
     `SELECT ar.id::text AS id,
             to_char(ar.date, 'YYYY-MM-DD') AS date,
             ar.status,
-            ar.time_in::text AS time_in,
-            ar.time_out::text AS time_out,
+            ar.time_in,
+            ar.time_out,
             ar.device_serial,
             ar.direction,
             ar.synced,
-            ar.synced_at::text AS synced_at,
+            ar.synced_at,
             ar.meta,
             (SELECT d.status FROM public.attendance_disputes d
                WHERE d.person_id = ar.person_id AND d.date = ar.date
@@ -101,7 +103,7 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             (SELECT d.reason FROM public.attendance_disputes d
                WHERE d.person_id = ar.person_id AND d.date = ar.date
                ORDER BY d.created_at DESC LIMIT 1) AS dispute_reason,
-            ar.created_at::text AS created_at
+            ar.created_at
        FROM public.attendance_records ar
       WHERE ar.person_id = $1::uuid
         AND ar.date >= $2::date AND ar.date <= $3::date

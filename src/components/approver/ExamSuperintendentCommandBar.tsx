@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { getConsoleConfig } from "@/config/consoles";
 
 interface CommandDef {
@@ -136,6 +137,7 @@ export function ExamSuperintendentCommandBar({ role, open, onClose }: ExamSuperi
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const available = useMemo(() => {
@@ -301,6 +303,12 @@ export function ExamSuperintendentCommandBar({ role, open, onClose }: ExamSuperi
     [addToast, onClose]
   );
 
+  const executePendingCommand = useCallback(() => {
+    if (!pendingCommand) return;
+    void executeCommand(pendingCommand);
+    setPendingCommand(null);
+  }, [pendingCommand, executeCommand]);
+
   const handleSelect = useCallback((cmd: CommandDef) => {
     const prefix =
       cmd.id === "day-access" ? "day-access " :
@@ -333,7 +341,7 @@ export function ExamSuperintendentCommandBar({ role, open, onClose }: ExamSuperi
         return;
       }
     }
-    void executeCommand(parsed);
+    setPendingCommand(parsed);
   }, [executeCommand, query]);
 
   const onListKeyDown = useCallback(
@@ -361,10 +369,11 @@ export function ExamSuperintendentCommandBar({ role, open, onClose }: ExamSuperi
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+        role="dialog"
       aria-modal="true"
       aria-label="Exam superintendent command palette"
     >
@@ -486,6 +495,18 @@ export function ExamSuperintendentCommandBar({ role, open, onClose }: ExamSuperi
         </ul>
       </div>
     </div>
+
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action.toLowerCase()}`}
+        body={`Confirm ${pendingCommand.action.toLowerCase()} for ticket ${pendingCommand.ticket}. This mutates permission state.`}
+        confirmText="Confirm action"
+        onConfirm={executePendingCommand}
+      />
+    )}
+    </>
   );
 }
 

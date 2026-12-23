@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getAuthHeaders } from "@/lib/utils";
-import { BookOpen, Loader2 } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -22,15 +22,15 @@ interface HeatmapPayload {
   subjects?: SubjectCell[];
 }
 
-function toneFor(pct: number | null): string {
-  if (pct == null) return "text-text-muted";
-  if (pct >= 75) return "text-action-success";
-  if (pct >= 65) return "text-action-warning";
-  return "text-action-danger";
+interface ThresholdPayload {
+  targetPct?: number;
+  verdict?: { eligibleMinPct?: number; condonationMinPct?: number };
 }
 
 export function StudentSubjectAttendance() {
   const [subjects, setSubjects] = useState<SubjectCell[]>([]);
+  const [targetPct, setTargetPct] = useState<number | null>(null);
+  const [condonationPct, setCondonationPct] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,15 +38,30 @@ export function StudentSubjectAttendance() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/student/attendance/heatmap", {
-        headers: getAuthHeaders(),
-        cache: "no-store",
-      });
+      const [res, thRes] = await Promise.all([
+        fetch("/api/student/attendance/heatmap", {
+          headers: getAuthHeaders(),
+          cache: "no-store",
+        }),
+        fetch("/api/student/attendance/threshold", {
+          headers: getAuthHeaders(),
+          cache: "no-store",
+        }).catch(() => null),
+      ]);
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.data == null) throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
       const payload = body.data as HeatmapPayload;
       const subs = payload.subjects ?? payload.data?.subjects ?? [];
       setSubjects(subs);
+
+      if (thRes?.ok) {
+        const thBody = await thRes.json().catch(() => null);
+        const th = (thBody?.data ?? null) as ThresholdPayload | null;
+        const target = th?.verdict?.eligibleMinPct ?? th?.targetPct;
+        if (target != null && Number.isFinite(Number(target))) setTargetPct(Number(target));
+        const floor = th?.verdict?.condonationMinPct;
+        if (floor != null && Number.isFinite(Number(floor))) setCondonationPct(Number(floor));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load subjects");
     } finally {
@@ -61,11 +76,39 @@ export function StudentSubjectAttendance() {
     [subjects],
   );
 
+  // Config-driven tone: above the live eligibility threshold is success,
+  // between the condonation floor and the threshold is a warning, below the
+  // floor is danger. When config hasn't loaded / is unavailable, stay neutral.
+  const toneFor = useCallback(
+    (pct: number | null): string => {
+      if (pct == null || targetPct == null) return "text-text-muted";
+      if (pct >= targetPct) return "text-action-success";
+      if (condonationPct != null && pct >= condonationPct) return "text-action-warning";
+      return "text-action-danger";
+    },
+    [targetPct, condonationPct],
+  );
+
+  const barFor = useCallback(
+    (pct: number | null): string => {
+      if (pct == null || targetPct == null) return "bg-text-muted/40";
+      if (pct >= targetPct) return "bg-action-success";
+      if (condonationPct != null && pct >= condonationPct) return "bg-action-warning";
+      return "bg-action-danger";
+    },
+    [targetPct, condonationPct],
+  );
+
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-sm flex items-center gap-2">
           <BookOpen className="h-4 w-4" /> Subject-wise attendance
+          {targetPct != null && (
+            <span className="text-[10px] font-normal text-text-muted">
+              Threshold {targetPct}%
+            </span>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -97,9 +140,7 @@ export function StudentSubjectAttendance() {
                   </div>
                   <div className="h-1.5 rounded-full bg-bg-elevated overflow-hidden mb-1.5">
                     <div
-                      className={`h-full rounded-full transition-all ${
-                        pct >= 75 ? "bg-action-success" : pct >= 65 ? "bg-action-warning" : "bg-action-danger"
-                      }`}
+                      className={`h-full rounded-full transition-all ${barFor(s.pct)}`}
                       style={{ width: `${Math.min(100, pct)}%` }}
                     />
                   </div>
@@ -107,7 +148,7 @@ export function StudentSubjectAttendance() {
                     <span>{s.present}/{conducted} attended</span>
                     {s.absent > 0 && <span className="text-action-danger">{s.absent} absent</span>}
                     {s.late > 0 && <span className="text-action-warning">{s.late} late</span>}
-                    {s.pct != null && s.pct < 75 && (
+                    {s.pct != null && targetPct != null && s.pct < targetPct && (
                       <span className="text-action-danger font-semibold">Below target</span>
                     )}
                   </div>

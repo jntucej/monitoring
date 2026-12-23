@@ -204,12 +204,17 @@ export function StudentAttendancePage() {
   const [month, setMonth] = useState(() => monthFor("this-month"));
   const [selectedDay, setSelectedDay] = useState(() => new Date().toISOString().slice(0, 10));
   // Config-driven eligibility threshold (never hardcode 75%).
-  const [targetPct, setTargetPct] = useState(75);
+  const [targetPct, setTargetPct] = useState<number | null>(null);
   useEffect(() => {
     let cancelled = false;
     fetch("/api/student/attendance/threshold", { headers: getAuthHeaders(), cache: "no-store" })
       .then((r) => r.json())
-      .then((b) => { if (!cancelled && b?.data?.targetPct != null) setTargetPct(Number(b.data.targetPct)); })
+      .then((b) => {
+        const value = b?.data?.verdict?.eligibleMinPct ?? b?.data?.targetPct;
+        if (!cancelled && value != null && Number.isFinite(Number(value))) {
+          setTargetPct(Number(value));
+        }
+      })
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);
@@ -444,23 +449,26 @@ export function StudentAttendancePage() {
         {/* Data */}
         {data && s && !loading && (
           <>
-            <AttendanceNextPeriodRadar
-              overallAttended={s.present}
-              overallTotal={s.total}
-              upcomingPeriods={(data.nextClasses ?? [])
-                .filter((c) => !c.end || c.end > nowStr)
-                .map((c, idx) => ({
-                  id: `p-${c.periodNo ?? idx}`,
-                  periodNumber: c.periodNo ?? idx + 1,
-                  subjectCode: c.subject ?? "CLASS",
-                  subjectName: c.subject ?? "Scheduled Class",
-                  facultyName: c.faculty ?? null,
-                  roomNumber: c.hall ?? null,
-                  startTime: c.start,
-                  endTime: c.end,
-                  status: "scheduled" as const,
-                }))}
-            />
+            {targetPct != null && (
+              <AttendanceNextPeriodRadar
+                overallAttended={s.present}
+                overallTotal={s.total}
+                thresholdPct={targetPct}
+                upcomingPeriods={(data.nextClasses ?? [])
+                  .filter((c) => !c.end || c.end > nowStr)
+                  .map((c, idx) => ({
+                    id: `p-${c.periodNo ?? idx}`,
+                    periodNumber: c.periodNo ?? idx + 1,
+                    subjectCode: c.subject ?? "CLASS",
+                    subjectName: c.subject ?? "Scheduled Class",
+                    facultyName: c.faculty ?? null,
+                    roomNumber: c.hall ?? null,
+                    startTime: c.start,
+                    endTime: c.end,
+                    status: "scheduled" as const,
+                  }))}
+              />
+            )}
             {/* KPI row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* This period */}
@@ -506,13 +514,12 @@ export function StudentAttendancePage() {
               </div>
             </div>
 
-            {/* 75% threshold cushion meter (real present/total) */}
-            <div className="rounded-xl border border-border bg-bg-elevated p-4">
-              <AttendanceThresholdMeter attended={s.present} total={s.total} targetPct={targetPct} />
-            </div>
-
-            {/* Subject-wise attendance */}
-            <StudentSubjectAttendance />
+            {/* Config-driven threshold cushion meter (real present/total) */}
+            {targetPct != null && (
+              <div className="rounded-xl border border-border bg-bg-elevated p-4">
+                <AttendanceThresholdMeter attended={s.present} total={s.total} targetPct={targetPct} />
+              </div>
+            )}
 
             {/* Subject-wise attendance */}
             <StudentSubjectAttendance />
