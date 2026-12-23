@@ -6,14 +6,6 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useCatalog } from "@/hooks/useCatalog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { DataTable } from "@/components/ui/DataTable";
-import {
-  useEntityInspector,
-  EntityInspectorPanel,
-} from "@/components/shared/useEntityInspector";
-import {
-  buildStaffRosterRowInspection,
-  type StaffRosterRowRecord,
-} from "./entityInspectionModels";
 import type {
   RosterOverflow,
   StaffRosterRow,
@@ -64,12 +56,6 @@ export function StaffRosterView() {
     "/api/staff/roster",
     { ttlMs: 60_000, enabled: true },
   );
-
-  const {
-    inspection,
-    inspect,
-    closeInspection,
-  } = useEntityInspector();
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -126,8 +112,10 @@ export function StaffRosterView() {
       .filter((g) => g.rows.length > 0);
   }, [d, activeCategory, query]);
 
-  const openInspector = (row: StaffRosterRowRecord) => {
-    inspect(buildStaffRosterRowInspection(row));
+  // P1: clicking a roster row opens the dedicated staff detail page
+  // (/principal/staff/[id]) instead of an inline side panel.
+  const openStaffRecord = (row: StaffRosterRow) => {
+    router.push(`/principal/staff/${row.user_id}`);
   };
 
   const renderGroup = (g: RosterGroup) => (
@@ -145,8 +133,8 @@ export function StaffRosterView() {
           </span>
         </h2>
       </div>
-      <DataTable<StaffRosterRowRecord>
-        onRowClick={openInspector}
+      <DataTable<StaffRosterRow>
+        onRowClick={openStaffRecord}
         mobileLayout="cards"
         columns={[
           { header: "Name", accessor: (r) => r.name },
@@ -268,7 +256,7 @@ export function StaffRosterView() {
           Live Presence Map
         </Link>
         <p className="text-[11px] text-text-muted">
-          Click any row for the full inspector: gate state, assignment, open watches.
+          Click any row to open their full staff record page.
         </p>
       </div>
 
@@ -426,11 +414,6 @@ export function StaffRosterView() {
           {visibleGroups.map(renderGroup)}
         </div>
       )}
-
-      <EntityInspectorPanel
-        inspection={inspection}
-        onClose={closeInspection}
-      />
     </div>
   );
 }
