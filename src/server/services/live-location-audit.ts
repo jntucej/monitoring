@@ -59,7 +59,7 @@ export async function auditLiveLocationShared(
   await auditWrite({
     action: "LIVE_LOCATION_SHARED",
     userId: auth.userId,
-    userName: auth.name ?? null,
+    userName: null,
     role: auth.role,
     details: {
       scope: input.scope,
@@ -78,7 +78,7 @@ export async function auditLiveLocationConnect(
   await auditWrite({
     action: "LIVE_LOCATION_CONNECT",
     userId: auth.userId,
-    userName: auth.name ?? null,
+    userName: null,
     role: auth.role,
     details: {
       targetRoll: input.userUniqueId,
@@ -101,7 +101,7 @@ export async function auditLiveLocationTgPush(
   await auditWrite({
     action: "LIVE_LOCATION_TG_PUSH",
     userId: auth.userId,
-    userName: auth.name ?? null,
+    userName: null,
     role: auth.role,
     details: {
       recipientUserId: input.recipientUserId,
@@ -149,7 +149,7 @@ export async function detectLiveLocationAbuse(): Promise<{
     flagged.push({ userId: r.user_id, reason: `VIEW_FLOOD: ${r.distinct_targets} distinct targets in 1h` });
     await raiseAbuseAlert({
       userId: r.user_id,
-      reason: r.reason,
+      reason: `VIEW_FLOOD: ${r.distinct_targets} distinct targets in 1h`,
       kind: "VIEW_FLOOD",
     });
   }
@@ -174,7 +174,7 @@ export async function detectLiveLocationAbuse(): Promise<{
     flagged.push({ userId: r.user_id, reason: `TG_PUSH_UNVERIFIED: ${r.fails} unverified pushes in 1h` });
     await raiseAbuseAlert({
       userId: r.user_id,
-      reason: r.reason,
+      reason: `TG_PUSH_UNVERIFIED: ${r.fails} unverified pushes in 1h`,
       kind: "TG_PUSH_UNVERIFIED",
     });
   }

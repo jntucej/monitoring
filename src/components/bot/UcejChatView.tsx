@@ -111,7 +111,7 @@ export function UcejChatView({
   sessionId: initialSessionId,
   onSessionChange,
   onSwitchToVoice,
-  apiBaseUrl = import.meta.env?.NEXT_PUBLIC_APP_BASE_URL || import.meta.env?.NEXT_PUBLIC_API_BASE_URL || "",
+  apiBaseUrl = (process.env.NEXT_PUBLIC_APP_BASE_URL as string) || (process.env.NEXT_PUBLIC_API_BASE_URL as string) || "",
 }: {
   sessionId?: string;
   onSessionChange?: (newSessionId: string) => void;
@@ -136,9 +136,9 @@ export function UcejChatView({
     error,
   } = useBotStore();
 
-  const { send, stop } = useBotChat();
+  const { send } = useBotChat();
   const { token } = useAuthStore();
-  const { isListening: sttListening, transcript: sttTranscript, start: startStt, stop: stopStt } = useSpeechRecognition();
+  const { listening: sttListening, interim: sttTranscript, start: startStt, stop: stopStt } = useSpeechRecognition({ lang });
 
   // UCEJ-specific state
   const [pipelineStage, setPipelineStage] = useState<PipelineStageId | null>(null);
@@ -372,7 +372,7 @@ export function UcejChatView({
     setQueueData(null);
 
     // Send with deepReasoning flag
-    await send(text, lang, undefined, deepReasoning);
+    await send(text, lang, undefined, deepReasoning as any);
   }, [send, lang, streaming, deepReasoning]);
 
   // Handle voice toggle
@@ -600,7 +600,7 @@ export function UcejChatView({
               {msg.citations.slice(0, 3).map((cite, idx) => (
                 <a
                   key={idx}
-                  href={cite.pageUrl}
+                  href="#"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
@@ -620,7 +620,7 @@ export function UcejChatView({
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(msg.content!);
-                  playAudioFeedback("click");
+                  playAudioFeedback("warning");
                 }}
                 className="text-xs px-2 py-0.5 rounded bg-bg-tertiary text-text-muted hover:text-primary hover:bg-primary/10 transition-colors flex items-center gap-1"
               >

@@ -78,14 +78,14 @@ export default function ExtendedAbsenceDashboardPage() {
         api.request(`/api/students/extended-absence?days=${days}&includeHostelCheck=true&includeExamCheck=true`),
         api.request(`/api/hostel/extended-absence-cross-ref?days=${days}`),
         api.request(`/api/exam/gap-detection?days=${days}&examDaysThreshold=7`),
-      ]);
+      ]) as any;
 
       setExtendedAbsence(extRes.absentStudents || []);
       setHostelCrossRef(hostelRes.studentsInHostelAbsent || []);
       setExamGap(examRes.studentsAtExamRisk || []);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to fetch extended absence data";
-      addToast({ type: "error", message });
+      addToast({ variant: "error", message });
     } finally {
       setLoading(false);
     }
@@ -252,7 +252,7 @@ export default function ExtendedAbsenceDashboardPage() {
                   <p className="text-xs text-gray-500">Roll: {(row as ExtendedAbsenceStudent).roll}</p>
                 </div>
               )},
-              { key: "continuous_absence_days", header: "Absence Days", render: (val) => (
+              { key: "continuous_absence_days", header: "Absence Days", render: (val: any) => (
                 <span className="font-mono font-semibold text-lg">{val} days</span>
               )},
               { key: "absence_start", header: "From", render: (val) => format(new Date(val as string), "MMM dd, yyyy") },
@@ -291,9 +291,9 @@ export default function ExtendedAbsenceDashboardPage() {
                   <p className="text-xs text-gray-500">Roll: {(row as HostelAbsentStudent).roll}</p>
                 </div>
               )},
-              { key: "hostel_block", header: "Hostel Block", render: (val) => val || "—" },
-              { key: "room_number", header: "Room", render: (val) => val || "—" },
-              { key: "absence_count", header: "Absence Count", render: (val) => <span className="font-mono font-semibold">{val}</span> },
+              { key: "hostel_block", header: "Hostel Block", render: (val: any) => val || "—" },
+              { key: "room_number", header: "Room", render: (val: any) => val || "—" },
+              { key: "absence_count", header: "Absence Count", render: (val: any) => <span className="font-mono font-semibold">{val}</span> },
               { key: "has_active_leave", header: "Active Leave", render: (val) => (
                 val ? (
                   <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">Yes</span>
@@ -321,9 +321,9 @@ export default function ExtendedAbsenceDashboardPage() {
                   <p className="text-xs text-gray-500">Roll: {(row as ExamRiskStudent).roll}</p>
                 </div>
               )},
-              { key: "continuous_absence_days", header: "Absence Days", render: (val) => <span className="font-mono font-semibold">{val} days</span> },
+              { key: "continuous_absence_days", header: "Absence Days", render: (val: any) => <span className="font-mono font-semibold">{val} days</span> },
               { key: "upcoming_exam_date", header: "Next Exam", render: (val) => val ? format(new Date(val as string), "MMM dd, yyyy") : "—" },
-              { key: "days_until_exam", header: "Days Until Exam", render: (val) => val !== null ? `${val} days` : "—" },
+              { key: "days_until_exam", header: "Days Until Exam", render: (val: any) => val !== null ? `${val} days` : "—" },
               { key: "recommended_accommodation", header: "Recommended Accommodation", render: (val) => (
                 <span className="text-sm max-w-xs truncate block">{val as string || "—"}</span>
               )},

@@ -48,9 +48,10 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
     acc[key].push({
       date: rec.record_date,
       status: rec.status,
+      name: (rec as any).name,
     });
     return acc;
-  }, {} as Record<string, Array<{ date: string; status: string }>>);
+  }, {} as Record<string, Array<{ date: string; status: string; name: string }>>);
 
   // 3. Detect 3+ continuous absence per student
   const absentStudents = Object.entries(studentRecords).reduce((acc, [userId, records]) => {
@@ -130,7 +131,7 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
       [absentStudentIds]
     );
 
-    const leaveByStudent = new Map<string, string[]>();
+    const leaveByStudent = new Map<string, any[]>();
     for (const lr of leaveRows) {
       const arr = leaveByStudent.get(lr.student_id) ?? [];
       arr.push({ leaveId: lr.leave_id, from: lr.from_ts, to: lr.to_ts, status: lr.status });

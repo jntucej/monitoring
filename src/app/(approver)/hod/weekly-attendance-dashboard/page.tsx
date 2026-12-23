@@ -76,7 +76,7 @@ export default function WeeklyAttendanceDashboardPage() {
       startOfWeek.setDate(today.getDate() - today.getDay());
       setWeekStart(startOfWeek);
 
-      const students = attendanceRes.students || [];
+      const students = (attendanceRes as any)?.students || [];
 
       const processedStudents = students.map((student: any) => {
         const dailyRecords = [];
@@ -107,29 +107,29 @@ export default function WeeklyAttendanceDashboardPage() {
           role: student.role,
           present_count: student.present_count || 0,
           absent_count: student.absent_count || 0,
-          daily_records,
+          daily_records: dailyRecords,
         };
       });
 
       setCalendarData(processedStudents);
 
-      const totalPresent = processedStudents.reduce((sum, s) => sum + s.present_count, 0);
-      const totalAbsent = processedStudents.reduce((sum, s) => sum + s.absent_count, 0);
+      const totalPresent = processedStudents.reduce((sum: number, s: any) => sum + s.present_count, 0);
+      const totalAbsent = processedStudents.reduce((sum: number, s: any) => sum + s.absent_count, 0);
       const totalDays = processedStudents.length * 7;
 
       setStats({
         total_days: totalDays,
         present_days: totalPresent,
         absent_days: totalAbsent,
-        late_days: processedStudents.reduce((sum, s) => sum + s.daily_records.filter((r: any) => r.status === "late").length, 0),
+        late_days: processedStudents.reduce((sum: number, s: any) => sum + s.daily_records.filter((r: any) => r.status === "late").length, 0),
         present_pct: totalDays > 0 ? Math.round((totalPresent / totalDays) * 100) : 0,
         absent_pct: totalDays > 0 ? Math.round((totalAbsent / totalDays) * 100) : 0,
-        late_pct: totalDays > 0 ? Math.round((processedStudents.reduce((sum, s) => sum + s.daily_records.filter((r: any) => r.status === "late").length, 0) / totalDays) * 100) : 0,
+        late_pct: totalDays > 0 ? Math.round((processedStudents.reduce((sum: number, s: any) => sum + s.daily_records.filter((r: any) => r.status === "late").length, 0) / totalDays) * 100) : 0,
       });
 
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to fetch weekly attendance data";
-      addToast({ type: "error", message });
+      addToast({ variant: "error", message });
     } finally {
       setLoading(false);
     }
@@ -283,7 +283,7 @@ export default function WeeklyAttendanceDashboardPage() {
               </thead>
               <tbody>
                 {calendarData.map((student, i: number) => (
-                  <tr key={i} className={i % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900">
+                  <tr key={i} className={i % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900"}>
                     <td className="px-3 py-2 font-medium text-gray-900 dark:text-white">
                       {student.name || "—"} <span className="text-xs text-gray-500 dark:text-gray-400">{student.roll}</span>
                     </td>

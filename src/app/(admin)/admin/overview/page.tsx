@@ -41,7 +41,6 @@ import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalen
 
 import { GenderDonutChart } from "@/components/dashboard/GenderDonutChart";
 import { DualSeriesBarChart } from "@/components/dashboard/DualSeriesBarChart";
-import { ClassPulsePanel } from "@/components/admin/shared/ClassPulsePanel";
 
 interface AuditEvent {
   id: string;

@@ -23,8 +23,8 @@ const STAGE_COLORS: Record<string, THREE.Color> = {
 
 function ParticleSystem({ stage, progress }: { stage: string; progress: number }) {
   const pointsRef = useRef<THREE.Points>(null);
-  const positionsRef = useRef<Float32Array>();
-  const basePositionsRef = useRef<Float32Array>();
+  const positionsRef = useRef<Float32Array | null>(null);
+  const basePositionsRef = useRef<Float32Array | null>(null);
   const colorRef = useRef(STAGE_COLORS[stage] || STAGE_COLORS.thinking);
 
   // Initialize particles
@@ -127,7 +127,7 @@ function ParticleSystem({ stage, progress }: { stage: string; progress: number }
   return (
     <points ref={pointsRef}>
       <bufferGeometry>
-        <bufferAttribute name="position" count={800} itemSize={3} />
+        <bufferAttribute name="position" count={800} itemSize={3} args={[new Float32Array(800 * 3), 3]} />
       </bufferGeometry>
       <pointsMaterial
         transparent
@@ -149,7 +149,7 @@ export function PipelineParticles({ stage, progress, className }: PipelinePartic
         style={{ width: "100%", height: "100%" }}
         gl={{ antialias: true, alpha: true, preserveDrawingBuffer: false }}
       >
-        <color attach="background" args={[0, 0, 0, 0]} />
+        <color attach="background" args={[0, 0, 0]} />
         <ParticleSystem stage={stage} progress={progress} />
       </Canvas>
     </div>
