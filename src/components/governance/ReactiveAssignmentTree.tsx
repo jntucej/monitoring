@@ -533,7 +533,11 @@ export function ReactiveAssignmentTree() {
                 {nodeStudents.slice(0, 24).map((s) => (
                   <li key={s.id}>
                     <Link
-                      href={`/admin/students/${s.id}`}
+                      href={
+                        s.role === "faculty" || s.personType === "faculty"
+                          ? `/admin/faculty/${s.id}`
+                          : `/principal/students/${s.id}`
+                      }
                       className="action-btn block border border-border bg-bg-base p-2.5 hover:bg-bg-elevated transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
