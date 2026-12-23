@@ -49,11 +49,13 @@ interface RelatedDelegation {
   is_active: boolean;
 }
 
-interface DelegationDetailResponse {
+interface DelegationDetailPayload {
   delegation: DelegationDetail;
   auditTrail: AuditRow[];
   relatedDelegations: RelatedDelegation[];
 }
+
+type DelegationDetailResponse = { success?: boolean; data: DelegationDetailPayload };
 
 function KVRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -78,7 +80,7 @@ export default function DelegationDetailPage() {
     { ttlMs: 30_000, enabled: !!delegationId },
   );
 
-  const d = data?.delegation;
+  const d = data?.data?.delegation;
 
   const roleLabel = (r: string | null | undefined) =>
     r ? r.replace(/_/g, " ") : "—";
@@ -188,9 +190,9 @@ export default function DelegationDetailPage() {
               <ShieldCheck className="size-4 text-action-primary" />
               Delegation Audit Trail
             </h2>
-            {data?.auditTrail && data.auditTrail.length > 0 ? (
+            {data?.data?.auditTrail && data.data.auditTrail.length > 0 ? (
               <ul className="space-y-1.5">
-                {data.auditTrail.map((a) => (
+                {data.data.auditTrail.map((a) => (
                   <li
                     key={a.id}
                     className="flex items-center justify-between gap-3 rounded-lg bg-bg-elevated px-3 py-2 text-xs"
@@ -224,9 +226,9 @@ export default function DelegationDetailPage() {
               <Network className="size-4 text-action-primary" />
               Other Delegations · Same Delegator
             </h2>
-            {data?.relatedDelegations && data.relatedDelegations.length > 0 ? (
+            {data?.data?.relatedDelegations && data.data.relatedDelegations.length > 0 ? (
               <ul className="space-y-1.5">
-                {data.relatedDelegations.map((r) => (
+                {data.data.relatedDelegations.map((r) => (
                   <li key={r.id}>
                     <Link
                       href={`/principal/governance/delegations/${r.id}`}

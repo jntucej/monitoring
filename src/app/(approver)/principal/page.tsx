@@ -64,6 +64,8 @@ interface DashboardResponse {
     requester_id?: string | null;
   }>;
   chainImpact: { students: number; faculty: number; total: number };
+  pendingByWorkflow: Array<{ workflow_type: string; pending: number; escalated: number; overdue: number }>;
+  pendingWaitingDays: { median: number; max: number };
   delegations: { active: number; expiringSoon: number };
   emergency: Array<{ ticket: string; subject: string; age: string }>;
   exams: { pendingClearances: number; todayCandidates: number };
@@ -223,12 +225,69 @@ export default function PrincipalCommandCenter() {
           <PulseTile
             label="People waiting"
             value={impact.total}
+            reference={impact.students}
+            referenceLabel="students"
             drillTo="/principal/attention"
             drillHint="Open queue"
             onOpen={() => router.push("/principal/attention")}
           />
         </div>
       </PrincipalWidgetBoundary>
+
+      {/* ── Pending action breakdown: what kinds of requests are queued, and
+            how long they've been waiting. Every row is a real filter into the
+            attention queue, not a decorative card. ── */}
+      {(d?.pendingByWorkflow?.length ?? 0) > 0 && (
+        <PrincipalWidgetBoundary>
+          <div className="surface-card bg-bg-surface p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Pending action breakdown</h2>
+              {d?.pendingWaitingDays && (
+                <span className="text-xs text-text-muted">
+                  Median {d.pendingWaitingDays.median}d · Max {d.pendingWaitingDays.max}d waiting
+                </span>
+              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-text-muted border-b border-border">
+                    <th className="text-left font-medium py-1.5 pr-3">Type</th>
+                    <th className="text-right font-medium py-1.5 pr-3">Pending</th>
+                    <th className="text-right font-medium py-1.5 pr-3">Escalated</th>
+                    <th className="text-right font-medium py-1.5 pr-3">Overdue</th>
+                    <th className="text-right font-medium py-1.5">Open</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d!.pendingByWorkflow.map((row) => (
+                    <tr
+                      key={row.workflow_type}
+                      onClick={() => router.push(
+                        `/principal/approvals?workflowType=${encodeURIComponent(row.workflow_type)}`,
+                      )}
+                      className="border-b border-border/50 cursor-pointer hover:bg-bg-elevated/50 transition-colors"
+                    >
+                      <td className="py-2 pr-3 font-medium capitalize">{row.workflow_type.replace(/_/g, " ")}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{row.pending}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{row.escalated}</td>
+                      <td className={`py-2 pr-3 text-right tabular-nums ${row.overdue > 0 ? "text-rose-600 font-semibold" : ""}`}>
+                        {row.overdue}
+                      </td>
+                      <td className="py-2 text-right tabular-nums text-text-muted">
+                        {row.pending + row.escalated}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[10px] text-text-muted">
+              Click a row to open pending approvals filtered by that workflow type.
+            </p>
+          </div>
+        </PrincipalWidgetBoundary>
+      )}
 
       {/* ── Active emergencies, surfaced first (rule 1: what needs me) ── */}
       {emergencies.length > 0 ? (

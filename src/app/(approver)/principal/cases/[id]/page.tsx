@@ -52,10 +52,12 @@ interface EvidenceItem {
   added_at: string;
 }
 
-interface CaseDetailResponse {
+interface CaseDetailPayload {
   case: CaseRow & { events?: Array<{ event: string; detail: unknown; created_at: string }> };
   evidence: EvidenceItem[];
 }
+
+type CaseDetailResponse = { success?: boolean; data: CaseDetailPayload };
 
 function KVRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -81,8 +83,8 @@ export default function CaseDetailPage() {
     { ttlMs: 15_000, enabled: !!caseId },
   );
 
-  const c = data?.case;
-  const evidence = data?.evidence ?? [];
+  const c = data?.data?.case;
+  const evidence = data?.data?.evidence ?? [];
 
   return (
     <div className="space-y-4">

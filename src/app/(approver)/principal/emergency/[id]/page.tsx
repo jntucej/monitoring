@@ -46,11 +46,13 @@ interface RecentCommand {
   created_at: string;
 }
 
-interface EmergencyDetailResponse {
+interface EmergencyDetailPayload {
   command: CommandDetail;
   recentCommands: RecentCommand[];
   auditTrail: AuditRow[];
 }
+
+type EmergencyDetailResponse = { success?: boolean; data: EmergencyDetailPayload };
 
 const STATE_COLOR: Record<string, string> = {
   NORMAL: "bg-action-success/10 text-action-success",
@@ -92,7 +94,7 @@ export default function EmergencyCommandDetailPage() {
     { ttlMs: 30_000, enabled: !!commandId },
   );
 
-  const c = data?.command;
+  const c = data?.data?.command;
 
   const scopes = (() => {
     if (!c?.scopes) return [];
@@ -193,9 +195,9 @@ export default function EmergencyCommandDetailPage() {
               <ShieldCheck className="size-4 text-action-primary" />
               Emergency / Lockdown Audit Trail
             </h2>
-            {data?.auditTrail && data.auditTrail.length > 0 ? (
+            {data?.data?.auditTrail && data.data.auditTrail.length > 0 ? (
               <ul className="space-y-1.5">
-                {data.auditTrail.map((a) => (
+                {data.data.auditTrail.map((a) => (
                   <li
                     key={a.id}
                     className="flex items-center justify-between gap-3 rounded-lg bg-bg-elevated px-3 py-2 text-xs"
@@ -229,9 +231,9 @@ export default function EmergencyCommandDetailPage() {
               <List className="size-4 text-action-primary" />
               Recent Emergency Commands
             </h2>
-            {data?.recentCommands && data.recentCommands.length > 0 ? (
+            {data?.data?.recentCommands && data.data.recentCommands.length > 0 ? (
               <ul className="space-y-1.5">
-                {data.recentCommands.map((r) => (
+                {data.data.recentCommands.map((r) => (
                   <li key={r.id}>
                     <Link
                       href={`/principal/emergency/${r.id}`}

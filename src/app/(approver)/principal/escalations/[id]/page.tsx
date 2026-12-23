@@ -56,11 +56,13 @@ interface RelatedCase {
   created_at: string;
 }
 
-interface EscalationDetailResponse {
+interface EscalationDetailPayload {
   escalation: EscalationDetail;
   auditTrail: AuditRow[];
   relatedCases: RelatedCase[];
 }
+
+type EscalationDetailResponse = { success?: boolean; data: EscalationDetailPayload };
 
 function KVRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -102,7 +104,7 @@ export default function EscalationDetailPage() {
     { ttlMs: 30_000, enabled: !!escalationId },
   );
 
-  const e = data?.escalation;
+  const e = data?.data?.escalation;
 
   return (
     <div className="space-y-4">
@@ -225,9 +227,9 @@ export default function EscalationDetailPage() {
               <ShieldCheck className="size-4 text-action-primary" />
               Audit Trail
             </h2>
-            {data?.auditTrail && data.auditTrail.length > 0 ? (
+            {data?.data?.auditTrail && data.data.auditTrail.length > 0 ? (
               <ul className="space-y-1.5">
-                {data.auditTrail.map((a) => (
+                {data.data.auditTrail.map((a) => (
                   <li
                     key={a.id}
                     className="flex items-center justify-between gap-3 rounded-lg bg-bg-elevated px-3 py-2 text-xs"
@@ -258,9 +260,9 @@ export default function EscalationDetailPage() {
           {/* Related open cases */}
           <section className="surface-card p-4 space-y-2">
             <h2 className="text-sm font-semibold text-text-primary">Other Open Cases</h2>
-            {data?.relatedCases && data.relatedCases.length > 0 ? (
+            {data?.data?.relatedCases && data.data.relatedCases.length > 0 ? (
               <ul className="space-y-1.5">
-                {data.relatedCases.map((c) => (
+                {data.data.relatedCases.map((c) => (
                   <li key={c.id}>
                     <Link
                       href={`/principal/cases/${c.id}`}

@@ -55,11 +55,13 @@ interface RelatedDecision {
   timestamp: string;
 }
 
-interface DecisionDetailResponse {
+interface DecisionDetailPayload {
   decision: DecisionDetail;
   sameOperation: RelatedDecision[];
   sameActor: RelatedDecision[];
 }
+
+type DecisionDetailResponse = { success?: boolean; data: DecisionDetailPayload };
 
 function fmtVal(v: unknown): string {
   if (v === null || v === undefined) return "—";
@@ -90,7 +92,7 @@ export default function DecisionDetailPage() {
     { ttlMs: 30_000, enabled: !!decisionId },
   );
 
-  const d = data?.decision;
+  const d = data?.data?.decision;
 
   return (
     <div className="space-y-4">
@@ -243,9 +245,9 @@ export default function DecisionDetailPage() {
               <Network className="size-4 text-action-primary" />
               Same Operation · Recent
             </h2>
-            {data?.sameOperation && data.sameOperation.length > 0 ? (
+            {data?.data?.sameOperation && data.data.sameOperation.length > 0 ? (
               <ul className="space-y-1.5">
-                {data.sameOperation.map((r) => (
+                {data.data.sameOperation.map((r) => (
                   <li key={r.id}>
                     <Link
                       href={`/principal/decisions/${r.id}`}

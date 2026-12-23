@@ -192,7 +192,11 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
         if (!active) return;
         // Accept both { data: {...} } and bare object shapes
         const payload = (json?.data ?? json) as AlyzeAnalyticsPayload;
-        if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+        // Accept only objects with at least one expected analytics key —
+        // reject error envelopes ({ success: false, error: ... }) explicitly.
+        const isPayload = payload && typeof payload === 'object' && !Array.isArray(payload)
+          && !('success' in payload && 'error' in payload);
+        if (isPayload) {
           setData(payload);
           setLoadError(false);
         } else {
@@ -211,9 +215,12 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
   }, [surface, timeframe, dept]);
 
   // Safe normalised access — the API returns real data or null; never fabricate.
-  const hourlyBars: Array<{ hour: string | number; label?: string; count: number; isPeak?: boolean }> =
-    data?.hourlyBars ?? [];
-  const maxHour = Math.max(...(hourlyBars.length > 0 ? hourlyBars.map((b) => b.count) : [1]));
+  // Guard against the envelope being set as data (json?.data ?? json fallback)
+  // and against any field being explicitly null in the API response.
+  const raw: Record<string, unknown> | null = data as Record<string, unknown> | null;
+  const hourlyBars: Array<{ hour: string | number; label?: string; count: number | null; isPeak?: boolean }> =
+    Array.isArray(raw?.hourlyBars) ? raw.hourlyBars : [];
+  const maxHour = Math.max(...(hourlyBars.length > 0 ? hourlyBars.map((b) => b.count ?? 0) : [1]));
 
   const sankey: Record<string, SankeyStep[]> =
     (data?.sankey as unknown as Record<string, SankeyStep[]>) ?? {};
@@ -365,14 +372,14 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
               <h3 className="text-sm font-semibold text-slate-800">Hourly Campus &amp; Gate Activity (24h)</h3>
               <span className="text-xs text-slate-500">
                 {hoveredHour !== null && hourlyBars[hoveredHour]
-                  ? `${hourlyBars[hoveredHour].label ?? hourlyBars[hoveredHour].hour} · ${hourlyBars[hoveredHour].count.toLocaleString()} events`
+                  ? `${hourlyBars[hoveredHour].label ?? hourlyBars[hoveredHour].hour} · ${(hourlyBars[hoveredHour].count ?? 0).toLocaleString()} events`
                   : 'Hover a bar to see hourly detail'}
               </span>
             </div>
             {hourlyBars.length > 0 ? (
               <div className="flex h-48 items-end gap-1.5 pt-4">
                 {hourlyBars.map((bar, idx) => {
-                  const heightPct = Math.max(8, Math.round((bar.count / maxHour) * 100));
+                  const heightPct = Math.max(8, Math.round(((bar.count ?? 0) / maxHour) * 100));
                   const active = hoveredHour === idx || bar.isPeak;
                   const hourLabel = typeof bar.hour === 'string' ? bar.hour : String(bar.hour).padStart(2, '0');
                   return (
