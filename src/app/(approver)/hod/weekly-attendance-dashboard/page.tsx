@@ -282,24 +282,28 @@ export default function WeeklyAttendanceDashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {calendarData.map((student, i: number) => (
-                  <tr key={i} className={i % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900">
+                {calendarData.map((student, i) => (
+                  <>
+                    <tr key={i} className={i % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900"}>
                     <td className="px-3 py-2 font-medium text-gray-900 dark:text-white">
                       {student.name || "—"} <span className="text-xs text-gray-500 dark:text-gray-400">{student.roll}</span>
                     </td>
                     <td className="px-3 py-2 text-sm text-gray-700 dark:text-gray-300 text-center">
                       {student.present_count}/{student.absent_count}
                     </td>
-                    {student.daily_records?.map((record, j: number) => (
-                      <td key={j} className={`px-3 py-2 text-xs rounded ${getStatusColor(record.status)} text-center`} title={`Status: ${record.status}`}>
-                        <span className="text-xs">{record.hours_spent !== null ? `${record.hours_spent}h` : "—"}</span>
-                        <span className="ml-1">{getStatusIcon(record.status)}</span>
-                      </td>
+                    {student.daily_records?.map((record, j) => (
+                      <>
+                        <td key={j} className={`px-3 py-2 text-xs rounded ${getStatusColor(record.status)} text-center`} title={`Status: ${record.status}`}>
+                          <span className="text-xs">{record.hours_spent !== null ? `${record.hours_spent}h` : "—"}</span>
+                          <span className="ml-1">{getStatusIcon(record.status)}</span>
+                        </td>
+                      </>
                     ))}
                     <td className="px-3 py-2 font-medium text-gray-900 dark:text-white text-center">
                       {student.present_count + student.absent_count}
                     </td>
                   </tr>
+                  </>
                 ))}
               </tbody>
             </table>
