@@ -370,10 +370,11 @@ export function MessInchargeCommandBar({ role, open, onClose }: MessInchargeComm
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+        role="dialog"
       aria-modal="true"
       aria-label="Mess In-charge command palette"
     >
@@ -482,6 +483,18 @@ export function MessInchargeCommandBar({ role, open, onClose }: MessInchargeComm
         </ul>
       </div>
     </div>
+
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action.toLowerCase().replace(/_/g, " ")}`}
+        body={`Confirm ${pendingCommand.action.toLowerCase().replace(/_/g, " ")} command. This mutates permission state.`}
+        confirmText="Confirm action"
+        onConfirm={executePendingCommand}
+      />
+    )}
+    </>
   );
 }
 
