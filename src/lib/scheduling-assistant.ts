@@ -31,7 +31,7 @@ export async function generateScheduleSuggestions(): Promise<ScheduleSuggestion[
   let gates: Array<{ id: string; location_code: string; name: string }> = [];
   try {
     const { rows } = await query<{ id: string; location_code: string; name: string }>(
-      `SELECT id::text AS id, location_code, name FROM public.gates WHERE is_active ORDER BY location_code LIMIT 20`);
+      `SELECT id::text AS id, location_code, name FROM public.locations WHERE is_active ORDER BY location_code LIMIT 20`);
     gates = rows;
   } catch { gates = []; }
   if (!gates.length) return out;

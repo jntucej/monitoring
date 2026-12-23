@@ -13,14 +13,14 @@ async function handleGet() {
        FROM public.guard_posts gp
        LEFT JOIN public.users u ON u.id = gp.assigned_guard_id
        LEFT JOIN public.users cb ON cb.id = gp.created_by
-       LEFT JOIN public.gates g ON g.id = gp.location_id
+       LEFT JOIN public.locations g ON g.id = gp.location_id
       ORDER BY gp.is_temporary ASC, gp.code ASC`
   );
   const { rows: guards } = await query(
     `SELECT id, name FROM public.users WHERE role='operator' AND status='ACTIVE' ORDER BY name ASC`
   );
   const { rows: gates } = await query(
-    `SELECT id, name FROM public.gates ORDER BY name ASC`
+    `SELECT id, name FROM public.locations ORDER BY name ASC`
   );
   return ok({ posts, guards, gates });
 }

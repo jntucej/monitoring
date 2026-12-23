@@ -34,6 +34,7 @@ import { usePolling } from "@/hooks/usePolling";
 import { useApiResource } from "@/hooks/useApiResource";
 import { TaskContinuity } from "@/components/retention/TaskContinuity";
 import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
+import { LiveLocationPanel } from "@/components/shared/LiveLocationPanel";
 import { StudentSpotlightStrip } from "@/components/shared/StudentSpotlightStrip";
 import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalendar";
 
@@ -442,10 +443,18 @@ function AdminOverviewInner() {
         <PeoplePresencePanel />
       </WidgetBoundary>
 
+      <WidgetBoundary name="LiveLocation" title="Live Location (2D Campus Map)">
+        <LiveLocationPanel height="380px" showShare />
+      </WidgetBoundary>
+
+<<<<<<< Updated upstream
       <WidgetBoundary name="ClassPulse" title="Class Pulse — polls across all classes" resetKey="polls">
         <ClassPulsePanel />
       </WidgetBoundary>
 
+||||||| Stash base
+=======
+>>>>>>> Stashed changes
       {/* Live Telemetry & Infographics */}
       {data && (
         <WidgetBoundary name="TelemetryInfographics" title="Live Telemetry & Infographics">

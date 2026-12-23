@@ -17,7 +17,7 @@ export async function findAll(): Promise<GateListRow[]> {
             location,
             type,
             is_active AS "isActive"
-       FROM gates
+       FROM locations
       ORDER BY name ASC`,
   );
   return rows;

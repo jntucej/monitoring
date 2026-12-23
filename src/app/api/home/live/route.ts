@@ -44,7 +44,7 @@ export async function GET() {
         WHERE m.timestamp >= t.d)::text AS scans_today,
       (SELECT count(*) FROM public.campus_occupancy
         WHERE current_status = 'IN')::text AS on_campus_now,
-      (SELECT count(*) FROM public.gates
+      (SELECT count(*) FROM public.locations
         WHERE is_active = TRUE)::text AS active_gates,
       (SELECT count(*) FROM public.users
         WHERE status = 'ACTIVE')::text AS total_users

@@ -62,7 +62,7 @@ async function handleGet(req: NextRequest) {
      FROM users u
      LEFT JOIN employee_details ed ON ed.user_id = u.id
      LEFT JOIN campus_occupancy co ON co.user_id = u.id
-     LEFT JOIN gates g ON g.id = COALESCE(co.last_location_id, u.location_id)
+     LEFT JOIN locations g ON g.id = COALESCE(co.last_location_id, u.location_id)
      WHERE u.role = ANY($1)
        AND u.status = 'ACTIVE'
        AND u.deleted_at IS NULL

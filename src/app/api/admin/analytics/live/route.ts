@@ -11,7 +11,7 @@ async function getLiveStats() {
     ),
     query<{ n: number }>(
       `SELECT COUNT(*)::int AS n
-         FROM gates
+         FROM locations
         WHERE is_active = true`,
     ),
   ]);

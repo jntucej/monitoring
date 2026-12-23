@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { getAlerts } from "@/lib/db";
+import { getAlerts, getDbClient } from "@/lib/db";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { getRoleTier } from "@/lib/alert-hierarchy";
 import type { Alert } from "@/lib/types";
+import { randomUUID } from "crypto";
+
+const ALERTMANAGER_SECRET = process.env.ALERTMANAGER_WEBHOOK_TOKEN;
 
 const ALLOWED_SEVERITIES = ["low", "medium", "high", "critical", "info", "warning"];
 
@@ -84,9 +87,115 @@ async function handleGet(
   }
 }
 
+/**
+ * POST /api/alerts
+ * Ingest Alertmanager webhook payloads into the alerts table.
+ * Auth: shared secret in Authorization: Bearer <ALERTMANAGER_WEBHOOK_SECRET>.
+ */
+async function handlePost(req: NextRequest) {
+  const authHeader = req.headers.get("authorization") ?? "";
+  const provided = authHeader.replace(/^Bearer\s*/i, "");
+
+  if (!ALERTMANAGER_SECRET || provided !== ALERTMANAGER_SECRET) {
+    return NextResponse.json(
+      { success: false, error: { code: "UNAUTHORIZED", message: "Invalid webhook secret" } },
+      { status: 401 }
+    );
+  }
+
+  let body: {
+    version?: string;
+    status?: string;
+    groupLabels?: Record<string, string>;
+    commonLabels?: Record<string, string>;
+    commonAnnotations?: Record<string, string>;
+    externalUrl?: string;
+    alerts: Array<{
+      status?: string;
+      labels?: Record<string, string>;
+      annotations?: Record<string, string>;
+      startsAt?: string;
+      endsAt?: string;
+      generatorURL?: string;
+    }>;
+  };
+
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json(
+      { success: false, error: { code: "BAD_REQUEST", message: "Invalid JSON payload" } },
+      { status: 400 }
+    );
+  }
+
+  const alerts = Array.isArray(body.alerts) ? body.alerts : [];
+  const db = getDbClient();
+  const severityMap: Record<string, string> = {
+    critical: "critical",
+    warning: "high",
+    info: "low",
+    none: "low",
+  };
+
+  const rows = alerts.map((a) => {
+    const labels = a.labels ?? {};
+    const annotations = a.annotations ?? {};
+    const severity = (labels.severity ?? "warning").toLowerCase();
+    const dbSeverity = severityMap[severity] ?? "medium";
+    const startsAt = a.startsAt ?? new Date().toISOString();
+    const resolved = a.status === "resolved";
+    const resolvedAt = resolved ? new Date().toISOString() : null;
+
+    return {
+      id: randomUUID(),
+      severity: dbSeverity,
+      title: labels.alertname ?? annotations.summary ?? "Security alert",
+      message: annotations.description ?? annotations.summary ?? "No description",
+      timestamp: startsAt,
+      resolved,
+      resolved_at: resolvedAt,
+      resource_type: labels.job ?? "security",
+      resource_id: labels.instance ?? null,
+      detail: JSON.stringify({
+        generatorURL: a.generatorURL ?? null,
+        groupLabels: body.groupLabels ?? null,
+        commonLabels: body.commonLabels ?? null,
+        externalUrl: body.externalUrl ?? null,
+        endsAt: a.endsAt ?? null,
+      }),
+      created_by: null,
+    };
+  });
+
+  try {
+    const { error } = await db.from("alerts").insert(rows);
+    if (error) {
+      console.error("Error inserting alerts:", error);
+      return NextResponse.json(
+        { success: false, error: { code: "INTERNAL_ERROR", message: "Failed to insert alerts" } },
+        { status: 500 }
+      );
+    }
+    return NextResponse.json({ success: true, inserted: rows.length });
+  } catch (error) {
+    console.error("Error inserting alerts:", error);
+    return NextResponse.json(
+      { success: false, error: { code: "INTERNAL_ERROR", message: "Failed to insert alerts" } },
+      { status: 500 }
+    );
+  }
+}
+
 export const GET = withApiChain(handleGet, {
   route: "/api/alerts",
   auth: "user",
   requiredRole: ['admin', 'sysadmin', 'supervisor', 'principal', 'vice_principal', 'dean', 'hod'],
   rateLimit: { keyPrefix: 'alerts_list', maxRequests: 60 },
+});
+
+export const POST = withApiChain(handlePost, {
+  route: "/api/alerts",
+  auth: "none",
+  rateLimit: { keyPrefix: 'alerts_webhook', maxRequests: 120 },
 });

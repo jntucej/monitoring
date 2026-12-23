@@ -66,7 +66,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
   }>(
     `SELECT o.current_status, g.name AS last_location_name, o.last_updated
        FROM campus_occupancy o
-       LEFT JOIN gates g ON g.id = o.last_location_id
+       LEFT JOIN locations g ON g.id = o.last_location_id
       WHERE o.user_id = $1::uuid`,
     [id],
   ))[0] ?? null;
@@ -130,7 +130,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     ))[0];
     if (sup?.supervised_locations?.length) {
       operatedGates = await safeRows<Record<string, unknown>>(
-        `SELECT g.id, g.location_code, g.name FROM gates g WHERE g.id = ANY($1::uuid[]) LIMIT 12`,
+        `SELECT g.id, g.location_code, g.name FROM locations g WHERE g.id = ANY($1::uuid[]) LIMIT 12`,
         [sup.supervised_locations],
       );
     }
@@ -141,7 +141,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     `SELECT s.id, s.weekday, s.start_time, s.end_time, s.role_label, s.notes,
             s.enabled, g.location_code, g.name AS location_name
        FROM shifts s
-       LEFT JOIN gates g ON g.id = s.location_id
+       LEFT JOIN locations g ON g.id = s.location_id
       WHERE s.user_id = $1::uuid AND s.enabled
       ORDER BY s.weekday, s.start_time`,
     [id],
@@ -150,7 +150,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     `SELECT si.shift_date, si.starts_at, si.ends_at, si.status,
             g.location_code, g.name AS location_name
        FROM shift_instances si
-       LEFT JOIN gates g ON g.id = si.location_id
+       LEFT JOIN locations g ON g.id = si.location_id
       WHERE si.user_id = $1::uuid AND si.starts_at > NOW()
       ORDER BY si.starts_at ASC
       LIMIT 10`,

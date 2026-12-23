@@ -62,7 +62,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   // Correlated movement events for the flagged person on flag_date.
   const flagDate = String(flag["flag_date"] ?? "");
   const eventsR = await query(
-    `SELECT ml.id::text, ml.gate_id::text, ml.gate_name, ml.direction, ml.timestamp,
+    `SELECT ml.id::text, ml.location_id::text, ml.location_name, ml.direction, ml.timestamp,
             ml.operator_id::text
        FROM public.movement_logs ml
       WHERE ml.user_id = $1::uuid

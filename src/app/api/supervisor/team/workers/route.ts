@@ -24,7 +24,7 @@ async function handleGet(_req: NextRequest) {
        g.name AS location_name,
        co.current_status
      FROM users u
-     LEFT JOIN gates g ON g.id = u.location_id
+     LEFT JOIN locations g ON g.id = u.location_id
      LEFT JOIN campus_occupancy co ON co.user_id = u.id
     WHERE u.role IN ('worker','staff','operator')
     ORDER BY u.name`,

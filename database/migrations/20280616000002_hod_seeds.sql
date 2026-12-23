@@ -16,17 +16,17 @@
 
 BEGIN;
 
-INSERT INTO public.users (id, name, email, role, status, department_id) VALUES
-  ('b0000001-0000-0000-0000-000000000001', 'HOD - Cyber Security',        'hod.cys@ucej.in',  'hod', 'ACTIVE', 'CYS'),
-  ('b0000001-0000-0000-0000-000000000002', 'HOD - Data Science and AI',   'hod.dsce@ucej.in', 'hod', 'ACTIVE', 'DSCE'),
-  ('b0000001-0000-0000-0000-000000000003', 'HOD - EEE',                   'hod.eee@ucej.in',  'hod', 'ACTIVE', 'EEE'),
-  ('b0000001-0000-0000-0000-000000000004', 'HOD - EPS',                   'hod.eps@ucej.in',  'hod', 'ACTIVE', 'EPS'),
-  ('b0000001-0000-0000-0000-000000000005', 'HOD - ECE',                   'hod.ece@ucej.in',  'hod', 'ACTIVE', 'ECE'),
-  ('b0000001-0000-0000-0000-000000000006', 'HOD - Engineering Design',    'hod.ed@ucej.in',   'hod', 'ACTIVE', 'ED'),
-  ('b0000001-0000-0000-0000-000000000007', 'HOD - IT',                    'hod.it@ucej.in',   'hod', 'ACTIVE', 'IT'),
-  ('b0000001-0000-0000-0000-000000000008', 'HOD - Mechanical Engg',       'hod.me@ucej.in',   'hod', 'ACTIVE', 'ME'),
-  ('53f42e12-c244-4b84-b24f-a0b2c6f0631a', 'Dr. Ramesh Kumar',           'hod@college.edu',  'hod', 'ACTIVE', 'CSE'),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Test HOD',                   'hod.test@ucej.in', 'hod', 'ACTIVE', 'CSE')
+INSERT INTO public.users (id, unique_id, name, email, role, status, department_id) VALUES
+  ('b0000001-0000-0000-0000-000000000001', 'HOD-CYS-001',  'HOD - Cyber Security',        'hod.cys@ucej.in',  'hod', 'ACTIVE', 'CYS'),
+  ('b0000001-0000-0000-0000-000000000002', 'HOD-DSCE-001', 'HOD - Data Science and AI',   'hod.dsce@ucej.in', 'hod', 'ACTIVE', 'DSCE'),
+  ('b0000001-0000-0000-0000-000000000003', 'HOD-EEE-001',  'HOD - EEE',                   'hod.eee@ucej.in',  'hod', 'ACTIVE', 'EEE'),
+  ('b0000001-0000-0000-0000-000000000004', 'HOD-EPS-001',  'HOD - EPS',                   'hod.eps@ucej.in',  'hod', 'ACTIVE', 'EPS'),
+  ('b0000001-0000-0000-0000-000000000005', 'HOD-ECE-001',  'HOD - ECE',                   'hod.ece@ucej.in',  'hod', 'ACTIVE', 'ECE'),
+  ('b0000001-0000-0000-0000-000000000006', 'HOD-ED-001',   'HOD - Engineering Design',    'hod.ed@ucej.in',   'hod', 'ACTIVE', 'ED'),
+  ('b0000001-0000-0000-0000-000000000007', 'HOD-IT-001',   'HOD - IT',                    'hod.it@ucej.in',   'hod', 'ACTIVE', 'IT'),
+  ('b0000001-0000-0000-0000-000000000008', 'HOD-ME-001',   'HOD - Mechanical Engg',       'hod.me@ucej.in',   'hod', 'ACTIVE', 'ME'),
+  ('53f42e12-c244-4b84-b24f-a0b2c6f0631a', 'HOD-CSE-001',  'Dr. Ramesh Kumar',           'hod@college.edu',  'hod', 'ACTIVE', 'CSE'),
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'HOD-TEST-001', 'Test HOD',                   'hod.test@ucej.in', 'hod', 'ACTIVE', 'CSE')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.employee_details (user_id, employee_id, designation, department_id, is_hod) VALUES

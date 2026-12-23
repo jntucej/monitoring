@@ -5,6 +5,7 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Suspense } from "react";
 import Link from "next/link";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
+import { DelegationPanel } from "@/components/shared/DelegationPanel";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import {
@@ -159,6 +160,8 @@ function VpDelegatedResponsibilitiesInner() {
           </div>
         </div>
       </WidgetBoundary>
+
+      <DelegationPanel />
     </div>
   );
 }

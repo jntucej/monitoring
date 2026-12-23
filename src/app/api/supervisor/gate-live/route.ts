@@ -33,7 +33,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
        (SELECT COUNT(*) FROM movement_logs
         WHERE location_id = g.id AND direction = 'OUT'
           AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_exits
-     FROM gates g
+     FROM locations g
      WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))
      ORDER BY g.name`,
     [auth.supervisedGates && auth.supervisedGates.length > 0 ? auth.supervisedGates : null]
@@ -52,7 +52,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
          (SELECT MAX(timestamp) FROM movement_logs WHERE location_id = g.id) AS last_activity,
          (SELECT COUNT(*) FROM movement_logs WHERE location_id = g.id AND direction = 'IN' AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_entries,
          (SELECT COUNT(*) FROM movement_logs WHERE location_id = g.id AND direction = 'OUT' AND timestamp >= NOW() - INTERVAL '1 hour') AS recent_exits
-       FROM gates g WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))
+       FROM locations g WHERE ($1::uuid[] IS NULL OR cardinality($1::uuid[]) = 0 OR g.id = ANY($1))
        ORDER BY g.name`,
       [auth.supervisedGates && auth.supervisedGates.length > 0 ? auth.supervisedGates : null]
     ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });

@@ -107,12 +107,12 @@ async function handleGet(req: NextRequest, _context?: { auth: AuthContext }) {
     ).catch(() => ({ rows: [] })),
 
     query<{ count: string }>(
-      `SELECT COUNT(*) AS count FROM gates`
+      `SELECT COUNT(*) AS count FROM locations`
     ).catch(() => ({ rows: [{ count: "0" }] })),
 
     query<{ location_id: string; label: string; scans: string }>(
       `SELECT g.id::text AS location_id, COALESCE(g.name, g.id::text) AS label, COUNT(s.id)::text AS scans
-       FROM gates g
+       FROM locations g
        LEFT JOIN scans s ON s.location_id = g.id
        GROUP BY 1, 2 ORDER BY 3 DESC`
     ).catch(() => ({ rows: [] })),

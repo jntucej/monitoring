@@ -62,7 +62,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
   }>(
     `SELECT c.id, c.location_id, g.name AS location_name, c.expires_at
        FROM public.location_claim_codes c
-       JOIN public.gates g ON g.id = c.location_id
+       JOIN public.locations g ON g.id = c.location_id
       WHERE c.code_hash = $1
         AND c.revoked = FALSE
         AND c.used_at IS NULL

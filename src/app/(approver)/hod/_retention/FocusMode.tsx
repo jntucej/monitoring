@@ -35,9 +35,7 @@ export function FocusMode({
   onClose: () => void;
 }) {
   const { data, loading, refresh } = useApiResource<PermissionsResponse>(
-    open
-      ? "/api/permissions?stage=hod&status=PENDING,ESCALATED"
-      : null,
+    open ? "/api/permissions?stage=hod&status=ESCALATED" : null,
     { ttlMs: 5_000 }
   );
   const addToast = useUIStore((s) => s.success);

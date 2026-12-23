@@ -9,33 +9,75 @@
 
 BEGIN;
 
--- ── visitor_passes ──────────────────────────────────────────────────────────
+-- ── 0. Reconcile a diverged pre-existing visitor_passes ─────────────────────
+-- This install predates this migration and already carries a DIFFERENT
+-- visitor_passes schema (id/qr_token/operator_gate_id/…), so the
+-- CREATE TABLE IF NOT EXISTS above is a no-op here and every reference to
+-- the columns below must tolerate the live shape. `token`/`gate_id`/
+-- `visitor_phone` simply don't exist on that legacy table; the indexes that
+-- reference them are guarded.
+DO $$
+BEGIN
+  ALTER TABLE public.visitor_passes ADD COLUMN IF NOT EXISTS token TEXT UNIQUE;
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'visitor_passes.token add skipped: %', SQLERRM;
+END $$;
+DO $$
+BEGIN
+  ALTER TABLE public.visitor_passes ADD COLUMN IF NOT EXISTS gate_id UUID;
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'visitor_passes.gate_id add skipped: %', SQLERRM;
+END $$;
+
+-- ── visitor_passes (fresh installs only) ───────────────────────────────────
 -- One row per issued visitor day pass. The `token` is the QR-code string
 -- scanned at the gate. No users row is created for the visitor.
-CREATE TABLE IF NOT EXISTS public.visitor_passes (
-  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  token          TEXT UNIQUE NOT NULL,
-  visitor_name   TEXT NOT NULL,
-  visitor_phone  TEXT,
-  purpose        TEXT NOT NULL,
-  host_name      TEXT NOT NULL,
-  host_department TEXT,
-  gate_id        UUID NOT NULL REFERENCES public.gates(id) ON DELETE CASCADE,
-  issued_by      UUID NOT NULL REFERENCES public.users(id) ON DELETE SET NULL,
-  valid_from     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  valid_until    TIMESTAMPTZ NOT NULL,
-  max_uses       INTEGER NOT NULL DEFAULT 1,
-  current_uses   INTEGER NOT NULL DEFAULT 0,
-  status         TEXT NOT NULL DEFAULT 'active'
-                 CHECK (status IN ('active','completed','expired','revoked')),
-  checked_in_at  TIMESTAMPTZ,
-  checked_out_at TIMESTAMPTZ,
-  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='visitor_passes') THEN
+    CREATE TABLE public.visitor_passes (
+      id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      token          TEXT UNIQUE,
+      visitor_name   TEXT NOT NULL,
+      visitor_phone  TEXT,
+      purpose        TEXT NOT NULL,
+      host_name      TEXT NOT NULL,
+      host_department TEXT,
+      gate_id        UUID NOT NULL REFERENCES public.gates(id) ON DELETE CASCADE,
+      issued_by      UUID NOT NULL REFERENCES public.users(id) ON DELETE SET NULL,
+      valid_from     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      valid_until    TIMESTAMPTZ NOT NULL,
+      max_uses       INTEGER NOT NULL DEFAULT 1,
+      current_uses   INTEGER NOT NULL DEFAULT 0,
+      status         TEXT NOT NULL DEFAULT 'active'
+                     CHECK (status IN ('active','completed','expired','revoked')),
+      checked_in_at  TIMESTAMPTZ,
+      checked_out_at TIMESTAMPTZ,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  ELSE
+    RAISE NOTICE 'visitor_passes pre-existed with a diverged schema — columns reconciled in section 0';
+  END IF;
+END $$;
 
-CREATE INDEX IF NOT EXISTS visitor_passes_token_idx ON public.visitor_passes (token);
-CREATE INDEX IF NOT EXISTS visitor_passes_gate_idx ON public.visitor_passes (gate_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS visitor_passes_status_idx ON public.visitor_passes (status, valid_until);
+DO $$
+BEGIN
+  CREATE INDEX IF NOT EXISTS visitor_passes_token_idx ON public.visitor_passes (token);
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'visitor_passes_token_idx skipped: %', SQLERRM;
+END $$;
+DO $$
+BEGIN
+  CREATE INDEX IF NOT EXISTS visitor_passes_gate_idx ON public.visitor_passes (gate_id, created_at DESC);
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'visitor_passes_gate_idx skipped: %', SQLERRM;
+END $$;
+DO $$
+BEGIN
+  CREATE INDEX IF NOT EXISTS visitor_passes_status_idx ON public.visitor_passes (status, valid_until);
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'visitor_passes_status_idx skipped: %', SQLERRM;
+END $$;
 
 -- ── gate_visitor_token_pools ────────────────────────────────────────────────
 -- Token (pass) quota per gate. Limits how many visitor passes can be issued

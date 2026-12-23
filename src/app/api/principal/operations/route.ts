@@ -81,7 +81,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
               g.location_code
          FROM shifts s
          LEFT JOIN users u ON u.id = s.user_id
-         LEFT JOIN gates g ON g.id = s.location_id
+         LEFT JOIN locations g ON g.id = s.location_id
         WHERE s.enabled
         ORDER BY s.weekday, s.start_time
         LIMIT 50`,
@@ -91,7 +91,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
       `SELECT g.id AS location_id, g.name, g.location_code,
               gs.day_of_week, gs.open_time, gs.close_time
          FROM location_schedules gs
-         JOIN gates g ON g.id = gs.location_id
+         JOIN locations g ON g.id = gs.location_id
         WHERE gs.is_active
         ORDER BY g.name, gs.day_of_week
         LIMIT 100`,

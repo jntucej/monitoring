@@ -35,7 +35,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
         WHERE user_id = u.id AND direction = 'OUT'
           AND timestamp::date = CURRENT_DATE) AS last_out_time
      FROM users u
-     LEFT JOIN gates g ON g.id = u.location_id
+     LEFT JOIN locations g ON g.id = u.location_id
      LEFT JOIN campus_occupancy co ON co.user_id = u.id
     WHERE u.role IN ('operator','supervisor','worker','staff')
       AND u.location_id IS NOT NULL

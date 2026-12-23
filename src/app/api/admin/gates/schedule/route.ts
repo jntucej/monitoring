@@ -12,7 +12,7 @@ import type { Role } from "@/lib/types";
 
 /**
  * GET    /api/admin/gates/schedule — gate open/close windows per day-of-week
- *          (public.location_schedules joined with public.gates).
+ *          (public.location_schedules joined with public.locations).
  * POST   /api/admin/gates/schedule — create a schedule window (audit GATE_UPDATED).
  * PATCH  /api/admin/gates/schedule — update an existing window via { id } or
  *          { gateId, dayOfWeek } (audit GATE_UPDATED).
@@ -57,7 +57,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       `SELECT s.id, s.location_id, g.location_code, g.name AS location_name,
               s.day_of_week, s.open_time, s.close_time, s.is_active
          FROM public.location_schedules s
-         LEFT JOIN public.gates g ON g.id = s.location_id
+         LEFT JOIN public.locations g ON g.id = s.location_id
         ORDER BY COALESCE(g.location_code, ''), s.day_of_week, s.open_time`
     );
 

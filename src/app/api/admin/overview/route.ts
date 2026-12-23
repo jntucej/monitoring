@@ -101,7 +101,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
 
         // gates is_active -> online/offline per gate.
         query(`
-          SELECT is_active FROM gates ORDER BY id
+          SELECT is_active FROM locations ORDER BY id
         `).then((r) => r.rows),
 
         // open (resolved = false) alerts by severity.

@@ -97,7 +97,7 @@ const {flagStatus, flag_status, flags} = body || {};
         if (gid !== null) {
           // Validate the gate exists and is active
           const gateRes = await query<{ id: string; is_active: boolean }>(
-            `SELECT id, is_active FROM public.gates WHERE id = $1`,
+            `SELECT id, is_active FROM public.locations WHERE id = $1`,
             [gid]
           );
           const gate = gateRes.rows[0];

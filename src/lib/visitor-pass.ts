@@ -98,7 +98,7 @@ async function requireRole(auth: AuthContext, allowed: string[]): Promise<void> 
 
 async function getGateName(gateId: string): Promise<string | null> {
   const { rows } = await query<{ name: string }>(
-    "SELECT name FROM public.gates WHERE id = $1",
+    "SELECT name FROM public.locations WHERE id = $1",
     [gateId],
   );
   return rows[0]?.name ?? null;
@@ -296,7 +296,7 @@ export async function listVisitorPasses(
   let sql = `
     SELECT vp.*, g.name AS location_name, u.name AS issued_by_name
     FROM public.visitor_passes vp
-    LEFT JOIN public.gates g ON g.id = vp.location_id
+    LEFT JOIN public.locations g ON g.id = vp.location_id
     LEFT JOIN public.users u ON u.id = vp.issued_by
     WHERE 1=1
   `;
@@ -342,7 +342,7 @@ export async function validateVisitorPassToken(
   const { rows } = await query<any>(
     `SELECT vp.*, g.name AS location_name
      FROM public.visitor_passes vp
-     LEFT JOIN public.gates g ON g.id = vp.location_id
+     LEFT JOIN public.locations g ON g.id = vp.location_id
      WHERE vp.token = $1`,
     [token],
     { currentUserId: auth.userId, currentRole: auth.role },
@@ -416,7 +416,7 @@ export async function scanVisitorPass(
     const { rows } = await query<any>(
       `SELECT vp.*, g.name AS location_name
        FROM public.visitor_passes vp
-       LEFT JOIN public.gates g ON g.id = vp.location_id
+       LEFT JOIN public.locations g ON g.id = vp.location_id
        WHERE vp.id = $1`,
       [input.passId],
       { currentUserId: auth.userId, currentRole: auth.role },
@@ -535,7 +535,7 @@ export async function getTokenPools(auth: AuthContext): Promise<TokenPool[]> {
   let sql = `
     SELECT gvtp.*, g.name AS location_name, u.name AS created_by_name, u2.name AS updated_by_name
     FROM public.location_visitor_token_pools gvtp
-    LEFT JOIN public.gates g ON g.id = gvtp.location_id
+    LEFT JOIN public.locations g ON g.id = gvtp.location_id
     LEFT JOIN public.users u ON u.id = gvtp.created_by
     LEFT JOIN public.users u2 ON u2.id = gvtp.updated_by
     WHERE 1=1

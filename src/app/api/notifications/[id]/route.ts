@@ -68,4 +68,53 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }): P
   return ok({ id: rows[0].id, readAt: rows[0].read_at, read });
 }
 
+/**
+ * DELETE /api/notifications/[id] — remove a notification for its recipient.
+ * Same ownership rule as PATCH: only the recipient (or a campus-wide
+ * broadcast they received) may delete; admins/sysadmins may remove any.
+ */
+async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
+  const id = getId(req);
+  if (!id) return fail("VALIDATION_ERROR", "id required", 400);
+
+  const isPrivileged = auth.role === "admin" || auth.role === "sysadmin";
+
+  const sql = isPrivileged
+    ? `DELETE FROM public.notifications WHERE id = $1 RETURNING id`
+    : `DELETE FROM public.notifications
+         WHERE id = $1 AND (recipient_type = 'all' OR recipient_id = $2)
+         RETURNING id`;
+  const params: string[] = isPrivileged ? [id] : [id, auth.userId];
+
+  const { rowCount } = await query<{ id: string }>(sql, params);
+  if (!rowCount) return fail("NOT_FOUND", "Notification not found or not yours", 404);
+
+  return ok({ deleted: true, id });
+}
+
+/**
+ * DELETE /api/notifications/[id] — remove a notification for its recipient.
+ * Same ownership rule as PATCH: only the recipient (or a campus-wide
+ * broadcast they received) may delete; admins/sysadmins may remove any.
+ */
+async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
+  const id = getId(req);
+  if (!id) return fail("VALIDATION_ERROR", "id required", 400);
+
+  const isPrivileged = auth.role === "admin" || auth.role === "sysadmin";
+
+  const sql = isPrivileged
+    ? `DELETE FROM public.notifications WHERE id = $1 RETURNING id`
+    : `DELETE FROM public.notifications
+         WHERE id = $1 AND (recipient_type = 'all' OR recipient_id = $2)
+         RETURNING id`;
+  const params: string[] = isPrivileged ? [id] : [id, auth.userId];
+
+  const { rowCount } = await query<{ id: string }>(sql, params);
+  if (!rowCount) return fail("NOT_FOUND", "Notification not found or not yours", 404);
+
+  return ok({ deleted: true, id });
+}
+
 export const PATCH = withMutationGuard(handlePatch);
+export const DELETE = withMutationGuard(handleDelete);

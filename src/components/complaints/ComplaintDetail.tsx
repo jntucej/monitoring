@@ -29,7 +29,27 @@ export function ComplaintDetail({ role }: { role: string }) {
     setLoading(true);
     const r = await fetch(`/api/complaints/${id}`, { headers: getAuthHeaders() });
     const j = await r.json();
-    setData(j.data);
+    const data = j.data ?? j;
+    setData(data);
+
+    // Enrich the complaint with the complainee's context so an HOD can
+    // filter out the data about someone: in/out gate timings, leave records,
+    // and their movement history.
+    const complaineeId = data?.complainee?.id ?? data?.respondent?.id;
+    if (complaineeId) {
+      const [mvRes, leaveRes] = await Promise.all([
+        fetch(`/api/movements?userId=${encodeURIComponent(complaineeId)}&limit=30`, { headers: getAuthHeaders() }).catch(() => null),
+        fetch(`/api/permissions?requester=${encodeURIComponent(complaineeId)}&limit=20`, { headers: getAuthHeaders() }).catch(() => null),
+      ]);
+      if (mvRes?.ok) {
+        const mvJson = await mvRes.json().catch(() => null);
+        data.movements = mvJson?.data ?? [];
+      }
+      if (leaveRes?.ok) {
+        const lvJson = await leaveRes.json().catch(() => null);
+        data.permits = lvJson?.data ?? [];
+      }
+    }
     setLoading(false);
   }, [id]);
 
@@ -267,6 +287,78 @@ export function ComplaintDetail({ role }: { role: string }) {
               The person this complaint concerns, as identified by the filer.
             </p>
           </p>
+        </div>
+      )}
+
+      {/* Complainee context — in/out gate timings + leave records, so the
+          authority can filter the data about this person in one view. */}
+      {(data.movements?.length > 0 || data.permits?.length > 0) && (
+        <div className="surface-card bg-bg-elevated p-2.5 space-y-3">
+          <h2 className="font-medium text-text-primary">
+            Complainee Record (gate in/out + leaves)
+          </h2>
+          {data.movements?.length > 0 && (
+            <div>
+              <h3 className="text-xs font-semibold text-text-muted uppercase mb-2">
+                Gate in/out ({data.movements.length})
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-text-muted">
+                      <th className="py-1 pr-3 text-left">When</th>
+                      <th className="py-1 pr-3 text-left">Location</th>
+                      <th className="py-1 pr-3 text-left">Dir</th>
+                      <th className="py-1 pr-3 text-left">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.movements.map((m: any) => (
+                      <tr key={m.id} className="border-t border-border/40">
+                        <td className="py-1 pr-3 whitespace-nowrap">
+                          {new Date(m.timestamp).toLocaleString()}
+                        </td>
+                        <td className="py-1 pr-3">{m.location_name ?? "—"}</td>
+                        <td className="py-1 pr-3">{m.direction}</td>
+                        <td className="py-1 pr-3">{m.reason ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          {data.permits?.length > 0 && (
+            <div>
+              <h3 className="text-xs font-semibold text-text-muted uppercase mb-2">
+                Leave / pass records ({data.permits.length})
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-text-muted">
+                      <th className="py-1 pr-3 text-left">Ticket</th>
+                      <th className="py-1 pr-3 text-left">Type</th>
+                      <th className="py-1 pr-3 text-left">Status</th>
+                      <th className="py-1 pr-3 text-left">From</th>
+                      <th className="py-1 pr-3 text-left">To</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.permits.map((p: any) => (
+                      <tr key={p.id} className="border-t border-border/40">
+                        <td className="py-1 pr-3 font-mono">{p.ticket_number}</td>
+                        <td className="py-1 pr-3">{p.workflow_type ?? p.reason}</td>
+                        <td className="py-1 pr-3">{p.status}</td>
+                        <td className="py-1 pr-3">{p.from_date ?? "—"}</td>
+                        <td className="py-1 pr-3">{p.to_date ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

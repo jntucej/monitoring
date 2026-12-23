@@ -90,7 +90,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                   g.name AS location_name,
                   a.timestamp
              FROM alerts a
-             LEFT JOIN gates g ON g.id = a.location_id
+             LEFT JOIN locations g ON g.id = a.location_id
             WHERE a.resolved = FALSE
               AND a.severity IN ('critical', 'high')
               AND (a.location_id = ANY($1::uuid[]) OR a.location_id IS NULL)
@@ -104,7 +104,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                   g.name AS location_name,
                   a.timestamp
              FROM alerts a
-             LEFT JOIN gates g ON g.id = a.location_id
+             LEFT JOIN locations g ON g.id = a.location_id
             WHERE a.resolved = FALSE
               AND a.severity IN ('critical', 'high')
             ORDER BY a.timestamp DESC

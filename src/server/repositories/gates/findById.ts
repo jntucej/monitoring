@@ -39,7 +39,7 @@ export async function findGateById(id: string, opts: FindGateOpts = {}): Promise
     const { rows } = await query<GateRow>(
       `SELECT id, location_code, name, location, is_active,
               latitude, longitude, allowed_radius_meters
-         FROM gates WHERE id = $1`,
+         FROM locations WHERE id = $1`,
       [id],
       opts,
     );
@@ -61,7 +61,7 @@ export async function findGateById(id: string, opts: FindGateOpts = {}): Promise
   const { rows } = await query<GateRow>(
     `SELECT id, location_code, name, location, is_active,
             latitude, longitude, allowed_radius_meters
-       FROM gates WHERE upper(location_code) = upper($1) OR upper(location_code) = upper($2)
+       FROM locations WHERE upper(location_code) = upper($1) OR upper(location_code) = upper($2)
        LIMIT 1`,
     [id, codeCandidates[1] ?? id],
     opts,

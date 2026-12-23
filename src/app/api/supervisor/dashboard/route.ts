@@ -72,7 +72,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
                WHERE u.location_id = g.id AND u.status = 'ACTIVE'
                  AND u.role IN ('operator','supervisor','worker','staff')) AS on_post_count,
               (SELECT MAX(timestamp) FROM movement_logs WHERE location_id = g.id) AS last_activity
-         FROM gates g
+         FROM locations g
          WHERE g.id = ANY($1)
          ORDER BY g.name`,
       [auth.supervisedGates ?? []]

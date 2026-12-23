@@ -27,10 +27,10 @@ async function handleGet(
               ml.scan_type,
               ml.is_correction,
               ml.created_at,
-              ml.gate_id,
-              g.name AS gate_name
+              ml.location_id,
+              g.name AS location_name
        FROM public.movement_logs ml
-       LEFT JOIN public.gates g ON g.id = ml.gate_id
+       LEFT JOIN public.locations g ON g.id = ml.location_id
        WHERE ml.id = $1`,
       [id]
     );

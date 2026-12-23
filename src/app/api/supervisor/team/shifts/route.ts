@@ -41,7 +41,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
         WHERE user_id = u.id AND direction = 'OUT' AND timestamp::date = CURRENT_DATE ORDER BY timestamp DESC LIMIT 1) AS last_out_time
      FROM users u
      LEFT JOIN campus_occupancy co ON co.user_id = u.id
-     LEFT JOIN gates g ON g.id = COALESCE(co.last_location_id, u.location_id)
+     LEFT JOIN locations g ON g.id = COALESCE(co.last_location_id, u.location_id)
      WHERE u.role IN ('operator','supervisor','worker','staff')
      ORDER BY u.name`,
     []

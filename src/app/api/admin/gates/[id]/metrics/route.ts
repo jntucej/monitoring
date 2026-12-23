@@ -41,7 +41,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }): Promise
       is_active: boolean;
       audience: string | null;
     }>(`SELECT id, location_code, name, location, type, is_active, audience
-          FROM public.gates WHERE id = $1::uuid`, [id]);
+          FROM public.locations WHERE id = $1::uuid`, [id]);
     const gate = gateRes.rows[0];
 
     if (!gate) {

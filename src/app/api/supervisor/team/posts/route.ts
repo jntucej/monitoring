@@ -28,7 +28,7 @@ async function handleGet(_req: NextRequest) {
        u.name AS assigned_name,
        gp.status
      FROM guard_posts gp
-     LEFT JOIN gates g ON g.id = gp.location_id
+     LEFT JOIN locations g ON g.id = gp.location_id
      LEFT JOIN users u ON u.id = gp.assigned_user_id
     ORDER BY gp.title`,
     []
