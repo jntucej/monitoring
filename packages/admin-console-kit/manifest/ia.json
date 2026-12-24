@@ -457,6 +457,74 @@
           "icon": "Users"
         }
       ]
+    },
+    {
+      "id": "system-admin",
+      "label": "System Admin",
+      "order": 7,
+      "icon": "Server",
+      "infographic": {
+        "kind": "dots",
+        "source": "command.health"
+      },
+      "pages": [
+        {
+          "label": "Command Center",
+          "href": "/system-admin",
+          "icon": "Activity",
+          "exact": true
+        },
+        {
+          "label": "Containers",
+          "href": "/system-admin/containers",
+          "icon": "Server"
+        },
+        {
+          "label": "Database",
+          "href": "/system-admin/database",
+          "icon": "Database"
+        },
+        {
+          "label": "Redis",
+          "href": "/system-admin/redis",
+          "icon": "HardDrive"
+        },
+        {
+          "label": "Workers",
+          "href": "/system-admin/workers",
+          "icon": "BarChart2"
+        },
+        {
+          "label": "Storage",
+          "href": "/system-admin/storage",
+          "icon": "HardDrive"
+        },
+        {
+          "label": "Security",
+          "href": "/system-admin/security",
+          "icon": "ShieldAlert"
+        },
+        {
+          "label": "API Observability",
+          "href": "/system-admin/api-observability",
+          "icon": "Network"
+        },
+        {
+          "label": "Logs",
+          "href": "/system-admin/logs",
+          "icon": "ScrollText"
+        },
+        {
+          "label": "Alerts & Incidents",
+          "href": "/system-admin/alerts",
+          "icon": "Bell"
+        },
+        {
+          "label": "Runbooks",
+          "href": "/system-admin/runbooks",
+          "icon": "BookOpen"
+        }
+      ]
     }
   ],
   "personal": [
