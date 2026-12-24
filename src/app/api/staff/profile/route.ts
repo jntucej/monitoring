@@ -41,11 +41,6 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     notification_channel: string | null;
     shift_acknowledged_at: string | null;
     self_service_updated_at: string | null;
-    role_responsibilities: string | null;
-    performance_rating: number | null;
-    attendance_score: number | null;
-    disciplinary_flags: string[];
-    last_audit_at: string | null;
     created_at: string;
     updated_at: string;
   }[]>(
@@ -55,9 +50,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
             escalation_sla_hours, shift_or_working_hours, allowed_campus_zones,
             map_visibility_mode, verified_phone, verified_email,
             emergency_contact, notification_channel, shift_acknowledged_at,
-            self_service_updated_at, role_responsibilities, performance_rating,
-            attendance_score, disciplinary_flags, last_audit_at,
-            created_at, updated_at
+            self_service_updated_at, created_at, updated_at
      FROM public.staff_profiles
      WHERE staff_id = $1`,
     [auth.userId]

@@ -56,7 +56,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
   const ackSet = new Set(acks.rows.map((a) => a.announcement_id));
 
   return ok({
-    announcements: announcements.map((a) => ({
+    announcements: announcements.rows.map((a) => ({
       ...a,
       acknowledged: ackSet.has(a.id),
     })),
@@ -67,38 +67,4 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
   requiredRole: ["staff", "admin", "sysadmin"],
   rateLimit: false,
   csrf: false,
-});
-
-const AckBody = z.object({
-  acknowledgement_note: z.string().max(500).optional().nullable(),
-});
-
-export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthContext; body: z.infer<typeof AckBody>; requestId: string }) => {
-  const { auth, body } = ctx;
-  const announcementId = req.nextUrl.pathname.split("/").pop();
-  if (!announcementId) {
-    return fail("BAD_REQUEST", "Announcement id required", 400);
-  }
-
-  // Idempotent: ON CONFLICT DO NOTHING keeps the original acknowledgement intact.
-  const res = await query<{ id: string }[]>(
-    `INSERT INTO public.announcement_acknowledgements
-        (announcement_id, staff_id, acknowledgement_note)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (announcement_id, staff_id) DO NOTHING
-     RETURNING id`,
-    [announcementId, auth.userId, body.acknowledgement_note ?? null]
-  );
-
-  return ok({
-    acknowledged: res.rows.length > 0,
-    acknowledgement: res.rows[0] ?? null,
-  });
-}, {
-  route: "/api/staff/circulars/[announcementId]/acknowledge",
-  auth: "user",
-  requiredRole: ["staff", "admin", "sysadmin"],
-  rateLimit: { keyPrefix: "staff_circular_ack", maxRequests: 30 },
-  bodySchema: AckBody,
-  csrf: true,
 });

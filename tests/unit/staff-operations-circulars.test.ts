@@ -11,7 +11,9 @@
 
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from "vitest";
 import { query } from "@/lib/postgres";
-import { GET as getCirculars, POST as postAcknowledge } from "@/app/api/staff/circulars/route";
+import { NextRequest } from "next/server";
+import { GET as getCirculars } from "@/app/api/staff/circulars/route";
+import { POST as postAcknowledge } from "@/app/api/staff/circulars/[announcementId]/acknowledge/route";
 
 const STAFF_ID = "00000000-0000-0000-0000-000000000002";
 
@@ -60,8 +62,8 @@ async function ensureStaffProfile() {
       verified_phone, verified_email, emergency_contact,
       notification_channel, created_at, updated_at
     ) VALUES (
-      $1, 'EMP-002', 'Test Staff 2', 'teaching', 'Lab Assistant',
-      'staff', 'permanent', 'Computer Science',
+      $1, 'EMP-002', 'Test Staff 2', 'TEACHING', 'Lab Assistant',
+      'staff', 'PERMANENT', 'Computer Science',
       '+91-90000-00002', 'stf-test-002@gate.local', '+91-90000-00003',
       'email', NOW(), NOW()
     )
@@ -94,7 +96,7 @@ describe("Staff circulars & announcements (real DB)", () => {
   });
 
   it("GET returns active announcements with ack status", async () => {
-    const res = await getCirculars(new Request("http://localhost/api/staff/circulars"));
+    const res = await getCirculars(new NextRequest("http://localhost/api/staff/circulars"));
     const json = await res.json();
 
     expect(res.status).toBe(200);
@@ -111,7 +113,7 @@ describe("Staff circulars & announcements (real DB)", () => {
 
   it("POST acknowledge marks a circular acknowledged", async () => {
     const res = await postAcknowledge(
-      new Request("http://localhost/api/staff/circulars/A-001/acknowledge", {
+      new NextRequest("http://localhost/api/staff/circulars/A-001/acknowledge", {
         method: "POST",
         body: JSON.stringify({ acknowledgement_note: "Noted" }),
       })
@@ -132,7 +134,7 @@ describe("Staff circulars & announcements (real DB)", () => {
     expect(ack.rows[0].acknowledgement_note).toBe("Noted");
 
     // GET now shows acknowledged=true
-    const res2 = await getCirculars(new Request("http://localhost/api/staff/circulars"));
+    const res2 = await getCirculars(new NextRequest("http://localhost/api/staff/circulars"));
     const json2 = await res2.json();
     const byId = Object.fromEntries(json2.data.announcements.map((a) => [a.id, a]));
     expect(byId["A-001"].acknowledged).toBe(true);
@@ -140,13 +142,13 @@ describe("Staff circulars & announcements (real DB)", () => {
 
   it("POST acknowledge is idempotent (no overwrite)", async () => {
     await postAcknowledge(
-      new Request("http://localhost/api/staff/circulars/A-001/acknowledge", {
+      new NextRequest("http://localhost/api/staff/circulars/A-001/acknowledge", {
         method: "POST",
         body: JSON.stringify({ acknowledgement_note: "First" }),
       })
     );
     const res2 = await postAcknowledge(
-      new Request("http://localhost/api/staff/circulars/A-001/acknowledge", {
+      new NextRequest("http://localhost/api/staff/circulars/A-001/acknowledge", {
         method: "POST",
         body: JSON.stringify({ acknowledgement_note: "Second" }),
       })

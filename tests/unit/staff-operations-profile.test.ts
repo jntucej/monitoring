@@ -12,6 +12,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from "vitest";
 import { query } from "@/lib/postgres";
+import { NextRequest } from "next/server";
 import { GET as getProfile, PUT as putProfile } from "@/app/api/staff/profile/route";
 
 const STAFF_ID = "00000000-0000-0000-0000-000000000001";
@@ -50,8 +51,8 @@ async function ensureStaffProfile() {
       verified_phone, verified_email, emergency_contact,
       notification_channel, created_at, updated_at
     ) VALUES (
-      $1, 'EMP-001', 'Test Staff', 'teaching', 'Lab Assistant',
-      'staff', 'permanent', 'Computer Science',
+      $1, 'EMP-001', 'Test Staff', 'TEACHING', 'Lab Assistant',
+      'staff', 'PERMANENT', 'Computer Science',
       '+91-90000-00001', 'stf-test-001@gate.local', '+91-90000-00002',
       'email', NOW(), NOW()
     )
@@ -70,11 +71,11 @@ async function seedTasks() {
       ($1, 'T-001', 'Security sweep A', null, 'high', 'completed', $2,
        NOW() + INTERVAL '1 day', NOW() - INTERVAL '2 hours',
        NOW() - INTERVAL '1 hour', false, true, NOW(), NOW()),
-      ($2, 'T-002', 'Gate patrol', null, 'medium', 'assigned', $2,
+      ($3, 'T-002', 'Gate patrol', null, 'medium', 'assigned', $4,
        NOW() - INTERVAL '1 day', null, null, false, false, NOW(), NOW()),
-      ($3, 'T-003', 'Report filing', null, 'low', 'overdue', $2,
+      ($5, 'T-003', 'Report filing', null, 'low', 'overdue', $6,
        NOW() - INTERVAL '2 days', null, null, false, false, NOW(), NOW())`,
-    [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), STAFF_ID]
+    [crypto.randomUUID(), STAFF_ID, crypto.randomUUID(), STAFF_ID, crypto.randomUUID(), STAFF_ID]
   );
 }
 
@@ -99,7 +100,7 @@ describe("Staff profile & performance (real DB)", () => {
   it("GET returns profile + performance metrics", async () => {
     await seedTasks();
 
-    const res = await getProfile(new Request("http://localhost/api/staff/profile"));
+    const res = await getProfile(new NextRequest("http://localhost/api/staff/profile"));
     const json = await res.json();
 
     expect(res.status).toBe(200);
@@ -108,13 +109,13 @@ describe("Staff profile & performance (real DB)", () => {
     expect(json.data.profile.employee_code).toBe("EMP-001");
     expect(json.data.performance.total_tasks).toBe(3);
     expect(json.data.performance.completed_tasks).toBe(1);
-    expect(json.data.performance.overdue_tasks).toBe(1);
+    expect(json.data.performance.overdue_tasks).toBe(2);
     expect(typeof json.data.performance.on_time_rate).toBe("number");
   });
 
   it("PUT updates self-service fields only", async () => {
     const res = await putProfile(
-      new Request("http://localhost/api/staff/profile", {
+      new NextRequest("http://localhost/api/staff/profile", {
         method: "PUT",
         body: JSON.stringify({ verified_email: "new@gate.local", notification_channel: "sms" }),
       })
@@ -135,7 +136,7 @@ describe("Staff profile & performance (real DB)", () => {
 
   it("PUT rejects unknown fields", async () => {
     const res = await putProfile(
-      new Request("http://localhost/api/staff/profile", {
+      new NextRequest("http://localhost/api/staff/profile", {
         method: "PUT",
         body: JSON.stringify({ performance_rating: 99 }),
       })
