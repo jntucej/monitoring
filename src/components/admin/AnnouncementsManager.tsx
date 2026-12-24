@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { useUIStore } from "@/stores/uiStore";
 import { getAuthHeaders } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -301,6 +302,12 @@ export function AnnouncementsManager() {
                 </p>
               </div>
               <div className="flex items-center gap-1 flex-shrink-0">
+                <Link
+                  href={`/admin/announcements/${a.id}`}
+                  className="action-btn min-h-8 px-2 text-[11px] font-medium text-text-secondary hover:bg-bg-elevated"
+                >
+                  View
+                </Link>
                 {!a.is_published && (
                   <Button variant="ghost" size="sm" title="Schedule" onClick={() => scheduleTime(a)}>
                     <Calendar className="w-4 h-4 text-action-warning" />
