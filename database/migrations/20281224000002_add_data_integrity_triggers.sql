@@ -153,7 +153,7 @@ CREATE INDEX IF NOT EXISTS idx_movement_logs_user_day
 
 -- ── 6. Index: Fast permission validity checks ─────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_permissions_user_validity
-  ON public.permissions (user_id, status, valid_from, valid_until)
+  ON public.permissions (requester_user_id, status, from_date, to_date)
   WHERE status = 'APPROVED';
 
 -- ── 7. CHECK constraint: direction must be IN or OUT ──────────────────────
