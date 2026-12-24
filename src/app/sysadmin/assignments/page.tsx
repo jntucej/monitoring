@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Plus } from "lucide-react";
+import { AddAssignmentModal } from "@/components/identity/AddAssignmentModal";
 
 interface Assignment {
   id: string;
@@ -28,6 +29,7 @@ export default function AssignmentsDirectoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [filterRole, setFilterRole] = useState("ALL");
   const [filterStatus, setFilterStatus] = useState("ALL");
+  const [modalOpen, setModalOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,7 +78,8 @@ export default function AssignmentsDirectoryPage() {
   return (
     <div className="min-h-screen bg-[#F6F7F9] p-4 md:p-6">
       <div className="mx-auto max-w-[1440px]">
-        <PageHeader title="Assignments" subtitle="One identity, multiple assignments · backend-authoritative directory" />
+        <PageHeader title="Assignments" subtitle="One identity, multiple assignments · backend-authoritative directory"
+          actions={<Button onClick={() => setModalOpen(true)}><Plus className="mr-2 size-4" /> Add assignment</Button>} />
 
         <div className="flex flex-wrap gap-3 items-end mb-4">
           <select className="h-9 rounded-md border border-border bg-bg-surface px-2 text-sm" value={filterRole} onChange={(e) => setFilterRole(e.target.value)}>
@@ -110,6 +113,7 @@ export default function AssignmentsDirectoryPage() {
           <EmptyState title="No assignments" description="Assignments are created by sysadmin via /api/sysadmin/assignments." />
         )}
       </div>
+      <AddAssignmentModal open={modalOpen} onClose={() => setModalOpen(false)} onSuccess={load} />
     </div>
   );
 }
