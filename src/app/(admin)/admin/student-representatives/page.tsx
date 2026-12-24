@@ -56,12 +56,17 @@ export default function RepsPage() {
 
   const revoke = async (id: string) => {
     setRevokeId(null);
-    await fetch(`/api/admin/student-representatives/${id}`, {
+    const res = await fetch(`/api/admin/student-representatives/${id}`, {
       method: "DELETE",
       headers: getAuthHeaders(),
     });
-    await load();
-    addToast({ variant: "success", message: "Representative revoked" });
+    const j = await res.json().catch(() => null);
+    if (res.ok && j?.success) {
+      await load();
+      addToast({ variant: "success", message: "Representative revoked" });
+    } else {
+      addToast({ variant: "error", message: j?.error?.message ?? `Revoke failed (HTTP ${res.status})` });
+    }
   };
 
   const crActions = getActionsForRole("cr", { kind: "assignment", recordId: "cr-scope" });

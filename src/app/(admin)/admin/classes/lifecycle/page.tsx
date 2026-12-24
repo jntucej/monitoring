@@ -1,14 +1,13 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
-import { useCallback, useEffect, useState } from "react";
-import { Layers, BookOpen, ClipboardCheck, RefreshCw, Archive, ChevronRight, Loader2, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Layers, BookOpen, ClipboardCheck, RefreshCw, Archive, ChevronRight } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAuthHeaders } from "@/lib/utils";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { EntityInspector, KVPairs, InspectorButton } from "@/components/shared/EntityInspector";
 
 const STAGES = [
   { id: "create", label: "1. Create Class & Cohort", icon: Layers, hint: "Draft → Active" },
@@ -18,41 +17,37 @@ const STAGES = [
   { id: "completion", label: "5. Completion & Archive", icon: Archive, hint: "Degree audit · 8-yr retention" },
 ];
 
-interface StageMetrics {
-  create: { classes: number; active: number; drafts: number };
-  subjects: { subjects: number; electives: number; lowEnrollment: number };
-  term: { registered: number; attendancePct: number; ciePending: number };
-  rollover: { promoted: number; detained: number; reAdmitted: number };
-  completion: { graduated: number; pending: number; archived: number };
+interface LifecycleMetrics {
+  classes: { total: number; active: number; drafts: number } | null;
+  courses: number | null;
+  registered: number | null;
+  attendancePct: number | null;
+  ciePending: number | null;
+  graduated: number | null;
+  electives: null;
+  lowEnrollment: null;
+  promoted: null;
+  detained: null;
+  reAdmitted: null;
 }
 
 export default function ClassLifecyclePage() {
   const [stage, setStage] = useState("create");
   const [loading, setLoading] = useState(true);
-  const [metrics, setMetrics] = useState<StageMetrics | null>(null);
+  const [metrics, setMetrics] = useState<LifecycleMetrics | null>(null);
 
   useEffect(() => {
-    // Fetch summary metrics from existing endpoints in parallel.
+    // Real, query-backed lifecycle metrics — nulls render as "—" (the
+    // endpoint says so explicitly; there is no live source for the value).
     (async () => {
       setLoading(true);
       try {
-        const [classesRes, subjectsRes] = await Promise.all([
-          fetch("/api/classes", { headers: getAuthHeaders() }).catch(() => null),
-          fetch("/api/subjects", { headers: getAuthHeaders() }).catch(() => null),
-        ]);
-        const classes = classesRes?.ok ? (await classesRes.json())?.data ?? [] : [];
-        const subjects = subjectsRes?.ok ? (await subjectsRes.json())?.data ?? [] : [];
-        const classArr = Array.isArray(classes) ? classes : Array.isArray(classes.items) ? classes.items : [];
-        const subjectArr = Array.isArray(subjects) ? subjects : Array.isArray(subjects.items) ? subjects.items : [];
-        setMetrics({
-          create: { classes: classArr.length, active: classArr.filter((c: any) => c.isActive).length, drafts: classArr.filter((c: any) => !c.isActive).length },
-          subjects: { subjects: subjectArr.length, electives: subjectArr.filter((s: any) => (s.type ?? "").includes("elective") || (s.subjectType ?? "").includes("elective")).length, lowEnrollment: 0 },
-          term: { registered: 0, attendancePct: 0, ciePending: 0 },
-          rollover: { promoted: 0, detained: 0, reAdmitted: 0 },
-          completion: { graduated: 0, pending: 0, archived: 0 },
-        });
-      } catch (e) {
-        console.error("lifecycle metrics", e);
+        const res = await fetch("/api/admin/classes/lifecycle/metrics", {
+          headers: getAuthHeaders(),
+          cache: "no-store",
+        }).catch(() => null);
+        const body = res?.ok ? await res.json().catch(() => null) : null;
+        setMetrics((body?.data ?? null) as LifecycleMetrics | null);
       } finally {
         setLoading(false);
       }
@@ -87,31 +82,35 @@ export default function ClassLifecyclePage() {
     ],
   };
 
-  const metricCards: Record<string, { label: string; value: string | number }[]> = {
+  const metricCards: Record<string, { label: string; value: string | number; hint?: string }[]> = {
     create: [
-      { label: "Total Classes", value: metrics?.create.classes ?? "—" },
-      { label: "Active", value: metrics?.create.active ?? "—" },
-      { label: "Draft/Inactive", value: metrics?.create.drafts ?? "—" },
+      { label: "Total Classes", value: metrics?.classes?.total ?? "—" },
+      { label: "Active", value: metrics?.classes?.active ?? "—" },
+      { label: "Draft / Inactive", value: metrics?.classes?.drafts ?? "—" },
     ],
     subjects: [
-      { label: "Subjects", value: metrics?.subjects.subjects ?? "—" },
-      { label: "Electives", value: metrics?.subjects.electives ?? "—" },
-      { label: "Low Enrollment", value: metrics?.subjects.lowEnrollment ?? "—" },
+      { label: "Active Courses", value: metrics?.courses ?? "—" },
+      { label: "Electives", value: "—", hint: "no elective flag in the course model yet" },
+      { label: "Low Enrollment", value: "—", hint: "no live source — not computed, not zero" },
     ],
     term: [
-      { label: "Registered", value: metrics?.term.registered ?? "—" },
-      { label: "Attendance %", value: metrics?.term.attendancePct ?? "—" },
-      { label: "CIE Pending", value: metrics?.term.ciePending ?? "—" },
+      { label: "Approved Registrations", value: metrics?.registered ?? "—" },
+      {
+        label: "Attendance % (latest day)",
+        value: metrics && metrics.attendancePct != null ? `${metrics.attendancePct}%` : "—",
+        hint: "null = no class attendance records yet",
+      },
+      { label: "CIE / Internal Marks Pending", value: metrics?.ciePending ?? "—" },
     ],
     rollover: [
-      { label: "Promoted", value: metrics?.rollover.promoted ?? "—" },
-      { label: "Detained", value: metrics?.rollover.detained ?? "—" },
-      { label: "Re-admitted", value: metrics?.rollover.reAdmitted ?? "—" },
+      { label: "Promoted", value: "—", hint: "no rollover source" },
+      { label: "Detained", value: "—", hint: "no rollover source" },
+      { label: "Re-admitted", value: "—", hint: "no rollover source" },
     ],
     completion: [
-      { label: "Graduated", value: metrics?.completion.graduated ?? "—" },
-      { label: "Pending", value: metrics?.completion.pending ?? "—" },
-      { label: "Archived", value: metrics?.completion.archived ?? "—" },
+      { label: "Graduated", value: metrics?.graduated ?? "—" },
+      { label: "Pending", value: "—", hint: "no degree-audit source" },
+      { label: "Archived", value: "—", hint: "no archival source" },
     ],
   };
 
@@ -163,6 +162,7 @@ export default function ClassLifecyclePage() {
             <div key={m.label} className="surface-card p-4">
               <div className="text-xs text-text-muted">{m.label}</div>
               <div className="text-2xl font-bold text-text-primary mt-1">{m.value}</div>
+              {m.hint && <div className="text-[11px] text-text-muted mt-1">{m.hint}</div>}
             </div>
           ))}
         </div>
