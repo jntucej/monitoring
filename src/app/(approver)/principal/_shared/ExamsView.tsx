@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useRoleContext } from "@/hooks/useRoleContext";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { EntityInspector } from "@/components/shared/EntityInspector";
-import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
 import { buildExamInspection } from "@/lib/principal/registerInspections";
 import {
   buildExamCaseInspection,
@@ -75,21 +73,6 @@ export function ExamsView() {
     role: role.role ?? null,
   };
   const [filter, setFilter] = useState<"all" | "pending" | "resolved">("all");
-  const [mainInspection, setMainInspection] = useState<
-    ReturnType<typeof buildExamCaseInspection> | null
-  >(null);
-  const inspectMain = (e: ExamException) => {
-    const normalized: ExamCaseRecord = {
-      id: e.id,
-      ticket_number: e.ticket_number ?? e.roll ?? e.hall,
-      student_name: e.student_name ?? e.candidate ?? e.student?.name,
-      reason: e.reason ?? e.description,
-      status: e.status ?? (e.resolved ? "RESOLVED" : "PENDING"),
-      created_at: e.created_at,
-    };
-    setMainInspection(buildExamCaseInspection(normalized, gate));
-  };
-
   const exceptions = Array.isArray(data?.data) ? data.data : [];
   const isResolved = (e: ExamException) =>
     Boolean(e.resolved) || (e.status ?? "").toUpperCase() === "RESOLVED";
@@ -100,7 +83,6 @@ export function ExamsView() {
     if (filter === "resolved") return isResolved(e);
     return true;
   });
-  const openInspector = (e: ExamException) => inspectMain(e);
 
   return (
     <div className="space-y-4">
@@ -263,7 +245,7 @@ export function ExamsView() {
       ) : (
         <DataTable<ExamException>
           mobileLayout="cards"
-          onRowClick={openInspector}
+          onRowClick={(r) => (window.location.href = `/principal/examinations/${r.id ?? r.ticket_number}`)}
           columns={[
             {
               header: "Candidate",
@@ -290,16 +272,12 @@ export function ExamsView() {
             {
               header: "Overview",
               accessor: (r) => (
-                <button
-                  type="button"
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    openInspector(r);
-                  }}
+                <a
+                  href={`/principal/examinations/${r.id ?? r.ticket_number}`}
                   className="text-xs font-semibold text-action-primary hover:underline"
                 >
                   Open &rarr;
-                </button>
+                </a>
               ),
             },
           ]}
@@ -308,7 +286,6 @@ export function ExamsView() {
         />
       )}
 
-      <EntityInspector inspection={mainInspection} onClose={() => setMainInspection(null)} />
     </div>
   );
 }
