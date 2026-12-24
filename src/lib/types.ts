@@ -446,9 +446,32 @@ export interface Alert {
   minTier?: number;
   /** Restrict visibility to these roles; undefined = all roles. */
   visibleToRoles?: string[];
+  /** Workflow lifecycle; absent on legacy rows = 'open' unless resolved. */
+  status?: AlertStatus;
+  resolvedAt?: string;
+  resolvedBy?: string;
+  acknowledgedBy?: string;
+  acknowledgedAt?: string;
+  assignedTo?: string;
+  assignedToName?: string;
+  assignedAt?: string;
+  escalationLevel?: number;
+  resolutionNote?: string;
+  dismissed?: boolean;
+  dismissedBy?: string;
+  dismissedAt?: string;
 }
 
 export type AlertSeverity = "low" | "medium" | "high" | "critical";
+
+export type AlertStatus =
+  | "open"
+  | "acknowledged"
+  | "assigned"
+  | "investigating"
+  | "resolved"
+  | "closed"
+  | "dismissed";
 
 export interface AuditEntry {
   id: string;
