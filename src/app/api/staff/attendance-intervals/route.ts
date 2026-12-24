@@ -98,7 +98,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       uid,
       u?.name ?? null,
       u?.employee_details?.[0]?.employee_id ?? null,
-      u?.employee_details?.[0]?.emp_department_id ?? u?.department_id ?? null,
+      u?.employee_details?.[0]?.department_id ?? u?.department_id ?? null,
       u?.employee_details?.[0]?.designation ?? null,
       dates,
       personMovements,

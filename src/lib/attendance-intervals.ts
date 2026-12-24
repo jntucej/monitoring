@@ -58,7 +58,7 @@ export interface DayInterval {
 
 export interface Interval {
   id: string;                   // id of the IN movement that opens this interval
-  in_at: string;                // IN timestamp
+  in_at: string | null;         // IN timestamp (null for orphaned OUT)
   out_at: string | null;        // OUT timestamp (null if still open)
   duration_minutes: number;     // 0 when open
   reason: string | null;        // reason from the IN movement
@@ -315,4 +315,3 @@ export async function auditAttendanceRead(
   });
 }
 
-export type { MovementRow, DayInterval, Interval, PersonAttendance };
