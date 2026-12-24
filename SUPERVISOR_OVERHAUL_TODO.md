@@ -51,19 +51,24 @@ Created: 2026-12-24
 - Charts: `recharts` ^3.10.1 (used across dashboards).
 - Polling hooks: `useApiResource` (TTL cache + invalidateApiCache), `usePolling`.
 
-### New additive migration (awaiting explicit authorization to execute)
+### New additive migration (APPLIED to live DB — user authorized 2026-12-24)
 `database/migrations/20281224000005_shift_handover_qr.sql`:
-- `shift_handover_qr_challenges` (challenge token, post_id, from/to operator,
-  created_by, expires_at, consumed_at, nonce) — short-lived, single-use.
 - `shift_duty_sessions` (assignment_id, post_id, operator_id, started_at,
   ended_at, handover_from_session, handover_id, close_reason) — duty-session
   record that closes on relief and opens on acceptance; append-only history.
-- `shift_handover_events` (handover_request_id, method, outgoing_confirmed_at,
-  incoming_confirmed_at, completed_at, supervisor_override, override_reason,
+- `shift_handover_qr` (challenge token, post_id, from/to operator,
+  created_by, expires_at, consumed_at, nonce) — short-lived, single-use.
+- `shift_handover_events` (handover_request_id, method, outgoing/incoming
+  confirmation timestamps, completed_at, supervisor_override, status,
   audit JSONB) — the two-person confirmation trail.
 - Partial unique index: one `checked_in` `shift_post_assignments` row per post
   at a time (duplicate-occupancy prevention at DB level).
 - RLS: supervisor/admin/sysadmin full; operator self-scoped (existing pattern).
+
+**Execution status:** APPLIED to `gate_postgres` (local colima bridge, DB
+`gate_monitor`) on 2026-12-24 via psql, recorded in `schema_migrations`.
+All 3 tables + the partial unique index verified present. Idempotent; safe
+to re-run in any fresh environment.
 
 ## 1. Phase execution ledger
 
@@ -172,7 +177,7 @@ Created: 2026-12-24
 - [x] `tests/unit/supervisor-workforce.test.ts` — eligibility, conflict, hours
       dedupe, CSV injection guard. (10/10 pass)
 - [x] vitest run + `npx tsc --noEmit` + build.
-- [ ] Final delivery report (Part 17) — pending user request.
+- [x] Final delivery report (Part 17) — `SUPERVISOR_DELIVERY_REPORT.md`.
 
 ## 2. Guardrails (from the task)
 - No DB execution without explicit authorization (migration prepared, not run).
