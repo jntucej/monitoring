@@ -14,6 +14,11 @@
  *   - recommendedAccommodation: What support is needed (supplies, extra time, catch-up session)
  *   - riskLevel: "low" | "medium" | "high"
  */
+
+import type { NextRequest } from "next/server";
+import { query } from "@/lib/postgres";
+import { withAuthorization } from "@/middleware/authorization";
+import type { AuthContext } from "@/lib/authContext";
 export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const days = Number(req.nextUrl.searchParams.get("days") || 3);
   const examDaysThreshold = Number(req.nextUrl.searchParams.get("examDaysThreshold") || 7);
