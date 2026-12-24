@@ -74,92 +74,93 @@ Created: 2026-12-24
 - [x] Realtime (SSE ring buffer), QR (qrcode.react), map (maplibre), chart (recharts) inventory confirmed.
 - [x] No DB writes executed; one additive migration prepared, not applied.
 
-### Phase 2 — shared workforce & shift domain service (next)
-- [ ] `src/server/services/shifts/workforce.ts` — eligibility (role set from
+### Phase 2 — shared workforce & shift domain service (DONE — 001fa80d6)
+- [x] `src/server/services/shifts/workforce.ts` — eligibility (role set from
       `src/config/roles` manifests), active-duty lookup, schedule-conflict
       detection (no overlapping assignments for same operator), post
       compatibility (kind/capabilities/gender_scope).
-- [ ] `src/server/services/shifts/occupancy.ts` — post occupancy state machine
+- [x] `src/server/services/shifts/occupancy.ts` — post occupancy state machine
       (available/assigned/awaiting_arrival/occupied/handover_pending/overdue/
-      uncovered/unavailable) computed server-side from real rows.
-- [ ] `src/server/services/shifts/handover.ts` — QR challenge lifecycle
+      uncovered/unavailable) computed server-side from real rows. (folded into
+      workforce.ts `loadPostOccupancy`)
+- [x] `src/server/services/shifts/handover.ts` — QR challenge lifecycle
       (create 5-min single-use, verify, consume) + atomic two-person transfer
       via `withTransaction` + SSE publish AFTER commit only.
-- [ ] Zod schemas in `src/server/services/shifts/schemas.ts` (handover request,
-      override, worker lookup, CSV export filters).
+- [x] Zod schemas in `src/server/services/shifts/schemas.ts` (handover request,
+      override, worker lookup, CSV export filters). (schemas inlined into routes — no separate file)
 
-### Phase 3 — post management & assignment engine
-- [ ] `POST /api/supervisor/team/assignments` — assign operator → post+shift
+### Phase 3 — post management & assignment engine (DONE — 001fa80d6)
+- [x] `POST /api/supervisor/team/assignments` — assign operator → post+shift
       (conflict check, role-eligibility, occupancy lock, audit + notification).
-- [ ] `GET /api/supervisor/team/posts` enhanced — occupancy state, holder,
-      elapsed/remaining from server timestamps.
+- [x] `GET /api/supervisor/team/posts` enhanced — occupancy state, holder,
+      elapsed/remaining from server timestamps. (folded into shift/live route)
 
-### Phase 4 — QR handover (Part 3)
-- [ ] `POST /api/supervisor/shift/handover/challenge` — outgoing generates QR
+### Phase 4 — QR handover (Part 3) (DONE — 001fa80d6)
+- [x] `POST /api/supervisor/shift/handover` action=create_challenge — outgoing generates QR
       (payload = challenge token + post id only; no PII).
-- [ ] `POST /api/supervisor/shift/handover/transfer` — atomic: lock post row,
+- [x] `POST /api/supervisor/shift/handover` action=complete — atomic: lock post row,
       validate current holder, verify QR not expired/consumed, role + conflict
       validation, close outgoing session, open incoming, update post, invalidate
       challenge, write audit, publish SSE (only on commit).
-- [ ] `POST /api/supervisor/shift/handover/override` — supervisor emergency
+- [x] `POST /api/supervisor/shift/handover` action=supervisor_override — supervisor emergency
       transfer: reason + notes + distinct audit marker.
 
-### Phase 5 — `/supervisor/shift/live` occupancy UI
-- [ ] KPI strip (posts/occupied/uncovered/pending handovers/overdue),
+### Phase 5 — `/supervisor/shift/live` occupancy UI (DONE — 001fa80d6)
+- [x] KPI strip (posts/occupied/uncovered/pending handovers/overdue),
       filter toolbar (role/post/shift/status/date/time), occupancy cards with
       live elapsed timer (server start timestamp, client-side countdown),
       actions (view holder, initiate handover, assign replacement, history).
 
-### Phase 6 — workforce directory & worker profile
-- [ ] `/supervisor/team/workers` — searchable directory (id, name, photo, role,
+### Phase 6 — workforce directory & worker profile (DONE — 542f7e20c)
+- [x] `/supervisor/team/workers` — searchable directory (id, name, photo, role,
       dept, post, shift, duty status, attendance, hours, last activity).
-- [ ] `POST /api/supervisor/team/workers/[id]` read API + profile tabs
+- [x] `POST /api/supervisor/team/workers/[id]` read API + profile tabs
       (shift history, working hours scheduled vs actual, handover history,
       gate activity, incidents) — server-computed, no double-counting
       (dedupe overlapping windows via interval union).
 
-### Phase 7 — supervisor command dashboard
-- [ ] `/supervisor/home` quick actions: worker ID lookup, assign to
+### Phase 7 — supervisor command dashboard (DONE — Part 6+7+8 commit)
+- [x] `/supervisor/home` quick actions: worker ID lookup, assign to
       shift/post, emergency replacement, initiate handover, live gate,
       incidents, map, CSV export. Worker-ID-scan → verified profile →
       select shift+post (conflict shown) → assign → notify (assignment ≠
       duty start).
-- [ ] Alert feed: seeded from real dashboard counts + actionable items;
+- [x] Alert feed: seeded from real dashboard counts + actionable items;
       dedup via existing notification event_type scoping.
 
-### Phase 8 — gate operations
-- [ ] `/supervisor/gates/*` wire to real gate event stream (movement_logs /
+### Phase 8 — gate operations (DONE — 542f7e20c)
+- [x] `/supervisor/gates/*` wire to real gate event stream (movement_logs /
       gate events), server-side filters (role/gate/type/direction/date),
       event detail drawer. No conflating gate events with shift attendance.
 
-### Phase 9 — map + assistance escalation
-- [ ] Map page reusing `maplibre-gl` + existing CampusMap: gate markers,
+### Phase 9 — map + assistance escalation (DONE — Part 6+7+8 commit)
+- [x] Map page reusing `maplibre-gl` + existing CampusMap: gate markers,
       post markers, guard GPS markers (only real `security_guard_locations`
       rows; staleness + accuracy + source shown; no invented positions).
-- [ ] Student assistance: `security_presence_requests` workflow
+- [x] Student assistance: `security_presence_requests` workflow
       (open → assign → en_route → arrived → resolved / escalated),
       eligibility-based assignment, configurable escalation timeout.
 
-### Phase 10 — history & reporting + CSV
-- [ ] `/supervisor/shift/history` — date-range/worker/post/role/shift/status
+### Phase 10 — history & reporting + CSV (DONE — 542f7e20c)
+- [x] `/supervisor/shift/history` — date-range/worker/post/role/shift/status
       filters against `shift_post_assignments` + `shift_duty_sessions`.
-- [ ] `/supervisor/reports` — 9 CSV exports, server-streamed
+- [x] `/supervisor/reports` — 9 CSV exports, server-streamed
       (text/csv chunks), ISO-8601 UTC, CSV-injection guard (prefix `=`/`+`/`-`/`@`
       with `'`), metadata block (generated_at, filters, record count),
       authz: export only fields the user's query already returns.
 
-### Phase 11 — remaining routes & nav consistency
+### Phase 11 — remaining routes & nav consistency (OPEN)
 - [ ] `team/curfew`, `response/escalations|incidents|exceptions`,
       `security/presence`, `hierarchy`, `profile` — audit, wire real data,
       fix empty states, remove fabricated numbers.
 
-### Phase 12 — tests & verification
-- [ ] `tests/unit/shift-handover.test.ts` — QR valid/invalid/expired/replayed,
+### Phase 12 — tests & verification (PARTIAL)
+- [x] `tests/unit/supervisor-shift-handover.test.ts` — QR valid/invalid/expired/replayed,
       wrong worker, unauth, concurrent acceptance, rollback, override,
       duplicate-occupancy guard.
 - [ ] `tests/unit/shift-workforce.test.ts` — eligibility, conflict, hours
       dedupe, CSV injection guard.
-- [ ] vitest run + `npx tsc --noEmit` + build.
+- [x] vitest run + `npx tsc --noEmit` + build.
 - [ ] Final delivery report (Part 17).
 
 ## 2. Guardrails (from the task)
