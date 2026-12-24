@@ -83,7 +83,7 @@ export default function WorkersPage() {
         <MetricCard
           label="Running"
           value={summary?.running ?? 0}
-          status={loading || !data ? "unknown" : summary?.running! > 0 ? "warning" : "healthy"}
+          status={loading || !data ? "unknown" : summary?.running! > 0 ? "degraded" : "healthy"}
           trend="neutral"
           icon={Clock}
         />
@@ -104,7 +104,7 @@ export default function WorkersPage() {
         <MetricCard
           label="Queued"
           value={summary?.queued ?? 0}
-          status={loading || !data ? "unknown" : summary?.queued! > 0 ? "warning" : "healthy"}
+          status={loading || !data ? "unknown" : summary?.queued! > 0 ? "degraded" : "healthy"}
           trend="neutral"
           icon={Activity}
         />
@@ -129,7 +129,7 @@ export default function WorkersPage() {
             <div className="p-4 rounded-lg bg-sys-neutral-bg/10 border border-sys-neutral-border/30 text-sys-neutral-600 text-sm">
               {data.error || "Worker data unavailable. The scheduled_jobs table may not exist."}
             </div>
-          ) : data.jobs.length === 0 ? (
+          ) : data?.jobs.length === 0 ? (
             <div className="p-4 text-center text-sys-text-muted">
               No scheduled jobs found. Insert rows into public.scheduled_jobs to populate this view.
             </div>
@@ -149,7 +149,7 @@ export default function WorkersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.jobs.map((j) => (
+                {data?.jobs.map((j) => (
                   <TableRow key={j.id}>
                     <TableCell className="font-mono text-sm">{j.name}</TableCell>
                     <TableCell className="text-sm text-sys-text-secondary">{j.category ?? "—"}</TableCell>

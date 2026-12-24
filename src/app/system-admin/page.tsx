@@ -68,21 +68,21 @@ export function CommandCenter() {
           <MetricCard
             label="Active Containers"
             value={data?.infrastructure.containers.running ?? 0}
-            delta={data?.infrastructure.containers.failed ?? 0 > 0 ? `${data.infrastructure.containers.failed} failed` : "All running"}
-            status={data?.infrastructure.containers.failed ?? 0 > 0 ? "critical" : "healthy"}
+            delta={(data?.infrastructure.containers.failed ?? 0) > 0 ? `${data?.infrastructure.containers.failed ?? 0} failed` : "All running"}
+            status={(data?.infrastructure.containers.failed ?? 0) > 0 ? "critical" : "healthy"}
             trend="neutral"
           />
           <MetricCard
             label="Database Connections"
             value={data?.infrastructure.database.connections ?? 0}
-            delta={data?.infrastructure.database.maxConnections ? `${Math.round(((data.infrastructure.database.connections / data.infrastructure.database.maxConnections) * 100))}% of pool` : "unavailable"}
+            delta={data?.infrastructure.database.maxConnections ? `${Math.round((((data?.infrastructure.database.connections ?? 0) / data.infrastructure.database.maxConnections) * 100))}% of pool` : "unavailable"}
             status={data?.infrastructure.database.available ? "healthy" : "critical"}
             trend="neutral"
           />
           <MetricCard
             label="Open Alerts"
             value={data?.alerts.total ?? 0}
-            delta={data?.alerts.bySeverity.critical ?? 0 > 0 ? `${data.alerts.bySeverity.critical} critical` : "None critical"}
+            delta={(data?.alerts.bySeverity.critical ?? 0) > 0 ? `${data?.alerts.bySeverity.critical ?? 0} critical` : "None critical"}
             status={data?.alerts.overall ?? "unknown"}
             trend="neutral"
           />
@@ -108,7 +108,7 @@ export function CommandCenter() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24">
+                      <TableCell className="h-24">
                         <Skeleton className="h-8 w-48" />
                       </TableCell>
                     </TableRow>
@@ -137,7 +137,7 @@ export function CommandCenter() {
                     ]
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-sys-text-muted">Unable to load service data.</TableCell>
+                      <TableCell className="text-sys-text-muted">Unable to load service data.</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -151,8 +151,8 @@ export function CommandCenter() {
       <section>
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-sys-text-muted">What needs attention</h2>
-          {data?.alerts.total ?? 0 > 0 && (
-            <span className="text-xs font-medium text-sys-text-muted">{data.alerts.total} open</span>
+          {(data?.alerts.total ?? 0) > 0 && (
+            <span className="text-xs font-medium text-sys-text-muted">{data?.alerts.total ?? 0} open</span>
           )}
         </div>
         <div className="rounded-xl border sysadmin-border bg-sys-surface p-4 shadow-sys-sm">
@@ -162,7 +162,7 @@ export function CommandCenter() {
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-2/3" />
             </div>
-          ) : data?.alerts.total ?? 0 > 0 ? (
+          ) : (data?.alerts.total ?? 0) > 0 ? (
             <ul className="space-y-3">
               <li className="flex items-center gap-3 p-3 rounded-lg border sysadmin-border bg-sys-surface-muted">
                 <div className="h-2.5 w-2.5 rounded-full bg-sys-critical-500" />

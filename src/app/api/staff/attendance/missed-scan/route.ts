@@ -54,7 +54,7 @@ export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthConte
   }
 
   // Prevent duplicate correction for same date+event_type+claimed_time
-  const existing = await query<{ id: string }[]>(
+  const existing = await query<{ id: string }>(
     `SELECT id FROM attendance_disputes
       WHERE staff_id = $1 AND date = $2 AND event_type = $3
         AND claimed_time = $4

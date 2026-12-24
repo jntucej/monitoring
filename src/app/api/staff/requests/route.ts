@@ -139,7 +139,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     current_stage: string | null;
     created_at: string;
     updated_at: string;
-  }[]>(
+  }>(
     `SELECT id, ticket_number, request_type, reason, status,
             expected_departure, expected_return, destination,
             current_stage, created_at, updated_at

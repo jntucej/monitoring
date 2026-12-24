@@ -43,7 +43,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     self_service_updated_at: string | null;
     created_at: string;
     updated_at: string;
-  }[]>(
+  }>(
     `SELECT staff_id, employee_code, full_name, staff_category, designation,
             system_role_key, employment_type, primary_department, desk_unit,
             block_or_zone, reporting_to_role, reporting_to_staff_id,
@@ -67,7 +67,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     overdue_tasks: number;
     avg_completion_minutes: number | null;
     on_time_rate: number | null;
-  }[]>(
+  }>(
     `SELECT COUNT(*)::int AS total_tasks,
             COUNT(*) FILTER (WHERE status = 'completed')::int AS completed_tasks,
             COUNT(*) FILTER (WHERE status <> 'completed'

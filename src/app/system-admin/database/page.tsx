@@ -8,7 +8,7 @@ import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, Database, AlertCircle, CheckCircle, Clock } from "lucide-react";
+import { Activity, Database, AlertCircle, CheckCircle, Clock, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DatabaseData {
@@ -27,7 +27,7 @@ interface DatabaseData {
 
 function utilizationStatus(u: number) {
   if (u > 90) return "critical";
-  if (u > 70) return "warning";
+  if (u > 70) return "degraded";
   return "healthy";
 }
 
@@ -86,7 +86,7 @@ export default function DatabasePage() {
         <MetricCard
           label="Long-running txns"
           value={conn?.longRunningTransactions ?? 0}
-          status={loading || !data ? "unknown" : conn?.longRunningTransactions! > 0 ? "warning" : "healthy"}
+          status={loading || !data ? "unknown" : conn?.longRunningTransactions > 0 ? "degraded" : "healthy"}
           trend="neutral"
           icon={Clock}
         />
@@ -112,7 +112,7 @@ export default function DatabasePage() {
               <div className="p-4 text-center text-sys-text-muted">No connection state data</div>
             ) : (
               <>
-                {Object.entries(conn.byState).map(([state, n]) => (
+                {Object.entries(conn?.byState ?? {}).map(([state, n]) => (
                   <div key={state} className="flex items-center justify-between py-1 border-b border-sys-border/50 last:border-0">
                     <span className="text-sm text-sys-text-secondary">{state}</span>
                     <span className="text-sm font-mono text-sys-text-primary">{n}</span>

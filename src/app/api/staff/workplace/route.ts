@@ -48,7 +48,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     assigned_at: string;
     assigned_by: string | null;
     active: boolean;
-  }[]>(
+  }>(
     `SELECT wa.id, wa.staff_id, wa.workplace_id, w.name AS workplace_name,
             wa.assignment_type, wa.reporting_supervisor_id, wa.duty_category,
             wa.effective_from, wa.effective_to, wa.assigned_shift,

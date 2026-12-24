@@ -1,0 +1,395 @@
+"use client";
+
+/**
+ * MessageList — the center conversation surface.
+ *
+ * - message bubbles grouped by sender with avatars & presence
+ * - date separators + unread divider
+ * - reaction chips (toggle via the hover action bar)
+ * - reply previews (click to jump to + highlight the referenced message)
+ * - "New messages" pill + scroll-to-latest that never steals scroll
+ *   position while reading history
+ * - skeleton loading & empty states
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, Bot, Check, MessageSquare, Pin, ShieldCheck } from "lucide-react";
+import { useAuthStore } from "@/stores/authStore";
+import type { GroupPrefs, HubGroup, HubMessage, Reaction } from "@/hooks/useChatHub";
+
+function dayKey(iso: string): string {
+  return new Date(iso).toDateString();
+}
+
+function timeLabel(iso: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function dayLabel(iso: string): string {
+  const d = new Date(iso);
+  const today = new Date();
+  const yest = new Date();
+  yest.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === yest.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+}
+
+export function MessageList({
+  group,
+  messages,
+  reactions,
+  prefs,
+  onReact,
+  onReply,
+  onJumpTo,
+}: {
+  group: HubGroup;
+  messages: HubMessage[];
+  reactions: Record<string, Reaction[]>;
+  prefs: GroupPrefs | null;
+  onReact: (messageId: string, emoji: string) => void;
+  onReply: (message: HubMessage) => void;
+  onJumpTo: (messageId: string) => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [newMsgs, setNewMsgs] = useState(false);
+  const [pinned, setPinned] = useState<HubMessage[]>([]);
+  const atBottomRef = useRef(true);
+  const prevLen = useRef(messages.length);
+
+  // Track pinned/announcement cards for the pinned strip (read-only view of
+  // circular_card/approval_card rows; the "Noted" button lives on the bubble).
+  useEffect(() => {
+    setPinned(messages.filter((m) => ["circular_card", "approval_card"].includes(m.message_type) || m.metadata?.official));
+  }, [messages]);
+
+  // New-message pill: only when the user is reading history (not at bottom).
+  useEffect(() => {
+    const grew = messages.length > prevLen.current;
+    prevLen.current = messages.length;
+    if (grew && !atBottomRef.current) setNewMsgs(true);
+  }, [messages]);
+
+  const onScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    atBottomRef.current = atBottom;
+    if (atBottom) setNewMsgs(false);
+  }, []);
+
+  const scrollToLatest = useCallback(
+    (smooth = true) => {
+      const el = scrollRef.current;
+      if (!el) return;
+      el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+      setNewMsgs(false);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    // Fresh load for a group: jump to bottom immediately (no animation).
+    scrollToLatest(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group.slug]);
+
+  // Jump-to + temporary highlight (for reply navigation).
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      const el = scrollRef.current?.querySelector<HTMLElement>(`[data-msg="${id}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("chat-jump-highlight");
+        window.setTimeout(() => el.classList.remove("chat-jump-highlight"), 1600);
+      }
+    };
+    window.addEventListener("chat:jump-to", handler);
+    return () => window.removeEventListener("chat:jump-to", handler);
+  }, []);
+
+  // Group consecutive same-sender messages (avatar shown on first of a run).
+  const rendered = useMemo(() => {
+    const out: { msg: HubMessage; showAvatar: boolean; newDay: string | null; isUnread: boolean }[] = [];
+    let lastDay = "";
+    let lastSender: string | null = null;
+    // Unread boundary: the first message with an id present in the unseen set
+    // is marked; the hub clears local unread on open, so new live arrivals
+    // while the group is open get the divider on their index.
+    const unreadFromIndex = messages.findIndex((m) => m.metadata?._justArrived === true);
+    messages.forEach((m, i) => {
+      const dk = dayKey(m.created_at);
+      const newDay = dk !== lastDay ? m.created_at : null;
+      lastDay = dk;
+      const showAvatar = m.sender_kind !== "user" || m.sender_id !== lastSender || newDay !== null;
+      lastSender = m.sender_kind === "user" ? m.sender_id ?? null : m.sender_kind;
+      out.push({ msg: m, showAvatar: Boolean(showAvatar), newDay, isUnread: i > unreadFromIndex && unreadFromIndex >= 0 });
+    });
+    return out;
+  }, [messages]);
+
+  if (messages.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <div className="text-center">
+          <MessageSquare className="mx-auto h-6 w-6 text-text-muted" />
+          <p className="mt-2 text-sm font-medium text-text-secondary">
+            {group.announcement_only ? "This space is announcement-only" : "No messages yet"}
+          </p>
+          <p className="mx-auto mt-1 max-w-xs text-xs text-text-muted">
+            {group.announcement_only
+              ? "Official circulars and announcements will appear here."
+              : "Say hello, or type '@bot <question>' to ask the campus copilot."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {pinned.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto border-b border-border-subtle bg-bg-base/80 px-4 py-1.5 backdrop-blur">
+          <Pin className="h-3 w-3 shrink-0 text-text-muted" />
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-text-muted">Pinned</span>
+          {pinned.slice(0, 4).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onJumpTo(p.id!)}
+              className="shrink-0 truncate rounded-full border border-border-subtle bg-bg-surface px-2.5 py-0.5 text-[11px] text-text-secondary hover:bg-bg-elevated"
+              title={p.body}
+            >
+              {p.body.slice(0, 40)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3"
+        role="log"
+        aria-live="polite"
+        aria-label={`Messages in ${group.name}`}
+      >
+        {rendered.map(({ msg: m, showAvatar, newDay, isUnread }, idx) => (
+          <div key={m.id ?? `${m.created_at}-${idx}`}>
+            {newDay && (
+              <div className="my-3 flex items-center gap-3" role="separator" aria-label={dayLabel(newDay)}>
+                <span className="h-px flex-1 bg-border-subtle" />
+                <span className="rounded-full bg-bg-elevated px-2.5 py-0.5 text-[10px] font-medium text-text-muted">
+                  {dayLabel(newDay)}
+                </span>
+                <span className="h-px flex-1 bg-border-subtle" />
+              </div>
+            )}
+            {isUnread && (
+              <div className="my-2 flex items-center gap-2" role="separator" aria-label="Unread messages">
+                <span className="h-px flex-1 bg-action-primary/30" />
+                <span className="rounded-full bg-action-primary/10 px-2 py-0.5 text-[10px] font-semibold text-action-primary">
+                  Unread
+                </span>
+                <span className="h-px flex-1 bg-action-primary/30" />
+              </div>
+            )}
+            <MessageRow
+              m={m}
+              group={group}
+              showAvatar={showAvatar}
+              reactions={m.id ? reactions[m.id] ?? [] : []}
+              onReact={(emoji) => m.id && onReact(m.id, emoji)}
+              onReply={() => onReply(m)}
+              onJumpTo={onJumpTo}
+            />
+          </div>
+        ))}
+        {/* keep the tail anchored so the new-message pill has an offset parent */}
+        <div className="h-1" />
+      </div>
+
+      {newMsgs && (
+        <button
+          type="button"
+          onClick={() => scrollToLatest(true)}
+          className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-action-primary px-3 py-1.5 text-[11px] font-semibold text-white shadow-md hover:opacity-90"
+        >
+          <ArrowDown className="h-3 w-3" /> New messages
+        </button>
+      )}
+    </div>
+  );
+}
+
+function MessageRow({
+  m,
+  group,
+  showAvatar,
+  reactions,
+  onReact,
+  onReply,
+  onJumpTo,
+}: {
+  m: HubMessage;
+  group: HubGroup;
+  showAvatar: boolean;
+  reactions: Reaction[];
+  onReact: (emoji: string) => void;
+  onReply: () => void;
+  onJumpTo: (id: string) => void;
+}) {
+  const isSystem = m.sender_kind === "system";
+  const isAgent = m.sender_kind === "agent";
+  const isOfficial = isAgent || m.metadata?.official === true || ["circular_card", "approval_card"].includes(m.message_type);
+  const isRecalled = Boolean(m.deleted_at || m.recalled_at);
+  const replyTo = typeof m.metadata?.reply_to === "string" ? m.metadata.reply_to : null;
+  const replyPreview = m.metadata?.reply_preview as { name?: string; body?: string } | undefined;
+
+  if (isSystem) {
+    return (
+      <div className="my-2 flex justify-center" data-msg={m.id}>
+        <span className="rounded-full bg-bg-elevated px-3 py-1 text-[10px] text-text-muted">{m.body}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-msg={m.id}
+      className={`group/msg relative flex gap-2.5 py-1.5 transition-colors ${showAvatar ? "mt-2.5" : ""}`}
+    >
+      <div className="w-8 shrink-0">
+        {showAvatar ? (
+          <div
+            className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-semibold ring-1 ${
+              isAgent
+                ? "bg-bg-elevated-primary text-white ring-bg-elevated-primary/30"
+                : "bg-bg-elevated text-text-secondary ring-border-subtle"
+            }`}
+            aria-hidden
+          >
+            {isAgent ? <Bot className="h-4 w-4" /> : (m.sender_name ?? "M").slice(0, 2).toUpperCase()}
+          </div>
+        ) : (
+          <span className="mt-1 block w-fit text-[9px] tabular-nums text-text-muted/70 opacity-0 transition-opacity group-hover/msg:opacity-100">
+            {timeLabel(m.created_at)}
+          </span>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        {showAvatar && (
+          <div className="flex items-baseline gap-2">
+            <span className={`text-[13px] font-semibold ${isAgent ? "text-action-primary" : "text-text-primary"}`}>
+              {m.sender_name ?? (isAgent ? "Campus Copilot" : "Member")}
+            </span>
+            {isOfficial && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 dark:text-emerald-400">
+                <ShieldCheck className="h-2.5 w-2.5" /> Official
+              </span>
+            )}
+            <span className="text-[10px] tabular-nums text-text-muted">{timeLabel(m.created_at)}</span>
+          </div>
+        )}
+
+        {replyPreview && (
+          <button
+            type="button"
+            onClick={() => replyTo && onJumpTo(replyTo)}
+            className="mt-1 flex w-fit items-center gap-2 rounded-md border-l-2 border-action-primary/40 bg-bg-elevated px-2 py-1 text-left text-[11px] text-text-muted hover:bg-bg-elevated/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
+          >
+            <span className="font-medium text-text-secondary">{replyPreview.name}</span>
+            <span className="max-w-[220px] truncate">{replyPreview.body}</span>
+          </button>
+        )}
+
+        <p className={`mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed ${isRecalled ? "italic text-text-muted line-through" : "text-text-primary"}`}>
+          {isRecalled ? m.deleted_at ? "Message removed" : "Message recalled" : m.body}
+        </p>
+
+        {/* Noted acknowledgement on circular/approval cards */}
+        {["circular_card", "approval_card"].includes(m.message_type) && !isRecalled && (
+          <div className="mt-1.5">
+            {m.noted_at ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                <Check className="h-3 w-3" /> Noted
+              </span>
+            ) : (
+              m.id && (
+                <button
+                  type="button"
+                  onClick={() => void fetch(`/api/chat/messages/${m.id}/noted`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` }, body: "{}" }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")))}
+                  className="inline-flex items-center rounded-md bg-action-primary px-2 py-0.5 text-[11px] font-medium text-white hover:opacity-90"
+                >
+                  Mark Noted
+                </button>
+              )
+            )}
+          </div>
+        )}
+
+        {/* Reaction chips */}
+        {reactions.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {reactions.map((r) => (
+              <button
+                key={r.emoji}
+                type="button"
+                onClick={() => onReact(r.emoji)}
+                aria-pressed={r.reacted_by_me}
+                title={r.reacted_by_me ? "Remove your reaction" : "React"}
+                className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary ${
+                  r.reacted_by_me
+                    ? "border-action-primary/40 bg-action-primary/10"
+                    : "border-border-subtle bg-bg-surface hover:bg-bg-elevated"
+                }`}
+              >
+                <span>{r.emoji}</span>
+                <span className="tabular-nums text-[10px] text-text-muted">{r.count}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Hover action bar (desktop); on mobile the reply/react affordances live
+          in the long-press / context menu handled by the composer reply chip. */}
+      <div className="absolute -top-2.5 right-3 hidden items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-surface p-0.5 shadow-sm md:group-hover/msg:flex">
+        <QuickReactions onPick={onReact} />
+        <button
+          type="button"
+          onClick={onReply}
+          title="Reply"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action-primary"
+        >
+          <Check className="hidden" />
+          <span className="text-[13px] leading-none">↩</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function QuickReactions({ onPick }: { onPick: (emoji: string) => void }) {
+  const quick = ["👍", "❤️", "😂", "🙏"];
+  return (
+    <span className="flex items-center gap-0.5 border-r border-border-subtle pr-0.5">
+      {quick.map((e) => (
+        <button
+          key={e}
+          type="button"
+          onClick={() => onPick(e)}
+          title={`React ${e}`}
+          className="flex h-7 w-6 items-center justify-center rounded text-[13px] hover:bg-bg-elevated"
+        >
+          {e}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+// (useAuthStore is imported at the top; the Noted button uses it directly.)

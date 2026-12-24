@@ -37,7 +37,7 @@ interface LogsData {
 function actionSeverity(action: string) {
   const a = action.toUpperCase();
   if (a.includes("FAILED") || a.includes("DENIED") || a.includes("REJECTED")) return "critical";
-  if (a.includes("CHANGED") || a.includes("UPDATED") || a.includes("CREATED")) return "warning";
+  if (a.includes("CHANGED") || a.includes("UPDATED") || a.includes("CREATED")) return "degraded";
   return "info";
 }
 
@@ -129,9 +129,9 @@ export default function LogsPage() {
             </div>
           ) : !data?.available ? (
             <div className="p-4 rounded-lg bg-sys-neutral-bg/10 border border-sys-neutral-border/30 text-sys-neutral-600 text-sm">
-              {data.error || "Audit logs unavailable. The audit_logs table may not exist."}
+              {data?.error || "Audit logs unavailable. The audit_logs table may not exist."}
             </div>
-          ) : data.logs.length === 0 ? (
+          ) : data?.logs.length === 0 ? (
             <div className="p-4 text-center text-sys-text-muted">
               No audit logs found. Try a different action filter or check that public.audit_logs exists.
             </div>
@@ -147,10 +147,10 @@ export default function LogsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.logs.map((l) => (
+                {data?.logs.map((l) => (
                   <TableRow key={l.id ?? l.timestamp}>
                     <TableCell className="font-mono text-xs text-sys-text-secondary">
-                      {l.action} <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${actionSeverity(l.action) === "critical" ? "bg-sys-critical-bg/20 text-sys-critical-600" : actionSeverity(l.action) === "warning" ? "bg-sys-warning-bg/20 text-sys-warning-600" : "bg-sys-neutral-bg/20 text-sys-neutral-600"}`}>{actionSeverity(l.action)}</span>
+                      {l.action} <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${actionSeverity(l.action) === "critical" ? "bg-sys-critical-bg/20 text-sys-critical-600" : actionSeverity(l.action) === "degraded" ? "bg-sys-warning-bg/20 text-sys-warning-600" : "bg-sys-neutral-bg/20 text-sys-neutral-600"}`}>{actionSeverity(l.action)}</span>
                     </TableCell>
                     <TableCell className="font-mono text-xs">{l.userName}</TableCell>
                     <TableCell className="font-mono text-xs text-sys-text-secondary">{l.userRole}</TableCell>

@@ -92,7 +92,6 @@ function groupTimeKey(g: HubGroup): number {
 
 export function useChatHub() {
   const token = useAuthStore((s) => s.token) ?? "";
-  const userId = useAuthStore((s) => s.user?.id ?? s.user?.userId) ?? "";
   const [groups, setGroups] = useState<HubGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -306,14 +305,26 @@ export function useChatHub() {
       });
       if (!res.ok) {
         // Rollback on server rejection.
-        setReactions((prev) => ({ ...prev, [messageId]: undefined }));
+        setReactions((prev) => {
+          const next = { ...prev };
+          delete next[messageId];
+          return next;
+        });
         return;
       }
       const body = await res.json();
       const items: Reaction[] = body?.data?.reactions ?? [];
-      setReactions((prev) => ({ ...prev, [messageId]: items }));
+      setReactions((prev) => {
+        const next = { ...prev };
+        next[messageId] = items;
+        return next;
+      });
     } catch {
-      setReactions((prev) => ({ ...prev, [messageId]: undefined }));
+      setReactions((prev) => {
+        const next = { ...prev };
+        delete next[messageId];
+        return next;
+      });
     }
   }, []);
 

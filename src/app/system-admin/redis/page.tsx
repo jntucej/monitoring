@@ -79,7 +79,7 @@ export default function RedisPage() {
         <MetricCard
           label="Error"
           value={loading || !redis?.error ? "—" : redis.error.slice(0, 40)}
-          status={loading ? "unknown" : redis?.error ? "warning" : "healthy"}
+          status={loading ? "unknown" : redis?.error ? "degraded" : "healthy"}
           trend="neutral"
           icon={AlertCircle}
         />

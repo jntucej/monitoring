@@ -7,6 +7,7 @@ import { useApi } from "@/hooks/useApi";
 import { useAuthStore } from "@/stores/authStore";
 import { STICKERS, stickerFromMessage, type Sticker } from "@/components/chat/stickers";
 import { StudentGroupChatHub } from "@/components/chat/StudentGroupChatHub";
+import { StudentCommunicationHub } from "@/components/chat-hub/StudentCommunicationHub";
 
 interface ChatGroup {
   slug: string;
@@ -657,13 +658,13 @@ function GroupChatPage() {
 function ChatPageWrapper() {
   const role = useAuthStore((s) => s.user?.role) ?? null;
 
-  // The consolidated 3-stream hub (live feed + pinned official + private vault,
-  // stickers, @bot, unlimited reactions, SSE) is the STUDENT group-chat
-  // surface. Every other role keeps the generic group-chat UI below.
+  // The redesigned Student Communication Hub (3 categories, per-group
+  // notification preferences, reactions/replies, SSE) is the student surface.
+  // Every other role keeps the generic group-chat UI below.
   if (role === "student") {
     return (
       <>
-        <StudentGroupChatHub />
+        <StudentCommunicationHub />
         <DrillDownNav
           links={[
             { href: "/student/bridge", label: "Authority Bridge", desc: "Class feed & @agent" },

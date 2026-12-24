@@ -48,7 +48,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     role_label: string | null;
     location_id: string | null;
     enabled: boolean;
-  }[]>(
+  }>(
     `SELECT id, weekday, start_time, end_time, role_label, location_id, enabled
      FROM public.shifts
      WHERE user_id = $1 AND enabled = TRUE
@@ -67,7 +67,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     location_name: string | null;
     timestamp: string;
     verification_status: string;
-  }[]>(
+  }>(
     `SELECT id, direction, event_type, location_name, timestamp,
             verification_status
      FROM public.movement_logs
@@ -119,7 +119,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     evidence_urls: string[];
     created_at: string;
     updated_at: string;
-  }[]>(
+  }>(
     `SELECT id, title, description, task_id, priority, status, assigned_to,
             assigned_by, workplace_id, workplace_name, shift_id, deadline,
             estimated_duration_minutes, actual_started_at, actual_completed_at,
@@ -151,7 +151,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     destination: string | null;
     created_at: string;
     updated_at: string;
-  }[]>(
+  }>(
     `SELECT id, ticket_number, request_type, reason, status,
             expected_departure, expected_return, destination,
             created_at, updated_at
@@ -172,7 +172,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     is_published: boolean;
     expires_at: string | null;
     created_at: string;
-  }[]>(
+  }>(
     `SELECT id, title, message, priority, is_published,
             expires_at::text AS expires_at,
             created_at::text AS created_at
@@ -190,7 +190,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     reason: string;
     status: string;
     created_at: string;
-  }[]>(
+  }>(
     `SELECT id, date::text AS date, reason, status,
             created_at::text AS created_at
      FROM public.attendance_disputes

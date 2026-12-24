@@ -58,8 +58,8 @@ export default function ApiObservabilityPage() {
 
   const totalRps = data?.endpoints.reduce((sum, e) => sum + e.rps, 0) ?? 0;
   const avgErrorRate =
-    data?.endpoints.length > 0
-      ? data.endpoints.reduce((sum, e) => sum + e.errorRate, 0) / data.endpoints.length
+    (data?.endpoints?.length ?? 0) > 0
+      ? (data?.endpoints ?? []).reduce((sum, e) => sum + e.errorRate, 0) / (data?.endpoints?.length ?? 1)
       : 0;
 
   return (
@@ -134,7 +134,7 @@ export default function ApiObservabilityPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.endpoints.map((e) => (
+                {(data?.endpoints ?? []).map((e) => (
                   <TableRow key={`${e.method}:${e.path}:${e.status}`}>
                     <TableCell className="font-mono text-sm">{e.method}</TableCell>
                     <TableCell className="font-mono text-sm">{e.path}</TableCell>

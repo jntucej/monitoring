@@ -30,7 +30,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     is_published: boolean;
     created_by: string | null;
     created_at: string;
-  }[]>(
+  }>(
     `SELECT id, title, message, priority, audience,
             scheduled_at, expires_at, is_published, created_by,
             created_at::text AS created_at
@@ -46,7 +46,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     announcement_id: string;
     acknowledged_at: string;
     acknowledgement_note: string | null;
-  }[]>(
+  }>(
     `SELECT announcement_id, acknowledged_at::text AS acknowledged_at,
             acknowledgement_note
      FROM public.announcement_acknowledgements

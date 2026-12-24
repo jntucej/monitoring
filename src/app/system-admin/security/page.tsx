@@ -79,7 +79,7 @@ export default function SecurityPage() {
         <MetricCard
           label="Total events"
           value={summary?.total ?? 0}
-          status={loading || !data ? "unknown" : summary?.total! > 0 ? "warning" : "healthy"}
+          status={loading || !data ? "unknown" : summary?.total! > 0 ? "degraded" : "healthy"}
           trend="neutral"
           icon={Activity}
         />
@@ -93,7 +93,7 @@ export default function SecurityPage() {
         <MetricCard
           label="Unacknowledged"
           value={summary?.unacknowledged ?? 0}
-          status={loading || !data ? "unknown" : summary?.unacknowledged! > 0 ? "warning" : "healthy"}
+          status={loading || !data ? "unknown" : summary?.unacknowledged! > 0 ? "degraded" : "healthy"}
           trend="neutral"
           icon={CheckCircle}
         />
@@ -116,13 +116,13 @@ export default function SecurityPage() {
             </div>
           ) : !data?.available ? (
             <div className="p-4 rounded-lg bg-sys-neutral-bg/10 border border-sys-neutral-border/30 text-sys-neutral-600 text-sm">
-              <p>{data.reason}</p>
+              <p>{data?.reason}</p>
               <p className="mt-2 text-xs text-sys-text-muted">
                 Integration contract: forward caller access_token as Bearer to
-                {data.source} GET /api/v1/ids/events?limit=&offset=&severity=
+                {data?.source} GET /api/v1/ids/events?limit=&offset=&severity=
               </p>
             </div>
-          ) : data.events.length === 0 ? (
+          ) : data?.events.length === 0 ? (
             <div className="p-4 text-center text-sys-text-muted">
               No IDS events reported by ServerGuard.
             </div>
@@ -138,7 +138,7 @@ export default function SecurityPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.events.map((e) => (
+                {data?.events.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell>{severityBadge(e.severity)}</TableCell>
                     <TableCell className="font-mono text-xs text-sys-text-secondary">{e.source}</TableCell>

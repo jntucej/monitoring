@@ -4,7 +4,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
-import { query, QueryResultRow } from "@/lib/postgres";
+import { query } from "@/lib/postgres";
+import type { QueryResultRow } from "pg";
 
 async function pgSafe<T extends QueryResultRow = any>(sql: string, params: any[] = []) {
   try {

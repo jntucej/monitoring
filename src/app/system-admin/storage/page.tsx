@@ -82,14 +82,14 @@ export default function StoragePage() {
         <MetricCard
           label="Backup configured"
           value={data?.withBackup ?? 0}
-          status={loading || !data ? "unknown" : data.withBackup === data.count ? "healthy" : "warning"}
+          status={loading || !data ? "unknown" : data.withBackup === data.count ? "healthy" : "degraded"}
           trend="neutral"
           icon={CheckCircle}
         />
         <MetricCard
           label="No backup"
           value={data?.withoutBackup ?? 0}
-          status={loading || !data ? "unknown" : data.withoutBackup > 0 ? "warning" : "healthy"}
+          status={loading || !data ? "unknown" : data.withoutBackup > 0 ? "degraded" : "healthy"}
           trend="neutral"
           icon={AlertCircle}
         />
@@ -121,7 +121,7 @@ export default function StoragePage() {
             <div className="p-4 rounded-lg bg-sys-neutral-bg/10 border border-sys-neutral-border/30 text-sys-neutral-600 text-sm">
               {data.error || "Storage data unavailable. The storage_inventory table may not exist."}
             </div>
-          ) : data.resources.length === 0 ? (
+          ) : data?.resources.length === 0 ? (
             <div className="p-4 text-center text-sys-text-muted">
               No storage resources discovered. Insert rows into public.storage_inventory to populate this view.
             </div>
@@ -140,7 +140,7 @@ export default function StoragePage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.resources.map((r) => (
+                {data?.resources.map((r) => (
                   <TableRow key={r.id ?? r.resourceName}>
                     <TableCell className="font-mono text-sm">{r.resourceName}</TableCell>
                     <TableCell className="text-sm text-sys-text-secondary">{r.resourceType ?? "—"}</TableCell>

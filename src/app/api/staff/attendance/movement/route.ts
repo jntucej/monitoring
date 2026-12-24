@@ -62,7 +62,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     correction_reason: string | null;
     photo_url: string | null;
     created_at: string;
-  }[]>(
+  }>(
     `SELECT id, direction, event_type, location_id, location_name,
             timestamp, server_received_at, verification_status,
             verification_method, device_id, is_correction, original_log_id,

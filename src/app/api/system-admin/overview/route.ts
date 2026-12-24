@@ -9,7 +9,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { promQuery, promQueryRange } from "@/lib/monitoring";
-import { query, QueryResultRow } from "@/lib/postgres";
+import { query } from "@/lib/postgres";
+import type { QueryResultRow } from "pg";
 import { ok } from "@/server/http/response";
 
 type Status = "healthy" | "degraded" | "critical" | "unknown";
@@ -81,11 +82,11 @@ async function dbHealth() {
   if (pg.ok) {
     try {
       const rows = await query<{ n: string }>("SELECT count(*)::int AS n FROM pg_stat_activity");
-      connections = rows[0]?.n ?? 0;
+      connections = Number(rows.rows[0]?.n ?? 0);
     } catch { /* best effort */ }
     try {
       const rows = await query<{ n: string }>("SHOW max_connections");
-      maxConnections = parseInt(rows[0]?.n ?? "0", 10) || 0;
+      maxConnections = parseInt(rows.rows[0]?.n ?? "0", 10) || 0;
     } catch { /* best effort */ }
   }
   return {
@@ -104,7 +105,7 @@ async function alertsSummary() {
     );
     const bySeverity: Record<string, number> = {};
     let total = 0;
-    for (const r of rows) {
+    for (const r of rows.rows) {
       bySeverity[r.severity] = (bySeverity[r.severity] ?? 0) + Number(r.cnt);
       total += Number(r.cnt);
     }

@@ -27,7 +27,7 @@ export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthConte
   }
 
   // Idempotent: ON CONFLICT DO NOTHING keeps the original acknowledgement intact.
-  const res = await query<{ id: string }[]>(
+  const res = await query<{ id: string }>(
     `INSERT INTO public.announcement_acknowledgements
         (announcement_id, staff_id, acknowledgement_note)
      VALUES ($1, $2, $3)

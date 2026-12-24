@@ -5,7 +5,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Breadcrumbs,
   BreadcrumbsItem,
-  Input,
 } from "@heroui/react";
 import { Search, LayoutDashboard, ShieldCheck, Bell, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -54,12 +53,12 @@ export function AdminPageHeader({
 
         <div className="flex items-center gap-3">
           <form onSubmit={handleSearch} className="hidden md:flex w-80">
-            <SearchInput
+            <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search services, incidents, logs…"
-              leftIcon={<Search className="h-4 w-4 text-sys-text-muted" />}
-              className="w-full text-sm sysadmin-surface border sysadmin-border"
+              aria-label="Search"
+              className="w-full h-9 px-3 rounded-lg border sysadmin-border bg-sys-surface text-sm text-sys-text-primary placeholder:text-sys-text-muted focus:outline-none focus:ring-2 focus:ring-sys-primary/40"
             />
           </form>
           {action}

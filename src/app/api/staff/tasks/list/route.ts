@@ -70,7 +70,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     evidence_urls: string[];
     created_at: string;
     updated_at: string;
-  }[]>(
+  }>(
     `SELECT id, title, description, task_id, priority, status, assigned_to,
             assigned_by, workplace_id, workplace_name, shift_id, deadline,
             estimated_duration_minutes, actual_started_at, actual_completed_at,

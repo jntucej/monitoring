@@ -19,7 +19,7 @@ export default function SystemAdminLayout({
     <html lang="en" data-theme="sysadmin">
       <body className="sysadmin-bg sysadmin-text-primary antialiased min-h-screen">
         <div className="flex h-screen overflow-hidden">
-          <AdminSidebar />
+          <AdminSidebar overview={null} />
           <main className="flex-1 overflow-y-auto bg-sys-bg relative z-0">
             <div className="px-6 pb-8">{children}</div>
           </main>

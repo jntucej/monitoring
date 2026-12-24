@@ -133,7 +133,7 @@ export default function ContainersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.containers.map((c) => (
+                {data?.containers.map((c) => (
                   <TableRow key={c.name}>
                     <TableCell className="font-mono text-sm">{c.name}</TableCell>
                     <TableCell>{stateBadge(c.state)}</TableCell>

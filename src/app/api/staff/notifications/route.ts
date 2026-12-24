@@ -62,7 +62,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     delivered_at: string | null;
     read_at: string | null;
     created_at: string;
-  }[]>(
+  }>(
     `SELECT id, type, priority, title, message, recipient_id, recipient_type,
             channels, data, delivered_at, read_at::text AS read_at,
             created_at::text AS created_at
