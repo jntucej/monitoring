@@ -16,7 +16,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { getAuthHeaders } from "@/lib/utils";
 import { csvRow } from "@/lib/csv";
-import { parseCsv } from "@/lib/user-import";
+import { parseCsv } from "@/lib/csv-parse";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 /**
