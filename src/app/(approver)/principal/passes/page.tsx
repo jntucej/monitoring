@@ -114,9 +114,9 @@ export default function PrincipalPassesPage() {
       <section className="rounded-xl border border-border bg-bg-base p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
-            <span className="mb-1 block text-xs font-medium text-text-muted">Student ID</span>
-            <input className={input} value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="UUID or roll number" />
-            <span className="mt-0.5 block text-[10px] text-text-muted">Enter the student's UUID or roll number from the People register</span>
+            <span className="mb-1 block text-xs font-medium text-text-muted">Roll number / employee ID (primary identifier)</span>
+            <input className={input} value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="e.g. 21CSE001 or STF-0001" />
+            <span className="mt-0.5 block text-[10px] text-text-muted">Roll number or employee ID is the primary key; UUID is accepted as a fallback</span>
           </label>
           <label className="text-sm">
             <span className="mb-1 block text-xs font-medium text-text-muted">Student name (optional)</span>
