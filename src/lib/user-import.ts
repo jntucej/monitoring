@@ -723,7 +723,17 @@ export async function commitImport(
   // calling commit. If an email exists here we do NOT abort the whole batch —
   // each row is individually skipped at processSingleRow time.
   const limit = pLimit(5);
-  const tasks = rows.map((row, i) => limit(() => processSingleRow(row, i + 1, supabase, actorId)));
+  // commitRows[i] is the (i+1)th row of `rows` (the toCommit subset).
+  // We need the original sheet row number (1-based) so the per-row report
+  // can map credentials back to the input row, not the toCommit index.
+  const tasks = rows.map((row, i) =>
+    limit(async () => {
+      const res = await processSingleRow(row, i + 1, supabase, actorId);
+      // processSingleRow's row number is the toCommit index; re-stamp it
+      // with the original sheet row number (i + 1) for the report.
+      return { ...res, row: i + 1 };
+    })
+  );
   const rowResults = await Promise.all(tasks);
 
   let importedCount = 0;
@@ -803,9 +813,11 @@ async function processSingleRow(
     // freshly-created user. The plaintext is returned ONCE in the commit
     // report (onboardingCredentials); only the hashes are persisted.
     const newPassword =
-      crypto.randomBytes(8).toString("hex").toUpperCase().slice(0, 8) +
+      crypto.randomBytes(6).toString("hex").toUpperCase() +
       "!" +
-      String(randomInt(1000, 9999));
+      String(randomInt(100, 999)) +
+      "x" +
+      String(randomInt(10, 99));
     const newPin = String(randomInt(1000, 9999 + 1));
     const pwHash = await bcrypt.hash(newPassword, salt);
     const pinHash = await bcrypt.hash(newPin, salt);
