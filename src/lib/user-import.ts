@@ -613,6 +613,10 @@ export async function runBulkImport(
 
   const reportRows: RowReport[] = [];
   const toCommit: ImportRow[] = [];
+  // Map the toCommit index (0-based) back to the original sheet row number
+  // so commit-level results (credentials, bootstrap codes, errors) can be
+  // reported against the input row, not the toCommit position.
+  const toCommitSheetRow = new Map<number, number>();
 
   // Re-run the same picks to know each sheet row's roll + name for the report.
   for (let i = 0; i < rawRows.length; i++) {
@@ -658,6 +662,7 @@ export async function runBulkImport(
       const rep = reportRows.find((x) => x.roll && String(x.roll).toUpperCase() === roll);
       if (rep) { rep.status = "skipped"; rep.reason = `roll '${roll}' already exists in the database`; }
     } else {
+      toCommitSheetRow.set(toCommit.length, roll ? reportRows.findIndex((x) => x.roll?.toUpperCase() === roll) + 1 : 0);
       toCommit.push(r);
       const rep = reportRows.find((x) => x.email && x.email.toLowerCase() === r.email.toLowerCase());
       if (rep) rep.status = "imported";
@@ -665,7 +670,7 @@ export async function runBulkImport(
   }
 
   // Commit only the genuinely-new rows.
-  const commit = await commitImport(toCommit, actorId, skipErrors);
+  const commit = await commitImport(toCommit, actorId, skipErrors, toCommitSheetRow);
   const bootstrapCodes = commit.bootstrapCodes;
   const onboardingCredentials = commit.onboardingCredentials;
 
@@ -713,7 +718,9 @@ export async function runBulkImport(
 export async function commitImport(
   rows: ImportRow[],
   actorId: string,
-  skipErrors: boolean = true
+  skipErrors: boolean = true,
+  /** toCommit index (0-based) → original 1-based sheet row number. */
+  sheetRowByIndex?: Map<number, number>
 ): Promise<CommitResult> {
   const supabase = getSupabaseServiceClient();
 
@@ -723,15 +730,14 @@ export async function commitImport(
   // calling commit. If an email exists here we do NOT abort the whole batch —
   // each row is individually skipped at processSingleRow time.
   const limit = pLimit(5);
-  // commitRows[i] is the (i+1)th row of `rows` (the toCommit subset).
-  // We need the original sheet row number (1-based) so the per-row report
-  // can map credentials back to the input row, not the toCommit index.
+  // `rows` is the toCommit subset (genuinely-new rows only). Report row
+  // numbers must be the original sheet row (1-based), not the toCommit
+  // index, so use the sheetRowByIndex map when provided.
+  const rowLabel = (i: number) => sheetRowByIndex?.get(i) ?? i + 1;
   const tasks = rows.map((row, i) =>
     limit(async () => {
-      const res = await processSingleRow(row, i + 1, supabase, actorId);
-      // processSingleRow's row number is the toCommit index; re-stamp it
-      // with the original sheet row number (i + 1) for the report.
-      return { ...res, row: i + 1 };
+      const res = await processSingleRow(row, rowLabel(i), supabase, actorId);
+      return { ...res, row: rowLabel(i) };
     })
   );
   const rowResults = await Promise.all(tasks);
