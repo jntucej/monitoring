@@ -239,7 +239,60 @@ VALUES (
   NOW()
 ) ON CONFLICT DO NOTHING;
 
--- ── 10. Rename process_gate_scan → process_location_scan ─────────────────
+-- ── 10. Fix trigger functions that still reference old gate_* names ──
+-- update_campus_occupancy_on_movement references NEW.gate_id / NEW.gate_name
+-- update_daily_stats_on_movement references NEW.gate_id / NEW.gate_name / public.gates
+-- After the rename these columns/tables no longer exist; rewrite them to
+-- use location_id / location_name / public.locations.
+CREATE OR REPLACE FUNCTION public.update_campus_occupancy_on_movement()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+DECLARE v_user UUID;
+BEGIN
+  v_user := NEW.user_id;
+  IF v_user IS NOT NULL THEN
+    INSERT INTO campus_occupancy (user_id, current_status, last_location_id, last_log_id, last_updated)
+    VALUES (v_user, NEW.direction, NEW.location_id, NEW.id, NEW.timestamp)
+    ON CONFLICT (user_id) DO UPDATE
+    SET current_status = EXCLUDED.current_status,
+        last_location_id = EXCLUDED.last_location_id,
+        last_log_id    = EXCLUDED.last_log_id,
+        last_updated   = EXCLUDED.last_updated;
+  END IF;
+  RETURN NEW;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.update_daily_stats_on_movement()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+DECLARE v_date DATE; v_code TEXT; BEGIN
+  v_date := (NEW.timestamp AT TIME ZONE 'Asia/Kolkata')::date;
+  SELECT location_code INTO v_code FROM locations WHERE id = NEW.location_id;
+  IF v_code IS NULL THEN
+    v_code := NEW.location_name;
+  END IF;
+  INSERT INTO daily_stats (date, location_id, location_code, entries, exits, updated_at)
+    VALUES (
+      v_date,
+      NEW.location_id,
+      v_code,
+      CASE WHEN NEW.direction = 'IN'  THEN 1 ELSE 0 END,
+      CASE WHEN NEW.direction = 'OUT' THEN 1 ELSE 0 END,
+      NOW()
+    )
+  ON CONFLICT (date, location_id) DO UPDATE
+    SET entries    = daily_stats.entries + EXCLUDED.entries,
+        exits      = daily_stats.exits  + EXCLUDED.exits,
+        location_code  = EXCLUDED.location_code,
+        updated_at = NOW();
+  RETURN NEW;
+END; $function$;
+
+-- ── 11. Rename process_gate_scan → process_location_scan ─────────────────
 -- (moved inside the transaction: section 10 previously sat after the
 -- COMMIT and therefore ran outside the runner's wrapping transaction)
 -- The live function on this install is the 11-arg process_gate_scan
