@@ -75,4 +75,14 @@ async function handlePost(req: NextRequest) {
   }
 }
 
-export const POST = withMutationGuard(handlePost, {requiredRole: ["admin", "sysadmin"]});
+export const POST = withMutationGuard(handlePost, { requiredRole: ["admin", "sysadmin"] });
+
+// GET: no-op guard so the framework (and any health probes) don't 405 the
+// route — the bulk endpoints are POST-only. Returning 405 with a clear body
+// keeps curl / browser-tab misfires informative instead of opaque.
+export function GET(req: NextRequest) {
+  return NextResponse.json(
+    { success: false, error: { message: "Use POST with { csvText } or { rows }" } },
+    { status: 405 }
+  );
+}
