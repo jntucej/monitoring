@@ -17,9 +17,8 @@ async function promSafe(query: string) {
 }
 
 async function GET(req: NextRequest) {
-  const [rates, errors, latencies] = await Promise.all([
+  const [rates, latencies] = await Promise.all([
     promSafe('sum by (method, path, status_code) (rate(api_requests_total[5m]))'),
-    promSafe('sum by (method, path) (rate(api_requests_total{status_code=~"5.."}[5m]))'),
     promSafe('avg by (method, path) (http_request_duration_seconds{quantile="0.5"})'),
   ]);
 
@@ -35,16 +34,6 @@ async function GET(req: NextRequest) {
     }
   }
 
-  const errMap = new Map<string, number>();
-  if (errors.ok && errors.data?.result) {
-    for (const r of errors.data.result) {
-      const m = r.metric?.method ?? "unknown";
-      const p = r.metric?.path ?? "unknown";
-      const key = `${m}:${p}`;
-      errMap.set(key, (errMap.get(key) ?? 0) + (parseFloat(r.value?.[1] ?? "0") || 0));
-    }
-  }
-
   const latencyMap = new Map<string, number>();
   if (latencies.ok && latencies.data?.result) {
     for (const r of latencies.data.result) {
@@ -55,20 +44,31 @@ async function GET(req: NextRequest) {
     }
   }
 
+  // Aggregate per endpoint (method:path), deriving 5xx errors from the
+  // per-status rateMap so errors are never double-counted.
+  const epMap = new Map<string, { rps: number; errors: number; status: number; method: string; path: string }>();
+  for (const info of rateMap.values()) {
+    const epKey = `${info.method}:${info.path}`;
+    const cur = epMap.get(epKey) || { rps: 0, errors: 0, status: 0, method: info.method, path: info.path };
+    cur.rps += info.rate;
+    if (info.status >= 500) cur.errors += info.rate;
+    if (info.status > cur.status) cur.status = info.status;
+    epMap.set(epKey, cur);
+  }
+
   const endpoints: Array<{ method: string; path: string; status: number; rps: number; errorRate: number; p50Ms: number | null; statusClass: string }> = [];
 
-  for (const [key, info] of rateMap) {
-    const errRate = errMap.get(`${info.method}:${info.path}`) ?? 0;
-    const total = info.rate + errRate;
+  for (const cur of epMap.values()) {
+    const total = cur.rps;
     const statusClass =
-      info.status >= 500 ? "critical" : info.status >= 400 ? "warning" : "healthy";
+      cur.status >= 500 ? "critical" : cur.status >= 400 ? "warning" : "healthy";
     endpoints.push({
-      method: info.method,
-      path: info.path,
-      status: info.status,
-      rps: Number(info.rate.toFixed(2)),
-      errorRate: Number(total > 0 ? (errRate / total) * 100 : 0),
-      p50Ms: latencyMap.get(`${info.method}:${info.path}`) ?? null,
+      method: cur.method,
+      path: cur.path,
+      status: cur.status,
+      rps: Number(cur.rps.toFixed(2)),
+      errorRate: Number(total > 0 ? (cur.errors / total) * 100 : 0),
+      p50Ms: latencyMap.get(`${cur.method}:${cur.path}`) ?? null,
       statusClass,
     });
   }
@@ -81,7 +81,7 @@ async function GET(req: NextRequest) {
     source: rates.ok ? "prometheus" : "unavailable",
     error: rates.ok ? undefined : rates.error,
     totalRequestsPerMinute: Number(
-      [...endpoints].reduce((sum, e) => sum + e.rps * 5, 0).toFixed(0)
+      [...endpoints].reduce((sum, e) => sum + e.rps * 60, 0).toFixed(0)
     ),
     endpoints,
   });
