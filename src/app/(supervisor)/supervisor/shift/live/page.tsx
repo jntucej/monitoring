@@ -21,6 +21,9 @@ export default function ShiftLivePage() {
         secondaryAction={{ label: "Guard Roster", href: "/supervisor/team/shifts" }}
       />
       <PresenceKpiStrip candidateType="OPERATOR" />
+      {/* Part 2 — central live post-occupancy board (server-computed states,
+          live elapsed timers, handover QR, filters). */}
+      <LiveOccupancyBoard />
       <ShiftLiveView />
       <DrillDownNav links={ [
   { href: "/supervisor/shift/handover", label: "Handover" },

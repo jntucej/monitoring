@@ -4,12 +4,18 @@ import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { log } from "@/lib/log";
+import { loadPostOccupancy } from "@/server/services/shifts/workforce";
 
 /**
  * GET /api/supervisor/shift/live
  *
  * Real-time shift status: which guards are on post, who has checked in,
  * active alarms, and current gate assignments for the supervisor dashboard.
+ *
+ * The `occupancy` block is computed server-side from real duty rows
+ * (security_posts + shift_post_assignments + pending handovers + GPS
+ * presence). The UI timer counts down from `dutyStartedAt` — it never
+ * rewrites the start time.
  */
 async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
   const { rows } = await query<{
@@ -43,6 +49,8 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     []
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any[] }; });
 
+  const occupancy = await loadPostOccupancy();
+
   return ok({
     shift: rows.map((u) => ({
       userId: u.id,
@@ -54,6 +62,11 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
       firstIn: u.first_in_time,
       lastOut: u.last_out_time,
     })),
+    occupancy: {
+      posts: occupancy.posts,
+      stats: occupancy.stats,
+      generatedAt: new Date().toISOString(),
+    },
   });
 }
 
