@@ -104,6 +104,7 @@ export function TimetableStudio({
 
   const {
     data: rosterResponse,
+    error: rosterError,
   } = useApiResource<{ success: boolean; data: FacultyRosterRow[] }>(
     ROSTER_URL,
     { ttlMs: 60_000, enabled: canView && roleCanManage },
@@ -414,6 +415,16 @@ export function TimetableStudio({
               Dismiss
             </button>
           </div>
+        </div>
+      )}
+
+      {rosterError && roleCanManage && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-300"
+        >
+          Faculty roster could not be loaded ({rosterError}). Allocation still works, but the
+          picker is empty — retry with the page refresh button.
         </div>
       )}
 

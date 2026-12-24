@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
+import { errMsg } from "@/lib/err-msg";
 import { withOutboxTransaction } from "@/lib/kernel/outbox";
 import { invalidateCatalogCache } from "@/lib/kernel/catalog-cache";
 import { TIMETABLE_MANAGE_ROLES, TIMETABLE_TENANT_ID, canManageTimetable } from "@/lib/timetable-roles";
@@ -55,7 +56,12 @@ async function handleGet(
     }
     return NextResponse.json({ success: true, data: res?.rows ?? [] });
   } catch (error) {
-    return NextResponse.json({ success: true, data: [] });
+    // A query failure is not an empty roster — reporting success:false keeps
+    // the UI from rendering a green "no faculty" state when the DB errored.
+    return NextResponse.json(
+      { success: false, error: { code: "DB_ERROR", message: errMsg(error) } },
+      { status: 500 },
+    );
   }
 }
 

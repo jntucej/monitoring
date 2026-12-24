@@ -25,9 +25,13 @@ interface SessionRow {
 }
 
 async function fetchSessions(): Promise<SessionRow[]> {
-  const res = await fetch("/api/admin/sessions", { headers: getAuthHeaders() });
-  const body = await res.json();
-  const raw = Array.isArray(body?.data) ? body.data : (Array.isArray(body?.data?.items) ? body.data.items : []);
+  const res = await fetch("/api/admin/sessions", { headers: getAuthHeaders(), cache: "no-store" });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.success) {
+    // Distinguish "no sessions" (success + empty list) from a query failure.
+    throw new Error(body?.error?.message ?? `Session query failed (HTTP ${res.status})`);
+  }
+  const raw = Array.isArray(body.data) ? body.data : Array.isArray(body.data?.items) ? body.data.items : [];
   return raw as SessionRow[];
 }
 
@@ -38,6 +42,7 @@ async function fetchSessions(): Promise<SessionRow[]> {
 function AdminSessionsInner() {
   const [rows, setRows] = useState<SessionRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<SessionRow | null>(null);
   const addToast = useUIStore((s) => s.addToast);
@@ -45,9 +50,11 @@ function AdminSessionsInner() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try { setRows(await fetchSessions()); }
-    catch (e) { console.error("sessions", e); }
-    finally { setLoading(false); }
+    catch (e) {
+      setLoadError(e instanceof Error ? e.message : "Failed to load sessions");
+    } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -117,6 +124,14 @@ function AdminSessionsInner() {
 
       <WidgetBoundary title="Session list">
         <div className="glass-card">
+          {loadError && (
+            <div className="surface-card p-4 mb-3 border-l-4 border-l-action-danger bg-rose-500/5 text-xs">
+              <p className="font-semibold text-action-danger">Session monitor unavailable</p>
+              <p className="text-text-secondary mt-0.5">
+                {loadError} — the list is hidden rather than shown as an empty session set.
+              </p>
+            </div>
+          )}
           <div className="surface-card p-4">
             <p className="text-sm font-semibold flex items-center gap-2">
               <MonitorSmartphone className="w-4 h-4 text-action-primary" />

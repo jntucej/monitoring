@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { withAuthorization } from "@/middleware/authorization";
+import { errMsg } from "@/lib/err-msg";
 
 async function handleGet(_req: NextRequest) {
   try {
@@ -35,8 +36,13 @@ async function handleGet(_req: NextRequest) {
     }));
 
     return NextResponse.json({ success: true, data: activeSessions });
-  } catch {
-    return NextResponse.json({ success: true, data: [] });
+  } catch (error) {
+    // An error must not be reported as "zero sessions" — that would hide a
+    // broken query behind a green, empty session list.
+    return NextResponse.json(
+      { success: false, error: { code: "DB_ERROR", message: errMsg(error) } },
+      { status: 500 },
+    );
   }
 }
 
