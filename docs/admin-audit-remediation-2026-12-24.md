@@ -204,17 +204,42 @@ Commits (oldest → newest):
   circulars/policy_rules/automation_runs was incorrect; only `alerts`
   was a real gap.
 
-### Definition of Done — SATISFIED (with disclosures)
+### Full-stack gap sweep (static cross-check, no server)
+
+`scripts/scan-admin-gaps.cjs` cross-checks every `href` / `router.push` and
+every `fetch()` in the UI against the real route tree, plus a manual sweep
+for fake-success toasts and error-masking `catch` blocks. Findings fixed:
+
+| Gap | Fix |
+|---|---|
+| `/api/subjects` did not exist; classes-lifecycle fetched it and rendered **hardcoded zeros** for term/rollover/completion | New `GET /api/admin/classes/lifecycle/metrics` (real counts: classes, active courses, approved registrations, latest-day attendance %, pending CIE marks, graduated). Page renders `null` as "—" with the reason; commit `e1290945e` |
+| `PATCH /api/student/identity` missing — profile tosted "saved" on a 404 | Built the endpoint (self-scope, email-uniqueness, audit). UI now checks `res.ok`; commit `e1290945e` |
+| approver "late return" POSTed to a non-existent `/api/permissions/<id>/late-return` and tosted success | New `POST /api/conduct/events` records a real `late_return` conduct_event (+audit); `LateReturnFlag` checks `res.ok`; commit `e1290945e` |
+| student-representatives **revoke** tosted success on a failed DELETE | now checks `res.ok`; commit `e1290945e` |
+| profile commute / outpass-defaults "saved" with no backing endpoint or DDL | honest "not persisted in this deployment" errors; nothing invented; commit `e1290945e` |
+| `QuotaCard` fabricated `0 used / full remaining` when `/api/student/quota` is absent | explicit "unknown — no quota telemetry" state; commit `e1290945e` |
+| `OpsCompliancePanel` used blocking `window.alert()`; drill silently no-op on failure | toasts + real error text; drill shows completed id or the failure; commit `acd330266` |
+| `/api/admin/sessions` + `/api/admin/timetable/allocate` GET returned `success:true, data:[]` inside `catch` (DB failure read as "empty") | both return 500 `success:false`; consumers show an unavailable banner instead of a fake empty list; the test that codified the masking was updated; commit `f4b25cf34` |
+
+Verified as **not** defects (scanner false positives): `/api/presence/person/*`,
+`/api/security/gates/*`, `/api/admin/branch-regulation-bindings/*`,
+`/api/admin/student-representatives`, `/api/academic-automation`,
+`/api/dev/app-map` all exist. Remaining known-missing (handled honestly, not
+invented): `/api/documents`, `/api/student/commute`, `/api/student/outpass-defaults`,
+`/api/student/quota` — no DDL backs the first three, and the UI now says so.
+
+---
+## Original per-module status (above)
 - Build: `next build` exit 0 (final, after all changes).
-- Tests: 900 passing; 16 failures are the **pre-existing baseline set**
+- Tests: 906 passing; 16 failures are the **pre-existing baseline set**
   (timetable-allocate/request-change, csrf-coverage-gate,
   import-quarantine-outbox, s3-offsite-u10, validate-body-u5) — same
   count and files as at session start; zero regressions from this work.
-- New unit tests: alerts lifecycle (23), report-builder whitelist (9),
-  mess committee sign-off (6).
+- New unit tests this session: alerts lifecycle (23), report-builder
+  whitelist (9), mess committee sign-off (6).
 - Routes render: verified via successful production build of every
   changed route + component (client-bundle pg leak fixed in
-  `5c236d4d3`).
+  `5c236d4d3`; final build exit 0).
 
 ## Known remaining issues (honest, not fixed in this session)
 1. 16 pre-existing test failures (files above) — unrelated to admin modules.
@@ -227,3 +252,7 @@ Commits (oldest → newest):
    (none of the routes added in this session are among them).
 5. Cases / Support are list-centric workflows with no per-record `[id]`
    deep-link route (recorded as a UX gap, not a broken action).
+6. Student-surface endpoints with no backing DDL are intentionally not
+   invented: `/api/documents`, `/api/student/commute`,
+   `/api/student/outpass-defaults`, `/api/student/quota`. The UI now
+   reports these as unavailable/unknown instead of faking success.
