@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { withOutboxTransaction } from "@/lib/cej/outbox";
 import { query } from "@/lib/postgres";
 import type { PoolClient } from "pg";
@@ -178,9 +179,9 @@ async function handlePatch(req: NextRequest, context: { auth: any }) {
 export const GET = withAuthorization(handleGet, {
   requiredRole: ["sysadmin", "admin", "hod", "faculty", "principal", "student"],
 });
-export const POST = withAuthorization(handlePost, {
+export const POST = withMutationGuard(handlePost, {
   requiredRole: ["sysadmin", "admin", "hod", "principal"],
 });
-export const PATCH = withAuthorization(handlePatch, {
+export const PATCH = withMutationGuard(handlePatch, {
   requiredRole: ["sysadmin", "admin", "hod", "principal"],
 });

@@ -12,6 +12,11 @@ vi.mock("@/lib/postgres", () => ({
 vi.mock("@/middleware/authorization", () => ({
   withAuthorization: (handler: any, _opts: any) => handler,
 }));
+// The PATCH/POST route is wrapped in withMutationGuard (CSRF + rate-limit +
+// trusted-headers). For a direct handler test, expose the raw handler.
+vi.mock("@/server/http/mutation-guard", () => ({
+  withMutationGuard: (handler: any, _opts: any) => handler,
+}));
 
 describe("allocate API — faculty roster + patch", () => {
   beforeEach(() => {

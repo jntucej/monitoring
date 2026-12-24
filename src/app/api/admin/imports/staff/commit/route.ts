@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/cej/outbox";
 import { buildOnboardingCredentials } from "@/lib/cej/onboarding";
@@ -314,6 +315,6 @@ function csvToArray(v: string): string[] {
   return s.split(/[;|]/).map((x) => x.trim()).filter(Boolean);
 }
 
-export const POST = withAuthorization(handleCommit, {
+export const POST = withMutationGuard(handleCommit, {
   requiredRole: ["sysadmin", "admin", "hod", "principal"],
 });

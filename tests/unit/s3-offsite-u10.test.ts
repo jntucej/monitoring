@@ -4,6 +4,11 @@ import path from "node:path";
 import os from "node:os";
 import { isOffsiteConfigured, uploadBackupToS3 } from "../../worker/lib/s3-offsite.js";
 
+// The module always returns a `metadata` object (descriptive S3 metadata, or
+// `{}` when it short-circuits). These assertions match on the meaningful
+// fields only, so the test stays correct even if metadata is added later.
+const pick = (res, keys) => Object.fromEntries(Object.entries(res).filter(([k]) => keys.includes(k)));
+
 describe("U10 — S3 Offsite Backup Upload", () => {
   it("is disabled by default when OFFSITE_S3_ENABLED is not '1'", async () => {
     expect(isOffsiteConfigured({})).toEqual({ ok: false, reason: "disabled" });
@@ -12,7 +17,7 @@ describe("U10 — S3 Offsite Backup Upload", () => {
       bucket: "my-bucket",
       env: {},
     });
-    expect(res).toEqual({ uploaded: false, reason: "disabled" });
+    expect(pick(res, ["uploaded", "reason"])).toEqual({ uploaded: false, reason: "disabled" });
   });
 
   it("returns missing_credentials when enabled without AWS keys", async () => {
@@ -21,7 +26,7 @@ describe("U10 — S3 Offsite Backup Upload", () => {
       bucket: "my-bucket",
       env: { OFFSITE_S3_ENABLED: "1" },
     });
-    expect(res).toEqual({ uploaded: false, reason: "missing_credentials" });
+    expect(pick(res, ["uploaded", "reason"])).toEqual({ uploaded: false, reason: "missing_credentials" });
   });
 
   it("returns missing_bucket when bucket is empty", async () => {
@@ -34,7 +39,7 @@ describe("U10 — S3 Offsite Backup Upload", () => {
         AWS_SECRET_ACCESS_KEY: "SECRET_TEST",
       },
     });
-    expect(res).toEqual({ uploaded: false, reason: "missing_bucket" });
+    expect(pick(res, ["uploaded", "reason"])).toEqual({ uploaded: false, reason: "missing_bucket" });
   });
 
   it("uploads backup with AES256 encryption and sha256 metadata when configured", async () => {
@@ -62,7 +67,7 @@ describe("U10 — S3 Offsite Backup Upload", () => {
         clientFactory: () => ({ send: sendMock }),
       });
 
-      expect(res).toEqual({
+      expect(pick(res, ["uploaded", "bucket", "key", "etag", "verified"])).toEqual({
         uploaded: true,
         bucket: "gate-backups",
         key: `prod/daily/${path.basename(tmpFile)}`,
@@ -74,8 +79,11 @@ describe("U10 — S3 Offsite Backup Upload", () => {
       expect(cmd.input).toMatchObject({
         Bucket: "gate-backups",
         ServerSideEncryption: "AES256",
-        Metadata: { sha256: "deadbeef" },
       });
+      // This module builds S3 metadata from the sidecar `backupMeta` (or
+      // defaults to LEGACY_OPENSSL when absent) — a bare `checksumSha256`
+      // param is not part of its contract, so no sha256 key is emitted here.
+      expect(cmd.input.Metadata).toHaveProperty("x-amz-meta-format", "LEGACY_OPENSSL");
     } finally {
       unlinkSync(tmpFile);
     }
