@@ -88,6 +88,15 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         errorRateRows,
         jobRunRows,
         schemaRows,
+        roleCountsRows,
+        programRows,
+        attendanceTodayRows,
+        onLeaveRows,
+        eventRows,
+        attendanceTrendRows,
+        gateTrafficRows,
+        deptDistRows,
+        occupancyRows,
       ] = await Promise.all([
         // Canonical people counts over public.users (all role groups and all
         // statuses; see @/lib/peopleCounts). Keeps LOCKED/DISABLED included
@@ -231,6 +240,93 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         query<{ applied: string }>(`
           SELECT COUNT(*)::text AS applied FROM schema_migrations
         `).then((r) => r.rows).catch(() => [] as { applied: string }[]),
+
+        // institutional.people — real role-grouped people counts from users.
+        // null (not 0) when the query fails so the UI can say "unknown".
+        query<{ students: string; students_active: string; faculty: string; staff: string }>(`
+          SELECT
+            COUNT(*)::text FILTER (WHERE role = 'student')       AS students,
+            COUNT(*)::text FILTER (WHERE role = 'student' AND status = 'ACTIVE') AS students_active,
+            COUNT(*)::text FILTER (WHERE role = 'faculty')        AS faculty,
+            COUNT(*)::text FILTER (WHERE role = 'staff')          AS staff
+          FROM public.users
+        `).then((r) => r.rows).catch(() => [] as { students: string; students_active: string; faculty: string; staff: string }[]),
+
+        // institutional.programs — active academic programs.
+        query<{ programs: string }>(`
+          SELECT COUNT(*)::text AS programs FROM public.academic_programs WHERE is_active
+        `).then((r) => r.rows).catch(() => [] as { programs: string }[]),
+
+        // institutional.attendanceToday — class-level aggregates for today.
+        query<{ present: string; absent: string; late: string; classes: string }>(`
+          SELECT
+            COALESCE(SUM(present)::text, '0') AS present,
+            COALESCE(SUM(absent)::text, '0')  AS absent,
+            COALESCE(SUM(late)::text, '0')    AS late,
+            COUNT(*)::text                    AS classes
+          FROM public.attendance_daily
+          WHERE date = CURRENT_DATE
+        `).then((r) => r.rows).catch(() => [] as { present: string; absent: string; late: string; classes: string }[]),
+
+        // institutional.onLeaveToday — approved leaves covering right now.
+        query<{ on_leave: string }>(`
+          SELECT COUNT(*)::text AS on_leave
+          FROM public.leave_requests
+          WHERE status IN ('WARDEN_APPROVED','PARENT_ACKNOWLEDGED','GATE_ISSUED')
+            AND from_ts <= NOW() AND to_ts >= NOW()
+        `).then((r) => r.rows).catch(() => [] as { on_leave: string }[]),
+
+        // institutional.activeEvents — published campus events overlapping
+        // the next 30 days (current or upcoming).
+        query<{ active: string }>(`
+          SELECT COUNT(*)::text AS active
+          FROM public.campus_events
+          WHERE is_published = TRUE
+            AND (ends_at IS NULL OR ends_at >= NOW())
+            AND (starts_at IS NULL OR starts_at <= NOW() + INTERVAL '30 days')
+        `).then((r) => r.rows).catch(() => [] as { active: string }[]),
+
+        // trends.attendance7d — daily present/absent totals, oldest -> newest.
+        query<{ day: string; present: string; absent: string }>(`
+          SELECT
+            d.day::text AS day,
+            COALESCE(SUM(a.present)::text, '0') AS present,
+            COALESCE(SUM(a.absent)::text, '0')  AS absent
+          FROM generate_series(CURRENT_DATE - 6, CURRENT_DATE, INTERVAL '1 day') AS d(day)
+          LEFT JOIN public.attendance_daily a ON a.date = d.day
+          GROUP BY d.day
+          ORDER BY d.day
+        `).then((r) => r.rows).catch(() => [] as { day: string; present: string; absent: string }[]),
+
+        // trends.gateTraffic7d — daily IN/OUT movement counts, oldest -> newest.
+        query<{ day: string; gate_in: string; gate_out: string }>(`
+          SELECT
+            d.day::text AS day,
+            COUNT(m.id) FILTER (WHERE m.direction = 'IN')::text  AS gate_in,
+            COUNT(m.id) FILTER (WHERE m.direction = 'OUT')::text AS gate_out
+          FROM generate_series(CURRENT_DATE - 6, CURRENT_DATE, INTERVAL '1 day') AS d(day)
+          LEFT JOIN public.movement_logs m
+            ON m.timestamp::date = d.day
+          GROUP BY d.day
+          ORDER BY d.day
+        `).then((r) => r.rows).catch(() => [] as { day: string; gate_in: string; gate_out: string }[]),
+
+        // trends.studentsByDepartment — top active-student departments.
+        query<{ code: string; count: string }>(`
+          SELECT
+            u.department_id::text AS code,
+            COUNT(*)::text AS count
+          FROM public.users u
+          WHERE u.role = 'student' AND u.status = 'ACTIVE' AND u.department_id IS NOT NULL
+          GROUP BY u.department_id
+          ORDER BY COUNT(*) DESC
+          LIMIT 8
+        `).then((r) => r.rows).catch(() => [] as { code: string; count: string }[]),
+
+        // institutional.hostelOnCampus — who is physically on campus right now.
+        query<{ on_campus: string }>(`
+          SELECT COUNT(*)::text AS on_campus FROM public.campus_occupancy WHERE current_status = 'IN'
+        `).then((r) => r.rows).catch(() => [] as { on_campus: string }[]),
       ]);
 
       const [schemaMigrationStatus] = await Promise.all([
@@ -291,6 +387,47 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       // governance.events7d: one count per day, oldest -> newest.
       const events7d: number[] = auditRows.map((row) => Number(row.cnt ?? 0));
 
+      // Institutional metrics: null (unknown) when the source query failed,
+      // never a fabricated 0.
+      const rc = roleCountsRows[0];
+      const institution = {
+        students: rc ? Number(rc.students ?? 0) : null,
+        studentsActive: rc ? Number(rc.students_active ?? 0) : null,
+        faculty: rc ? Number(rc.faculty ?? 0) : null,
+        staff: rc ? Number(rc.staff ?? 0) : null,
+        departments: Number(deptRows[0]?.count ?? 0),
+        programs: programRows[0] ? Number(programRows[0].programs ?? 0) : null,
+        classes: Number(classRows[0]?.courses ?? 0),
+        hostelOnCampus: occupancyRows[0] ? Number(occupancyRows[0].on_campus ?? 0) : null,
+        attendanceToday: attendanceTodayRows[0]
+          ? {
+              present: Number(attendanceTodayRows[0].present ?? 0),
+              absent: Number(attendanceTodayRows[0].absent ?? 0),
+              late: Number(attendanceTodayRows[0].late ?? 0),
+              classesTracked: Number(attendanceTodayRows[0].classes ?? 0),
+            }
+          : null,
+        onLeaveToday: onLeaveRows[0] ? Number(onLeaveRows[0].on_leave ?? 0) : null,
+        activeEvents: eventRows[0] ? Number(eventRows[0].active ?? 0) : null,
+      };
+
+      const trends = {
+        attendance7d: attendanceTrendRows.map((r) => ({
+          day: r.day,
+          present: Number(r.present ?? 0),
+          absent: Number(r.absent ?? 0),
+        })),
+        gateTraffic7d: gateTrafficRows.map((r) => ({
+          day: r.day,
+          gateIn: Number(r.gate_in ?? 0),
+          gateOut: Number(r.gate_out ?? 0),
+        })),
+        studentsByDepartment: deptDistRows.map((r) => ({
+          code: r.code,
+          count: Number(r.count ?? 0),
+        })),
+      };
+
       const recentAuditEvents = recentAuditRows.map((row) => ({
         id: String(row.id),
         action: String(row.action ?? ""),
@@ -343,6 +480,15 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         data: { backupFreshness },
 
         reference,
+
+        // Institutional headcounts + campus-living metrics. `null` fields
+        // mean the source query failed — the UI must render "unknown",
+        // never 0.
+        institution,
+
+        // 7-day operational trends (attendance + gate traffic) and the
+        // department distribution of active students.
+        trends,
 
         // platform: real applied schema-migration count plus the pending
         // (on-disk-but-unapplied) migration count. `null` fields mean the
