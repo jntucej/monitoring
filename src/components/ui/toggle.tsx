@@ -18,10 +18,12 @@ interface ToggleGroupPropsInternal
   onValueChange?: (value: string) => void;
   selectedKeys?: React.ComponentProps<typeof HeroGroup.Root>["selectedKeys"];
   onSelectionChange?: React.ComponentProps<typeof HeroGroup.Root>["onSelectionChange"];
+  children?: React.ReactNode;
 }
 
 function ToggleGroupBase({
   className,
+  children,
   value,
   onValueChange,
   selectedKeys,
@@ -45,7 +47,9 @@ function ToggleGroupBase({
         }
       }}
       {...props}
-    />
+    >
+      {children}
+    </HeroGroup.Root>
   );
 }
 ToggleGroupBase.displayName = "ToggleGroup";
@@ -54,15 +58,24 @@ interface ToggleButtonPropsInternal
   extends Omit<React.ComponentProps<typeof HeroToggle.Root>, "id"> {
   value?: string;
   id?: string;
+  children?: React.ReactNode;
 }
 
-function ToggleButtonBase({ className, value, id, ...props }: ToggleButtonPropsInternal) {
+function ToggleButtonBase({
+  className,
+  children,
+  value,
+  id,
+  ...props
+}: ToggleButtonPropsInternal) {
   return (
     <HeroToggle.Root
       id={value ?? id ?? ""}
       className={cn("text-xs font-medium", className)}
       {...props}
-    />
+    >
+      {children}
+    </HeroToggle.Root>
   );
 }
 ToggleButtonBase.displayName = "ToggleButton";

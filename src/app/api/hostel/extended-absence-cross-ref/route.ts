@@ -38,6 +38,8 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
     present_count: number;
     first_absence: string;
     last_absence: string;
+    has_active_leave?: boolean;
+    riskLevel?: string;
   }>(
     `WITH student_presence AS (
       SELECT u.id AS student_id, u.name, u.unique_id AS roll,

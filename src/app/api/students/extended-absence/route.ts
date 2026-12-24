@@ -74,7 +74,7 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
         if (inAbsence && currentStreak >= days) {
           acc.push({
             userId,
-            name: records.find(r => r.date === absenceStart)?.name || '',
+            name: '',
             roll: userId,
             continuousAbsenceDays: currentStreak,
             absenceStart,

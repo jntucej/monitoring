@@ -66,38 +66,41 @@ export default function WeeklyAttendanceDashboardPage() {
     setLoading(true);
     try {
       const [attendanceRes] = await Promise.all([
-        api.request(
+        api.request<{
+          students: Array<{
+            student_id: string;
+            name: string;
+            roll: string;
+            hostel_block: string | null;
+            role?: string;
+            present_count: number;
+            absent_count: number;
+            dailyRecords: Array<{
+              date: string;
+              status: "present" | "absent" | "late" | "excused";
+              hours_spent: number | null;
+              class_name?: string;
+              period_no?: string;
+            }>;
+          }>;
+        }>(
           `/api/students/weekly-attendance?daysBack=${daysBack}&filterRole=${filterRole || ""}&filterStatus=${filterStatus || ""}`
         ),
       ]);
 
-      const today = new Date();
-      const startOfWeek = new Date(today);
-      startOfWeek.setDate(today.getDate() - today.getDay());
-      setWeekStart(startOfWeek);
+      const students = attendanceRes.data?.students || [];
 
-      const students = (attendanceRes as any)?.students || [];
-
-      const processedStudents = students.map((student: any) => {
-        const dailyRecords = [];
-        for (let i = 0; i < 7; i++) {
-          const checkDate = new Date(weekStart);
-          checkDate.setDate(checkDate.getDate() + i);
-          const dateStr = checkDate.toISOString().split("T")[0];
-
-          const matchingRecord = student.daily_records?.find(
-            (r: any) => r.date === dateStr
-          );
-
-          dailyRecords.push({
-            date: dateStr,
-            day_of_week: checkDate.toLocaleString(undefined, { weekday: "short" }),
-            status: matchingRecord?.status || "unknown",
-            hours_spent: matchingRecord?.hours_spent ?? 0,
-            class_name: matchingRecord?.class_name,
-            period_no: matchingRecord?.period_no,
-          });
-        }
+      const processedStudents = students.map((student) => {
+        const dailyRecords = student.dailyRecords.map((record) => ({
+          date: record.date,
+          day_of_week: new Date(record.date).toLocaleString(undefined, {
+            weekday: "short",
+          }),
+          status: record.status || "unknown",
+          hours_spent: record.hours_spent ?? 0,
+          class_name: record.class_name,
+          period_no: record.period_no,
+        }));
 
         return {
           student_id: student.student_id,
@@ -113,18 +116,22 @@ export default function WeeklyAttendanceDashboardPage() {
 
       setCalendarData(processedStudents);
 
-      const totalPresent = processedStudents.reduce((sum: number, s: any) => sum + s.present_count, 0);
-      const totalAbsent = processedStudents.reduce((sum: number, s: any) => sum + s.absent_count, 0);
+      const totalPresent = processedStudents.reduce((sum, s) => sum + s.present_count, 0);
+      const totalAbsent = processedStudents.reduce((sum, s) => sum + s.absent_count, 0);
       const totalDays = processedStudents.length * 7;
+      const totalLate = processedStudents.reduce(
+        (sum, s) => sum + s.daily_records.filter((r) => r.status === "late").length,
+        0
+      );
 
       setStats({
         total_days: totalDays,
         present_days: totalPresent,
         absent_days: totalAbsent,
-        late_days: processedStudents.reduce((sum: number, s: any) => sum + s.daily_records.filter((r: any) => r.status === "late").length, 0),
+        late_days: totalLate,
         present_pct: totalDays > 0 ? Math.round((totalPresent / totalDays) * 100) : 0,
         absent_pct: totalDays > 0 ? Math.round((totalAbsent / totalDays) * 100) : 0,
-        late_pct: totalDays > 0 ? Math.round((processedStudents.reduce((sum: number, s: any) => sum + s.daily_records.filter((r: any) => r.status === "late").length, 0) / totalDays) * 100) : 0,
+        late_pct: totalDays > 0 ? Math.round((totalLate / totalDays) * 100) : 0,
       });
 
     } catch (err: unknown) {
@@ -282,8 +289,9 @@ export default function WeeklyAttendanceDashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {calendarData.map((student, i: number) => (
-                  <tr key={i} className={i % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900"}>
+                {calendarData.map((student, i) => (
+                  <>
+                    <tr key={i} className={i % 2 === 0 ? "bg-white dark:bg-gray-800" : "bg-gray-50 dark:bg-gray-900"}>
                     <td className="px-3 py-2 font-medium text-gray-900 dark:text-white">
                       {student.name || "—"} <span className="text-xs text-gray-500 dark:text-gray-400">{student.roll}</span>
                     </td>
@@ -302,6 +310,7 @@ export default function WeeklyAttendanceDashboardPage() {
                       {student.present_count + student.absent_count}
                     </td>
                   </tr>
+                  </>
                 ))}
               </tbody>
             </table>

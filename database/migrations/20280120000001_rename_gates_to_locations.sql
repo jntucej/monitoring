@@ -110,14 +110,26 @@ BEGIN
   END LOOP;
 END $$;
 
--- ── 4b. Extend the audit_logs action allow-list for the new LOCATION_* /
---     UNAPPROVED_MIDDAY_EXIT actions the renamed code + the new mid-day
---     out-pass flag emit. Without this, section 8's UPDATEs hit the
---     audit_logs_action_known CHECK and abort the whole migration.
---     Idempotent: only add the literal values actually missing on this
---     install (the live constraint was extended in later migrations for
---     some of these already).
+-- ── 4b. Rebuild indexes whose column references changed (gate_id -> location_id)
 DO $$
+DECLARE
+  r RECORD;
+BEGIN
+  FOR r IN
+    SELECT indexrelid::regclass::text AS idx_name, pg_get_indexdef(indexrelid) AS idx_def
+    FROM pg_index i
+    JOIN pg_class t ON t.oid = i.indrelid
+    WHERE t.relname = 'movement_logs'
+      AND i.indisvalid
+      AND pg_get_indexdef(i.indexrelid) LIKE '%gate_id%'
+  LOOP
+    EXECUTE format('DROP INDEX IF EXISTS public.%I CASCADE', r.idx_name);
+    EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON public.movement_logs (location_id, timestamp DESC)',
+                   r.idx_name || '_loc');
+  END LOOP;
+END $$;
+
+-- ── 5. Extend the audit_logs action allow-list for the new LOCATION_* /
 DECLARE
   v_def text;
   v_arr text;
@@ -168,7 +180,7 @@ BEGIN
   END IF;
 END $$;
 
--- ── 5. Recreate FK constraints that were auto-renamed to stale names ───────
+-- ── 6. Recreate FK constraints that were auto-renamed to stale names ───────
 -- Postgres auto-renames FK constraints on ALTER TABLE RENAME / RENAME COLUMN,
 -- but some may have explicit old names. Drop + recreate for critical ones.
 DO $$
@@ -184,7 +196,7 @@ BEGIN
     FOREIGN KEY (location_id) REFERENCES public.locations(id) ON DELETE CASCADE;
 END $$;
 
--- ── 6. RLS policies on the renamed table ────────────────────────────────────
+-- ── 7. RLS policies on the renamed table ────────────────────────────────────
 DO $$
 BEGIN
   ALTER POLICY gates_select_active ON locations RENAME TO locations_select_active;
@@ -204,7 +216,7 @@ EXCEPTION WHEN undefined_object THEN
   RAISE NOTICE 'policy gates_all_service absent — skipped';
 END $$;
 
--- ── 7. Functions: get_supervised_gates → get_supervised_locations ─────────
+-- ── 8. Functions: get_supervised_gates → get_supervised_locations ─────────
 CREATE OR REPLACE FUNCTION public.get_supervised_locations(p_user_id UUID)
 RETURNS UUID[] LANGUAGE sql SECURITY DEFINER SET search_path = public
 AS $$
@@ -213,7 +225,7 @@ AS $$
 $$;
 DROP FUNCTION IF EXISTS public.get_supervised_gates(UUID);
 
--- ── 8. audit_logs action value rename (data migration) ────────────────────
+-- ── 9. audit_logs action value rename (data migration) ────────────────────
 -- The immutability trigger (trg_audit_logs_immutable → audit_logs_reject_mutation)
 -- blocks ALL UPDATE/DELETE on audit_logs, including migration-time renames.
 -- Drop it for the duration of the rename, re-apply it afterwards.
@@ -230,7 +242,7 @@ CREATE TRIGGER trg_audit_logs_immutable
   AFTER DELETE OR UPDATE ON public.audit_logs
   FOR EACH ROW EXECUTE FUNCTION public.audit_logs_reject_mutation();
 
--- ── 9. Register this migration ─────────────────────────────────────────────
+-- ── 10. Register this migration ─────────────────────────────────────────────
 INSERT INTO public.schema_migrations (version, filename, checksum, applied_at)
 VALUES (
   '20280120000001',
@@ -239,7 +251,60 @@ VALUES (
   NOW()
 ) ON CONFLICT DO NOTHING;
 
--- ── 10. Rename process_gate_scan → process_location_scan ─────────────────
+-- ── 11. Fix trigger functions that still reference old gate_* names ──
+-- update_campus_occupancy_on_movement references NEW.gate_id / NEW.gate_name
+-- update_daily_stats_on_movement references NEW.gate_id / NEW.gate_name / public.gates
+-- After the rename these columns/tables no longer exist; rewrite them to
+-- use location_id / location_name / public.locations.
+CREATE OR REPLACE FUNCTION public.update_campus_occupancy_on_movement()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+DECLARE v_user UUID;
+BEGIN
+  v_user := NEW.user_id;
+  IF v_user IS NOT NULL THEN
+    INSERT INTO campus_occupancy (user_id, current_status, last_location_id, last_log_id, last_updated)
+    VALUES (v_user, NEW.direction, NEW.location_id, NEW.id, NEW.timestamp)
+    ON CONFLICT (user_id) DO UPDATE
+    SET current_status = EXCLUDED.current_status,
+        last_location_id = EXCLUDED.last_location_id,
+        last_log_id    = EXCLUDED.last_log_id,
+        last_updated   = EXCLUDED.last_updated;
+  END IF;
+  RETURN NEW;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.update_daily_stats_on_movement()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+DECLARE v_date DATE; v_code TEXT; BEGIN
+  v_date := (NEW.timestamp AT TIME ZONE 'Asia/Kolkata')::date;
+  SELECT location_code INTO v_code FROM locations WHERE id = NEW.location_id;
+  IF v_code IS NULL THEN
+    v_code := NEW.location_name;
+  END IF;
+  INSERT INTO daily_stats (date, location_id, location_code, entries, exits, updated_at)
+    VALUES (
+      v_date,
+      NEW.location_id,
+      v_code,
+      CASE WHEN NEW.direction = 'IN'  THEN 1 ELSE 0 END,
+      CASE WHEN NEW.direction = 'OUT' THEN 1 ELSE 0 END,
+      NOW()
+    )
+  ON CONFLICT (date, location_id) DO UPDATE
+    SET entries    = daily_stats.entries + EXCLUDED.entries,
+        exits      = daily_stats.exits  + EXCLUDED.exits,
+        location_code  = EXCLUDED.location_code,
+        updated_at = NOW();
+  RETURN NEW;
+END; $function$;
+
+-- ── 12. Rename process_gate_scan → process_location_scan ─────────────────
 -- (moved inside the transaction: section 10 previously sat after the
 -- COMMIT and therefore ran outside the runner's wrapping transaction)
 -- The live function on this install is the 11-arg process_gate_scan
