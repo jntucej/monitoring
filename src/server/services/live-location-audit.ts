@@ -59,7 +59,6 @@ export async function auditLiveLocationShared(
   await auditWrite({
     action: "LIVE_LOCATION_SHARED",
     userId: auth.userId,
-<<<<<<< Updated upstream
     userName: null,
     role: auth.role,
     details: {
@@ -176,125 +175,6 @@ export async function detectLiveLocationAbuse(): Promise<{
     await raiseAbuseAlert({
       userId: r.user_id,
       reason: `TG_PUSH_UNVERIFIED: ${r.fails} unverified pushes in 1h`,
-||||||| Stash base
-=======
-    userName: auth.name ?? null,
-    role: auth.role,
-    details: {
-      scope: input.scope,
-      ttlMinutes: input.ttlMinutes,
-      recipientUserId: input.recipientUserId,
-      at: new Date().toISOString(),
-    },
-  });
-}
-
-/** Log a Telegram connect/verification-initiated action. */
-export async function auditLiveLocationConnect(
-  auth: AuthContext,
-  input: { userUniqueId: string; ok: boolean; code?: string }
-): Promise<void> {
-  await auditWrite({
-    action: "LIVE_LOCATION_CONNECT",
-    userId: auth.userId,
-    userName: auth.name ?? null,
-    role: auth.role,
-    details: {
-      targetRoll: input.userUniqueId,
-      ok: input.ok,
-      at: new Date().toISOString(),
-    },
-  });
-}
-
-/** Log a bot-push of a live-location link to a recipient chat. */
-export async function auditLiveLocationTgPush(
-  auth: AuthContext,
-  input: {
-    recipientUserId: string | null;
-    recipientChatId: number | string | null;
-    ok: boolean;
-    code: string;
-  }
-): Promise<void> {
-  await auditWrite({
-    action: "LIVE_LOCATION_TG_PUSH",
-    userId: auth.userId,
-    userName: auth.name ?? null,
-    role: auth.role,
-    details: {
-      recipientUserId: input.recipientUserId,
-      recipientChatId: input.recipientChatId,
-      ok: input.ok,
-      code: input.code,
-      at: new Date().toISOString(),
-    },
-  });
-}
-
-/**
- * Abuse detector. Flags suspicious live-location usage and writes an
- * abuse alert to audit_logs + raises a security_incidents row for the
- * security desk. Returns the list of newly-flagged users.
- *
- * Heuristics (tunable thresholds):
- *   - VIEW_FLOOD:  a single user viewed > N distinct people's location
- *     in the window (mass snooping beyond their normal scope).
- *   - TG_PUSH_UNVERIFIED: repeated bot-push attempts that failed with
- *     RECIPIENT_NOT_VERIFIED (trying to push to unverified / guessed ids).
- *   - CROSS_SCOPE_SHARE: a dept-scoped user shared a campus-wide scope.
- */
-export async function detectLiveLocationAbuse(): Promise<{
-  flagged: Array<{ userId: string; reason: string }>;
-}> {
-  const flagged: Array<{ userId: string; reason: string }> = [];
-
-  // 1. VIEW_FLOOD — distinct target users a sharer viewed in the last hour.
-  const { rows: viewRows } = await query<{
-    user_id: string;
-    distinct_targets: number;
-  }>(
-    `SELECT user_id, COUNT(DISTINCT details->>'targetUserId') AS distinct_targets
-       FROM public.audit_logs
-      WHERE action = 'LIVE_LOCATION_VIEWED'
-        AND timestamp > now() - interval '1 hour'
-      GROUP BY user_id
-      HAVING COUNT(DISTINCT details->>'targetUserId') > 20
-      ORDER BY distinct_targets DESC
-      LIMIT 50`,
-    []
-  );
-  for (const r of viewRows) {
-    flagged.push({ userId: r.user_id, reason: `VIEW_FLOOD: ${r.distinct_targets} distinct targets in 1h` });
-    await raiseAbuseAlert({
-      userId: r.user_id,
-      reason: r.reason,
-      kind: "VIEW_FLOOD",
-    });
-  }
-
-  // 2. TG_PUSH_UNVERIFIED — >3 failed unverified pushes from one caller/1h.
-  const { rows: pushRows } = await query<{
-    user_id: string;
-    fails: number;
-  }>(
-    `SELECT user_id, COUNT(*)::int AS fails
-       FROM public.audit_logs
-      WHERE action = 'LIVE_LOCATION_TG_PUSH'
-        AND timestamp > now() - interval '1 hour'
-        AND details->>'code' = 'RECIPIENT_NOT_VERIFIED'
-      GROUP BY user_id
-      HAVING COUNT(*) > 3
-      ORDER BY fails DESC
-      LIMIT 50`,
-    []
-  );
-  for (const r of pushRows) {
-    flagged.push({ userId: r.user_id, reason: `TG_PUSH_UNVERIFIED: ${r.fails} unverified pushes in 1h` });
-    await raiseAbuseAlert({
-      userId: r.user_id,
-      reason: r.reason,
->>>>>>> Stashed changes
       kind: "TG_PUSH_UNVERIFIED",
     });
   }
