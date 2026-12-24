@@ -390,7 +390,7 @@ function GuardianOverviewInner() {
 }
 export default function GuardianOverviewPage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent']}>
+    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
       <Suspense fallback={<PageLoading />}>
         <GuardianOverviewInner />
       </Suspense>

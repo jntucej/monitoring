@@ -217,7 +217,7 @@ function RequestStatusContent({ ticketParam }: { ticketParam: string }) {
 }
 export default function RequestStatusPagePage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent']}>
+    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
       <Suspense fallback={<PageLoading />}>
         <RequestStatusPageInner />
       </Suspense>

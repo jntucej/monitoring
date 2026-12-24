@@ -46,7 +46,7 @@ function NotificationsInner() {
 }
 export default function NotificationsPage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent']}>
+    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
       <Suspense fallback={<PageLoading />}>
         <NotificationsInner />
       </Suspense>

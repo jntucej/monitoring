@@ -467,7 +467,7 @@ function PassLeaveSubmissionInner() {
 }
 export default function PassLeaveSubmissionPage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent']}>
+    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
       <Suspense fallback={<PageLoading />}>
         <PassLeaveSubmissionInner />
       </Suspense>
