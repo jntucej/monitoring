@@ -64,13 +64,6 @@ export function ShiftHistoryCentre() {
   const [status, setStatus] = useState("all");
   const [post, setPost] = useState("all");
 
-  const qs = useMemo(() => {
-    const p = new URLSearchParams();
-    p.set("from", from);
-    p.set("to", to);
-    return p.toString();
-  }, [from, to]);
-
   const { data, loading } = useApiResource<AssignmentsResponse>(
     `/api/supervisor/team/assignments`,
     { ttlMs: 60_000 }

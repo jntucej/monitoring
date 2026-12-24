@@ -11,8 +11,9 @@ import { GateLogsPanel } from "@/components/security/GateLogsPanel";
 import { GuardStatsPanel } from "@/components/security/GuardStatsPanel";
 import { OpsCompliancePanel } from "@/components/security/OpsCompliancePanel";
 import { LiveGuardsPanel } from "@/components/supervisor/LiveGuardsPanel";
+import { LiveWorkforceMap } from "@/components/supervisor/LiveWorkforceMap";
 
-type TabKey = "live" | "gates" | "shifts" | "places" | "stats" | "ops" | "guards";
+type TabKey = "live" | "map" | "gates" | "shifts" | "places" | "stats" | "ops" | "guards";
 
 export default function SupervisorSecurityPage() {
   const [tab, setTab] = useState<TabKey>("live");
@@ -26,6 +27,7 @@ export default function SupervisorSecurityPage() {
           {(
             [
               ["live", "Live"],
+              ["map", "Live Map"],
               ["gates", "Gate Logs & CSV"],
               ["shifts", "Shifts & Handover"],
               ["places", "Places (Geo)"],
@@ -51,6 +53,7 @@ export default function SupervisorSecurityPage() {
       </div>
 
       {tab === "live" && <LiveMap />}
+      {tab === "map" && <LiveWorkforceMap />}
       {tab === "gates" && <GateLogsPanel />}
       {tab === "shifts" && <ShiftPublisher />}
       {tab === "places" && <PlacesEditor />}

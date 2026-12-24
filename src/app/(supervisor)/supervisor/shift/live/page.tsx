@@ -6,6 +6,7 @@ import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ShiftLiveView } from "../../_shared/ShiftLiveView";
 import { LiveOccupancyBoard } from "@/components/supervisor/LiveOccupancyBoard";
+import { SupervisorCommandCentre } from "@/components/supervisor/SupervisorCommandCentre";
 
 export default function ShiftLivePage() {
   return (
@@ -25,6 +26,9 @@ export default function ShiftLivePage() {
       {/* Part 2 — central live post-occupancy board (server-computed states,
           live elapsed timers, handover QR, filters). */}
       <LiveOccupancyBoard />
+      {/* Part 6 — command dashboard: quick actions, deduplicated alert feed,
+          assistance dispatch centre. */}
+      <SupervisorCommandCentre />
       <ShiftLiveView />
       <DrillDownNav links={ [
   { href: "/supervisor/shift/handover", label: "Handover" },

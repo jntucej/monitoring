@@ -11,11 +11,10 @@
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
-import { Search, Download, User, Clock, ArrowLeftRight, Radio, AlertTriangle, ScrollText } from "lucide-react";
+import { useApiResource } from "@/hooks/useApiResource";
+import { Search, Download, User } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ListSkeleton } from "@/components/shared/ListSkeleton";
-import { useUIStore } from "@/stores/uiStore";
 
 interface DirectoryWorker {
   userId: string;
@@ -313,7 +312,7 @@ export function WorkforceDirectory() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
 
-  const { data, loading, refresh } = useApiResource<WorkerResponse>("/api/supervisor/workers", {
+  const { data, loading } = useApiResource<WorkerResponse>("/api/supervisor/workers", {
     ttlMs: 30_000,
   });
 
