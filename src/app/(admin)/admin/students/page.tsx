@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePersistentQuery } from "@/hooks/usePersistentQuery";
 import {Search, X, Home, Building2, ChevronRight, Mail, Phone, AlertTriangle, RotateCw}  from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -61,6 +61,12 @@ interface StudentsData {
   byYear: Array<{ year: string; count: number }>;
   byType: Array<{ type: string; label: string; count: number }>;
   byGender: Array<{ gender: string; count: number }>;
+  /** false when /api/students/stats was unreachable — KPI values that come
+   *  from it must render as unavailable, not zero. */
+  statsOk: boolean;
+  filtered: boolean;
+  limit: number;
+  offset: number;
 }
 
 const DEPT_COLORS: Record<string, string> = {
@@ -84,15 +90,40 @@ function initials(name: string) {
     .join("");
 }
 
-async function fetchStudents(): Promise<StudentsData> {
+interface RosterQuery {
+  q?: string;
+  departments?: string[];
+  years?: string[];
+  type?: "all" | "hosteller" | "day_scholar";
+  sort?: "name" | "roll" | "department";
+  order?: "asc" | "desc";
+  offset?: number;
+  limit?: number;
+}
+
+async function fetchStudents(q: RosterQuery = {}): Promise<StudentsData> {
   const headers = getAuthHeaders();
+  const limit = q.limit ?? 50;
+  const offset = q.offset ?? 0;
+  const sp = new URLSearchParams();
+  sp.set("limit", String(limit));
+  sp.set("offset", String(offset));
+  if (q.q?.trim()) sp.set("q", q.q.trim());
+  if (q.departments?.length) sp.set("department", q.departments.join(","));
+  if (q.years?.length) sp.set("year", q.years[0]);
+  if (q.type && q.type !== "all") sp.set("type", q.type);
+  if (q.sort) sp.set("sort", q.sort);
+  if (q.order) sp.set("order", q.order);
   const [res, statsRes] = await Promise.all([
-    fetch("/api/students?limit=500", { headers, cache: "no-store" }),
+    fetch(`/api/students?${sp.toString()}`, { headers, cache: "no-store" }),
     fetch("/api/students/stats", { headers, cache: "no-store" }),
   ]);
   if (!res.ok) throw new Error(`students → ${res.status}`);
   const body = await res.json();
   const arr = (body?.data ?? body ?? []) as Person[];
+  // The server reports the total for the CURRENT filtered view; without
+  // filters it is the full roster. Never fall back to arr.length — that
+  // would undercount on a paged response.
   const rosterTotal = Number(body?.total ?? arr.length);
 
   let stats: Record<string, any> | null = null;
@@ -220,6 +251,10 @@ async function fetchStudents(): Promise<StudentsData> {
           gender,
           count,
         })),
+    statsOk: stats !== null,
+    filtered: Boolean(q?.q?.trim() || q?.departments?.length || q?.years?.length || (q?.type && q.type !== "all")),
+    limit,
+    offset,
   };
 }
 
@@ -232,6 +267,24 @@ function AdminStudentsInner() {
   const [yearFilter, setYearFilter] = useState<string[]>([]);
   const [typeFilter, setTypeFilter] = useState<"all" | "hosteller" | "day_scholar">("all");
   const [active, setActive] = useState<StudentRow | null>(null);
+
+  // Server-side view controls: page index (0-based), sort column + direction.
+  const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<"name" | "roll" | "department">("name");
+  const [order, setOrder] = useState<"asc" | "desc">("asc");
+  const PAGE_SIZE = 50;
+
+  // Debounced search box: keystrokes shouldn't fire a roster query per char.
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(query), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  // Any filter/sort change invalidates the current page.
+  useEffect(() => {
+    setPage(0);
+  }, [debouncedQuery, deptFilter, yearFilter, typeFilter, sort, order]);
 
   /** The standardized inspection model for a student row (overview → hostel → actions). */
   const studentInspection = active
@@ -315,14 +368,23 @@ function AdminStudentsInner() {
 
   const load = useCallback(async () => {
     try {
-      const result = await fetchStudents();
+      const result = await fetchStudents({
+        q: debouncedQuery,
+        departments: deptFilter,
+        years: yearFilter,
+        type: typeFilter,
+        sort,
+        order,
+        offset: page * PAGE_SIZE,
+        limit: PAGE_SIZE,
+      });
       setData(result);
       setError(null);
       setLastFetched(Date.now());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load students");
     }
-  }, []);
+  }, [debouncedQuery, deptFilter, yearFilter, typeFilter, sort, order, page]);
 
   useEffect(() => {
     load().catch(() => {});
@@ -335,19 +397,11 @@ function AdminStudentsInner() {
     if (dept) setDeptFilter([dept.toUpperCase()]);
   }, []);
 
-  const filtered = useMemo(() => {
-    if (!data) return [];
-    const q = query.trim().toLowerCase();
-    return data.rows.filter((r) => {
-      if (deptFilter.length && r.department && !deptFilter.includes(r.department)) return false;
-      if (yearFilter.length && r.year && !yearFilter.includes(String(r.year))) return false;
-      if (typeFilter === "hosteller" && !r.isHosteller) return false;
-      if (typeFilter === "day_scholar" && r.isHosteller) return false;
-      if (q && !`${r.name} ${r.roll ?? ""} ${r.email ?? ""}`.toLowerCase().includes(q))
-        return false;
-      return true;
-    });
-  }, [data, query, deptFilter, yearFilter, typeFilter]);
+  // The server already applies search + filters + sort + paging, so the rows
+  // are the authoritative view. (Legacy client-side filter removed: it
+  // double-filtered a capped 500-row slice and silently dropped rows on
+  // rosters larger than one page.)
+  const rows = data?.rows ?? [];
 
   const toggleIn = (arr: string[], v: string, set: (n: string[]) => void) => {
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
@@ -454,10 +508,10 @@ function AdminStudentsInner() {
           <div className="surface-card p-4 h-full cursor-help">
             <p className="text-xs text-text-muted">Active</p>
             <p className="text-2xl font-bold text-action-primary tabular-nums">
-              {data?.active ?? 0}
+              {data?.statsOk ? data.active : `${data?.active ?? 0}+`}
             </p>
             <MiniCountPills
-              label="by state"
+              label={data?.statsOk ? "by state" : "by state (page-only, stats offline)"}
               counts={[data?.active ?? 0, data?.suspended ?? 0, data?.deprovisioned ?? 0]}
             />
           </div>
@@ -474,10 +528,12 @@ function AdminStudentsInner() {
           <div className="surface-card p-4 h-full cursor-help">
             <p className="text-xs text-text-muted">On campus today</p>
             <p className="text-2xl font-bold text-action-info tabular-nums">
-              {data?.onCampusToday ?? 0}
+              {data?.statsOk ? data.onCampusToday : "—"}
             </p>
             <p className="text-xs text-text-muted">
-              {data?.todayEntries ?? 0} in · {data?.todayExits ?? 0} out
+              {data?.statsOk
+                ? `${data.todayEntries} in · ${data.todayExits} out`
+                : "presence telemetry unavailable"}
             </p>
           </div>
         </HoverPreview>
@@ -616,14 +672,38 @@ function AdminStudentsInner() {
 
         {/* Table */}
         <div className="lg:col-span-3 space-y-3">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, roll, or email…"
-              className="surface-card w-full min-h-11 pl-9 pr-3 bg-bg-surface/40 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary/40"
-            />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by name, roll, or email…"
+                className="surface-card w-full min-h-11 pl-9 pr-3 bg-bg-surface/40 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-action-primary/40"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-text-muted flex items-center gap-1.5">
+                Sort
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as typeof sort)}
+                  className="surface-card min-h-11 px-2 py-1.5 bg-bg-surface text-sm text-text-primary"
+                >
+                  <option value="name">Name</option>
+                  <option value="roll">Roll</option>
+                  <option value="department">Department</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => setOrder((o) => (o === "asc" ? "desc" : "asc"))}
+                className="surface-card min-h-11 px-2.5 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated"
+                aria-label={`Sort direction ${order}`}
+              >
+                {order === "asc" ? "A → Z" : "Z → A"}
+              </button>
+            </div>
           </div>
 
           <div className="glass-card overflow-hidden">
@@ -640,14 +720,14 @@ function AdminStudentsInner() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.length === 0 && (
+                  {rows.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center text-text-muted">
                         No students match this view
                       </td>
                     </tr>
                   )}
-                  {filtered.map((r) => (
+                  {rows.map((r) => (
                     <tr
                       key={r.id}
                       onClick={() => setActive(r)}
@@ -704,6 +784,34 @@ function AdminStudentsInner() {
               </table>
             </div>
           </div>
+
+          {/* Server-side pagination */}
+          {data && data.total > data.limit && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-text-muted">
+                Page {page + 1} · showing {rows.length} of {data.total}
+                {data.filtered ? " matching students" : " students"}
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0}
+                  className="surface-card min-h-9 px-2.5 py-1 text-xs font-medium text-text-primary hover:bg-bg-elevated disabled:opacity-40"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={(page + 1) * data.limit >= data.total}
+                  className="surface-card min-h-9 px-2.5 py-1 text-xs font-medium text-text-primary hover:bg-bg-elevated disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

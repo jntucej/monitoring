@@ -219,7 +219,55 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }) {
     if (body.pincode !== undefined) studentUpdates.pincode = body.pincode;
 
     if (Object.keys(studentUpdates).length > 0) {
-      await supabase.from("student_details").upsert({ user_id: student.id, roll, ...studentUpdates }, { onConflict: "user_id" });
+      // The URL segment may be a user UUID (admin list links use `roll ??
+      // uuid`), never assume it is the roll. Upsert with the student's
+      // canonical roll (student_details.roll, falling back to the user's
+      // unique_id) so a UUID path can no longer corrupt the UNIQUE roll.
+      const canonicalRoll =
+        (student.studentDetails?.roll as string | undefined) || student.uniqueId || roll;
+
+      // Class-assignment history: when the academic placement changes,
+      // record previous -> new so the audit trail shows what happened.
+      const classFields = ["year", "section", "department", "regulation", "semester"] as const;
+      const classChanged = classFields.some((f) => body[f] !== undefined);
+      if (classChanged) {
+        const { rows: prevRows } = await query<{
+          department: string | null;
+          year: number | null;
+          section: string | null;
+          regulation: string | null;
+          semester: number | null;
+        }>(`SELECT department, year, section, regulation, semester FROM public.student_details WHERE user_id = $1 LIMIT 1`, [
+          student.id,
+        ]);
+        const prev = prevRows[0] ?? {};
+        const next: Record<string, unknown> = {};
+        for (const f of classFields) {
+          next[f] = body[f] ?? prev[f];
+        }
+        const changedKeys = classFields.filter((f) => JSON.stringify(body[f] ?? prev[f]) !== JSON.stringify(prev[f]));
+        if (changedKeys.length > 0) {
+          await addAudit({
+            action: "STUDENT_CLASS_ASSIGNED",
+            userId: auth.userId,
+            role: (auth.role as Role) || "admin",
+            details: {
+              studentId: student.id,
+              roll: canonicalRoll,
+              previous: Object.fromEntries(classFields.map((f) => [f, prev[f]])),
+              next: next,
+              changed: changedKeys,
+            },
+          });
+        }
+      }
+
+      await supabase
+        .from("student_details")
+        .upsert(
+          { user_id: student.id, roll: body.roll ?? canonicalRoll, ...studentUpdates },
+          { onConflict: "user_id" }
+        );
     }
 
     return NextResponse.json({ success: true, message: "Student updated successfully" });
