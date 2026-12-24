@@ -20,8 +20,7 @@ import { addAudit } from "@/lib/db";
 import { withAdminMutation } from "@/server/http/mutation-guard";
 import { RATE_LIMITS } from "@/config/app-constants";
 import type { AuthContext } from "@/lib/authContext";
-
-const OPENISH = new Set(["open", "acknowledged", "assigned", "investigating"]);
+import { nextAlertTransition } from "@/server/services/alerts/lifecycle";
 
 function alertIdFrom(req: NextRequest): string {
   const segments = new URL(req.url).pathname.split("/").filter(Boolean);
@@ -56,9 +55,6 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     );
   }
 
-  const action = body.action;
-  const note = typeof body.note === "string" ? body.note.trim() : undefined;
-  const nowIso = new Date().toISOString();
   const db = getSupabaseServiceClient();
 
   const { data: existing, error: findErr } = await db
@@ -74,140 +70,67 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     );
   }
 
-  const current: string =
-    typeof existing.status === "string" && existing.status
-      ? existing.status
-      : existing.resolved
-        ? "resolved"
-        : "open";
+  // The transition table is the single source of truth (see
+  // src/server/services/alerts/lifecycle.ts). The actor id rides along so
+  // acknowledge/dismiss can stamp acknowledged_by / dismissed_by.
+  const transition = nextAlertTransition({
+    status:
+      typeof existing.status === "string" && existing.status
+        ? (existing.status as never)
+        : undefined,
+    resolved: Boolean(existing.resolved),
+    escalationLevel: Number(existing.escalation_level ?? 0),
+    assignedTo: existing.assigned_to != null ? String(existing.assigned_to) : null,
+    action: body.action ?? "",
+    targetUserId: body.userId,
+    note: body.note,
+    userId: auth.userId,
+  });
 
-  // Resolve the target state + mutation for this action.
-  let patch: Record<string, unknown> | null = null;
-  let auditAction = "";
-  switch (action) {
-    case "acknowledge": {
-      if (current === "acknowledged") {
-        return NextResponse.json({ success: true, data: { id, status: current, changed: false } });
-      }
-      if (!OPENISH.has(current)) {
-        return NextResponse.json(
-          { success: false, error: { code: "INVALID_STATE", message: `Cannot acknowledge an alert in '${current}' state` } },
-          { status: 409 },
-        );
-      }
-      patch = { status: "acknowledged", acknowledged_by: auth.userId, acknowledged_at: nowIso };
-      auditAction = "ALERT_ACKNOWLEDGED";
-      break;
-    }
-    case "assign": {
-      const target = body.userId;
-      if (!target) {
-        return NextResponse.json(
-          { success: false, error: { code: "BAD_REQUEST", message: "userId is required to assign an alert" } },
-          { status: 400 },
-        );
-      }
-      if (!OPENISH.has(current)) {
-        return NextResponse.json(
-          { success: false, error: { code: "INVALID_STATE", message: `Cannot assign an alert in '${current}' state` } },
-          { status: 409 },
-        );
-      }
-      if (current === "assigned" && String(existing.assigned_to ?? "") === target) {
-        return NextResponse.json({ success: true, data: { id, status: current, changed: false } });
-      }
-      patch = { status: "assigned", assigned_to: target, assigned_at: nowIso };
-      auditAction = "ALERT_ASSIGNED";
-      break;
-    }
-    case "escalate": {
-      if (existing.resolved || current === "closed" || current === "dismissed") {
-        return NextResponse.json(
-          { success: false, error: { code: "INVALID_STATE", message: "A resolved or closed alert cannot be escalated" } },
-          { status: 409 },
-        );
-      }
-      const level = Number(existing.escalation_level ?? 0) + 1;
-      patch = { status: "investigating", escalation_level: level };
-      auditAction = "ALERT_ESCALATED";
-      break;
-    }
-    case "dismiss": {
-      if (!note) {
-        // Policy: dismissal is only allowed with a recorded reason, so a
-        // dismissed alert is auditable.
-        return NextResponse.json(
-          { success: false, error: { code: "BAD_REQUEST", message: "A reason is required to dismiss an alert" } },
-          { status: 400 },
-        );
-      }
-      if (current === "dismissed") {
-        return NextResponse.json({ success: true, data: { id, status: current, changed: false } });
-      }
-      if (!OPENISH.has(current)) {
-        return NextResponse.json(
-          { success: false, error: { code: "INVALID_STATE", message: `Cannot dismiss an alert in '${current}' state` } },
-          { status: 409 },
-        );
-      }
-      patch = {
-        status: "dismissed",
-        dismissed_by: auth.userId,
-        dismissed_at: nowIso,
-        resolution_note: note,
-      };
-      auditAction = "ALERT_DISMISSED";
-      break;
-    }
-    case "close": {
-      if (current === "closed") {
-        return NextResponse.json({ success: true, data: { id, status: current, changed: false } });
-      }
-      if (current !== "resolved") {
-        return NextResponse.json(
-          { success: false, error: { code: "INVALID_STATE", message: "Only a resolved alert can be closed" } },
-          { status: 409 },
-        );
-      }
-      patch = { status: "closed" };
-      auditAction = "ALERT_CLOSED";
-      break;
-    }
-    default:
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNKNOWN_ACTION",
-            message: "action must be one of acknowledge, assign, escalate, dismiss, close",
-          },
-        },
-        { status: 400 },
-      );
+  if (!transition.ok) {
+    const status = transition.code === "INVALID_STATE" ? 409 : 400;
+    return NextResponse.json(
+      { success: false, error: { code: transition.code, message: transition.message } },
+      { status },
+    );
   }
+
+  // Idempotent repeat: already in the target state — report success, persist
+  // nothing, write no audit entry (an unchanged state is not a new event).
+  if (!transition.changed) {
+    return NextResponse.json({
+      success: true,
+      data: { id, status: transition.status, changed: false },
+    });
+  }
+
+  const patch = { ...transition.patch };
+  if (patch.acknowledged_by === null) delete patch.acknowledged_by;
+  if (patch.dismissed_by === null) delete patch.dismissed_by;
 
   const { error: updErr } = await db.from("alerts").update(patch).eq("id", id);
   if (updErr) throw new Error(updErr.message);
 
   await addAudit({
-    action: auditAction,
+    action: transition.auditAction,
     userId: auth.userId,
     role: "admin",
     details: {
       alertId: id,
-      from: current,
-      to: (patch as { status: string }).status,
       actor: auth.userId,
-      assignee: action === "assign" ? body.userId : undefined,
-      note: note || undefined,
-      escalationLevel: action === "escalate" ? Number(existing.escalation_level ?? 0) + 1 : undefined,
+      assignee: body.action === "assign" ? body.userId : undefined,
+      note: typeof body.note === "string" ? body.note.trim() : undefined,
+      escalationLevel:
+        body.action === "escalate"
+          ? Number(existing.escalation_level ?? 0) + 1
+          : undefined,
       severity: existing.severity,
     },
   });
 
   return NextResponse.json({
     success: true,
-    data: { id, status: (patch as { status: string }).status, changed: true },
+    data: { id, status: transition.status, changed: true },
   });
 }
 
