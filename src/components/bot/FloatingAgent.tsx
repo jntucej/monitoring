@@ -606,7 +606,7 @@ export function FloatingAgent() {
 
   // Session management — shared active session ID synchronized with Voice Orb
     const [sessionId, setSessionId] = useState<string | undefined>(conversationId || undefined);
-    const apiBaseUrl = import.meta.env?.NEXT_PUBLIC_APP_BASE_URL || import.meta.env?.VITE_API_BASE_URL || "";
+    const apiBaseUrl = (process.env.NEXT_PUBLIC_APP_BASE_URL as string) || (process.env.VITE_API_BASE_URL as string) || "";
 
     // Callback when session changes — notifies parent/consumer
     const onSessionChange = useCallback((newSessionId: string) => {

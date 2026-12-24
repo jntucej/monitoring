@@ -75,7 +75,7 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
   );
 
   // 2. Calculate risk level
-  studentsInHostelAbsent.forEach((student) => {
+  studentsInHostelAbsent.forEach((student: any) => {
     if (student.absence_count >= 7 || !student.has_active_leave) {
       student.riskLevel = "high";
     } else if (student.absence_count >= 3) {
