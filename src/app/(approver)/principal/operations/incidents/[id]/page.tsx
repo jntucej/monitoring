@@ -47,12 +47,11 @@ interface EscalationRow {
 }
 
 interface AuditRow {
-  id?: string;
+  event_id?: string;
   action: string;
-  user_name?: string;
-  user_name_str?: string;
+  actor_name?: string | null;
   details?: unknown;
-  timestamp?: string;
+  created_at?: string;
 }
 
 function fmtTs(v?: string | null) {
@@ -72,7 +71,7 @@ export default function IncidentDetailPage() {
     "/api/principal/escalations?open=false&limit=100",
     { ttlMs: 60_000 },
   );
-  const audit = useApiResource<{ success?: boolean; data?: AuditRow[] }>(
+  const audit = useApiResource<{ success?: boolean; decisions?: AuditRow[]; total?: number }>(
     "/api/principal/audit?limit=40",
     { ttlMs: 60_000 },
   );
@@ -97,7 +96,7 @@ export default function IncidentDetailPage() {
 
   const relatedAudit = useMemo(
     () =>
-      (audit.data?.data ?? []).filter((a) =>
+      (audit.data?.decisions ?? []).filter((a) =>
         JSON.stringify(a.details ?? "").toLowerCase().includes(id.toLowerCase())
       ),
     [audit.data, id]
@@ -148,8 +147,6 @@ export default function IncidentDetailPage() {
       <PageHeader
         title="Incident Detail"
         subtitle={alert?.title || alert?.message || `Alert ${id}`}
-        backHref="/principal/operations/incidents"
-        backLabel="All incidents"
         actions={
           !isResolved ? (
             <button
@@ -199,7 +196,7 @@ export default function IncidentDetailPage() {
             <KpiCard
               label="Linked gate"
               value={alert.gateId ? "Yes" : "—"}
-              tone={alert.gateId ? "primary" : "neutral"}
+              tone={alert.gateId ? "info" : "neutral"}
             />
           </div>
 
@@ -294,7 +291,7 @@ export default function IncidentDetailPage() {
                 {relatedAudit.length > 0 ? (
                   <ol className="relative border-l border-border ml-1.5 space-y-3">
                     {relatedAudit.map((a, i) => (
-                      <li key={a.id ?? i} className="ml-4">
+                      <li key={a.event_id ?? i} className="ml-4">
                         <span
                           className={`absolute -left-[5px] size-2.5 rounded-full ring-2 ring-bg-surface ${
                             i === 0 ? "bg-rose-500" : "bg-bg-elevated"
@@ -304,7 +301,7 @@ export default function IncidentDetailPage() {
                           {a.action}
                         </p>
                         <p className="mt-0.5 text-[10px] text-text-muted">
-                          {a.user_name || "unknown"} · {fmtTs(a.timestamp)}
+                          {a.actor_name || "unknown"} · {fmtTs(a.created_at)}
                         </p>
                       </li>
                     ))}
