@@ -5,6 +5,8 @@ import { Menu, X } from "lucide-react";
 import { ScrollEdgeBlue } from "@/components/shared/ScrollEdgeBlue";
 import { RoleSearchBar } from "@/components/shared/RoleSearchBar";
 import { RoleNotificationBell } from "@/components/shell/RoleNotificationBell";
+import { WorkspaceSwitcher } from "@/components/identity/WorkspaceSwitcher";
+import { OrgContextSelector } from "@/components/identity/OrgContextSelector";
 import { PrincipalSidebar } from "./PrincipalSidebar";
 import { FocusMode } from "../_retention/FocusMode";
 
@@ -42,8 +44,10 @@ export function PrincipalDesktopShell({ children }: { children: React.ReactNode 
       <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
         <ScrollEdgeBlue className="h-full">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 pt-3 sm:px-6 lg:px-8">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 flex items-center gap-3">
               <RoleSearchBar role="principal" />
+              <WorkspaceSwitcher />
+              <OrgContextSelector />
             </div>
             <RoleNotificationBell className="hidden lg:inline-flex shrink-0" />
           </div>
