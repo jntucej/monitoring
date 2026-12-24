@@ -3,8 +3,10 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import { useApiResource } from "@/hooks/useApiResource";
+import { useEffect } from "react";
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
 import { PageLoading as Loading } from "@/components/shared/LoadingStates";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -52,6 +54,15 @@ interface EvidenceItem {
   added_at: string;
 }
 
+interface DocumentItem {
+  evidence_id: string;
+  kind: string;
+  reference_id: string | null;
+  note: string | null;
+  added_by: string | null;
+  added_at: string;
+}
+
 interface CaseDetailPayload {
   case: CaseRow & { events?: Array<{ event: string; detail: unknown; created_at: string }> };
   evidence: EvidenceItem[];
@@ -83,8 +94,46 @@ export default function CaseDetailPage() {
     { ttlMs: 15_000, enabled: !!caseId },
   );
 
+  async function uploadDoc(e: React.FormEvent) {
+    e.preventDefault();
+    if (!docFile || !caseId) return;
+    setDocUploading(true);
+    setDocError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", docFile);
+      if (docNote) fd.append("note", docNote);
+      const res = await fetch(`/api/cases/${encodeURIComponent(caseId)}/documents`, { method: "POST", body: fd });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.error?.message || j?.message || "Upload failed");
+      setDocFile(null);
+      setDocNote("");
+      await refreshDocs();
+    } catch (err) {
+      setDocError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setDocUploading(false);
+    }
+  }
+
   const c = data?.data?.case;
   const evidence = data?.data?.evidence ?? [];
+  const [docs, setDocs] = useState<DocumentItem[]>([]);
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [docNote, setDocNote] = useState("");
+  const [docUploading, setDocUploading] = useState(false);
+  const [docError, setDocError] = useState<string | null>(null);
+
+  async function refreshDocs() {
+    if (!caseId) return;
+    try {
+      const res = await fetch(`/api/cases/${encodeURIComponent(caseId)}/documents`, { headers: { "Content-Type": "application/json" } });
+      const j = await res.json();
+      if (j?.documents) setDocs(j.documents as DocumentItem[]);
+    } catch { /* ignore */ }
+  }
+  // load docs on mount
+  useEffect(() => { refreshDocs(); }, [caseId]);
 
   return (
     <div className="space-y-4">
@@ -245,6 +294,53 @@ export default function CaseDetailPage() {
             ) : (
               <p className="text-xs text-text-muted">No evidence items recorded for this case.</p>
             )}
+          </section>
+
+          {/* Documents */}
+          <section className="surface-card p-4 space-y-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+              <Paperclip className="size-4 text-action-primary" />
+              Documents ({docs.length})
+            </h2>
+            {docs.length > 0 ? (
+              <ul className="space-y-1.5">
+                {docs.map((d) => (
+                  <li key={d.evidence_id} className="rounded-lg bg-bg-elevated px-3 py-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-text-primary truncate">
+                        {d.reference_id ?? "document"}
+                      </span>
+                      <span className="text-[11px] text-text-muted">{formatDateTime(d.added_at)}</span>
+                    </div>
+                    {d.note && <p className="mt-0.5 text-text-secondary">{d.note}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-text-muted">No documents uploaded for this case.</p>
+            )}
+            <form onSubmit={uploadDoc} className="mt-3 space-y-2 border-t border-border pt-3">
+              <input
+                type="file"
+                onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
+                className="block w-full text-xs text-text-secondary"
+              />
+              <input
+                type="text"
+                value={docNote}
+                onChange={(e) => setDocNote(e.target.value)}
+                placeholder="Optional note"
+                className="w-full rounded-lg border border-border bg-bg-elevated px-2 py-1.5 text-xs text-text-primary"
+              />
+              {docError && <p className="text-xs text-rose-600">{docError}</p>}
+              <button
+                type="submit"
+                disabled={!docFile || docUploading}
+                className="rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {docUploading ? "Uploading…" : "Upload document"}
+              </button>
+            </form>
           </section>
 
           {/* Payload */}

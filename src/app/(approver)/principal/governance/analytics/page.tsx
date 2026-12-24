@@ -6,7 +6,7 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageLoading as Loading } from "@/components/shared/LoadingStates";
-import { KpiCard } from "@/components/principal/_shared/KpiCard";
+import { KpiCard } from "../../_shared/KpiCard";
 import { formatDateTime } from "@/lib/utils";
 import { ChevronRight, ShieldCheck, Clock, FileText } from "lucide-react";
 

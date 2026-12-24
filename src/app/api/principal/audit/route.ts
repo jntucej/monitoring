@@ -68,6 +68,7 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   const offset = Math.max(Number(sp.get("offset") ?? 0) || 0, 0);
   const resource = sp.get("resource") ?? "";
   const action = sp.get("action") ?? "";
+  const resourceId = sp.get("resource_id") ?? "";
   const since = parseSince(sp.get("since"));
   const includeSummary = sp.get("summary") === "1";
 
@@ -81,6 +82,10 @@ async function implGet(req: NextRequest, _ctx: { auth: AuthContext }) {
   if (action) {
     params.push(action);
     where.push(`ae.action = $${params.length}`);
+  }
+  if (resourceId) {
+    params.push(resourceId);
+    where.push(`ae.resource_id = $${params.length}`);
   }
   if (since) {
     params.push(since);
