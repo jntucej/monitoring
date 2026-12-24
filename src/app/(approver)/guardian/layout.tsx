@@ -26,7 +26,7 @@ export default function GuardianConsoleLayout({
 }) {
   return (
     <AuthGuard
-      allowedRoles={["guardian", "parent", "admin", "sysadmin"] as Role[]}
+      allowedRoles={["guardian", "parent"] as Role[]}
     >
       <Suspense fallback={<PageLoading />}>
         <RoleResponsiveShell manifest={MANIFEST}>

@@ -415,7 +415,7 @@ function ChildStatusInner() {
 }
 export default function ChildStatusPage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
+    <AuthGuard allowedRoles={['guardian', 'parent']}>
       <Suspense fallback={<PageLoading />}>
         <ChildStatusInner />
       </Suspense>

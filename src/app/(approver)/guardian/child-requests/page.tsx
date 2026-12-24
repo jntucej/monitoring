@@ -440,7 +440,7 @@ function ChildRequestsInner() {
 }
 export default function ChildRequestsPage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
+    <AuthGuard allowedRoles={['guardian', 'parent']}>
       <Suspense fallback={<PageLoading />}>
         <ChildRequestsInner />
       </Suspense>

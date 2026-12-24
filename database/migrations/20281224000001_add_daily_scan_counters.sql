@@ -35,8 +35,8 @@ FROM (
          COUNT(*) FILTER (WHERE direction = 'OUT')::int    AS out_count,
          ARRAY_AGG(DISTINCT reason) FILTER (WHERE reason LIKE 'UNAPPROVED_%') AS anomalies
   FROM public.movement_logs
-  WHERE timestamp >= (CURRENT_DATE AT TIME ZONE 'Asia/Kolkata')
-    AND timestamp <  (CURRENT_DATE + 1 AT TIME ZONE 'Asia/Kolkata')
+  WHERE timestamp >= (CURRENT_DATE AT TIME ZONE 'Asia/Kolkata')::date::timestamptz
+    AND timestamp <  ((CURRENT_DATE + INTERVAL '1 day') AT TIME ZONE 'Asia/Kolkata')
   GROUP BY user_id
 ) m
 WHERE co.user_id = m.user_id;

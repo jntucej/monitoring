@@ -166,7 +166,7 @@ function ChildSelector({ onPick }: { onPick: (id: string) => void }) {
 
 export default function ChildAttendancePage() {
   return (
-    <AuthGuard allowedRoles={["guardian", "parent", "admin", "sysadmin"]}>
+    <AuthGuard allowedRoles={["guardian", "parent"]}>
       <Suspense fallback={<PageLoading />}>
         <ChildAttendanceInner />
       </Suspense>

@@ -370,7 +370,7 @@ function groupedMonth(events: CalendarEvent[]): [string, CalendarEvent[]][] {
 }
 export default function VisitSchedulePage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
+    <AuthGuard allowedRoles={['guardian', 'parent']}>
       <Suspense fallback={<PageLoading />}>
         <VisitScheduleInner />
       </Suspense>

@@ -241,7 +241,7 @@ function ContactInfoInner() {
 }
 export default function ContactInfoPage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
+    <AuthGuard allowedRoles={['guardian', 'parent']}>
       <Suspense fallback={<PageLoading />}>
         <ContactInfoInner />
       </Suspense>

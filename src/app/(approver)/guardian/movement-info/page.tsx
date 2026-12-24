@@ -318,7 +318,7 @@ function MovementInfoInner() {
 }
 export default function MovementInfoPage() {
   return (
-    <AuthGuard allowedRoles={['guardian', 'parent', 'admin', 'sysadmin']}>
+    <AuthGuard allowedRoles={['guardian', 'parent']}>
       <Suspense fallback={<PageLoading />}>
         <MovementInfoInner />
       </Suspense>
