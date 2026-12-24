@@ -133,8 +133,12 @@ LANGUAGE plpgsql
 AS $function$
 BEGIN
   DELETE FROM public.scan_nonces
-  WHERE expires_at < NOW()
-  LIMIT 100;
+  WHERE id IN (
+    SELECT id FROM public.scan_nonces
+    WHERE expires_at < NOW()
+    ORDER BY expires_at ASC
+    LIMIT 100 OFFSET 0
+  );
   RETURN NEW;
 END; $function$;
 
@@ -145,11 +149,11 @@ CREATE TRIGGER trg_cleanup_expired_nonces
 
 -- ── 5. Index: Fast per-user per-day scan lookups ──────────────────────────
 CREATE INDEX IF NOT EXISTS idx_movement_logs_user_day
-  ON public.movement_logs (user_id, (timestamp AT TIME ZONE 'Asia/Kolkata')::date, direction);
+  ON public.movement_logs (user_id, date_trunc('day', timestamp AT TIME ZONE 'Asia/Kolkata'), direction);
 
 -- ── 6. Index: Fast permission validity checks ─────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_permissions_user_validity
-  ON public.permissions (user_id, status, valid_from, valid_until)
+  ON public.permissions (requester_user_id, status, from_date, to_date)
   WHERE status = 'APPROVED';
 
 -- ── 7. CHECK constraint: direction must be IN or OUT ──────────────────────
