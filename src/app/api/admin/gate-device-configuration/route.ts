@@ -28,7 +28,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
         allowed_radius_meters: number | null;
       }>(
         `SELECT id, location_code, name, location, type, is_active,
-                NULL AS latitude, NULL AS longitude, NULL AS allowed_radius_meters
+                latitude, longitude, allowed_radius_meters
            FROM public.locations ORDER BY location_code`
       ),
       query<{ location_code: string; day_of_week: number; open_time: string; close_time: string; is_active: boolean }>(

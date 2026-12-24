@@ -65,7 +65,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
                 ml.location_id,
                 ml.location_name,
                 ml.timestamp,
-                ml.is_manual AS scan_type,
+                (CASE WHEN ml.is_manual THEN 'manual' ELSE 'device' END) AS scan_type,
                 ml.is_correction AS is_correction,
                 ml.timestamp AS created_at
            FROM movement_logs ml
@@ -84,7 +84,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
     const counts = {
       total: flagged.length,
       corrections: rows.filter((r) => Boolean(r.is_correction)).length,
-      manual: rows.filter((r) => r.scan_type === "manual" || r.scan_type === "MANUAL" || r.scan_type === "true" || r.scan_type === "True").length,
+      manual: rows.filter((r) => r.scan_type === "manual").length,
       denied: rows.filter((r) => r.reason && /denied|rejected|blocked/i.test(String(r.reason))).length,
     };
 

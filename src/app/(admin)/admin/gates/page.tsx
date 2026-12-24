@@ -314,6 +314,7 @@ export default function AdminGatesPage() {
                   onChange={(e) => setCreateForm({ ...createForm, type: e.target.value })}
                   className="surface-card mt-1 w-full min-h-11 px-3 py-2 bg-bg-elevated text-sm text-text-primary outline-none focus:"
                 >
+                  <option value="main">main</option>
                   <option value="standard">standard</option>
                   <option value="staff">staff</option>
                   <option value="student">student</option>
