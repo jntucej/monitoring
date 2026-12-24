@@ -9,18 +9,27 @@
  * GET /api/mess/menus?week_start= and acts via the existing
  * /api/mess/menu-items + /api/mess/menu/[id]/publish endpoints.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Send, Loader2, AlertTriangle, Flame } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { Plus, Send, Loader2, AlertTriangle, Flame, Check, X } from "lucide-react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { getAuthHeaders } from "@/lib/utils";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
+
+interface SignoffRecord {
+  decision: "approved" | "rejected";
+  note: string | null;
+  by: string;
+  role: string;
+  at: string;
+}
 
 interface WeeklyMenu {
   id: string;
   week_start: string;
   version: number;
   status: "draft" | "published" | "superseded";
+  committee_signoff: SignoffRecord | null;
   items: Array<{
     id: string;
     catalog_item_id: string;
@@ -46,6 +55,7 @@ export function MenuEditor({ weekStart }: { weekStart?: string }) {
   const [newItem, setNewItem] = useState({ catalogItemId: "", dayOfWeek: 1, mealType: "lunch", isNew: false });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [signoff, setSignoff] = useState<SignoffRecord | null>(null);
 
   const url = useMemo(
     () => `/api/mess/menus?week_start=${encodeURIComponent(week)}`,
@@ -102,6 +112,30 @@ export function MenuEditor({ weekStart }: { weekStart?: string }) {
     }
   };
 
+  const submitSignoff = async (decision: "approved" | "rejected") => {
+    if (!data) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const note = window.prompt(decision === "approved" ? "Optional note for the record:" : "Reason for rejection (optional):");
+      const res = await fetch(`/api/mess/menu/${data.id}/signoff`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ decision, note: note ?? undefined }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.success) {
+        setErr(`Sign-off failed: ${body?.error?.message ?? `HTTP ${res.status}`}`);
+        return;
+      }
+      setSignoff(body.data.signoff as SignoffRecord);
+      setErr(null);
+      refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <WidgetBoundary>
       <div className="surface-card p-4 space-y-4">
@@ -132,6 +166,46 @@ export function MenuEditor({ weekStart }: { weekStart?: string }) {
             <div className="text-xs text-action-muted">
               Status: <span className="font-medium text-action-emphasis">{data.status}</span>
               {data.status === "draft" && " · editable"}
+            </div>
+
+            {/* Committee sign-off — persisted via /api/mess/menu/[id]/signoff */}
+            <div className="surface-card p-3 space-y-2">
+              <p className="text-xs font-semibold text-action-emphasis">Committee sign-off</p>
+              {(() => {
+                const rec = signoff ?? data.committee_signoff;
+                return rec ? (
+                  <p className="text-xs">
+                    <span className={rec.decision === "approved" ? "text-emerald-500 font-semibold" : "text-rose-500 font-semibold"}>
+                      {rec.decision}
+                    </span>
+                    <span className="text-action-muted"> by {rec.role} · {new Date(rec.at).toLocaleString("en-IN")}</span>
+                    {rec.note && <span className="block text-action-muted">Note: {rec.note}</span>}
+                  </p>
+                ) : (
+                  <p className="text-xs text-action-muted">No sign-off recorded for this draft yet.</p>
+                );
+              })()}
+              {data.status === "draft" && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => submitSignoff("approved")}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-500 text-xs font-medium hover:bg-emerald-500/25 disabled:opacity-50"
+                  >
+                    <Check className="w-3.5 h-3.5" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => submitSignoff("rejected")}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-rose-500/15 text-rose-500 text-xs font-medium hover:bg-rose-500/25 disabled:opacity-50"
+                  >
+                    <X className="w-3.5 h-3.5" /> Reject
+                  </button>
+                  {busy && <Loader2 className="w-3.5 h-3.5 animate-spin text-action-muted" />}
+                </div>
+              )}
             </div>
 
             <ul className="space-y-1">
