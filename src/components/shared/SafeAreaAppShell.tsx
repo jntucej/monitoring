@@ -101,9 +101,11 @@ export function SafeAreaAppShell({ children }: SafeAreaAppShellProps) {
         // which shows through behind the transparent hero/section areas and
         // at the overscroll edges — dark ink text on a dark canvas. Hardcode
         // the landing canvas so it matches `html:has([data-home]) body`.
-        isHome || isLogin
-          ? "bg-[#F3F4F6] text-[#111827]"
-          : "bg-bg-base text-text-primary"
+        isHome
+          ? "bg-white text-[#111827]"
+          : isLogin
+            ? "bg-[#F3F4F6] text-[#111827]"
+            : "bg-bg-base text-text-primary"
       }`}
     >
       {/* Global loading overlay — covers the entire shell until auth hydrates.
