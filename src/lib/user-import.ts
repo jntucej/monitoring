@@ -171,6 +171,18 @@ export interface CommitResult {
    * student; the code is also persisted in the enrollment_codes table.
    */
   bootstrapCodes: Array<{ row: number; roll: string | null; code: string }>;
+  /**
+   * One-time credentials for newly-imported users: auto-generated password
+   * + one-time login PIN, returned ONCE at commit time. Only present for
+   * freshly-created rows. Hashes are persisted; plaintext is never
+   * re-served by any later endpoint.
+   */
+  onboardingCredentials: Array<{
+    row: number;
+    roll: string | null;
+    password: string;
+    pin: string;
+  }>;
 }
 
 /**
@@ -553,13 +565,24 @@ export interface BulkImportOutcome {
   report: BulkImportReport;
   /** Only the rows that were actually committed (status === 'imported'). */
   committedRows: ImportRow[];
-  /**
-   * B7: one-shot web_bootstrap enrollment codes issued for each freshly
-   * imported student row. Populated only when the enrollment-code insert
-   * succeeded; a failed code issue leaves the row imported but without a
-   * code (admin can re-issue manually later).
+  /** Per-row web_bootstrap enrollment codes, keyed by row number. Only
+   * populated for newly imported students; the code is also persisted in
+   * the enrollment_codes table (code_hash only).
    */
   bootstrapCodes: Array<{ row: number; roll: string | null; code: string }>;
+  /**
+   * One-time credentials for newly imported students: auto-generated
+   * password + one-time login PIN, returned ONCE at commit time so the
+   * admin can hand them to the student (printed/exported). Hashes are
+   * stored in the DB; plaintext is NOT re-served by any later endpoint.
+   * Only present for rows that were newly created (status === 'imported').
+   */
+  onboardingCredentials: Array<{
+    row: number;
+    roll: string | null;
+    password: string;
+    pin: string;
+  }>;
 }
 
 /**
@@ -644,6 +667,7 @@ export async function runBulkImport(
   // Commit only the genuinely-new rows.
   const commit = await commitImport(toCommit, actorId, skipErrors);
   const bootstrapCodes = commit.bootstrapCodes;
+  const onboardingCredentials = commit.onboardingCredentials;
 
   // Fold commit-level failures back onto the report (a row that errored while
   // inserting becomes 'invalid' with the commit error).
@@ -678,6 +702,7 @@ export async function runBulkImport(
     },
     committedRows: toCommit,
     bootstrapCodes,
+    onboardingCredentials,
   };
 }
 
@@ -705,6 +730,7 @@ export async function commitImport(
   let failedCount = 0;
   const errors: Array<{ row: number; error: string }> = [];
   const bootstrapCodes: Array<{ row: number; roll: string | null; code: string }> = [];
+  const onboardingCredentials: Array<{ row: number; roll: string | null; password: string; pin: string }> = [];
 
   for (const res of rowResults) {
     if (res.error) {
@@ -714,6 +740,16 @@ export async function commitImport(
       importedCount++;
       if (res.bootstrapCode) {
         bootstrapCodes.push({ row: res.row, roll: res.roll ?? null, code: res.bootstrapCode });
+      }
+      // One-time credentials are returned ONLY for freshly-created rows
+      // (res.onboardingCreds is set by processSingleRow on the new-user path).
+      if (res.onboardingCreds) {
+        onboardingCredentials.push({
+          row: res.row,
+          roll: res.roll ?? null,
+          password: res.onboardingCreds.password,
+          pin: res.onboardingCreds.pin,
+        });
       }
     }
   }
@@ -737,6 +773,7 @@ export async function commitImport(
     failedCount,
     errors,
     bootstrapCodes,
+    onboardingCredentials,
   };
 }
 
@@ -753,11 +790,26 @@ async function processSingleRow(
   rowNum: number,
   supabase: any,
   _actorId: string
-): Promise<{ row: number; error: string | null; bootstrapCode?: string; roll?: string | null }> {
+): Promise<{
+  row: number;
+  error: string | null;
+  bootstrapCode?: string;
+  roll?: string | null;
+  onboardingCreds?: { password: string; pin: string };
+}> {
   try {
     const salt = await bcrypt.genSalt(10);
-    const pwHash = await bcrypt.hash(crypto.randomBytes(16).toString("hex") + "Welcome@123", salt);
-    const pinHash = await bcrypt.hash(String(randomInt(1000, 9999 + 1)), salt);
+    // Auto-generate a strong password + one-time login PIN for every
+    // freshly-created user. The plaintext is returned ONCE in the commit
+    // report (onboardingCredentials); only the hashes are persisted.
+    const newPassword =
+      crypto.randomBytes(8).toString("hex").toUpperCase().slice(0, 8) +
+      "!" +
+      String(randomInt(1000, 9999));
+    const newPin = String(randomInt(1000, 9999 + 1));
+    const pwHash = await bcrypt.hash(newPassword, salt);
+    const pinHash = await bcrypt.hash(newPin, salt);
+    const onboardingCreds = { password: newPassword, pin: newPin };
     const { data: existing } = await supabase
       .from("users")
       .select("id, role")
@@ -794,7 +846,7 @@ async function processSingleRow(
         password_hash: pwHash,
         pin_hash: pinHash,
         initial_pin_hash: pinHash,
-        // The imported password is an initial credential the user did not
+        // The imported password is an auto-generated credential the user did not
         // choose — flag it for a mandatory rotation on first use.
         password_must_change: true,
         created_at: new Date().toISOString(),
@@ -1000,6 +1052,7 @@ async function processSingleRow(
       error: null,
       bootstrapCode: bootstrapCode ?? undefined,
       roll: row.roll || row.uniqueId || null,
+      onboardingCreds,
     };
   } catch (err) {
     return { row: rowNum, error: errMsg(err) || "Failed to process row" };

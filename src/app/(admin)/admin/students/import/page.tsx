@@ -92,7 +92,20 @@ export default function AdminStudentsImportPage() {
       const json = await res.json();
       if (!res.ok || !json.success) setErrorMsg(json.error?.message || "Import failed.");
       else {
-        setCommitResult(json.data);
+        // The commit response spreads the BulkImportReport at top level, so
+        // merge `data` (counts + report + onboardingCredentials) with the
+        // top-level report fields so CsvValidationPreview's per-row table works.
+        const data = json.data ?? {};
+        setCommitResult({
+          ...data,
+          success: true,
+          importedCount: data.importedCount,
+          failedCount: data.failedCount,
+          skipped: data.skipped,
+          report: data.report,
+          onboardingCredentials: data.onboardingCredentials,
+          bootstrapCodes: data.bootstrapCodes,
+        });
         setValidationResult(null);
         setCsvText("");
       }

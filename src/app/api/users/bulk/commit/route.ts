@@ -44,16 +44,27 @@ async function handlePost(req: NextRequest, context: { auth: AuthContext }) {
         // so the admin can hand each out-of-band to redeem at /bootstrap?code=.
         // Also persisted in the enrollment_codes table (code_hash only).
         bootstrapCodes: outcome.bootstrapCodes,
+        // One-time auto-generated password + PIN for freshly imported users.
+        // Shown ONCE here (and in the exportable report); the DB stores
+        // hashes only — no endpoint re-serves these later.
+        onboardingCredentials: outcome.onboardingCredentials,
       } satisfies {
         importedCount: number;
         failedCount: number;
         skipped: number;
         report: BulkImportReport;
         bootstrapCodes: Array<{ row: number; roll: string | null; code: string }>;
+        onboardingCredentials: Array<{
+          row: number;
+          roll: string | null;
+          password: string;
+          pin: string;
+        }>;
       },
       // Also expose the classic shape for the older CsvBulkImporter caller.
       ...report,
       bootstrapCodes: outcome.bootstrapCodes,
+      onboardingCredentials: outcome.onboardingCredentials,
     });
   } catch (error) {
     return NextResponse.json({ success: false, error: { message: errMsg(error) || "Commit failed" } }, { status: 500 });
