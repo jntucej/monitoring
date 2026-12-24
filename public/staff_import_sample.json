@@ -1,6 +1,6 @@
 [
   {
-    "emp_code": "TF-0001",
+    "emp_code": "UCEJ-1001",
     "full_name": "Dr. Ramesh Kumar",
     "email": "ramesh.kumar@cej.ac.in",
     "role": "faculty",
@@ -10,7 +10,7 @@
     "employment_type": "PERMANENT",
     "status": "ACTIVE",
     "photo_url": "/photos/tej/tf-0001.jpg",
-    "qr_code": "QR-TF0001"
+    "qr_code": "QR-UCEJ1001"
   },
   {
     "full_name": "Ms. Lakshmi Rao",
@@ -22,7 +22,7 @@
     "employment_type": "PERMANENT"
   },
   {
-    "emp_code": "DRIV-0001",
+    "emp_code": "UCEJ-1004",
     "full_name": "Mr. Ravi Kumar",
     "email": "ravi.driver@cej.ac.in",
     "role": "staff",

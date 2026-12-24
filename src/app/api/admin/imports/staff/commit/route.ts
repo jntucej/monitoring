@@ -68,6 +68,45 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
         let skippedDup = 0;
         const newStaffIds: string[] = [];
         const generatedPasswords: Array<{ empCode: string; password: string; pin: string }> = [];
+        const warnings: string[] = [];
+        const reportRows: Array<{
+          rowNo: number;
+          code: string;
+          name: string;
+          email: string;
+          role: string;
+          staffCategory: string;
+          department: string;
+          employmentType: string;
+          status: "COMMITTED" | "SKIPPED_DUPLICATE" | "LINKED_EXISTING_USER";
+          errors: string[];
+          warnings: string[];
+          committed: boolean;
+        }> = [];
+
+        function pushReportRow(
+          row: { row_no: number; validation_errors?: unknown },
+          p: Record<string, any>,
+          empCode: string,
+          status: "COMMITTED" | "SKIPPED_DUPLICATE" | "LINKED_EXISTING_USER",
+          committed: boolean,
+          rowWarnings: string[] = []
+        ) {
+          reportRows.push({
+            rowNo: row.row_no,
+            code: empCode,
+            name: String(p.full_name ?? ""),
+            email: String(p.email ?? ""),
+            role: String(p.role ?? ""),
+            staffCategory: String(p.staff_category ?? ""),
+            department: String(p.department ?? ""),
+            employmentType: String(p.employment_type ?? ""),
+            status,
+            errors: [],
+            warnings: rowWarnings,
+            committed,
+          });
+        }
 
         for (const row of rowsRes.rows) {
           const p = (row.raw_payload || {}) as Record<string, any>;
@@ -88,12 +127,16 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
             );
             if (exStaff.rows.length > 0) {
               skippedDup++;
+              const ve = row.validation_errors as { warnings?: string[] } | null;
+              pushReportRow(row, p, empCode, "SKIPPED_DUPLICATE", false, ve?.warnings ?? []);
               continue;
             }
             // user exists but staff_profiles missing → link + create profile
             // (fall through with the existing user id)
             await upsertStaffProfile(client, exUser.rows[0].id, empCode, p);
             committed++;
+            const ve2 = row.validation_errors as { warnings?: string[] } | null;
+            pushReportRow(row, p, empCode, "LINKED_EXISTING_USER", true, ve2?.warnings ?? []);
             continue;
           }
 
@@ -118,6 +161,8 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
           const userId = insUser.rows[0]?.id;
           if (!userId) {
             skippedDup++;
+            const ve3 = row.validation_errors as { warnings?: string[] } | null;
+            pushReportRow(row, p, empCode, "SKIPPED_DUPLICATE", false, ve3?.warnings ?? []);
             continue;
           }
 
@@ -146,19 +191,31 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
             }
           }
 
-          // Department membership.
+          // Department membership — use the department code (text) from CSV.
+          // The departments table uses code as its primary key.
           if (String(p.department ?? "").trim()) {
-            await client.query(
-              `INSERT INTO public.user_departments (user_id, department_id, is_primary)
-               VALUES ($1::uuid, $2, TRUE)
-               ON CONFLICT (user_id, department_id) DO NOTHING`,
-              [userId, String(p.department).trim()]
+            const deptCode = String(p.department).trim();
+            const deptCheck = await client.query(
+              `SELECT 1 FROM public.departments WHERE code = $1 LIMIT 1`,
+              [deptCode]
             );
+            if (deptCheck.rows.length > 0) {
+              await client.query(
+                `INSERT INTO public.user_departments (user_id, department_id, is_primary)
+                 VALUES ($1::uuid, $2, TRUE)
+                 ON CONFLICT (user_id, department_id) DO NOTHING`,
+                [userId, deptCode]
+              );
+            } else {
+              warnings.push(`department "${deptCode}" not found in departments table — skipping membership`);
+            }
           }
 
           await upsertStaffProfile(client, userId, empCode, p);
           newStaffIds.push(userId);
           committed++;
+          const ve4 = row.validation_errors as { warnings?: string[] } | null;
+          pushReportRow(row, p, empCode, "COMMITTED", true, [...(ve4?.warnings ?? []), ...warnings]);
         }
 
         await client.query(
@@ -168,7 +225,7 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
           [batch.id]
         );
 
-        return { committed, skippedDup, newStaffIds, generatedPasswords };
+        return { committed, skippedDup, newStaffIds, generatedPasswords, reportRows };
       },
       [
         {
@@ -184,10 +241,24 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
       { currentUserId: actor.userId }
     );
 
-    const { committed, skippedDup, generatedPasswords } = commitRes.data as {
+    const { committed, skippedDup, generatedPasswords, reportRows } = commitRes.data as {
       committed: number;
       skippedDup: number;
       generatedPasswords: Array<{ empCode: string; password: string; pin: string }>;
+      reportRows: Array<{
+        rowNo: number;
+        code: string;
+        name: string;
+        email: string;
+        role: string;
+        staffCategory: string;
+        department: string;
+        employmentType: string;
+        status: "COMMITTED" | "SKIPPED_DUPLICATE" | "LINKED_EXISTING_USER";
+        errors: string[];
+        warnings: string[];
+        committed: boolean;
+      }>;
     };
 
     return NextResponse.json({
@@ -201,6 +272,7 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
         // hand to the employee. Hashes are in the DB; plaintext shown here
         // is NOT re-served by any later endpoint.
         generatedCredentials: generatedPasswords,
+        report: reportRows,
         note:
           committed > 0
             ? `${committed} staff committed, ${skippedDup} duplicates skipped, ${batch.error_rows} quarantined (not committed)`
@@ -245,10 +317,10 @@ async function upsertStaffProfile(
         system_role_key, employment_type, primary_department,
         desk_unit, block_or_zone, reporting_to_role, reporting_to_staff_id,
         escalation_sla_hours, shift_or_working_hours, allowed_campus_zones,
-        vendor_contract_ref, vendor_contract_expires_at, verified_email,
+        map_visibility_mode, vendor_contract_ref, vendor_contract_expires_at, verified_email,
         verified_phone, emergency_contact, notification_channel, owner_role)
      VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-             $13, $14, $15::text[], $16, $17::timestamptz, $18, $19, $20, $21, $22)
+             $13, $14, $15::text[], $16, $17, $18::timestamptz, $19, $20, $21, $22, $23)
      ON CONFLICT (employee_code) DO UPDATE SET
        full_name = EXCLUDED.full_name,
        staff_category = EXCLUDED.staff_category,
@@ -273,6 +345,7 @@ async function upsertStaffProfile(
       p.escalation_sla_hours ? Number(p.escalation_sla_hours) : null,
       String(p.shift_or_working_hours ?? "").trim() || null,
       csvToArray(String(p.allowed_campus_zones ?? "")),
+      'block_occupancy', // default map_visibility_mode
       vendorRef,
       vendorExpiry,
       String(p.verified_email ?? p.email ?? "").trim() || null,

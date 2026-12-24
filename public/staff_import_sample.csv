@@ -1,7 +1,7 @@
 emp_code,full_name,email,role,staff_category,designation,department,employment_type,status,vendor_contract_ref,vendor_contract_expires_at,phone,photo_url,qr_code
-TF-0001,Dr. Ramesh Kumar,ramesh.kumar@cej.ac.in,faculty,TEACHING,Associate Professor,CSE,PERMANENT,ACTIVE,,,,
-TF-0002,Prof. Anita Sharma,anita.sharma@cej.ac.in,hod,TEACHING,Head of Department,CSE,PERMANENT,ACTIVE,,,,
-OD-0001,Mr. Vikram Singh,vikram.singh@cej.ac.in,staff,ADMINISTRATIVE,Office Assistant,Administration,PERMANENT,ACTIVE,,,,
-DRIV-0001,Mr. Ravi Kumar,ravi.driver@cej.ac.in,staff,ADMINISTRATIVE,Driver,Campus Ops,OUTSOURCED,ACTIVE,VND-2026-014,2027-06-30,,,,
+UCEJ-1001,Dr. Ramesh Kumar,ramesh.kumar@cej.ac.in,faculty,TEACHING,Associate Professor,CSE,PERMANENT,ACTIVE,,,,
+UCEJ-1002,Prof. Anita Sharma,anita.sharma@cej.ac.in,hod,TEACHING,Head of Department,CSE,PERMANENT,ACTIVE,,,,
+UCEJ-1003,Mr. Vikram Singh,vikram.singh@cej.ac.in,staff,ADMINISTRATIVE,Office Assistant,Administration,PERMANENT,ACTIVE,,,,
+UCEJ-1004,Mr. Ravi Kumar,ravi.driver@cej.ac.in,staff,ADMINISTRATIVE,Driver,Campus Ops,OUTSOURCED,ACTIVE,VND-2026-014,2027-06-30,,,,
 ,Ms. Lakshmi Rao,lakshmi.rao@cej.ac.in,faculty,TEACHING,Lecturer,ECE,PERMANENT,ACTIVE,,,,
 BAD-ROW,John Doe,john.doe@unknown.org,invalid_role,INVALID,Designation,CSE,PERMANENT,ACTIVE,,,,

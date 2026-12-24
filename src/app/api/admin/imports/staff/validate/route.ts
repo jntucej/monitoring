@@ -50,15 +50,13 @@ const USER_STATUS_ALLOWED = [
 
 // Required fields — missing any of these → ERROR (quarantine).
 // emp_code is OPTIONAL here: when blank, the commit stage auto-generates
-// one (ROLE-seq, e.g. TF-0007). This is the "auto-generated EMP ID" path.
+// one as UCEJ-seq (e.g. UCEJ-1001). This is the "auto-generated EMP ID" path.
 const REQUIRED = [
   "full_name",
   "email",
   "role",
   "staff_category",
 ];
-// Conditional-required — only when employment_type === OUTSOURCED.
-const OUTSOURCED_REQUIRED = ["vendor_contract_ref", "vendor_contract_expires_at"];
 // Nice-to-have — missing → WARNING (still commits), not ERROR.
 const OPTIONAL_WARN = [
   "designation",
@@ -113,35 +111,36 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
     );
     const validRoles = new Set(roleRes.rows.map((r) => r.code));
 
-    // Load existing unique_ids so a re-import of the same code is detected.
-    const existing = await query<{ unique_id: string; name: string; email: string }>(
-      `SELECT unique_id, name, email FROM public.users WHERE unique_id IS NOT NULL`
+    // Load existing users with their role and status for duplicate detection.
+    type ExistingUser = { unique_id: string; name: string; email: string; role: string; status: string };
+    const existing = await query<ExistingUser>(
+      `SELECT unique_id, name, email, role, status FROM public.users WHERE unique_id IS NOT NULL`
     );
-    const existingById = new Map(existing.rows.map((r) => [r.unique_id, r]));
+    const existingById = new Map<string, ExistingUser>(
+      existing.rows.map((r) => [r.unique_id, r])
+    );
 
-    // Auto-generation counters: find the highest seq per role prefix so newly
-    // generated codes never collide with existing ones (gap-safe).
-    const maxSeqs = new Map<string, number>();
-    for (const role of validRoles) {
-      const prefix = role.slice(0, 3).toUpperCase();
-      const res = await query<{ unique_id: string | null }>(
-        `SELECT unique_id FROM public.users
-         WHERE unique_id ~ ('^' || $1 || '-[0-9]+$')
-         ORDER BY CAST(SPLIT_PART(unique_id, '-', 2) AS INT) DESC
-         LIMIT 1`,
-        [prefix]
-      );
-      const mx = res.rows[0]?.unique_id ?? null;
-      maxSeqs.set(role, mx ? parseInt(mx.split("-").pop()!, 10) : 0);
-    }
-    const seqCursor = new Map<string, number>(maxSeqs);
+    // Auto-generation counter: find the highest UCEJ seq so newly generated
+    // codes never collide with existing ones (gap-safe, unbounded).
+    // All staff emp codes use the UCEJ prefix: UCEJ-1001, UCEJ-1002, …
+    // The seq grows as needed — 5-digit, 6-digit, etc. — no fixed limit.
+    const ucejMaxRes = await query<{ unique_id: string | null }>(
+      `SELECT unique_id FROM public.users
+       WHERE unique_id ~ '^UCEJ-[0-9]+$'
+       ORDER BY LENGTH(SPLIT_PART(unique_id, '-', 2)) DESC,
+                CAST(SPLIT_PART(unique_id, '-', 2) AS BIGINT) DESC
+       LIMIT 1`
+    );
+    const ucejCursor = ucejMaxRes.rows[0]
+      ? parseInt(ucejMaxRes.rows[0].unique_id!.split("-").pop()!, 10)
+      : 1000;
+    let ucejSeq = ucejCursor;
 
-    function autoGenerateEmpCode(role: string): string {
-      const key = role.slice(0, 3).toUpperCase();
-      const cur = seqCursor.get(role) ?? 0;
-      const next = cur + 1;
-      seqCursor.set(role, next);
-      return `${key}-${String(next).padStart(4, "0")}`;
+    function autoGenerateEmpCode(): string {
+      ucejSeq += 1;
+      // padStart(4) keeps codes ≥1000 as 4 digits (UCEJ-1001);
+      // beyond 9999 it grows naturally: UCEJ-10000, UCEJ-99999…
+      return `UCEJ-${String(ucejSeq).padStart(4, "0")}`;
     }
 
     const results = rows.map((row, idx) => {
@@ -162,6 +161,8 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
           status: pick(row, "status"),
           vendor_contract_ref: pick(row, "vendor_contract_ref", "vendor_ref"),
           vendor_contract_expires_at: pick(row, "vendor_contract_expires_at", "vendor_expires_at"),
+          joining_date: pick(row, "joining_date", "joiningDate"),
+          is_hod: pick(row, "is_hod", "isHod"),
           // optional
           phone: pick(row, "phone", "verified_phone"),
           desk_unit: pick(row, "desk_unit"),
@@ -174,8 +175,6 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
           verified_email: pick(row, "verified_email"),
           emergency_contact: pick(row, "emergency_contact"),
           notification_channel: pick(row, "notification_channel"),
-          joining_date: pick(row, "joining_date", "joiningDate"),
-          is_hod: pick(row, "is_hod", "isHod"),
           // photo / QR / PIN — set at commit time if present in the row
           photo_url: pick(row, "photo_url", "photo"),
           qr_code: pick(row, "qr_code", "qr"),
@@ -213,18 +212,17 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
 
       // ── OUTSOURCED requires vendor contract fields → ERROR ────────────
       if (empType === "OUTSOURCED") {
-        for (const f of OUTSOURCED_REQUIRED) {
+        for (const f of ["vendor_contract_ref", "vendor_contract_expires_at"]) {
           if (!String(r[f] ?? "").trim()) errors.push(`OUTSOURCED staff require "${f}"`);
         }
       }
 
       // ── emp_code auto-generation (visible EMP ID, not internal UUID) ───
-      // When the row has no emp_code, generate one as ROLE-prefixed seq
-      // (e.g. TF-0007). This is the visible employee ID the user asked for.
+      // When the row has no emp_code, generate one as UCEJ-seq
+      // (e.g. UCEJ-1001). This is the visible employee ID the user asked for.
       let code = String(r.emp_code ?? "").trim();
       if (!code) {
-        const roleKey = String(r.role ?? "staff").trim().toLowerCase();
-        code = autoGenerateEmpCode(roleKey);
+        code = autoGenerateEmpCode();
         warnings.push(`emp_code missing — auto-generated "${code}"`);
         r.emp_code = code;
       }
@@ -265,7 +263,11 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         rowNo: idx + 1,
         code,
         name: String(r.full_name ?? ""),
+        email: String(r.email ?? ""),
         role: roleVal,
+        staffCategory: String(r.staff_category ?? ""),
+        department: String(r.department ?? ""),
+        employmentType: String(r.employment_type ?? ""),
         status: validation_status,
         errors,
         warnings,
@@ -345,7 +347,11 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
           row: x.rowNo,
           emp_code: x.code,
           name: x.name,
+          email: x.email,
           role: x.role,
+          staff_category: x.staffCategory,
+          department: x.department,
+          employment_type: x.employmentType,
           status: x.status,
           errors: x.errors,
           warnings: x.warnings,
