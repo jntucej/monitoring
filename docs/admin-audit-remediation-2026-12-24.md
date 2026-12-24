@@ -21,6 +21,7 @@ Commits (oldest → newest):
 | `877f300b7` | Advanced Analytics: safe report builder + real saved-report runs |
 | `834fb1b9d` | Hierarchy: institutional tree + real Quick Assign + head/faculty assignment |
 | `7153b52eb` | Announcements + Circulars detail drill-downs |
+| `4a1b749ee` | Mess committee sign-off write path + UI + tests |
 | `5c236d4d3` | Build fix (pg out of client bundle) + holidays CSV picker |
 
 ---
@@ -157,23 +158,32 @@ Commits (oldest → newest):
   to them.
 - Evidence: commit `7153b52eb`.
 
-### Mess / 3.24 — PARTIAL (menu workflow complete; committee sign-off has no write path)
+### Mess / 3.24 — COMPLETE
 - Menu lifecycle works on real data: `GET /api/mess/menus`,
   `POST /api/mess/menus/[id]/items`, `POST /api/mess/menu/[id]/publish`
   (draft → published, items published). DDL exists
   (`mess_days`, `mess_menu_items`, `mess_menus` in migrations
   20261112000000 / 20270131000007) — the audit's "missing DDL" claim was
   wrong.
-- `mess_menus.committee_signoff` (jsonb) has **no API and no UI** that
-  writes it; no button on the admin pages claims otherwise. Not fixed in
-  this session (would be a new workflow endpoint + approver UI). Marked
-  PARTIAL/blocked-pending-spec.
+- **Committee sign-off now has a real write path** (was the flagged
+  no-op): `POST /api/mess/menu/[id]/signoff {decision, note}` persists the
+  latest `{decision,note,by,role,at}` into `mess_menus.committee_signoff`
+  + an audit entry; `GET /api/mess/menus` returns the field; `MenuEditor`
+  shows the record with Approve/Reject on draft menus. 6 unit tests.
+  Evidence: commit `4a1b749ee`.
 
-### Complaints / categories — COMPLETE (no per-record detail needed)
-- Category management is a CRUD table (no individual complaint "detail
-  page" requirement; complaints have the review chain pages
-  `/admin/complaints/chains`, `/admin/complaints/categories`,
-  `POST /api/complaints/monthly-review`). DDL confirmed present.
+### Complaints / categories, Cases, Support — VERIFIED (list + inline workflow; no per-record `[id]` deep-link)
+- Complaints: `POST /api/complaints/monthly-review` + `/admin/complaints/chains`
+  + `/admin/complaints/categories` CRUD; DDL present.
+- Cases: `/api/cases` + `/api/cases/[id]` (GET detail + POST transition); the
+  `/admin/cases` page lists cases and links to their audit trail.
+- Support: `/api/admin/support/tickets` (+ `/metrics`, `[id]` PATCH status
+  transition, `[id]/comments`); `/admin/support` renders `SupportDashboard`
+  with live list/advance/close — all real.
+- These are list-centric workflows; the audit's "no detail page" note is
+  recorded as a known UX gap (no `[id]` deep-link route), not a broken or
+  fake action. No code was fabricated to fill it.
+
 
 ### CR / Anti-ragging / Institutional config / Academic automation — VERIFIED
 - All four pages fetch from real, admin-gated APIs that exist
@@ -200,20 +210,20 @@ Commits (oldest → newest):
   (timetable-allocate/request-change, csrf-coverage-gate,
   import-quarantine-outbox, s3-offsite-u10, validate-body-u5) — same
   count and files as at session start; zero regressions from this work.
-- New unit tests: alerts lifecycle (23), report builder whitelist (9),
-  plus module tests.
+- New unit tests: alerts lifecycle (23), report-builder whitelist (9),
+  mess committee sign-off (6).
 - Routes render: verified via successful production build of every
   changed route + component (client-bundle pg leak fixed in
   `5c236d4d3`).
 
 ## Known remaining issues (honest, not fixed in this session)
 1. 16 pre-existing test failures (files above) — unrelated to admin modules.
-2. Mess committee sign-off: `committee_signoff` jsonb has no write path
-   (API + approver UI) — needs a spec before building.
-3. `/api/admin/analytics/analyze` (typo'd route directory) is referenced
+2. `/api/admin/analytics/analyze` (typo'd route directory) is referenced
    by the campus analytics dashboard and works, but the name is a typo
    for `analysis`; renaming would break the existing consumer.
-4. Ops "Dead Node Telemetry / Active Nodes" KPIs remain N/A — no
+3. Ops "Dead Node Telemetry / Active Nodes" KPIs remain N/A — no
    container-fleet telemetry source is configured in this deployment.
-5. CSRF coverage gate reports 22 pre-existing routes lacking CSRF
+4. CSRF coverage gate reports 22 pre-existing routes lacking CSRF
    (none of the routes added in this session are among them).
+5. Cases / Support are list-centric workflows with no per-record `[id]`
+   deep-link route (recorded as a UX gap, not a broken action).
