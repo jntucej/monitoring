@@ -4,6 +4,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { TeamCurfewView } from "../../_shared/TeamCurfewView";
+import { TeamCurfewCentre } from "@/components/supervisor/TeamCurfewCentre";
 
 export default function TeamCurfewPage() {
   return (
@@ -20,6 +21,9 @@ export default function TeamCurfewPage() {
         primaryAction={{ label: "Workers on Post", href: "/supervisor/team/workers" }}
         secondaryAction={{ label: "Shift Schedule", href: "/supervisor/team/shifts" }}
       />
+      {/* Part 11 — real curfew data (student_curfew_scores + overnight
+          occupancy) with late/violation/low-score filters. */}
+      <TeamCurfewCentre />
       <TeamCurfewView />
       <DrillDownNav links={ [
   { href: "/supervisor/team/workers", label: "Workers" },

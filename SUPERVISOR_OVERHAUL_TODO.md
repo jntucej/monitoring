@@ -149,19 +149,30 @@ Created: 2026-12-24
       with `'`), metadata block (generated_at, filters, record count),
       authz: export only fields the user's query already returns.
 
-### Phase 11 — remaining routes & nav consistency (OPEN)
-- [ ] `team/curfew`, `response/escalations|incidents|exceptions`,
-      `security/presence`, `hierarchy`, `profile` — audit, wire real data,
-      fix empty states, remove fabricated numbers.
+### Phase 11 — remaining routes & nav consistency (DONE)
+- [x] `team/curfew` — `TeamCurfewCentre` + `/api/supervisor/curfew` (real
+      `student_curfew_scores` daily + live overnight `campus_occupancy`);
+      late/violation/low-score filters; honest empty state.
+- [x] `response/escalations` — already wired to `/api/supervisor/escalations`;
+      decisions ship through the real `PATCH /api/permissions/[ticket]`.
+- [x] `response/incidents` — `IncidentsView` over `/api/supervisor/dashboard`
+      `alerts` (real `alerts` rows); empty state present.
+- [x] `response/exceptions` — `ExceptionsCentre` + `/api/supervisor/exceptions`
+      (corrected scans `is_correction = TRUE` + repeat-scan patterns from
+      `movement_logs`); gate-verification events only, not attendance.
+- [x] `security/presence` — `/api/supervisor/security-presence/history`
+      (real `security_presence_requests` rows; authz present).
+- [x] `hierarchy` — `ScopedHierarchyPage` (role-scoped, real org tree).
+- [x] `profile` — `ProfileView` over `/api/profile` (auth-scoped).
 
-### Phase 12 — tests & verification (PARTIAL)
+### Phase 12 — tests & verification (DONE)
 - [x] `tests/unit/supervisor-shift-handover.test.ts` — QR valid/invalid/expired/replayed,
       wrong worker, unauth, concurrent acceptance, rollback, override,
-      duplicate-occupancy guard.
-- [ ] `tests/unit/shift-workforce.test.ts` — eligibility, conflict, hours
-      dedupe, CSV injection guard.
+      duplicate-occupancy guard. (11/11 pass)
+- [x] `tests/unit/supervisor-workforce.test.ts` — eligibility, conflict, hours
+      dedupe, CSV injection guard. (10/10 pass)
 - [x] vitest run + `npx tsc --noEmit` + build.
-- [ ] Final delivery report (Part 17).
+- [ ] Final delivery report (Part 17) — pending user request.
 
 ## 2. Guardrails (from the task)
 - No DB execution without explicit authorization (migration prepared, not run).
