@@ -1,0 +1,64 @@
+/* src/app/system-admin/globals.css — System Administrator white enterprise theme.
+   This is a SEPARATE theme from the graphite admin console so we never
+   disturb existing role pages. Tailwind v4 @theme inline tokens are
+   scoped under [data-theme="sysadmin"] via the layout wrapper. */
+
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@source "../../src";
+@source not "../../tests";
+@source not "../../docs";
+@source not "../../scripts";
+@source not "../../packages";
+
+[data-theme="sysadmin"] {
+  /* ── Surfaces ── */
+  --color-sys-bg: #f8fafc;
+  --color-sys-surface: #ffffff;
+  --color-sys-surface-muted: #f1f5f9;
+  --color-sys-border: #e2e8f0;
+  --color-sys-border-strong: #cbd5e1;
+  --color-sys-border-hover: #94a3b8;
+
+  /* ── Text ── */
+  --color-sys-text-primary: #0f172a;
+  --color-sys-text-secondary: #475569;
+  --color-sys-text-muted: #64748b;
+  --color-sys-text-inverse: #ffffff;
+
+  /* ── Status ── */
+  --color-sys-success: #16a34a;
+  --color-sys-success-bg: #f0fdf4;
+  --color-sys-warning: #ca8a04;
+  --color-sys-warning-bg: #fbfef4;
+  --color-sys-critical: #dc2626;
+  --color-sys-critical-bg: #fef2f2;
+  --color-sys-info: #2563eb;
+  --color-sys-info-bg: #eff6ff;
+  --color-sys-neutral: #64748b;
+  --color-sys-neutral-bg: #f8fafc;
+
+  /* ── Accent ── */
+  --color-sys-primary: #2563eb;
+  --color-sys-primary-hover: #1d4ed8;
+  --color-sys-primary-bg: #eff6ff;
+
+  /* ── Focus ── */
+  --color-sys-focus-ring: #2563eb;
+
+  /* ── Shadows ── */
+  --shadow-sys-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sys-md: 0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.03);
+  --shadow-sys-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+}
+
+.sysadmin-bg { background-color: var(--color-sys-bg); }
+.sysadmin-surface { background-color: var(--color-sys-surface); }
+.sysadmin-surface-muted { background-color: var(--color-sys-surface-muted); }
+.sysadmin-border { border-color: var(--color-sys-border); }
+.sysadmin-text-primary { color: var(--color-sys-text-primary); }
+.sysadmin-text-secondary { color: var(--color-sys-text-secondary); }
+.sysadmin-text-muted { color: var(--color-sys-text-muted); }
+.sysadmin-primary { color: var(--color-sys-primary); }
+.sysadmin-bg-primary { background-color: var(--color-sys-primary); }
