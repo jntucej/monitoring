@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { displayId } from "@/lib/utils";
+import { displayId, getAuthHeaders } from "@/lib/utils";
 
 interface GateHeadcount {
   location_id: string;
@@ -45,22 +45,31 @@ export function OpsCompliancePanel() {
   const [drillMsg, setDrillMsg] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/supervisor/gates/headcount")
-      .then((r) => r.json())
-      .then((j) => setHeadcount(j?.data?.gates ?? []))
-      .catch(() => {});
-    fetch("/api/supervisor/gates/hardware-health")
-      .then((r) => r.json())
-      .then((j) => setDevices(j?.data?.devices ?? []))
-      .catch(() => {});
-    fetch("/api/security/protocols")
-      .then((r) => r.json())
-      .then((j) => setProtocols(j?.data?.protocols ?? []))
-      .catch(() => {});
-    fetch("/api/access-requests")
-      .then((r) => r.json())
-      .then((j) => setAccessReqs(j?.data?.requests ?? []))
-      .catch(() => {});
+    const headers = getAuthHeaders();
+    const safeGet = async (url: string) => {
+      try {
+        const r = await fetch(url, { headers, cache: "no-store" });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch {
+        return null;
+      }
+    };
+    // Each panel fetch is independent and role-gated: send the session
+    // headers and check r.ok, so an auth failure surfaces as an empty panel
+    // instead of a silently-swallowed 401 that reads as "no data".
+    void safeGet("/api/supervisor/gates/headcount").then((j) => {
+      if (j?.data?.gates) setHeadcount(j.data.gates);
+    });
+    void safeGet("/api/supervisor/gates/hardware-health").then((j) => {
+      if (j?.data?.devices) setDevices(j.data.devices);
+    });
+    void safeGet("/api/security/protocols").then((j) => {
+      if (j?.data?.protocols) setProtocols(j.data.protocols);
+    });
+    void safeGet("/api/access-requests").then((j) => {
+      if (j?.data?.requests) setAccessReqs(j.data.requests);
+    });
   }, []);
 
   useEffect(() => {
@@ -70,7 +79,7 @@ export function OpsCompliancePanel() {
   async function runDrill() {
     const r = await fetch("/api/admin/lockdown/drill", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify({ scenario: "campus_lockdown_drill" }),
     });
     const j = await r.json();
@@ -79,17 +88,25 @@ export function OpsCompliancePanel() {
 
   async function loadReport(fw: string) {
     setFramework(fw);
-    const r = await fetch(`/api/admin/compliance/report?framework=${fw}`);
+    const r = await fetch(`/api/admin/compliance/report?framework=${fw}`, {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    });
     const j = await r.json();
     if (j?.data?.metrics) setReport(j.data.metrics);
   }
 
   async function decideAccess(id: string, decision: "approved" | "rejected") {
-    await fetch(`/api/access-requests/${id}/decide`, {
+    const r = await fetch(`/api/access-requests/${id}/decide`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify({ decision }),
     });
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      alert(j?.error?.message ?? `Failed to ${decision} access request (${r.status})`);
+      return;
+    }
     load();
   }
 
@@ -99,7 +116,7 @@ export function OpsCompliancePanel() {
     const reason = window.prompt("Reason (optional):") || "Hardware replacement";
     const r = await fetch("/api/supervisor/gates/devices/replace", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify({ old_device_id: oldDeviceId, new_serial: newSerial, reason }),
     });
     if (r.ok) load();
