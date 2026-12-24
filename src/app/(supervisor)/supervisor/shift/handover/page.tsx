@@ -3,7 +3,9 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { Suspense } from "react";
 import { ShiftHandoverView } from "../../_shared/ShiftHandoverView";
+import { HandoverCentre } from "@/components/supervisor/HandoverCentre";
 
 export default function ShiftHandoverPage() {
   return (
@@ -19,6 +21,12 @@ export default function ShiftHandoverPage() {
         primaryAction={{ label: "Live Shift Desk", href: "/supervisor/shift/live" }}
         secondaryAction={{ label: "Shift History", href: "/supervisor/shift/history" }}
       />
+      {/* Part 4 — dedicated handover management centre (two-person QR,
+          timeline, supervisor override). HandoverCentre reads useSearchParams,
+          so it must render inside a client boundary. */}
+      <Suspense fallback={null}>
+        <HandoverCentre />
+      </Suspense>
       <ShiftHandoverView />
       <DrillDownNav links={ [
   { href: "/supervisor/shift/live", label: "Live" },

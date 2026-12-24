@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { withAuthorization, withMutationGuard } from "@/middleware/authorization";
+import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
@@ -9,7 +10,8 @@ import {
   supervisorOverride,
 } from "@/server/services/shifts/handover";
 
-const HANDOVER_ROLES = ["supervisor", "principal", "admin", "sysadmin"] as const;
+import type { Role } from "@/lib/roles";
+const HANDOVER_ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
 /**
  * /api/supervisor/shift/handover
@@ -102,5 +104,5 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   return fail("UNKNOWN_ACTION", "action must be create_challenge, complete, or supervisor_override", 400);
 }
 
-export const GET = withAuthorization(handleGet, { requiredRole: [...HANDOVER_ROLES] });
-export const POST = withMutationGuard(handlePost, { requiredRole: [...HANDOVER_ROLES] });
+export const GET = withAuthorization(handleGet, { requiredRole: HANDOVER_ROLES });
+export const POST = withMutationGuard(handlePost, { requiredRole: HANDOVER_ROLES });

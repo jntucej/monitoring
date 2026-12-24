@@ -3,17 +3,21 @@ import { withAuthorization } from "@/middleware/authorization";
 import { fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import type { Role } from "@/lib/roles";
 
-const ROLES = ["supervisor", "principal", "admin", "sysadmin"];
+const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
 /**
  * GET /api/supervisor/reports/csv?report=<type>[&filters...]
  *
- * Server-backed CSV exports (Part 10.2). Streams rows in chunks (no
- * full-in-browser loads), UTC ISO-8601 timestamps, and guards against
- * CSV formula injection. Exported rows are exactly what the same filters
- * would return to this user — the query is the source of truth.
+ * Server-backed CSV exports (Part 10.2). Streams rows (no full-in-browser
+ * loads), UTC ISO-8601 timestamps, and guards against CSV formula
+ * injection via the shared pure serializer in shifts/csv.ts. Exported rows
+ * are exactly what the same filters would return to this user — the query
+ * is the source of truth.
  */
+
+import { csvSafe, csvCell, toCsvRows } from "@/server/services/shifts/csv";
 
 const REPORTS = [
   "duty_records",
@@ -26,31 +30,6 @@ const REPORTS = [
   "incidents",
 ] as const;
 export type ReportType = (typeof REPORTS)[number];
-
-/**
- * Neutralize CSV formula injection: cells beginning with = + - @ | ( ) TAB
- * or CR get a leading single-quote so spreadsheet apps treat them as text.
- * Non-offensive cells pass through untouched.
- */
-export function csvSafe(value: unknown): string {
-  if (value == null) return "";
-  const s = String(value);
-  if (/^[=+\-@|()\t\r]/.test(s)) return `'${s}`;
-  return s;
-}
-
-export function csvCell(value: unknown): string {
-  const s = csvSafe(value);
-  if (s.includes('"') || s.includes("\n") || s.includes(","))
-    return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
-
-export function toCsvRows(headers: string[], rows: Record<string, unknown>[]): string {
-  const out: string[] = [headers.map(csvCell).join(",")];
-  for (const r of rows) out.push(headers.map((h) => csvCell(r[h])).join(","));
-  return out.join("\n");
-}
 
 function parseRange(req: NextRequest): { from: string; to: string } {
   const now = new Date();

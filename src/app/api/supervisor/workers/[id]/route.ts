@@ -3,8 +3,9 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import type { Role } from "@/lib/roles";
 
-const ROLES = ["supervisor", "principal", "admin", "sysadmin"];
+const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
 /**
  * GET /api/supervisor/workers/[id] — detailed worker profile (Part 5.2).

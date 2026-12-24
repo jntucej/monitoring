@@ -12,12 +12,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
+import { useApiResource } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { useUIStore } from "@/stores/uiStore";
-import { QrCode, ArrowRight, History, Radio, AlertTriangle, User } from "lucide-react";
-import { ListSkeleton } from "../_shared/ListSkeleton";
+import { QrCode, History, Radio, AlertTriangle, User } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { ListSkeleton } from "@/components/shared/ListSkeleton";
 import {
   KpiStat,
   POST_STATE_META,
@@ -25,7 +25,6 @@ import {
   useElapsedTimer,
   useQrScanner,
 } from "@/components/supervisor/ShiftOpsPrimitives";
-import { QrCode, History, Radio, AlertTriangle, User } from "lucide-react";
 
 interface OccupancyPost {
   postId: string;

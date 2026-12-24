@@ -5,6 +5,7 @@ import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PresenceKpiStrip } from "@/components/presence/PresenceKpiStrip";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ShiftLiveView } from "../../_shared/ShiftLiveView";
+import { LiveOccupancyBoard } from "@/components/supervisor/LiveOccupancyBoard";
 
 export default function ShiftLivePage() {
   return (

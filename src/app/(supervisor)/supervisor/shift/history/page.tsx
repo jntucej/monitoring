@@ -4,6 +4,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { ShiftHistoryView } from "../../_shared/ShiftHistoryView";
+import { ShiftHistoryCentre } from "@/components/supervisor/ShiftHistoryCentre";
 
 export default function ShiftHistoryPage() {
   return (
@@ -20,6 +21,8 @@ export default function ShiftHistoryPage() {
         secondaryAction={{ label: "Shift Handover", href: "/supervisor/shift/handover" }}
       />
       <ShiftHistoryView />
+      {/* Part 10 — filtered shift history + CSV report centre. */}
+      <ShiftHistoryCentre />
       <DrillDownNav links={ [
   { href: "/supervisor/shift/live", label: "Live" },
   { href: "/supervisor/shift/handover", label: "Handover" },

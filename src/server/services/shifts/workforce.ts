@@ -1,5 +1,5 @@
 import { query } from "@/lib/postgres";
-import type { Role } from "@/lib/types";
+import type { Role } from "@/lib/roles";
 
 /**
  * Shared workforce & shift domain for the Supervisor Operations Command

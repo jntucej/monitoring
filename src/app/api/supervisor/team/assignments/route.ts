@@ -4,6 +4,7 @@ import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import type { Role } from "@/lib/roles";
 import {
   isDutyEligible,
   findScheduleConflicts,
@@ -11,7 +12,7 @@ import {
 } from "@/server/services/shifts/workforce";
 import { publishNotification } from "@/lib/notifications/bus";
 
-const ROLES = ["supervisor", "principal", "admin", "sysadmin"];
+const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
 /**
  * GET /api/supervisor/team/assignments

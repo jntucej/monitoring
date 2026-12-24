@@ -3,8 +3,9 @@ import { withAuthorization } from "@/middleware/authorization";
 import { ok } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
+import type { Role } from "@/lib/roles";
 
-const ROLES = ["supervisor", "principal", "admin", "sysadmin"];
+const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 
 /**
  * GET /api/supervisor/gates/events
@@ -74,7 +75,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     event_id: string;
     gate: string;
     gate_code: string | null;
-    event: string;
+    direction: string;
     timestamp: string;
     person_name: string | null;
     person_code: string | null;
@@ -85,7 +86,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   }>(
     `SELECT ml.id::text AS event_id,
             l.name AS gate, l.location_code AS gate_code,
-            ml.direction AS event,
+            ml.direction,
             ml.timestamp::text,
             pu.name AS person_name, pu.unique_id AS person_code, pu.role AS person_role,
             ml.device_id::text AS source_device,
