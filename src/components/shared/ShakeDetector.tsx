@@ -152,9 +152,10 @@ export function ShakeDetector() {
       if (pageHidden.current || !shakeEnabled) return;
 
       const acc = event.acceleration;
-      if (!acc) return; // No linear acceleration data available
-
-      const { x = 0, y = 0, z = 0 } = acc;
+      if (!acc) return;
+      const x = acc.x ?? 0;
+      const y = acc.y ?? 0;
+      const z = acc.z ?? 0;
       const magnitude = Math.sqrt(x * x + y * y + z * z);
       const now = Date.now();
 
