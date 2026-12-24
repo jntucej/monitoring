@@ -18,13 +18,18 @@ import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
 import { isSuperAdmin } from "@/lib/roles";
 
+function getIdFromPath(req: NextRequest): string {
+  const segments = new URL(req.url).pathname.split("/").filter(Boolean);
+  return decodeURIComponent(segments[segments.length - 1]);
+}
+
 async function handlePatch(
   req: NextRequest,
-  { auth, params }: { auth: AuthContext; params: { id: string } },
+  { auth }: { auth: AuthContext },
 ): Promise<Response> {
   if (!isSuperAdmin(auth.role)) return fail("FORBIDDEN", "Sysadmin only", 403);
 
-  const id = params.id;
+  const id = getIdFromPath(req);
   let body: { revokeReason?: string } = {};
   try { body = await req.json(); } catch { body = {}; }
 
@@ -46,11 +51,12 @@ async function handlePatch(
 }
 
 async function handleDelete(
-  _req: NextRequest,
-  { auth, params }: { auth: AuthContext; params: { id: string } },
+  req: NextRequest,
+  { auth }: { auth: AuthContext },
 ): Promise<Response> {
   if (!isSuperAdmin(auth.role)) return fail("FORBIDDEN", "Sysadmin only", 403);
 
+  const id = getIdFromPath(req);
   try {
     const { rows } = await query(
       `UPDATE public.user_assignments
@@ -58,10 +64,10 @@ async function handleDelete(
             revoke_reason = 'hard delete via API', updated_at = now()
        WHERE id = $1
        RETURNING id`,
-      [params.id, auth.userId],
+      [id, auth.userId],
     );
     if (rows.length === 0) return fail("NOT_FOUND", "Assignment not found", 404);
-    return ok({ revoked: true, id: params.id });
+    return ok({ revoked: true, id });
   } catch (e) {
     return fail("INTERNAL", e instanceof Error ? e.message : "Failed to revoke assignment", 500);
   }
