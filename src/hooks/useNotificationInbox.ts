@@ -15,7 +15,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useAuthStore, useHasHydrated } from "@/stores/authStore";
-import { useApiResource } from "@/hooks/useApiResource";
+import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import {
   useNotificationStore,
@@ -240,6 +240,9 @@ export function useNotificationInbox(
           message: read ? "Marked as read." : "Marked as unread.",
           variant: "success",
         });
+        // Invalidate the cached inbox so the unread count and row state
+        // re-sync with the server immediately (previously stale until TTL).
+        if (typeof invalidateApiCache === "function") invalidateApiCache("/api/notifications");
       } catch {
         setReadOverrides((prev) => {
           const next = { ...prev };
@@ -283,6 +286,7 @@ export function useNotificationInbox(
           headers: getAuthHeaders(),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        invalidateApiCache("/api/notifications");
       }
       toast?.addToast({
         message: `Marked ${unread.length} notification${unread.length === 1 ? "" : "s"} as read.`,
