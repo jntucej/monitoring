@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ReactiveAssignmentTree } from "@/components/governance/ReactiveAssignmentTree";
+import { InstitutionalHierarchy } from "@/components/admin/InstitutionalHierarchy";
+import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 
 export default function AdminAssignmentTreePage() {
@@ -42,6 +44,10 @@ export default function AdminAssignmentTreePage() {
             </Link>
           </div>
         </header>
+
+        <WidgetBoundary title="Institutional hierarchy">
+          <InstitutionalHierarchy />
+        </WidgetBoundary>
 
         <ReactiveAssignmentTree />
       </div>
