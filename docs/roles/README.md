@@ -8,6 +8,13 @@ API endpoints back them, and how user-level customization works.
 > (`src/app/...`, `src/app/api/...`) and the deployed API. No invented
 > endpoints. Live endpoint smoke-test: 13/13 role dashboards return 200.
 
+> **Changed on 2026-12-25:** users can now hold **multiple roles** (dual-role
+> accounts) and switch between their workspaces from the header. Institutional
+> data is entered through the **agent page**, not free-form admin forms. Read
+> [`_platform-model.md`](_platform-model.md) first, then
+> [`../roles-allocation-blueprint.md`](../roles-allocation-blueprint.md) for the
+> allocation/gap register.
+
 ## Start here
 
 - **[`_overview.md`](_overview.md)** — the map: all roles grouped by
@@ -53,3 +60,9 @@ Every role file has the same six sections:
   everyone; the internal UUID is shown **only to `sysadmin`**.
 - **Dashboard split:** student home varies by **persona** (day_scholar vs
   hosteller), not by gender; gender only gates the sakuga theme + SakugaControls.
+- **Multi-role:** one user may hold several roles at once (`user_roles`);
+  `GET /api/me/workspaces` + `PATCH /api/me/active-context` drive the header
+  workspace switcher. See [`_platform-model.md`](_platform-model.md).
+- **Agent data entry:** institutional data (classes, faculty, HODs, guardians,
+  rooms) is entered via the agent page (`/sysadmin/agent-command-center`),
+  never free-form admin forms. See the blueprint's agent section.

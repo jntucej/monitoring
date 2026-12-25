@@ -19,7 +19,7 @@ export function GovernanceModules() {
           links={[
             { label: "SysAdmin Profile & Credentials", href: "/sysadmin/profile" },
             { label: "Manage Students Roster", href: "/sysadmin/students" },
-            { label: "Telegram Bot Integration", href: "/sysadmin/bot" },
+            { label: "Telegram Gateway", href: "/sysadmin/agent-command-center" },
             { label: "Manage Staff Roster", href: "/sysadmin/staff" },
             { label: "Roles & Permissions", href: "/sysadmin/roles" },
             { label: "Role Elevation Requests", href: "/sysadmin/promotions" },

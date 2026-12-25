@@ -2,6 +2,16 @@
 
 This document serves as the comprehensive master reference for the roles defined in the JNTUH CEJ Gate Monitor stack (`src/lib/roles.ts` defines 29 role keys; 28 active institutional/operational roles plus legacy `hostel` approver compatibility). It outlines the role taxonomy across operational tiers, the shared authentication model, server-side RBAC enforcement architecture, and links to role-specific documentation.
 
+> **Changed on 2026-12-25:** the platform model now supports **multi-role
+> users** (dual-role accounts via the `user_roles` junction), a **workspace
+> switcher** in the header, and **agent-driven data entry**. Every role doc in
+> this folder now ends with a "Multi-Role, Workspaces & Data Entry" section
+> pointing at [`_platform-model.md`](_platform-model.md). Read that file (and
+> the allocation blueprint) before relying on any single-role assumption in
+> this document — e.g. "HODs are scoped to a department" is the *intended*
+> appointment model; live data currently has **0 rows** in `appointments`, so
+> HOD scope still resolves from `user_roles` alone.
+
 ---
 
 ## 1. System Role Taxonomy (28 Active Roles + Legacy Compatibility)
@@ -175,3 +185,22 @@ Each role doc now includes a **Cross-Role Dependencies** section covering:
 - What this role borrows from other roles
 
 See [cross-role-dependency.md](./cross-role-dependency.md) for the full capability sharing matrix.
+
+## 7. Multi-Role Users & Workspace Switching (added 2026-12-25)
+
+- A user may hold **multiple roles** at once via the `user_roles` junction
+  (+ scoped `user_assignments`). `users.role` keeps only the *primary* role;
+  the junction is the source of truth for all roles.
+- `GET /api/me/workspaces` → `state: NO_ACCESS | SINGLE | MULTIPLE`. Only
+  `MULTIPLE` renders the header `ProfileSwitcher`/`WorkspaceSwitcher`;
+  `PATCH /api/me/active-context {workspaceId}` persists the choice.
+- **Dashboards derive from role + scope** — no hand-set pages. Granting a role
+  + scope *is* the dashboard.
+- Data entry: institutional data goes through the **agent page**
+  (`/sysadmin/agent-command-center`), never free-form admin forms.
+- Accountability: gaps surface as `notifications` (`event_type='class_config_gap'`)
+  with `block_key`s (HOD / faculty / timetable / unclassified students), each
+  auto-resolving when fixed.
+
+Full model: [`_platform-model.md`](_platform-model.md) · gap register:
+[`../roles-allocation-blueprint.md`](../roles-allocation-blueprint.md).

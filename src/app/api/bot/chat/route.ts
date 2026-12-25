@@ -17,14 +17,13 @@ import type { BotLang } from "@/lib/rag/config";
 import type { AuthContext } from "@/lib/authContext";
 import type { Role } from "@/lib/types";
 
-function inferAgentTool(message: string, explicitTool?: AgentToolName): AgentToolName | null {
-  if (explicitTool) return explicitTool;
-  const lower = message.toLowerCase();
-  if (/\b(unnoted|circular|circulars|noted)\b/.test(lower)) return "get_unnoted_circulars";
-  if (/\b(pending|due|overdue|queue|my items)\b/.test(lower)) return "get_pending_items";
-  if (/\b(blocked|stuck|why|stage|sign-off|signoff)\b/.test(lower)) return "explain_workflow_status";
-  if (/\b(draft|propose|prepare|remind|relay)\b/.test(lower)) return "draft_action";
-  return null;
+// Tool selection is EXPLICIT (body.tool) — the legacy "rule agent"
+// (regex inference of a tool from chat keywords) was removed on 2026-12-25.
+// The single agent backend is src/lib/agent/toolGateway.ts; the LLM handles
+// natural language, the UI sends an explicit tool name when it wants a tool
+// run. No keyword guessing.
+function inferAgentTool(_message: string, explicitTool?: AgentToolName): AgentToolName | null {
+  return explicitTool ?? null;
 }
 
 async function handler(

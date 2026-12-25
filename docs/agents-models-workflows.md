@@ -217,3 +217,27 @@ set `AI_M1_URL`/`AI_M3_URL=http://100.122.7.62:11434`. Until applied,
 the model-runtime degrades safely (the resource manager assumes "ample"
 pressure and refuses nothing, but model calls time out → the AI features report
 unavailable rather than fabricate results).
+
+## 9. Agent surface consolidation (2026-12-25)
+
+The interactive agent is now a **single dark surface**:
+`/sysadmin/agent-command-center` (7 tabs: Overview · Approvals & Guardrails ·
+Traces & @agent · Knowledge Base · Infra & Tools · AUTOPILOT · **Telegram
+Gateway**). The white `/sysadmin/bot` "Telegram Bot Assistant" page is **retired**
+—it now server-redirects to the command center; its gateway controls live in
+the new Telegram Gateway tab (same `/api/bot/*` backend).
+
+**"Rule agent" removed.** The legacy keyword → tool regex
+(`inferAgentTool` in `/api/bot/chat` and the group-chat fallback in
+`/api/chat/groups/[groupId]/messages`) is gone. Tool selection is now
+**explicit**: the UI sends a `tool` name and the single backend
+`src/lib/agent/toolGateway.ts` (`executeAgentTool`) runs it inside the caller's
+RBAC/RLS boundary, traced by `recordAgentTrace`. The LLM handles natural
+language; it never guesses a tool.
+
+**Data-entry rule (all institutional data):** the agent page is the only entry
+point — upload/validate → show only gap fields → commit (idempotent) →
+auto-wire (class_id, rosters, appointments, guardian_links, rooms) →
+notifications. No free-form admin forms. Verification (OTP/biometrics)
+always stays with the human; the agent never forges it. See
+`docs/roles-allocation-blueprint.md` §5 and `docs/roles/_platform-model.md` §3.

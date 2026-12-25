@@ -4,7 +4,7 @@ import { assertCsrf } from "@/lib/csrf";
 import { query } from "@/lib/postgres";
 import { ok, fail } from "@/server/http/response";
 import { sanitizeAgentPayload } from "@/lib/agent/redactor";
-import { executeAgentTool } from "@/lib/agent/toolGateway";
+import { executeAgentTool, type AgentToolName } from "@/lib/agent/toolGateway";
 import { isPersonalStudentQuery } from "@/lib/agent/classBridge";
 import { matchConfirmedKnowledge } from "@/lib/agent/knowledgeMatcher";
 import { recordAgentTrace } from "@/lib/agent/tracer";
@@ -289,12 +289,12 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
           auth.role,
         );
       } else {
-        const lower = text.toLowerCase();
-        const toolName = lower.includes("circular") || lower.includes("noted")
-          ? "get_unnoted_circulars"
-          : lower.includes("block") || lower.includes("why") || lower.includes("stage")
-            ? "explain_workflow_status"
-            : "get_pending_items";
+        // Group chat: no LLM tool-call channel, so the single default is the
+        // pending-items tool. The "rule agent" (keyword → tool regex) was
+        // removed on 2026-12-25; explicit tool selection lives in the
+        // /api/bot/chat pipeline (body.tool → toolGateway), not in group
+        // fallbacks.
+        const toolName: AgentToolName = "get_pending_items";
 
         const toolRes = await executeAgentTool(auth, toolName, { target_ref: refId ?? text });
         const summaryText = toolRes.ok

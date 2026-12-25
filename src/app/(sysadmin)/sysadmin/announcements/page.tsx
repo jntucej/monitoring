@@ -17,7 +17,7 @@ export default function SysAdminAnnouncementsPage() {
         statusSummary="Broadcast pipeline operational for general student notices, emergency alerts, and gate operational bulletins."
         why="Centralized announcements broadcast urgent curfew changes, safety advisories, and facility alerts to all stakeholders in real time."
         primaryAction={{ label: "SysAdmin Overview", href: "/sysadmin" }}
-        secondaryAction={{ label: "Telegram Bot", href: "/sysadmin/bot" }}
+        secondaryAction={{ label: "Telegram Gateway", href: "/sysadmin/agent-command-center" }}
       />
         <PageHeader
           title="Campus Announcements"

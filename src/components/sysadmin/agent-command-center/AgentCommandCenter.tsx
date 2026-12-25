@@ -16,10 +16,12 @@ import ApprovalsGuardrails from "@/components/sysadmin/agent-command-center/Appr
 import TracesFunnel from "@/components/sysadmin/agent-command-center/TracesFunnel";
 import KnowledgeBase from "@/components/sysadmin/agent-command-center/KnowledgeBase";
 import InfraWorkers from "@/components/sysadmin/agent-command-center/InfraWorkers";
+import TelegramGateway from "@/components/sysadmin/agent-command-center/TelegramGateway";
 import { AutopilotMissionsClient } from "@/components/sysadmin/AutopilotMissionsClient";
+import { Bot } from "lucide-react";
 
 /**
- * The 6-tab AI Agent Command Center. A single outer shell lives in the sysadmin
+ * The 7-tab AI Agent Command Center. A single outer shell lives in the sysadmin
  * layout — this component is the tab content only (no second sidebar/topnav).
  *
  * Tabs:
@@ -30,6 +32,8 @@ import { AutopilotMissionsClient } from "@/components/sysadmin/AutopilotMissions
  *   5. Infra, Workers & Tools  — fleet, observability, redis, jobs, integrations
  *   6. AUTOPILOT Missions      — control-plane missions, lifecycle transitions,
  *                                durable event history, outbox backlog
+ *   7. Telegram Gateway        — outpass/notify bot pairing, sync, verification
+ *                                  (consolidated from the retired /sysadmin/bot page, 2026-12-25)
  */
 const TABS = [
   { key: "overview", label: "Overview", icon: Command },
@@ -38,6 +42,7 @@ const TABS = [
   { key: "knowledge", label: "Knowledge Base", icon: BookOpen },
   { key: "infra", label: "Infra & Tools", icon: Server },
   { key: "autopilot", label: "AUTOPILOT", icon: Rocket },
+  { key: "telegram", label: "Telegram Gateway", icon: Bot },
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
@@ -86,6 +91,9 @@ export function AgentCommandCenter() {
         </Tabs.Panel>
         <Tabs.Panel value="autopilot">
           <AutopilotMissionsClient />
+        </Tabs.Panel>
+        <Tabs.Panel value="telegram">
+          <TelegramGateway refreshSignal={refreshSignal} />
         </Tabs.Panel>
       </Tabs>
     </div>

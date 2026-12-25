@@ -4,6 +4,27 @@ What each user can actually do in Gate Monitor, per role. **Source of truth:** t
 
 > Note: this replaces the earlier terse bullet version. Routes/screens are intentionally not listed here — see `docs/evidence/CHECKLIST.md` and `UI_ROUTE_CENSUS.md` for the screen inventory.
 
+> **Changed on 2026-12-25 — platform capabilities that apply on top of every role below:**
+>
+> - **`workspace.switch` (ux)** — user holds MULTIPLE workspaces
+>   (`GET /api/me/workspaces` state = MULTIPLE). Header `ProfileSwitcher` /
+>   `WorkspaceSwitcher` renders; picking one `PATCH /api/me/active-context
+>   { workspaceId }` persists it to `workspace_preferences`. Single-workspace
+>   users see their dashboard directly, no switcher.
+> - **`data.entry.via-agent` (security)** — institutional data entry is
+>   agent-driven (validate → fill gaps → commit → auto-wire → notify).
+>   No free-form admin forms. Surfaces: `/sysadmin/agent-command-center`
+>   (7 tabs, incl. Telegram Gateway), `/api/admin/imports/*`,
+>   `/api/v1/identity/provisioning/imports/*`.
+> - **`accountability.gap-register` (ux)** — the accountable role sees
+>   pending configuration gaps as in-app notifications
+>   (`event_type='class_config_gap'`, `block_key` per gap): HOD-missing
+>   (dept), faculty-missing (class), timetable-missing (class),
+>   unclassified-students. Each auto-resolves once fixed.
+> - **Multi-role accounts:** a user may hold several roles at once
+>   (`user_roles` junction + `user_assignments`). Every capability row above
+>   is resolved against the *active* workspace, not `users.role` alone.
+
 ## Student
 
 ### Gate & movement

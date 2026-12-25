@@ -97,3 +97,19 @@ Per JNTUH exam office procedures, the Controller of Examinations oversees the ex
 - **oie**: exception queue (oie triages, cs handles)
 - **exam_branch**: hall tickets, seating (eb generates, cs uses)
 
+---
+
+## Multi-Role, Workspaces & Data Entry (added 2026-12-25)
+
+**Shared platform model — read [`_platform-model.md`](_platform-model.md).**
+
+- **Multi-role users:** this role can coexist with others on one account (`user_roles`
+  junction). When a user holds multiple workspaces, the header `ProfileSwitcher`
+  lets them switch; `PATCH /api/me/active-context` persists the active one. The
+  dashboard for *this* role appears only when this role is the active workspace.
+- **Data entry via the agent:** institutional data this role owns is entered through
+  the agent page (`/sysadmin/agent-command-center`) — upload/validate/fill-gaps/commit —
+  never through free-form admin forms.
+- **Accountability:** gaps this role owns are `notifications` rows with
+  `event_type='class_config_gap'` and a `block_key` (see the gap register in
+  `docs/roles-allocation-blueprint.md`). Each auto-resolves once fixed.

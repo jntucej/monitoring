@@ -1,9 +1,26 @@
 # Role Operations Reference (GATE Monitor)
 
 Authoritative map of every API route and which roles can reach it. 
-All 583 routes across 27 active roles — regenerated from the live route tree on 2026-11-17 
-(commit c2c32b14). Every tally in this doc is reproducible with one command; 
+All 1336 routes across 29 active roles — regenerated from the live route tree on 2026-12-25 
+(local main). Every tally in this doc is reproducible with one command; 
 the regeneration notes are at the end.
+
+> **Snapshot:** 1336 total · 843 gated / 461 open / 32 cron · 0 unknown gates ·
+> 2026-12-25 (supersedes the 2026-11-17 / 583-route snapshot).
+>
+> **Platform changes since the previous snapshot (2026-12-25):**
+> - **Multi-role users:** role access now resolves through the `user_roles`
+>   junction + `user_assignments` (workspace layer), not just `users.role`.
+>   `/api/me/workspaces` + `PATCH /api/me/active-context` let a user switch
+>   workspaces; dashboards derive from role + scope, never hand-set.
+> - **Agent consolidation:** the single agent surface is
+>   `/sysadmin/agent-command-center` (7 tabs incl. the new Telegram Gateway
+>   tab); the white `/sysadmin/bot` page is retired (redirects there). The
+>   "rule agent" (keyword → tool regex) is removed — tool selection is
+>   explicit via the agent tool gateway (`src/lib/agent/toolGateway.ts`).
+> - **Auto-grouping + gap register:** `20281225000005` links every CURRENT
+>   student to a class + roster and issues `class_config_gap` notifications
+>   (HOD / faculty / timetable / unclassified) that auto-resolve when fixed.
 
 ## How role access works
 
@@ -25,15 +42,23 @@ the regeneration notes are at the end.
 
 ## Roles at a glance
 
-| Tier | Roles | Count | Notes |
+*(Live tallies from `scripts/regen_role_map.py`, 2026-12-25. A role's count is
+the number of routes it can reach — overlapping across tiers.)*
+
+| Tier | Roles | Reach (routes) | Notes |
 |---|---|---|---|
-| SYSADMIN | sysadmin | 1 | Full control; MFA gate; backup/restore; RLS audit; break-glass |
-| ADMIN | admin | 1 | User governance; device config; all operational read |
-| APPROVER | principal, vice_principal, exam_branch, oie, hostel_manager, deputy_warden, caretaker, hod, staff, supervisor, exam_superintendent | 11 | Approval surfaces; entity-scoped |
-| OPERATOR | operator, principal, admin, sysadmin | 4 | Gate scanning; manual entry; transactions |
-| MESS_INCHARGE | mess_incharge, principal, admin, sysadmin | 4 | Mess console |
-| APP (all interactive) | 21 roles incl. student, parent, guardian, visitor, worker | 21 | Any authenticated user |
-| Entity-aligned (new) | dean, chief_warden (= principal context), controller_examinations, addl_controller_academic, addl_controller_results, addl_controller_automation | 6 | JNTUH CEJ desks |
+| SYSADMIN | sysadmin | 775 | Full control; MFA gate; backup/restore; RLS audit; break-glass |
+| ADMIN | admin | 749 | User governance; device config; all operational read |
+| APPROVER | principal, vice_principal, exam_branch, oie, hostel_manager, deputy_warden, caretaker, hod, staff, supervisor, exam_superintendent, dean, chief_warden | 272 / 111 / 175 / 49 / 71 / 55 / 46 / 175 / 76 / 146 / 28 / 49 / 14 (per role) | Approval surfaces; entity-scoped |
+| OPERATOR | operator, principal, admin, sysadmin | 93 / 272 / 749 / 775 | Gate scanning; manual entry; transactions |
+| MESS_INCHARGE | mess_incharge, principal, admin, sysadmin | 32 / 272 / 749 / 775 | Mess console |
+| Constituents | student, parent, guardian, visitor, worker | 126 / 36 / 35 / 7 / 23 | Self-service surfaces |
+| Faculty & staff | faculty, staff, worker, operator | 118 / 76 / 23 / 93 | Class + gate operations |
+| Examination | exam_superintendent, oie, exam_branch, controller_examinations, addl_* | 28 / 49 / 19 / 5 / 3-3 | Exam branch; DB-only controllers |
+| Entity-aligned (new) | dean, chief_warden (= principal context), controller_examinations, addl_controller_academic, addl_controller_results, addl_controller_automation | 49 / 14 / 5 / 3 / 3 / 3 | JNTUH CEJ desks |
+
+*Last regenerated: 2026-12-25 · 1336 routes total · 843 gated / 461 open / 32 cron ·
+0 unknown gates · local main.*
 
 > **Note on `chief_warden`:** this is a *role context*, not a separate account. 
 The Chief Warden is the Principal — one person. When the Principal acts on hostel 
