@@ -157,4 +157,22 @@ groups:
           summary: "Refresh-token reuse detected in last 5 minutes"
           description: "{{ $value }} REFRESH_REUSE_DETECTED event(s). The session family was revoked automatically. Review audit_logs for details."
 
+      # Per-IP dashboard rate-limit ceiling (Scenario D, run 004: 180 req/min).
+      # 25 VUs / 8.60 RPS OK; 50+ VUs hit HTTP 429 while app still serves
+      # 43.37 RPS — rate limit, not saturation. This alert flags approaching
+      # / breaching the per-IP dashboard ceiling.
+      #
+      # Metric note: /api/metrics exposes api_status_codes{status} as a count
+      # over the trailing 1-hour window (not a true counter), so this fires on
+      # absolute 429 volume rather than rate(). Any sustained 429s = ceiling
+      # being hit.
+      - alert: DashboardRateLimitHigh
+        expr: api_status_codes{status="429"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dashboard per-IP rate limit being hit"
+          description: "{{ $value }} HTTP 429 responses in the trailing hour. Sustainable rate ~8.6 RPS / 25 VUs (Scenario D run 004). Check rate-limit config before raising the ceiling."
+
 
