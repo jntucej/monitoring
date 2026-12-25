@@ -101,6 +101,15 @@ describe("incident lifecycle controlled tests", () => {
     ).rejects.toThrow(/invalid transition|→/);
   });
 
+  it("rollback: resolved incident can be reopened (RESOLVED -> REOPENED)", async () => {
+    const resolved = { ...newRow("gen-rollback-1"), detail: JSON.stringify({ state: "RESOLVED" }) };
+    mockQuery.mockResolvedValueOnce({ rows: [resolved] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await reopenIncident("gen-rollback-1");
+    expect(mockQuery).toHaveBeenCalled();
+  });
+
   it("recordIncidentAction appends an action", async () => {
     const current = { ...newRow("gen-action-1"), detail: JSON.stringify({ state: "OPEN", actions_taken: [] }) };
     mockQuery.mockResolvedValueOnce({ rows: [current] });

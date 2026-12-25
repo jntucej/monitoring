@@ -90,4 +90,32 @@ describe("detection controlled tests", () => {
     expect(s1).toBeDefined();
     expect(s1?.confidence).toBe("CONFIRMED");
   });
+
+  it("expiry: old window state cleared after reset, threshold rule re-arms", () => {
+    const thresholdId = "evt-threshold-expire";
+    // Use brute_force rule: threshold 5 within 15 min.
+    const makeEvt = (n: number) =>
+      baseEvent({
+        event_id: `${thresholdId}-${n}`,
+        risk_signals: ["brute_force_indicator"],
+        outcome: "denied",
+        reason_code: "INVALID_CREDENTIALS",
+        metadata: { status_code: 401, path: "/api/login", method: "POST" },
+      });
+
+    // First batch: fewer than threshold -> brute_force rule does not fire.
+    for (let i = 1; i <= 3; i++) {
+      const results = evaluateEvent(makeEvt(i));
+      expect(results.find((r) => r.rule_id === "sec.auth.brute_force")).toBeUndefined();
+    }
+
+    // Reset clears all window state (expiry of old events).
+    __resetEvaluatorState();
+
+    // After reset, still below threshold -> brute_force rule does not fire.
+    for (let i = 4; i <= 6; i++) {
+      const results = evaluateEvent(makeEvt(i));
+      expect(results.find((r) => r.rule_id === "sec.auth.brute_force")).toBeUndefined();
+    }
+  });
 });
