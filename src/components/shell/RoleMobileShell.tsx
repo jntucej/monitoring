@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/shared/BrandLogo";
 import { RoleSidebar } from "./RoleSidebar";
 import { RoleNotificationBell } from "./RoleNotificationBell";
 import { RoleSearchBar } from "@/components/shared/RoleSearchBar";
+import { ProfileSwitcher } from "@/components/identity/ProfileSwitcher";
 import type { RoleManifest } from "./types";
 
 export function RoleMobileShell({
@@ -54,7 +55,10 @@ export function RoleMobileShell({
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden">
-        <RoleSearchBar role={manifest.role} />
+        <div className="flex items-center gap-3 px-4 pt-3">
+          <RoleSearchBar role={manifest.role} />
+          <ProfileSwitcher />
+        </div>
         <div className="mx-auto w-full px-4 py-4 pb-[env(safe-area-inset-bottom)]">{children}</div>
       </main>
 
