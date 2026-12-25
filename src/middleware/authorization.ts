@@ -20,6 +20,7 @@ import { log } from "@/lib/log";
 import { evaluateEvent } from "@/lib/intelligence/detection/evaluator";
 import { normalizeAuthzDecision } from "@/lib/intelligence/events/normalize-authz";
 import { createIncident } from "@/lib/intelligence/incidents/lifecycle";
+import { executeResponse } from "@/lib/intelligence/response/engine";
 
 const SEVERITY_RANK: Record<string, number> = { S1: 4, S2: 3, S3: 2, S4: 1 };
 
@@ -215,12 +216,27 @@ export function withAuthorization(
                     required_roles: allowed,
                     path,
                     method: req.method,
+                    actor_ref: auth.userId,
                   },
                   affected_roles: [auth.role],
                   affected_resources: [path],
                   detection_source: "middleware/authorization",
                   dedup_key: worst.dedup_key,
                   matching_events: worst.matching_events,
+                }).then(async ({ incident, isNew }) => {
+                  // Phase 2.6: execute autonomous response + notifications only on newly
+                  // created incidents (dedup'd re-observations update evidence without
+                  // re-notifying).
+                  if (!isNew) return;
+                  try {
+                    await executeResponse({
+                      detection: worst,
+                      incident,
+                      changedBy: auth.userId ?? null,
+                    }).catch(() => undefined); // never break the request path on response failure
+                  } catch {
+                    // Response is best-effort; never block authz decisions.
+                  }
                 }).catch(() => undefined); // never break the request path on detection failure
               }
             } catch {

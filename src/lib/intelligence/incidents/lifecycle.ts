@@ -184,7 +184,7 @@ export async function createIncident(input: {
   response_policy_id?: string | null;
   notification_policy_id?: string | null;
   matching_events: NormalizedEvent[];
-}): Promise<Incident> {
+}): Promise<{ incident: Incident; isNew: boolean }> {
   const now = new Date().toISOString();
 
   // Dedup: check for existing unresolved incident with same dedup_key within 24h.
@@ -210,7 +210,7 @@ export async function createIncident(input: {
         }),
       ],
     );
-    return { ...existing, last_observed: now, evidence: mergedEvidence };
+    return { incident: { ...existing, last_observed: now, evidence: mergedEvidence }, isNew: false };
   }
 
   const detail = {
@@ -249,7 +249,8 @@ export async function createIncident(input: {
     ],
   );
 
-  return getIncident(rows[0].id) ?? buildIncidentFromInput(rows[0].id, input, now);
+  const created = await getIncident(rows[0].id);
+  return { incident: created ?? buildIncidentFromInput(rows[0].id, input, now), isNew: true };
 }
 
 /** Get an incident by ID. */
@@ -359,12 +360,13 @@ export async function setVerificationStatus(
 
 /** Close/resolve an incident. */
 export async function resolveIncident(id: string): Promise<void> {
+  const current = await getIncident(id);
   await query(
     `UPDATE public.alerts SET resolved = true, resolved_at = NOW(), detail = $2::text, timestamp = NOW() WHERE id = $1`,
     [
       id,
       JSON.stringify({
-        ...detailToJson(await getIncident(id)),
+        ...detailToJson(current ?? null),
         state: "RESOLVED",
         updated_at: new Date().toISOString(),
       }),
@@ -374,12 +376,13 @@ export async function resolveIncident(id: string): Promise<void> {
 
 /** Reopen a resolved/closed incident. */
 export async function reopenIncident(id: string): Promise<void> {
+  const current = await getIncident(id);
   await query(
     `UPDATE public.alerts SET resolved = false, resolved_at = NULL, detail = $2::text, timestamp = NOW() WHERE id = $1`,
     [
       id,
       JSON.stringify({
-        ...detailToJson(await getIncident(id)),
+        ...detailToJson(current ?? null),
         state: "REOPENED",
         updated_at: new Date().toISOString(),
       }),
@@ -426,7 +429,8 @@ export async function listIncidents({
   return rows.map(mapRowToIncident);
 }
 
-function detailToJson(inc: Partial<Incident>): Record<string, unknown> {
+function detailToJson(inc: Partial<Incident> | null): Record<string, unknown> {
+  if (!inc) return {};
   return {
     rule_id: inc.rule_id ?? "",
     rule_version: inc.rule_version ?? 1,
