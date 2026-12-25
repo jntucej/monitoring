@@ -490,6 +490,11 @@
           "icon": "HardDrive"
         },
         {
+          "label": "Service Dependency",
+          "href": "/system-admin/service-dependency",
+          "icon": "Network"
+        },
+        {
           "label": "Workers",
           "href": "/system-admin/workers",
           "icon": "BarChart2"
