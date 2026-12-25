@@ -76,7 +76,7 @@ export default function SecurityPage() {
       .finally(() => { setLoading(false); });
   };
 
-  const handleAcknowledge = async (id: number) => {
+  const handleAcknowledge = async (id: string) => {
     setAckError(undefined);
     setAckConfirm(null);
     try {

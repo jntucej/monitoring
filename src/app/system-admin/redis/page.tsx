@@ -79,7 +79,7 @@ export default function RedisPage() {
         />
         <MetricCard
           label="Source"
-          value={loading ? "—" : data?.source}
+          value={loading ? "—" : data?.source ?? "—"}
           status="healthy"
           trend="neutral"
           icon={CheckCircle}

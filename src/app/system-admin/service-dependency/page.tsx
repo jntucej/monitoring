@@ -167,7 +167,7 @@ export default function ServiceDependencyPage() {
                   );
                 })}
                 <defs>
-                  <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerWidth="6" markerHeight="6">
+                  <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
                     <path d="M0,0 L0,6 L9,3 z" fill="currentColor" fillOpacity={0.4} />
                   </marker>
                 </defs>

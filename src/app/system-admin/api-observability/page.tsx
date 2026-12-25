@@ -204,14 +204,14 @@ export default function ApiObservabilityPage() {
                         <MetricCard
                           label="Method"
                           value={drilldown.data.method}
-                          status="neutral"
+                          status="unknown"
                           trend="neutral"
                           icon={Terminal}
                         />
                         <MetricCard
                           label="Path"
                           value={drilldown.data.path}
-                          status="neutral"
+                          status="unknown"
                           trend="neutral"
                           icon={ExternalLink}
                         />
