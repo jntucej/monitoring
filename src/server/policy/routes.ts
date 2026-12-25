@@ -42,7 +42,7 @@ export function getDefaultRouteForRole(role: Role | string, _gateId?: string): s
     // hero CTA href — just not as the login redirect target.
     operator: "/operator",
     admin: "/admin",
-    sysadmin: "/sysadmin",
+    sysadmin: "/admin", // lands on /admin/overview (Command Center), not the thin /sysadmin shell
     supervisor: "/supervisor",
     guardian: "/guardian",
     parent: "/guardian",
