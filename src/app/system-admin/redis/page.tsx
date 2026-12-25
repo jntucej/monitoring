@@ -9,7 +9,7 @@ import * as React from "react";
 import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, Database, AlertCircle, CheckCircle, HardDrive, RotateCw } from "lucide-react";
+import { Activity, Database, AlertCircle, CheckCircle, HardDrive, RotateCw, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface RedisData {
@@ -27,6 +27,8 @@ export default function RedisPage() {
   const [data, setData] = React.useState<RedisData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
+  const [pinging, setPinging] = React.useState(false);
+  const [pingError, setPingError] = React.useState<string | undefined>(undefined);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -50,6 +52,28 @@ export default function RedisPage() {
       .catch((err) => { setError(err instanceof Error ? err.message : "Failed to load Redis health"); })
       .finally(() => { setLoading(false); });
   };
+
+  async function handlePing() {
+    setPingError(undefined);
+    setPinging(true);
+    try {
+      const res = await fetch("/api/system-admin/redis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "ping" }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      // Refresh the displayed data after a successful ping.
+      refresh();
+    } catch (err) {
+      setPingError(err instanceof Error ? err.message : "Redis ping failed");
+    } finally {
+      setPinging(false);
+    }
+  }
 
   const redis = data?.redis;
   const available = redis?.status === "healthy";
@@ -98,13 +122,28 @@ export default function RedisPage() {
           <CardTitle className="flex items-center gap-2">
             <HardDrive className="h-4 w-4" /> Cache & queue
           </CardTitle>
-          <button
-            onClick={refresh}
-            disabled={loading || !data?.available}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-sys-neutral-border bg-transparent text-sys-text-muted text-xs font-medium hover:bg-sys-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? <RotateCw className="h-3 w-3 animate-spin" /> : <AlertCircle className="h-3 w-3" />} Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={refresh}
+              disabled={loading || !data?.available}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-sys-neutral-border bg-transparent text-sys-text-muted text-xs font-medium hover:bg-sys-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? <RotateCw className="h-3 w-3 animate-spin" /> : <AlertCircle className="h-3 w-3" />} Refresh
+            </button>
+            {pingError && (
+              <div className="p-1 rounded-md border border-sys-critical-border/30 bg-sys-critical-bg/50 text-sys-critical-600 text-xs">
+                {pingError}
+              </div>
+            )}
+            <button
+              onClick={handlePing}
+              disabled={pinging || !data?.available}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-sys-neutral-border bg-transparent text-sys-text-muted text-xs font-medium hover:bg-sys-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {pinging ? <RotateCw className="h-3 w-3 animate-spin" /> : <AlertTriangle className="h-3 w-3" />}
+              {pinging ? "Pinging…" : "Ping"}
+            </button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-2">
           {loading ? (
