@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { ReactFlow, Background, Controls, MiniMap, type Node, type Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useApiResource } from "@/hooks/useApiResource";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useIsMobile } from "@/hooks/useBreakpoint";
 import { PageLoading } from "@/components/shared/LoadingStates";
 
 interface OrgNode { id: string; name: string; role: string; department_label?: string | null; parentId?: string | null; tier?: number }
 
 export default function PrincipalHierarchyPage() {
   const router = useRouter();
-  const { isMobile } = useIsMobile();
+  const isMobile = useIsMobile();
   const { data, loading } = useApiResource<{ adapter: { nodes: OrgNode[] } }>("/api/org-map?area=institutional", { ttlMs: 60000 });
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   if (loading) return <PageLoading />;

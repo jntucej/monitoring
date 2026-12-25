@@ -47,7 +47,7 @@ export function useBreakpoint(breakpoints: Record<string, string>): Record<strin
 /**
  * useIsMobile - Returns true when viewport is below md breakpoint (768px)
  */
-export const useIsMobile = () => {
+export const useIsMobile = (): boolean => {
   const bp = useBreakpoint({ sm: "(min-width: 640px)", md: "(min-width: 768px)", lg: "(min-width: 1024px)" });
   return !bp.md;
 };

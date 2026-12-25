@@ -4,13 +4,13 @@ import { useParams, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { KpiCard } from "@/components/shared/KpiCard";
-import { fetchPolicies, STATE_LABEL, POLICY_DOMAINS } from "..";
+import { fetchPolicies, STATE_LABEL, POLICY_DOMAINS, type PolicyRow } from "@/app/(approver)/principal/policies/page";
 
 export default function PrincipalPolicyDetailPage() {
   const params = useParams<{ id: string }>();
   const sp = useSearchParams();
   const domain = sp.get("domain") ?? "routing_policies";
-  const [row, setRow] = useState<Awaited<ReturnType<typeof fetchPolicies>>[number] | null>(null);
+  const [row, setRow] = useState<PolicyRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
