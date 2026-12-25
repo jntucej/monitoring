@@ -27,7 +27,7 @@ and a `#<kind>` anchor the dashboard's `/sysadmin/runbooks` view resolves.
 17. **Bot session anomaly / suspension** → `docs/runbooks/telegram-sysadmin-triggers.md`
 18. **IDS / security event** → `src/app/system-admin/runbooks/page.tsx` (security-alert)
 19. **Credential drift** → `docs/quality/CREDENTIAL_DRIFT_RUNBOOK.md`
-20. **SSO / Keycloak outage** → `docs/identity/identity_rollback.md`
+20. **SSO / Keycloak outage** → `docs/identity/server-setup/14-rollback-and-recovery.md`
 
 ## C. Deployment / release
 21. **Bad deploy / 5xx spike post-release** → `docs/runbooks/deploy-rollback.md`
