@@ -56,7 +56,30 @@ async function GET(req: NextRequest) {
   });
 }
 
+ // ── POST: acknowledge an IDS event ──
+ // ServerGuard has no reachable API, so this honestly reports unavailability
+ // rather than fabricating an acknowledgment.
+ async function POST(req: NextRequest) {
+   const base = process.env.SERVERGUARD_API_URL ?? DEFAULT_BASE;
+   const { searchParams } = new URL(req.url);
+   const id = searchParams.get("id");
+   if (!id) {
+     return NextResponse.json({ error: "event id is required" }, { status: 400 });
+   }
+
+   return NextResponse.json({
+     schema: "system-admin.serverguard.v1",
+     action: "acknowledge",
+     id,
+     ok: false,
+     available: false,
+     error: `ServerGuard IDS (sg-api) at ${base} has no reachable API endpoint. IDS event acknowledgment is unavailable until sg-api is integrated.`,
+   }, { status: 503 });
+ }
+
 const wrapped = withAuthorization(async (req: NextRequest) => {
-  return GET(req);
+  if (req.method === "GET") return GET(req);
+  if (req.method === "POST") return POST(req);
+  return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
 }, {  requiredRole: ["admin", "sysadmin"]  });
-export { wrapped as GET };
+export { wrapped as GET, wrapped as POST };

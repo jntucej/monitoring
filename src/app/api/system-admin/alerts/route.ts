@@ -8,6 +8,8 @@ import { withAuthorization } from "@/middleware/authorization";
 import {
   getAlertRules,
   createAlertRule,
+  toggleAlertRule,
+  deleteAlertRule,
   getAlertHistory,
 } from "@/lib/alerting";
 
@@ -100,13 +102,64 @@ async function handle(req: NextRequest) {
     return NextResponse.json({ schema: "system-admin.alerts.v1", rule: created }, { status: 201 });
   }
 
+  // ── PATCH: toggle an alert rule ──
+  if (req.method === "PATCH") {
+    const id = searchParams.get("id") ?? "";
+    const enabledParam = searchParams.get("enabled");
+    const enabled = enabledParam === "true";
+
+    if (!id) {
+      return NextResponse.json({ error: "rule id is required" }, { status: 400 });
+    }
+
+    let updated: any;
+    try {
+      updated = await toggleAlertRule(id, enabled);
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "Failed to toggle alert rule" },
+        { status: 500 }
+      );
+    }
+
+    if (!updated) {
+      return NextResponse.json({ error: "Alert rule not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ schema: "system-admin.alerts.v1", rule: updated });
+  }
+
+  // ── DELETE: remove an alert rule ──
+  if (req.method === "DELETE") {
+    const id = searchParams.get("id") ?? "";
+    if (!id) {
+      return NextResponse.json({ error: "rule id is required" }, { status: 400 });
+    }
+
+    let removed: any;
+    try {
+      removed = await deleteAlertRule(id);
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "Failed to delete alert rule" },
+        { status: 500 }
+      );
+    }
+
+    if (!removed) {
+      return NextResponse.json({ error: "Alert rule not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ schema: "system-admin.alerts.v1", rule: removed });
+  }
+
   return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
 }
 
 const wrapped = withAuthorization(async (req: NextRequest) => {
   return handle(req);
 }, { requiredRole: ["admin", "sysadmin"] });
-export { wrapped as GET, wrapped as POST };
+export { wrapped as GET, wrapped as POST, wrapped as PATCH, wrapped as DELETE };
 
 // PATCH / DELETE for toggling/deleting rules would be added here when the
 // underlying lib methods exist. Kept minimal to avoid fabricating endpoints.

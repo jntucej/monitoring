@@ -8,7 +8,7 @@ import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, Database, Server, AlertCircle, CheckCircle } from "lucide-react";
+import { Activity, Database, Server, AlertCircle, CheckCircle, RotateCw, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ContainerRow {
@@ -47,6 +47,9 @@ export default function ContainersPage() {
   const [data, setData] = React.useState<ContainersData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
+  const [restarting, setRestarting] = React.useState<string | null>(null);
+  const [restartError, setRestartError] = React.useState<string | undefined>(undefined);
+  const [restartConfirm, setRestartConfirm] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -60,6 +63,28 @@ export default function ContainersPage() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
+  async function handleRestart(name: string) {
+    setRestartError(undefined);
+    setRestarting(name);
+    try {
+      const res = await fetch("/api/system-admin/containers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setRestartConfirm(name);
+      setTimeout(() => setRestartConfirm(null), 3000);
+    } catch (err) {
+      setRestartError(err instanceof Error ? err.message : "Failed to restart container");
+    } finally {
+      setRestarting(null);
+    }
+  }
 
   return (
     <section className="space-y-6" data-theme="sysadmin">
@@ -130,6 +155,7 @@ export default function ContainersPage() {
                   <TableHead className="text-right w-24">Memory</TableHead>
                   <TableHead className="text-center w-16">Restarts</TableHead>
                   <TableHead className="text-left">Source</TableHead>
+                  <TableHead className="text-center w-20">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -145,6 +171,34 @@ export default function ContainersPage() {
                     </TableCell>
                     <TableCell className="text-center text-sm font-mono">{c.restarts}</TableCell>
                     <TableCell className="text-xs text-sys-text-muted">{c.source}{c.error ? ` · ${c.error}` : ""}</TableCell>
+                    <TableCell className="text-center">
+                      {restarting === c.name ? (
+                        <RotateCw className="h-4 w-4 animate-spin text-sys-text-muted" />
+                      ) : (
+                        <button
+                          onClick={() => setRestartConfirm(c.name)}
+                          disabled={c.state !== "running"}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border transition-colors
+                            bg-sys-surface-muted hover:bg-sys-primary/10 text-sys-primary-600 hover:text-sys-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                          title={c.state !== "running" ? "Restart only available for running containers" : "Restart container"}
+                          aria-label={`Restart ${c.name}`}
+                        >
+                          <RotateCw className="h-3 w-3" />
+                          Restart
+                        </button>
+                      )}
+                      {restartConfirm === c.name && (
+                        <button
+                          onClick={() => handleRestart(c.name)}
+                          className="ml-2 inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border bg-sys-critical-bg text-sys-critical-600 hover:bg-sys-critical-600 hover:text-white transition-colors"
+                          title={`Confirm restart ${c.name}`}
+                          aria-label={`Confirm restart ${c.name}`}
+                        >
+                          <AlertTriangle className="h-3 w-3" />
+                          Confirm
+                        </button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

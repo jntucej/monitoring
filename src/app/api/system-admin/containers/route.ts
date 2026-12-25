@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { promQuery } from "@/lib/monitoring";
+import { restartContainer } from "@/lib/docker";
 
 async function promSafe(query: string) {
   try {
@@ -101,7 +102,46 @@ async function GET(req: NextRequest) {
   });
 }
 
+// ── POST: restart a container ──
+async function POST(req: NextRequest) {
+  let body: { name?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const { name } = body;
+  if (!name || typeof name !== "string") {
+    return NextResponse.json({ error: "container name is required" }, { status: 400 });
+  }
+
+  let result: { ok: boolean; name?: string; error?: string };
+  try {
+    result = await restartContainer(name);
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to restart container" },
+      { status: 500 }
+    );
+  }
+
+  if (!result.ok) {
+    const status = result.error?.includes("not found") ? 404 : 500;
+    return NextResponse.json({ error: result.error ?? "Failed to restart container" }, { status });
+  }
+
+  return NextResponse.json({
+    schema: "system-admin.containers.v1",
+    name: result.name,
+    action: "restart",
+    ok: true,
+  });
+}
+
 const wrapped = withAuthorization(async (req: NextRequest) => {
-  return GET(req);
+  if (req.method === "GET") return GET(req);
+  if (req.method === "POST") return POST(req);
+  return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
 }, {  requiredRole: ["admin", "sysadmin"]  });
-export { wrapped as GET };
+export { wrapped as GET, wrapped as POST };

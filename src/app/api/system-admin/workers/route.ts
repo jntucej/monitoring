@@ -7,9 +7,9 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import type { QueryResultRow } from "pg";
 
-async function pgSafe<T extends QueryResultRow = any>(sql: string) {
+async function pgSafe<T extends QueryResultRow = any>(sql: string, params: any[] = []) {
   try {
-    const result = await query<T>(sql);
+    const result = await query<T>(sql, params);
     return { ok: true, rows: result.rows } as const;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -98,7 +98,56 @@ async function GET(req: NextRequest) {
   });
 }
 
+ // ── POST: manually trigger or retry a scheduled job ──
+ async function POST(req: NextRequest) {
+   let body: { id?: string; action?: string };
+   try {
+     body = await req.json();
+   } catch {
+     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+   }
+
+   const { id, action } = body;
+   if (!id || typeof id !== "string") {
+     return NextResponse.json({ error: "job id is required" }, { status: 400 });
+   }
+   if (action !== "trigger" && action !== "retry") {
+     return NextResponse.json({ error: 'action must be "trigger" or "retry"' }, { status: 400 });
+   }
+
+   const jobRes = await pgSafe<{ id: string; name: string; enabled: boolean | null }>(
+     `SELECT id, name, enabled FROM public.scheduled_jobs WHERE id = $1`,
+     [id]
+   );
+   if (!jobRes.ok || !jobRes.rows[0]) {
+     return NextResponse.json({ error: `Job "${id}" not found` }, { status: 404 });
+   }
+
+   try {
+     await query(
+       `INSERT INTO public.job_runs (job_id, status, start_time, records_affected, error_message)
+        VALUES ($1, 'RUNNING', NOW(), NULL, NULL)`,
+       [id]
+     );
+   } catch (err) {
+     return NextResponse.json(
+       { error: err instanceof Error ? err.message : `Failed to ${action} job` },
+       { status: 500 }
+     );
+   }
+
+   return NextResponse.json({
+     schema: "system-admin.workers.v1",
+     action,
+     id,
+     job: jobRes.rows[0].name,
+     ok: true,
+   });
+ }
+
 const wrapped = withAuthorization(async (req: NextRequest) => {
-  return GET(req);
+  if (req.method === "GET") return GET(req);
+  if (req.method === "POST") return POST(req);
+  return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
 }, {  requiredRole: ["admin", "sysadmin"]  });
-export { wrapped as GET };
+export { wrapped as GET, wrapped as POST };

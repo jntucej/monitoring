@@ -17,6 +17,49 @@ async function promSafe(query: string) {
 }
 
 async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const method = searchParams.get("method") ?? undefined;
+  const path = searchParams.get("path") ?? undefined;
+
+  // ── Drill-down: per-endpoint status breakdown + latency quantiles ──
+  if (method && path) {
+    const [rates, p50, p95, p99] = await Promise.all([
+      promSafe(`sum by (status_code) (rate(api_requests_total{method="${method}",path="${path}"}[5m]))`),
+      promSafe(`http_request_duration_seconds{method="${method}",path="${path}",quantile="0.5"}`),
+      promSafe(`http_request_duration_seconds{method="${method}",path="${path}",quantile="0.95"}`),
+      promSafe(`http_request_duration_seconds{method="${method}",path="${path}",quantile="0.99"}`),
+    ]);
+
+    const statusMap = new Map<number, number>();
+    if (rates.ok && rates.data?.result) {
+      for (const r of rates.data.result) {
+        const s = Number(r.metric?.status_code ?? 0);
+        const v = parseFloat(r.value?.[1] ?? "0") || 0;
+        statusMap.set(s, v);
+      }
+    }
+
+    const quantile = (res: { ok: boolean; data?: any }): number | null => {
+      if (!res.ok || !res.data?.result?.[0]) return null;
+      return parseFloat(res.data.result[0].value?.[1] ?? "0") || null;
+    };
+
+    return NextResponse.json({
+      schema: "system-admin.api-observability.drilldown.v1",
+      generatedAt: new Date().toISOString(),
+      source: rates.ok ? "prometheus" : "unavailable",
+      error: rates.ok ? undefined : rates.error,
+      method,
+      path,
+      statuses: [...statusMap.entries()].map(([statusCode, rate]) => ({ statusCode, rate: Number(rate.toFixed(2)) })).sort((a, b) => a.statusCode - b.statusCode),
+      latencies: {
+        p50: quantile(p50),
+        p95: quantile(p95),
+        p99: quantile(p99),
+      },
+    });
+  }
+
   const [rates, latencies] = await Promise.all([
     promSafe('sum by (method, path, status_code) (rate(api_requests_total[5m]))'),
     promSafe('avg by (method, path) (http_request_duration_seconds{quantile="0.5"})'),

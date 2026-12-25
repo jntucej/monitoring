@@ -8,7 +8,7 @@ import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, Clock, AlertCircle, CheckCircle, RefreshCw } from "lucide-react";
+import { Activity, Clock, AlertCircle, CheckCircle, RefreshCw, RotateCw, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface WorkerJob {
@@ -48,6 +48,9 @@ export default function WorkersPage() {
   const [data, setData] = React.useState<WorkersData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
+  const [triggering, setTriggering] = React.useState<string | null>(null);
+  const [triggerError, setTriggerError] = React.useState<string | undefined>(undefined);
+  const [triggerConfirm, setTriggerConfirm] = React.useState<{ id: string; action: string } | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -61,6 +64,28 @@ export default function WorkersPage() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
+  async function handleTrigger(id: string, action: "trigger" | "retry") {
+    setTriggerError(undefined);
+    setTriggering(id);
+    try {
+      const res = await fetch("/api/system-admin/workers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setTriggerConfirm({ id, action });
+      setTimeout(() => setTriggerConfirm(null), 3000);
+    } catch (err) {
+      setTriggerError(err instanceof Error ? err.message : `Failed to ${action} job`);
+    } finally {
+      setTriggering(null);
+    }
+  }
 
   const summary = data?.summary;
 
@@ -127,7 +152,7 @@ export default function WorkersPage() {
             </div>
           ) : !data?.available ? (
             <div className="p-4 rounded-lg bg-sys-neutral-bg/10 border border-sys-neutral-border/30 text-sys-neutral-600 text-sm">
-              {data.error || "Worker data unavailable. The scheduled_jobs table may not exist."}
+              {data?.error || "Worker data unavailable. The scheduled_jobs table may not exist."}
             </div>
           ) : data?.jobs.length === 0 ? (
             <div className="p-4 text-center text-sys-text-muted">
@@ -146,6 +171,7 @@ export default function WorkersPage() {
                   <TableHead className="text-right w-20">Runs</TableHead>
                   <TableHead className="text-right w-20">Success rate</TableHead>
                   <TableHead className="text-right w-24">Avg duration</TableHead>
+                  <TableHead className="text-center w-32">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -164,6 +190,50 @@ export default function WorkersPage() {
                     <TableCell className="text-right text-sm font-mono">{j.runsTotal ?? "—"}</TableCell>
                     <TableCell className="text-right text-sm font-mono">{j.successRate === null ? "—" : j.successRate.toFixed(1) + "%"}</TableCell>
                     <TableCell className="text-right text-sm font-mono">{j.avgDurationMs === null ? "—" : j.avgDurationMs.toFixed(0) + " ms"}</TableCell>
+                    <TableCell className="text-center">
+                      {(triggering === j.id ? (
+                        <RotateCw className="h-4 w-4 animate-spin text-sys-text-muted" />
+                      ) : (
+                        <>
+                          {triggerConfirm?.id === j.id ? (
+                            <button
+                              onClick={() => handleTrigger(j.id, triggerConfirm.action === "trigger" ? "retry" : "trigger")}
+                              className="px-2 py-1 rounded text-xs font-medium border bg-sys-critical-bg text-sys-critical-600 hover:bg-sys-critical-600 hover:text-white transition-colors"
+                              title={`Confirm ${triggerConfirm.action} ${j.name}`}
+                              aria-label={`Confirm ${triggerConfirm.action} ${j.name}`}
+                            >
+                              <AlertTriangle className="h-3 w-3" />
+                            </button>
+                          ) : (
+                            <>
+                              {j.lastStatus === "FAILED" ? (
+                                <button
+                                  onClick={() => handleTrigger(j.id, "retry")}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border transition-colors
+                                    bg-sys-surface-muted hover:bg-sys-primary/10 text-sys-primary-600 hover:text-sys-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                                  title={`Retry ${j.name}`}
+                                  aria-label={`Retry ${j.name}`}
+                                >
+                                  <RotateCw className="h-3 w-3" />
+                                  Retry
+                                </button>
+                              ) : (
+                                <button
+                                  onClick={() => handleTrigger(j.id, "trigger")}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border transition-colors
+                                    bg-sys-surface-muted hover:bg-sys-primary/10 text-sys-primary-600 hover:text-sys-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                                  title={`Trigger ${j.name}`}
+                                  aria-label={`Trigger ${j.name}`}
+                                >
+                                  <RotateCw className="h-3 w-3" />
+                                  Trigger
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </>
+                      ))}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

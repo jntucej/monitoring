@@ -7,8 +7,7 @@ import * as React from "react";
 import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { AlertTriangle, Play, Clock, ShieldAlert, FileText, RefreshCw } from "lucide-react";
+import { AlertTriangle, Play, Clock, ShieldAlert, FileText, RefreshCw, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Severity = "critical" | "high" | "medium" | "low";
@@ -160,7 +159,7 @@ export default function RunbooksPage() {
         <MetricCard
           label="High"
           value={RUNBOOKS.filter((r) => r.severity === "high").length}
-          status={RUNBOOKS.some((r) => r.severity === "high") ? "warning" : "healthy"}
+          status={RUNBOOKS.some((r) => r.severity === "high") ? "degraded" : "healthy"}
           trend="neutral"
           icon={AlertTriangle}
         />
@@ -174,56 +173,53 @@ export default function RunbooksPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Accordion type="single" collapsible value={open} onValueChange={setOpen}>
-              {RUNBOOKS.map((rb) => (
-                <AccordionItem key={rb.id} value={rb.id}>
-                  <AccordionTrigger className="flex items-center justify-between w-full px-4 py-3 text-sm font-medium sysadmin-text border-b sysadmin-border/30 hover:bg-sys-surface-hover transition-colors">
-                    <div className="flex items-center gap-2">
-                      {severityBadge(rb.severity)}
-                      <span className="truncate">{rb.title}</span>
-                    </div>
-                    <Play className="h-4 w-4 opacity-50" />
-                  </AccordionTrigger>
-                  <AccordionContent className="px-4 py-4 space-y-3">
-                    <p className="text-sm text-sys-text-secondary">{rb.summary}</p>
-                    <div className="space-y-2">
-                      {rb.steps.map((s) => (
-                        <div key={s.step} className="flex gap-3">
-                          <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-full bg-sys-primary text-sys-primary-inverse text-xs font-bold">
-                            {s.step}
-                          </div>
-                          <div className="space-y-1">
-                            <div className="text-sm font-semibold">{s.title}</div>
+            {RUNBOOKS.map((rb) => {
+              const isOpen = open === rb.id;
+              return (
+                <Card key={rb.id} className="border sysadmin-border bg-sys-surface p-3">
+                  <CardHeader className="flex items-center justify-between p-0 mb-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpen(isOpen ? null : rb.id)}
+                      className="w-full flex items-center justify-between gap-2 text-left text-sm font-medium text-sys-text-primary hover:bg-sys-surface-hover rounded-lg p-2 transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        <span className="truncate">{rb.title}</span>
+                        <Badge variant="error" className="text-sys-critical-600 border-sys-critical-border/30 bg-sys-critical-bg/5">
+                          {rb.severity}
+                        </Badge>
+                      </div>
+                    </button>
+                  </CardHeader>
+                  {isOpen && (
+                    <div className="pt-2 border-t sysadmin-border/30 space-y-2">
+                      <p className="text-sm text-sys-text-secondary">{rb.summary}</p>
+                      <div className="space-y-1 pt-1">
+                        <span className="text-xs font-medium text-sys-text-muted">Steps</span>
+                        {rb.steps.map((s) => (
+                          <div key={s.step} className="flex gap-2">
+                            <span className="text-xs font-mono text-sys-text-muted shrink-0">{s.step}.</span>
                             <p className="text-sm text-sys-text-secondary">{s.body}</p>
-                            {s.command && (
-                              <div className="text-xs font-mono bg-sys-surface-strong p-1 rounded border border-sys-border">
-                                {s.command}
-                              </div>
-                            )}
-                            {s.duration && (
-                              <div className="flex items-center gap-1 text-xs text-sys-text-muted">
-                                <Clock className="h-3 w-3" /> {s.duration}
-                              </div>
-                            )}
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-2 pt-2 border-t sysadmin-border/30">
-                      <span className="text-xs text-sys-text-muted">Last updated: {rb.lastUpdated}</span>
-                      <RefreshCw className="h-3 w-3 text-sys-text-muted" />
-                      <div className="flex gap-1 text-xs">
-                        {rb.references.map((ref) => (
-                          <Badge key={ref} variant="outline" className="text-sys-text-secondary border-sys-border">
-                            {ref}
-                          </Badge>
                         ))}
                       </div>
+                      <div className="flex items-center gap-1 pt-2 border-t sysadmin-border/20">
+                        <span className="text-xs text-sys-text-muted">Last updated: {rb.lastUpdated}</span>
+                        <RefreshCw className="h-3 w-3 text-sys-text-muted" />
+                        <div className="flex gap-1 text-xs">
+                          {rb.references.map((ref) => (
+                            <Badge key={ref} variant="error" className="text-sys-critical-600 border-sys-critical-border/30 bg-sys-critical-bg/5">
+                              {ref}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+                  )}
+                </Card>
+              );
+            })}
           </CardContent>
         </Card>
 
@@ -241,38 +237,13 @@ export default function RunbooksPage() {
               </p>
               <p>
                 Each runbook lists severity, a short summary, ordered response steps with optional commands
-                and estimated durations, plus reference dashboards to inspect.
+                and estimated durations. Use the references to correlate with live telemetry on other
+                sysadmin pages.
               </p>
-            </div>
-            <div className="space-y-2 pt-1">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-sys-text-muted">Related pages</h3>
-              <ul className="space-y-1 text-sm">
-                {[
-                  { label: "Alerts & incidents", href: "/system-admin/alerts" },
-                  { label: "Containers", href: "/system-admin/containers" },
-                  { label: "Database", href: "/system-admin/database" },
-                  { label: "Workers", href: "/system-admin/workers" },
-                  { label: "Storage", href: "/system-admin/storage" },
-                  { label: "Security", href: "/system-admin/security" },
-                  { label: "Logs", href: "/system-admin/logs" },
-                ].map((item) => (
-                  <li key={item.label} className="flex items-center gap-2">
-                    <Play className="h-3 w-3 text-sys-text-muted opacity-40" />
-                    <a
-                      href={item.href}
-                      className="text-sys-primary hover:underline font-medium"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {item.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
             </div>
           </CardContent>
         </Card>
       </section>
-    </section>
-  );
+      </section>
+      )
 }

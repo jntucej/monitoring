@@ -18,26 +18,26 @@ async function pgSafe<T extends QueryResultRow = any>(sql: string) {
   }
 }
 
+let resources: Array<{
+  id: string | null;
+  resourceName: string;
+  resourceType: string | null;
+  location: string | null;
+  classification: string | null;
+  criticality: string | null;
+  backupRequired: boolean | null;
+  backupMethod: string | null;
+  retentionPolicy: string | null;
+  estimatedSizeBytes: number | null;
+  lastSeenAt: string | null;
+  lastBackupAt: string | null;
+  notes: string | null;
+}> = [];
+
 async function GET(req: NextRequest) {
   const tableExists = await pgSafe<{ exists: string }>(
     `SELECT to_regclass('public.storage_inventory') AS exists`
   );
-
-  let resources: Array<{
-    id: string | null;
-    resourceName: string;
-    resourceType: string | null;
-    location: string | null;
-    classification: string | null;
-    criticality: string | null;
-    backupRequired: boolean | null;
-    backupMethod: string | null;
-    retentionPolicy: string | null;
-    estimatedSizeBytes: number | null;
-    lastSeenAt: string | null;
-    lastBackupAt: string | null;
-    notes: string | null;
-  }> = [];
 
   let available = false;
   let source: "postgres" | "unavailable" = "unavailable";
@@ -108,7 +108,52 @@ async function GET(req: NextRequest) {
   });
 }
 
+ // ── POST: trigger a backup for a storage resource ──
+ async function POST(req: NextRequest) {
+   let body: { id?: string };
+   try {
+     body = await req.json();
+   } catch {
+     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+   }
+
+   const { id } = body;
+   if (!id || typeof id !== "string") {
+     return NextResponse.json({ error: "resource id is required" }, { status: 400 });
+   }
+
+   const resource = resources.find((r) => r.id === id);
+   if (!resource) {
+     return NextResponse.json({ error: `Storage resource "${id}" not found` }, { status: 404 });
+   }
+
+   let result: { ok: boolean; error?: string };
+   try {
+     const { createDatabaseBackup } = await import("@/lib/backup");
+     const backup = await createDatabaseBackup("sysadmin", {
+       anonymize: true,
+     });
+     result = { ok: !!backup.success, error: backup.error };
+   } catch (err) {
+     result = { ok: false, error: err instanceof Error ? err.message : "Failed to trigger backup" };
+   }
+
+   if (!result.ok) {
+     return NextResponse.json({ error: result.error ?? "Backup failed" }, { status: 500 });
+   }
+
+   return NextResponse.json({
+     schema: "system-admin.storage.v1",
+     action: "backup",
+     resourceId: id,
+     resourceName: resource.resourceName,
+     ok: true,
+   });
+ }
+
 const wrapped = withAuthorization(async (req: NextRequest) => {
-  return GET(req);
+  if (req.method === "GET") return GET(req);
+  if (req.method === "POST") return POST(req);
+  return NextResponse.json({ error: "Method not allowed" }, { status: 405 });
 }, {  requiredRole: ["admin", "sysadmin"]  });
-export { wrapped as GET };
+export { wrapped as GET, wrapped as POST };

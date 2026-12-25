@@ -1,11 +1,7 @@
 // src/app/system-admin/redis/page.tsx
-// Redis monitoring page. Consumes /api/system-admin/database (Redis info is
-// surfaced via the existing checkSystemHealth path; here we render the cache
-// view from the database API's connection info plus a best-effort Redis
-// availability check through the health endpoint).
+// Redis monitoring page. Consumes /api/system-admin/redis.
 //
-// Note: there is no dedicated Redis API route yet. This page reads Redis
-// availability from /api/health/public and reports honestly when unavailable.
+// Note: reports honestly when Redis is unreachable; never fabricates metrics.
 
 "use client";
 
@@ -13,26 +9,28 @@ import * as React from "react";
 import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, Database, AlertCircle, CheckCircle, HardDrive } from "lucide-react";
+import { Activity, Database, AlertCircle, CheckCircle, HardDrive, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface HealthCheck {
-  ok: boolean;
-  redis?: {
+interface RedisData {
+  available: boolean;
+  source: string;
+  error?: string;
+  redis: {
     status: string;
-    latency: number;
+    latency: number | null;
     error?: string;
   };
 }
 
 export default function RedisPage() {
-  const [data, setData] = React.useState<HealthCheck | undefined>(undefined);
+  const [data, setData] = React.useState<RedisData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
     let cancelled = false;
-    fetch("/api/health/public", { cache: "no-store" })
+    fetch("/api/system-admin/redis", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
@@ -42,6 +40,16 @@ export default function RedisPage() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
+  const refresh = () => {
+    setLoading(true);
+    setError(undefined);
+    fetch("/api/system-admin/redis", { cache: "no-store" })
+      .then(async (r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((json) => { setData(json); setError(undefined); })
+      .catch((err) => { setError(err instanceof Error ? err.message : "Failed to load Redis health"); })
+      .finally(() => { setLoading(false); });
+  };
 
   const redis = data?.redis;
   const available = redis?.status === "healthy";
@@ -71,7 +79,7 @@ export default function RedisPage() {
         />
         <MetricCard
           label="Source"
-          value="system health"
+          value={loading ? "—" : data?.source}
           status="healthy"
           trend="neutral"
           icon={CheckCircle}
@@ -90,6 +98,13 @@ export default function RedisPage() {
           <CardTitle className="flex items-center gap-2">
             <HardDrive className="h-4 w-4" /> Cache & queue
           </CardTitle>
+          <button
+            onClick={refresh}
+            disabled={loading || !data?.available}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-sys-neutral-border bg-transparent text-sys-text-muted text-xs font-medium hover:bg-sys-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? <RotateCw className="h-3 w-3 animate-spin" /> : <AlertCircle className="h-3 w-3" />} Refresh
+          </button>
         </CardHeader>
         <CardContent className="space-y-2">
           {loading ? (
@@ -114,7 +129,7 @@ export default function RedisPage() {
               )}
               {!available && (
                 <div className="p-3 rounded-lg bg-sys-neutral-bg/10 border border-sys-neutral-border/30 text-sys-neutral-600 text-sm">
-                  Redis is not reporting as available through /api/health/public.
+                  Redis is not reporting as available through /api/system-admin/redis.
                   Queue depth and memory utilization require the Redis client to be
                   reachable from this Next.js instance.
                 </div>

@@ -154,7 +154,7 @@ export function StatusIndicator({ status, label, size = "md" }: StatusIndicatorP
 }
 
 export interface HealthSummaryProps {
-  overall: "healthy" | "degraded" | "critical";
+  overall: "healthy" | "degraded" | "critical" | "unknown";
   services: number;
   operational: number;
   degraded: number;
@@ -166,7 +166,8 @@ export function HealthSummary({ overall, services, operational, degraded, unavai
     healthy: { label: "Operational", color: "text-sys-success-600", dot: "bg-sys-success-500" },
     degraded: { label: "Degraded", color: "text-sys-warning-600", dot: "bg-sys-warning-500" },
     critical: { label: "Critical", color: "text-sys-critical-600", dot: "bg-sys-critical-500" },
-  }[overall];
+    unknown: { label: "Unknown", color: "text-sys-neutral-600", dot: "bg-sys-neutral-500" },
+  }[overall] ?? { label: overall, color: "text-sys-neutral-600", dot: "bg-sys-neutral-500" };
 
   return (
     <div className="rounded-xl border sysadmin-border bg-sys-surface p-4 shadow-sys-sm" data-theme="sysadmin">

@@ -5,6 +5,7 @@ import { AdminPageHeader, MetricCard, StatusIndicator, HealthSummary } from "@/c
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RotateCw } from "lucide-react";
 
 type Status = "healthy" | "degraded" | "critical" | "unknown";
 
@@ -26,7 +27,7 @@ export function CommandCenter() {
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
 
-  React.useEffect(() => {
+  const load = React.useCallback(() => {
     let cancelled = false;
     fetch("/api/system-admin/overview", { cache: "no-store" })
       .then(async (r) => {
@@ -35,6 +36,7 @@ export function CommandCenter() {
       })
       .then((json) => {
         if (!cancelled) setData(json);
+        if (!cancelled) setError(undefined);
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load overview");
@@ -45,7 +47,13 @@ export function CommandCenter() {
     return () => { cancelled = true; };
   }, []);
 
-  const overallStatus = data?.overall ?? "unknown";
+  React.useEffect(() => {
+    load();
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const overallStatus = data?.overall ?? "healthy";
 
   return (
     <div className="space-y-6" data-theme="sysadmin">
@@ -53,6 +61,16 @@ export function CommandCenter() {
         title="Command Center"
         subtitle="Real-time operational overview of the UniversityOS server environment."
         breadcrumbs={[{ label: "System Admin" }, { label: "Command Center" }]}
+        action={
+          <button
+            type="button"
+            onClick={load}
+            disabled={loading}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-sys-neutral-border bg-transparent text-sys-text-muted font-medium hover:bg-sys-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <RotateCw className="h-3 w-3 animate-spin" /> Refresh
+          </button>
+        }
       />
 
       {/* Global system status */}

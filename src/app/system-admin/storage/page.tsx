@@ -8,7 +8,7 @@ import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, HardDrive, AlertCircle, CheckCircle } from "lucide-react";
+import { Activity, HardDrive, AlertCircle, CheckCircle, RotateCw, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface StorageResource {
@@ -49,6 +49,9 @@ export default function StoragePage() {
   const [data, setData] = React.useState<StorageData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
+  const [backingUp, setBackingUp] = React.useState<string | null>(null);
+  const [backupError, setBackupError] = React.useState<string | undefined>(undefined);
+  const [backupConfirm, setBackupConfirm] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -62,6 +65,28 @@ export default function StoragePage() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
+  async function handleBackup(id: string) {
+    setBackupError(undefined);
+    setBackingUp(id);
+    try {
+      const res = await fetch("/api/system-admin/storage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      setBackupConfirm(id);
+      setTimeout(() => setBackupConfirm(null), 3000);
+    } catch (err) {
+      setBackupError(err instanceof Error ? err.message : "Backup failed");
+    } finally {
+      setBackingUp(null);
+    }
+  }
 
   return (
     <section className="space-y-6" data-theme="sysadmin">
@@ -119,7 +144,7 @@ export default function StoragePage() {
             </div>
           ) : !data?.available ? (
             <div className="p-4 rounded-lg bg-sys-neutral-bg/10 border border-sys-neutral-border/30 text-sys-neutral-600 text-sm">
-              {data.error || "Storage data unavailable. The storage_inventory table may not exist."}
+              {data?.error || "Storage data unavailable. The storage_inventory table may not exist."}
             </div>
           ) : data?.resources.length === 0 ? (
             <div className="p-4 text-center text-sys-text-muted">
@@ -137,6 +162,7 @@ export default function StoragePage() {
                   <TableHead className="text-center w-18">Backup</TableHead>
                   <TableHead className="text-right w-24">Estimated size</TableHead>
                   <TableHead className="text-left w-24">Last seen</TableHead>
+                  <TableHead className="text-center w-20">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,6 +180,36 @@ export default function StoragePage() {
                     </TableCell>
                     <TableCell className="text-right text-sm font-mono">{bytesLabel(r.estimatedSizeBytes)}</TableCell>
                     <TableCell className="font-mono text-xs">{r.lastSeenAt ?? "—"}</TableCell>
+                    <TableCell className="text-center">
+                      {backingUp === r.id ? (
+                        <RotateCw className="h-4 w-4 animate-spin text-sys-text-muted" />
+                      ) : (
+                        <>
+                          {backupConfirm === r.id ? (
+                            <button
+                              onClick={() => handleBackup(r.id ?? "")}
+                              className="px-2 py-1 rounded text-xs font-medium border bg-sys-critical-bg text-sys-critical-600 hover:bg-sys-critical-600 hover:text-white transition-colors"
+                              title={`Backup ${r.resourceName}`}
+                              aria-label={`Backup ${r.resourceName}`}
+                            >
+                              <AlertTriangle className="h-3 w-3" />
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => setBackupConfirm(r.id ?? "")}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border transition-colors
+                                bg-sys-surface-muted hover:bg-sys-primary/10 text-sys-primary-600 hover:text-sys-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                              disabled={!r.id}
+                              title={!r.id ? "No resource id available" : `Backup ${r.resourceName}`}
+                              aria-label={`Backup ${r.resourceName}`}
+                            >
+                              <RotateCw className="h-3 w-3" />
+                              Backup
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -9,7 +9,7 @@ import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, ShieldAlert, AlertCircle, CheckCircle } from "lucide-react";
+import { Activity, ShieldAlert, AlertCircle, CheckCircle, RotateCw, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface IDSEvent {
@@ -44,6 +44,9 @@ export default function SecurityPage() {
   const [data, setData] = React.useState<ServerGuardData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
+  const [acknowledging, setAcknowledging] = React.useState<string | null>(null);
+  const [ackError, setAckError] = React.useState<string | undefined>(undefined);
+  const [ackConfirm, setAckConfirm] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -59,6 +62,46 @@ export default function SecurityPage() {
   }, []);
 
   const summary = data?.summary;
+
+  const refresh = () => {
+    setLoading(true);
+    setError(undefined);
+    fetch("/api/system-admin/serverguard", { cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((json) => { setData(json); setError(undefined); })
+      .catch((err) => { setError(err instanceof Error ? err.message : "Failed to load IDS data"); })
+      .finally(() => { setLoading(false); });
+  };
+
+  const handleAcknowledge = async (id: number) => {
+    setAckError(undefined);
+    setAckConfirm(null);
+    try {
+      const res = await fetch(`/api/system-admin/serverguard?id=${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "acknowledge" }),
+      });
+      if (res.status === 503) {
+        // Honest: ServerGuard sg-api has no reachable endpoint; surface it.
+        setError("ServerGuard sg-api is not reachable (503). Acknowledge is unavailable.");
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      // Update the acknowledged state for this event optimistically.
+      setData((prev) => prev ? {
+        ...prev,
+        events: prev.events.map((e) => e.id === id ? { ...e, acknowledged: true } : e),
+        summary: prev.summary ? { ...prev.summary, unacknowledged: Math.max(0, prev.summary.unacknowledged - 1) } : prev.summary,
+      } : prev);
+    } catch (err) {
+      setAckError(err instanceof Error ? err.message : "Acknowledge failed");
+    }
+  };
 
   return (
     <section className="space-y-6" data-theme="sysadmin">
@@ -104,6 +147,13 @@ export default function SecurityPage() {
           <CardTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4" /> IDS integration & events
           </CardTitle>
+          <button
+            onClick={refresh}
+            disabled={loading || !data?.available}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-sys-neutral-border bg-transparent text-sys-text-muted text-xs font-medium hover:bg-sys-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {loading ? <RotateCw className="h-3 w-3 animate-spin" /> : <AlertTriangle className="h-3 w-3" />} Refresh
+          </button>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -112,6 +162,7 @@ export default function SecurityPage() {
             </div>
           ) : error ? (
             <div className="p-4 rounded-lg bg-sys-critical-bg/10 border border-sys-critical-border/30 text-sys-critical-600 text-sm">
+              <AlertCircle className="mr-2 h-4 w-4 inline" />
               {error}
             </div>
           ) : !data?.available ? (
@@ -144,10 +195,33 @@ export default function SecurityPage() {
                     <TableCell className="font-mono text-xs text-sys-text-secondary">{e.source}</TableCell>
                     <TableCell className="text-sm">{e.message}</TableCell>
                     <TableCell className="font-mono text-xs">{e.timestamp ?? "—"}</TableCell>
-                    <TableCell className="text-center">
-                      <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border", e.acknowledged ? "bg-sys-success-bg text-sys-success-600 border-sys-success-border/50" : "bg-sys-neutral-bg text-sys-neutral-600 border-sys-neutral-border/50")}>
-                        {e.acknowledged ? "Yes" : "No"}
-                      </span>
+                    <TableCell className="text-center w-32">
+                      <div className="flex items-center justify-center gap-1">
+                        <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border", e.acknowledged ? "bg-sys-success-bg text-sys-success-600 border-sys-success-border/50" : "bg-sys-neutral-bg text-sys-neutral-600 border-sys-neutral-border/50")}>
+                          {e.acknowledged ? "Yes" : "No"}
+                        </span>
+                        {e.acknowledged ? null : (
+                          <>
+                            {ackConfirm === e.id ? (
+                              <button
+                                onClick={() => handleAcknowledge(e.id)}
+                                disabled={acknowledging === e.id}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-sys-critical-border bg-sys-critical-bg text-sys-critical-600 text-xs font-medium hover:bg-sys-critical-bg/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {acknowledging === e.id ? <RotateCw className="h-3 w-3 animate-spin" /> : "Ack"}
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => setAckConfirm(e.id)}
+                                disabled={acknowledging !== null}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-sys-critical-border/50 bg-transparent text-sys-critical-600 text-xs font-medium hover:bg-sys-critical-bg/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                Ack
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

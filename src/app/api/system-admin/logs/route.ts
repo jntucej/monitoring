@@ -7,6 +7,15 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import type { QueryResultRow } from "pg";
 
+function escapeCsv(value: any): string {
+  if (value === null || value === undefined) return "";
+  const s = String(value);
+  if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
 async function pgSafe<T extends QueryResultRow = any>(sql: string, params: any[] = []) {
   try {
     const result = await query<T>(sql, params);
@@ -24,6 +33,7 @@ async function GET(req: NextRequest) {
   const action = searchParams.get("action") ?? undefined;
   const userId = searchParams.get("userId") ?? undefined;
   const severity = searchParams.get("severity") ?? undefined;
+  const format = searchParams.get("format") ?? undefined;
 
   const tableExists = await pgSafe<{ exists: string }>(
     `SELECT to_regclass('public.audit_logs') AS exists`
@@ -106,6 +116,23 @@ async function GET(req: NextRequest) {
     }
   } else {
     error = tableExists.error ?? "audit_logs table not found";
+  }
+
+  if (format === "csv") {
+    const headers = ["id","action","userId","userName","userRole","details","ipAddress","userAgent","timestamp"];
+    const rows = logs.map((l) => [
+      escapeCsv(l.id), escapeCsv(l.action), escapeCsv(l.userId), escapeCsv(l.userName),
+      escapeCsv(l.userRole), escapeCsv(l.details ? JSON.stringify(l.details) : ""),
+      escapeCsv(l.ipAddress), escapeCsv(l.userAgent), escapeCsv(l.timestamp),
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    return new NextResponse(csv, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="audit_logs_${new Date().toISOString().slice(0,10)}.csv"`,
+      },
+    });
   }
 
   return NextResponse.json({

@@ -9,7 +9,7 @@ import { AdminPageHeader, MetricCard } from "@/components/admin/AdminPageHeader"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Activity, ScrollText, AlertCircle, CheckCircle } from "lucide-react";
+import { Activity, ScrollText, AlertCircle, CheckCircle, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AuditLog {
@@ -46,6 +46,7 @@ export default function LogsPage() {
   const [data, setData] = React.useState<LogsData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);
+  const [exporting, setExporting] = React.useState(false);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -63,6 +64,30 @@ export default function LogsPage() {
     return () => { cancelled = true; };
   }, [q]);
 
+  const handleExport = async () => {
+    setExporting(true);
+    const params = new URLSearchParams();
+    if (q) params.set("action", q);
+    params.set("format", "csv");
+    try {
+      const res = await fetch(`/api/system-admin/logs?${params.toString()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.headers.get("content-disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "audit_logs.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Export failed");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <section className="space-y-6" data-theme="sysadmin">
       <AdminPageHeader
@@ -70,13 +95,21 @@ export default function LogsPage() {
         subtitle="Centralized audit trail of admin actions from the audit_logs table."
         breadcrumbs={[{ label: "System Admin" }, { label: "Security Ops" }, { label: "Audit Logs" }]}
         action={
-          <form onSubmit={(e) => { e.preventDefault(); }} className="flex w-80 gap-2">
+          <form onSubmit={(e) => { e.preventDefault(); }} className="flex w-80 gap-2 items-end">
             <input
               className="sysadmin-surface border sysadmin-border text-sm py-1.5 px-3 rounded-lg w-full focus:outline-none focus:ring-1 focus:ring-sys-primary"
               placeholder="Filter by action..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exporting || loading || !data?.available || data?.logs.length === 0}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-sys-neutral-border bg-transparent text-sys-text-muted font-medium hover:bg-sys-surface-hover disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {exporting ? <Download className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />} Export CSV
+            </button>
           </form>
         }
       />
