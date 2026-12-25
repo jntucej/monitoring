@@ -213,8 +213,8 @@ async function queryIncidentsByRole(windowMinutes: number, roles: AnalyticsRole[
     s2_count: Number(r.s2_count),
     s3_count: Number(r.s3_count),
     s4_count: Number(r.s4_count),
-    first_seen: r.first_seen_raw,
-    last_seen: r.last_seen_raw,
+    first_seen: r.first_seen_raw == null ? null : String(r.first_seen_raw),
+    last_seen: r.last_seen_raw == null ? null : String(r.last_seen_raw),
   }));
 }
 
