@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import type { Metadata } from "next";
 import { NOINDEX_METADATA } from "@/lib/seo";
