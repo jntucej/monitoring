@@ -1,0 +1,71 @@
+{
+  "run_id": "2026-12-25_001",
+  "generated_at": "2026-12-25T05:19:48.326135+00:00",
+  "artifacts": [
+    {
+      "path": "inventory/INFRASTRUCTURE.md",
+      "size": 4104,
+      "sha256": "05a54fd3300f5c283000aa27613d22dba67e9fae16fa0f0999676226cad7ecc4"
+    },
+    {
+      "path": "inventory/WORKLOAD_DESIGN.md",
+      "size": 2852,
+      "sha256": "ccc9b308d2ebbd92d5f9fda0a1111b594fb7378eeb0e3bfd429845d798163c37"
+    },
+    {
+      "path": "baselines/baseline_v2.csv",
+      "size": 3617,
+      "sha256": "2dc70a86dec081ba0d5549d5774975189ce6e2570654ed2e2bc14f76652bcc65"
+    },
+    {
+      "path": "scripts/collect_baseline.py",
+      "size": 3856,
+      "sha256": "9df5c4c1a2efef2b21915b2c239127bc6a397caa597cfa399e8ef573d0bb6445"
+    },
+    {
+      "path": "scripts/loadtest.js",
+      "size": 1828,
+      "sha256": "ccad9693fc983d709423a572bd97047df8ebb1813008266f7aec267b66b1ed6d"
+    },
+    {
+      "path": "scripts/spike_test.js",
+      "size": 1149,
+      "sha256": "4c6973ad4ea1eae1e85c3a43ceab57c0213645fc17f7cbdd340805f51bbd22bd"
+    },
+    {
+      "path": "scripts/summarize_k6.py",
+      "size": 2167,
+      "sha256": "ba3d9b3a831a22b9d66a49a2b8110df54399ef417de9de6b9dd0dceab2682cc3"
+    },
+    {
+      "path": "scripts/summarize_flex.py",
+      "size": 2085,
+      "sha256": "7daac319efdead501a16462603fb5cee114e0cd4233e15562a3e372c76ba523e"
+    },
+    {
+      "path": "scripts/catalog.py",
+      "size": 3890,
+      "sha256": "d0df8e3dfcfc2c167b71a205666d4c2428b82372c7f6daaafef14bc6714879a2"
+    },
+    {
+      "path": "runs/raw/mixed_run_20261225b.json",
+      "size": 10756877,
+      "sha256": "8233ae1f3bf59224f1700ad4472e9341f95587d3f9d6c365b95b9b5d511b0ee4"
+    },
+    {
+      "path": "runs/reports/mixed_summary.csv",
+      "size": 362,
+      "sha256": "43d7ef780e36ec6033672b1da28062398b60823bb72aeee10ebf1646d07c2d74"
+    },
+    {
+      "path": "runs/reports/k6_mixed_stdout.log",
+      "size": 24976,
+      "sha256": "dd89fed91f172135072130e59c83f3482e6bbc5db278ea1ae0ecf2b77f552226"
+    },
+    {
+      "path": "runs/catalog.sqlite3",
+      "size": 24576,
+      "sha256": "4b8b69cdd4462f43dc07bab77f29f5daf09322f7b09eb50574157d18fd5bcd91"
+    }
+  ]
+}

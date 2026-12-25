@@ -1,0 +1,56 @@
+{
+  "run_id": "2026-12-25_004",
+  "generated_at": "2026-12-25T05:48:42.503497+00:00",
+  "artifacts": [
+    {
+      "path": "inventory/INFRASTRUCTURE.md",
+      "size": 4104,
+      "sha256": "05a54fd3300f5c283000aa27613d22dba67e9fae16fa0f0999676226cad7ecc4"
+    },
+    {
+      "path": "inventory/WORKLOAD_DESIGN.md",
+      "size": 2852,
+      "sha256": "ccc9b308d2ebbd92d5f9fda0a1111b594fb7378eeb0e3bfd429845d798163c37"
+    },
+    {
+      "path": "scripts/auth_loadtest.js",
+      "size": 2722,
+      "sha256": "4676ea12f1cba3d43c4e87a6217d5a135f93fed453e66a16c37d099973ad39c2"
+    },
+    {
+      "path": "scripts/summarize_k6.py",
+      "size": 2167,
+      "sha256": "ba3d9b3a831a22b9d66a49a2b8110df54399ef417de9de6b9dd0dceab2682cc3"
+    },
+    {
+      "path": "scripts/catalog.py",
+      "size": 3890,
+      "sha256": "d0df8e3dfcfc2c167b71a205666d4c2428b82372c7f6daaafef14bc6714879a2"
+    },
+    {
+      "path": "scripts/export_package.py",
+      "size": 2220,
+      "sha256": "6eadf9852852b4610471ee30bd96f27b8a79c8ec573a6f228242a8369ae7f074"
+    },
+    {
+      "path": "runs/raw/auth_dashboard_20261225_004.json",
+      "size": 14698874,
+      "sha256": "3c14f3e33b0e356e3e9c983be3632aca529eecc4c62d3e90d22924bacda7a5c1"
+    },
+    {
+      "path": "runs/reports/auth_dashboard_20261225_004_summary.csv",
+      "size": 354,
+      "sha256": "7f5250367d8ec1c9526a49bdf139a393737c285b63317320fdb72ec24ce3d89f"
+    },
+    {
+      "path": "runs/reports/auth_dashboard_20261225_004_summary.json",
+      "size": 1219,
+      "sha256": "0773472b44a34a03b2f5a6e3158f848662a384f1802dba823f0e9e55c022fa60"
+    },
+    {
+      "path": "runs/catalog.sqlite3",
+      "size": 24576,
+      "sha256": "731fc3b3ab70b3638d60de7b7a5f242b7f16d2484857169542cc1aae05b99736"
+    }
+  ]
+}

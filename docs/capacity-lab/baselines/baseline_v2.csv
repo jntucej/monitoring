@@ -1,0 +1,47 @@
+ts_utc,component,metric,value
+2026-12-25T05:10:38.946630+00:00,host,uptime,"10:40:38 up  6:40,  6 users,  load average: 3.29, 2.41, 1.74"
+2026-12-25T05:10:38.946630+00:00,host,loadavg,3.29 2.41 1.74 6/2355 649386
+2026-12-25T05:10:38.946630+00:00,host,mem,"total        used        free      shared  buff/cache   available
+Mem:           15667        9501        4532          34        2006        6165
+Swap:          16052        5193       10859"
+2026-12-25T05:10:38.946630+00:00,host,cpu,"%Cpu(s): 12.0 us,  1.4 sy,  0.0 ni, 85.6 id,  1.0 wa,  0.0 hi,  0.0 si,  0.0 st"
+2026-12-25T05:10:38.946630+00:00,host,disk,"Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p6  724G  165G  523G  24% /"
+2026-12-25T05:10:38.946630+00:00,host,swap,"NAME           TYPE       SIZE USED PRIO
+/dev/nvme0n1p7 partition 15.7G 5.1G   -2"
+2026-12-25T05:10:38.946630+00:00,container,stats,"NAME                     CPU %     MEM USAGE / LIMIT    MEM %     NET I/O
+mon_alloy                1.35%     102MiB / 15.3GiB     0.65%     5.1MB / 308MB
+mon_grafana              0.75%     124.8MiB / 15.3GiB   0.80%     9.38MB / 30.7MB
+mon_node_exporter        2.95%     10.21MiB / 15.3GiB   0.07%     1.37MB / 33.3MB
+mon_cadvisor             2.25%     76.91MiB / 15.3GiB   0.49%     12kB / 126B
+mon_postgres_exporter    0.00%     18.76MiB / 15.3GiB   0.12%     948kB / 4.57MB
+mon_prometheus           0.29%     71.31MiB / 15.3GiB   0.46%     85.7MB / 6.88MB
+mon_redis_exporter       0.00%     13.98MiB / 15.3GiB   0.09%     942kB / 1.87MB
+mon_loki                 0.34%     286.4MiB / 15.3GiB   1.83%     311MB / 55.5MB
+mon_webhook_sidecar      0.00%     2.074MiB / 15.3GiB   0.01%     71.3kB / 49kB
+gate_web                 0.18%     56.09MiB / 512MiB    10.95%    75.2MB / 13.1MB
+gate_worker              0.00%     19.94MiB / 512MiB    3.89%     15.1MB / 19.2MB
+gate_postgres            2.65%     70.75MiB / 2GiB      3.45%     42MB / 85.2MB
+gate_redis               0.33%     7.18MiB / 512MiB     1.40%     3.61MB / 11.3MB
+gate_alertmanager        0.06%     30.53MiB / 128MiB    23.85%    483kB / 300kB
+gate_llm_proxy           0.00%     8.43MiB / 256MiB     3.29%     12.5kB / 765B
+gate_keycloak            0.27%     109.7MiB / 15.3GiB   0.70%     576kB / 379kB
+gate_keycloak_postgres   0.00%     11.73MiB / 15.3GiB   0.07%     382kB / 549kB
+gate_caddy               0.00%     27.3MiB / 128MiB     21.33%    3.83MB / 4.16MB
+gate_node_exporter       0.00%     9.824MiB / 64MiB     15.35%    1.36MB / 33.3MB
+gate_autopilot           0.00%     2.406MiB / 256MiB    0.94%     16.7kB / 1.9kB
+gate_prometheus          0.08%     181.6MiB / 512MiB    35.48%    718MB / 12.6MB
+gate_cadvisor            4.82%     127.3MiB / 256MiB    49.72%    9.91MB / 684MB
+cloudflare-ddns          0.00%     16.92MiB / 15.3GiB   0.11%     469kB / 240kB"
+2026-12-25T05:10:38.946630+00:00,postgres,version,"PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit"
+2026-12-25T05:10:38.946630+00:00,postgres,max_connections,200
+2026-12-25T05:10:38.946630+00:00,postgres,activity,22|1
+2026-12-25T05:10:38.946630+00:00,postgres,cache_hit,40923|59071686
+2026-12-25T05:10:38.946630+00:00,redis,used_memory_human,1.13M
+2026-12-25T05:10:38.946630+00:00,redis,maxmemory_human,256.00M
+2026-12-25T05:10:38.946630+00:00,redis,connected_clients,1
+2026-12-25T05:10:38.946630+00:00,redis,maxclients,10000
+2026-12-25T05:10:38.946630+00:00,redis,version,7.4.12
+2026-12-25T05:10:38.946630+00:00,app,health,200 0.014758
+2026-12-25T05:10:38.946630+00:00,app,status,200 0.011569
+2026-12-25T05:10:38.946630+00:00,app,root,200 0.015221
