@@ -5,15 +5,11 @@ import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
-import { resolve, type AssignmentRow } from "@/lib/identity/workspace-resolver";
+import { resolve } from "@/lib/identity/workspace-resolver";
+import { loadAssignments as loadAssignmentRows } from "@/lib/identity/assignment-loader";
 
 async function loadAssignments(auth: AuthContext) {
-  const { rows } = await query<AssignmentRow>(
-    `SELECT role, scope_type, scope_id, status, valid_from, valid_until
-       FROM public.user_assignments WHERE user_id = $1`,
-    [auth.userId],
-  );
-  return rows;
+  return loadAssignmentRows(auth.userId);
 }
 
 async function loadPreferred(auth: AuthContext): Promise<string | null> {

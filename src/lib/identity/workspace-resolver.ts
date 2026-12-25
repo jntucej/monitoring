@@ -2,7 +2,8 @@
 //
 // Central workspace resolution engine (Phase C).
 // Computes distinct eligible workspace instances from active, valid assignments
-// and resolves the default workspace. Implements the 0/1/N rule:
+// (user_assignments, appointments, teaching_assignments, org memberships) and
+// resolves the default workspace. Implements the 0/1/N rule:
 //   0 → NO_ACCESS
 //   1 → SINGLE (direct dashboard, no switcher)
 //   N → MULTIPLE (default dashboard + switcher)
@@ -10,11 +11,11 @@
 export type WorkspaceState = "NO_ACCESS" | "SINGLE" | "MULTIPLE";
 
 export interface WorkspaceInstance {
-  id: string;          // stable workspace id, e.g. "faculty:IT" or "student"
-  role: string;        // base role key
-  scopeType: string;   // institution | department | ...
+  id: string;
+  role: string;
+  scopeType: string;
   scopeId: string | null;
-  label: string;       // display label
+  label: string;
 }
 
 export interface WorkspaceResolution {
@@ -22,37 +23,6 @@ export interface WorkspaceResolution {
   workspaces: WorkspaceInstance[];
   active: WorkspaceInstance | null;
   defaultWorkspaceId: string | null;
-}
-
-/**
- * Map a role + scope to a distinct workspace instance id.
- * Consolidates assignments that belong to the same workspace experience
- * (e.g. Faculty teaching across departments → one Faculty workspace).
- */
-export function workspaceIdFor(role: string, scopeType: string, scopeId: string | null): string {
-  // Leadership appointments get their own scoped instance per scope.
-  const scopedRoles = new Set(["hod", "principal", "vice_principal", "dean", "chief_warden"]);
-  if (scopedRoles.has(role) && scopeId) {
-    return `${role}:${scopeId}`;
-  }
-  // Faculty collapses to one workspace regardless of teaching departments.
-  if (role === "faculty") return "faculty";
-  // Student collapses to one workspace.
-  if (role === "student") return "student";
-  // Sysadmin / admin / operator collapse to one workspace.
-  if (role === "sysadmin" || role === "admin" || role === "operator" || role === "supervisor") return role;
-  // Default: role:scope (or role:institution).
-  return `${role}:${scopeId ?? "institution"}`;
-}
-
-export function labelFor(role: string, scopeId: string | null): string {
-  const base: Record<string, string> = {
-    student: "Student", faculty: "Faculty", hod: "HOD", principal: "Principal",
-    vice_principal: "Vice Principal", admin: "Admin", sysadmin: "Sysadmin",
-    operator: "Operator", supervisor: "Supervisor", dean: "Dean",
-  };
-  const name = base[role] ?? role;
-  return scopeId ? `${name} — ${scopeId}` : name;
 }
 
 export interface AssignmentRow {
@@ -64,12 +34,35 @@ export interface AssignmentRow {
   valid_until: string | Date | null;
 }
 
+const scopedRoles = new Set(["hod", "principal", "vice_principal", "dean", "chief_warden"]);
+
+export function workspaceIdFor(role: string, scopeType: string, scopeId: string | null): string {
+  if (scopedRoles.has(role) && scopeId) return `${role}:${scopeId}`;
+  if (role === "faculty") return "faculty";
+  if (role === "student") return "student";
+  if (role === "sysadmin" || role === "admin" || role === "operator" || role === "supervisor") return role;
+  return `${role}:${scopeId ?? "institution"}`;
+}
+
+export function labelFor(role: string, scopeId: string | null): string {
+  const base: Record<string, string> = {
+    student: "Student", faculty: "Faculty", hod: "HOD", principal: "Principal",
+    vice_principal: "Vice Principal", admin: "Admin", sysadmin: "Sysadmin",
+    operator: "Operator", supervisor: "Supervisor", dean: "Dean",
+    staff: "Staff", caretaker: "Caretaker", guard: "Guard",
+  };
+  const name = base[role] ?? role;
+  return scopeId ? `${name} — ${scopeId}` : name;
+}
+
 export function isActiveAssignment(a: AssignmentRow, now: Date = new Date()): boolean {
   if (a.status !== "active") return false;
   const from = new Date(a.valid_from);
+  if (isNaN(from.getTime())) return false;
   if (from > now) return false;
   if (a.valid_until) {
     const until = new Date(a.valid_until);
+    if (isNaN(until.getTime())) return false;
     if (until < now) return false;
   }
   return true;
@@ -81,13 +74,7 @@ export function resolveWorkspaces(assignments: AssignmentRow[], now: Date = new 
   for (const a of eligible) {
     const id = workspaceIdFor(a.role, a.scope_type, a.scope_id);
     if (!map.has(id)) {
-      map.set(id, {
-        id,
-        role: a.role,
-        scopeType: a.scope_type,
-        scopeId: a.scope_id,
-        label: labelFor(a.role, a.scope_id),
-      });
+      map.set(id, { id, role: a.role, scopeType: a.scope_type, scopeId: a.scope_id, label: labelFor(a.role, a.scope_id) });
     }
   }
   return Array.from(map.values());
@@ -99,32 +86,19 @@ export function resolveWorkspaceState(workspaces: WorkspaceInstance[]): Workspac
   return "MULTIPLE";
 }
 
-export function pickActive(
-  workspaces: WorkspaceInstance[],
-  preferredId: string | null | undefined,
-): WorkspaceInstance | null {
+export function pickActive(workspaces: WorkspaceInstance[], preferredId: string | null | undefined): WorkspaceInstance | null {
   if (workspaces.length === 0) return null;
   if (preferredId) {
     const found = workspaces.find((w) => w.id === preferredId);
     if (found) return found;
   }
-  // Fallback: prefer a non-admin workspace if present, else first.
   const nonAdmin = workspaces.find((w) => w.role !== "sysadmin" && w.role !== "admin");
   return nonAdmin ?? workspaces[0];
 }
 
-export function resolve(
-  assignments: AssignmentRow[],
-  preferredId: string | null | undefined,
-  now: Date = new Date(),
-): WorkspaceResolution {
+export function resolve(assignments: AssignmentRow[], preferredId: string | null | undefined, now: Date = new Date()): WorkspaceResolution {
   const workspaces = resolveWorkspaces(assignments, now);
   const state = resolveWorkspaceState(workspaces);
   const active = pickActive(workspaces, preferredId);
-  return {
-    state,
-    workspaces,
-    active,
-    defaultWorkspaceId: active?.id ?? null,
-  };
+  return { state, workspaces, active, defaultWorkspaceId: active?.id ?? null };
 }

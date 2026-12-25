@@ -4,20 +4,12 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import type { AuthContext } from "@/lib/authContext";
-import { query } from "@/lib/postgres";
-import {
-  resolve,
-  type AssignmentRow,
-} from "@/lib/identity/workspace-resolver";
+import { loadAssignments } from "@/lib/identity/assignment-loader";
+import { resolve } from "@/lib/identity/workspace-resolver";
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
   try {
-    const { rows } = await query<AssignmentRow>(
-      `SELECT role, scope_type, scope_id, status, valid_from, valid_until
-         FROM public.user_assignments
-        WHERE user_id = $1`,
-      [auth.userId],
-    );
+    const rows = await loadAssignments(auth.userId);
 
     // Preferred workspace from preferences table (if present).
     let preferred: string | null = null;
