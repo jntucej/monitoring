@@ -79,5 +79,3 @@ export function OrgContextSelector({ onScopeChange, className }: Props) {
     </div>
   );
 }
-EOF
-npx tsc --noEmit 2>&1 | tail -5

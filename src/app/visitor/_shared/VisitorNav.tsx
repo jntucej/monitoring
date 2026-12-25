@@ -56,5 +56,3 @@ export function VisitorNav() {
     </header>
   );
 }
-EOF
-echo done

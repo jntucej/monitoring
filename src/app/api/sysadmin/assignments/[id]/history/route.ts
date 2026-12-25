@@ -43,6 +43,3 @@ export const GET = withApiChain(handleGet, {
   auth: "user",
   rateLimit: { keyPrefix: "sysadmin_assignments_history", maxRequests: 60 },
 });
-EOF
-mkdir -p "src/app/api/sysadmin/assignments/[id]/history"
-mv "src/app/api/sysadmin/assignments/[id]/history/route.ts" 2>/dev/null; echo "placeholder" > /dev/null
