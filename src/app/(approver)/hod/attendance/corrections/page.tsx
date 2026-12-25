@@ -146,6 +146,12 @@ export default function HodAttendanceCorrectionsPage() {
                   <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ${STATUS_COLORS[c.status] ?? "bg-bg-elevated text-text-muted border border-border"}`}>
                     {c.status}
                   </span>
+                  <Link
+                    href={`/hod/attendance/corrections/${c.id}`}
+                    className="text-xs font-semibold text-action-info hover:underline"
+                  >
+                    View details →
+                  </Link>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
