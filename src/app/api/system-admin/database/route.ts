@@ -91,7 +91,7 @@ async function POST(req: NextRequest) {
   }
 
   try {
-    await query(`SELECT pg_terminate_backend(${pid})`);
+    await query(`SELECT pg_terminate_backend($1)`, [pid]);
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to terminate connection" },

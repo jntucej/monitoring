@@ -1,6 +1,6 @@
 // src/app/system-admin/security/page.tsx
 // ServerGuard IDS integration page. Consumes /api/system-admin/serverguard.
-// Reports honestly when ServerGuard has no reachable API.
+// Reports honestly when ServerGuard sg-api is not reachable.
 
 "use client";
 
@@ -86,7 +86,7 @@ export default function SecurityPage() {
         body: JSON.stringify({ action: "acknowledge" }),
       });
       if (res.status === 503) {
-        // Honest: ServerGuard sg-api has no reachable endpoint; surface it.
+        // Honest: ServerGuard sg-api is not reachable; surface it.
         setError("ServerGuard sg-api is not reachable (503). Acknowledge is unavailable.");
         return;
       }

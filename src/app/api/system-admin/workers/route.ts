@@ -124,9 +124,12 @@ async function GET(req: NextRequest) {
    }
 
    try {
+     // Queue a pending run rather than claiming RUNNING — this endpoint triggers
+     // / retries a job asynchronously; it never executes synchronously, so a
+     // RUNNING row would be orphaned forever (no worker updates end_time/status).
      await query(
        `INSERT INTO public.job_runs (job_id, status, start_time, records_affected, error_message)
-        VALUES ($1, 'RUNNING', NOW(), NULL, NULL)`,
+        VALUES ($1, 'pending', NOW(), NULL, NULL)`,
        [id]
      );
    } catch (err) {

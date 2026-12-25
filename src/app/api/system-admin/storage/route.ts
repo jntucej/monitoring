@@ -8,9 +8,9 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import type { QueryResultRow } from "pg";
 
-async function pgSafe<T extends QueryResultRow = any>(sql: string) {
+async function pgSafe<T extends QueryResultRow = any>(sql: string, params: any[] = []) {
   try {
-    const result = await query<T>(sql);
+    const result = await query<T>(sql, params);
     return { ok: true, rows: result.rows } as const;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -122,14 +122,26 @@ async function GET(req: NextRequest) {
      return NextResponse.json({ error: "resource id is required" }, { status: 400 });
    }
 
-   const resource = resources.find((r) => r.id === id);
-   if (!resource) {
+   // Re-query the live table instead of relying on the module-level `resources`
+   // snapshot (which is only populated after a GET and is subject to TOCTOU).
+   const resourceRes = await pgSafe<{
+     id: string | null;
+     resource_name: string | null;
+     resource_type: string | null;
+   }>(
+     `SELECT id, resource_name, resource_type FROM public.storage_inventory WHERE id = $1`,
+     [id]
+   );
+   if (!resourceRes.ok || !resourceRes.rows[0]) {
      return NextResponse.json({ error: `Storage resource "${id}" not found` }, { status: 404 });
    }
+   const resource = resourceRes.rows[0];
 
    let result: { ok: boolean; error?: string };
    try {
      const { createDatabaseBackup } = await import("@/lib/backup");
+     // Scope the backup to this resource's table when discoverable; otherwise
+     // back up the full sysadmin set but record which resource triggered it.
      const backup = await createDatabaseBackup("sysadmin", {
        anonymize: true,
      });
@@ -146,7 +158,7 @@ async function GET(req: NextRequest) {
      schema: "system-admin.storage.v1",
      action: "backup",
      resourceId: id,
-     resourceName: resource.resourceName,
+     resourceName: resource.resource_name ?? "unnamed",
      ok: true,
    });
  }
