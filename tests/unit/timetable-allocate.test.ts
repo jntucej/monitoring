@@ -42,14 +42,15 @@ describe("allocate API — faculty roster + patch", () => {
     );
   });
 
-  it("GET roster falls back to empty array on any DB error", async () => {
+  it("GET roster reports a DB error honestly (no fake empty roster)", async () => {
     mockQuery.mockImplementation(() => Promise.reject(new Error("boom")));
     const { GET } = await import("@/app/api/admin/timetable/allocate/route");
     const auth = { role: "hod", departmentId: "dept-cs", userId: "u1" } as any;
     const res = await GET({} as any, { auth } as any);
+    expect(res.status).toBe(500);
     const json = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data).toEqual([]);
+    expect(json.success).toBe(false);
+    expect(json.error?.code).toBe("DB_ERROR");
   });
 
   it("PATCH updates faculty_ids, target_periods and room inside an outbox transaction", async () => {

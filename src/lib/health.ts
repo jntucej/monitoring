@@ -3,8 +3,11 @@ import { getAuthSigningKey } from './auth-token';
 import { query } from './postgres';
 
 type ServiceCheckStatus = 'healthy' | 'degraded' | 'unhealthy';
+/** A subsystem may also be 'unknown' when the health engine had no telemetry
+ *  for it. Dashboards must render unknown distinctly — never as healthy. */
+type SubCheckStatus = ServiceCheckStatus | 'unknown';
 interface ServiceSubCheck {
-  status?: ServiceCheckStatus;
+  status?: SubCheckStatus;
   ok?: boolean;
   error?: string;
   jwt_secret?: { ok: boolean; error?: string };

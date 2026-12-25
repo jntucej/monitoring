@@ -1,18 +1,15 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
+
+import Link from "next/link";
 import { useState } from "react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { PageLoading as Loading } from "@/components/shared/LoadingStates";
-import {
-  EntityInspector,
-  KVPairs,
-  Timeline,
-  InspectorButton,
-} from "@/components/shared/EntityInspector";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { formatDateTime } from "@/lib/utils";
+import { ChevronRight, FileText } from "lucide-react";
 import { useRoleContext } from "@/hooks/useRoleContext";
 import type { CaseRow } from "@/lib/institutional/cases";
 
@@ -39,223 +36,138 @@ const RISK_TONE: Record<string, string> = {
 };
 
 /**
- * /principal/cases — the institutional case register, with the standardized
- * inspection experience: click a case → drawer (overview → risk & authority
- * → timeline → actions) without leaving the register.
+ * /principal/cases — the institutional case register.
+ * Each case links out to /principal/cases/[id] for the full forensic record.
  */
 export default function PrincipalCasesPage() {
+  const [filter, setFilter] = useState<"all" | "open" | "closed">("all");
+
   const { data, loading } = useApiResource<{ success: boolean; data: { cases: CaseRow[]; total: number } }>(
     "/api/cases?limit=100",
     { ttlMs: 15_000 },
   );
-  const rows = (data?.data?.cases ?? [])
-    .slice()
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const [active, setActive] = useState<CaseRow | null>(null);
-  const role = useRoleContext();
+  const allRows = (data?.data?.cases ?? []).slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const rows = filter === "all" ? allRows : filter === "open" ? allRows.filter((c) => c.state === "OPEN" || c.state === "CREATED") : allRows.filter((c) => c.state !== "OPEN" && c.state !== "CREATED");
 
-  /** Standardized inspection model for an institutional case. */
-  const inspection = active
-    ? {
-        kind: "case",
-        title: `${CASE_TYPE_LABEL[active.type] ?? active.type} · ${active.ref}`,
-        subtitle: `${active.subject_type} ${active.subject_id}`,
-        status: (
-          <span
-            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-              RISK_TONE[active.risk] ?? RISK_TONE.NONE
-            }`}
-          >
-            {active.risk}
-          </span>
-        ),
-        sections: [
-          {
-            title: "Overview",
-            content: (
-              <KVPairs
-                items={[
-                  { label: "Type", value: CASE_TYPE_LABEL[active.type] ?? active.type },
-                  { label: "State", value: <span className="font-mono">{active.state}</span> },
-                  {
-                    label: "Subject",
-                    value: (
-                      <span className="font-mono text-xs">
-                        {active.subject_type} · {active.subject_id}
-                      </span>
-                    ),
-                  },
-                  { label: "Origin", value: active.origin ?? "system" },
-                  {
-                    label: "Scope",
-                    value: active.entity_scope ?? "institution",
-                  },
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Risk & authority",
-            content: (
-              <KVPairs
-                items={[
-                  {
-                    label: "Risk level",
-                    value: (
-                      <span className={`font-bold uppercase ${RISK_TONE[active.risk] ?? ""}`}>
-                        {active.risk}
-                      </span>
-                    ),
-                  },
-                  { label: "Authority role", value: active.authority_role ?? "ladder" },
-                  { label: "Authority context", value: active.authority_context ?? "—" },
-                  ...(active.sla_due_at
-                    ? [
-                        {
-                          label: "SLA due",
-                          value: new Date(active.sla_due_at).toLocaleString("en-IN"),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Timeline",
-            collapsible: true,
-            content: (
-              <Timeline
-                items={[
-                  {
-                    label: active.created_by ? `Opened by ${active.created_by}` : "Case opened",
-                    time: new Date(active.created_at).toLocaleString("en-IN"),
-                    tone: "neutral",
-                  },
-                  ...(active.resolved_at
-                    ? [
-                        {
-                          label: active.resolved_by ? `Resolved by ${active.resolved_by}` : "Resolved",
-                          time: new Date(active.resolved_at).toLocaleString("en-IN"),
-                          tone: "ok" as const,
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            ),
-          },
-          {
-            title: "Payload",
-            collapsible: true,
-            content: (
-              <pre className="text-[11px] font-mono text-text-muted whitespace-pre-wrap break-all">
-                {JSON.stringify(active.payload ?? {}, null, 2)}
-              </pre>
-            ),
-          },
-          {
-            title: "Actions",
-            content: (
-              <div className="flex flex-wrap gap-2">
-                {role.isPrincipal ? (
-                  <>
-                    <InspectorButton href="/principal/decisions" variant="primary">
-                      <ExternalLink className="size-3.5" /> Decide
-                    </InspectorButton>
-                    <InspectorButton href="/principal/escalations" variant="ghost">
-                      <ChevronRight className="size-3.5" /> Escalations
-                    </InspectorButton>
-                    <InspectorButton href="/principal/emergency" variant="ghost">
-                      <ChevronRight className="size-3.5" /> Emergency state
-                    </InspectorButton>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-[11px] text-text-muted">
-                      Read-only view — acting on this case requires the {role.role ?? "principal"} role
-                    </span>
-                    <InspectorButton href="/principal/decisions" variant="ghost">
-                      <ExternalLink className="size-3.5" /> Decision ledger
-                    </InspectorButton>
-                  </>
-                )}
-              </div>
-            ),
-          },
-        ],
-      }
-    : null;
+  const openCount = allRows.filter((c) => c.state === "OPEN" || c.state === "CREATED").length;
+  const closedCount = allRows.length - openCount;
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Case Register"
-        subtitle="Institutional cases — click any case to inspect it in place"
+        subtitle="Institutional cases — open any record for its full page"
       />
       <ContextSituationBar
         roleLabel="Principal"
         purpose="Formal disciplinary, academic dishonesty, and institutional inquiry cases"
         why="Formal case tracking preserves forensic documentation, disciplinary evidence, and procedural integrity for serious campus matters."
         contextLabel="Institutional Case Register"
-        statusSummary={rows.length > 0 ? `${rows.length} institutional cases on file; click any case to inspect evidentiary provenance.` : "No active institutional cases on file."}
+        statusSummary={`${allRows.length} cases on file — ${openCount} open, ${closedCount} closed.`}
         primaryAction={{ label: "Emergency Command", href: "/principal/emergency" }}
         secondaryAction={{ label: "Audit Ledger", href: "/principal/governance/audit" }}
       />
-      {loading && <Loading />}
-      {!loading && rows.length === 0 && (
-        <EmptyState title="No cases" description="No institutional cases are open or recent." />
-      )}
-      {!loading && rows.length > 0 && (
-        <div className="space-y-2">
-          {rows.map((c) => (
-            <article
-              key={c.id}
-              className="surface-card p-4 cursor-pointer hover:bg-bg-surface/60 transition-colors"
-              onClick={() => setActive(c)}
-            >
-              <header className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                    RISK_TONE[c.risk] ?? RISK_TONE.NONE
-                  }`}
-                >
-                  {c.risk}
-                </span>
-                <h2 className="text-sm font-medium text-text-primary truncate">
-                  {CASE_TYPE_LABEL[c.type] ?? c.type} · {c.ref}
-                </h2>
-                <span className="text-xs text-text-muted font-mono">
-                  {c.subject_type} {c.subject_id}
-                </span>
-                <span
-                  className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                    c.state === "OPEN" || c.state === "CREATED"
-                      ? "bg-action-primary/10 text-action-primary"
-                      : "bg-bg-elevated text-text-muted"
-                  }`}
-                >
-                  {c.state}
-                </span>
-              </header>
-              <p className="mt-1 text-xs text-text-muted">
-                {new Date(c.created_at).toLocaleString("en-IN")} · authority{" "}
-                {c.authority_role ?? "ladder"}
-                {c.authority_context ? ` (${c.authority_context})` : ""}
-              </p>
-            </article>
-          ))}
+
+      {/* Filters */}
+      <div className="flex items-center gap-2">
+        {([
+          { key: "all" as const, label: `All (${allRows.length})` },
+          { key: "open" as const, label: `Open (${openCount})` },
+          { key: "closed" as const, label: `Closed (${closedCount})` },
+        ]).map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => setFilter(f.key)}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              filter === f.key
+                ? "bg-action-primary text-white"
+                : "bg-bg-elevated text-text-secondary hover:bg-bg-surface"
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <Loading />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="No cases match this filter"
+          description={allRows.length === 0 ? "No institutional cases on file." : "Try another state filter."}
+        />
+      ) : (
+        <div className="surface-card overflow-x-auto">
+          <table className="w-full min-w-[720px] text-xs">
+            <thead>
+              <tr className="border-b border-border text-left text-text-muted">
+                <th className="px-3 py-2.5 font-medium">Risk</th>
+                <th className="px-3 py-2.5 font-medium">Case</th>
+                <th className="px-3 py-2.5 font-medium">Subject</th>
+                <th className="px-3 py-2.5 font-medium">Authority</th>
+                <th className="px-3 py-2.5 font-medium">State</th>
+                <th className="px-3 py-2.5 font-medium">Opened</th>
+                <th className="px-3 py-2.5" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.id} className="border-b border-border-1 last:border-0">
+                  <td className="px-3 py-2.5">
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${RISK_TONE[c.risk] ?? RISK_TONE.NONE}`}>
+                      {c.risk}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 text-text-primary">
+                    {CASE_TYPE_LABEL[c.type] ?? c.type}
+                    <span className="ml-1.5 font-mono text-[11px] text-text-muted">{c.ref}</span>
+                  </td>
+                  <td className="px-3 py-2.5 font-mono text-[11px] text-text-muted">
+                    {c.subject_type} · {c.subject_id}
+                  </td>
+                  <td className="px-3 py-2.5 text-text-secondary">
+                    {c.authority_role ?? "ladder"}
+                    {c.authority_context ? ` (${c.authority_context})` : ""}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        c.state === "OPEN" || c.state === "CREATED"
+                          ? "bg-action-primary/10 text-action-primary"
+                          : "bg-bg-elevated text-text-muted"
+                      }`}
+                    >
+                      {c.state}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 whitespace-nowrap text-text-muted">
+                    {formatDateTime(c.created_at)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right">
+                    <Link
+                      href={`/principal/cases/${c.id}`}
+                      className="inline-flex items-center gap-1 font-semibold text-action-primary hover:underline"
+                    >
+                      Full record
+                      <ChevronRight className="size-3.5" />
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
-      <EntityInspector inspection={inspection} onClose={() => setActive(null)} />
-    <DrillDownNav links={[
-  { href: "/principal", label: "Approvals" },
-  { href: "/principal/home", label: "Today" },
-  { href: "/principal/approvals", label: "Pending" },
-  { href: "/principal/people", label: "People" },
-  { href: "/principal/operations", label: "Operations" }
-]} />
-</div>
+      <DrillDownNav
+        links={[
+          { href: "/principal", label: "Command Center" },
+          { href: "/principal/governance/audit", label: "Audit Ledger" },
+          { href: "/principal/escalations", label: "Escalations" },
+          { href: "/principal/emergency", label: "Emergency" },
+        ]}
+      />
+    </div>
   );
 }

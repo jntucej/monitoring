@@ -5,6 +5,7 @@ import { Menu, X, ShieldAlert } from "lucide-react";
 import { RoleSidebar } from "./RoleSidebar";
 import { RoleNotificationBell } from "./RoleNotificationBell";
 import { RoleSearchBar } from "@/components/shared/RoleSearchBar";
+import { ProfileSwitcher } from "@/components/identity/ProfileSwitcher";
 import type { RoleManifest } from "./types";
 
 /**
@@ -148,8 +149,9 @@ export function RoleResponsiveShell({
       {/* Single-mounted main content */}
       <div className="relative flex-1 overflow-y-auto overflow-x-hidden">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 pt-3 lg:px-6">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 flex items-center gap-3">
             <RoleSearchBar role={manifest.role} />
+            <ProfileSwitcher />
           </div>
           <RoleNotificationBell className="shrink-0" />
         </div>

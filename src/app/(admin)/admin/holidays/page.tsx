@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Plus, Trash2, Loader2, CalendarDays, Upload, AlertCircle,
   ChevronLeft, ChevronRight, X,
@@ -65,6 +65,7 @@ export default function AdminHolidaysPage() {
 
   const [csvText, setCsvText] = useState("");
   const [showBulk, setShowBulk] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [bulkResult, setBulkResult] = useState<unknown>(null);
   const [committing, setCommitting] = useState(false);
 
@@ -475,7 +476,19 @@ export default function AdminHolidaysPage() {
               <p className="text-xs text-muted">
                 Columns: <code>date,name,scope,target</code> — scope = campus|gate|class, target = gate/class id (blank for campus).
               </p>
-              <input type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-border bg-bg-elevated text-xs hover:bg-bg-surface"
+                >
+                  <Upload className="w-3.5 h-3.5" /> Choose CSV
+                </button>
+                {csvText.trim() && (
+                  <span className="text-xs text-muted">{csvText.trim().split("\n").filter(Boolean).length} line(s)</span>
+                )}
+              </div>
+              <input type="file" accept=".csv,text/csv" ref={fileInputRef} className="hidden" onChange={handleFile} />
               <textarea
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}

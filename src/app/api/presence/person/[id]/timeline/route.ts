@@ -18,7 +18,15 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
      WHERE person_id = $1::uuid AND flag_date = $2::date`,
     [id, date],
   ).catch(() => ({ rows: [] }));
-  return ok({ personId: id, date, ledger: ledger.rows, flags: flags.rows, freshnessTs: new Date().toISOString(), authorityScope: ctx.auth.role });
+  const movementLogs = await query(
+    `SELECT id::text, direction, reason, location_id::text, location_name, operator_id::text, operator_name,
+            timestamp::text, is_manual, is_correction, original_log_id::text, correction_reason
+       FROM public.movement_logs
+      WHERE user_id = $1::uuid AND timestamp::date = $2::date
+      ORDER BY timestamp ASC`,
+    [id, date],
+  ).catch(() => ({ rows: [] }));
+  return ok({ personId: id, date, ledger: ledger.rows, flags: flags.rows, movementLogs: movementLogs.rows, freshnessTs: new Date().toISOString(), authorityScope: ctx.auth.role });
 }
 
 export const GET = withAuthorization(handleGet, {});

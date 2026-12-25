@@ -15,15 +15,13 @@ import type { AuthContext } from "@/lib/authContext";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { z } from "zod";
+import {
+  toCapability,
+  UNKNOWN_CAPABILITIES,
+  normalizeHealth,
+} from "@/lib/device-capability";
 
 export const dynamic = "force-dynamic";
-
-type CapabilityValue = boolean | "UNKNOWN";
-
-function toCapability(v: boolean | null): CapabilityValue {
-  if (v === null) return "UNKNOWN";
-  return v;
-}
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const { searchParams } = new URL(req.url);
@@ -107,17 +105,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   }
 
   const data = devices.map((d: any) => {
-    const cap = caps[d.id] ?? {
-      network_reachable: false,
-      onvif_supported: "UNKNOWN",
-      onvif_profile: null,
-      rtsp_available: "UNKNOWN",
-      line_crossing_analytics: "UNKNOWN",
-      tamper_detection: "UNKNOWN",
-      face_recognition: false,
-      discovered_at: null,
-      updated_at: null,
-    };
+    const cap = caps[d.id] ?? { ...UNKNOWN_CAPABILITIES };
     return {
       id: d.id,
       device_id: d.device_id,
@@ -134,7 +122,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       registered_at: d.registered_at,
       updated_at: d.updated_at,
       capabilities: cap,
-      health: includeHealth ? (health[d.id] ?? { state: "UNKNOWN" }) : undefined,
+      health: includeHealth ? normalizeHealth(health[d.id]) : undefined,
     };
   });
 

@@ -45,12 +45,17 @@ export function IdentitySection() {
 
   const save = async () => {
     try {
-      await fetch("/api/student/identity", {
+      const res = await fetch("/api/student/identity", {
         method: "PATCH",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, phone }),
       });
-      addToast({ variant: "success", title: "Identity updated", message: "Your details have been saved." });
+      if (res.ok) {
+        addToast({ variant: "success", title: "Identity updated", message: "Your details have been saved." });
+      } else {
+        const body = await res.json().catch(() => null);
+        addToast({ variant: "error", title: "Update failed", message: body?.error?.message ?? `Could not save your identity (HTTP ${res.status}).` });
+      }
     } catch {
       addToast({ variant: "error", title: "Update failed", message: "Could not save your identity." });
     }
@@ -173,14 +178,18 @@ export function CommuteSection() {
 
   const save = async () => {
     try {
-      await fetch("/api/student/commute", {
+      const res = await fetch("/api/student/commute", {
         method: "PATCH",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ mode, address }),
       });
-      addToast({ variant: "success", title: "Commute updated", message: "Commute preferences saved." });
+      if (res.ok) {
+        addToast({ variant: "success", title: "Commute updated", message: "Commute preferences saved." });
+      } else {
+        addToast({ variant: "error", title: "Commute not saved", message: `No commute endpoint is available in this deployment (HTTP ${res.status}). Values were not persisted.` });
+      }
     } catch {
-      addToast({ variant: "error", title: "Update failed", message: "Could not save changes." });
+      addToast({ variant: "error", title: "Commute not saved", message: "Could not reach the server; values were not persisted." });
     }
   };
 
@@ -299,14 +308,18 @@ export function OutpassDefaultsSection() {
 
   const save = async () => {
     try {
-      await fetch("/api/student/outpass-defaults", {
+      const res = await fetch("/api/student/outpass-defaults", {
         method: "PATCH",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ defaultReason: reason, defaultGuardianAddress: guardianAddr }),
       });
-      addToast({ variant: "success", title: "Outpass defaults saved", message: "Defaults updated." });
+      if (res.ok) {
+        addToast({ variant: "success", title: "Outpass defaults saved", message: "Defaults updated." });
+      } else {
+        addToast({ variant: "error", title: "Outpass defaults not saved", message: `No outpass-defaults endpoint is available in this deployment (HTTP ${res.status}). Values were not persisted.` });
+      }
     } catch {
-      addToast({ variant: "error", title: "Update failed", message: "Could not save changes." });
+      addToast({ variant: "error", title: "Outpass defaults not saved", message: "Could not reach the server; values were not persisted." });
     }
   };
 

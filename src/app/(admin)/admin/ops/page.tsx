@@ -13,7 +13,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
  * overlays). No Math.random() / simulated telemetry — every value is a real
  * API result or an explicit empty/error state.
  */
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
@@ -114,12 +114,13 @@ function OpsInner() {
         },
         {
           label: "Active Nodes",
-          // Real node count would come from the Prometheus fleet query; the
-          // overview does not expose it, so report N/A rather than a fake 0.
+          // No container-fleet telemetry source is configured in this
+          // deployment (a Prometheus fleet query would feed this), so
+          // report N/A with the real reason rather than a fake 0.
           value: null,
           maxValue: null,
           status: "neutral",
-          hint: "see Docker Fleet",
+          hint: "No node telemetry source configured",
         },
       ]
     : [];
@@ -144,7 +145,7 @@ function OpsInner() {
             ),
           },
         ],
-        detailHref: "/admin/audit",
+        detailHref: "/admin/audit-logs",
         detailLabel: "Open audit trail",
       });
     },

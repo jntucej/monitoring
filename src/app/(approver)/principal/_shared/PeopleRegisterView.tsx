@@ -1,80 +1,74 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuthStore } from "@/stores/authStore";
-import { useRoleContext } from "@/hooks/useRoleContext";
-import { EntityInspector } from "@/components/shared/EntityInspector";
-import {
-  buildPersonInspection,
-  type RoleGate,
-} from "./entityInspectionModels";
 import type { Person } from "@/lib/types";
-import { CommandPivotDrawer, type CommandPivotTarget } from "@/components/nav/level3/CommandPivotDrawer";
 import { SatisfactionOverviewPanel } from "@/components/shared/SatisfactionOverviewPanel";
+import { Search, User, GraduationCap, Briefcase } from "lucide-react";
 
 interface PersonsResponse {
   success?: boolean;
   data: Person[];
 }
 
+type RoleFilter = "all" | "student" | "faculty" | "staff";
+
+const ROLE_TABS: Array<{ key: RoleFilter; label: string; Icon: typeof User }> = [
+  { key: "all", label: "All", Icon: User },
+  { key: "student", label: "Students", Icon: GraduationCap },
+  { key: "faculty", label: "Faculty", Icon: Briefcase },
+  { key: "staff", label: "Staff", Icon: Briefcase },
+];
+
 /**
  * PeopleRegisterView — the /principal/people register.
  *
- * The page-level ?person=<id> deep-link convention is owned by the shell:
- * the PrincipalCommandBar entity results navigate here with the person
- * pre-identified. On mount, if the param is present, the matching person's
- * Unified Entity Inspector opens on it — context preserved.
+ * Clicking a person navigates to their dedicated record page:
+ *   students → /principal/students/[id]
+ *   faculty/hod → /admin/faculty/[id]
+ * No inline side panel — complex records get a dedicated route.
  */
-export function PeopleRegisterView({ personParam }: { personParam: string | null }) {
+export function PeopleRegisterView() {
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const role = useRoleContext();
-  const gate: RoleGate = {
-    isPrincipal: role.isPrincipal,
-    isFaculty: role.isFaculty,
-    role: role.role ?? null,
-  };
-
   const { data } = useApiResource<PersonsResponse>(
     user?.id ? `/api/persons?limit=200` : null,
-    { enabled: true, ttlMs: 30_000 }
+    { enabled: true, ttlMs: 30_000 },
   );
-  const [active, setActive] = useState<Person | null>(null);
-  const [pivot, setPivot] = useState<CommandPivotTarget | null>(null);
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
 
   const openPerson = (p: Person) => {
-    setActive(p);
-    setPivot({
-      kind: p.role === "faculty" || p.personType === "faculty" ? "faculty" : "student",
-      id: p.id,
-      title: p.fullName || p.name || p.uniqueId,
-      subtitle: `${p.uniqueId} · ${p.role ?? p.personType}`,
-      fullRoute: p.role === "faculty" || p.personType === "faculty"
-        ? `/admin/faculty/${p.id}`
-        : `/principal/students/${p.id}`,
-      relatedLinks: [
-        { label: "People", href: "/principal/people" },
-        { label: "Gates", href: "/principal/operations/gates" },
-        { label: "Incidents", href: "/principal/operations/incidents" },
-        { label: "Hostel", href: "/principal/operations/hostel" },
-        { label: "Approvals", href: "/principal/approvals" },
-        { label: "Cases", href: "/principal/cases" },
-      ],
-    });
+    const isFaculty = p.role === "faculty" || p.personType === "faculty" || p.role === "hod";
+    router.push(isFaculty ? `/admin/faculty/${p.id}` : `/principal/students/${p.id}`);
   };
 
   const people = useMemo(() => (Array.isArray(data?.data) ? data.data : []), [data]);
 
-  const target = personParam ? people.find((p) => p.id === personParam || p.uniqueId === personParam) : null;
-  useEffect(() => {
-    if (target) openPerson(target);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [personParam]);
-
-  const inspection = active
-    ? buildPersonInspection(active, gate)
-    : null;
+  const filtered = useMemo(() => {
+    let rows = people;
+    if (roleFilter !== "all") {
+      rows = rows.filter((p) => {
+        const r = (p.role ?? p.personType ?? "").toLowerCase();
+        if (roleFilter === "student") return r === "student";
+        if (roleFilter === "faculty") return r === "faculty" || r === "hod";
+        return !r.includes("student") && !r.includes("faculty") && r !== "hod";
+      });
+    }
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      rows = rows.filter(
+        (p) =>
+          (p.fullName ?? p.name ?? "").toLowerCase().includes(q) ||
+          (p.uniqueId ?? "").toLowerCase().includes(q) ||
+          (p.email ?? "").toLowerCase().includes(q),
+      );
+    }
+    return rows;
+  }, [people, roleFilter, search]);
 
   return (
     <div className="space-y-4">
@@ -82,7 +76,7 @@ export function PeopleRegisterView({ personParam }: { personParam: string | null
         <div>
           <h1 className="text-lg font-semibold text-text-primary">People Register</h1>
           <p className="text-xs text-text-muted">
-            {people.length} active persons · click any person to inspect
+            {people.length} active persons · click any person to open their record
           </p>
         </div>
         <Link
@@ -98,16 +92,51 @@ export function PeopleRegisterView({ personParam }: { personParam: string | null
         totalPeopleCount={people.length}
       />
 
-      {people.length === 0 ? (
-        <p className="text-xs text-text-muted">Person records are currently unavailable.</p>
+      {/* Search + role filter */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-text-muted" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, ID, or email…"
+            className="w-full rounded-lg border border-border bg-bg-elevated py-2 pl-9 pr-3 text-sm text-text-primary placeholder:text-text-muted focus:border-action-primary focus:outline-none"
+          />
+        </div>
+        <div className="flex gap-1 rounded-lg border border-border bg-bg-surface p-0.5">
+          {ROLE_TABS.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setRoleFilter(key)}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+                roleFilter === key
+                  ? "bg-bg-elevated text-text-primary shadow-sm"
+                  : "text-text-muted hover:text-text-secondary"
+              }`}
+            >
+              <Icon className="size-3" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="text-xs text-text-muted">
+          {people.length === 0
+            ? "Person records are currently unavailable."
+            : "No people match your filters."}
+        </p>
       ) : (
         <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {people.map((p) => (
+          {filtered.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
                 onClick={() => openPerson(p)}
-                className="surface-card w-full p-3 text-left hover:bg-bg-elevated transition-colors"
+                className="surface-card w-full p-3 text-left transition-colors hover:bg-bg-elevated"
               >
                 <p className="text-sm font-medium text-text-primary truncate">
                   {p.fullName || p.name}
@@ -120,8 +149,6 @@ export function PeopleRegisterView({ personParam }: { personParam: string | null
           ))}
         </ul>
       )}
-
-      <EntityInspector inspection={inspection} onClose={() => setActive(null)} />
     </div>
   );
 }

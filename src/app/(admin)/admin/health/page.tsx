@@ -2,6 +2,7 @@
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { Activity } from "lucide-react";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { WidgetLoading } from "@/components/shared/LoadingStates";
@@ -133,6 +134,29 @@ export default function SystemHealthPage() {
 
       <WidgetBoundary title="Health Dashboard">
         <HealthDashboard />
+      </WidgetBoundary>
+
+      {/* Component drill-downs — every major widget opens its own detail page */}
+      <WidgetBoundary title="Drill-downs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {[
+            { label: "Gateways", hint: "gate inventory + connectivity", href: "/admin/gates" },
+            { label: "Jobs & Workers", hint: "queues, runs, dead-letter", href: "/admin/workers" },
+            { label: "System Events", hint: "ops log + job activity", href: "/admin/ops" },
+            { label: "Alerts", hint: "triage & lifecycle", href: "/admin/alerts" },
+            { label: "Exceptions", hint: "flagged scans", href: "/admin/exceptions" },
+            { label: "Audit Trail", hint: "security events", href: "/admin/audit-logs" },
+          ].map((d) => (
+            <Link
+              key={d.label}
+              href={d.href}
+              className="surface-card bg-bg-surface p-3 block hover:border-action-primary/40 transition-all"
+            >
+              <p className="text-xs font-semibold text-text-primary">{d.label}</p>
+              <p className="text-[11px] text-text-muted mt-0.5">{d.hint}</p>
+            </Link>
+          ))}
+        </div>
       </WidgetBoundary>      <DrillDownNav links={ [
   { href: "/admin/overview", label: "Overview" },
   { href: "/admin/attendance", label: "Attendance" },

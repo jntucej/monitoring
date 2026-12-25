@@ -618,7 +618,9 @@ p, li, .text-body { color: var(--color-text-secondary); }
 /* Document canvas follows the home palette while `/` is mounted, so the
    rubber-band overscroll area matches the near-white landing canvas. */
 html:has([data-home]),
-html:has([data-home]) body,
+html:has([data-home]) body {
+  background-color: #FFFFFF;
+}
 html:has([data-login-light]),
 html:has([data-login-light]) body {
   background-color: #F3F4F6;
@@ -856,7 +858,10 @@ html[data-mode="dark"] {
    resolved by order, so this rule wins over `html[data-mode="dark"]` and
    also resets the inherited color that rule set to near-white. */
 html:has([data-home]),
-html:has([data-home]) body,
+html:has([data-home]) body {
+  background-color: #FFFFFF;
+  color: #111827;
+}
 html:has([data-login-light]),
 html:has([data-login-light]) body {
   background-color: #F3F4F6;

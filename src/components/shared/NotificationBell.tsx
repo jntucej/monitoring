@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/stores/authStore';
+import { useRouter } from 'next/navigation';
 
 import { Notification } from '@/lib/notification-types';
 import { useGlossyMotion } from '@/lib/animations';
@@ -64,6 +65,7 @@ export function NotificationBell() {
   const userRole = user?.role ?? "";
   const bellSupported = BELL_SUPPORTED_ROLES.has(userRole);
   const toast = useOptionalToast();
+  const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -107,6 +109,30 @@ export function NotificationBell() {
       })
     : null;
 
+  // Local read-state overrides survive refreshes. When a notification is
+  // marked read/unread we cache the authoritative intent here; SSE/poll
+  // refreshes merge these local intents so a stale stream response cannot
+  // re-flip a row back to unread (the "read did not stick" bug).
+  const localReadOverride = useRef<Map<string, string | null>>(new Map());
+
+  const applyRemote = useCallback((remote: Notification[]) => {
+    setNotifications((prev) => {
+      const byId = new Map(remote.map((n) => [n.id, n]));
+      // Preserve the latest local intent for every row the user has touched.
+      const next = prev.map((p) => {
+        const intent = localReadOverride.current.get(p.id);
+        if (intent === undefined) return byId.get(p.id) ?? p;
+        const remoteRow = byId.get(p.id) ?? p;
+        if (intent !== null) return { ...remoteRow, readAt: intent };
+        return { ...remoteRow, readAt: undefined };
+      });
+      // Add any remote rows the user has not touched.
+      const known = new Set(next.map((n) => n.id));
+      for (const r of remote) if (!known.has(r.id)) next.push(r);
+      return next;
+    });
+  }, []);
+
   const loadNotifications = useCallback(async () => {
     if (!bellSupported) return; // role not served by /api/notifications — stay inert
     if (!userId) return;
@@ -124,16 +150,14 @@ export function NotificationBell() {
       if (!json?.success || !Array.isArray(json.data)) {
         throw new Error(json?.error?.message ?? 'Invalid response');
       }
-      setNotifications(
-        json.data.map((n: Record<string, unknown>) => normalizeNotification(n))
-      );
+      applyRemote(json.data.map((n: Record<string, unknown>) => normalizeNotification(n)));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load notifications');
     } finally {
       setLoading(false);
     }
-  }, [bellSupported, userId, userRole]);
+  }, [bellSupported, userId, userRole, applyRemote]);
 
   useEffect(() => {
     if (bellSupported && userId) {
@@ -183,7 +207,7 @@ export function NotificationBell() {
           try {
             const parsed = JSON.parse(event.data);
             if (parsed.type === 'notifications' && Array.isArray(parsed.data)) {
-              setNotifications(
+              applyRemote(
                 parsed.data.map((n: Record<string, unknown>) => normalizeNotification(n))
               );
               setError(null);
@@ -241,6 +265,7 @@ export function NotificationBell() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === id ? { ...n, readAt: read ? ts : undefined } : n))
       );
+      localReadOverride.current.set(id, read ? ts : null);
 
       try {
         const res = await fetch(`/api/notifications/${encodeURIComponent(id)}`, {
@@ -257,6 +282,8 @@ export function NotificationBell() {
         setNotifications((prev) =>
           prev.map((n) => (n.id === id ? { ...n, readAt: previousReadAt } : n))
         );
+        // Roll back the local intent so a failed PATCH cannot stick forever.
+        localReadOverride.current.delete(id);
         toast?.addToast({
           message: `Could not mark the notification ${read ? 'read' : 'unread'}. Please try again.`,
           variant: 'error',
@@ -272,6 +299,25 @@ export function NotificationBell() {
    */
   const handleRowClick = (n: Notification) => {
     if (!n.readAt) void setReadState(n.id, true);
+    // Resolve a deep link from the notification's data payload. Notifications
+    // may carry `data.url` / `action_url` / `link` / `href` — open it in the
+    // app router (marking read already happens above). When no link exists,
+    // fall back to the entity inspector so the user still sees details.
+    const link = (n as unknown as Record<string, unknown>);
+    const data = (n.data ?? {}) as Record<string, unknown>;
+    const url =
+      (typeof data.url === "string" && data.url) ||
+      (typeof data.action_url === "string" && data.action_url) ||
+      (typeof data.link === "string" && data.link) ||
+      (typeof data.href === "string" && data.href) ||
+      (typeof link.action_url === "string" && link.action_url) ||
+      (typeof link.link === "string" && link.link) ||
+      (typeof link.href === "string" && link.href);
+    if (url) {
+      setIsOpen(false);
+      router.push(url);
+      return;
+    }
     setActiveNotif(n);
   };
 

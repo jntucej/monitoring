@@ -35,15 +35,27 @@ export function LateReturnFlag({ request, className }: LateReturnFlagProps) {
   const confirm = async () => {
     if (!note.trim()) return;
     try {
-      await fetch(`/api/permissions/${request.id}/late-return`, {
+      const res = await fetch("/api/conduct/events", {
         method: "POST",
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-        body: JSON.stringify({ wardenNote: note.trim() }),
+        body: JSON.stringify({
+          eventType: "late_return",
+          severity: "minor",
+          domain: "hostel",
+          userId: request.student_user_id,
+          ticketId: request.id,
+          description: note.trim(),
+        }),
       });
-      setConfirmed(true);
-      addToast({ variant: "success", title: "Late return logged", message: "Warden note saved to audit." });
+      if (res.ok) {
+        setConfirmed(true);
+        addToast({ variant: "success", title: "Late return logged", message: "Warden note saved to the conduct ledger + audit." });
+      } else {
+        const body = await res.json().catch(() => null);
+        addToast({ variant: "error", title: "Could not log late return", message: body?.error?.message ?? `HTTP ${res.status}` });
+      }
     } catch {
-      addToast({ variant: "error", title: "Failed to log", message: "Network error." });
+      addToast({ variant: "error", title: "Could not log late return", message: "Network error — nothing was saved." });
     }
   };
 

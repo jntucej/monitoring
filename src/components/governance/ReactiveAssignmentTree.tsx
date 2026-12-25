@@ -16,6 +16,7 @@ import {
 import { useApiResource } from "@/hooks/useApiResource";
 import { useAuthStore } from "@/stores/authStore";
 import { useUIStore } from "@/stores/uiStore";
+import { getAuthHeaders } from "@/lib/utils";
 import type { Person } from "@/lib/types";
 
 interface DepartmentItem {
@@ -149,7 +150,14 @@ export function ReactiveAssignmentTree() {
   const [query, setQuery] = useState("");
   const [assignOpen, setAssignOpen] = useState(false);
   const [assignTargetId, setAssignTargetId] = useState("");
-  const [assignRole, setAssignRole] = useState<"cr" | "faculty" | "hostel">("cr");
+  const [assignRole, setAssignRole] = useState<"cr" | "faculty">("cr");
+  const [assignBusy, setAssignBusy] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+  // Role-specific fields each real endpoint requires (server-enforced):
+  const [crScopeType, setCrScopeType] = useState("class");
+  const [crScopeId, setCrScopeId] = useState("");
+  const [crValidTo, setCrValidTo] = useState("");
+  const [facSubject, setFacSubject] = useState("");
 
   const allFlatNodes = useMemo(() => {
     const out: TreeNode[] = [];
@@ -196,14 +204,58 @@ export function ReactiveAssignmentTree() {
 
   const handleQuickAssign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignTargetId.trim()) return;
-    addToast({
-      variant: "success",
-      message: `Assignment queued (${assignRole.toUpperCase()}) for ${assignTargetId.trim()}`,
-    });
-    setAssignTargetId("");
-    setAssignOpen(false);
-    await refreshPersons();
+    setAssignError(null);
+    const target = assignTargetId.trim();
+    if (!target) return;
+    setAssignBusy(true);
+    try {
+      const res =
+        assignRole === "cr"
+          ? await fetch("/api/admin/student-representatives", {
+              method: "POST",
+              headers: getAuthHeaders(),
+              body: JSON.stringify({
+                studentId: target,
+                scopeType: crScopeType,
+                scopeId: crScopeId.trim(),
+                validTo: crValidTo,
+              }),
+            })
+          : await fetch("/api/admin/assignment-tree", {
+              method: "POST",
+              headers: getAuthHeaders(),
+              body: JSON.stringify({
+                classId: target,
+                facultyId: crScopeId.trim(),
+                subject_code: facSubject.trim(),
+              }),
+            });
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.success) {
+        addToast({
+          variant: "success",
+          message:
+            assignRole === "cr"
+              ? `Representative appointment recorded (scope ${crScopeType} / ${crScopeId}).`
+              : `Faculty assignment recorded for class ${target.slice(0, 8)}…`,
+        });
+        setAssignTargetId("");
+        setCrScopeId("");
+        setCrValidTo("");
+        setFacSubject("");
+        setAssignOpen(false);
+        await refreshPersons();
+      } else {
+        setAssignError(
+          (typeof body?.error?.message === "string" && body.error.message) ||
+          (typeof body?.error === "string" ? body.error : `Failed (${res.status})`),
+        );
+      }
+    } catch (err) {
+      setAssignError(err instanceof Error ? err.message : "Network error");
+    } finally {
+      setAssignBusy(false);
+    }
   };
 
   return (
@@ -361,28 +413,99 @@ export function ReactiveAssignmentTree() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <select
                   value={assignRole}
-                  onChange={(e) => setAssignRole(e.target.value as "cr" | "faculty" | "hostel")}
+                  onChange={(e) => setAssignRole(e.target.value as "cr" | "faculty")}
                   className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs"
                 >
-                  <option value="cr">Promote Student to CR</option>
+                  <option value="cr">Appoint Class Representative</option>
                   <option value="faculty">Assign Faculty / Class Teacher</option>
-                  <option value="hostel">Allocate Hostel Room</option>
                 </select>
-                <input
-                  type="text"
-                  required
-                  value={assignTargetId}
-                  onChange={(e) => setAssignTargetId(e.target.value)}
-                  placeholder="Roll number or Employee ID..."
-                  className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs sm:col-span-2"
-                />
+                {assignRole === "cr" ? (
+                  <input
+                    type="text"
+                    required
+                    value={assignTargetId}
+                    onChange={(e) => setAssignTargetId(e.target.value)}
+                    placeholder="Student ID (UUID)…"
+                    className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs sm:col-span-2"
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    required
+                    value={assignTargetId}
+                    onChange={(e) => setAssignTargetId(e.target.value)}
+                    placeholder="Class ID (UUID)…"
+                    className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs sm:col-span-2"
+                  />
+                )}
               </div>
+
+              {assignRole === "cr" ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <select
+                    value={crScopeType}
+                    onChange={(e) => setCrScopeType(e.target.value)}
+                    className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs"
+                  >
+                    <option value="class">Scope: class</option>
+                    <option value="department">Scope: department</option>
+                    <option value="block">Scope: hostel block</option>
+                    <option value="hostel">Scope: hostel</option>
+                    <option value="mess">Scope: mess</option>
+                    <option value="girls">Scope: girls cell</option>
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={crScopeId}
+                    onChange={(e) => setCrScopeId(e.target.value)}
+                    placeholder="Scope ID (UUID / code)"
+                    className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs"
+                  />
+                  <input
+                    type="date"
+                    required
+                    value={crValidTo}
+                    onChange={(e) => setCrValidTo(e.target.value)}
+                    className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs"
+                  />
+                  <span className="self-center text-[10px] text-text-muted">Applies until this date.</span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={crScopeId}
+                    onChange={(e) => setCrScopeId(e.target.value)}
+                    placeholder="Faculty ID (UUID)…"
+                    className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={facSubject}
+                    onChange={(e) => setFacSubject(e.target.value)}
+                    placeholder="Subject code…"
+                    className="action-btn min-h-9 border border-border bg-bg-surface px-2.5 text-xs"
+                  />
+                </div>
+              )}
+
+              {assignError && (
+                <div className="flex items-center gap-2 text-[11px] text-action-danger">
+                  <AlertCircle className="size-3.5 shrink-0" />
+                  <span>{assignError}</span>
+                </div>
+              )}
+
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="action-btn min-h-9 bg-action-primary px-3 py-1 text-xs font-semibold text-white"
+                  disabled={assignBusy}
+                  className="action-btn min-h-9 bg-action-primary px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
                 >
-                  Save Assignment
+                  {assignBusy ? "Saving…" : "Save Assignment"}
                 </button>
                 <button
                   type="button"
@@ -410,7 +533,11 @@ export function ReactiveAssignmentTree() {
                 {nodeStudents.slice(0, 24).map((s) => (
                   <li key={s.id}>
                     <Link
-                      href={`/admin/students/${s.id}`}
+                      href={
+                        s.role === "faculty" || s.personType === "faculty"
+                          ? `/admin/faculty/${s.id}`
+                          : `/principal/students/${s.id}`
+                      }
                       className="action-btn block border border-border bg-bg-base p-2.5 hover:bg-bg-elevated transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">

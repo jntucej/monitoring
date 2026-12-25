@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { displayId } from "@/lib/utils";
+import { displayId, getAuthHeaders } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast";
 
 interface GateHeadcount {
   location_id: string;
@@ -36,6 +37,7 @@ interface AccessReqRow {
 }
 
 export function OpsCompliancePanel() {
+  const { addToast } = useToast();
   const [headcount, setHeadcount] = useState<GateHeadcount[]>([]);
   const [devices, setDevices] = useState<DeviceHealth[]>([]);
   const [protocols, setProtocols] = useState<ProtocolRow[]>([]);
@@ -43,24 +45,34 @@ export function OpsCompliancePanel() {
   const [framework, setFramework] = useState("JNTUH");
   const [report, setReport] = useState<Record<string, number> | null>(null);
   const [drillMsg, setDrillMsg] = useState<string | null>(null);
+  const [drillErr, setDrillErr] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/supervisor/gates/headcount")
-      .then((r) => r.json())
-      .then((j) => setHeadcount(j?.data?.gates ?? []))
-      .catch(() => {});
-    fetch("/api/supervisor/gates/hardware-health")
-      .then((r) => r.json())
-      .then((j) => setDevices(j?.data?.devices ?? []))
-      .catch(() => {});
-    fetch("/api/security/protocols")
-      .then((r) => r.json())
-      .then((j) => setProtocols(j?.data?.protocols ?? []))
-      .catch(() => {});
-    fetch("/api/access-requests")
-      .then((r) => r.json())
-      .then((j) => setAccessReqs(j?.data?.requests ?? []))
-      .catch(() => {});
+    const headers = getAuthHeaders();
+    const safeGet = async (url: string) => {
+      try {
+        const r = await fetch(url, { headers, cache: "no-store" });
+        if (!r.ok) return null;
+        return await r.json();
+      } catch {
+        return null;
+      }
+    };
+    // Each panel fetch is independent and role-gated: send the session
+    // headers and check r.ok, so an auth failure surfaces as an empty panel
+    // instead of a silently-swallowed 401 that reads as "no data".
+    void safeGet("/api/supervisor/gates/headcount").then((j) => {
+      if (j?.data?.gates) setHeadcount(j.data.gates);
+    });
+    void safeGet("/api/supervisor/gates/hardware-health").then((j) => {
+      if (j?.data?.devices) setDevices(j.data.devices);
+    });
+    void safeGet("/api/security/protocols").then((j) => {
+      if (j?.data?.protocols) setProtocols(j.data.protocols);
+    });
+    void safeGet("/api/access-requests").then((j) => {
+      if (j?.data?.requests) setAccessReqs(j.data.requests);
+    });
   }, []);
 
   useEffect(() => {
@@ -68,28 +80,51 @@ export function OpsCompliancePanel() {
   }, [load]);
 
   async function runDrill() {
+    setDrillMsg(null);
+    setDrillErr(null);
     const r = await fetch("/api/admin/lockdown/drill", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify({ scenario: "campus_lockdown_drill" }),
-    });
-    const j = await r.json();
-    if (j?.data?.drill_id) setDrillMsg(`Drill completed (${displayId(j.data.drill_id, "unknown")})`);
+    }).catch(() => null);
+    if (!r) {
+      setDrillErr("Network error — drill did not run.");
+      return;
+    }
+    const j = await r.json().catch(() => null);
+    if (r.ok && j?.success && j?.data?.drill_id) {
+      setDrillMsg(`Drill completed (${displayId(j.data.drill_id, "unknown")})`);
+    } else {
+      setDrillErr(j?.error?.message ?? `Drill failed (HTTP ${r.status})`);
+    }
   }
 
   async function loadReport(fw: string) {
     setFramework(fw);
-    const r = await fetch(`/api/admin/compliance/report?framework=${fw}`);
+    const r = await fetch(`/api/admin/compliance/report?framework=${fw}`, {
+      headers: getAuthHeaders(),
+      cache: "no-store",
+    });
     const j = await r.json();
     if (j?.data?.metrics) setReport(j.data.metrics);
   }
 
   async function decideAccess(id: string, decision: "approved" | "rejected") {
-    await fetch(`/api/access-requests/${id}/decide`, {
+    const r = await fetch(`/api/access-requests/${id}/decide`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify({ decision }),
     });
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      addToast({
+        variant: "error",
+        title: `Could not ${decision} request`,
+        message: j?.error?.message ?? `Failed to ${decision} access request (${r.status})`,
+      });
+      return;
+    }
+    addToast({ variant: "success", title: `Request ${decision}`, message: "Decision recorded." });
     load();
   }
 
@@ -99,11 +134,20 @@ export function OpsCompliancePanel() {
     const reason = window.prompt("Reason (optional):") || "Hardware replacement";
     const r = await fetch("/api/supervisor/gates/devices/replace", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       body: JSON.stringify({ old_device_id: oldDeviceId, new_serial: newSerial, reason }),
     });
-    if (r.ok) load();
-    else alert("Failed to replace device");
+    if (r.ok) {
+      addToast({ variant: "success", title: "Device replaced", message: "New serial registered." });
+      load();
+    } else {
+      const j = await r.json().catch(() => null);
+      addToast({
+        variant: "error",
+        title: "Device replace failed",
+        message: j?.error?.message ?? `HTTP ${r.status}`,
+      });
+    }
   }
 
   return (
@@ -118,7 +162,8 @@ export function OpsCompliancePanel() {
           >
             Run Lockdown Drill
           </button>
-          {drillMsg && <span className="text-xs text-primary">{drillMsg}</span>}
+          {drillMsg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{drillMsg}</span>}
+          {drillErr && <span className="text-xs text-rose-600 dark:text-rose-400">{drillErr}</span>}
         </div>
       </div>
 

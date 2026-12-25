@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useCallback, lazy, Suspense } from "react";
+import { useRouter } from "next/navigation";
 import { useApiResource } from "@/hooks/useApiResource";
 import { usePolling } from "@/hooks/usePolling";
 import { usePrincipalRetention } from "@/stores/principalRetentionStore";
@@ -35,7 +36,7 @@ import { ExecutiveErpOverview, type ErpKpiItem, type ExamPerformanceBarItem, typ
 import { PrincipalDigest } from "@/components/retention/PrincipalDigest";
 import { CampusKnowledgeCentre } from "@/components/retention/CampusKnowledgeCentre";
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
-import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
+import { useEntityInspector } from "@/components/shared/useEntityInspector";
 import { requestInspection } from "@/components/shared/roleInspectors";
 import { CustomRoleGreeting } from "@/components/nav/CustomRoleGreeting";
 import { useAuthStore } from "@/stores/authStore";
@@ -110,6 +111,7 @@ function KpiTile({ label, value, tone = "ok", hint, linkHref }: KpiTileProps) {
 const InboxReviewPanel = lazy(() => import("@/components/principal/InboxReviewPanel"));
 
 export default function PrincipalTodayPage() {
+  const router = useRouter();
 const user = useAuthStore((s) => s.user);
   const [focusOpen, setFocusOpen] = useState(false);
   const [lastFetched, setLastFetched] = useState<number | null>(null);
@@ -150,7 +152,7 @@ const user = useAuthStore((s) => s.user);
   // and "Inspect" on the FocusZone opens the same EntityInspector a table row
   // would. (The home no longer renders a NotificationCenter, so the bridge is
   // driven from the focus item instead of a notice stream.)
-  const { inspection, inspect, closeInspection } = useEntityInspector();
+  const { inspection, inspect } = useEntityInspector();
 
   const d = data?.data;
   const counts = d?.counts ?? { pending: 0, escalated: 0, overdue: 0, todayDecisions: 0 };
@@ -495,7 +497,7 @@ const user = useAuthStore((s) => s.user);
           <FocusZone
             item={focusItem}
             onEnterFocus={() => setFocusOpen(true)}
-            onInspect={focusItem ? handleInspectFocus : undefined}
+            onInspect={focusItem ? () => router.push(focusItem.href) : undefined}
           />
         </WidgetBoundary>
 
@@ -567,9 +569,6 @@ const user = useAuthStore((s) => s.user);
 
       </div>
 
-      {/* §13: notification → shared entity inspector (record-backed notices
-          open the same inspector a table row would; info-only stay mark-read) */}
-      <EntityInspectorPanel inspection={inspection} onClose={closeInspection} />
     </>
 </>
     );

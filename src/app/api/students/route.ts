@@ -165,11 +165,141 @@ async function handleGet(req: NextRequest) {
     const limit = rawLimit ? Math.max(1, Math.min(500, parseInt(rawLimit, 10) || 20)) : 20;
     const offset = rawOffset ? Math.max(0, parseInt(rawOffset, 10) || 0) : 0;
 
-    const result: Person[] = q ? await searchStudents(q) : await findAllStudents(status);
-    // Total before slicing (so the UI can show "X of N" / enable paging).
-    const total = result.length;
-    const paged = result.slice(offset, offset + limit);
-    return NextResponse.json({ success: true, data: paged, total, limit, offset });
+    // ── Server-side roster query ──────────────────────────────────────
+    // Filters run in Postgres so rosters beyond the page size stay correct.
+    //  department : comma list of department codes (student_details.department
+    //               values; same codes the /api/departments registry exposes)
+    //  year       : integer year (student_details.year)
+    //  section    : text section (student_details.section)
+    //  type       : 'hosteller' | 'day_scholar' (student_details.student_type
+    //               HM/HF vs DM/DF, with hostel_block as a fallback signal)
+    //  status     : users.status ('ALL' = no filter)
+    //  sort/order : name | roll | department
+    // Existing callers (q-only or no params) keep working: when no filter
+    // params are present this falls back to the legacy in-memory roster.
+    const deptParam = params.get("department");
+    const yearParam = params.get("year");
+    const sectionParam = params.get("section");
+    const typeParam = params.get("type");
+    const sortParam = params.get("sort");
+    const orderParam = (params.get("order") || "asc").toLowerCase() === "desc" ? "desc" : "asc";
+
+    const hasFilters = Boolean(
+      deptParam || yearParam || sectionParam || typeParam || sortParam ||
+      (statusParam && statusParam !== "ALL")
+    );
+
+    if (!hasFilters && !q) {
+      const result: Person[] = await findAllStudents(status);
+      const total = result.length;
+      const paged = result.slice(offset, offset + limit);
+      return NextResponse.json({ success: true, data: paged, total, limit, offset });
+    }
+
+    if (q && !hasFilters) {
+      // Search-only keeps the legacy full-text path (name/roll/email ILIKE)
+      // but still applies limit/offset so the response stays bounded.
+      const result: Person[] = await searchStudents(q);
+      const total = result.length;
+      const paged = result.slice(offset, offset + limit);
+      return NextResponse.json({ success: true, data: paged, total, limit, offset });
+    }
+
+    // Filtered roster: one paged Postgres query + per-page detail fetch.
+    const conds: string[] = ["u.role = 'student'"];
+    const args: unknown[] = [];
+    if (statusParam && statusParam !== "ALL") {
+      args.push(statusParam.toUpperCase());
+      conds.push(`u.status = $${args.length}`);
+    }
+    if (q) {
+      args.push(`%${q}%`);
+      const n = args.length;
+      conds.push(`(u.name ILIKE $${n} OR u.unique_id ILIKE $${n} OR u.email ILIKE $${n})`);
+    }
+    if (deptParam) {
+      const codes = deptParam.split(",").map((c) => c.trim()).filter(Boolean);
+      if (codes.length > 0) {
+        args.push(codes);
+        conds.push(`sd.department = ANY($${args.length}::text[])`);
+      }
+    }
+    if (yearParam) {
+      args.push(yearParam);
+      conds.push(`sd.year::text = $${args.length}`);
+    }
+    if (sectionParam) {
+      args.push(sectionParam);
+      conds.push(`sd.section = $${args.length}`);
+    }
+    if (typeParam === "hosteller") {
+      conds.push("(sd.student_type IN ('HM','HF') OR sd.hostel_block IS NOT NULL)");
+    } else if (typeParam === "day_scholar") {
+      conds.push("(sd.student_type IN ('DM','DF') OR (sd.student_type IS NULL AND sd.hostel_block IS NULL))");
+    }
+
+    const sortCol =
+      sortParam === "roll"
+        ? "u.unique_id"
+        : sortParam === "department"
+          ? "COALESCE(sd.department, '')"
+          : "u.name";
+    const whereClause = conds.join(" AND ");
+    const service = getSupabaseServiceClient();
+
+    const { rows: pageRows } = await query<{ user_id: string }>(
+      `SELECT u.id AS user_id
+         FROM public.users u
+         LEFT JOIN public.student_details sd ON sd.user_id = u.id
+        WHERE ${whereClause}
+        ORDER BY ${sortCol} ${orderParam}, u.id
+        LIMIT $${args.length + 1} OFFSET $${args.length + 2}`,
+      [...args, limit, offset]
+    );
+    const { rows: countRows } = await query<{ total: string | number }>(
+      `SELECT COUNT(*)::text AS total
+         FROM public.users u
+         LEFT JOIN public.student_details sd ON sd.user_id = u.id
+        WHERE ${whereClause}`,
+      args
+    );
+
+    const ids = pageRows.map((r) => r.user_id);
+    let persons: Person[] = [];
+    if (ids.length > 0) {
+      const { data: userRows, error: uErr } = await service
+        .from("users")
+        .select("*")
+        .in("id", ids);
+      if (uErr) throw uErr;
+      const { data: sRows } = await service
+        .from("student_details")
+        .select("*")
+        .in("user_id", ids);
+      const sMap = new Map((sRows || []).map((s: { user_id: string }) => [s.user_id, s]));
+      // Preserve the SQL ordering (Postgres .in() does not guarantee order).
+      const byId = new Map((userRows || []).map((u: Record<string, unknown>) => [String(u.id), u]));
+      persons = ids
+        .map((uid) => byId.get(uid))
+        .filter((u): u is Record<string, unknown> => Boolean(u))
+        .map((u) =>
+          mPerson({
+            ...u,
+            student_details: sMap.get(String(u.id)) || null,
+            employee_details: null,
+          })
+        );
+    }
+
+    const total = Number(countRows[0]?.total ?? 0);
+    return NextResponse.json({
+      success: true,
+      data: persons,
+      total,
+      limit,
+      offset,
+      filtered: hasFilters || Boolean(q),
+    });
   } catch (error) {
     console.error("Error fetching students:", error);
     return NextResponse.json(

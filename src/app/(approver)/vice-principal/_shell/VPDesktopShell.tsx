@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { ScrollEdgeBlue } from "@/components/shared/ScrollEdgeBlue";
 import { RoleSearchBar } from "@/components/shared/RoleSearchBar";
 import { RoleNotificationBell } from "@/components/shell/RoleNotificationBell";
+import { ProfileSwitcher } from "@/components/identity/ProfileSwitcher";
 import { VPSidebar } from "./VPSidebar";
 import { FocusMode } from "../_retention/FocusMode";
 
@@ -42,8 +43,9 @@ export function VPDesktopShell({ children }: { children: React.ReactNode }) {
       <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden">
         <ScrollEdgeBlue className="h-full">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 pt-3 sm:px-6 lg:px-8">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 flex items-center gap-3">
               <RoleSearchBar role="vice_principal" />
+              <ProfileSwitcher />
             </div>
             <RoleNotificationBell className="hidden lg:inline-flex shrink-0" />
           </div>

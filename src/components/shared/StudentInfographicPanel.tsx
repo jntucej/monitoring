@@ -56,6 +56,9 @@ type Overview = {
   complaints: { open: number; total: number };
 };
 
+// useApiResource returns the full JSON envelope, not the unwrapped payload.
+type OverviewEnvelope = { success: boolean; data: Overview };
+
 const RECENT_DAYS = 14;
 
 function lastNDays(): string[] {
@@ -127,10 +130,13 @@ const STUDENT_TYPE_LABELS: Record<string, string> = {
 };
 
 export function StudentInfographicPanel({ studentId }: { studentId: string }) {
-  const { data, loading, error } = useApiResource<Overview>(
+  const { data: envelope, loading, error } = useApiResource<OverviewEnvelope>(
     `/api/students/${encodeURIComponent(studentId)}/overview`,
     { ttlMs: 60_000, enabled: !!studentId },
   );
+  // Unwrap the envelope; guard against missing or malformed payloads.
+  const data: Overview | null =
+    envelope?.data ?? (envelope as unknown as Overview) ?? null;
 
   const chartRef = useRef<HTMLDivElement>(null);
   const [chartVisible, setChartVisible] = useState(false);
@@ -164,23 +170,23 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
     );
   }
 
-  const att = data.attendance;
+  const att = data.attendance ?? { present: 0, absent: 0, late: 0, total: 0, pct: 0 };
   const verdict = data.verdict;
   const days = lastNDays();
   const attByDay: Array<{ label: string; present: number; absent: number; late: number }> =
     days.map((d) => {
-      const row = data.timeline.find((t) => t.day === d);
+      const row = (data.timeline ?? []).find((t) => t.day === d);
       return { label: shortDay(d), present: row?.present ?? 0, absent: row?.absent ?? 0, late: row?.late ?? 0 };
     });
   const movByDay: Array<{ label: string; inCount: number; outCount: number }> =
     days.map((d) => {
-      const row = data.movement.byDay.find((m) => m.day === d);
+      const row = (data.movement?.byDay ?? []).find((m) => m.day === d);
       return { label: shortDay(d), inCount: row?.ins ?? 0, outCount: row?.outs ?? 0 };
     });
 
-  const today = data.movement.today;
+  const today = data.movement?.today ?? null;
   const isHostel = (data.identity?.studentType ?? "").startsWith("H");
-  const openComplaints = data.complaints.open;
+  const openComplaints = data.complaints?.open ?? 0;
 
   // ── Verdict colour mapping ──
   const verdictColor = verdict
@@ -361,7 +367,7 @@ export function StudentInfographicPanel({ studentId }: { studentId: string }) {
           </div>
         </div>
         <div ref={chartRef} className="h-[180px] rounded border border-border bg-bg-elevated/20 p-2">
-          {data.attendance.total === 0 && data.movement.byDay.length === 0 ? (
+          {att.total === 0 && (data.movement?.byDay?.length ?? 0) === 0 ? (
             <div className="h-full flex items-center justify-center text-xs text-text-muted">No attendance or movement in the last 14 days.</div>
           ) : chartVisible ? (
             <TrendChart attendance={attByDay} movement={movByDay} />

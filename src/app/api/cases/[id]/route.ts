@@ -2,7 +2,7 @@
 //
 // PR-02 — Case Engine API surface (single case + its event stream).
 //
-//   GET  /api/cases/:id           the case row + its full event stream
+//   GET  /api/cases/:id           the case row + full forensic record
 //   GET  /api/cases/:id/events    only the event stream (cheaper)
 //   POST /api/cases/:id/events    append an event to the case stream
 //
@@ -34,7 +34,6 @@ const getLimit: RateLimitConfig = { ...RATE_LIMITS.read, keyPrefix: "cases_get" 
 const postLimit: RateLimitConfig = { ...RATE_LIMITS.mutation, keyPrefix: "cases_events" };
 
 // ── GET /api/cases/:id  and  /api/cases/:id/events ────────────────────────
-
 async function implGet(req: NextRequest) {
   const auth = await getAuthenticatedUser(req);
   if (!auth) {
@@ -70,9 +69,27 @@ async function implGet(req: NextRequest) {
       return ok({ events: rows });
     }
 
+    // Full forensic record: case row + evidence items + event stream.
     const c = await getCase(id);
     if (!c) return fail("NOT_FOUND", "Case not found", 404);
-    return ok({ case: c });
+
+    let payload = c.payload;
+    try {
+      if (typeof payload === "string") payload = JSON.parse(payload as string);
+    } catch { /* leave as-is */ }
+
+    const evidence = await query<Record<string, unknown>>(
+      `SELECT evidence_id, kind, reference_id, note, added_by, added_at
+         FROM public.case_evidence
+        WHERE case_id = $1
+        ORDER BY added_at DESC`,
+      [id],
+    ).catch(() => ({ rows: [] as Array<Record<string, unknown>> }));
+
+    return ok({
+      case: { ...c, payload },
+      evidence: (evidence as { rows: Array<Record<string, unknown>> }).rows,
+    });
   } catch (e) {
     return fail("INTERNAL", e instanceof Error ? e.message : "Failed to load case", 500);
   }

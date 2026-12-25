@@ -25,7 +25,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatDateTime, getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
-import { EntityInspector, KVPairs } from "@/components/shared/EntityInspector";
 import { SmartTextRef } from "@/components/nav/SmartTextRef";
 import { CustomRoleGreeting } from "@/components/nav/CustomRoleGreeting";
 import { useAuthStore } from "@/stores/authStore";
@@ -65,6 +64,8 @@ interface DashboardResponse {
     requester_id?: string | null;
   }>;
   chainImpact: { students: number; faculty: number; total: number };
+  pendingByWorkflow: Array<{ workflow_type: string; pending: number; escalated: number; overdue: number }>;
+  pendingWaitingDays: { median: number; max: number };
   delegations: { active: number; expiringSoon: number };
   emergency: Array<{ ticket: string; subject: string; age: string }>;
   exams: { pendingClearances: number; todayCandidates: number };
@@ -97,10 +98,7 @@ export default function PrincipalCommandCenter() {
   const addToast = useUIStore((s) => s.addToast);
   const dash = useApiResource<DashboardResponse>("/api/principal/dashboard");
   const digestRes = useApiResource<DigestResponse>("/api/principal/digest?range=week");
-  const [selectedItem, setSelectedItem] = useState<DashboardResponse["priorityItems"][number] | null>(null);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
-  const [rejectNote, setRejectNote] = useState("");
-  const [showRejectInput, setShowRejectInput] = useState(false);
 
   const runDecision = async (
     ticketNumber: string,
@@ -120,9 +118,7 @@ export default function PrincipalCommandCenter() {
           message: `${action === "APPROVE" ? "Approved" : action === "REJECT" ? "Rejected" : "Escalated"} ${ticketNumber}`,
           variant: "success",
         });
-        setSelectedItem(null);
-        setRejectNote("");
-        setShowRejectInput(false);
+        setActionBusy(null);
         await dash.refresh();
       } else {
         addToast({
@@ -229,12 +225,69 @@ export default function PrincipalCommandCenter() {
           <PulseTile
             label="People waiting"
             value={impact.total}
+            reference={impact.students}
+            referenceLabel="students"
             drillTo="/principal/attention"
             drillHint="Open queue"
             onOpen={() => router.push("/principal/attention")}
           />
         </div>
       </PrincipalWidgetBoundary>
+
+      {/* ── Pending action breakdown: what kinds of requests are queued, and
+            how long they've been waiting. Every row is a real filter into the
+            attention queue, not a decorative card. ── */}
+      {(d?.pendingByWorkflow?.length ?? 0) > 0 && (
+        <PrincipalWidgetBoundary>
+          <div className="surface-card bg-bg-surface p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Pending action breakdown</h2>
+              {d?.pendingWaitingDays && (
+                <span className="text-xs text-text-muted">
+                  Median {d.pendingWaitingDays.median}d · Max {d.pendingWaitingDays.max}d waiting
+                </span>
+              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-text-muted border-b border-border">
+                    <th className="text-left font-medium py-1.5 pr-3">Type</th>
+                    <th className="text-right font-medium py-1.5 pr-3">Pending</th>
+                    <th className="text-right font-medium py-1.5 pr-3">Escalated</th>
+                    <th className="text-right font-medium py-1.5 pr-3">Overdue</th>
+                    <th className="text-right font-medium py-1.5">Open</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d!.pendingByWorkflow.map((row) => (
+                    <tr
+                      key={row.workflow_type}
+                      onClick={() => router.push(
+                        `/principal/approvals?workflowType=${encodeURIComponent(row.workflow_type)}`,
+                      )}
+                      className="border-b border-border/50 cursor-pointer hover:bg-bg-elevated/50 transition-colors"
+                    >
+                      <td className="py-2 pr-3 font-medium capitalize">{row.workflow_type.replace(/_/g, " ")}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{row.pending}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{row.escalated}</td>
+                      <td className={`py-2 pr-3 text-right tabular-nums ${row.overdue > 0 ? "text-rose-600 font-semibold" : ""}`}>
+                        {row.overdue}
+                      </td>
+                      <td className="py-2 text-right tabular-nums text-text-muted">
+                        {row.pending + row.escalated}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[10px] text-text-muted">
+              Click a row to open pending approvals filtered by that workflow type.
+            </p>
+          </div>
+        </PrincipalWidgetBoundary>
+      )}
 
       {/* ── Active emergencies, surfaced first (rule 1: what needs me) ── */}
       {emergencies.length > 0 ? (
@@ -299,15 +352,7 @@ export default function PrincipalCommandCenter() {
                 }
                 slaDeadline={it.sla_deadline ? formatDateTime(it.sla_deadline) : null}
                 onOpen={() => {
-                  workspace.setInspect(
-                    {
-                      type: "permission",
-                      id: it.id,
-                      label: it.ticket_number,
-                    },
-                    "/principal",
-                  );
-                  setSelectedItem(it);
+                  router.push(`/principal/approvals?ticket=${encodeURIComponent(it.ticket_number)}`);
                 }}
                 onDelegate={() => {
                   router.push("/principal/governance/delegations");
@@ -369,7 +414,7 @@ export default function PrincipalCommandCenter() {
           items={items}
           overdue={counts.overdue}
           onNavigate={(href) => router.push(href)}
-          onSelectItem={(it) => setSelectedItem(it)}
+          onSelectItem={(it) => router.push(`/principal/approvals?ticket=${encodeURIComponent(it.ticket_number)}`)}
         />
       </PrincipalWidgetBoundary>
 
@@ -378,116 +423,7 @@ export default function PrincipalCommandCenter() {
         <DecisionPaceDigest digest={digest} />
       </PrincipalWidgetBoundary>
 
-      <EntityInspector
-        inspection={
-          selectedItem
-            ? {
-                kind: "ticket",
-                title: selectedItem.ticket_number,
-                subtitle: selectedItem.student_name
-                  ? `${selectedItem.workflow_type} · ${selectedItem.student_name}`
-                  : selectedItem.workflow_type,
-                detailHref: `/permissions/${selectedItem.id}`,
-                detailLabel: "Open full ticket",
-                sections: [
-                  {
-                    title: "Overview",
-                    content: (
-                      <KVPairs
-                        items={[
-                          { label: "Ticket", value: <span className="font-mono">{selectedItem.ticket_number}</span> },
-                          { label: "Workflow", value: selectedItem.workflow_type },
-                          { label: "Student", value: selectedItem.student_name ?? "—" },
-                          {
-                            label: "SLA Deadline",
-                            value: selectedItem.sla_deadline ? formatDateTime(selectedItem.sla_deadline) : "—",
-                          },
-                          {
-                            label: "Reason",
-                            value: selectedItem.reason ? (
-                              <SmartTextRef text={selectedItem.reason} currentPath="/principal" />
-                            ) : (
-                              "—"
-                            ),
-                          },
-                        ]}
-                      />
-                    ),
-                  },
-                  {
-                    title: "Principal Decision",
-                    content: (
-                      <div className="space-y-2.5" data-testid="principal-home-inline-actions">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            disabled={actionBusy !== null}
-                            onClick={() => runDecision(selectedItem.ticket_number, "APPROVE")}
-                            className="rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-50"
-                          >
-                            {actionBusy === "APPROVE" ? "Approving..." : "Approve & Confirm"}
-                          </button>
-                          {selectedItem.requester_id && (
-                            <a
-                              href={`/record/user/${selectedItem.requester_id}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="rounded-lg border border-border bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-surface"
-                            >
-                              Open profile →
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            disabled={actionBusy !== null}
-                            onClick={() => {
-                              if (!showRejectInput) {
-                                setShowRejectInput(true);
-                                return;
-                              }
-                              runDecision(
-                                selectedItem.ticket_number,
-                                "REJECT",
-                                rejectNote.trim() || "Rejected by Principal",
-                              );
-                            }}
-                            className="rounded-lg bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-action-danger hover:bg-rose-500/25 disabled:opacity-50"
-                          >
-                            {actionBusy === "REJECT" ? "Rejecting..." : showRejectInput ? "Confirm Reject" : "Reject"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={actionBusy !== null}
-                            onClick={() => runDecision(selectedItem.ticket_number, "ESCALATE")}
-                            className="rounded-lg border border-border bg-bg-elevated px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-bg-surface disabled:opacity-50"
-                          >
-                            {actionBusy === "ESCALATE" ? "Escalating..." : "Escalate"}
-                          </button>
-                        </div>
-                        {showRejectInput && (
-                          <input
-                            type="text"
-                            value={rejectNote}
-                            onChange={(e) => setRejectNote(e.target.value)}
-                            placeholder="Enter rejection reason..."
-                            className="w-full rounded-lg border border-border bg-bg-base px-3 py-1.5 text-xs text-text-primary"
-                          />
-                        )}
-                      </div>
-                    ),
-                  },
-                ],
-              }
-            : null
-        }
-        onClose={() => {
-          setSelectedItem(null);
-          setShowRejectInput(false);
-          setRejectNote("");
-        }}
-      />
-
-    <DrillDownNav links={[
+      <DrillDownNav links={[
   { href: "/principal", label: "Approvals" },
   { href: "/principal/home", label: "Today" },
   { href: "/principal/approvals", label: "Pending" },
