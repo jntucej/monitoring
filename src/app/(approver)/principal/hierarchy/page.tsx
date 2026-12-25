@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ReactFlow, Background, Controls, MiniMap, type Node, type Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useApiResource } from "@/hooks/useApiResource";
-import { useIsMobile } from "@/hooks/useBreakpoint";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { PageLoading } from "@/components/shared/LoadingStates";
 
 interface OrgNode { id: string; name: string; role: string; department_label?: string | null; parentId?: string | null; tier?: number }

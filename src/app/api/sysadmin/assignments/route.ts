@@ -92,11 +92,11 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }): Pr
 
   if (!body.userId || !body.role) return fail("BAD_REQUEST", "userId and role required", 400);
 
-  const roleValid = new Set(Object.values(ROLES));
+  const roleValid = new Set<string>(Object.values(ROLES));
   if (!roleValid.has(body.role)) return fail("BAD_REQUEST", `Invalid role: ${body.role}`, 400);
 
   try {
-    const [{ rows }] = await query<AssignmentRow>(
+    const ins = await query<AssignmentRow>(
       `INSERT INTO public.user_assignments
         (user_id, role, scope_type, scope_id, status, valid_from, valid_until, granted_by, granted_at)
        VALUES ($1, $2, $3, $4, $5, COALESCE($6, now()), $7, $8, now())
@@ -105,7 +105,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }): Pr
       [body.userId, body.role, body.scopeType ?? "institution", body.scopeId ?? null,
         body.status ?? "active", body.validFrom, body.validUntil ?? null, auth.userId],
     );
-    const created = rows[0];
+    const created = ins.rows[0];
     // Audit after insert so the record links to the real assignment id
     // (the history endpoint filters on details->>'assignmentId').
     try {

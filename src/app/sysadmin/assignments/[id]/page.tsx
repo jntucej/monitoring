@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,7 @@ export default function AssignmentProfilePage() {
               <div className="text-sm font-semibold">Role</div>
               <div className="text-sm text-text-secondary">{assignment.role}</div>
             </div>
-            <Badge variant={assignment.status === "active" ? "default" : assignment.status === "revoked" ? "destructive" : "secondary"} className="text-[10px] uppercase tracking-wider">
+            <Badge variant={assignment.status === "active" ? "success" : assignment.status === "revoked" ? "error" : "leave"} className="text-[10px] uppercase tracking-wider">
               {assignment.status}
             </Badge>
           </div>
@@ -127,7 +127,7 @@ export default function AssignmentProfilePage() {
         </div>
 
         <div className="mt-4 flex gap-2">
-          <Button variant="destructive" disabled={revoking || assignment.status === "revoked"} onClick={() => revoke(false)}>
+          <Button variant="danger" disabled={revoking || assignment.status === "revoked"} onClick={() => revoke(false)}>
             Revoke assignment
           </Button>
           <Button variant="secondary" disabled={revoking} onClick={() => revoke(true)}>

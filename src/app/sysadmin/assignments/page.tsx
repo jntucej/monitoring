@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/DataTable";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -52,7 +52,7 @@ export default function AssignmentsDirectoryPage() {
   useEffect(() => { load(); }, [load]);
 
   const statusBadge = (status: string) => (
-    <Badge variant={status === "active" ? "default" : status === "revoked" ? "destructive" : "secondary"} className="text-[10px] uppercase tracking-wider">
+    <Badge variant={status === "active" ? "success" : status === "revoked" ? "error" : "leave"} className="text-[10px] uppercase tracking-wider">
       {status}
     </Badge>
   );
@@ -97,14 +97,15 @@ export default function AssignmentsDirectoryPage() {
         </div>
 
         <DataTable
+          keyExtractor={(a) => a.id}
           columns={[
-            { accessorKey: "user_email", header: "User" },
-            { accessorKey: "user_handle", header: "Handle / ID" },
-            { accessorKey: "role", header: "Role" },
-            { accessorKey: "scope_type", header: "Scope type" },
-            { accessorKey: "scope_id", header: "Scope id" },
-            { accessorKey: "status", header: "Status", cell: ({ row }: any) => statusBadge(row.original.status) },
-            { accessorKey: "granted_at", header: "Granted" },
+            { header: "User", accessor: (a) => a.user_email ?? "—" },
+            { header: "Handle / ID", accessor: (a) => a.user_handle ?? "—" },
+            { header: "Role", accessor: (a) => a.role },
+            { header: "Scope type", accessor: (a) => a.scope_type },
+            { header: "Scope id", accessor: (a) => a.scope_id ?? "—" },
+            { header: "Status", accessor: (a) => statusBadge(a.status) },
+            { header: "Granted", accessor: (a) => (a.granted_at ? new Date(a.granted_at).toLocaleString() : "—") },
           ]}
           data={assignments}
         />

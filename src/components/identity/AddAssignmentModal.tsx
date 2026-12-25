@@ -104,7 +104,7 @@ export function AddAssignmentModal({ open, onClose, onSuccess }: Props) {
         </div>
 
         <div className="mt-5 flex items-center gap-2 justify-end">
-          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>Cancel</Button>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
           <Button type="submit" disabled={submitting} className="bg-action-primary text-white hover:bg-action-primary/90">Create</Button>
         </div>
       </form>

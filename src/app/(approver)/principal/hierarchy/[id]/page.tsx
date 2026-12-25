@@ -83,7 +83,14 @@ export default function StaffDetailPage() {
               ? error
               : "No hierarchy record exists for this identifier. It may have been removed or fall outside your scope."
           }
-          action={{ label: "Back to hierarchy", href: "/principal/hierarchy" }}
+          action={
+            <Link
+              href="/principal/hierarchy"
+              className="inline-flex h-9 items-center rounded-md bg-bg-surface px-4 text-sm font-medium hover:bg-bg-elevated"
+            >
+              Back to hierarchy
+            </Link>
+          }
         />
       </div>
     );

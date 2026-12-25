@@ -3,6 +3,7 @@ import { withApiChain } from "@/lib/api-chain";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
+import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { loadAssignments } from "@/lib/identity/assignment-loader";
 import { resolve } from "@/lib/identity/workspace-resolver";
