@@ -57,7 +57,9 @@ CREATE POLICY appointments_gate_app ON public.appointments FOR ALL TO gate_app U
 CREATE TABLE IF NOT EXISTS public.teaching_assignments (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id           UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  course_offering_id TEXT NOT NULL,
+  course_offering_id TEXT,
+  scope_type        TEXT NOT NULL DEFAULT 'course_offering' CHECK (scope_type IN ('institution','campus','division','department','unit','course_offering')),
+  scope_id          TEXT,
   role_in_course    TEXT NOT NULL DEFAULT 'instructor',
   valid_from        TIMESTAMPTZ NOT NULL DEFAULT now(),
   valid_until       TIMESTAMPTZ,
@@ -75,8 +77,10 @@ CREATE POLICY teaching_assignments_gate_app ON public.teaching_assignments FOR A
 CREATE TABLE IF NOT EXISTS public.organizational_memberships (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id          UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  unit_id          TEXT NOT NULL,
+  unit_id          TEXT,
   membership_type  TEXT NOT NULL DEFAULT 'member',
+  scope_type       TEXT NOT NULL DEFAULT 'unit' CHECK (scope_type IN ('institution','campus','division','department','unit')),
+  scope_id         TEXT,
   status           TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('pending','active','expired','revoked','rejected')),
   valid_from       TIMESTAMPTZ NOT NULL DEFAULT now(),
   valid_until      TIMESTAMPTZ,
@@ -137,5 +141,4 @@ BEGIN
 END $$;
 
 COMMIT;
-EOF
-echo written
+
