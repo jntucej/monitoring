@@ -89,6 +89,11 @@ export default async function runInfraForecaster() {
     const worsening = sig.higherIsWorse ? last > threshold || fit.slope > 0 : last < threshold || fit.slope < 0;
     if (!worsening) continue;
 
+    // For error_rate, require the current value to already be elevated
+    // (>= half the threshold) so transient single-spike 5xx bursts don't
+    // trigger escalation forecasts.
+    if (sig.key === 'error_rate' && last < threshold * 0.5) continue;
+
     // Project the time (in seconds) when the fitted line crosses the threshold.
     // value(t) = slope*t + intercept  =>  t_cross = (threshold - intercept)/slope
     if (fit.slope === 0) continue;
@@ -136,6 +141,22 @@ export default async function runInfraForecaster() {
     } catch { policy = { rows: [] }; }
     const mode = policy.rows[0]?.execution_mode ?? 'approve';
     const minConf = Number(policy.rows[0]?.min_confidence ?? 0.8);
+    const cooldownMin = Number(policy.rows[0]?.cooldown_minutes ?? 30);
+
+    // Dedup guard: skip if an identical kind is already pending or was
+    // created within the cooldown window. Prevents repeated false-positive
+    // notifications from a sustained-but-stale slope.
+    const existing = await pool.query(
+      `SELECT count(*)::int AS c FROM public.operator_actions
+        WHERE kind = $1
+          AND status IN ('pending', 'approved')
+          AND created_at > NOW() - ($2 || ' minutes')::interval`,
+      [sig.action, cooldownMin]
+    ).catch(() => ({ rows: [{ c: 0 }] }));
+    if (Number(existing.rows[0]?.c) > 0) {
+      console.log(`[forecaster] skipping ${sig.action}: ${existing.rows[0].c} pending/recent row(s) already exist (cooldown ${cooldownMin}m)`);
+      continue;
+    }
 
     if (autoScaleEnabled && confidence >= minConf && mode !== 'approve') {
       // auto or notify -> create a low-risk operator_actions row (auto-executes
