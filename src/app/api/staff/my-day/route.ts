@@ -42,17 +42,17 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
   // ── Today's shift assignment ─────────────────────────────────────────
   const shiftRows = await query<{
     id: string;
-    weekday: number;
+    shift_date: string | null;
     start_time: string;
     end_time: string;
     role_label: string | null;
     location_id: string | null;
     enabled: boolean;
   }>(
-    `SELECT id, weekday, start_time, end_time, role_label, location_id, enabled
+    `SELECT id, shift_date, start_time, end_time, role_label, location_id, enabled
      FROM public.shifts
      WHERE user_id = $1 AND enabled = TRUE
-       AND weekday = EXTRACT(DOW FROM ($2::date))
+       AND (shift_date::date = $2 OR shift_date IS NULL)
      ORDER BY start_time ASC
      LIMIT 1`,
     [auth.userId, date]
@@ -66,10 +66,8 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
     event_type: string;
     location_name: string | null;
     timestamp: string;
-    verification_status: string;
   }>(
-    `SELECT id, direction, event_type, location_name, timestamp,
-            verification_status
+    `SELECT id, direction, event_type, location_name, timestamp
      FROM public.movement_logs
      WHERE user_id = $1
        AND timestamp >= $2::date
@@ -234,7 +232,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         e.location_name ?? "campus"
       }`,
       source: "system",
-      status: e.verification_status as "verified" | "pending" | "disputed",
+      status: "pending",
       traceable_to: e.id,
     })),
     assigned_tasks: tasks.filter(
