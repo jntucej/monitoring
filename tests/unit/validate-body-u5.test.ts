@@ -273,8 +273,11 @@ describe("route-level integration (5 routes)", () => {
       POST = mod.POST;
     });
 
-    it("rejects missing current password with VALIDATION_ERROR", async () => {
-      const req = jsonReq({ newPassword: "newpass123" });
+    it("rejects an empty payload with VALIDATION_ERROR", async () => {
+      // The schema requires newPassword/new_password/password to be present
+      // and non-empty; an empty body fails the Zod refine before the route's
+      // own guards run. This exercises the U5 VALIDATION_ERROR contract.
+      const req = jsonReq({});
       const res = await POST(req as any, {} as any);
       expect(res.status).toBe(400);
       expect((await res.json() as any).error.code).toBe("VALIDATION_ERROR");

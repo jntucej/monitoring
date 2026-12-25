@@ -129,7 +129,20 @@ export function HealthDashboard() {
             <Users className="w-4 h-4 text-action-info" />
           </div>
           <p className="text-2xl font-black text-text-primary">{health?.metrics?.activeUsers ?? "-"}</p>
-          <p className="text-xs text-text-muted">{health?.metrics?.activeSessions ?? 0} active sessions</p>
+          <p className="text-xs text-text-muted">
+            unique sign-in users · {health?.metrics?.activeSessions ?? 0} live sessions at check time
+          </p>
+        </div>
+
+        <div className="surface-card bg-bg-surface p-4 space-y-1">
+          <div className="text-xs text-text-muted flex items-center justify-between">
+            <span>Live Sessions</span>
+            <Zap className="w-4 h-4 text-action-warning" />
+          </div>
+          <p className="text-2xl font-black text-text-primary">{health?.metrics?.activeSessions ?? "-"}</p>
+          <p className="text-xs text-text-muted">
+            unrevoked sessions not yet expired, counted at the last 15s check
+          </p>
         </div>
 
         <div className="surface-card bg-bg-surface p-4 space-y-1">
@@ -138,7 +151,7 @@ export function HealthDashboard() {
             <Zap className="w-4 h-4 text-action-warning" />
           </div>
           <p className="text-2xl font-black text-text-primary">{health?.metrics?.requestsPerMinute ?? "-"}</p>
-          <p className="text-xs text-text-muted">Live API throughput</p>
+          <p className="text-xs text-text-muted">Live API throughput (last 60s of api_metrics)</p>
         </div>
 
         <div className="surface-card bg-bg-surface p-4 space-y-1">
@@ -230,14 +243,40 @@ export function HealthDashboard() {
           </div>
           <div className="space-y-2 text-xs">
             <div className="flex justify-between">
-              <span className="text-text-muted">Auth & JWT Engine</span>
-              <span className="text-action-success font-bold text-xs">
-                {health?.components?.services?.auth?.status === "healthy" ? "Operational" : "Degraded"}
+              <span className="text-text-muted">Auth &amp; JWT Engine</span>
+              <span
+                className={`font-bold text-xs ${
+                  health?.components?.services?.auth?.status === "healthy"
+                    ? "text-action-success"
+                    : health?.components?.services?.auth?.status === "unknown"
+                      ? "text-text-muted"
+                      : "text-action-warning"
+                }`}
+              >
+                {health?.components?.services?.auth?.status === "healthy"
+                  ? "Operational"
+                  : health?.components?.services?.auth?.status === "unknown"
+                    ? "Unknown"
+                    : "Degraded"}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-text-muted">Background Worker</span>
-              <span className="text-action-success font-bold text-xs">Operational</span>
+              <span
+                className={`font-bold text-xs ${
+                  health?.components?.services?.worker?.status === "healthy"
+                    ? "text-action-success"
+                    : health?.components?.services?.worker?.status === "unknown"
+                      ? "text-text-muted"
+                      : "text-action-warning"
+                }`}
+              >
+                {health?.components?.services?.worker?.status === "healthy"
+                  ? "Operational"
+                  : health?.components?.services?.worker?.status === "unknown"
+                    ? "Unknown"
+                    : "Degraded"}
+              </span>
             </div>
             <p className="text-xs text-text-muted mt-2 flex items-center gap-1">
               Click to manage security policies →

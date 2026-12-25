@@ -3,21 +3,17 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useApiResource, invalidateApiCache } from "@/hooks/useApiResource";
-import { useRoleContext } from "@/hooks/useRoleContext";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { EntityInspector } from "@/components/shared/EntityInspector";
 import { DataTable } from "@/components/ui/DataTable";
 import { KpiCard } from "./KpiCard";
 import { ListSkeleton } from "./ListSkeleton";
 import { WeekBar } from "./WeekBar";
 import {
-  buildIncidentInspection as buildMainIncidentInspection,
-  type IncidentRecord,
-  type RoleGate,
-} from "./entityInspectionModels";
+  } from "./entityInspectionModels";
 import { SmartTextRef } from "@/components/nav/SmartTextRef";
+import { CheckCircle2, Trash2 } from "lucide-react";
 
 export interface AlertItem {
   id: string;
@@ -45,6 +41,8 @@ export function IncidentsView() {
   });
 
   const [actingId, setActingId] = useState<string | null>(null);
+  const [bulkActing, setBulkActing] = useState(false);
+  const [showOnlyUnresolved, setShowOnlyUnresolved] = useState(true);
   const addToast = useUIStore((s) => s.success);
   const errorToast = useUIStore((s) => s.error);
 
@@ -62,7 +60,6 @@ export function IncidentsView() {
           throw new Error(j?.error?.message ?? `HTTP ${res.status}`);
         }
         addToast("Alert resolved");
-        setMainInspection(null);
         invalidateApiCache(["/api/alerts", "/api/principal/dashboard", "/api/admin/overview"]);
         await refresh();
       } catch (err: unknown) {
@@ -74,33 +71,6 @@ export function IncidentsView() {
     [actingId, addToast, errorToast, refresh],
   );
 
-  const role = useRoleContext();
-  const gate: RoleGate = {
-    isPrincipal: role.isPrincipal,
-    isFaculty: role.isFaculty,
-    role: role.role ?? null,
-  };
-  const [mainInspection, setMainInspection] = useState<
-    ReturnType<typeof buildMainIncidentInspection> | null
-  >(null);
-
-  const inspectMain = (a: AlertItem) => {
-    setMainInspection(
-      buildMainIncidentInspection(
-        {
-          id: a.id,
-          title: a.title,
-          message: a.message,
-          severity: a.severity,
-          created_at: a.created_at ?? a.timestamp,
-          status: a.status ?? (a.resolved ? "RESOLVED" : "OPEN"),
-        } as IncidentRecord,
-        gate
-      )
-    );
-  };
-
-  const [filter, setFilter] = useState<"all" | "high" | "open" | "resolved">("all");
   const alerts = Array.isArray(data?.data) ? data.data : [];
   const isHigh = (a: AlertItem) =>
     a.severity === "high" || a.severity === "critical";
@@ -108,6 +78,7 @@ export function IncidentsView() {
     Boolean(a.resolved) || (a.status ?? "").toUpperCase() === "RESOLVED";
   const highSeverity = alerts.filter(isHigh).length;
   const openCount = alerts.filter((a) => !isResolved(a)).length;
+  const [filter, setFilter] = useState<"all" | "high" | "open" | "resolved">("all");
   const visibleAlerts = alerts.filter((a) => {
     if (filter === "high") return isHigh(a);
     if (filter === "open") return !isResolved(a);
@@ -115,19 +86,32 @@ export function IncidentsView() {
     return true;
   });
 
+  const clearAllResolved = useCallback(async () => {
+    const resolved = alerts.filter(isResolved);
+    if (resolved.length === 0) return;
+    if (!window.confirm(`Clear ${resolved.length} resolved alert(s) from your view? This does not delete audit records.`)) return;
+    setBulkActing(true);
+    let ok = 0, failed = 0;
+    for (const a of resolved) {
+      try {
+        const res = await fetch(`/api/alerts/${encodeURIComponent(a.id)}`, {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        });
+        if (res.ok) ok++; else failed++;
+      } catch { failed++; }
+    }
+    setBulkActing(false);
+    addToast(`Cleared ${ok} resolved alert(s)${failed ? `, ${failed} failed` : ""}`);
+    invalidateApiCache(["/api/alerts", "/api/principal/dashboard"]);
+    await refresh();
+  }, [alerts, addToast, refresh]);
+
   /**
    * Resolve the related records for an alert, honestly. The alert row carries
    * gateId + studentRoll; we look them up by id/roll. A failed/absent lookup
    * is marked unavailable (never a fabricated link).
    */
-  const openInspector = useCallback(
-    (alert: AlertItem) => {
-      inspectMain(alert);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gate.isPrincipal, gate.isFaculty, gate.role]
-  );
-
   return (
     <div className="space-y-4">
       <WeekBar />
@@ -178,6 +162,30 @@ export function IncidentsView() {
         />
       </div>
 
+      {/* P15: Quick actions */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={clearAllResolved}
+          disabled={bulkActing || alerts.filter(isResolved).length === 0}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated disabled:opacity-40"
+        >
+          <Trash2 className="size-3.5" />
+          {bulkActing ? "Clearing…" : `Clear all resolved (${alerts.filter(isResolved).length})`}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowOnlyUnresolved((v) => !v)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated"
+        >
+          <CheckCircle2 className="size-3.5" />
+          {showOnlyUnresolved ? "Show all" : "Hide resolved"}
+        </button>
+        <p className="ml-auto text-[11px] text-text-muted">
+          Resolve marks an alert as handled. Clear removes resolved alerts from the list (audit trail preserved).
+        </p>
+      </div>
+
       {loading && alerts.length === 0 ? (
         <ListSkeleton rows={5} />
       ) : visibleAlerts.length === 0 ? (
@@ -185,7 +193,7 @@ export function IncidentsView() {
       ) : (
         <DataTable<AlertItem>
           mobileLayout="cards"
-          onRowClick={(a) => openInspector(a)}
+          onRowClick={(a) => (window.location.href = `/principal/operations/incidents/${a.id}`)}
           columns={[
             {
               header: "Title",
@@ -238,16 +246,12 @@ export function IncidentsView() {
                       {actingId === r.id ? "Resolving..." : "Resolve"}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openInspector(r);
-                    }}
+                  <a
+                    href={`/principal/operations/incidents/${r.id}`}
                     className="text-xs font-semibold text-action-primary hover:underline"
                   >
                     Open &rarr;
-                  </button>
+                  </a>
                 </div>
               ),
             },
@@ -257,8 +261,6 @@ export function IncidentsView() {
         />
       )}
 
-      {/* The incident inspector drawer (overview → context → actions). */}
-      <EntityInspector inspection={mainInspection} onClose={() => setMainInspection(null)} />
     </div>
   );
 }

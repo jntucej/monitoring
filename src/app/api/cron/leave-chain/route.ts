@@ -62,7 +62,11 @@ export async function POST(req: NextRequest) {
           // Escalate to hostel manager after 6h unapproved.
           await query(
             `INSERT INTO public.alerts (severity, resource_type, resource_id, title, detail, created_by)
-             VALUES ('medium', 'leave_chain', $1, $2, $3, NULL)`,
+             SELECT 'medium', 'leave_chain', $1, $2, $3, NULL
+             WHERE NOT EXISTS (
+               SELECT 1 FROM public.alerts 
+               WHERE resource_id = $1 AND title = $2 AND resolved = false
+             )`,
             [lr.id,
              `Hostel leave ${lr.id.slice(0, 8)} unapproved for 6h — escalated to Hostel Manager`,
              `Student ${lr.student_id} is still at DRAFT; warden tap needed`],
@@ -71,7 +75,11 @@ export async function POST(req: NextRequest) {
         } else if (ageH >= 2) {
           await query(
             `INSERT INTO public.alerts (severity, resource_type, resource_id, title, detail, created_by)
-             VALUES ('low', 'leave_chain', $1, $2, $3, NULL)`,
+             SELECT 'low', 'leave_chain', $1, $2, $3, NULL
+             WHERE NOT EXISTS (
+               SELECT 1 FROM public.alerts 
+               WHERE resource_id = $1 AND title = $2 AND resolved = false
+             )`,
             [lr.id,
              `Hostel leave reminder: warden approval pending`,
              `Student ${lr.student_id} requested leave 2h ago; one tap to approve`],
@@ -84,7 +92,11 @@ export async function POST(req: NextRequest) {
         if (waitH >= 12) {
           await query(
             `INSERT INTO public.alerts (severity, resource_type, resource_id, title, detail, created_by)
-             VALUES ('medium', 'leave_chain', $1, $2, $3, NULL)`,
+             SELECT 'medium', 'leave_chain', $1, $2, $3, NULL
+             WHERE NOT EXISTS (
+               SELECT 1 FROM public.alerts 
+               WHERE resource_id = $1 AND title = $2 AND resolved = false
+             )`,
             [lr.id,
              `Hostel leave: parent acknowledgement overdue (12h) — escalated to student`,
              `Warden approved; parent tap still needed for the gate pass`],
@@ -93,7 +105,11 @@ export async function POST(req: NextRequest) {
         } else if (waitH >= 4) {
           await query(
             `INSERT INTO public.alerts (severity, resource_type, resource_id, title, detail, created_by)
-             VALUES ('low', 'leave_chain', $1, $2, $3, NULL)`,
+             SELECT 'low', 'leave_chain', $1, $2, $3, NULL
+             WHERE NOT EXISTS (
+               SELECT 1 FROM public.alerts 
+               WHERE resource_id = $1 AND title = $2 AND resolved = false
+             )`,
             [lr.id,
              `Hostel leave reminder: parent acknowledgement pending`,
              `Warden approved ${lr.warden_approved_at}; parent tap needed for gate validity`],

@@ -38,6 +38,17 @@ const BotPanel = dynamic(() => import("./BotPanel").then((m) => m.BotPanel), {
   ),
 });
 
+// UCEJ Neural Chat Interface — replaces BotPanel for chat view
+const UcejChatView = dynamic(
+  () => import("./UcejChatView").then((m) => m.UcejChatView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="m-3 h-40 w-full animate-pulse rounded-2xl bg-white/5" />
+    ),
+  }
+);
+
 type Mode = "LISTENING" | "THINKING" | "SPEAKING" | "IDLE";
 
 /* ---------------------------------------------------------------------------
@@ -585,10 +596,23 @@ const PILL_STYLES: Record<Mode, string> = {
 
 export function FloatingAgent() {
   const lang = useBotStore((s) => s.lang);
+  const conversationId = useBotStore((s) => s.conversationId);
+  const setConversationId = useBotStore((s) => s.setConversationId);
+  const reset = useBotStore((s) => s.reset);
   const requestVoiceMode = useBotStore((s) => s.requestVoiceMode);
   const clearVoiceMode = useBotStore((s) => s.clearVoiceMode);
   const streaming = useBotStore((s) => s.streaming);
   const messages = useBotStore((s) => s.messages);
+
+  // Session management — shared active session ID synchronized with Voice Orb
+    const [sessionId, setSessionId] = useState<string | undefined>(conversationId || undefined);
+    const apiBaseUrl = (process.env.NEXT_PUBLIC_APP_BASE_URL as string) || (process.env.VITE_API_BASE_URL as string) || "";
+
+    // Callback when session changes — notifies parent/consumer
+    const onSessionChange = useCallback((newSessionId: string) => {
+      setSessionId(newSessionId);
+      setConversationId(newSessionId);
+    }, [setConversationId]);
 
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("IDLE");
@@ -852,7 +876,12 @@ export function FloatingAgent() {
             /* Real chat panel (messages + composer + voice) — the bot's logic
                engine, now presented inside the glassmorphism overlay. */
             <div className="w-full max-w-xl mx-auto rounded-2xl bg-[#0B1120]/85 border border-white/10 shadow-2xl overflow-hidden max-h-full">
-              <BotPanel />
+              <UcejChatView
+                sessionId={sessionId}
+                onSessionChange={onSessionChange}
+                onSwitchToVoice={() => setView("voice")}
+                apiBaseUrl={apiBaseUrl}
+              />
             </div>
           ) : (
             <>

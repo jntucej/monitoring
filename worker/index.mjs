@@ -119,6 +119,7 @@ import { autopilotOutboxRelayRun } from "./jobs/autopilot_outbox_relay.js";
 import { runAchievementAuto } from './jobs/achievement_auto.js';
 import { runLeaderboardRefresh } from './jobs/leaderboard_refresh.js';
 import { runPresenceReconcile } from './jobs/presence_reconcile.js';
+import chatGroupSync from './jobs/chat_group_sync.js';
 import collectInfraSnapshot from './jobs/infra_snapshot_collector.js';
 import runInfraForecaster from './jobs/infra_forecaster.js';
 import completeRearmRequests from './jobs/rearm_automation_controls.js';
@@ -300,6 +301,9 @@ const jobs = [
   { name: 'achievement-auto', ms: 24 * 60 * 60 * 1000, run: () => runJob('achievement-auto', runAchievementAuto) },
   { name: 'leaderboard-refresh', ms: 60 * 60 * 1000, run: () => runJob('leaderboard-refresh', runLeaderboardRefresh) },
   { name: 'presence-reconcile', ms: 5 * 60 * 1000, run: () => runJob('presence-reconcile', runPresenceReconcile) },
+  // Student Communication Hub: keep class/department/global student groups
+  // wired to their student audiences (runs every 5 min; idempotent).
+  { name: 'chat-group-sync', ms: 5 * 60 * 1000, run: () => runJob('chat-group-sync', chatGroupSync) },
   // Backup & Maintenance Center (20270131000037):
   { name: 'backup-maintenance', ms: 30 * 60 * 1000, run: () => runJob('backup-maintenance', runBackupMaintenance) },
   // Campus OS lifecycle: auto-expire announcements + tombstone archived KB chunks.

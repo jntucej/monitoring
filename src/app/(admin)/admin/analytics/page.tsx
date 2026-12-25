@@ -263,15 +263,13 @@ function AdminAnalyticsInner() {
               {(([7, 14, 30] as const)).map((days) => (
                 <ToggleButton
                   key={days}
-                  value={String(days)}
+                  value={String(days) + "d"}
                   className={`px-3 py-1 min-h-11 rounded-lg font-medium transition flex items-center justify-center ${
                     range === days
                       ? "bg-action-primary text-white shadow"
                       : "text-text-muted hover:text-text-primary"
                   }`}
-                >
-                  {days}d
-                </ToggleButton>
+                />
               ))}
             </ToggleGroup>
             <button

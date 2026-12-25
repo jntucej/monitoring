@@ -41,7 +41,7 @@ async function handleGet(_req: NextRequest, { auth }: { auth: AuthContext }) {
         WHERE m.user_id = u.id AND m.direction = 'OUT' 
           AND DATE(m.timestamp) = DATE(CURRENT_DATE)) AS shift_end
      FROM users u
-     JOIN gates g ON g.id = u.location_id
+     JOIN locations g ON g.id = u.location_id
      JOIN movement_logs m ON m.user_id = u.id
     WHERE u.role IN ('operator','supervisor','worker','staff')
       AND u.location_id IS NOT NULL

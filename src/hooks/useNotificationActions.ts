@@ -9,8 +9,10 @@
 "use client";
 
 import { useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { getNotificationActions, type NotificationTypeDef } from "@/lib/notifications/actions";
 import { getAuthHeaders } from "@/lib/utils";
+import { useOptionalToast } from "@/components/ui/toast";
 
 export interface NotificationActionResult {
   /** The action definitions for this notification type. */
@@ -27,6 +29,8 @@ export function useNotificationActions(
   type: string,
   onSuccess?: () => void,
 ): NotificationActionResult {
+  const router = useRouter();
+  const toast = useOptionalToast();
   const def = getNotificationActions(type);
   const actions = def?.actions ?? [];
   const deepLink = def?.deepLink;
@@ -39,7 +43,7 @@ export function useNotificationActions(
 
       // Client-only navigation (no api endpoint).
       if (!action.api) {
-        if (action.href) window.location.href = action.href;
+        if (action.href) router.push(action.href);
         onSuccess?.();
         return true;
       }
@@ -54,17 +58,25 @@ export function useNotificationActions(
           headers: getAuthHeaders(),
           body: JSON.stringify({ ...body, notification_id: notificationId }),
         });
-        if (!res.ok) return false;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         onSuccess?.();
+        toast?.addToast({
+          message: `${action.label} completed.`,
+          variant: "success",
+        });
       } catch {
+        toast?.addToast({
+          message: `Could not complete "${action.label}". Please try again.`,
+          variant: "error",
+        });
         return false;
       }
 
       // Navigate to the deep-link after the action succeeds.
-      if (action.href) window.location.href = action.href;
+      if (action.href) router.push(action.href);
       return true;
     },
-    [actions, onSuccess],
+    [actions, onSuccess, router, toast],
   );
 
   return { actions, deepLink, label, dispatch };

@@ -1,5 +1,7 @@
 // src/app/api/notifications/read-all/route.ts
-// POST /api/notifications/read-all — mark every notification for the caller read.
+// POST /api/notifications/read-all — mark every notification visible to the
+// caller read. Visibility must match GET /api/notifications (getNotifications):
+// rows addressed to the user, their role, or campus-wide broadcasts.
 
 import { NextRequest } from "next/server";
 import { withMutationGuard } from "@/server/http/mutation-guard";
@@ -11,8 +13,15 @@ async function handlePost(_req: NextRequest, { auth }: { auth: AuthContext }): P
   const { rowCount } = await query(
     `UPDATE public.notifications
         SET read_at = COALESCE(read_at, NOW())
-      WHERE recipient_id = $1 AND read_at IS NULL`,
-    [auth.userId],
+      WHERE read_at IS NULL
+        AND (
+          recipient_id = $1
+          OR recipient_id = $2
+          OR recipient_type = $2
+          OR recipient_id = 'all'
+          OR recipient_type = 'all'
+        )`,
+    [auth.userId, auth.role],
   );
 
   return ok({ markedRead: rowCount ?? 0 });

@@ -6,6 +6,9 @@ export interface NotificationRow {
   message: string;
   recipient_type: string;
   read: boolean;
+  /** ISO timestamp from the notifications table, mapped by the API. */
+  read_at?: string | null;
+  readAt?: string | null;
   created_at: string;
   data?: Record<string, unknown> | null;
 }

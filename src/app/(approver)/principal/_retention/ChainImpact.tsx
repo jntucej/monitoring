@@ -18,7 +18,7 @@ export function ChainImpact({
           No one is waiting on you
         </p>
         <p className="mt-1 text-xs text-text-muted">
-          Your queue is clear — the chain is moving.
+          Your queue is clear — the approval chain is moving.
         </p>
       </section>
     );
@@ -29,7 +29,7 @@ export function ChainImpact({
       <header className="mb-3 flex items-center gap-2">
         <Users className="size-4 text-action-warning" />
         <h2 className="text-sm font-semibold text-action-warning">
-          {total} {total === 1 ? "person is" : "people are"} blocked on you
+          {total} {total === 1 ? "person is" : "people are"} waiting for your decision
         </h2>
       </header>
 
@@ -49,13 +49,13 @@ export function ChainImpact({
             <p className="text-2xl font-semibold tabular-nums text-text-primary">
               {faculty}
             </p>
-            <p className="text-xs text-text-muted">Faculty & HODs</p>
+            <p className="text-xs text-text-muted">Faculty &amp; HODs</p>
           </div>
         </div>
       </div>
 
       <p className="mt-3 flex items-center gap-1 text-xs text-text-secondary">
-        Every approval you clear moves {total} people forward
+        Clearing these {total} approval{total === 1 ? "" : "s" } unblocks the rest of the chain
         <ArrowRight className="size-3" />
       </p>
     </section>

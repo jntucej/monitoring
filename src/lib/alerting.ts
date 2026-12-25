@@ -120,6 +120,32 @@ export async function toggleAlertRule(id: string, enabled: boolean): Promise<Ale
   return null;
 }
 
+export async function deleteAlertRule(id: string): Promise<AlertRule | null> {
+  try {
+    const { rows } = await query(
+      `DELETE FROM public.alert_rules WHERE id = $1 RETURNING *`,
+      [id]
+    );
+    if (rows[0]) {
+      return {
+        id: rows[0].id,
+        name: rows[0].name,
+        metric: rows[0].metric,
+        threshold: Number(rows[0].threshold),
+        durationMinutes: rows[0].duration_minutes,
+        severity: rows[0].severity,
+        channel: rows[0].channel,
+        webhookUrl: rows[0].webhook_url ?? undefined,
+        enabled: rows[0].enabled,
+        createdAt: rows[0].created_at,
+      };
+    }
+  } catch (err) {
+    console.error("[alerting] failed to delete alert rule:", err);
+  }
+  return null;
+}
+
 export async function getAlertHistory(): Promise<AlertHistory[]> {
   try {
     const { rows } = await query<{

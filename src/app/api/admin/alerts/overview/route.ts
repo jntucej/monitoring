@@ -141,7 +141,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           a.timestamp::text AS timestamp,
           a.resolved
         FROM alerts a
-        LEFT JOIN gates g ON g.id = a.location_id
+        LEFT JOIN locations g ON g.id = a.location_id
         WHERE a.resolved = false
         ORDER BY a.timestamp DESC
         LIMIT 50
@@ -167,7 +167,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
           a.timestamp::text AS timestamp,
           a.resolved
         FROM alerts a
-        LEFT JOIN gates g ON g.id = a.location_id
+        LEFT JOIN locations g ON g.id = a.location_id
         WHERE a.resolved = true
           AND a.resolved_at >= NOW() - INTERVAL '24 hours'
         ORDER BY a.resolved_at DESC NULLS LAST

@@ -251,9 +251,9 @@ export function GateMonitorConsole({ role = "admin" }: { role?: string }) {
           <div className="lg:col-span-2 rounded-2xl border border-border bg-bg-elevated p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h2 className="text-sm font-semibold">Live Presence Matrix (Gate × Role)</h2>
+                <h2 className="text-sm font-semibold">Live Presence Matrix (Location × Role)</h2>
                 <p className="text-xs text-text-muted">
-                  Who is inside each gate right now. Click any cell to drill into movements.
+                  Who is inside each location right now. Click any cell to drill into movements.
                 </p>
               </div>
               <div className="flex items-center gap-4 text-xs text-text-muted">

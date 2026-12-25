@@ -1,40 +1,35 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   AlertTriangle,
   CheckCircle2,
   Clock,
   Info,
+  Check,
   CheckCheck,
+  RefreshCw,
+  Undo2,
   X,
   Loader2,
 } from "lucide-react";
-import { useAuthStore, useHasHydrated } from "@/stores/authStore";
-import { useApiResource } from "@/hooks/useApiResource";
-import { usePolling } from "@/hooks/usePolling";
 import { getTimeAgo } from "@/lib/utils";
-import { useNotificationStore, deriveNotifications, type NotificationItem, type NotificationUrgency } from "@/stores/notificationStore";
+import type { NotificationItem, NotificationUrgency } from "@/stores/notificationStore";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { getNotificationActions } from "@/lib/notifications/actions";
 import { NotificationActionButtons } from "@/components/shared/notifications/NotificationActionButtons";
+import { useNotificationInbox } from "@/hooks/useNotificationInbox";
 
 /**
  * NotificationCenter — a notification dropdown / inbox that groups alerts
  * by urgency (urgent / approval / info / overdue).
  *
- * Data source: /api/notifications (primary, via useApiResource + polling)
- * plus /api/alerts and /api/permissions (derived buckets for roles that
- * the /api/notifications route does not serve). Read state is persisted in
- * the zustand notification store. The unread badge count is derived from
- * the store's readIds.
+ * Data source: /api/notifications (primary, via useNotificationInbox) plus
+ * /api/alerts and /api/permissions (derived buckets). Server-backed rows
+ * persist read/unread state through PATCH /api/notifications/[id] and
+ * POST /api/notifications/read-all; derived rows persist in the local
+ * notification store. Unread/total counts are derived from the same list.
  */
 
 const URGENCY_META: Record<NotificationUrgency, { label: string; icon: React.ComponentType<{ className?: string }>; accent: string }> = {
@@ -45,28 +40,6 @@ const URGENCY_META: Record<NotificationUrgency, { label: string; icon: React.Com
 };
 
 const URGENCY_ORDER: NotificationUrgency[] = ["urgent", "overdue", "approval", "info"];
-
-interface NotificationsResponse {
-  success: boolean;
-  data: Array<Record<string, unknown>>;
-}
-
-interface AlertsResponse {
-  success: boolean;
-  data: Array<Record<string, unknown>>;
-}
-
-/**
- * Roles that the /api/notifications route actually serves (see its
- * requiredRole gate). For all other roles the endpoint returns 403, so
- * the component derives its content from /api/permissions (pending +
- * overdue) and /api/alerts instead.
- */
-const NOTIF_ROUTE_ROLES = new Set([
-  "admin", "sysadmin", "parent", "student", "guardian",
-  "operator", "supervisor", "vice_principal", "principal", "hod",
-  "staff", "faculty", "caretaker", "deputy_warden", "hostel_manager",
-]);
 
 export interface NotificationCenterProps {
   /** Optional embedded view (no wrapper card). Default: wrapped in a card. */
@@ -84,10 +57,6 @@ export function NotificationCenter({
   open: controlledOpen,
   onOpenChange,
 }: NotificationCenterProps) {
-  const hasHydrated = useHasHydrated();
-  const user = useAuthStore((s) => s.user);
-  const role = user?.role ?? null;
-
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const setOpen = useCallback(
@@ -100,116 +69,19 @@ export function NotificationCenter({
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Primary source: /api/notifications — only served to these roles
-  // (see the route's requiredRole gate); skip the call for everyone else.
-  const notifUrl = useMemo(() => {
-    if (!hasHydrated || !user?.id || !role) return null;
-    if (!NOTIF_ROUTE_ROLES.has(role)) return null;
-    return `/api/notifications?type=${encodeURIComponent(role)}&id=${encodeURIComponent(user.id)}`;
-  }, [hasHydrated, user?.id, role]);
-
   const {
-    data: notifData,
-    loading: notifLoading,
-    refresh: refreshNotif,
-  } = useApiResource<NotificationsResponse>(notifUrl, {
-    enabled: hasHydrated && !!notifUrl,
-    ttlMs: 15_000,
-  });
-
-  // Fallback / derived source: /api/permissions (all roles get a scoped view)
-  const permissionsUrl = useMemo(() => {
-    if (!hasHydrated || !role) return null;
-    // Approvers see their own stage queue; students/parents their own tickets.
-    const status = "PENDING";
-    return `/api/permissions?status=${status}`;
-  }, [hasHydrated, role]);
-
-  const { data: permissionsData, refresh: refreshPermissions } =
-    useApiResource<{ success: boolean; data: Array<Record<string, unknown>> }>(
-      permissionsUrl,
-      { enabled: hasHydrated && !!permissionsUrl, ttlMs: 15_000 }
-    );
-
-  // Secondary source: /api/alerts (for privileged roles that have access)
-  const alertsUrl = useMemo(() => {
-    if (!hasHydrated || !role) return null;
-    const privileged = ["admin", "sysadmin", "principal", "supervisor"].includes(role);
-    return privileged ? "/api/alerts?resolved=false" : null;
-  }, [hasHydrated, role]);
-
-  const { data: alertsData, refresh: refreshAlerts } = useApiResource<AlertsResponse>(
-    alertsUrl,
-    { enabled: hasHydrated && !!alertsUrl, ttlMs: 15_000 }
-  );
-
-  usePolling(async () => {
-    if (notifUrl) await refreshNotif();
-    if (permissionsUrl) await refreshPermissions();
-    if (alertsUrl) await refreshAlerts();
-  }, { intervalMs: pollMs, enabled: hasHydrated });
-
-  // Merge notifications + derived permissions + derived alerts into one list.
-  const items = useMemo<NotificationItem[]>(() => {
-    const notifRows = notifData?.data ?? null;
-    const permissionRows = permissionsData?.data ?? null;
-    const alertRows = alertsData?.data ?? null;
-    const derived = deriveNotifications(permissionRows, alertRows);
-
-    if (!Array.isArray(notifRows) || notifRows.length === 0) return derived;
-
-    // Map raw notification rows (parent/student view) onto the urgency buckets.
-    const notifItems: NotificationItem[] = notifRows.map((row, idx) => {
-      const type = String(row.type ?? "info");
-      const urgency: NotificationUrgency =
-        type === "permission_pending" || type === "permission"
-          ? "approval"
-          : type === "overdue" || type === "emergency"
-          ? "urgent"
-          : "info";
-      return {
-        id: `notif-${String(row.id ?? `${type}-${row.created_at ?? idx}`)}`,
-        urgency,
-        type, // the registry type — drives the inline action buttons
-        title: String(row.title ?? row.type ?? "Notification"),
-        message: row.message ? String(row.message) : undefined,
-        createdAt: row.created_at ? String(row.created_at) : undefined,
-        ticketNumber: row.ticket_number ? String(row.ticket_number) : undefined,
-      };
-    });
-
-    // De-dupe: permission-derived items already cover the same tickets.
-    const derivedIds = new Set(derived.map((d) => d.ticketNumber).filter(Boolean));
-    const merged = [...derived, ...notifItems.filter((n) => n.ticketNumber && !derivedIds.has(n.ticketNumber))];
-    return merged;
-  }, [notifData, permissionsData, alertsData]);
-
-  const store = useNotificationStore();
-  const readIds = useNotificationStore((s) => s.readIds);
-  const unreadCount = useMemo(
-    () => items.filter((n) => !readIds.includes(n.id)).length,
-    [items, readIds]
-  );
-  // Group by urgency
-  const groups = useMemo(() => {
-    const byUrgency: Record<NotificationUrgency, NotificationItem[]> = {
-      urgent: [],
-      overdue: [],
-      approval: [],
-      info: [],
-    };
-    for (const item of items) {
-      byUrgency[item.urgency]?.push(item);
-    }
-    for (const key of URGENCY_ORDER) {
-      byUrgency[key] = byUrgency[key].sort((a, b) => {
-        const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return bTime - aTime;
-      });
-    }
-    return byUrgency;
-  }, [items]);
+    items,
+    groups,
+    unreadCount,
+    totalCount,
+    loading,
+    error,
+    partialError,
+    refresh,
+    isRead,
+    markRead,
+    markAllRead,
+  } = useNotificationInbox({ pollMs });
 
   // Close on outside click
   useEffect(() => {
@@ -224,15 +96,15 @@ export function NotificationCenter({
   }, [isOpen, setOpen]);
 
   const handleMarkRead = useCallback(
-    (id: string) => {
-      store.markRead(id);
+    (item: NotificationItem) => {
+      if (!isRead(item)) void markRead(item, true);
     },
-    [store]
+    [isRead, markRead]
   );
 
   const handleMarkAllRead = useCallback(() => {
-    store.markAllRead(items.map((n) => n.id));
-  }, [store, items]);
+    void markAllRead();
+  }, [markAllRead]);
 
   const badge = (
     <span className="relative flex size-5 items-center justify-center rounded-xl border border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated transition-colors">
@@ -262,7 +134,12 @@ export function NotificationCenter({
           <div className="surface-card flex items-center justify-between gap-2 p-3">
             <div className="flex items-center gap-2 min-w-3">
               <Bell className="h-5 w-5 text-action-primary shrink-0" />
-              <span className="text-sm font-semibold text-text-primary">Notifications</span>
+              <div className="min-w-0">
+                <span className="block text-sm font-semibold text-text-primary">Notifications</span>
+                <span className="block text-[11px] text-text-muted">
+                  {unreadCount} unread · {totalCount} total
+                </span>
+              </div>
             </div>
             <div className="flex items-center gap-1 shrink-0">
               {unreadCount > 0 && (
@@ -287,9 +164,35 @@ export function NotificationCenter({
 
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-3 space-y-4">
-            {notifLoading && items.length === 0 ? (
+            {partialError && items.length > 0 && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2 text-xs text-text-muted">
+                <span className="min-w-0 truncate">Some sources failed to refresh.</span>
+                <button
+                  type="button"
+                  onClick={() => void refresh()}
+                  className="inline-flex shrink-0 items-center gap-1 font-medium text-action-primary hover:underline"
+                >
+                  <RefreshCw className="size-3" /> Retry
+                </button>
+              </div>
+            )}
+
+            {loading && items.length === 0 ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-5 w-5 animate-spin text-text-muted" />
+              </div>
+            ) : error && items.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+                <AlertTriangle className="size-5 text-action-danger" />
+                <p className="text-xs font-medium text-text-primary">Could not load notifications</p>
+                <p className="text-xs text-text-muted">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => void refresh()}
+                  className="surface-card mt-1 inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-action-primary hover:bg-bg-elevated"
+                >
+                  <RefreshCw className="size-3" /> Retry
+                </button>
               </div>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
@@ -312,41 +215,52 @@ export function NotificationCenter({
                     </div>
                     <div className="space-y-2">
                       {group.map((item) => {
-                        const isRead = readIds.includes(item.id);
+                        const read = isRead(item);
                         const hasActions = item.type ? (getNotificationActions(item.type)?.actions?.length ?? 0) > 0 : false;
                         return (
                           <div
                             key={item.id}
                             className={`rounded-xl border p-3 ${
-                              isRead
+                              read
                                 ? "border-border bg-bg-surface opacity-60"
                                 : "border-border bg-bg-elevated"
                             }`}
                           >
-                            <button
-                              type="button"
-                              onClick={() => handleMarkRead(item.id)}
-                              className="flex w-full items-start gap-3 text-left"
-                            >
-                              <div className="min-w-3 flex-1">
-                                <p className="text-xs font-medium text-text-primary truncate">
-                                  {item.title}
-                                </p>
-                                {item.message ? (
-                                  <p className="mt-0.5 text-xs text-text-muted line-clamp-2">
-                                    {item.message}
+                            <div className="flex items-start gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleMarkRead(item)}
+                                className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                              >
+                                <div className="min-w-3 flex-1">
+                                  <p className="text-xs font-medium text-text-primary truncate">
+                                    {item.title}
                                   </p>
-                                ) : null}
-                                {item.createdAt ? (
-                                  <p className="mt-1 text-xs text-text-muted">
-                                    {getTimeAgo(item.createdAt)}
-                                  </p>
-                                ) : null}
-                              </div>
-                              {!isRead && (
-                                <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-action-primary" />
-                              )}
-                            </button>
+                                  {item.message ? (
+                                    <p className="mt-0.5 text-xs text-text-muted line-clamp-2">
+                                      {item.message}
+                                    </p>
+                                  ) : null}
+                                  {item.createdAt ? (
+                                    <p className="mt-1 text-xs text-text-muted">
+                                      {getTimeAgo(item.createdAt)}
+                                    </p>
+                                  ) : null}
+                                </div>
+                                {!read && (
+                                  <span className="mt-1 h-3 w-3 shrink-0 rounded-full bg-action-primary" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void markRead(item, !read)}
+                                aria-label={read ? "Mark as unread" : "Mark as read"}
+                                title={read ? "Mark as unread" : "Mark as read"}
+                                className="surface-card shrink-0 p-1.5 text-text-muted transition-colors hover:bg-bg-elevated hover:text-action-primary"
+                              >
+                                {read ? <Undo2 className="size-3.5" /> : <Check className="size-3.5" />}
+                              </button>
+                            </div>
                             {hasActions && (
                               <NotificationActionButtons
                                 notificationId={item.id}
@@ -380,7 +294,9 @@ export function NotificationCenter({
             <Bell className="h-5 w-5 text-action-primary" />
             <h3 className="text-sm font-semibold text-text-primary">NotificationCenter</h3>
           </div>
-          <span className="text-xs text-text-muted">{unreadCount} unread</span>
+          <span className="text-xs text-text-muted">
+            {unreadCount} unread · {totalCount} total
+          </span>
         </div>
         {inner}
       </div>

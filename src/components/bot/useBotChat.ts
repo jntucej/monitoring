@@ -5,6 +5,7 @@ import { useBotStore, type Citation } from "./store";
 import { useApi } from "@/hooks/useApi";
 import { useAuthStore } from "@/stores/authStore";
 import { broadcastBot } from "./crossTab";
+import type { AgentToolName } from "@/lib/agent/toolGateway";
 
 const FLUSH_MS = 33;
 
@@ -18,6 +19,8 @@ export function useBotChat() {
   const setDraftContent = useBotStore((s) => s.setDraftContent);
   const setDraftCitations = useBotStore((s) => s.setDraftCitations);
   const setDraftStatus = useBotStore((s) => s.setDraftStatus);
+  const setToolData = useBotStore((s) => s.setToolData);
+  const setDraftAction = useBotStore((s) => s.setDraftAction);
   const setConversationId = useBotStore((s) => s.setConversationId);
   const setStreaming = useBotStore((s) => s.setStreaming);
   const setError = useBotStore((s) => s.setError);
@@ -46,6 +49,7 @@ export function useBotChat() {
     raw: string,
     sourceLang: "auto" | "en" | "te" = "auto",
     onDone?: (fullText: string) => void,
+    options?: { tool?: AgentToolName },
   ) => {
     const text = raw.trim();
     if (!text || inflightRef.current) return;
@@ -82,6 +86,8 @@ export function useBotChat() {
     };
 
     try {
+      const authState = useAuthStore.getState();
+      const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
       const res = await fetch("/api/bot/chat", {
         method: "POST",
         headers: { "content-type": "application/json", ...api.getHeaders() },
@@ -90,6 +96,9 @@ export function useBotChat() {
           conversationId,
           lang,
           sourceLang,
+          activeConsoleRole: authState.role ?? authState.user?.role ?? undefined,
+          entityContext: { pathname },
+          ...(options?.tool ? { tool: options.tool } : {}),
         }),
         signal: ac.signal,
       });
@@ -140,6 +149,10 @@ export function useBotChat() {
           } else if (ev === "token") {
             acc += data.delta ?? "";
             flush();
+          } else if (ev === "tool_result") {
+            setToolData(draftId, data?.data ?? data);
+          } else if (ev === "draft_action") {
+            setDraftAction(draftId, data);
           } else if (ev === "error") {
             acc += `\n\n[error: ${data.message ?? "unknown"}]`;
             flush(true);
@@ -176,7 +189,8 @@ export function useBotChat() {
     }
   }, [
     conversationId, lang, appendUser, appendDraft, setDraftContent,
-    setDraftCitations, setDraftStatus, setConversationId, setStreaming, setError,
+    setDraftCitations, setDraftStatus, setToolData, setDraftAction,
+    setConversationId, setStreaming, setError, api,
   ]);
 
   const cancel = useCallback(() => {
@@ -196,7 +210,7 @@ export function useBotChat() {
         body: JSON.stringify({ messageId: msg.dbId, feedback }),
       });
     } catch {}
-  }, []);
+  }, [api]);
 
   const resetChat = useCallback(() => {
     useBotStore.getState().reset();

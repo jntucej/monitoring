@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
 import type { BotLang } from "@/lib/rag/config";
+import type { DraftActionCard } from "@/lib/agent/toolGateway";
 
 export type BotRole = "user" | "assistant";
 
@@ -22,6 +23,10 @@ export interface BotMsg {
   feedback?: -1 | 1;
   status?: "streaming" | "done" | "error";
   __retryOf?: string;
+  /** Scoped tool payload emitted by the chat route (`tool_result` SSE event). */
+  toolData?: unknown;
+  /** Proposed action draft requiring explicit confirmation (`draft_action`). */
+  draft?: DraftActionCard | null;
 }
 
 // localStorage keys for the small non-secret prefs the bot owns. They're
@@ -115,6 +120,8 @@ interface BotStore {
   setDraftContent: (id: string, content: string) => void;
   setDraftCitations: (id: string, c: Citation[]) => void;
   setDraftStatus: (id: string, status: BotMsg["status"]) => void;
+  setToolData: (id: string, data: unknown) => void;
+  setDraftAction: (id: string, draft: DraftActionCard | null) => void;
   setFeedback: (id: string, f: -1 | 1) => void;
   setConversationId: (id: string | null) => void;
   setMessages: (msgs: BotMsg[]) => void;
@@ -216,6 +223,26 @@ export const useBotStore = create<BotStore>((set) => ({
       if (idx === -1) return s;
       const next = s.messages.slice();
       next[idx] = { ...next[idx], status };
+      return { messages: next };
+    });
+  },
+
+  setToolData: (id, data) => {
+    set((s) => {
+      const idx = s.messages.findIndex((m) => m.id === id);
+      if (idx === -1) return s;
+      const next = s.messages.slice();
+      next[idx] = { ...next[idx], toolData: data };
+      return { messages: next };
+    });
+  },
+
+  setDraftAction: (id, draft) => {
+    set((s) => {
+      const idx = s.messages.findIndex((m) => m.id === id);
+      if (idx === -1) return s;
+      const next = s.messages.slice();
+      next[idx] = { ...next[idx], draft };
       return { messages: next };
     });
   },

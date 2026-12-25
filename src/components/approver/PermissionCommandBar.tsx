@@ -26,6 +26,7 @@ import { useRouter } from "next/navigation";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 import { getConsoleConfig } from "@/config/consoles";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 interface CommandDef {
   id: string;
@@ -100,6 +101,7 @@ export function PermissionCommandBar({ role, open, onClose }: PermissionCommandB
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const available = useMemo(() => {
@@ -173,6 +175,12 @@ export function PermissionCommandBar({ role, open, onClose }: PermissionCommandB
     [addToast, onClose, router],
   );
 
+  const executePendingCommand = useCallback(() => {
+    if (!pendingCommand) return;
+    void executeCommand(pendingCommand);
+    setPendingCommand(null);
+  }, [pendingCommand, executeCommand]);
+
   const handleSelect = useCallback(
     (cmd: CommandDef) => {
       if (cmd.id === "dept-stats") {
@@ -195,7 +203,11 @@ export function PermissionCommandBar({ role, open, onClose }: PermissionCommandB
       inputRef.current?.focus();
       return;
     }
-    executeCommand(parsed);
+    if (parsed.action === "UNKNOWN" || parsed.action === "DEPT_STATS") {
+      executeCommand(parsed);
+      return;
+    }
+    setPendingCommand(parsed);
   }, [executeCommand, query]);
 
   const onListKeyDown = useCallback(
@@ -223,8 +235,9 @@ export function PermissionCommandBar({ role, open, onClose }: PermissionCommandB
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -325,5 +338,17 @@ export function PermissionCommandBar({ role, open, onClose }: PermissionCommandB
         </ul>
       </div>
     </div>
+
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action.toLowerCase()}`}
+        body={`Confirm ${pendingCommand.action.toLowerCase()} for ticket ${pendingCommand.ticket}. This mutates permission state.`}
+        confirmText="Confirm action"
+        onConfirm={executePendingCommand}
+      />
+    )}
+    </>
   );
 }

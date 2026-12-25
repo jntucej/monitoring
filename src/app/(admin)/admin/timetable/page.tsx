@@ -1,32 +1,25 @@
 "use client";
 
 import { Suspense } from "react";
-import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { PageLoading } from "@/components/shared/LoadingStates";
 import { TimetableStudio } from "@/components/timetable/TimetableStudio";
 
 /**
- * Admin/console entry to the Zero-Hardcoded Timetable & Workload Studio.
- * The admin layout gates this segment to admin/sysadmin via AuthGuard; the
- * shared studio resolves the caller's authority through the governance tiers.
+ * Admin timetable manager — the same role-aware TimetableStudio used by HOD,
+ * faculty and students, wired to the live template / entries / allocate / lint
+ * / publish APIs. Admin / sysadmin get the full manage surface: create the
+ * DRAFT template, allocate subjects, schedule periods on the weekly grid, edit
+ * or delete a slot (server clash-checked), lint and publish atomically.
  */
 export default function AdminTimetablePage() {
   return (
     <div className="space-y-4 min-w-0">
       <Suspense fallback={<PageLoading />}>
         <TimetableStudio
-          roleLabel="Campus Admin"
-          purpose="Inspect and steward the institution's timetable templates, subject allocations, weekly grid, kernel linter and publish pipeline — fully DB-driven."
+          roleLabel="Admin"
+          purpose="Own the campus timetable: create templates, allocate subjects to sections and faculty, slot periods on the weekly grid, resolve clashes and publish."
         />
       </Suspense>
-      <DrillDownNav
-        links={[
-          { href: "/admin/academic", label: "Academic Hub" },
-          { href: "/admin/classes", label: "Classes" },
-          { href: "/admin/faculty", label: "Faculty" },
-          { href: "/admin/dashboard", label: "Dashboard" },
-        ]}
-      />
     </div>
   );
 }

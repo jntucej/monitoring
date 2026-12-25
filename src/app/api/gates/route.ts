@@ -72,7 +72,7 @@ async function handlePatch(req: NextRequest, ctx: { auth?: AuthContext }) {
   await withTransaction(async (client) => {
     if (sets) {
       const r = await client.query(
-        `UPDATE public.gates SET ${sets} WHERE id = $1 RETURNING *`,
+        `UPDATE public.locations SET ${sets} WHERE id = $1 RETURNING *`,
         vals
       );
       data = r.rows[0];
@@ -98,7 +98,7 @@ async function handleDelete(req: NextRequest, ctx: { auth?: AuthContext }) {
   // RLS write discipline: gates is an RLS table; write through withTransaction.
   await withTransaction(async (client) => {
     await client.query(
-      "UPDATE public.gates SET is_active = false WHERE id = $1",
+      "UPDATE public.locations SET is_active = false WHERE id = $1",
       [gateId]
     );
   });

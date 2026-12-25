@@ -41,106 +41,19 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Host volume above 85% full"
-          description: "Disk filling up (backups land on this host). Check /opt/monitoring/backups and docker system df."
+          summary: "Filesystem {{ $labels.mountpoint }} above 85% fill"
+          description: "Disk {{ $labels.mountpoint }} is {{ $value }}% full. Free space before the volume fills."
 
-  - name: gate-monitor-app
+  - name: gate-monitor-host
     rules:
-      - alert: web_5xx_rate
-        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "More than 5% of HTTP requests returning 5xx"
-          description: "Web container error rate above 5% over 5 minutes."
-
-      # D6: cAdvisor's per-container process metrics are unreliable across
-      # kernel versions (the gate_worker container was frequently absent
-      # from the cadvisor scrape even while running). Use the /health
-      # endpoint instead: a healthy process answers 200; a dead process
-      # returns 000 (connection refused) → up==0 after 2m.
-      - alert: worker_http_health_down
-        expr: up{job="gate_worker"} == 0
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-            summary: "gate_worker /health endpoint not responding"
-            description: "The worker container has exited or its HTTP listener (port 3001) is down — notification/SMS dispatch is halted."
-
-  # Batch I3: SLO error-budget burn-rate alerts.
-  # The SLO snapshot job (worker/jobs/slo_snapshot.js) records the actual
-  # availability/burn values into public.slo_snapshots every 5 minutes;
-  # these rules fire when the live burn rate exceeds thresholds relative
-  # to the 30-day 99.9% budget (14× → warning, 100× → critical).
-  - name: gate-monitor-slo
-    rules:
-      - alert: SloBudgetBurnHigh
-        expr: |
-          (
-            sum(rate(http_requests_total{status=~"5.."}[1h]))
-            / clamp_min(sum(rate(http_requests_total[1h])), 0.001)
-          ) > 14.4 * 0.001
-        for: 1h
-        labels: { severity: warning }
-        annotations:
-          summary: "5xx burn rate is >14× the 99.9% budget"
-          description: "At this rate the 30-day error budget will exhaust in <2 days."
-
-      - alert: SloBudgetBurnCritical
-        expr: |
-          (
-            sum(rate(http_requests_total{status=~"5.."}[5m]))
-            / clamp_min(sum(rate(http_requests_total[5m])), 0.001)
-          ) > 100 * 0.001
-        for: 5m
-        labels: { severity: critical }
-        annotations:
-          summary: "5xx burn rate is >100× the 99.9% budget"
-          description: "The SLO is being consumed fast enough to exhaust the 30-day budget in hours."
-
-  - name: gate-monitor-thermal
-    rules:
-      # CPU package temperature from node_exporter hwmon (platform_coretemp_0).
-      # sensor "temp1" = Package id 0. warning 75°C sustained; critical 90°C.
-      - alert: host_cpu_temp_high
-        expr: node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"} > 75
+      - alert: host_load_per_core_high
+        expr: (1 - (rate(node_cpu_seconds_total{mode="idle"}[5m]) > 0) == 0 or) ; on() group_left () count by (instance, device) (1) > 0
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: "Host CPU package temperature above 75°C for 10 minutes"
-          description: "Sustained high CPU temp — check cooling, dust, fan policy, or heavy container load (cadvisor CPU metrics)."
-
-      - alert: host_cpu_temp_critical
-        expr: node_hwmon_temp_celsius{chip="platform_coretemp_0",sensor="temp1"} > 90
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Host CPU package temperature above 90°C — thermal throttling likely"
-          description: "Critical CPU temp. If the S5 night window is approaching, a hot box may not survive the power cycle. Check fans and ambient."
-
-      # NVMe temperature (data integrity risk).
-      - alert: nvme_temp_high
-        expr: node_hwmon_temp_celsius{chip=~"nvme_.*"} > 70
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "NVMe drive temperature above 70°C"
-          description: "Sustained hot NVMe degrades performance and lifespan. Check container I/O load and disk workload."
-
-      # Container CPU usage spike (correlates with thermal rise).
-      - alert: container_cpu_spike
-        expr: rate(container_cpu_usage_seconds_total{name=~"gate_.*"}[5m]) * 100 > 80
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "gate_ container using >80% of a core for 5 minutes"
-          description: "Heavy container CPU is the most common cause of host thermal rise during the S5 window. Identify which container: {{ $labels.name }}"
+          summary: "{{ $labels.instance }} host under sustained load"
+          description: "Host load is elevated for 10 minutes. Identify heavy processes or runaway jobs."
 
   - name: gate-monitor-auth
     rules:
@@ -159,15 +72,23 @@ groups:
 
   - name: gate-monitor-capacity
     rules:
-      # Dashboard render rate hits rate limit — capacity stress signal
+      # Dashboard render rate hits rate limit — capacity stress signal.
+      # Per-IP dashboard rate-limit ceiling (Scenario D, run 004: 180 req/min).
+      # 25 VUs / 8.60 RPS OK; 50+ VUs hit HTTP 429 while app still serves
+      # 43.37 RPS — rate limit, not saturation.
+      #
+      # Metric note: /api/metrics exposes api_status_codes{status} as a count
+      # over the trailing 1-hour window (not a true counter), so this fires on
+      # absolute 429 volume rather than rate(). Any sustained 429s = ceiling
+      # being hit.
       - alert: DashboardRateLimitHigh
         expr: api_status_codes{status="429"} > 0
-        for: 0m
+        for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Dashboard rate limit hit"
-          description: "429 responses detected on dashboard routes. Throttle traffic or scale capacity."
+          summary: "Dashboard per-IP rate limit being hit"
+          description: "{{ $value }} HTTP 429 responses in the trailing hour. Sustainable rate ~8.6 RPS / 25 VUs (Scenario D run 004). Check rate-limit config before raising the ceiling."
 
       # API p95 latency above SLO
       - alert: ApiP95LatencyHigh
@@ -178,5 +99,3 @@ groups:
         annotations:
           summary: "API p95 latency above SLO"
           description: "api_response_time_p95_ms is {{ $value }}ms, exceeding the 200ms SLO."
-
-

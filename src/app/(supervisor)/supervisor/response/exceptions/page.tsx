@@ -4,6 +4,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EscalationsView } from "../../_shared/EscalationsView";
+import { ExceptionsCentre } from "@/components/supervisor/ExceptionsCentre";
 
 export default function ExceptionsPage() {
   return (
@@ -20,6 +21,8 @@ export default function ExceptionsPage() {
         primaryAction={{ label: "Escalations Queue", href: "/supervisor/response/escalations" }}
         secondaryAction={{ label: "Security Incidents", href: "/supervisor/response/incidents" }}
       />
+      {/* Part 11 — real gate-exception data (corrections + repeat scans). */}
+      <ExceptionsCentre />
       <EscalationsView />
       <DrillDownNav links={ [
   { href: "/supervisor/response/escalations", label: "Escalations" },

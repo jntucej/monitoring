@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/cej/outbox";
 
@@ -425,7 +426,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
   }
 }
 
-export const POST = withAuthorization(handleValidate, {
+export const POST = withMutationGuard(handleValidate, {
   requiredRole: ["sysadmin", "admin", "hod", "principal"],
 });
 

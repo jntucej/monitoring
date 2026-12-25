@@ -569,7 +569,7 @@ async function cmdGates(ctx: BotContext): Promise<string> {
   }>(
     `SELECT g.name AS location_name,
             MAX(sc.created_at) AS last_scan
-       FROM public.gates g
+       FROM public.locations g
        LEFT JOIN public.scans sc ON sc.location_id = g.id AND sc.created_at > NOW() - INTERVAL '1 hour'
       GROUP BY g.id, g.name
       ORDER BY g.name`,
@@ -598,7 +598,7 @@ async function cmdCampus(ctx: BotContext): Promise<string> {
     `SELECT COUNT(*)::text AS c FROM public.users WHERE role IN ('faculty','staff','hod') AND status = 'ACTIVE'`, [],
   );
   const { rows: gates } = await ctx.client.query<{ c: string }>(
-    `SELECT COUNT(*)::text AS c FROM public.gates`, [],
+    `SELECT COUNT(*)::text AS c FROM public.locations`, [],
   );
   return (
     `🏫 *Campus Dashboard*\n\n` +

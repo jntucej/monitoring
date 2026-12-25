@@ -45,7 +45,7 @@ async function handleDelete(req: NextRequest) {
     // RLS write discipline: gates is an RLS table; delete goes through
     // withTransaction (gate_app GUC context).
     await withTransaction(async (client) => {
-      await client.query("DELETE FROM public.gates WHERE id = $1", [id]);
+      await client.query("DELETE FROM public.locations WHERE id = $1", [id]);
     });
 
     return NextResponse.json({ success: true });

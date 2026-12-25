@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { FeatureContextPage } from "@/components/dashboard/FeatureContextPage";
 import { ReportsView } from "../_shared/ReportsView";
+import { ShiftHistoryCentre } from "@/components/supervisor/ShiftHistoryCentre";
 
 export default function ReportsPage() {
   return (
@@ -21,6 +22,9 @@ export default function ReportsPage() {
       breakdownTitle="Security Post Distribution"
     >
       <ReportsView />
+      {/* Part 10.2 — CSV report centre (duty, occupancy, handover, hours,
+          overtime, gate activity, incidents). */}
+      <ShiftHistoryCentre />
       {/* Drill-down navigation */}
       <div className="flex flex-wrap gap-2 pt-2">
         <Link href="/supervisor/home" className="text-xs text-action-primary underline">Home →</Link>

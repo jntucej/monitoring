@@ -179,13 +179,34 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const messageType = typeof body?.message_type === "string" ? body.message_type : "text";
   const refKind = typeof body?.ref_kind === "string" ? body.ref_kind : null;
   const refId = typeof body?.ref_id === "string" ? body.ref_id : null;
-  const metadata = body?.metadata && typeof body.metadata === "object" ? body.metadata : {};
+  const rawMetadata = body?.metadata && typeof body.metadata === "object" ? body.metadata : {};
+  let metadata = { ...rawMetadata };
 
   if (!text || text.length > 4000) {
     return fail("BAD_REQUEST", "Message body is required (max 4000 chars).", 400);
   }
-  if (!["text", "circular_card", "approval_card", "status_card", "sticker", "poll"].includes(messageType)) {
+  if (!["text", "circular_card", "approval_card", "status_card", "sticker", "poll", "reply"].includes(messageType)) {
     return fail("BAD_REQUEST", "Invalid message_type.", 400);
+  }
+  // Reply validation: reply_to must reference a real, un-recalled message in
+  // the same group — never trust client-provided sender identity.
+  if (messageType === "reply" || (metadata?.reply_to !== undefined && refKind === "message")) {
+    const replyToId = typeof metadata?.reply_to === "string" ? metadata.reply_to : refId;
+    if (!replyToId) {
+      return fail("BAD_REQUEST", "reply_to is required for a reply message.", 400);
+    }
+    const { rows: parentRows } = await query<{ id: string; deleted_at: string | null }>(
+      `SELECT id, deleted_at FROM public.chat_messages
+        WHERE id = $1::uuid AND group_id = $2::uuid`,
+      [replyToId, membership.id],
+    );
+    if (!parentRows.length) {
+      return fail("NOT_FOUND", "Reply target not found in this group.", 404);
+    }
+    if (parentRows[0].deleted_at) {
+      return fail("NOT_FOUND", "Reply target was recalled.", 404);
+    }
+    metadata = { ...metadata, reply_to: replyToId, replied_by_me: false };
   }
   if (messageType === "poll") {
     // Polls are created through /api/class-polls (the dedicated lane that
@@ -199,7 +220,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
     `INSERT INTO public.chat_messages (group_id, sender_id, sender_kind, message_type, body, ref_kind, ref_id, metadata)
      VALUES ($1::uuid, $2::uuid, 'user', $3, $4, $5, $6, $7::jsonb)
      RETURNING id, created_at`,
-    [membership.id, auth.userId, messageType, text, refKind, refId, JSON.stringify(metadata)],
+    [membership.id, auth.userId, messageType === "reply" ? "text" : messageType, text, refKind, refId, JSON.stringify(metadata)],
     { currentUserId: auth.userId, currentRole: auth.role },
   );
 

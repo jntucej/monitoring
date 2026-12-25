@@ -52,6 +52,17 @@ import {
   BookOpen,
   Layers,
   Link2,
+  ShieldAlert,
+  Server,
+  Database,
+  HardDrive,
+  Wifi,
+  Network,
+  BarChart2,
+  Clock,
+  AlertTriangle,
+  Plus,
+  FileText,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -143,6 +154,17 @@ const ICONS: Record<string, LucideIcon> = {
   BookOpen,
   Layers,
   Link2,
+  ShieldAlert,
+  Server,
+  Database,
+  HardDrive,
+  Wifi,
+  Network,
+  BarChart2,
+  Clock,
+  AlertTriangle,
+  Plus,
+  FileText,
 };
 
 function iconFor(name?: string): LucideIcon {

@@ -43,7 +43,7 @@ export const GET = withApiChain(async (_req: NextRequest, ctx: { auth: AuthConte
               s.enabled, s.created_at, s.updated_at
          FROM shifts s
          LEFT JOIN users u ON u.id = s.user_id
-         LEFT JOIN gates g ON g.id = s.location_id
+         LEFT JOIN locations g ON g.id = s.location_id
         ORDER BY s.weekday, s.start_time, u.name
         LIMIT 500`,
     );

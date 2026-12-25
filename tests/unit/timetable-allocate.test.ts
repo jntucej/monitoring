@@ -12,6 +12,11 @@ vi.mock("@/lib/postgres", () => ({
 vi.mock("@/middleware/authorization", () => ({
   withAuthorization: (handler: any, _opts: any) => handler,
 }));
+// The PATCH/POST route is wrapped in withMutationGuard (CSRF + rate-limit +
+// trusted-headers). For a direct handler test, expose the raw handler.
+vi.mock("@/server/http/mutation-guard", () => ({
+  withMutationGuard: (handler: any, _opts: any) => handler,
+}));
 
 describe("allocate API — faculty roster + patch", () => {
   beforeEach(() => {
@@ -37,14 +42,15 @@ describe("allocate API — faculty roster + patch", () => {
     );
   });
 
-  it("GET roster falls back to empty array on any DB error", async () => {
+  it("GET roster reports a DB error honestly (no fake empty roster)", async () => {
     mockQuery.mockImplementation(() => Promise.reject(new Error("boom")));
     const { GET } = await import("@/app/api/admin/timetable/allocate/route");
     const auth = { role: "hod", departmentId: "dept-cs", userId: "u1" } as any;
     const res = await GET({} as any, { auth } as any);
+    expect(res.status).toBe(500);
     const json = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.data).toEqual([]);
+    expect(json.success).toBe(false);
+    expect(json.error?.code).toBe("DB_ERROR");
   });
 
   it("PATCH updates faculty_ids, target_periods and room inside an outbox transaction", async () => {

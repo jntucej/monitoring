@@ -63,7 +63,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
 
   // Gate must exist and be active.
   const gateRes = await query<{ id: string; name: string; is_active: boolean }>(
-    `SELECT id, name, is_active FROM public.gates WHERE id = $1`,
+    `SELECT id, name, is_active FROM public.locations WHERE id = $1`,
     [gateId]
   );
   const gate = gateRes.rows[0];
@@ -150,7 +150,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }): Promise<
   let sql = `SELECT c.id, c.location_id, g.name AS location_name, c.operator_name_label,
                     c.generated_by, c.expires_at, c.used_at, c.used_by, c.revoked, c.created_at
              FROM public.location_claim_codes c
-             JOIN public.gates g ON g.id = c.location_id`;
+             JOIN public.locations g ON g.id = c.location_id`;
   const where: string[] = ["g.is_active = TRUE"];
   if (!isSysadmin) {
     params.push(supervised);

@@ -288,7 +288,7 @@ async function transitionRow(
 export const GET = withApiChain(implGet, {
   route: "/api/sysadmin/policy-console",
   auth: "user",
-  requiredRole: ["sysadmin", "admin", "oie"],
+  requiredRole: ["sysadmin", "admin", "oie", "principal"],
   rateLimit: { keyPrefix: "policy_console_read", maxRequests: 60 },
 });
 

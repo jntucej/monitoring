@@ -24,6 +24,7 @@ import { DoorOpen, DoorClosed, Loader2, ShieldAlert } from "lucide-react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 /** GET /api/exam/access response (no today-sessions field yet). */
 interface ExamAccessRow {
@@ -49,6 +50,8 @@ export function ExamDayPanel() {
   });
 
   const [busy, setBusy] = useState(false);
+  /** Pending day-access toggle awaiting confirmation. */
+  const [pendingToggle, setPendingToggle] = useState<boolean | null>(null);
 
   // The endpoint exposes no explicit open/closed flag. Derive the gate state
   // from the authorised candidate set: any authorised / approved candidate
@@ -104,10 +107,17 @@ export function ExamDayPanel() {
     [addToast]
   );
 
+  const executePendingToggle = useCallback(() => {
+    if (pendingToggle === null) return;
+    void setDay(pendingToggle);
+    setPendingToggle(null);
+  }, [pendingToggle, setDay]);
+
   const isOpen = examDay === "open";
 
   return (
-    <section className="surface-card bg-bg-surface/60 p-4 min-w-0">
+    <>
+      <section className="surface-card bg-bg-surface/60 p-4 min-w-0">
       {/* Header: gate state pill */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2 min-w-0">
@@ -170,8 +180,8 @@ export function ExamDayPanel() {
       <div className="flex flex-col gap-2 sm:flex-row">
         <button
           type="button"
-          disabled={busy || isOpen}
-          onClick={() => void setDay(true)}
+          disabled={busy || isOpen || pendingToggle === true}
+          onClick={() => setPendingToggle(true)}
           className="surface-card inline-flex items-center justify-center gap-2 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-action-success hover:bg-emerald-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <DoorOpen className="w-3.5 h-3.5" />}
@@ -179,8 +189,8 @@ export function ExamDayPanel() {
         </button>
         <button
           type="button"
-          disabled={busy || !isOpen}
-          onClick={() => void setDay(false)}
+          disabled={busy || !isOpen || pendingToggle === false}
+          onClick={() => setPendingToggle(false)}
           className="surface-card inline-flex items-center justify-center gap-2 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-action-danger hover:bg-rose-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <DoorClosed className="w-3.5 h-3.5" />}
@@ -188,6 +198,18 @@ export function ExamDayPanel() {
         </button>
       </div>
     </section>
+
+    {pendingToggle !== null && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingToggle(null)}
+        title={`Confirm ${pendingToggle ? "open" : "close"} day access`}
+        body={`Confirm toggling exam day access ${pendingToggle ? "open" : "close"}. This mutates gate state.`}
+        confirmText={pendingToggle ? "Open access" : "Close access"}
+        onConfirm={() => void executePendingToggle()}
+      />
+    )}
+    </>
   );
 }
 

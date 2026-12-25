@@ -263,7 +263,7 @@ async function handlePatch(req: NextRequest, ctx: { auth: { userId: string; role
       }
       if (Array.isArray(ids) && ids.length > 0) {
         const { rows } = await query<{ id: string }>(
-          "SELECT id FROM gates WHERE id = ANY($1::uuid[]) AND is_active = TRUE",
+          "SELECT id FROM locations WHERE id = ANY($1::uuid[]) AND is_active = TRUE",
           [ids]
         );
         if (rows.length !== ids.length) {

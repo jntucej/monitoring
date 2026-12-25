@@ -6,20 +6,14 @@ import { useApiResource } from "@/hooks/useApiResource";
 import { useCatalog } from "@/hooks/useCatalog";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { DataTable } from "@/components/ui/DataTable";
-import {
-  useEntityInspector,
-  EntityInspectorPanel,
-} from "@/components/shared/useEntityInspector";
-import {
-  buildStaffRosterRowInspection,
-  type StaffRosterRowRecord,
-} from "./entityInspectionModels";
 import type {
   RosterOverflow,
   StaffRosterRow,
 } from "@/lib/staff-roster-contract";
 import { KpiCard } from "./KpiCard";
 import { ListSkeleton } from "./ListSkeleton";
+import Link from "next/link";
+import { Clock, MapPin, UserCircle, CalendarDays } from "lucide-react";
 
 /**
  * StaffRosterView — the leadership-tier "People → Staff" register.
@@ -62,12 +56,6 @@ export function StaffRosterView() {
     "/api/staff/roster",
     { ttlMs: 60_000, enabled: true },
   );
-
-  const {
-    inspection,
-    inspect,
-    closeInspection,
-  } = useEntityInspector();
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -124,8 +112,10 @@ export function StaffRosterView() {
       .filter((g) => g.rows.length > 0);
   }, [d, activeCategory, query]);
 
-  const openInspector = (row: StaffRosterRowRecord) => {
-    inspect(buildStaffRosterRowInspection(row));
+  // P1: clicking a roster row opens the dedicated staff detail page
+  // (/principal/staff/[id]) instead of an inline side panel.
+  const openStaffRecord = (row: StaffRosterRow) => {
+    router.push(`/principal/staff/${row.user_id}`);
   };
 
   const renderGroup = (g: RosterGroup) => (
@@ -143,8 +133,8 @@ export function StaffRosterView() {
           </span>
         </h2>
       </div>
-      <DataTable<StaffRosterRowRecord>
-        onRowClick={openInspector}
+      <DataTable<StaffRosterRow>
+        onRowClick={openStaffRecord}
         mobileLayout="cards"
         columns={[
           { header: "Name", accessor: (r) => r.name },
@@ -157,13 +147,31 @@ export function StaffRosterView() {
                 : "—",
           },
           {
-            header: "Presence",
+            header: "On Campus",
             accessor: (r) =>
-              r.current_status === "UNKNOWN"
-                ? "No gate data"
-                : r.current_status === "IN"
-                  ? "On campus"
-                  : "Out",
+              r.current_status === "IN" ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
+                  <span className="size-1.5 rounded-full bg-emerald-500" /> IN
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-600">
+                  <span className="size-1.5 rounded-full bg-rose-500" /> OUT
+                </span>
+              ),
+          },
+          {
+            // P11: in/out times + 7-day attendance summary
+            header: "In / Out",
+            accessor: (r) => (
+              <div className="space-y-0.5">
+                <p className="text-[10px] text-text-muted">
+                  In: {r.first_in ? new Date(r.first_in).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }) : "—"}
+                </p>
+                <p className="text-[10px] text-text-muted">
+                  Out: {r.last_out ? new Date(r.last_out).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }) : "—"}
+                </p>
+              </div>
+            ),
           },
           {
             header: "Open approvals",
@@ -199,7 +207,7 @@ export function StaffRosterView() {
       </header>
 
       {/* KPI strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <KpiCard
           label="Total staff"
           value={d?.total ?? "—"}
@@ -225,6 +233,31 @@ export function StaffRosterView() {
             (d?.open_watches ?? 0) > 0 ? "warn" : "neutral"
           }
         />
+        <KpiCard
+          label="Currently IN"
+          value={(d?.groups ?? []).reduce((s, g) => s + g.rows.filter((r) => r.current_status === "IN").length, 0)}
+          tone="ok"
+          onClick={() => setCategory(null)}
+        />
+      </div>
+
+      {/* P11: Attendance deep-link — 7-day history + in/out log */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/principal/people/attendance"
+          className="rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-semibold text-action-primary hover:bg-bg-elevated"
+        >
+          7-Day Staff Attendance &rarr;
+        </Link>
+        <Link
+          href="/principal/people/presence"
+          className="rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated"
+        >
+          Live Presence Map
+        </Link>
+        <p className="text-[11px] text-text-muted">
+          Click any row to open their full staff record page.
+        </p>
       </div>
 
       {/* Control-overflow strip (rules 1 & 4): breached SLA + circuit state */}
@@ -381,11 +414,6 @@ export function StaffRosterView() {
           {visibleGroups.map(renderGroup)}
         </div>
       )}
-
-      <EntityInspectorPanel
-        inspection={inspection}
-        onClose={closeInspection}
-      />
     </div>
   );
 }

@@ -27,6 +27,7 @@ import { RoleOnboarding } from "@/components/RoleOnboarding";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PresenceSplitPanel } from "@/components/shared/PresenceSplitPanel";
 import { LivePulseStrip } from "@/components/shared/LivePulseStrip";
+import { LiveLocationPanel } from "@/components/shared/LiveLocationPanel";
 import { EntityInspector } from "@/components/shared/EntityInspector";
 import { gateLiveInspection, shiftInspection, useRoleInspectorHost } from "@/components/shared/roleInspectors";
 
@@ -290,6 +291,12 @@ const user = useAuthStore((s) => s.user);
               <GateWall gates={d?.gates ?? []} />
             </div>
           </div>
+        </WidgetBoundary>
+
+        {/* 3b. Live Location — role-scoped 2D campus map (campus-wide for
+            supervisor/admin; department for faculty; self for students) */}
+        <WidgetBoundary name="LiveLocation" title="Live Location">
+          <LiveLocationPanel height="380px" showShare />
         </WidgetBoundary>
 
         {/* 4. Handover streak — supervisor-specific */}

@@ -24,6 +24,10 @@ export interface NotificationItem {
   /** Stable identifier used for read-state tracking (may be a ticket number). */
   ticketNumber?: string;
   read?: boolean;
+  /** Server row id when this item came from /api/notifications. */
+  serverId?: string;
+  /** Server read timestamp (null/undefined = unread) for server-backed rows. */
+  readAt?: string | null;
 }
 
 interface NotificationState {
@@ -35,7 +39,9 @@ interface NotificationState {
 
   setItems: (items: NotificationItem[]) => void;
   markRead: (id: string) => void;
+  unmarkRead: (id: string) => void;
   markAllRead: (ids: string[]) => void;
+  setReadIds: (ids: string[]) => void;
   isRead: (id: string) => boolean;
   unreadCount: (items: NotificationItem[]) => number;
 }
@@ -53,10 +59,15 @@ export const useNotificationStore = create<NotificationState>()(
             ? state.readIds
             : [...state.readIds, id],
         })),
+      unmarkRead: (id) =>
+        set((state) => ({
+          readIds: state.readIds.filter((existing) => existing !== id),
+        })),
       markAllRead: (ids) =>
         set((state) => ({
           readIds: Array.from(new Set([...state.readIds, ...ids])),
         })),
+      setReadIds: (ids) => set({ readIds: Array.from(new Set(ids)) }),
       isRead: (id) => get().readIds.includes(id),
       unreadCount: (items) =>
         items.filter((n) => !get().readIds.includes(n.id)).length,

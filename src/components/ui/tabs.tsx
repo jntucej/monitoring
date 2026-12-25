@@ -50,6 +50,7 @@ interface TabsTriggerProps
   extends Omit<React.ComponentProps<typeof HeroTabs.Tab>, "id"> {
   value?: string;
   id?: string;
+  children?: React.ReactNode;
 }
 
 const TabsTrigger = ({ className, value, id, ...props }: TabsTriggerProps) => (

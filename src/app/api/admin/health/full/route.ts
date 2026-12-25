@@ -46,8 +46,11 @@ async function handler(_req: NextRequest) {
       },
       services: {
         status: h.components.services.status,
-        auth: { status: h.components.services.auth?.status ?? "healthy" },
-        worker: { status: h.components.services.worker?.status ?? "healthy" },
+        // No defaulting: when the health engine has no telemetry for a
+        // subsystem the state is "unknown", not healthy. The dashboard
+        // must show that, never a fake-OK.
+        auth: { status: h.components.services.auth?.status ?? "unknown" },
+        worker: { status: h.components.services.worker?.status ?? "unknown" },
       },
       ...(h.components.env
         ? {

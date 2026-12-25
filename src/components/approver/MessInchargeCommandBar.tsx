@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { getConsoleConfig } from "@/config/consoles";
 import { useApiResource } from "@/hooks/useApiResource";
 
@@ -133,6 +134,7 @@ export function MessInchargeCommandBar({ role, open, onClose }: MessInchargeComm
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // The active mess day id, for finalize / revoke when the user omits the arg.
@@ -316,6 +318,12 @@ export function MessInchargeCommandBar({ role, open, onClose }: MessInchargeComm
     [activeDayId, addToast, onClose],
   );
 
+  const executePendingCommand = useCallback(() => {
+    if (!pendingCommand) return;
+    void executeCommand(pendingCommand);
+    setPendingCommand(null);
+  }, [pendingCommand, executeCommand]);
+
   const handleSelect = useCallback((cmd: CommandDef) => {
     // Pre-fill the input with the keyword so the user can add the inline args.
     setQuery(cmd.id + " ");
@@ -330,7 +338,11 @@ export function MessInchargeCommandBar({ role, open, onClose }: MessInchargeComm
       inputRef.current?.focus();
       return;
     }
-    void executeCommand(parsed);
+    if (parsed.action === "COUNT" || parsed.action === "MENU") {
+      void executeCommand(parsed);
+      return;
+    }
+    setPendingCommand(parsed);
   }, [executeCommand, query]);
 
   const onListKeyDown = useCallback(
@@ -358,10 +370,11 @@ export function MessInchargeCommandBar({ role, open, onClose }: MessInchargeComm
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+        role="dialog"
       aria-modal="true"
       aria-label="Mess In-charge command palette"
     >
@@ -470,6 +483,18 @@ export function MessInchargeCommandBar({ role, open, onClose }: MessInchargeComm
         </ul>
       </div>
     </div>
+
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action.toLowerCase().replace(/_/g, " ")}`}
+        body={`Confirm ${pendingCommand.action.toLowerCase().replace(/_/g, " ")} command. This mutates permission state.`}
+        confirmText="Confirm action"
+        onConfirm={executePendingCommand}
+      />
+    )}
+    </>
   );
 }
 

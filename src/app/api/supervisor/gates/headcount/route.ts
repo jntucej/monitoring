@@ -17,7 +17,7 @@ async function handleGet() {
             COUNT(ml.id) FILTER (WHERE ml.direction = 'IN')::int AS in_today,
             COUNT(ml.id) FILTER (WHERE ml.direction = 'OUT')::int AS out_today,
             (COUNT(ml.id) FILTER (WHERE ml.direction = 'IN') - COUNT(ml.id) FILTER (WHERE ml.direction = 'OUT'))::int AS net_inside
-       FROM public.gates g
+       FROM public.locations g
        LEFT JOIN public.movement_logs ml
          ON ml.location_id = g.id AND ml.timestamp >= CURRENT_DATE
       WHERE g.is_active = true

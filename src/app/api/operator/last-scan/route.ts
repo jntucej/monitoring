@@ -35,7 +35,7 @@ async function handleGet(req: NextRequest) {
     `SELECT ml.id, ml.direction, ml.location_id, ml.is_manual, ml.timestamp,
             g.name AS location_name
        FROM movement_logs ml
-       LEFT JOIN gates g ON g.id = ml.location_id
+       LEFT JOIN locations g ON g.id = ml.location_id
       WHERE ml.user_id = $1
       ORDER BY ml.timestamp DESC
       LIMIT 1`,

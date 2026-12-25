@@ -487,24 +487,54 @@ const shift = useOperatorShiftClock();
   // (advisory, not load-bearing) and surface it above the button bar.
   const [passPreview, setPassPreview] = useState<{ roll: string; reason: string; ticketNumber?: string } | null>(null);
   const [biometricPending, setBiometricPending] = useState(false);
+  // O10: high-risk OUT — stash the confirmation params until biometric verifies.
+  const [biometricPendingParams, setBiometricPendingParams] = useState<
+    { dir: "IN" | "OUT"; reason?: string; et?: "hosteller" | "day_scholar"; buttonId?: EntryButtonId } | null
+  >(null);
   // L1 FrontlinePivot: subject sheet for idle-state recent-scan / pass-preview taps.
   const [frontlineSubject, setFrontlineSubject] = useState<FrontlineSubject | null>(null);
   const doConfirm = useCallback(
     (dir: "IN" | "OUT", reason?: string, et?: "hosteller" | "day_scholar", buttonId?: EntryButtonId) => {
-      void confirmScan(addToast, dir, reason, et, buttonId as EntryButtonId);
       // O8: show the pass preview for OUT scans; IN scans don't need one.
       if (dir === "OUT" && currentStudent) {
         const reasonLabel = reason ?? "home_out";
         setPassPreview({ roll: currentStudent.roll ?? "", reason: reasonLabel, ticketNumber: cachedPasses.find((p) => p?.roll === currentStudent?.roll)?.id });
-        // O10: high-risk OUT = home_out with an approved pass.
-        if (reasonLabel === "home_out" && cachedPasses.length > 0) setBiometricPending(true);
+
+        // O10: high-risk OUT = home_out with an approved pass. Require biometric
+        // verification BEFORE recording the OUT — do not confirm yet.
+        if (reasonLabel === "home_out" && cachedPasses.length > 0) {
+          setBiometricPending(true);
+          setBiometricPendingParams({ dir, reason, et, buttonId });
+          return;
+        }
       } else {
         setPassPreview(null);
         setBiometricPending(false);
+        setBiometricPendingParams(null);
       }
+
+      void confirmScan(addToast, dir, reason, et, buttonId as EntryButtonId);
     },
     [confirmScan, addToast, currentStudent, cachedPasses],
   );
+
+  // Confirm the deferred high-risk OUT once biometric verification succeeds.
+  const handleBiometricVerified = useCallback(() => {
+    const params = biometricPendingParams;
+    setBiometricPending(false);
+    setBiometricPendingParams(null);
+    setPassPreview(null);
+    if (params) {
+      void confirmScan(addToast, params.dir, params.reason, params.et, params.buttonId as EntryButtonId);
+    }
+  }, [biometricPendingParams, confirmScan, addToast]);
+
+  // Cancel the deferred high-risk OUT — biometric not verified, do not record.
+  const handleBiometricCancel = useCallback(() => {
+    setBiometricPending(false);
+    setBiometricPendingParams(null);
+    setPassPreview(null);
+  }, []);
 
   // ── O11: geo-fence intercept (gates with a configured fence radius) ──
   // Before an OUT scan at a geofenced gate, check the kiosk's GPS distance
@@ -1014,6 +1044,7 @@ const shift = useOperatorShiftClock();
                       type="button"
                       id="retry-btn"
                       onClick={() => {
+                        if (biometricPendingParams) { handleBiometricCancel(); return; }
                         if (currentStudent) { void confirmScan(addToast, undefined); }
                         else if (lastRollRef.current) { startScan(lastRollRef.current); }
                         else { reset(); }
@@ -1118,8 +1149,8 @@ const shift = useOperatorShiftClock();
           ticketNumber={passPreview.ticketNumber ?? ""}
           roll={passPreview.roll}
           mode="thumb"
-          onVerified={() => setBiometricPending(false)}
-          onCancel={() => setBiometricPending(false)}
+          onVerified={handleBiometricVerified}
+          onCancel={handleBiometricCancel}
         />
       )}
 

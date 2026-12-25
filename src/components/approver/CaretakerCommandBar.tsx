@@ -27,6 +27,7 @@ import {
 import { useRouter } from "next/navigation";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { getConsoleConfig } from "@/config/consoles";
 
 interface CommandDef {
@@ -118,6 +119,7 @@ export function CaretakerCommandBar({ role, open, onClose }: CaretakerCommandBar
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const available = useMemo(() => {
@@ -195,6 +197,12 @@ export function CaretakerCommandBar({ role, open, onClose }: CaretakerCommandBar
     [addToast, onClose, router],
   );
 
+  const executePendingCommand = useCallback(() => {
+    if (!pendingCommand) return;
+    void executeCommand(pendingCommand);
+    setPendingCommand(null);
+  }, [pendingCommand, executeCommand]);
+
   const handleSelect = useCallback(
     (cmd: CommandDef) => {
       if (cmd.id === "view-assets") {
@@ -215,7 +223,11 @@ export function CaretakerCommandBar({ role, open, onClose }: CaretakerCommandBar
       inputRef.current?.focus();
       return;
     }
-    executeCommand(parsed);
+    if (parsed.action === "UNKNOWN" || parsed.action === "VIEW_ASSETS") {
+      executeCommand(parsed);
+      return;
+    }
+    setPendingCommand(parsed);
   }, [executeCommand, query]);
 
   const onListKeyDown = useCallback(
@@ -243,8 +255,9 @@ export function CaretakerCommandBar({ role, open, onClose }: CaretakerCommandBar
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -363,6 +376,18 @@ export function CaretakerCommandBar({ role, open, onClose }: CaretakerCommandBar
         </ul>
       </div>
     </div>
+
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action.toLowerCase()}`}
+        body={`Confirm ${pendingCommand.action.toLowerCase()} for ticket ${pendingCommand.ticket}. This mutates permission state.`}
+        confirmText="Confirm action"
+        onConfirm={executePendingCommand}
+      />
+    )}
+    </>
   );
 }
 

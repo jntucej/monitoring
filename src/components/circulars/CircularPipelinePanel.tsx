@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 
 interface PreviewData {
   fields: {
@@ -353,7 +354,15 @@ export function CircularPipelinePanel({ canApprove = false }: { canApprove?: boo
             return (
               <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm text-text-primary">
                 <div>
-                  <strong>{c.title}</strong> ({c.status})
+                  <div className="flex items-center gap-2">
+                    <strong>{c.title}</strong> ({c.status})
+                    <Link
+                      href={`/admin/circulars/${c.id}`}
+                      className="text-[11px] font-medium text-action-primary hover:underline"
+                    >
+                      View details
+                    </Link>
+                  </div>
                   <div className="text-xs text-text-muted">
                     By {c.requester_name ?? c.requested_by_role} • Est. {c.classified_targets?.estimated_headcount ?? 0}
                     {comp ? ` • Delivered: ${comp.delivered}, Viewed: ${comp.viewed}, Noted: ${comp.noted}` : ""}

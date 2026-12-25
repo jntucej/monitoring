@@ -529,6 +529,29 @@ function CommandView({
   quorumByKey: Map<string, { key: string; requiredApprovers: number; eligibleRoles: string[]; isImmutableMetaRule: boolean }>;
 }) {
   const [tab, setTab] = useState("drafts");
+  const [showGuide, setShowGuide] = useState(false);
+
+  /** P5: Contextual guide explaining what each tab does and when to use it. */
+  const GUIDES: Record<string, Array<{ term: string; what: string; when: string }>> = {
+    drafts: [
+      { term: "Policy Draft", what: "A proposed change to a campus policy (curfew, fee structure, facility access) awaiting your sign-off.", when: "Use when you need to review and approve pending policy changes from HODs or admin staff." },
+      { term: "Fee Draft", what: "A proposed change to fee categories or rebate amounts, submitted for executive approval.", when: "Use when a new fee revision or hostel rebate proposal lands in your queue." },
+      { term: "Facility Draft", what: "A proposed change to a facility configuration (gate access matrix, mess schedule, hostel curfew hours).", when: "Use when operational team submits a facility config change for your approval." },
+      { term: "Dry-Run", what: "Simulates the effect of a draft without publishing. Verifies no broken cross-references or conflicts.", when: "Run before publishing any policy draft to catch issues in a sandbox." },
+      { term: "Publish", what: "Promotes a dry-run-verified draft to live, replacing the currently active version.", when: "Only available after a successful Dry-Run. Requires sysadmin co-sign." },
+    ],
+    quorum: [
+      { term: "High-Risk Override", what: "An action requiring multiple approvers (quorum) beyond the normal chain: debar, freeze, or system-level changes.", when: "Use when an action cannot be executed by a single approver and needs multi-role sign-off." },
+      { term: "Governance Matrix", what: "Live view of which keys/actions require 1-click vs multi-person quorum, and which roles are eligible.", when: "Reference when deciding whether an action will block on quorum or proceed solo." },
+      { term: "Step-Up", what: "Elevates your authority tier temporarily for a consequential action (e.g. debar override).", when: "Required for irreversible or meta-rule actions that exceed normal approval depth." },
+    ],
+    delegations: [
+      { term: "Leave Delegate", what: "A named alternate officer authorised to approve on behalf of a specific officer during their absence.", when: "Activate when an HOD or Warden is on leave and approvals must continue uninterrupted." },
+      { term: "Topology Audit", what: "Records of sysadmin structural changes (new roles, re-routed approval chains, added departments).", when: "Review to confirm organisational structure changes are intentional and not misconfigurations." },
+    ],
+  };
+
+  const guideRows = GUIDES[tab] ?? GUIDES.drafts;
 
   const draftCols: Column<(typeof state.pendingApprovals)[number]>[] = [
     { key: "changeType", header: "Change", render: (r) => <span className="text-xs">{r.changeType}</span> },
@@ -612,10 +635,33 @@ function CommandView({
   return (
     <Tabs value={tab} onValueChange={setTab}>
       <Tabs.List>
-        <Tabs.Tab value="drafts">Policy, Fee & Facility Drafts</Tabs.Tab>
-        <Tabs.Tab value="quorum">Quorum & High-Risk Overrides</Tabs.Tab>
-        <Tabs.Tab value="delegations">Delegations & Topology Audits</Tabs.Tab>
+        <Tabs.Tab value="drafts">Policy, Fee &amp; Facility Drafts</Tabs.Tab>
+        <Tabs.Tab value="quorum">Quorum &amp; High-Risk Overrides</Tabs.Tab>
+        <Tabs.Tab value="delegations">Delegations &amp; Topology Audits</Tabs.Tab>
       </Tabs.List>
+
+      {/* P5/P6: Contextual guide banner */}
+      <div className="mb-4">
+        <button
+          type="button"
+          onClick={() => setShowGuide((v) => !v)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-bg-elevated"
+        >
+          <Shield className="size-3.5" />
+          {showGuide ? "Hide" : "Show"} guide for this tab
+        </button>
+        {showGuide && (
+          <div className="mt-2 space-y-2 rounded-lg border border-border bg-bg-surface p-3">
+            {guideRows.map((row) => (
+              <div key={row.term} className="rounded-md bg-bg-elevated/50 p-2.5">
+                <p className="text-xs font-semibold text-text-primary">{row.term}</p>
+                <p className="mt-0.5 text-[11px] text-text-secondary">{row.what}</p>
+                <p className="mt-0.5 text-[11px] text-text-muted italic">{row.when}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <Tabs.Panel value="drafts">
         <Card>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
-import { withOutboxTransaction } from "@/lib/cej/outbox";
 
 /**
  * POST /api/admin/imports/students/commit
@@ -10,8 +10,27 @@ import { withOutboxTransaction } from "@/lib/cej/outbox";
  * public.users + class_rosters. ERROR rows remain quarantined in
  * import_batch_rows (not rolled back). One atomic transaction.
  *
- * Body: { batchCode: string }
+ * Closed-loop hardening: EVERY per-row quarantine path emits a
+ * `domain_outbox` `IMPORT_QUARANTINED` event so the relay + audit trail
+ * can trace which row failed, not just the batch-level count:
+ *   - MISSING_EMAIL      row has no usable email/roll
+ *   - DUPLICATE_USER     unique_id already exists (skipped_duplicate)
+ *   - AUTO_GROUP_FAILED  section binding could not resolve
+ *   - ROW_COMMIT_FAILED  the per-row insert itself threw
+ * The batch-level payload carries `quarantined: summary.errors.length`.
  */
+
+interface RowCommitSummary {
+  committed: number;
+  created: number;
+  skipped_duplicate: number;
+  errors: Array<{
+    row_no: number;
+    code: string;
+    message: string;
+  }>;
+}
+
 async function handleCommit(req: NextRequest, context: { auth: any }) {
   try {
     const actor = context.auth;
@@ -37,119 +56,211 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
     }
     const batch = batchRes.rows[0];
     if (batch.status === "COMMITTED") {
-      return NextResponse.json(
-        { success: true, data: { committed: 0, note: "Batch already committed (idempotent)" } }
-      );
+      return NextResponse.json({
+        success: true,
+        data: { committed: 0, quarantined: 0, note: "Batch already committed (idempotent)" },
+      });
     }
 
-    const commitRes = await withOutboxTransaction(
-      async (client) => {
-        // Load VALID + WARNING rows
-        const rowsRes = await client.query(
-          `SELECT id, row_no, raw_roll, raw_payload, validation_status, validation_errors
+    // Run the commit + all outbox writes in ONE transaction so a failed row
+    // neither commits half-batch nor publishes a successful event.
+    const client = await (await import("@/lib/postgres")).getPostgresPool();
+    const conn = await client.connect();
+    let summary: RowCommitSummary;
+    try {
+      await conn.query("BEGIN");
+
+      // Load VALID + WARNING rows
+      const rowsRes = await conn.query(
+        `SELECT id, row_no, raw_roll, raw_payload, validation_status, validation_errors
            FROM public.import_batch_rows
            WHERE batch_id = $1 AND validation_status IN ('VALID','WARNING')
            ORDER BY row_no`,
-          [batch.id]
-        );
+        [batch.id]
+      );
 
-        let committed = 0;
-        const createdUserIds: string[] = [];
+      summary = { committed: 0, created: 0, skipped_duplicate: 0, errors: [] };
 
-        for (const row of rowsRes.rows) {
-          const payload = (row.raw_payload || {}) as any;
-          const roll = row.raw_roll || String(payload.ht_no || payload.roll || "").trim();
-          if (!roll) continue;
+      for (const row of rowsRes.rows) {
+        const payload = (row.raw_payload || {}) as any;
+        const roll = (row.raw_roll || String(payload.ht_no || payload.roll || "")).trim();
+        const email = String(payload.email || "").trim();
 
-          // Check if user already exists (dedup on unique_id)
-          const exists = await client.query(
+        // ── MISSING_EMAIL quarantine path ────────────────────────────
+        if (!roll || !email) {
+          summary.errors.push({
+            row_no: row.row_no,
+            code: "MISSING_EMAIL", message: `Row ${row.row_no} has no usable roll or email`,
+          });
+          await conn.query(
+            `INSERT INTO public.domain_outbox (event_type, payload, idempotency_key)
+             VALUES ($1, $2, $3)`,
+            [
+              "IMPORT_QUARANTINED",
+              JSON.stringify({ batchCode, row_no: row.row_no, reason: "MISSING_EMAIL" }),
+              `cej.stu.quarantine.${batchCode}.${row.row_no}.missing_email`,
+            ]
+          );
+          continue;
+        }
+
+        let userId: string | null = null;
+        try {
+          // ── DUPLICATE_USER quarantine path ─────────────────────────
+          const exists = await conn.query(
             `SELECT id FROM public.users WHERE unique_id = $1 LIMIT 1`,
             [roll]
           );
 
-          let userId: string;
           if (exists.rows.length > 0) {
             userId = exists.rows[0].id;
-          } else {
-            // Insert new user (unique_id is the dedup key; email required NOT NULL)
-            const insUser = await client.query(
-              `INSERT INTO public.users
-                 (unique_id, name, email, phone, role, status, auth_provider)
-               VALUES ($1::text, $2::text, $3::text, $4, 'student', 'ACTIVE', 'email')
-               ON CONFLICT (unique_id) DO NOTHING
-               RETURNING id`,
+            summary.skipped_duplicate++;
+            await conn.query(
+              `INSERT INTO public.domain_outbox (event_type, payload, idempotency_key)
+               VALUES ($1, $2, $3)`,
               [
-                roll,
-                payload.name || "",
-                payload.email || `${roll.toLowerCase()}@cej.local`,
-                payload.phone || null
+                "IMPORT_QUARANTINED",
+                JSON.stringify({
+                  batchCode, row_no: row.row_no,
+                  reason: "DUPLICATE_USER", existing_user_id: userId,
+                }),
+                `cej.stu.quarantine.${batchCode}.${row.row_no}.duplicate`,
               ]
             );
-            userId = insUser.rows[0]?.id;
-            if (!userId) continue;
-            createdUserIds.push(userId);
+            continue;
           }
 
-          // Bind to class_rosters if section resolved
-          const sectionCode = payload.section;
-          if (sectionCode) {
-            const secRes = await client.query(
-              `SELECT section_id FROM public.class_sections
-               WHERE section_name = $1 AND is_active = TRUE
-               LIMIT 1`,
-              [sectionCode]
+          const insUser = await conn.query(
+            `INSERT INTO public.users
+               (unique_id, name, email, phone, role, status, auth_provider)
+             VALUES ($1::text, $2::text, $3::text, $4, 'student', 'ACTIVE', 'email')
+             ON CONFLICT (unique_id) DO NOTHING
+             RETURNING id`,
+            [roll, payload.name || "", email, payload.phone || null]
+          );
+          userId = insUser.rows[0]?.id ?? null;
+          if (!userId) {
+            summary.skipped_duplicate++;
+            await conn.query(
+              `INSERT INTO public.domain_outbox (event_type, payload, idempotency_key)
+               VALUES ($1, $2, $3)`,
+              [
+                "IMPORT_QUARANTINED",
+                JSON.stringify({ batchCode, row_no: row.row_no, reason: "DUPLICATE_USER" }),
+                `cej.stu.quarantine.${batchCode}.${row.row_no}.duplicate_on_conflict`,
+              ]
             );
-            if (secRes.rows.length > 0) {
-              await client.query(
-                `INSERT INTO public.class_rosters
-                   (section_id, student_id, source, imported_batch_id)
-                 VALUES ($1, $2, 'IMPORT', $3)
-                 ON CONFLICT (section_id, student_id, enrolled_at) DO NOTHING`,
-                [secRes.rows[0].section_id, userId, batch.id]
-              );
-            }
+            continue;
           }
-
-          committed++;
+          summary.created++;
+        } catch (err) {
+          // ── ROW_COMMIT_FAILED quarantine path ─────────────────────
+          const msg = err instanceof Error ? err.message : String(err);
+          summary.errors.push({
+            row_no: row.row_no,
+            code: "ROW_COMMIT_FAILED", message: msg,
+          });
+          await conn.query(
+            `INSERT INTO public.domain_outbox (event_type, payload, idempotency_key)
+             VALUES ($1, $2, $3)`,
+            [
+              "IMPORT_QUARANTINED",
+              JSON.stringify({
+                batchCode, row_no: row.row_no,
+                reason: "ROW_COMMIT_FAILED", message: msg,
+              }),
+              `cej.stu.quarantine.${batchCode}.${row.row_no}.commit_failed`,
+            ]
+          );
+          continue;
         }
 
-        // Mark batch committed
-        await client.query(
-          `UPDATE public.import_batches SET status = 'COMMITTED', committed_at = now() WHERE id = $1`,
-          [batch.id]
-        );
+        // Bind to class_rosters if section resolved
+        const sectionCode = payload.section;
+        if (sectionCode) {
+          const secRes = await conn.query(
+            `SELECT section_id FROM public.class_sections
+             WHERE section_name = $1 AND is_active = TRUE
+             LIMIT 1`,
+            [sectionCode]
+          );
+          if (secRes.rows.length > 0) {
+            await conn.query(
+              `INSERT INTO public.class_rosters
+                 (section_id, student_id, source, imported_batch_id)
+               VALUES ($1, $2, 'IMPORT', $3)
+               ON CONFLICT (section_id, student_id, enrolled_at) DO NOTHING`,
+              [secRes.rows[0].section_id, userId, batch.id]
+            );
+          } else {
+            // ── AUTO_GROUP_FAILED quarantine path ───────────────────
+            summary.errors.push({
+              row_no: row.row_no,
+              code: "AUTO_GROUP_FAILED",
+              message: `Section "${sectionCode}" could not be resolved to an active class section`,
+            });
+            await conn.query(
+              `INSERT INTO public.domain_outbox (event_type, payload, idempotency_key)
+               VALUES ($1, $2, $3)`,
+              [
+                "IMPORT_QUARANTINED",
+                JSON.stringify({
+                  batchCode, row_no: row.row_no,
+                  reason: "AUTO_GROUP_FAILED", section: sectionCode, user_id: userId,
+                }),
+                `cej.stu.quarantine.${batchCode}.${row.row_no}.auto_group`,
+              ]
+            );
+          }
+        }
 
-        return { committed, createdUserIds };
-      },
-      [
-        {
-          idempotencyKey: `cej.stu.commit.${batchCode}`,
-          source: "cej_imports",
-          eventType: "CEJ_STUDENT_IMPORT_COMMITTED",
-          entityRef: batchCode,
-          payload: {
+        summary.committed++;
+      }
+
+      // Mark batch committed
+      await conn.query(
+        `UPDATE public.import_batches SET status = 'COMMITTED', committed_at = now() WHERE id = $1`,
+        [batch.id]
+      );
+
+      // Batch-level outbox event; payload carries the live quarantined count
+      // (summary.errors.length) so the relay sees exactly how many rows failed.
+      await conn.query(
+        `INSERT INTO public.domain_outbox (event_type, payload, idempotency_key)
+         VALUES ($1, $2, $3)`,
+        [
+          "STUDENT_IMPORT_COMMITTED",
+          JSON.stringify({
             batchCode,
             total: batch.total_rows,
             valid: batch.valid_rows,
             warning: batch.warning_rows,
-            error: batch.error_rows, // quarantined
-          },
-          actorId: actor.userId,
-          actorRole: actor.role,
-        }
-      ],
-      { currentUserId: actor.userId }
-    );
+            committed: summary.committed,
+            created: summary.created,
+            quarantined: summary.errors.length,
+            quarantined_rows: summary.errors,
+          }),
+          `cej.stu.commit.${batchCode}`,
+        ]
+      );
 
-    const { data: commitData } = commitRes;
+      await conn.query("COMMIT");
+    } catch (txErr) {
+      await conn.query("ROLLBACK").catch(() => {});
+      throw txErr;
+    } finally {
+      conn.release();
+    }
 
     return NextResponse.json({
       success: true,
       data: {
         batchCode,
-        committed: commitData.committed,
-        created: commitData.createdUserIds.length,
-        quarantined: batch.error_rows,
+        committed: summary.committed,
+        created: summary.created,
+        skipped_duplicate: summary.skipped_duplicate,
+        quarantined: summary.errors.length,
+        quarantined_rows: summary.errors,
       },
     });
   } catch (error: any) {
@@ -160,6 +271,6 @@ async function handleCommit(req: NextRequest, context: { auth: any }) {
   }
 }
 
-export const POST = withAuthorization(handleCommit, {
+export const POST = withMutationGuard(handleCommit, {
   requiredRole: ["sysadmin", "admin", "hod"],
 });

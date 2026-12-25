@@ -1,14 +1,11 @@
 "use client";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
 
-import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { PeopleRegisterView } from "../_shared/PeopleRegisterView";
 
 function PeopleRegister() {
-  const searchParams = useSearchParams();
-  const personParam = searchParams.get("person");
   return (
     <div className="space-y-4">
       <ContextSituationBar
@@ -20,7 +17,7 @@ function PeopleRegister() {
         primaryAction={{ label: "Assignment Tree", href: "/principal/people/assignment-tree" }}
         secondaryAction={{ label: "Departments Roster", href: "/principal/people/departments" }}
       />
-      <PeopleRegisterView personParam={personParam} />
+      <PeopleRegisterView />
     </div>
   );
 }

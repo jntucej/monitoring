@@ -38,6 +38,21 @@ function mAlert(row: Record<string, unknown>): Alert {
     studentRoll: row.user_unique_id != null ? String(row.user_unique_id) : undefined,
     timestamp: String(row.timestamp ?? new Date().toISOString()),
     resolved: Boolean(row.resolved),
+    status:
+      typeof row.status === "string" && row.status
+        ? (row.status as Alert["status"])
+        : undefined,
+    resolvedAt: row.resolved_at != null ? String(row.resolved_at) : undefined,
+    resolvedBy: row.resolved_by != null ? String(row.resolved_by) : undefined,
+    acknowledgedBy: row.acknowledged_by != null ? String(row.acknowledged_by) : undefined,
+    acknowledgedAt: row.acknowledged_at != null ? String(row.acknowledged_at) : undefined,
+    assignedTo: row.assigned_to != null ? String(row.assigned_to) : undefined,
+    assignedAt: row.assigned_at != null ? String(row.assigned_at) : undefined,
+    escalationLevel: typeof row.escalation_level === "number" ? row.escalation_level : undefined,
+    resolutionNote: typeof row.resolution_note === "string" ? row.resolution_note : undefined,
+    dismissed: Boolean(row.status === "dismissed"),
+    dismissedBy: row.dismissed_by != null ? String(row.dismissed_by) : undefined,
+    dismissedAt: row.dismissed_at != null ? String(row.dismissed_at) : undefined,
   };
 }
 
@@ -48,7 +63,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: { userId: string; role:
     const db = getSupabaseServiceClient();
     const { data: unresolved, error: unErr } = await db
       .from("alerts")
-      .select("id, severity, title, message, location_id, user_unique_id, timestamp, resolved")
+      .select("*")
       .eq("resolved", false)
       .order("timestamp", { ascending: false })
       .limit(200);
@@ -149,7 +164,13 @@ async function handlePost(req: NextRequest, { auth }: { auth: { userId: string; 
       const nowIso = new Date().toISOString();
       const { error: updErr } = await db
         .from("alerts")
-        .update({ resolved: true, resolved_at: nowIso, resolved_by: auth.userId })
+        .update({
+          resolved: true,
+          resolved_at: nowIso,
+          resolved_by: auth.userId,
+          status: "resolved",
+          resolution_note: resolution || null,
+        })
         .eq("id", alertId);
       if (updErr) throw new Error(updErr.message);
     }

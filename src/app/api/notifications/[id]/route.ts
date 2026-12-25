@@ -1,5 +1,7 @@
 // src/app/api/notifications/[id]/route.ts
-// PATCH /api/notifications/[id] — mark a notification read for its recipient.
+// PATCH /api/notifications/[id] — mark a notification read or unread for its
+// recipient. Body: { "read"?: boolean } (defaults to read=true; "unread":
+// true is also accepted for backwards compatibility).
 
 import { NextRequest } from "next/server";
 import { withMutationGuard } from "@/server/http/mutation-guard";
@@ -12,30 +14,49 @@ function getId(req: NextRequest): string {
   return decodeURIComponent(segments[segments.length - 1] ?? "");
 }
 
+async function resolveReadFlag(req: NextRequest): Promise<boolean> {
+  try {
+    const body = (await req.json()) as { read?: unknown; unread?: unknown } | null;
+    if (body && typeof body.read === "boolean") return body.read;
+    if (body && typeof body.unread === "boolean") return !body.unread;
+  } catch {
+    // Empty/non-JSON body keeps the legacy "mark as read" behavior.
+  }
+  return true;
+}
+
 async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
   const id = getId(req);
   if (!id) return fail("VALIDATION_ERROR", "id required", 400);
 
-  // §8 recipient ownership. A user may only mark read the rows addressed to
-  // them (recipient_id = their id) plus true campus-wide broadcasts
-  // (recipient_type = 'all'). Anything else — including rows sent to another
-  // user or to a role/department they don't belong to — is not theirs to
-  // silence. Admins / sysadmins retain cross-recipient read-management.
-  // This mirrors /api/notifications/read-all, which keys strictly on
-  // recipient_id = auth.userId.
+  const read = await resolveReadFlag(req);
+
+  // §8 recipient ownership. A user may only update rows addressed to them
+  // (recipient_id = their id), their role (recipient_id/recipient_type = role),
+  // or true campus-wide broadcasts (recipient_type = 'all' / recipient_id =
+  // 'all'). This mirrors GET /api/notifications and /api/notifications/read-all
+  // so the buttons operate on exactly the rows the user can see. Admins /
+  // sysadmins retain cross-recipient management.
   const isPrivileged = auth.role === "admin" || auth.role === "sysadmin";
 
+  const readAtExpr = read ? "COALESCE(read_at, NOW())" : "NULL";
   const sql = isPrivileged
     ? `UPDATE public.notifications
-         SET read_at = COALESCE(read_at, NOW())
+         SET read_at = ${readAtExpr}
        WHERE id = $1
        RETURNING id, recipient_id, read_at`
     : `UPDATE public.notifications
-         SET read_at = COALESCE(read_at, NOW())
+         SET read_at = ${readAtExpr}
        WHERE id = $1
-         AND (recipient_type = 'all' OR recipient_id = $2)
+         AND (
+           recipient_id = $2
+           OR recipient_id = $3
+           OR recipient_type = $3
+           OR recipient_id = 'all'
+           OR recipient_type = 'all'
+         )
        RETURNING id, recipient_id, read_at`;
-  const params: (string)[] = isPrivileged ? [id] : [id, auth.userId];
+  const params: string[] = isPrivileged ? [id] : [id, auth.userId, auth.role];
 
   const { rows, rowCount } = await query<{
     id: string;
@@ -44,7 +65,32 @@ async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }): P
   }>(sql, params);
   if (!rowCount || !rows[0]) return fail("NOT_FOUND", "Notification not found", 404);
 
-  return ok({ id: rows[0].id, readAt: rows[0].read_at });
+  return ok({ id: rows[0].id, readAt: rows[0].read_at, read });
+}
+
+/**
+ * DELETE /api/notifications/[id] — remove a notification for its recipient.
+ * Same ownership rule as PATCH: only the recipient (or a campus-wide
+ * broadcast they received) may delete; admins/sysadmins may remove any.
+ */
+async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
+  const id = getId(req);
+  if (!id) return fail("VALIDATION_ERROR", "id required", 400);
+
+  const isPrivileged = auth.role === "admin" || auth.role === "sysadmin";
+
+  const sql = isPrivileged
+    ? `DELETE FROM public.notifications WHERE id = $1 RETURNING id`
+    : `DELETE FROM public.notifications
+         WHERE id = $1 AND (recipient_type = 'all' OR recipient_id = $2)
+         RETURNING id`;
+  const params: string[] = isPrivileged ? [id] : [id, auth.userId];
+
+  const { rowCount } = await query<{ id: string }>(sql, params);
+  if (!rowCount) return fail("NOT_FOUND", "Notification not found or not yours", 404);
+
+  return ok({ deleted: true, id });
 }
 
 export const PATCH = withMutationGuard(handlePatch);
+export const DELETE = withMutationGuard(handleDelete);

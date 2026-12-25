@@ -32,7 +32,7 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }): Promis
       created_at: string;
     }>(
       `SELECT id, location_code, name, location, type, is_active, audience, created_at
-         FROM public.gates
+         FROM public.locations
         ORDER BY location_code`
     );
 
@@ -88,7 +88,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
     }
 
     const exists = await query<{ id: string }>(
-      `SELECT id FROM public.gates WHERE location_code = $1 LIMIT 1`,
+      `SELECT id FROM public.locations WHERE location_code = $1 LIMIT 1`,
       [locationCode]
     );
     if (exists.rows.length > 0) {
@@ -113,7 +113,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }): Promise
       is_active: boolean;
       audience: string | null;
     }>(
-      `INSERT INTO public.gates (location_code, name, location, type, audience, is_active)
+      `INSERT INTO public.locations (location_code, name, location, type, audience, is_active)
        VALUES ($1, $2, $3, $4, $5, TRUE)
        RETURNING id, location_code, name, location, type, is_active, audience`,
       [locationCode, name || locationCode, location, type, audience]

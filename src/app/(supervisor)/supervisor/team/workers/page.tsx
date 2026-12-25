@@ -4,6 +4,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { WorkersView } from "../../_shared/WorkersView";
+import { WorkforceDirectory } from "@/components/supervisor/WorkforceDirectory";
 
 export default function WorkersPage() {
   return (
@@ -19,6 +20,8 @@ export default function WorkersPage() {
         primaryAction={{ label: "Shift Schedule", href: "/supervisor/team/shifts" }}
         secondaryAction={{ label: "Curfew Oversight", href: "/supervisor/team/curfew" }}
       />
+      {/* Part 5.1 — searchable workforce directory with profile tabs. */}
+      <WorkforceDirectory />
       <WorkersView />
       <DrillDownNav links={ [
   { href: "/supervisor/team/shifts", label: "Assignments" },

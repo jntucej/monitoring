@@ -51,6 +51,7 @@ import {
 } from "@/server/http/errors";
 import { setUserFlag, addNotification, getStudentGuardianLink } from "@/lib/db";
 import { sendSMS } from "@/lib/integrations/sms";
+import { checkUnapprovedMidDayExit } from "@/server/services/scan/unapproved-midday-exit";
 
 /**
  * OUT-scan duration caps.
@@ -862,19 +863,41 @@ async function recordScanInner(input: RecordScanInput): Promise<RecordScanResult
               gateId: gate.id,
               direction: input.direction,
               scanId,
-              error: notifErr instanceof Error ? notifErr.message : String(notifErr),
+              error: notifErr instanceof Error ? notifErr.message : String(notifErr)
             },
           });
         }
       })();
     }
+
+    // 14a. UNAPPROVED_MIDDAY_EXIT check: on OUT scans with a reason that is
+    //      NOT a normal daily-activity reason, verify there is a live approved
+    //      permission for this person. If none, flag the exit as unapproved.
+    if (input.direction === "OUT" && !isDuplicate && finalLog) {
+      const unapprovedExit = await checkUnapprovedMidDayExit({
+        userId: person.id,
+        reason: input.reason ?? null,
+        scanTimestamp: new Date().toISOString(),
+      });
+      if (unapprovedExit && unapprovedExit.isUnapproved) {
+        await auditWrite({
+          action: "UNAPPROVED_MIDDAY_EXIT",
+          userId: person.id,
+          userName: person.name,
+          role: "system",
+          details: {
+            personId: person.id,
+            reason: input.reason ?? null,
+            gateId: gate.id,
+            scanId: scanId,
+            checkAt: unapprovedExit.checkedAt,
+          },
+        });
+      }
+    }
   }
 
-  // Idempotency gate + transactional outbox (reliability layer): the dedup
-  // check and the domain_outbox insert run in the SAME Postgres transaction
-  // (withTransaction). This is the context-aware, closed-loop guarantee —
-  // a crash between the two writes can never leave an unprocessed event
-  // marked as processed, or a processed event without its outbox row.
+  // Idempotency gate + transactional outbox
   // The outbox relay worker (FOR UPDATE SKIP LOCKED + 5-retry backoff +
   // DEAD_LETTER) picks the row up asynchronously; a crash after COMMIT but
   // before relay leaves the row PENDING for the next sweep.

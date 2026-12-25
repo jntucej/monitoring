@@ -15,7 +15,17 @@ function relativeAge(iso: string, now: number): string {
 }
 
 async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
-  const [countsRes, priorityRes, impactRes, delegationsRes, emergencyRes, examsRes, alertsRes] =
+  const [
+    countsRes,
+    priorityRes,
+    impactRes,
+    workflowRes,
+    waitingRes,
+    delegationsRes,
+    emergencyRes,
+    examsRes,
+    alertsRes,
+  ] =
     await Promise.all([
       // Counts by state
       query<{
@@ -81,6 +91,32 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
          WHERE p.current_stage = 'principal'
            AND p.status IN ('PENDING','ESCALATED')`
       ).catch(() => ({ rows: [{ students: "0", faculty: "0", total: "0" }] })),
+
+      // Pending breakdown by workflow type (student / faculty / hostel / exam / staff_leave / other)
+      query<{ workflow_type: string; pending: string; escalated: string; overdue: string }>(
+        `SELECT p.workflow_type,
+           COUNT(*) FILTER (WHERE p.status = 'PENDING') AS pending,
+           COUNT(*) FILTER (WHERE p.status = 'ESCALATED') AS escalated,
+           COUNT(*) FILTER (WHERE p.sla_deadline IS NOT NULL AND p.sla_deadline < NOW()) AS overdue
+         FROM permissions p
+         WHERE p.current_stage IN ('principal','warden_or_principal')
+           AND p.status IN ('PENDING','ESCALATED')
+         GROUP BY p.workflow_type
+         ORDER BY COUNT(*) DESC`
+      ).catch(() => ({ rows: [] as any[] })),
+
+      // Waiting time: median + max days any pending item has sat in the principal queue
+      query<{ median_days: string; max_days: string }>(
+        `SELECT
+           COALESCE(percentile_cont(0.5) WITHIN GROUP (ORDER BY waiting_days), 0)::int AS median_days,
+           COALESCE(MAX(waiting_days), 0)::int AS max_days
+         FROM (
+           SELECT ROUND(EXTRACT(EPOCH FROM (NOW() - p.created_at)) / 86400.0) AS waiting_days
+           FROM permissions p
+           WHERE p.current_stage IN ('principal','warden_or_principal')
+             AND p.status IN ('PENDING','ESCALATED')
+         ) t`
+      ).catch(() => ({ rows: [{ median_days: "0", max_days: "0" }] })),
 
       // Delegation health
       query<{
@@ -148,7 +184,7 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
         `SELECT a.id, a.severity, a.title, a.message, a.location_id,
                 g.name AS location_name, a.timestamp, a.resolved
            FROM alerts a
-           LEFT JOIN gates g ON g.id = a.location_id
+           LEFT JOIN locations g ON g.id = a.location_id
           WHERE a.resolved = FALSE
           ORDER BY a.timestamp DESC
           LIMIT 5`
@@ -157,6 +193,13 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
 
   const c = countsRes.rows[0];
   const impact = impactRes.rows[0];
+  const byWorkflow = workflowRes.rows.map((r) => ({
+    workflow_type: r.workflow_type,
+    pending: Number(r.pending),
+    escalated: Number(r.escalated),
+    overdue: Number(r.overdue),
+  }));
+  const waiting = waitingRes.rows[0];
   const delegations = delegationsRes.rows[0];
   const exams = examsRes.rows[0];
 
@@ -192,6 +235,11 @@ async function handleGet(_req: NextRequest, _context?: { auth: AuthContext }) {
       students: Number(impact.students),
       faculty: Number(impact.faculty),
       total: Number(impact.total),
+    },
+    pendingByWorkflow: byWorkflow,
+    pendingWaitingDays: {
+      median: Number(waiting?.median_days ?? 0),
+      max: Number(waiting?.max_days ?? 0),
     },
     delegations: {
       active: Number(delegations.active),

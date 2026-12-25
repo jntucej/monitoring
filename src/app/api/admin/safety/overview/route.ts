@@ -50,7 +50,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
         const res = await query(
           `
           SELECT id::text, location_code, is_active
-          FROM gates
+          FROM locations
           ORDER BY location_code
           `
         );

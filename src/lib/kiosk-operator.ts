@@ -81,7 +81,7 @@ export async function resolveKioskGateId(
 
   for (const gid of candidates) {
     const res = await query<{ id: string; name: string; is_active: boolean }>(
-      `SELECT id, name, is_active FROM public.gates WHERE id = $1`,
+      `SELECT id, name, is_active FROM public.locations WHERE id = $1`,
       [gid]
     );
     const gate = res.rows[0];
@@ -124,7 +124,7 @@ export async function resolveKioskGateIdForOperator(
   if (!candidate) return null;
 
   const res = await query<{ id: string; name: string; is_active: boolean }>(
-    `SELECT id, name, is_active FROM public.gates WHERE id = $1`,
+    `SELECT id, name, is_active FROM public.locations WHERE id = $1`,
     [candidate]
   );
   const gate = res.rows[0];

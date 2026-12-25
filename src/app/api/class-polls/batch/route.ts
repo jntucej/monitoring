@@ -6,6 +6,7 @@
 
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 
 const ALL_ROLES = [
   "faculty", "hod", "admin", "sysadmin", "supervisor", "principal",
@@ -14,7 +15,7 @@ const ALL_ROLES = [
 
 import { handleBatchPost } from "../route";
 
-export const POST = withAuthorization(
+export const POST = withMutationGuard(
   (req: NextRequest, ctx: { auth: import("@/lib/authContext").AuthContext }) =>
     Promise.resolve(handleBatchPost(req, ctx.auth)),
   { requiredRole: [...ALL_ROLES] },

@@ -32,7 +32,7 @@ async function handler(_req: NextRequest, _ctx: { auth: AuthContext }): Promise<
     const [gatesRes, devicesRes] = await Promise.all([
       query<GateRow>(
         `SELECT id, location_code, name, location, type, is_active, audience, created_at
-           FROM public.gates
+           FROM public.locations
           ORDER BY location_code ASC`
       ),
       query<DeviceSettingRow>(

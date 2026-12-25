@@ -199,15 +199,17 @@ function AdminAlertsInner() {
         headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ alertId: id }),
       });
-      const json = await res.json();
-      if (json.success) {
-        setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, resolved: true } : a)));
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, resolved: true, status: "resolved" } : a)));
         addToast({ variant: "success", title: "Alert resolved", message: "The alert was marked as resolved." });
       } else {
         addToast({
           variant: "error",
           title: "Resolve failed",
-          message: (typeof json.error === "string" ? json.error : json.error?.message) || "Failed to resolve alert",
+          message:
+            (typeof json?.error === "string" ? json.error : json?.error?.message) ||
+            `Failed to resolve alert (HTTP ${res.status})`,
         });
       }
     } catch {
@@ -219,37 +221,62 @@ function AdminAlertsInner() {
 
   return (
     <div className="space-y-6">
-      <ContextSituationBar
-        roleLabel="Campus Admin"
-        purpose="Triage real-time campus perimeter, attendance, hardware, and curfew security incidents across all gates."
-        contextLabel="Alert Center"
-        why="Investigating security and operational alerts promptly maintains perimeter integrity and safeguards campus safety protocols."
-        statusTone={alerts.some((a) => !a.resolved && a.severity === "critical") ? "critical" : alerts.some((a) => !a.resolved) ? "warn" : "ok"}
-        statusPill={`${alerts.filter((a) => !a.resolved).length} unresolved`}
-        statusSummary={
-          alerts.filter((a) => !a.resolved).length > 0
-            ? `${alerts.filter((a) => !a.resolved).length} active alert${alerts.filter((a) => !a.resolved).length === 1 ? "" : "s"} requiring resolution or monitoring.`
-            : "All operational and perimeter alerts are currently resolved."
-        }
-        primaryAction={{ label: "Exceptions Log", href: "/admin/exceptions" }}
-        secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
-      />
-      <AnalyticsChartCard
-        label="Alert Severity Distribution"
-        value={alerts.length}
-        hint="Active and resolved alerts by severity"
-        href="/admin/alerts"
-        data={[
-          { name: "Critical", value: alerts.filter((a) => a.severity === "critical").length },
-          { name: "High", value: alerts.filter((a) => a.severity === "high").length },
-          { name: "Medium", value: alerts.filter((a) => a.severity === "medium").length },
-          { name: "Low", value: alerts.filter((a) => a.severity === "low").length },
-        ]}
-        xKey="name"
-        series={[{ key: "value", label: "Alerts", color: "#ef4444" }]}
-        type="bar"
-        allowedTypes={["bar", "pie", "radial"]}
-      />
+      {error ? (
+        <div className="surface-card bg-rose-500/5 p-4 text-sm" role="alert">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="size-4 text-action-danger shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-medium text-text-primary">Alerts unavailable</p>
+              <p className="text-xs text-text-muted mt-0.5">
+                {alerts.length > 0
+                  ? `Showing ${alerts.length} previously loaded alert(s) while the feed is unreachable: ${error}`
+                  : `The alert feed could not be loaded: ${error}`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setLoading(true); void load(); }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-2.5 py-1.5 text-xs font-medium text-text-primary hover:bg-bg-elevated"
+            >
+              <RefreshCw className="size-3.5" /> Retry
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ContextSituationBar
+            roleLabel="Campus Admin"
+            purpose="Triage real-time campus perimeter, attendance, hardware, and curfew security incidents across all gates."
+            contextLabel="Alert Center"
+            why="Investigating security and operational alerts promptly maintains perimeter integrity and safeguards campus safety protocols."
+            statusTone={alerts.some((a) => !a.resolved && a.severity === "critical") ? "critical" : alerts.some((a) => !a.resolved) ? "warn" : "ok"}
+            statusPill={`${alerts.filter((a) => !a.resolved).length} unresolved`}
+            statusSummary={
+              alerts.filter((a) => !a.resolved).length > 0
+                ? `${alerts.filter((a) => !a.resolved).length} active alert${alerts.filter((a) => !a.resolved).length === 1 ? "" : "s"} requiring resolution or monitoring.`
+                : "All operational and perimeter alerts are currently resolved."
+            }
+            primaryAction={{ label: "Exceptions Log", href: "/admin/exceptions" }}
+            secondaryAction={{ label: "Campus Reports", href: "/admin/reports" }}
+          />
+          <AnalyticsChartCard
+            label="Alert Severity Distribution"
+            value={alerts.length}
+            hint="Active and resolved alerts by severity"
+            href="/admin/alerts"
+            data={[
+              { name: "Critical", value: alerts.filter((a) => a.severity === "critical").length },
+              { name: "High", value: alerts.filter((a) => a.severity === "high").length },
+              { name: "Medium", value: alerts.filter((a) => a.severity === "medium").length },
+              { name: "Low", value: alerts.filter((a) => a.severity === "low").length },
+            ]}
+            xKey="name"
+            series={[{ key: "value", label: "Alerts", color: "#ef4444" }]}
+            type="bar"
+            allowedTypes={["bar", "pie", "radial"]}
+          />
+        </>
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold text-text-primary">Alert Center</h1>
@@ -332,11 +359,17 @@ function AdminAlertsInner() {
                 header: "Details",
                 accessor: (a: Alert) => {
                   const style = SEVERITY_STYLES[a.severity] ?? SEVERITY_STYLES.low;
+                  const status = a.status ?? (a.resolved ? "resolved" : "open");
                   return (
                     <div className="flex flex-wrap gap-2">
                       <span className={`text-xs font-semibold uppercase px-2 py-0.5 rounded ${style.bg} ${style.text}`}>
                         {style.label}
                       </span>
+                      {status !== "open" && (
+                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-bg-elevated text-text-muted">
+                          {status}
+                        </span>
+                      )}
                       {a.studentRoll && (
                         <span className="text-xs font-mono text-text-muted">{a.studentRoll}</span>
                       )}
@@ -353,19 +386,29 @@ function AdminAlertsInner() {
               },
               {
                 header: "Action",
-                accessor: (a: Alert) =>
-                  !a.resolved ? (
-                    <button
-                      onClick={() => setConfirmTarget(a)}
-                      disabled={busyId === a.id}
-                      className="surface-card text-xs px-2.5 py-1 bg-emerald-500/10 text-action-success hover:bg-emerald-500/20 inline-flex items-center gap-1 disabled:opacity-50"
+                accessor: (a: Alert) => (
+                  <div className="flex items-center gap-2">
+                    {!a.resolved ? (
+                      <button
+                        onClick={() => setConfirmTarget(a)}
+                        disabled={busyId === a.id}
+                        className="surface-card text-xs px-2.5 py-1 bg-emerald-500/10 text-action-success hover:bg-emerald-500/20 inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Check className="size-3.5" />
+                        {busyId === a.id ? "Resolving…" : "Resolve"}
+                      </button>
+                    ) : (
+                      <span className="text-xs text-emerald-400/70">Resolved</span>
+                    )}
+                    <Link
+                      href={`/admin/alerts/${encodeURIComponent(a.id)}`}
+                      onClick={() => setActiveAlert(null)}
+                      className="text-xs font-medium text-action-primary hover:underline inline-flex items-center gap-1"
                     >
-                      <Check className="size-3.5" />
-                      {busyId === a.id ? "Resolving…" : "Resolve"}
-                    </button>
-                  ) : (
-                    <span className="text-xs text-emerald-400/70">Resolved</span>
-                  ),
+                      Detail <ExternalLink className="size-3" />
+                    </Link>
+                  </div>
+                ),
               },
             ]}
             data={visible}

@@ -195,7 +195,7 @@ function fallbackTierForRole(role: string): number {
   return 3;
 }
 
-interface DbUser {
+export interface DbUser {
   id: string;
   name: string;
   role: string;
@@ -207,6 +207,20 @@ interface DbUser {
   year?: number | null;
   section?: string | null;
   hostel_block?: string | null;
+  /** Number of active class periods this user teaches (senior dual-capacity signal). */
+  teaching_periods?: number;
+  /**
+   * Acting-capacity / dual-role relationships sourced from
+   * hierarchy_relationships: `delegates_to`, `acts_on_behalf_of`,
+   * `coordinates_with`. Lets the map render badges like "Also teaches CSE-1A"
+   * or "Acting EEE HOD" next to the primary role.
+   */
+  acting_capacities?: Array<{
+    label: string | null;
+    relationship: string;
+    scope_id: string | null;
+    expires: string | null;
+  }>;
 }
 
 interface RelationshipRow {
@@ -397,7 +411,45 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
         `SELECT u.id::text AS id, u.name, u.role, u.status, u.department_id::text AS department_id,
                 u.unique_id,
                 COALESCE(d.code, d.name) AS department_label,
-                s.roll, s.year, s.section, s.hostel_block
+                s.roll, s.year, s.section, s.hostel_block,
+                (SELECT count(*) FROM class_periods cp
+                  WHERE cp.faculty_id = u.id AND (cp.slot_status IS NULL OR cp.slot_status <> 'cancelled'))::int AS teaching_periods,
+                (SELECT coalesce(jsonb_agg(
+                    CASE WHEN fd.leave_type IS NOT NULL
+                        THEN jsonb_build_object(
+                          'label', coalesce(fd.delegate_label, 'delegate'),
+                          'leave_type', fd.leave_type,
+                          'window_end', fd.window_end::text,
+                          'notes', coalesce(fd.handover_notes, '')
+                        )
+                        ELSE jsonb_build_object(
+                          'label', coalesce(h.description, 'delegated duty'),
+                          'relationship', h.relationship,
+                          'scope_id', coalesce(h.scope_id, ''),
+                          'expires', coalesce(h.effective_to::text, '')
+                        ) END
+                    )::text, '[]'::text)
+                   FROM faculty_delegations fd
+                   WHERE fd.faculty_id = u.id AND fd.status = 'active'
+                      AND (fd.window_end IS NULL OR fd.window_end > NOW())
+                   UNION ALL
+                   SELECT (SELECT coalesce(jsonb_agg(
+                        CASE WHEN h.relationship IN ('delegates_to','acts_on_behalf_of','coordinates_with')
+                            THEN jsonb_build_object(
+                              'label', coalesce(h.description, h.relationship),
+                              'relationship', h.relationship,
+                              'scope_id', coalesce(h.scope_id, ''),
+                              'expires', coalesce(h.effective_to::text, '')
+                            ) END
+                        )::text, '[]'::text)
+                          FROM hierarchy_relationships h
+                          WHERE h.source_id = u.id::uuid
+                            AND h.status = 'active'
+                            AND h.relationship IN ('delegates_to','acts_on_behalf_of','coordinates_with')
+                            AND (h.effective_to IS NULL OR h.effective_to > NOW())
+                         ) AS delegated_duty
+                   WHERE TRUE)
+                 ) AS delegations
            FROM users u
            LEFT JOIN departments d ON d.code = u.department_id
            LEFT JOIN student_details s ON s.user_id = u.id
@@ -410,10 +462,32 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
         `SELECT u.id::text AS id, u.name, u.role, u.status, u.department_id::text AS department_id,
                 u.unique_id,
                 COALESCE(d.code, d.name) AS department_label,
-                s.roll, s.year, s.section, s.hostel_block
+                s.roll, s.year, s.section, s.hostel_block,
+                (SELECT count(*) FROM class_periods cp
+                  WHERE cp.faculty_id = u.id AND (cp.slot_status IS NULL OR cp.slot_status <> 'cancelled'))::int AS teaching_periods,
+                COALESCE(
+                  (SELECT jsonb_agg(
+                      CASE WHEN h.relationship IN ('delegates_to','acts_on_behalf_of','coordinates_with')
+                           THEN jsonb_build_object(
+                             'label', coalesce(h.description, h.relationship),
+                             'relationship', h.relationship,
+                             'scope_id', coalesce(h.scope_id, ''),
+                             'expires', coalesce(h.effective_to::text, '')
+                           ) END
+                    ) FILTER (WHERE h.relationship IN ('delegates_to','acts_on_behalf_of','coordinates_with')),
+                  '[]'::jsonb
+                ) AS acting_capacities
            FROM users u
            LEFT JOIN departments d ON d.code = u.department_id
            LEFT JOIN student_details s ON s.user_id = u.id
+           LEFT JOIN LATERAL (
+             SELECT h.relationship, h.description, h.scope_id, h.effective_to
+               FROM hierarchy_relationships h
+              WHERE h.source_id = u.id::uuid
+                AND h.status = 'active'
+                AND (h.effective_to IS NULL OR h.effective_to > NOW())
+              LIMIT 1
+           ) h ON TRUE
           WHERE u.status = 'ACTIVE'
           ORDER BY u.role, u.name
           LIMIT 500`,
@@ -501,6 +575,15 @@ async function buildRealAdapter(areaId: AreaId, role: string): Promise<AreaAdapt
       );
       if (parts.length > 0) roleContexts.push(parts.join(" · "));
       if (u.hostel_block) roleContexts.push(`Hostel ${u.hostel_block}`);
+    }
+    // Dual-capacity / acting badges (senior person teaching, VP acting HOD,
+    // delegated "check" duty). These come from the hierarchy graph and the
+    // class_periods table — never hardcoded role lists.
+    if ((u.teaching_periods ?? 0) > 0) {
+      roleContexts.push(`Teaches ${u.teaching_periods} period${u.teaching_periods === 1 ? "" : "s"}`);
+    }
+    for (const cap of u.acting_capacities ?? []) {
+      if (cap?.label) roleContexts.push(cap.label);
     }
 
     const weekRoster = ["—", "—", "—", "—", "—", "—", "—"];

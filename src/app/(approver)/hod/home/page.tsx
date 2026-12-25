@@ -309,7 +309,7 @@ const user = useAuthStore((s) => s.user);
       {/* Gate Monitor Console — HOD sees department-scoped presence + anomalies */}
       <section className="rounded-xl border border-border bg-bg-elevated p-4">
         <h2 className="text-sm font-semibold mb-2">Department Presence & Anomalies</h2>
-        <p className="text-xs text-text-muted mb-4">Live gate × role matrix scoped to your department. Click any element to drill into student attendance or anomaly queue.</p>
+        <p className="text-xs text-text-muted mb-4">Live location × role matrix scoped to your department. Click any element to drill into student attendance or anomaly queue.</p>
         <GateMonitorConsole role="hod" />
       </section>
         <WidgetBoundary name="HodKpis" title="HOD KPIs">

@@ -39,6 +39,22 @@ interface CampusMapProps {
   campusBoundaryUrl?: string;
   className?: string;
   height?: string;
+  /**
+   * Feed the map's live tracking dots from outside instead of the
+   * component's own /api/occupancy/stream SSE. Used by LiveLocationPanel
+   * to render scoped pings (campus / department / self) over the map.
+   */
+  trackingDots?: ExternalTrackingDot[];
+  /** Disable the internal SSE occupancy stream (set when trackingDots is provided). */
+  disableSseStream?: boolean;
+}
+
+export interface ExternalTrackingDot {
+  id: string;
+  lat: number;
+  lng: number;
+  type: string;
+  label: string;
 }
 
 interface OccupancySnapshot {
@@ -60,12 +76,19 @@ const TYPE_COLORS: Record<string, string> = {
   worker: "#d97706",
   visitor: "#7c3aed",
   parent: "#0891b2",
+  // presence-state dot types used by LiveLocationPanel
+  on_campus: "#22c55e",
+  in_hostel: "#3b82f6",
+  off_campus: "#6b7280",
+  absent: "#ef4444",
 };
 
 export function CampusMap({
   campusBoundaryUrl = "/api/campus-boundary",
   className,
   height = "100vh",
+  trackingDots: externalDots,
+  disableSseStream = false,
 }: CampusMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -366,8 +389,10 @@ export function CampusMap({
     }
   }, [showBuildings]);
 
-  // Live occupancy tracking via SSE — renders dots on the map
+  // Live occupancy tracking via SSE — renders dots on the map.
+  // Skipped when externalDots is provided (LiveLocationPanel feeds scoped pings).
   useEffect(() => {
+    if (disableSseStream && externalDots !== undefined) return;
     const es = new EventSource("/api/occupancy/stream");
     eventSourceRef.current = es;
 
@@ -428,7 +453,11 @@ export function CampusMap({
       try { es.close(); } catch {}
       eventSourceRef.current = null;
     };
-  }, []);
+  }, [disableSseStream, externalDots]);
+
+  // When external tracking dots are provided (LiveLocationPanel), use them
+  // directly instead of the internal SSE-derived state.
+  const activeDots = externalDots !== undefined ? externalDots : trackingDots;
 
   // 2D/3D toggle
   useEffect(() => {
@@ -458,7 +487,7 @@ export function CampusMap({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current = [];
 
-    for (const dot of trackingDots) {
+    for (const dot of activeDots) {
       const color = TYPE_COLORS[dot.type] ?? "#6b7280";
       const el = document.createElement("div");
       el.style.width = "10px";
@@ -474,7 +503,7 @@ export function CampusMap({
       marker.setPopup(new maplibregl.Popup({ offset: 8 }).setText(dot.label));
       markersRef.current.push(marker);
     }
-  }, [trackingDots]);
+  }, [activeDots]);
 
   const zoomIn = useCallback(() => {
     mapRef.current?.zoomIn();

@@ -64,7 +64,7 @@ async function handlePost(req: NextRequest) {
     `SELECT m.user_id, u.unique_id, u.role, g.id AS location_id
        FROM public.device_user_mappings m
        JOIN public.users u ON u.id = m.user_id
-       LEFT JOIN public.gates g ON g.id = (
+       LEFT JOIN public.locations g ON g.id = (
          SELECT location_id FROM public.device_verification_settings WHERE scope_id = m.device_serial LIMIT 1
        )
       WHERE m.device_serial = $1
@@ -86,7 +86,7 @@ async function handlePost(req: NextRequest) {
   let targetGateId = body.location_id || mapped.location_id;
   if (!targetGateId) {
     const { rows: defaultGate } = await query<{ id: string }>(
-      `SELECT id FROM public.gates WHERE is_active = TRUE ORDER BY CASE WHEN upper(location_code) = 'MAIN' THEN 1 ELSE 2 END ASC LIMIT 1`
+      `SELECT id FROM public.locations WHERE is_active = TRUE ORDER BY CASE WHEN upper(location_code) = 'MAIN' THEN 1 ELSE 2 END ASC LIMIT 1`
     );
     targetGateId = defaultGate[0]?.id;
   }

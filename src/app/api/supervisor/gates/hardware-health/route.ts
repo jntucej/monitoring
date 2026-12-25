@@ -13,7 +13,7 @@ async function handleGet() {
               ELSE 'offline'
             END AS health_state
        FROM public.location_devices d
-       LEFT JOIN public.gates g ON g.id = d.location_id
+       LEFT JOIN public.locations g ON g.id = d.location_id
       ORDER BY d.station_type ASC, g.name NULLS LAST, d.serial ASC`,
   );
   return ok({ devices: rows });

@@ -20,6 +20,7 @@ import { ListSkeleton } from "./ListSkeleton";
 import { WeekBar } from "./WeekBar";
 import { PrincipalEmptyReconciler } from "@/components/nav/level3/PrincipalRecordHub";
 import { SmartTextRef } from "@/components/nav/SmartTextRef";
+import { ChevronRight } from "lucide-react";
 
 interface Delegation {
   id: string;
@@ -72,7 +73,10 @@ export function DelegationsView() {
     if (filter === "inactive") return !isActive(d);
     return true;
   });
-  const openInspector = (d: Delegation) => inspectMain(d);
+  // P19/P20: link out to a dedicated delegation detail page instead of a side drawer
+  const openDetail = (d: Delegation) => {
+    router.push(`/principal/governance/delegations/${d.id}`);
+  };
 
   return (
     <div className="space-y-4">
@@ -139,7 +143,7 @@ export function DelegationsView() {
       ) : (
         <DataTable<Delegation>
           mobileLayout="cards"
-          onRowClick={openInspector}
+          onRowClick={openDetail}
           columns={[
             {
               header: "Delegate Role",
@@ -162,18 +166,16 @@ export function DelegationsView() {
               ),
             },
             {
-              header: "Overview",
+              header: "Record",
               accessor: (r) => (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openInspector(r);
-                  }}
-                  className="text-xs font-semibold text-action-primary hover:underline"
+                <Link
+                  href={`/principal/governance/delegations/${r.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-action-primary hover:underline"
                 >
-                  Open &rarr;
-                </button>
+                  Full record
+                  <ChevronRight className="size-3" />
+                </Link>
               ),
             },
           ]}
@@ -181,8 +183,6 @@ export function DelegationsView() {
           keyExtractor={(r) => r.id}
         />
       )}
-
-      <EntityInspector inspection={mainInspection} onClose={() => setMainInspection(null)} />
     </div>
   );
 }

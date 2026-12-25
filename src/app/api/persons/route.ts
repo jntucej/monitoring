@@ -31,6 +31,12 @@ async function handleGet(req: NextRequest) {
     const type = params.get("type") as PersonType | null;
     let parentId = params.get("guardianId") || params.get("parentId");
 
+    // Support the "me" shorthand used by guardian/parent UIs: resolve to
+    // the authenticated user's own id so the guardian-child link lookup works.
+    if (parentId === "me" && authUserId) {
+      parentId = authUserId;
+    }
+
     // Force parentId to be the user's own ID if client role is parent or guardian to prevent tampering
     if (authRole === "parent" || authRole === "guardian") {
       parentId = authUserId;

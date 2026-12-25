@@ -16,6 +16,8 @@ import { useAuthStore } from "@/stores/authStore";
 import { BotHeader } from "./BotHeader";
 import { BotMessages } from "./BotMessages";
 import { BotComposer } from "./BotComposer";
+import { Clock, HelpCircle } from "lucide-react";
+import type { AgentToolName } from "@/lib/agent/toolGateway";
 
 import dynamic from "next/dynamic";
 
@@ -216,6 +218,16 @@ export function BotPanel() {
     playAudioFeedback("success");
     lastUserQuestionRef.current = prompt;
     void send(prompt, lang, (full) => { if (voiceReplies) tts.speak(full); });
+  };
+
+  // Role-scoped quick actions (folded in from the retired AgentConsoleDrawer):
+  // these send a tool hint so the server executes the scoped tool and emits
+  // `tool_result` / `draft_action` events rendered inline in the thread.
+  const handleQuickAction = (prompt: string, tool: AgentToolName) => {
+    if (voiceMode) clearVoiceMode();
+    playAudioFeedback("success");
+    lastUserQuestionRef.current = prompt;
+    void send(prompt, lang, (full) => { if (voiceReplies) tts.speak(full); }, { tool });
   };
 
   const handleRetry = (text: string) => {
@@ -447,6 +459,43 @@ export function BotPanel() {
         }}
         onClose={handleClose}
       />
+
+      <div
+        role="group"
+        aria-label="Role quick actions"
+        className="relative z-10 flex flex-wrap gap-1.5 border-b border-border bg-bg-elevated/40 px-3 py-2"
+      >
+        <button
+          type="button"
+          disabled={streaming}
+          onClick={() =>
+            handleQuickAction(
+              "What is pending for me, including any circulars I haven't noted yet?",
+              "get_pending_items",
+            )
+          }
+          className="surface-card inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50"
+        >
+          <Clock className="size-3.5" aria-hidden="true" />
+          Pending &amp; Circulars
+        </button>
+        <button
+          type="button"
+          disabled={streaming}
+          onClick={() => {
+            const pathname =
+              typeof window !== "undefined" ? window.location.pathname : "/";
+            handleQuickAction(
+              `Why is ${pathname} blocked or what is the next stage?`,
+              "explain_workflow_status",
+            );
+          }}
+          className="surface-card inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-text-secondary transition-colors hover:bg-bg-elevated hover:text-text-primary disabled:opacity-50"
+        >
+          <HelpCircle className="size-3.5" aria-hidden="true" />
+          Why Is This Blocked?
+        </button>
+      </div>
 
       {(error || stt.error === "permission") && (
         <div className="surface-card relative z-10 px-3 py-2 text-xs bg-rose-500/10 text-action-danger">

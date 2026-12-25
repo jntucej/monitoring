@@ -62,6 +62,13 @@ export async function metricsMiddleware(req: NextRequest, handler: () => Promise
     const rateLimitHit = response.headers.get("x-ratelimit-hit") === "1";
     const route = response.headers.get("x-route-pattern") ?? path;
 
+    // U4: W3C trace context propagation — traceparent/tracestate flow
+    // through every request so service-to-service traces stay continuous.
+    const traceparent = req.headers.get("traceparent");
+    const tracestate = req.headers.get("tracestate");
+    if (traceparent) safeSetHeader(response, "traceparent", traceparent);
+    if (tracestate) safeSetHeader(response, "tracestate", tracestate);
+
     // Echo the request-id back to the caller so they can reference it in
     // logs / support tickets.
     safeSetHeader(response, "x-request-id", requestId);

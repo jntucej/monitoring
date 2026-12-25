@@ -575,6 +575,39 @@ p, li, .text-body { color: var(--color-text-secondary); }
   --home-border-soft: #D5DAE1;
   --home-border-hard: #6B7280;
   --home-border-gold: rgba(180, 83, 9, 0.40);
+
+  /* HeroUI v3 semantic tokens — redeclared so HeroUI portals/components
+     (toasts, overlays) rendered inside home/login stay light even if the
+     browser carries html[data-mode="dark"] from a console theme. */
+  --background: #F3F4F6;
+  --foreground: #111827;
+  --surface: #FFFFFF;
+  --surface-foreground: #111827;
+  --overlay: #FFFFFF;
+  --overlay-foreground: #111827;
+  --muted: #5A6472;
+  --accent: #111827;
+  --accent-foreground: #FFFFFF;
+  --default: #F9FAFB;
+  --default-foreground: #111827;
+  --field-background: #FFFFFF;
+  --field-foreground: #111827;
+  --field-placeholder: #5A6472;
+  --field-border: #C2C8D0;
+
+  /* Legacy alias bridge (must be concrete or point to tokens redeclared
+     here — aliases declared on :root/html compute at the html level). */
+  --bg-base: #F3F4F6;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F9FAFB;
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-muted: #5A6472;
+  --border: #C2C8D0;
+  --border-strong: #9CA3AF;
+  --border-subtle: #C2C8D0;
+  --action-primary: #111827;
+  --canvas: #F3F4F6;
 }
 
 /* ── Theme immunity for the home page ────────────────────────────────
@@ -585,7 +618,9 @@ p, li, .text-body { color: var(--color-text-secondary); }
 /* Document canvas follows the home palette while `/` is mounted, so the
    rubber-band overscroll area matches the near-white landing canvas. */
 html:has([data-home]),
-html:has([data-home]) body,
+html:has([data-home]) body {
+  background-color: #FFFFFF;
+}
 html:has([data-login-light]),
 html:has([data-login-light]) body {
   background-color: #F3F4F6;
@@ -815,6 +850,22 @@ html[data-mode="dark"] {
   --sk-acc: #ff6eb4;
   --sk-track: #2e2954;
   --sk-on-pri: #131126;
+}
+
+/* Final say for the public entry points: placed AFTER every theme block so
+   `html[data-mode="dark"]` (sysadmin console, or a persisted theme polarity
+   in the browser) cannot darken the landing canvas. Equal specificity is
+   resolved by order, so this rule wins over `html[data-mode="dark"]` and
+   also resets the inherited color that rule set to near-white. */
+html:has([data-home]),
+html:has([data-home]) body {
+  background-color: #FFFFFF;
+  color: #111827;
+}
+html:has([data-login-light]),
+html:has([data-login-light]) body {
+  background-color: #F3F4F6;
+  color: #111827;
 }
 
 /* ── Role-Tier UI Presets (Archetypes 1, 2, 3) ─────────────────────────── */

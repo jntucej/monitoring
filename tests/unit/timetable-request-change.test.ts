@@ -17,6 +17,11 @@ vi.mock("@/lib/kernel/outbox", () => ({
 vi.mock("@/middleware/authorization", () => ({
   withAuthorization: (handler: unknown) => handler,
 }));
+// The route wraps POST in withMutationGuard (CSRF + rate-limit +
+// trusted-headers); expose the raw handler for the direct-call test style.
+vi.mock("@/server/http/mutation-guard", () => ({
+  withMutationGuard: (handler: unknown) => handler,
+}));
 
 vi.mock("@/server/services/autonomous/timetable-studio", () => ({
   buildTimetableCatalog: (...args: unknown[]) =>

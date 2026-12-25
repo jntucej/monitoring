@@ -3,6 +3,7 @@
 import { RoleSidebar } from "./RoleSidebar";
 import { RoleNotificationBell } from "./RoleNotificationBell";
 import { RoleSearchBar } from "@/components/shared/RoleSearchBar";
+import { ProfileSwitcher } from "@/components/identity/ProfileSwitcher";
 import type { RoleManifest } from "./types";
 
 export function RoleDesktopShell({
@@ -18,7 +19,10 @@ export function RoleDesktopShell({
         <RoleSidebar manifest={manifest} />
       </aside>
       <div className="relative flex-1 overflow-y-auto">
-        <RoleSearchBar role={manifest.role} />
+        <div className="flex items-center gap-3 px-6 pt-3">
+          <RoleSearchBar role={manifest.role} />
+          <ProfileSwitcher />
+        </div>
         <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl px-6 py-6">
           {children}
         </main>

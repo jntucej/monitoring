@@ -31,6 +31,7 @@ import {
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 import { getConsoleConfig } from "@/config/consoles";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 interface CommandDef {
   id: string;
@@ -145,6 +146,8 @@ export function OieCommandBar({ role, open, onClose }: OieCommandBarProps) {
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** Command awaiting confirmation before mutating server state. */
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
 
   const available = useMemo(() => {
     const cfg = getConsoleConfig(role);
@@ -180,39 +183,14 @@ export function OieCommandBar({ role, open, onClose }: OieCommandBarProps) {
         return;
       }
 
-      // ── day-access: POST /api/exam/access { open } ──
-      if (parsed.action === "DAY_ACCESS") {
-        if (parsed.dayState !== "open" && parsed.dayState !== "close") {
-          addToast({ variant: "error", message: "Usage: day-access open|close" });
-          return;
-        }
-        setBusy(true);
-        try {
-          const res = await fetch("/api/exam/access", {
-            method: "POST",
-            headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-            body: JSON.stringify({ open: parsed.dayState === "open" }),
-          });
-          const json = await res.json().catch(() => null);
-          if (res.ok && json?.success) {
-            addToast({
-              variant: "success",
-              message: `Exam day access ${parsed.dayState === "open" ? "opened" : "closed"}`,
-            });
-            onClose();
-          } else {
-            addToast({
-              variant: "info",
-              message:
-                json?.error?.message ||
-                `Day-access ${parsed.dayState}: endpoint not available yet`,
-            });
-          }
-        } catch {
-          addToast({ variant: "info", message: "Day-access: endpoint not available yet" });
-        } finally {
-          setBusy(false);
-        }
+      // ── day-access / forward / approve / reject: require confirmation ──
+      if (
+        parsed.action === "DAY_ACCESS" ||
+        parsed.action === "FORWARD" ||
+        parsed.action === "APPROVE" ||
+        parsed.action === "REJECT"
+      ) {
+        setPendingCommand(parsed);
         return;
       }
 
@@ -220,62 +198,60 @@ export function OieCommandBar({ role, open, onClose }: OieCommandBarProps) {
         addToast({ variant: "error", message: "Unknown command. Type a command from the list below." });
         return;
       }
+    },
+    [addToast, onClose]
+  );
 
-      // ── forward: POST /api/permissions/<ticket>/forward ──
-      if (parsed.action === "FORWARD") {
-        if (!parsed.ticket || !parsed.targetRole) {
-          addToast({ variant: "error", message: "Usage: forward <ticket> to <role>" });
-          return;
+  const executePendingCommand = useCallback(async () => {
+    if (!pendingCommand) return;
+    const { action, ticket, targetRole, dayState, reason } = pendingCommand;
+    setBusy(true);
+    try {
+      if (action === "DAY_ACCESS") {
+        const res = await fetch("/api/exam/access", {
+          method: "POST",
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ open: dayState === "open" }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({
+            variant: "success",
+            message: `Exam day access ${dayState === "open" ? "opened" : "closed"}`,
+          });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({
+            variant: "info",
+            message: json?.error?.message || `Day-access ${dayState}: endpoint not available yet`,
+          });
         }
-        setBusy(true);
-        try {
-          const res = await fetch(
-            `/api/permissions/${encodeURIComponent(parsed.ticket)}/forward`,
-            {
-              method: "POST",
-              headers: getAuthHeaders(),
-              body: JSON.stringify({
-                targetRole: parsed.targetRole,
-                comment: `to ${parsed.targetRole}`,
-              }),
-            }
-          );
-          const json = await res.json().catch(() => null);
-          if (res.ok && json?.success) {
-            addToast({
-              variant: "success",
-              message: `Forwarded ${parsed.ticket} to ${parsed.targetRole}`,
-            });
-            onClose();
-          } else {
-            addToast({
-              variant: "error",
-              message:
-                json?.error?.message ||
-                `Failed to forward ${parsed.ticket} to ${parsed.targetRole}`,
-            });
-          }
-        } catch {
-          addToast({ variant: "error", message: "Network error while forwarding ticket" });
-        } finally {
-          setBusy(false);
-        }
-        return;
-      }
-
-      // ── approve / reject: PATCH /api/permissions/<ticket> ──
-      if (!parsed.ticket) {
-        addToast({ variant: "error", message: "Usage: <action> <ticket>" });
-        return;
-      }
-
-      const body: Record<string, string> = { action: parsed.action };
-      if (parsed.reason) body.comment = parsed.reason;
-
-      setBusy(true);
-      try {
+      } else if (action === "FORWARD") {
         const res = await fetch(
-          `/api/permissions/${encodeURIComponent(parsed.ticket)}`,
+          `/api/permissions/${encodeURIComponent(ticket)}/forward`,
+          {
+            method: "POST",
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+              targetRole,
+              comment: `to ${targetRole}`,
+            }),
+          }
+        );
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: `Forwarded ${ticket} to ${targetRole}` });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || `Failed to forward ${ticket}` });
+        }
+      } else if (action === "APPROVE" || action === "REJECT") {
+        const body: Record<string, string> = { action };
+        if (reason) body.comment = reason;
+        const res = await fetch(
+          `/api/permissions/${encodeURIComponent(ticket)}`,
           {
             method: "PATCH",
             headers: getAuthHeaders(),
@@ -285,24 +261,21 @@ export function OieCommandBar({ role, open, onClose }: OieCommandBarProps) {
         const json = await res.json().catch(() => null);
         if (res.ok && json?.success) {
           addToast({
-            variant: parsed.action === "REJECT" ? "info" : "success",
-            message: `${parsed.action} processed for ${parsed.ticket}`,
+            variant: action === "REJECT" ? "info" : "success",
+            message: `${action} processed for ${ticket}`,
           });
+          setPendingCommand(null);
           onClose();
         } else {
-          addToast({
-            variant: "error",
-            message: json?.error?.message || `Failed to ${parsed.action} ${parsed.ticket}`,
-          });
+          addToast({ variant: "error", message: json?.error?.message || `Failed to ${action} ${ticket}` });
         }
-      } catch {
-        addToast({ variant: "error", message: "Network error while processing command" });
-      } finally {
-        setBusy(false);
       }
-    },
-    [addToast, onClose]
-  );
+    } catch {
+      addToast({ variant: "error", message: "Network error while processing command" });
+    } finally {
+      setBusy(false);
+    }
+  }, [addToast, onClose, pendingCommand]);
 
   const handleSelect = useCallback((cmd: CommandDef) => {
     const prefix =
@@ -359,13 +332,14 @@ export function OieCommandBar({ role, open, onClose }: OieCommandBarProps) {
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="OIE command palette"
-    >
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="OIE command palette"
+      >
       <div
         className="w-full max-w-md bg-bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -484,6 +458,31 @@ export function OieCommandBar({ role, open, onClose }: OieCommandBarProps) {
         </ul>
       </div>
     </div>
+
+    {/* Confirm before mutating server state (approve / reject / forward / day-access). */}
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action === "DAY_ACCESS" ? "day access" : pendingCommand.action.toLowerCase()}?`}
+        body={`Confirm ${
+          pendingCommand.action === "DAY_ACCESS"
+            ? `exam day ${pendingCommand.dayState}`
+            : `${pendingCommand.action.toLowerCase()} ticket ${pendingCommand.ticket}`
+        }. This mutates permission state.`}
+        confirmText={
+          pendingCommand.action === "DAY_ACCESS"
+            ? `Day access ${pendingCommand.dayState === "open" ? "open" : "close"}`
+            : pendingCommand.action === "REJECT"
+              ? "Reject ticket"
+              : pendingCommand.action === "APPROVE"
+                ? "Approve ticket"
+                : "Forward ticket"
+        }
+        onConfirm={() => void executePendingCommand()}
+      />
+    )}
+  </>
   );
 }
 

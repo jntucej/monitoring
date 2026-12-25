@@ -34,12 +34,13 @@ import { usePolling } from "@/hooks/usePolling";
 import { useApiResource } from "@/hooks/useApiResource";
 import { TaskContinuity } from "@/components/retention/TaskContinuity";
 import { PeoplePresencePanel } from "@/components/shared/PeoplePresencePanel";
+import { LiveLocationPanel } from "@/components/shared/LiveLocationPanel";
+import { ClassPulsePanel } from "@/components/admin/shared/ClassPulsePanel";
 import { StudentSpotlightStrip } from "@/components/shared/StudentSpotlightStrip";
 import { UnifiedCampusCalendar } from "@/components/retention/UnifiedCampusCalendar";
 
 import { GenderDonutChart } from "@/components/dashboard/GenderDonutChart";
 import { DualSeriesBarChart } from "@/components/dashboard/DualSeriesBarChart";
-import { ClassPulsePanel } from "@/components/admin/shared/ClassPulsePanel";
 
 interface AuditEvent {
   id: string;
@@ -59,6 +60,24 @@ interface OverviewData {
   automation?: { runs14d: number[] };
   data?: { backupFreshness: number };
   reference?: { departments: number; courses: number; sections: number };
+  institution?: {
+    students: number | null;
+    studentsActive: number | null;
+    faculty: number | null;
+    staff: number | null;
+    departments: number;
+    programs: number | null;
+    classes: number;
+    hostelOnCampus: number | null;
+    attendanceToday: { present: number; absent: number; late: number; classesTracked: number } | null;
+    onLeaveToday: number | null;
+    activeEvents: number | null;
+  };
+  trends?: {
+    attendance7d: Array<{ day: string; present: number; absent: number }>;
+    gateTraffic7d: Array<{ day: string; gateIn: number; gateOut: number }>;
+    studentsByDepartment: Array<{ code: string; count: number }>;
+  };
   platform?: { envDrift: number | null; schemaDrift: number | null; schemaVersions?: number | null };
   governance?: { events7d: number[] };
   operations?: { traffic24h: number[] };
@@ -438,8 +457,129 @@ function AdminOverviewInner() {
         <StudentSpotlightStrip detailHrefPrefix="/admin/students/" />
       </WidgetBoundary>
 
+      {/* Institutional headcounts — real role-grouped users + academic
+          reference counts; `null` renders "unknown", never 0. */}
+      {data?.institution && (
+        <WidgetBoundary name="Institution" title="Institutional Overview">
+          <section aria-label="Institutional overview" className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              {(
+                [
+                  { label: "Students", value: data.institution.studentsActive != null && data.institution.students != null ? `${data.institution.studentsActive} of ${data.institution.students}` : null, hint: "active of total", href: "/admin/students" },
+                  { label: "Faculty", value: data.institution.faculty, hint: "on roster", href: "/admin/faculty" },
+                  { label: "Staff", value: data.institution.staff, hint: "on roster", href: "/admin/staff" },
+                  { label: "Departments", value: data.institution.departments, hint: `${data.institution.programs ?? "…"} programs`, href: "/admin/departments" },
+                  { label: "Classes", value: data.institution.classes, hint: "active class rows", href: "/admin/classes" },
+                  { label: "On campus", value: data.institution.hostelOnCampus, hint: "people currently IN", href: "/admin/presence" },
+                ] as Array<{ label: string; value: number | string | null; hint: string; href: string }>
+              ).map((kpi) => (
+                <Link
+                  key={kpi.label}
+                  href={kpi.href}
+                  className="surface-card bg-bg-surface p-3 block hover:border-action-primary/40 transition-all"
+                >
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted">{kpi.label}</p>
+                  <p className="text-lg font-black text-text-primary tabular-nums mt-1">
+                    {kpi.value == null ? "unknown" : fmt(kpi.value)}
+                  </p>
+                  <p className="text-[10px] text-text-muted mt-0.5">{kpi.hint}</p>
+                </Link>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div className="surface-card bg-bg-surface p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-2">Attendance today</p>
+                {data.institution.attendanceToday ? (
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    <span><b className="text-action-success">{data.institution.attendanceToday.present}</b> <span className="text-text-muted">present</span></span>
+                    <span><b className="text-action-danger">{data.institution.attendanceToday.absent}</b> <span className="text-text-muted">absent</span></span>
+                    <span><b>{data.institution.attendanceToday.late}</b> <span className="text-text-muted">late</span></span>
+                    <span className="ml-auto text-xs text-text-muted self-center">across {data.institution.attendanceToday.classesTracked} classes</span>
+                  </div>
+                ) : (
+                  <p className="text-xs text-text-muted">No class attendance records for today yet.</p>
+                )}
+                {data.institution.onLeaveToday != null && (
+                  <p className="text-xs text-text-muted mt-2">
+                    <b className="text-action-primary">{data.institution.onLeaveToday}</b> students on approved leave right now
+                  </p>
+                )}
+              </div>
+              <div className="surface-card bg-bg-surface p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-text-muted mb-2">Campus events</p>
+                {data.institution.activeEvents != null ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-lg font-black text-text-primary tabular-nums">
+                      {data.institution.activeEvents} <span className="text-xs font-normal text-text-muted">published events current or upcoming</span>
+                    </p>
+                    <Link href="/admin/events" className="text-xs font-medium text-action-primary hover:underline">Events →</Link>
+                  </div>
+                ) : (
+                  <p className="text-xs text-text-muted">Event telemetry unavailable.</p>
+                )}
+              </div>
+            </div>
+
+            {data.trends && (data.trends.attendance7d.length > 0 || data.trends.gateTraffic7d.length > 0 || data.trends.studentsByDepartment.length > 0) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <AnalyticsChartCard
+                  type="line"
+                  label="Attendance (7d)"
+                  value={data.trends.attendance7d.length ? `${data.trends.attendance7d.reduce((a, b) => a + b.present, 0)} present total` : "no data"}
+                  hint="class-level present/absent per day"
+                  href="/admin/attendance"
+                  icon={Activity}
+                  height={180}
+                  badgeVariant="success"
+                  xKey="day"
+                  data={data.trends.attendance7d.map((d) => ({ day: d.day.slice(5), present: d.present, absent: d.absent }))}
+                  series={[
+                    { key: "present", label: "Present", color: "var(--action-success)", type: "line" },
+                    { key: "absent", label: "Absent", color: "var(--action-danger)", type: "line" },
+                  ]}
+                />
+                <AnalyticsChartCard
+                  type="line"
+                  label="Gate Traffic (7d)"
+                  value={data.trends.gateTraffic7d.length ? `${data.trends.gateTraffic7d.reduce((a, b) => a + b.gateIn + b.gateOut, 0)} scans` : "no data"}
+                  hint="entries vs exits per day"
+                  href="/admin/movements"
+                  icon={Zap}
+                  height={180}
+                  badgeVariant="entry"
+                  xKey="day"
+                  data={data.trends.gateTraffic7d.map((d) => ({ day: d.day.slice(5), in: d.gateIn, out: d.gateOut }))}
+                  series={[
+                    { key: "in", label: "Entries", color: "var(--action-success)", type: "line" },
+                    { key: "out", label: "Exits", color: "var(--action-warning)", type: "line" },
+                  ]}
+                />
+                <AnalyticsChartCard
+                  type="bar"
+                  label="Students by Department"
+                  value={data.trends.studentsByDepartment.reduce((a, b) => a + b.count, 0)}
+                  hint="active students, top 8"
+                  href="/admin/students"
+                  icon={Users}
+                  height={180}
+                  badgeVariant="success"
+                  xKey="code"
+                  data={data.trends.studentsByDepartment.map((d) => ({ code: d.code, count: d.count }))}
+                  series={[{ key: "count", label: "Students", color: "var(--action-primary)", type: "bar" }]}
+                />
+              </div>
+            )}
+          </section>
+        </WidgetBoundary>
+      )}
+
       <WidgetBoundary name="PeoplePresence" title="Campus People & Attendance">
         <PeoplePresencePanel />
+      </WidgetBoundary>
+
+      <WidgetBoundary name="LiveLocation" title="Live Location (2D Campus Map)">
+        <LiveLocationPanel height="380px" showShare />
       </WidgetBoundary>
 
       <WidgetBoundary name="ClassPulse" title="Class Pulse — polls across all classes" resetKey="polls">

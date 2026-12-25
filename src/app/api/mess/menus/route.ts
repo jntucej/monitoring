@@ -14,7 +14,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const canSeeDraft = ["mess_incharge", "admin", "sysadmin", "hostel_manager"].includes(auth.role);
 
   const { rows } = await query<Record<string, unknown>>(
-    `SELECT id, week_start, version, status
+    `SELECT id, week_start, version, status, committee_signoff
        FROM public.mess_menus
       WHERE ($1::date IS NULL OR week_start = $1::date)
         AND ($2 OR status = 'published')
@@ -46,6 +46,7 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     week_start: menu.week_start,
     version: menu.version,
     status: menu.status,
+    committee_signoff: menu.committee_signoff ?? null,
     items,
   });
 }

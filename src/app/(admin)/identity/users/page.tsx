@@ -6,6 +6,7 @@ import {
   IdentityPageHeader,
   IdentityStatusBadge,
   IdentityEmptyState,
+  IdentityErrorState,
   IdentityConfirmDialog,
 } from "@/components/identity/identity-primitives";
 import { IdentityDataTable, type Column } from "@/components/identity/IdentityDataTable";
@@ -52,6 +53,11 @@ export default function InstitutionalUsersPage() {
     p.set("order", order);
     return p.toString();
   }, [q, status, role, page, limit, sort, order]);
+
+  // Filters/page changed — a selection captured against the old rows is stale.
+  useEffect(() => {
+    setSelected(new Set());
+  }, [query]);
 
   const res = useIdentityApi<UserPage>(`/api/v1/identity/users?${query}`);
 
@@ -205,6 +211,9 @@ export default function InstitutionalUsersPage() {
         </select>
         <a
           href={`/api/v1/identity/users?${query}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          download="users-export.json"
           className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs hover:bg-bg-elevated"
         >
           <Download className="w-3.5 h-3.5" /> Export
@@ -224,24 +233,31 @@ export default function InstitutionalUsersPage() {
         </p>
       )}
 
-      <IdentityDataTable
-        columns={columns}
-        rows={rows}
-        rowKey={(u) => u.id}
-        sortKey={sort}
-        sortDir={order}
-        onSort={(k, d) => {
-          setSort(k);
-          setOrder(d);
-        }}
-        selected={selected}
-        onToggleSelect={toggleSelect}
-        onToggleSelectAll={() => {
-          setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((u) => u.id)));
-        }}
-        loading={res.loading}
-        emptyState={<IdentityEmptyState title="No users match your filters" hint="Adjust the search or filters above." />}
-      />
+      {res.error && !res.loading ? (
+        <IdentityErrorState
+          message={res.error}
+          onRetry={() => void res.reload()}
+        />
+      ) : (
+        <IdentityDataTable
+          columns={columns}
+          rows={rows}
+          rowKey={(u) => u.id}
+          sortKey={sort}
+          sortDir={order}
+          onSort={(k, d) => {
+            setSort(k);
+            setOrder(d);
+          }}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+          onToggleSelectAll={() => {
+            setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((u) => u.id)));
+          }}
+          loading={res.loading}
+          emptyState={<IdentityEmptyState title="No users match your filters" hint="Adjust the search or filters above." />}
+        />
+      )}
 
       {res.data && totalPages > 1 && (
         <div className="mt-3 flex items-center justify-between text-xs text-text-muted">

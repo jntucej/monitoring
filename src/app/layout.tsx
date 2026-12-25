@@ -154,6 +154,36 @@ export default async function RootLayout({
         </a>
         <ClientProviders>{children}</ClientProviders>
         <PwaInstallPrompt />
+{/*
+  RUM beacon: measure Web Vitals and client errors, beacon to the
+  existing dev contact endpoint (no new infra — read-only telemetry).
+*/}
+<script
+  dangerouslySetInnerHTML={{
+    __html: `
+      (function(){
+        function send(name, value){
+          try{
+            var b = new Blob([JSON.stringify({name:name, value:value, url:location.href, t:Date.now()})], {type:'application/json'});
+            navigator.sendBeacon('/api/dev/contact', b);
+          }catch(e){}
+        }
+        if (window.PerformanceObserver){
+          var po = new PerformanceObserver(function(list){
+            list.getEntries().forEach(function(e){
+              if (e.entryType === 'largest-contentful-paint') send('LCP', Math.round(e.startTime));
+              if (e.entryType === 'layout-shift' && !e.hadRecentInput) send('CLS', Math.round(e.value*1000));
+              if (e.entryType === 'first-input') send('FID', Math.round(e.processingStart - e.startTime));
+              if (e.entryType === 'navigation') send('TTFB', Math.round(e.responseStart - e.requestStart));
+            });
+          });
+          po.observe({entryTypes:['largest-contentful-paint','layout-shift','first-input','navigation']});
+        }
+        window.addEventListener('error', function(e){ send('JS_ERROR', 1); });
+      })();
+    `,
+  }}
+/>
       </body>
     </html>
   );

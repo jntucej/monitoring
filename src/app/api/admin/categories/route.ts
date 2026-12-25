@@ -54,7 +54,7 @@ async function handleGet(_req: NextRequest) {
   const { rows: gateRows } = await query<{ code: string; name: string; active: number }>(
     `SELECT location_code AS code, name,
             COUNT(*) FILTER (WHERE is_active) AS active
-       FROM public.gates
+       FROM public.locations
       GROUP BY location_code, name
       ORDER BY location_code`,
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; active: number }[] }; });

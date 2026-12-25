@@ -1,18 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronDown, KeyRound, Utensils, AlertTriangle } from "lucide-react";
 import { useApiResource } from "@/hooks/useApiResource";
 import { useRoleContext } from "@/hooks/useRoleContext";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { EntityInspector } from "@/components/shared/EntityInspector";
-import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
-import { buildHostelInspection } from "@/lib/principal/registerInspections";
-import {
-  buildHostelInspection as buildMainHostelInspection,
-  type HostelRecord,
-  type RoleGate,
-} from "./entityInspectionModels";
 import { DataTable } from "@/components/ui/DataTable";
 import { KpiCard } from "./KpiCard";
 import { ListSkeleton } from "./ListSkeleton";
@@ -34,38 +27,42 @@ interface HostelBlocksResponse {
   data: HostelBlock[];
 }
 
+interface PendingPass {
+  id: string;
+  ticket_number: string;
+  student_name?: string | null;
+  status: string;
+  from_date?: string | null;
+  to_date?: string | null;
+}
+
+interface PendingPassesResponse {
+  success?: boolean;
+  data: { items?: PendingPass[]; total?: number };
+}
+
 export function HostelView() {
+  const router = useRouter();
   const { data, loading } = useApiResource<HostelBlocksResponse>("/api/hostel/blocks", {
     ttlMs: 30_000,
   });
+  // P14: pending hostel passes awaiting warden approval
+  const { data: passesData } = useApiResource<PendingPassesResponse>(
+    "/api/permissions?workflow=hostel&status=PENDING&limit=25",
+    { ttlMs: 60_000 },
+  );
+  const pendingPasses: PendingPass[] = (passesData?.data?.items ?? []) as PendingPass[];
 
-  const role = useRoleContext();
-  const gate: RoleGate = {
-    isPrincipal: role.isPrincipal,
-    isFaculty: role.isFaculty,
-    role: role.role ?? null,
-  };
-  const [mainInspection, setMainInspection] = useState<
-    ReturnType<typeof buildMainHostelInspection> | null
-  >(null);
-  const inspectMain = (block: HostelBlock) => {
-    const name = block.name ?? block.block_name ?? "block";
-    setMainInspection(
-      buildMainHostelInspection(
-        {
-          block: name,
-          total: block.capacity ?? block.total_rooms ?? 0,
-          occupied: block.occupied ?? 0,
-        } as HostelRecord,
-        gate
-      )
-    );
+  // P1: clicking a block now navigates to the dedicated detail page instead of
+  // opening an EntityInspector side panel (per user preference: no drawers).
+  const openBlock = (b: HostelBlock) => {
+    const name = b.name ?? b.block_name ?? b.id;
+    if (name) router.push(`/principal/operations/hostel/${encodeURIComponent(name)}`);
   };
 
   const blocks = Array.isArray(data?.data) ? data.data : [];
   const totalCapacity = blocks.reduce((sum, b) => sum + (b.capacity ?? b.total_rooms ?? 0), 0);
   const totalOccupied = blocks.reduce((sum, b) => sum + (b.occupied ?? 0), 0);
-  const openInspector = (b: HostelBlock) => inspectMain(b);
 
   return (
     <div className="space-y-4">
@@ -94,10 +91,10 @@ export function HostelView() {
         <KpiCard
           label="Blocks"
           value={blocks.length}
-          onClick={blocks.length > 0 ? () => openInspector(blocks[0]) : undefined}
+          onClick={blocks.length > 0 ? () => openBlock(blocks[0]) : undefined}
         />
-        <KpiCard label="Capacity" value={totalCapacity} onClick={blocks.length > 0 ? () => openInspector(blocks[0]) : undefined} />
-        <KpiCard label="Occupied" value={totalOccupied} onClick={blocks.length > 0 ? () => openInspector(blocks[0]) : undefined} />
+        <KpiCard label="Capacity" value={totalCapacity} onClick={blocks.length > 0 ? () => openBlock(blocks[0]) : undefined} />
+        <KpiCard label="Occupied" value={totalOccupied} onClick={blocks.length > 0 ? () => openBlock(blocks[0]) : undefined} />
         <KpiCard
           label="Occupancy Rate"
           value={totalCapacity > 0 ? `${Math.round((totalOccupied / totalCapacity) * 100)}%` : "—"}
@@ -105,6 +102,86 @@ export function HostelView() {
           drilldown={{ label: "Attendance", href: "/principal/people/attendance" }}
         />
       </div>
+
+      {/* P14: Warden quick links + pending passes deep tab */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Link
+          href="/principal/passes"
+          className="surface-card flex items-center gap-3 p-3 hover:bg-bg-elevated transition-colors"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+            <KeyRound className="size-4" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold text-text-primary">Issue / Review Passes</p>
+            <p className="text-[11px] text-text-muted">Generate or review hostel out-passes</p>
+          </div>
+        </Link>
+        <Link
+          href="/principal/approvals?workflowType=hostel"
+          className="surface-card flex items-center gap-3 p-3 hover:bg-bg-elevated transition-colors"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+            <AlertTriangle className="size-4" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold text-text-primary">Hostel Approval Queue</p>
+            <p className="text-[11px] text-text-muted">Pending out-passes awaiting warden sign-off</p>
+          </div>
+        </Link>
+        <Link
+          href="/principal/operations"
+          className="surface-card flex items-center gap-3 p-3 hover:bg-bg-elevated transition-colors"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600">
+            <Utensils className="size-4" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold text-text-primary">Mess &amp; Operations</p>
+            <p className="text-[11px] text-text-muted">Mess reviews, special items, daily logs</p>
+          </div>
+        </Link>
+      </div>
+
+      {/* P14: Pending hostel out-passes */}
+      {pendingPasses.length > 0 && (
+        <section className="surface-card p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+              <KeyRound className="size-4 text-amber-500" />
+              Pending Hostel Out-Passes ({pendingPasses.length})
+            </h2>
+            <Link
+              href="/principal/approvals?workflowType=hostel"
+              className="text-xs font-medium text-action-primary hover:underline"
+            >
+              Open full queue &rarr;
+            </Link>
+          </div>
+          <DataTable
+            mobileLayout="cards"
+            columns={[
+              { header: "Ticket", accessor: (r: PendingPass) => <span className="font-mono text-xs">{r.ticket_number}</span> },
+              { header: "Student", accessor: (r: PendingPass) => r.student_name ?? "—" },
+              {
+                header: "From",
+                accessor: (r: PendingPass) =>
+                  r.from_date ? new Date(r.from_date).toLocaleString() : "—",
+              },
+              {
+                header: "Status",
+                accessor: (r: PendingPass) => (
+                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600">
+                    {r.status}
+                  </span>
+                ),
+              },
+            ]}
+            data={pendingPasses}
+            keyExtractor={(r: PendingPass) => r.id}
+          />
+        </section>
+      )}
 
       {loading && blocks.length === 0 ? (
         <ListSkeleton rows={5} />
@@ -127,7 +204,7 @@ export function HostelView() {
                   <button
                     key={b.id ?? idx}
                     type="button"
-                    onClick={() => openInspector(b)}
+                    onClick={() => openBlock(b)}
                     className="surface-card bg-bg-surface p-4 text-left hover:bg-bg-elevated/40 transition-colors flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -146,7 +223,7 @@ export function HostelView() {
                     </div>
                     <div className="flex items-center justify-between text-xs text-text-muted pt-1 border-t border-border">
                       <span>Capacity: {cap || "—"}</span>
-                      <span className="font-semibold text-action-primary">Inspect &rarr;</span>
+                      <span className="font-semibold text-action-primary">Open block &rarr;</span>
                     </div>
                   </button>
                 );
@@ -162,7 +239,7 @@ export function HostelView() {
             </summary>
             <div className="mt-3">
               <DataTable<HostelBlock>
-                onRowClick={openInspector}
+                onRowClick={openBlock}
                 columns={[
                   {
                     header: "Block",
@@ -192,8 +269,6 @@ export function HostelView() {
           </details>
         </div>
       )}
-
-      <EntityInspector inspection={mainInspection} onClose={() => setMainInspection(null)} />
     </div>
   );
 }

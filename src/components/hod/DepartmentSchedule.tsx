@@ -139,12 +139,19 @@ export function DepartmentSchedule() {
           </button>
         ))}
         <div className="ml-auto">
-          <Link
-            href={`/hod/classes/${encodeURIComponent(classes.find(([sec]) => sec === activeClass)?.[1]?.find((r) => r.id)?.id ?? "")}/timetable`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+          <button
+            type="button"
+            onClick={() => {
+              const classRow = classes.find(([sec]) => sec === activeClass)?.[1]?.find((r) => r.id);
+              if (classRow?.id) {
+                window.location.href = `/hod/classes/${encodeURIComponent(classRow.id)}/timetable`;
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            disabled={!classes.find(([sec]) => sec === activeClass)?.[1]?.find((r) => r.id)}
           >
             <Settings className="h-3.5 w-3.5" /> Configure {activeClass} Timetable
-          </Link>
+          </button>
         </div>
       </div>
 

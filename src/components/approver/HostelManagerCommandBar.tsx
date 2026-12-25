@@ -34,6 +34,7 @@ import {
 import { useRouter } from "next/navigation";
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 import { getConsoleConfig } from "@/config/consoles";
 import {
   parseCommand,
@@ -120,6 +121,7 @@ export function HostelManagerCommandBar({ role, open, onClose }: HostelManagerCo
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const available = useMemo(() => {
@@ -242,6 +244,12 @@ export function HostelManagerCommandBar({ role, open, onClose }: HostelManagerCo
     [addToast, onClose, router],
   );
 
+  const executePendingCommand = useCallback(() => {
+    if (!pendingCommand) return;
+    void executeCommand(pendingCommand);
+    setPendingCommand(null);
+  }, [pendingCommand, executeCommand]);
+
   const handleSelect = useCallback(
     (cmd: CommandDef) => {
       setQuery(`${cmd.id} `);
@@ -269,7 +277,11 @@ export function HostelManagerCommandBar({ role, open, onClose }: HostelManagerCo
         return;
       }
     }
-    executeCommand(parsed);
+    if (parsed.action === "UNKNOWN" || parsed.action === "VIEW_RESIDENTS") {
+      executeCommand(parsed);
+      return;
+    }
+    setPendingCommand(parsed);
   }, [executeCommand, query]);
 
   const onListKeyDown = useCallback(
@@ -297,10 +309,11 @@ export function HostelManagerCommandBar({ role, open, onClose }: HostelManagerCo
   const parsedPreview = query.trim() ? parseCommand(query, HOSTEL_MANAGER_COMMANDS, hmParse) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+        role="dialog"
       aria-modal="true"
       aria-label="Hostel Manager command palette"
     >
@@ -421,6 +434,18 @@ export function HostelManagerCommandBar({ role, open, onClose }: HostelManagerCo
         </ul>
       </div>
     </div>
+
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action.toLowerCase().replace(/_/g, " ")}`}
+        body={`Confirm ${pendingCommand.action.toLowerCase().replace(/_/g, " ")} command. This mutates permission state.`}
+        confirmText="Confirm action"
+        onConfirm={executePendingCommand}
+      />
+    )}
+    </>
   );
 }
 

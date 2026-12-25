@@ -4,6 +4,7 @@ import { DrillDownNav } from "@/components/shared/DrillDownNav";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { GateActivityView } from "../../_shared/GateActivityView";
+import { GateEventsStream } from "@/components/supervisor/GateEventsStream";
 
 export default function GateActivityPage() {
   return (
@@ -20,6 +21,8 @@ export default function GateActivityPage() {
         secondaryAction={{ label: "Curfew Roster", href: "/supervisor/team/curfew" }}
       />
       <GateActivityView />
+      {/* Part 9.1 — filtered live gate event stream (real movement_logs). */}
+      <GateEventsStream />
       <DrillDownNav links={ [
   { href: "/supervisor/gates/live", label: "Live" },
   { href: "/supervisor/gates/wall", label: "Wall" },

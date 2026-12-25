@@ -89,7 +89,7 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       rowCount = r.rowCount ?? 0;
     } else {
       const r = await client.query(
-        `UPDATE public.gates SET location = $1 WHERE location_code = $2`,
+        `UPDATE public.locations SET location = $1 WHERE location_code = $2`,
         [body.location, code],
       );
       rowCount = r.rowCount ?? 0;

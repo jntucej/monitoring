@@ -30,6 +30,10 @@ interface StudentDetail {
     guardianName?: string;
     guardianPhone?: string;
     guardianEmail?: string;
+    branch?: string;
+    semester?: string;
+    course?: string;
+    admissionDate?: string;
   } | null;
   status: string;
 }
@@ -42,7 +46,9 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`/api/students?search=${encodeURIComponent(studentId)}`, {
+        // Professional-role student record keyed by UUID. The generic
+        // /api/students/:id route is admin/sysadmin-only and roll-keyed.
+        const res = await fetch(`/api/principal/students/${encodeURIComponent(studentId)}`, {
           headers: { ...getAuthHeaders() },
         });
         const json = await res.json().catch(() => ({}));
@@ -50,16 +56,14 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
           setError(json?.error?.message ?? "Failed to load student");
           return;
         }
-        const data = json.data ?? json;
-        const rows: StudentDetail[] = Array.isArray(data)
-          ? data
-          : Array.isArray(data?.items)
-            ? data.items
-            : Array.isArray(data?.students)
-              ? data.students
-              : [];
-        const match = rows.find((r) => r.id === studentId) ?? rows[0];
-        setStudent(match ?? null);
+        const payload = json?.data ?? json;
+        const match = (payload?.id ? [payload] : []).find((r) => r.id === studentId) ??
+          (Array.isArray(payload) ? payload.find((r) => r.id === studentId) ?? payload[0] : payload);
+        if (match?.id) setStudent(match as StudentDetail);
+        else {
+          setStudent(null);
+          setError("Student not found.");
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load student");
       } finally {
@@ -88,6 +92,30 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
 
   const [stopReason, setStopReason] = useState("");
   const [stopBusy, setStopBusy] = useState(false);
+
+  const { data: studentRequests, loading: reqLoading } = useApiResource<{
+    requests?: Array<{
+      id: string;
+      ticket_number: string;
+      workflow_type: string;
+      status: string;
+      reason: string | null;
+      created_at: string;
+      updated_at: string;
+      decision_no: string | null;
+      decision_reason: string | null;
+      decision_timestamp: string | null;
+    }>;
+    complaints?: Array<{
+      id: string;
+      title: string;
+      status: string;
+      created_at: string;
+    }>;
+  }>(`/api/principal/students/${encodeURIComponent(studentId)}/requests`, {
+    ttlMs: 60_000,
+    enabled: !loading,
+  });
 
   const isSuspended = (student?.status ?? "").toUpperCase() === "SUSPENDED";
 
@@ -133,16 +161,25 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
     return <div className="text-sm text-text-muted p-4">Loading student record…</div>;
   }
 
-  if (error || !student) {
+  // The student record load failed (404/403/network). The overview panel
+  // below can still render its own data — show a soft notice, not a hard block.
+  if (error && !student) {
     return (
       <div className="space-y-3">
         <a href={backHref} className="text-sm text-indigo-600 hover:underline">← Back</a>
-        <div className="text-sm text-text-muted p-4">{error ?? "Student not found."}</div>
+        <div className="text-sm text-text-muted p-4">{error}</div>
+        <StudentInfographicPanel studentId={studentId} />
       </div>
     );
   }
 
   const s = student;
+
+  // The header is shown regardless of whether the by-id record loaded —
+  // when s is null the infographic panel below still shows real data.
+  const displayName = s?.name ?? "Student";
+  const displayRoll = s?.roll ?? "";
+  const displayDept = s?.department ?? "";
 
   return (
     <div className="space-y-4">
@@ -151,22 +188,22 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
       {/* Header */}
       <div className="rounded-xl border border-border bg-surface p-6 flex items-start gap-4">
         <div className="h-14 w-14 rounded-full bg-indigo-100 flex items-center justify-center text-xl font-bold text-indigo-700 shrink-0">
-          {s.name?.charAt(0) ?? "?"}
+          {displayName?.charAt(0) ?? "?"}
         </div>
         <div className="space-y-1 min-w-0">
-          <h1 className="text-xl font-bold text-text-primary truncate">{s.name}</h1>
+          <h1 className="text-xl font-bold text-text-primary truncate">{displayName}</h1>
           <p className="text-sm text-text-muted">
-            {s.roll} · {s.department ?? "—"} · Year {s.year ?? "—"} · {s.section ?? "—"}
+            {displayRoll || "—"} · {displayDept || "—"} · Year {s?.year ?? "—"} · {s?.section ?? "—"}
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-              <GraduationCap className="h-3 w-3" /> {s.studentDetails?.studentType ?? "Student"}
+              <GraduationCap className="h-3 w-3" /> {s?.studentDetails?.studentType ?? "Student"}
             </span>
             <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-              <Home className="h-3 w-3" /> {s.hostelBlock ? `${s.hostelBlock} · ${s.roomNumber ?? ""}` : "Day Scholar"}
+              <Home className="h-3 w-3" /> {s?.hostelBlock ? `${s.hostelBlock} · ${s.roomNumber ?? ""}` : "Day Scholar"}
             </span>
             <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-              <Shield className="h-3 w-3" /> <span className="capitalize">{s.status}</span>
+              <Shield className="h-3 w-3" /> <span className="capitalize">{s?.status ?? "—"}</span>
             </span>
           </div>
         </div>
@@ -176,34 +213,72 @@ export function StudentDetail({ studentId, backHref = "/" }: { studentId: string
           academic + residential snapshot — the full record as visuals. */}
       <StudentInfographicPanel studentId={studentId} />
 
-      {/* Detail cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card title="Contact" icon={<Users className="h-4 w-4" />}>
-          <Row label="Email" value={s.email} icon={<Mail className="h-3.5 w-3.5" />} />
-          <Row label="Phone" value={s.phone} icon={<Phone className="h-3.5 w-3.5" />} />
-          <Row label="Guardian" value={s.studentDetails?.guardianName} />
-          <Row label="Guardian Phone" value={s.studentDetails?.guardianPhone} />
-        </Card>
+      {/* Detail cards — rendered when the by-id record loaded; the
+          professional sections below keep working on their own data
+          even if that record fetch was 403 for this role. */}
+      {s && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card title="Contact" icon={<Users className="h-4 w-4" />}>
+            <Row label="Email" value={s.email} icon={<Mail className="h-3.5 w-3.5" />} />
+            <Row label="Phone" value={s.phone} icon={<Phone className="h-3.5 w-3.5" />} />
+            <Row label="Guardian" value={s.studentDetails?.guardianName} />
+            <Row label="Guardian Phone" value={s.studentDetails?.guardianPhone} />
+          </Card>
 
-        <Card title="Hostel" icon={<Home className="h-4 w-4" />}>
-          <Row label="Block" value={s.hostelBlock ?? "Day Scholar"} />
-          <Row label="Room" value={s.roomNumber} />
-          <Row label="Type" value={s.studentDetails?.studentType} />
-        </Card>
+          <Card title="Hostel" icon={<Home className="h-4 w-4" />}>
+            <Row label="Block" value={s.hostelBlock ?? "Day Scholar"} />
+            <Row label="Room" value={s.roomNumber} />
+            <Row label="Type" value={s.studentDetails?.studentType} />
+          </Card>
 
-        <Card title="Academic" icon={<BookOpen className="h-4 w-4" />}>
-          <Row label="Year" value={String(s.year ?? "—")} />
-          <Row label="Section" value={s.section} />
-          <Row label="Department" value={s.department} />
-          <Row label="Roll" value={s.roll} />
-        </Card>
+          <Card title="Academic" icon={<BookOpen className="h-4 w-4" />}>
+            <Row label="Year" value={String(s.year ?? "—")} />
+            <Row label="Section" value={s.section} />
+            <Row label="Department" value={s.department} />
+            <Row label="Roll" value={s.roll} />
+            <Row label="Branch" value={s.studentDetails?.branch} />
+            <Row label="Semester" value={s.studentDetails?.semester} />
+          </Card>
 
-        <Card title="Status" icon={<Shield className="h-4 w-4" />}>
-          <Row label="Status" value={s.status} />
-          <Row label="Gender" value={s.gender} />
-          <Row label="Unique ID" value={s.uniqueId} />
-        </Card>
-      </div>
+          <Card title="Status" icon={<Shield className="h-4 w-4" />}>
+            <Row label="Status" value={s.status} />
+            <Row label="Gender" value={s.gender} />
+            <Row label="Unique ID" value={s.uniqueId} />
+          </Card>
+        </div>
+      )}
+
+      {/* ── Requests & decisions this student has raised ─────────── */}
+      <Card title="Requests & Approvals" icon={<FileText className="h-4 w-4" />}>
+        {reqLoading ? (
+          <p className="text-xs text-text-muted">Loading…</p>
+        ) : (studentRequests?.requests?.length ?? 0) > 0 ? (
+          <div className="space-y-2 max-h-56 overflow-y-auto">
+            {studentRequests!.requests!.map((r) => {
+              const approved = r.status?.toUpperCase() === "APPROVED" || r.decision_no != null;
+              return (
+                <div key={r.id} className="text-xs p-2 rounded-lg border border-border">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium">{r.workflow_type.replace(/_/g, " ")}</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                      approved ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+                    }`}>{r.status}</span>
+                  </div>
+                  {r.decision_no ? (
+                    <div className="text-text-muted mt-1">
+                      Decided {r.decision_no} · {r.decision_timestamp ? new Date(r.decision_timestamp).toLocaleDateString() : ""}
+                    </div>
+                  ) : (
+                    <div className="text-text-muted mt-1">Pending decision</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-xs text-text-muted">No requests on record.</p>
+        )}
+      </Card>
 
       {/* ── Activity sections ─────────────────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

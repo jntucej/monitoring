@@ -32,6 +32,7 @@ import {
 import { getAuthHeaders } from "@/lib/utils";
 import { useUIStore } from "@/stores/uiStore";
 import { getConsoleConfig } from "@/config/consoles";
+import { ConfirmDialog } from "@/components/admin/shared/ConfirmDialog";
 
 interface CommandDef {
   id: string;
@@ -139,6 +140,8 @@ export function ExamBranchCommandBar({ role, open, onClose }: ExamBranchCommandB
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  /** Command awaiting confirmation before mutating server state. */
+  const [pendingCommand, setPendingCommand] = useState<ParsedCommand | null>(null);
 
   const available = useMemo(() => {
     const cfg = getConsoleConfig(role);
@@ -193,86 +196,63 @@ export function ExamBranchCommandBar({ role, open, onClose }: ExamBranchCommandB
         return;
       }
 
-      // ── verify: PATCH /api/permissions/<ticket> { action: "verify" } ──
-      if (parsed.action === "VERIFY") {
+      // ── verify / forward: require confirmation before mutating ──
+      if (parsed.action === "VERIFY" || parsed.action === "FORWARD") {
         if (!parsed.ticket) {
-          addToast({ variant: "error", message: "Usage: verify <ticket>" });
-          return;
-        }
-        setBusy(true);
-        try {
-          const res = await fetch(
-            `/api/permissions/${encodeURIComponent(parsed.ticket)}`,
-            {
-              method: "PATCH",
-              headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "verify" }),
-            },
-          );
-          const json = await res.json().catch(() => null);
-          if (res.ok && json?.success) {
-            addToast({
-              variant: "success",
-              message: `Verified ${parsed.ticket}`,
-            });
-            onClose();
-          } else {
-            addToast({
-              variant: "error",
-              message:
-                json?.error?.message || `Failed to verify ${parsed.ticket}`,
-            });
-          }
-        } catch {
-          addToast({ variant: "error", message: "Network error while verifying ticket" });
-        } finally {
-          setBusy(false);
-        }
-        return;
-      }
-
-      // ── forward: POST /api/permissions/<ticket>/forward { targetRole: "oie" } ──
-      if (!parsed.ticket) {
-        addToast({ variant: "error", message: "Usage: forward <ticket> to oie" });
-        return;
-      }
-      const targetRole = parsed.targetRole || "oie";
-      setBusy(true);
-      try {
-        const res = await fetch(
-          `/api/permissions/${encodeURIComponent(parsed.ticket)}/forward`,
-          {
-            method: "POST",
-            headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
-            body: JSON.stringify({
-              targetRole,
-              comment: "forwarded from exam branch to OIE",
-            }),
-          },
-        );
-        const json = await res.json().catch(() => null);
-        if (res.ok && json?.success) {
-          addToast({
-            variant: "success",
-            message: `Forwarded ${parsed.ticket} to ${targetRole}`,
-          });
-          onClose();
-        } else {
           addToast({
             variant: "error",
-            message:
-              json?.error?.message ||
-              `Failed to forward ${parsed.ticket} to ${targetRole}`,
+            message: `Usage: ${parsed.action === "VERIFY" ? "verify <ticket>" : "forward <ticket> to oie"}`,
           });
+          return;
         }
-      } catch {
-        addToast({ variant: "error", message: "Network error while forwarding ticket" });
-      } finally {
-        setBusy(false);
+        setPendingCommand(parsed);
+        return;
       }
     },
     [addToast, onClose, navigate],
   );
+
+  const executePendingCommand = useCallback(async () => {
+    if (!pendingCommand) return;
+    const { action, ticket, targetRole } = pendingCommand;
+    setBusy(true);
+    try {
+      if (action === "VERIFY") {
+        const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}`, {
+          method: "PATCH",
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify" }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: `Verified ${ticket}` });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || `Failed to verify ${ticket}` });
+        }
+      } else if (action === "FORWARD") {
+        const role = targetRole || "oie";
+        const res = await fetch(`/api/permissions/${encodeURIComponent(ticket)}/forward`, {
+          method: "POST",
+          headers: { ...getAuthHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ targetRole: role, comment: "forwarded from exam branch to OIE" }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.success) {
+          addToast({ variant: "success", message: `Forwarded ${ticket} to ${role}` });
+          setPendingCommand(null);
+          onClose();
+        } else {
+          addToast({ variant: "error", message: json?.error?.message || `Failed to forward ${ticket}` });
+        }
+      }
+    } catch {
+      addToast({ variant: "error", message: "Network error while processing command" });
+    } finally {
+      setBusy(false);
+    }
+  }, [addToast, onClose, pendingCommand]);
 
   const handleSelect = useCallback(
     (cmd: CommandDef) => {
@@ -333,13 +313,14 @@ export function ExamBranchCommandBar({ role, open, onClose }: ExamBranchCommandB
   const parsedPreview = query.trim() ? parseCommand(query) : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Exam Branch command palette"
-    >
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Exam Branch command palette"
+      >
       <div
         className="w-full max-w-md bg-bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -441,6 +422,21 @@ export function ExamBranchCommandBar({ role, open, onClose }: ExamBranchCommandB
         </ul>
       </div>
     </div>
+
+    {/* Confirm before mutating server state (verify / forward). */}
+    {pendingCommand && (
+      <ConfirmDialog
+        open
+        onClose={() => setPendingCommand(null)}
+        title={`Confirm ${pendingCommand.action === "VERIFY" ? "verify" : "forward"}?`}
+        body={`Confirm ${
+          pendingCommand.action === "VERIFY" ? "verifying" : "forwarding"
+        } ticket ${pendingCommand.ticket}. This mutates permission state.`}
+        confirmText={pendingCommand.action === "VERIFY" ? "Verify ticket" : "Forward ticket"}
+        onConfirm={() => void executePendingCommand()}
+      />
+    )}
+  </>
   );
 }
 

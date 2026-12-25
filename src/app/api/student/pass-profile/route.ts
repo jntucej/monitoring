@@ -105,13 +105,13 @@ async function handleGet(_req: NextRequest, { auth }: ApiChainContext<unknown, A
   const { rows: mvRows } = await query<{
     direction: string;
     reason: string | null;
-    gate_name: string | null;
+    location_name: string | null;
     timestamp: string;
     operator_name: string | null;
     curfew_violation: boolean;
     category: string | null;
   }>(
-    `SELECT direction, reason, gate_name, timestamp::text, operator_name,
+    `SELECT direction, reason, location_name, timestamp::text, operator_name,
             curfew_violation, category
        FROM public.movement_logs
       WHERE user_id = $1::uuid
@@ -124,7 +124,7 @@ async function handleGet(_req: NextRequest, { auth }: ApiChainContext<unknown, A
     direction: m.direction,
     reason: m.reason,
     at: m.timestamp,
-    gate: m.gate_name,
+    gate: m.location_name,
     operator: m.operator_name,
     curfewViolation: m.curfew_violation,
     category: m.category,

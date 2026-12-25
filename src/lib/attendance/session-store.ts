@@ -4,6 +4,11 @@
 // so a session opened by faculty is immediately visible to students, and a
 // student's confirmation is immediately visible to faculty. In-memory is fine
 // for the current dev/demo scope; it does not persist across server restarts.
+//
+// IMPORTANT: The fictional roster that used to live here has been removed.
+// Live sessions must be seeded with the real class roster fetched from
+// class_enrollments via /api/faculty/attendance/*. createSession throws when
+// no students are supplied so callers cannot silently fall back to demo data.
 
 export type AttendanceStatus =
   | "present_online"
@@ -60,21 +65,9 @@ export interface AttendanceSession {
   notes?: string;
 }
 
-export const ATTENDANCE_ROSTER: { studentId: string; name: string; roll: string }[] = [
-  { studentId: "s1", roll: "C20240001", name: "Aarav Mehta" },
-  { studentId: "s2", roll: "C20240002", name: "Diya Nair" },
-  { studentId: "s3", roll: "C20240003", name: "Rohan Iyer" },
-  { studentId: "s4", roll: "C20240004", name: "Meera Pillai" },
-  { studentId: "s5", roll: "C20240005", name: "Kabir Singh" },
-  { studentId: "s6", roll: "C20240006", name: "Ananya Rao" },
-  { studentId: "s7", roll: "C20240007", name: "Vikram Joshi" },
-  { studentId: "s8", roll: "C20240008", name: "Priya Sharma" },
-];
-
-const store = new Map<string, AttendanceSession>();
-
 export function rosterFor(): AttendanceRosterEntry[] {
-  return ATTENDANCE_ROSTER.map((r) => ({ ...r, status: "unconfirmed" as AttendanceStatus }));
+  // No fabricated roster. Caller must supply real enrolled students.
+  return [];
 }
 
 export function createSession(input: {
@@ -87,19 +80,16 @@ export function createSession(input: {
   students?: { studentId: string; name?: string; roll?: string }[];
 }): AttendanceSession {
   const periodNo = Number(input.periodNo ?? 1);
+  if (!Array.isArray(input.students) || input.students.length === 0) {
+    throw new Error("EMPTY_ROSTER: createSession requires real enrolled students");
+  }
+  const roster: AttendanceRosterEntry[] = input.students.map((s) => ({
+    studentId: s.studentId,
+    name: s.name || `Student ${s.studentId}`,
+    roll: s.roll || "",
+    status: "unconfirmed" as AttendanceStatus,
+  }));
   const id = `sess-${Date.now()}`;
-  const roster: AttendanceRosterEntry[] =
-    Array.isArray(input.students) && input.students.length > 0
-      ? input.students.map((s) => {
-          const known = ATTENDANCE_ROSTER.find((r) => r.studentId === s.studentId);
-          return {
-            studentId: s.studentId,
-            name: s.name || known?.name || `Student ${s.studentId}`,
-            roll: s.roll || known?.roll || "",
-            status: "unconfirmed" as AttendanceStatus,
-          };
-        })
-      : rosterFor();
   const session: AttendanceSession = {
     id,
     classId: String(input.classId ?? ""),
@@ -121,6 +111,8 @@ export function createSession(input: {
   return session;
 }
 
+const store = new Map<string, AttendanceSession>();
+
 export function getSession(id: string): AttendanceSession | undefined {
   return store.get(id);
 }
@@ -137,11 +129,10 @@ export function confirmStudent(
   if (!s || s.status !== "open") return null;
   const already = s.onlinePool.some((c) => c.studentId === student.studentId);
   if (!already) {
-    const known = ATTENDANCE_ROSTER.find((r) => r.studentId === student.studentId);
     s.onlinePool.push({
       studentId: student.studentId,
-      name: String(student.name ?? known?.name ?? `Student ${student.studentId}`),
-      roll: String(student.roll ?? known?.roll ?? ""),
+      name: String(student.name ?? `Student ${student.studentId}`),
+      roll: String(student.roll ?? ""),
       confirmedAt: new Date().toISOString(),
     });
   }
@@ -163,11 +154,10 @@ export function addOfflineStudent(
   const s = store.get(sessionId);
   if (!s || s.status !== "open") return null;
   if (!s.offlineAdded.some((o) => o.studentId === input.studentId)) {
-    const known = ATTENDANCE_ROSTER.find((r) => r.studentId === input.studentId);
     s.offlineAdded.push({
       studentId: input.studentId,
-      name: String(input.name ?? known?.name ?? "Offline student"),
-      roll: String(input.roll ?? known?.roll ?? ""),
+      name: String(input.name ?? "Offline student"),
+      roll: String(input.roll ?? ""),
       reason: String(input.reason ?? "Unable to join online"),
       addedBy: String(input.addedBy ?? "faculty"),
       addedAt: new Date().toISOString(),
@@ -188,7 +178,6 @@ export function setPhysicalCount(
   return { physicalCount: s.physicalCount };
 }
 
-/** Undo an offline addition made by mistake (before the session is closed). */
 export function removeOfflineStudent(
   sessionId: string,
   studentId: string
@@ -205,11 +194,6 @@ export function removeOfflineStudent(
   return { offlineAdded: s.offlineAdded, roster: s.roster };
 }
 
-/**
- * Bulk-finalize every still-unconfirmed student. Used by the faculty detail
- * screen to clear the remaining roster quickly (present = counted in room,
- * or absent), after which any genuinely online/offline students stay as-is.
- */
 export function markRemaining(
   sessionId: string,
   status: "present_counted" | "absent"
@@ -260,9 +244,6 @@ export function closeSession(
   s.roster.forEach((r) => {
     if (r.status === "unconfirmed") r.status = "absent";
   });
-  // The roster is the authoritative "who's in / out" record. The physical room
-  // count is a reconciliation input, not an additive source (an online student
-  // is also physically in the room, so summing would double-count).
   s.finalCount = s.roster.filter((r) => r.status.startsWith("present_")).length;
   if (notes) s.notes = notes;
   const summary = rosterSummary(s);
@@ -293,14 +274,6 @@ export function statusLabel(status: string): string {
   }
 }
 
-/**
- * Faculty verification of a live roster: students confirmed online / added
- * offline / counted in the room are re-marked as `present_verified` (the
- * faculty has eyeballed the room and accepted the tally), and every
- * unconfirmed student is explicitly marked absent. A session can only be
- * closed after this review — so a finalised register is always faculty-
- * verified, never auto-marked.
- */
 export function verifyRoster(
   sessionId: string,
 ): { roster: AttendanceRosterEntry[]; verified: number; absent: number } | null {
@@ -321,7 +294,6 @@ export function verifyRoster(
   return { roster: s.roster, verified, absent };
 }
 
-/** Count roster entries by bucket — the "who's in / out" truth for the close gate. */
 export function rosterSummary(
   s: AttendanceSession,
 ): { present: number; absent: number; unconfirmed: number; total: number } {
@@ -331,7 +303,6 @@ export function rosterSummary(
   return { present, absent, unconfirmed, total: s.roster.length };
 }
 
-// ── Student-facing projection ────────────────────────────────────────────
 export interface StudentLiveOpen {
   id: string;
   classLabel: string;

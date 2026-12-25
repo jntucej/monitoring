@@ -19,8 +19,8 @@ type Pagination = {
 };
 
 type TableProps<T> = {
-  columns: Column<T>[];
-  data: T[];
+  columns?: Column<T>[];
+  data?: T[];
   onRowClick?: (row: T) => void;
   rowKey?: (row: T) => string;
   className?: string;
@@ -28,11 +28,12 @@ type TableProps<T> = {
   onPageChange?: (page: number) => void;
   loading?: boolean;
   emptyMessage?: string;
+  children?: React.ReactNode;
 };
 
 function Table<T extends Record<string, any>>({
-  columns,
-  data,
+  columns = [],
+  data = [] as T[],
   onRowClick,
   rowKey,
   className,
@@ -40,7 +41,17 @@ function Table<T extends Record<string, any>>({
   onPageChange,
   loading = false,
   emptyMessage = "No records found",
+  children,
 }: TableProps<T>) {
+  // Raw-table usage: system-admin pages render <TableHeader>/<TableBody>
+  // children directly instead of the data-driven columns/data API.
+  if (children !== undefined) {
+    return (
+      <div className={cn("overflow-x-auto rounded-lg border border-border bg-bg-surface", className)}>
+        <table className="w-full text-sm min-w175">{children}</table>
+      </div>
+    );
+  }
   const getRowValue = (row: T, col: Column<T>): any => {
     const val = row[col.key as keyof T];
     if (col.render) return col.render(row);
@@ -125,3 +136,36 @@ function Table<T extends Record<string, any>>({
 
 export { Table };
 export type { Column, TableProps };
+
+/* ------------------------------------------------------------------ */
+/* Headless sub-parts used by system-admin pages. The full Table above */
+/* is data-driven; these raw primitives mirror the shadcn shape.      */
+/* ------------------------------------------------------------------ */
+
+export function TableHeader({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <thead className={className}>{children}</thead>;
+}
+
+export function TableBody({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <tbody className={className}>{children}</tbody>;
+}
+
+export function TableRow({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <tr className={cn("border-b border-border/40 last:border-0 transition-colors hover:bg-bg-elevated/40", className)}>
+      {children}
+    </tr>
+  );
+}
+
+export function TableHead({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <th className={cn("px-4 py-3 text-left text-xs font-medium text-text-muted uppercase tracking-wider", className)}>
+      {children}
+    </th>
+  );
+}
+
+export function TableCell({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <td className={cn("px-4 py-3 text-text-primary", className)}>{children}</td>;
+}

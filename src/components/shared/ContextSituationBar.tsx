@@ -165,7 +165,7 @@ export function ContextSituationBar({
       aria-label="Current context"
       className="surface-card flex min-w-0 flex-col gap-3 bg-bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-1 sm:min-w-[44%]">
         <div className="flex flex-wrap items-center gap-2">
           {roleLabel && (
             <span className="rounded-full bg-bg-elevated px-2 py-0.5 text-[10px] font-semibold text-text-secondary">
@@ -186,7 +186,7 @@ export function ContextSituationBar({
         {why && <p className="text-xs text-text-muted">{why}</p>}
       </div>
       {(primaryAction || allSecondary.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:max-w-[55%] sm:justify-end">
           {allSecondary.map((act, idx) => (
             <ActionControl key={`${act.label}-${idx}`} action={act} variant="secondary" />
           ))}

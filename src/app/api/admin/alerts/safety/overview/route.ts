@@ -56,7 +56,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
 
       const gates = await safeQuery<GateRow>(`
         SELECT id::text AS id, location_code
-        FROM gates
+        FROM locations
         WHERE is_active = true
         ORDER BY location_code ASC
       `);
