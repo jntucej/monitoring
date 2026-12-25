@@ -44,6 +44,10 @@ async function handlePatch(
       [id, auth.userId, body.revokeReason ?? null],
     );
     if (rows.length === 0) return fail("NOT_FOUND", "Assignment not found", 404);
+    try {
+      const { addAudit } = await import("@/lib/db");
+      await addAudit({ action: "ASSIGNMENT_REVOKED", userId: auth.userId, role: auth.role as any, details: { assignmentId: id, revokeReason: body.revokeReason ?? null } });
+    } catch {}
     return ok({ assignment: rows[0] });
   } catch (e) {
     return fail("INTERNAL", e instanceof Error ? e.message : "Failed to revoke assignment", 500);
@@ -67,6 +71,10 @@ async function handleDelete(
       [id, auth.userId],
     );
     if (rows.length === 0) return fail("NOT_FOUND", "Assignment not found", 404);
+    try {
+      const { addAudit } = await import("@/lib/db");
+      await addAudit({ action: "ASSIGNMENT_HARD_REVOKED", userId: auth.userId, role: auth.role as any, details: { assignmentId: id } });
+    } catch {}
     return ok({ revoked: true, id });
   } catch (e) {
     return fail("INTERNAL", e instanceof Error ? e.message : "Failed to revoke assignment", 500);

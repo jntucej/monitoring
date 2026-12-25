@@ -96,7 +96,6 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }): Pr
   if (!roleValid.has(body.role)) return fail("BAD_REQUEST", `Invalid role: ${body.role}`, 400);
 
   try {
-    await (async () => { try { const { addAudit } = await import("@/lib/db"); await addAudit({ action: "ASSIGNMENT_CREATED", userId: auth.userId, role: auth.role as any, details: { targetUserId: body.userId, role: body.role, scopeType: body.scopeType ?? "institution", scopeId: body.scopeId ?? null } }); } catch {} })();
     const [{ rows }] = await query<AssignmentRow>(
       `INSERT INTO public.user_assignments
         (user_id, role, scope_type, scope_id, status, valid_from, valid_until, granted_by, granted_at)
@@ -106,7 +105,14 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }): Pr
       [body.userId, body.role, body.scopeType ?? "institution", body.scopeId ?? null,
         body.status ?? "active", body.validFrom, body.validUntil ?? null, auth.userId],
     );
-    return ok({ assignment: rows[0] });
+    const created = rows[0];
+    // Audit after insert so the record links to the real assignment id
+    // (the history endpoint filters on details->>'assignmentId').
+    try {
+      const { addAudit } = await import("@/lib/db");
+      await addAudit({ action: "ASSIGNMENT_CREATED", userId: auth.userId, role: auth.role as any, details: { assignmentId: created.id, targetUserId: body.userId, role: body.role, scopeType: body.scopeType ?? "institution", scopeId: body.scopeId ?? null } });
+    } catch {}
+    return ok({ assignment: created });
   } catch (e) {
     return fail("INTERNAL", e instanceof Error ? e.message : "Failed to create assignment", 500);
   }
