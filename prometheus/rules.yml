@@ -157,4 +157,26 @@ groups:
           summary: "Refresh-token reuse detected in last 5 minutes"
           description: "{{ $value }} REFRESH_REUSE_DETECTED event(s). The session family was revoked automatically. Review audit_logs for details."
 
+  - name: gate-monitor-capacity
+    rules:
+      # Dashboard render rate hits rate limit — capacity stress signal
+      - alert: DashboardRateLimitHigh
+        expr: api_status_codes{status="429"} > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dashboard rate limit hit"
+          description: "429 responses detected on dashboard routes. Throttle traffic or scale capacity."
+
+      # API p95 latency above SLO
+      - alert: ApiP95LatencyHigh
+        expr: api_response_time_p95_ms > 200
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency above SLO"
+          description: "api_response_time_p95_ms is {{ $value }}ms, exceeding the 200ms SLO."
+
 

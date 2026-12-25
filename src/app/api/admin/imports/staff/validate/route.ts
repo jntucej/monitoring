@@ -112,13 +112,23 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
     const validRoles = new Set(roleRes.rows.map((r) => r.code));
 
     // Load existing users with their role and status for duplicate detection.
-    type ExistingUser = { unique_id: string; name: string; email: string; role: string; status: string };
+    type ExistingUser = { id: string; unique_id: string; name: string; email: string; role: string; status: string };
     const existing = await query<ExistingUser>(
-      `SELECT unique_id, name, email, role, status FROM public.users WHERE unique_id IS NOT NULL`
+      `SELECT id, unique_id, name, email, role, status FROM public.users WHERE unique_id IS NOT NULL`
     );
     const existingById = new Map<string, ExistingUser>(
       existing.rows.map((r) => [r.unique_id, r])
     );
+    // Email → user map for duplicate-email detection (no UNIQUE constraint in DB).
+    const existingByEmail = new Map<string, ExistingUser>(
+      existing.rows.map((r) => [r.email.trim().toLowerCase(), r])
+    );
+    // Employee code → users.id map for reporting_to_staff_id UUID resolution.
+    const employeeCodeToUserId = new Map<string, string>(
+      existing.rows.map((r) => [r.unique_id, r.id])
+    );
+    // Set of all user IDs (for direct-UUID lookups)
+    const existingUserIds = new Set<string>(existing.rows.map((r) => r.id));
 
     // Auto-generation counter: find the highest UCEJ seq so newly generated
     // codes never collide with existing ones (gap-safe, unbounded).
@@ -247,6 +257,54 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
           errors.push(
             `emp_code ${code} already exists with different name/email (conflict)`
           );
+        }
+      }
+
+      // ── duplicate email (no UNIQUE constraint in DB; catch at staging) ─
+      const emailVal = String(r.email ?? "").trim();
+      if (emailVal && existingByEmail.has(emailVal.toLowerCase())) {
+        const ex = existingByEmail.get(emailVal.toLowerCase())!;
+        const sameEmpCode = code && ex.unique_id === code;
+        if (!sameEmpCode) {
+          errors.push(`email ${emailVal} already belongs to user ${ex.unique_id} (duplicate)`);
+        }
+      }
+
+      // ── reporting employee code → resolve to users.id (UUID) ─────────
+      let reportingUuid: string | undefined = undefined;
+      const reportingCode = pick(row, "reporting_to_staff_id", "reports_to") || r.reporting_to_staff_id;
+      if (reportingCode && String(reportingCode).trim()) {
+        const rc = String(reportingCode).trim();
+        if (employeeCodeToUserId.has(rc)) {
+          reportingUuid = employeeCodeToUserId.get(rc);
+        } else if (rc.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)) {
+          // Already a UUID — accept only if it matches an existing user
+          if (existingUserIds.has(rc)) {
+            reportingUuid = rc;
+          } else {
+            errors.push(`reporting_to_staff_id ${rc} is a UUID but no such user exists`);
+          }
+        } else {
+          // Not a code and not a UUID — unresolved
+          errors.push(`reporting_to_staff_id "${rc}" could not be resolved to an existing employee code`);
+        }
+      }
+      // Persist resolved UUID into payload for commit stage
+      if (reportingUuid) r.reporting_to_staff_id = reportingUuid;
+      // reporting_to_role: preserve only if independently verified against registry
+      const reportingRole = String(r.reporting_to_role ?? "").trim();
+      if (reportingRole && !validRoles.has(reportingRole)) {
+        r.reporting_to_role = undefined;
+        warnings.push(`reporting_to_role "${reportingRole}" not in active registry — dropped`);
+      }
+
+      // ── contract expiry quarantine (OUTSOURCED) ──────────────────────
+      if (empType === "OUTSOURCED" && r.vendor_contract_expires_at) {
+        const expiry = new Date(r.vendor_contract_expires_at);
+        if (isNaN(expiry.getTime())) {
+          errors.push(`vendor_contract_expires_at "${r.vendor_contract_expires_at}" is not a valid date`);
+        } else if (expiry.getTime() < new Date().setHours(0,0,0,0)) {
+          warnings.push(`vendor contract expired ${String(r.vendor_contract_expires_at)} — quarantine before commit`);
         }
       }
 
