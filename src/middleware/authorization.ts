@@ -17,6 +17,16 @@ import { verifyAccessToken } from "@/lib/auth-token";
 import { resolveEffectiveRole } from "@/middleware/entityAuthorization";
 import { log } from "@/lib/log";
 
+import { evaluateEvent } from "@/lib/intelligence/detection/evaluator";
+import { normalizeAuthzDecision } from "@/lib/intelligence/events/normalize-authz";
+import { createIncident } from "@/lib/intelligence/incidents/lifecycle";
+
+const SEVERITY_RANK: Record<string, number> = { S1: 4, S2: 3, S3: 2, S4: 1 };
+
+function severityRank(sev: string): number {
+  return SEVERITY_RANK[sev] ?? 0;
+}
+
 class AuthError extends Error {
   constructor(code: string, message: string, public status: number) {
     super(message);
@@ -170,6 +180,52 @@ export function withAuthorization(
             }
           }
           if (!ok) {
+            // Phase 2: emit a detection event for role violations so the
+            // unified detection engine can correlate and create incidents.
+            try {
+              const evt = normalizeAuthzDecision({
+                actor: auth.userId,
+                role: auth.role,
+                requiredRoles: allowed,
+                path: path,
+                method: req.method,
+                decision: "denied",
+                delegationId,
+                requestId: req.headers.get("x-request-id") ?? null,
+              });
+              const results = evaluateEvent(evt);
+              if (results.length > 0) {
+                const worst = results.reduce(
+                  (a, b) => (severityRank(b.severity) > severityRank(a.severity) ? b : a),
+                  results[0],
+                );
+                await createIncident({
+                  rule_id: worst.rule_id,
+                  rule_version: worst.rule_version,
+                  rule_name: worst.rule_name,
+                  category: worst.category,
+                  severity: worst.severity,
+                  confidence: worst.confidence,
+                  title: `Authorization denied: ${worst.rule_name}`,
+                  description: `Role "${auth.role}" denied access to ${path}`,
+                  evidence: {
+                    ...worst.evidence,
+                    user_id: auth.userId,
+                    role: auth.role,
+                    required_roles: allowed,
+                    path,
+                    method: req.method,
+                  },
+                  affected_roles: [auth.role],
+                  affected_resources: [path],
+                  detection_source: "middleware/authorization",
+                  dedup_key: worst.dedup_key,
+                  matching_events: worst.matching_events,
+                }).catch(() => undefined); // never break the request path on detection failure
+              }
+            } catch {
+              // Detection is best-effort; never block authz decisions.
+            }
             throw new AuthError("FORBIDDEN", "Insufficient role", 403);
           }
           // Expose delegation context to handlers that audit with it.
