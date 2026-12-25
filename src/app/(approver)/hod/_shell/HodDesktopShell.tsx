@@ -5,8 +5,7 @@ import { Menu, X } from "lucide-react";
 import { ScrollEdgeBlue } from "@/components/shared/ScrollEdgeBlue";
 import { RoleSearchBar } from "@/components/shared/RoleSearchBar";
 import { RoleNotificationBell } from "@/components/shell/RoleNotificationBell";
-import { WorkspaceSwitcher } from "@/components/identity/WorkspaceSwitcher";
-import { OrgContextSelector } from "@/components/identity/OrgContextSelector";
+import { ProfileSwitcher } from "@/components/identity/ProfileSwitcher";
 import { HodSidebar } from "./HodSidebar";
 import { FocusMode } from "../_retention/FocusMode";
 
@@ -46,8 +45,7 @@ export function HodDesktopShell({ children }: { children: React.ReactNode }) {
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 pt-3 sm:px-6 lg:px-8">
             <div className="min-w-0 flex-1 flex items-center gap-3">
               <RoleSearchBar role="hod" />
-              <WorkspaceSwitcher />
-              <OrgContextSelector />
+              <ProfileSwitcher />
             </div>
             <RoleNotificationBell className="hidden lg:inline-flex shrink-0" />
           </div>
