@@ -514,60 +514,7 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # ---------------------------------------------------------------------------
-  # universityos-di - in-repo Document Intelligence service (FastAPI
-  # web_app.py from universityos/). Single sidecar container, loopback-
-  # published on the host; reachable from other gate-net containers by
-  # hostname. Keeps the whole intelligence stack inside this one product -
-  # no external registry, no second codebase.
-  # ---------------------------------------------------------------------------
-  universityos-di:
-    image: universityos-di:latest
-    build:
-      context: .
-      dockerfile: Dockerfile.universityos-di
-    container_name: gate_universityos_di
-    restart: always
-    cpu_shares: 384
-    mem_limit: ${DI_MEM_LIMIT:-512m}
-    mem_reservation: 128m
-    ports:
-      - "127.0.0.1:8010:8000"
-    environment:
-      # DB access: same authoritative DB as the app (documents, change_sets,
-      # execution_* etc.) - exactly ONE database, no second one.
-      - DI_DATABASE_URL=postgresql+psycopg://${GATE_APP_PASSWORD:-${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}}@postgres:5432/${POSTGRES_DB:-gate_monitor}
-      # Trusted BFF service-token: when set, web_app registers a single
-      # long-lived principal so the Next.js BFF can proxy live engine state.
-      # Shared secret with the web/worker services (DI_SERVICE_TOKEN below).
-      - DI_SERVICE_TOKEN=${DI_SERVICE_TOKEN:-}
-      - DI_SERVICE_USER=${DI_SERVICE_USER:-service-bff}
-      # LLM: fully optional. OpenAI-compatible provider config.
-      # Section 2: administrator provides base URL, model, API key.
-      # Read from server-side env vars only — never logged or returned
-      # to the browser. When unset, LLM-dependent stages report
-      # BLOCKED_PROVIDER_UNAVAILABLE; the manual workflow still works.
-      - UOS_LLM_ENDPOINT=${UOS_LLM_ENDPOINT:-}
-      - UOS_LLM_MODEL=${UOS_LLM_MODEL:-}
-      - UOS_LLM_API_KEY=${UOS_LLM_API_KEY:-}
-      # Malware scanning: optional ClamAV daemon; NoOp when unset.
-      - CLAMD_HOST=${CLAMD_HOST:-}
-      - CLAMD_PORT=${CLAMD_PORT:-}
-      - UNIVERSITYOS_TENANT=${UNIVERSITYOS_TENANT:-ucej}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8000/api/v1/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    networks:
-      - gate-net
+  # (universityos-di service removed 2026-12-26: container deleted per operator decision)
 
   alertmanager:
     image: prom/alertmanager:v0.28.1
