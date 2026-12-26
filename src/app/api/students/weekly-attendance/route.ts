@@ -55,19 +55,19 @@ async function weeklyAttendanceGet(req: NextRequest, { auth }: { auth: AuthConte
              COUNT(CASE WHEN r.status = 'absent' THEN 1 END) AS absent_count
       FROM public.users u
       JOIN public.attendance_records r ON r.person_id = u.id
-      WHERE r.record_date BETWEEN $1::date AND $2::date
+      WHERE r.date BETWEEN $1::date AND $2::date
       GROUP BY u.id, u.name, u.unique_id, u.role, u.hostel_block
     ),
     daily AS (
       SELECT r.person_id AS student_id,
-             r.record_date AS date,
-             r.record_date AS day_of_week,
+             r.date AS date,
+             r.date AS day_of_week,
              r.status,
-             r.hours_spent,
-             r.class_name,
-             r.period_no
+             NULL::numeric AS hours_spent,
+             NULL::text AS class_name,
+             NULL::text AS period_no
       FROM public.attendance_records r
-      WHERE r.record_date BETWEEN $1::date AND $2::date
+      WHERE r.date BETWEEN $1::date AND $2::date
     )
     SELECT s.student_id, s.name, s.roll, s.role, s.hostel_block,
            s.present_count, s.absent_count,

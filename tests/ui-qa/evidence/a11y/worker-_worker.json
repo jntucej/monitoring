@@ -13,7 +13,7 @@
     "orientationAngle": 0,
     "orientationType": "landscape-primary"
   },
-  "timestamp": "2026-12-26T10:58:19.575Z",
+  "timestamp": "2026-12-26T11:09:44.658Z",
   "url": "http://localhost:3000/worker",
   "toolOptions": {
     "runOnly": {
@@ -249,6 +249,22 @@
       "nodes": []
     },
     {
+      "id": "avoid-inline-spacing",
+      "impact": null,
+      "tags": [
+        "cat.structure",
+        "wcag21aa",
+        "wcag1412",
+        "EN-301-549",
+        "EN-9.1.4.12",
+        "ACT"
+      ],
+      "description": "Ensure that text spacing set through style attributes can be adjusted with custom stylesheets",
+      "help": "Inline text spacing must be adjustable with custom stylesheets",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/avoid-inline-spacing?application=playwright",
+      "nodes": []
+    },
+    {
       "id": "blink",
       "impact": null,
       "tags": [
@@ -323,6 +339,23 @@
       "description": "Ensure <dt> and <dd> elements are contained by a <dl>",
       "help": "<dt> and <dd> elements must be contained by a <dl>",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/dlitem?application=playwright",
+      "nodes": []
+    },
+    {
+      "id": "duplicate-id-aria",
+      "impact": null,
+      "tags": [
+        "cat.parsing",
+        "wcag2a",
+        "wcag412",
+        "EN-301-549",
+        "EN-9.4.1.2",
+        "RGAAv4",
+        "RGAA-8.2.1"
+      ],
+      "description": "Ensure every id attribute value used in ARIA and in labels is unique",
+      "help": "IDs used in ARIA and labels must be unique",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/duplicate-id-aria?application=playwright",
       "nodes": []
     },
     {
@@ -957,52 +990,9 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-allowed-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attributes are used correctly for the defined role"
-            },
-            {
-              "id": "aria-allowed-attr-elm",
-              "data": null,
-              "relatedNodes": [],
-              "message": "ARIA attributes are allowed for this element",
-              "impact": "critical"
-            },
-            {
-              "id": "aria-no-deprecated-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "No deprecated ARIA attributes are used"
-            }
-          ],
-          "none": [
-            {
-              "id": "aria-unsupported-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
+            ".min-h-dvh"
           ]
         }
       ]
@@ -1072,30 +1062,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-conditional-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
+            ".min-h-dvh"
           ]
         }
       ]
@@ -1165,30 +1134,9 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "deprecatedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "minor",
-              "message": "ARIA role is not deprecated"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
+            ".min-h-dvh"
           ]
         }
       ]
@@ -1342,7 +1290,7 @@
           "impact": null,
           "html": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-loader-circle lucide-loader-2 size-3.5 animate-spin\" aria-hidden=\"true\">",
           "target": [
-            ".lucide"
+            "svg"
           ]
         },
         {
@@ -1372,9 +1320,41 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<svg class=\"w-full h-full\" viewBox=\"0 0 1440 900\" preserveAspectRatio=\"xMidYMid slice\" fill=\"none\" aria-hidden=\"true\">",
+          "html": "<div class=\"absolute inset-0 opacity-30 bg-surface-muted\" aria-hidden=\"true\"></div>",
           "target": [
-            "svg[viewBox=\"0 0 1440 900\"]"
+            ".opacity-30"
+          ]
+        },
+        {
+          "any": [],
+          "all": [
+            {
+              "id": "focusable-modal-open",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements while a modal is open"
+            },
+            {
+              "id": "focusable-disabled",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements contained within element"
+            },
+            {
+              "id": "focusable-not-tabbable",
+              "data": null,
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "No focusable elements contained within element"
+            }
+          ],
+          "none": [],
+          "impact": null,
+          "html": "<div class=\"mb-4 size-8 rounded-full border-4 border-action-success border-t-transparent animate-spin motion-reduce:animate-none\" aria-hidden=\"true\"></div>",
+          "target": [
+            ".mb-4"
           ]
         }
       ]
@@ -1444,30 +1424,9 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "aria-prohibited-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
+            ".min-h-dvh"
           ]
         }
       ]
@@ -1537,30 +1496,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-required-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "All required ARIA attributes are present"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
+            ".min-h-dvh"
           ]
         }
       ]
@@ -1672,44 +1610,9 @@
             }
           ],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "invalidrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is valid"
-            },
-            {
-              "id": "abstractrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Abstract roles are not used"
-            },
-            {
-              "id": "unsupportedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
+            ".min-h-dvh"
           ]
         }
       ]
@@ -1821,44 +1724,9 @@
           ],
           "none": [],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-valid-attr-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute values are valid"
-            },
-            {
-              "id": "aria-errormessage",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
-            },
-            {
-              "id": "aria-level",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-level values are valid"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
+            ".min-h-dvh"
           ]
         }
       ]
@@ -1928,79 +1796,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<div role=\"status\" aria-label=\"Loading\" class=\"size-6 animate-spin rounded-full border-2 border-border border-t-[var(--action-primary)]\"></div>",
+          "html": "<div class=\"min-h-dvh w-full flex flex-col items-center justify-center bg-bg-base px-6 text-center text-text-primary\" role=\"status\" aria-live=\"polite\" aria-busy=\"true\">",
           "target": [
-            ".size-6"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-valid-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute name is valid"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "id": "avoid-inline-spacing",
-      "impact": null,
-      "tags": [
-        "cat.structure",
-        "wcag21aa",
-        "wcag1412",
-        "EN-301-549",
-        "EN-9.1.4.12",
-        "ACT"
-      ],
-      "description": "Ensure that text spacing set through style attributes can be adjusted with custom stylesheets",
-      "help": "Inline text spacing must be adjustable with custom stylesheets",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/avoid-inline-spacing?application=playwright",
-      "nodes": [
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "important-letter-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Letter-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-word-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "word-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-line-height",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "line-height in the style attribute is not set to !important, or meets the minimum"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
-          "target": [
-            "html"
+            ".min-h-dvh"
           ]
         }
       ]
@@ -2052,9 +1850,80 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "color-contrast",
+      "impact": null,
+      "tags": [
+        "cat.color",
+        "wcag2aa",
+        "wcag143",
+        "TTv5",
+        "TT13.c",
+        "EN-301-549",
+        "EN-9.1.4.3",
+        "ACT",
+        "RGAAv4",
+        "RGAA-3.2.1"
+      ],
+      "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+      "help": "Elements must meet minimum color contrast ratio thresholds",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
+      "nodes": [
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "fgColor": "#374151",
+                "bgColor": "#f3f4f6",
+                "contrastRatio": 9.36,
+                "fontSize": "12.0pt (16px)",
+                "fontWeight": "normal",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element has sufficient color contrast of 9.36"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<p class=\"text-base font-semibold text-text-primary tracking-tight text-center\">Campus Portal</p>",
+          "target": [
+            ".text-base"
+          ]
+        },
+        {
+          "any": [
+            {
+              "id": "color-contrast",
+              "data": {
+                "fgColor": "#374151",
+                "bgColor": "#f3f4f6",
+                "contrastRatio": 9.36,
+                "fontSize": "9.0pt (12px)",
+                "fontWeight": "normal",
+                "expectedContrastRatio": "4.5:1"
+              },
+              "relatedNodes": [],
+              "impact": "serious",
+              "message": "Element has sufficient color contrast of 9.36"
+            }
+          ],
+          "all": [],
+          "none": [],
+          "impact": null,
+          "html": "<p class=\"mt-2 text-xs text-text-muted flex items-center justify-center gap-1.5 text-center\">",
+          "target": [
+            ".mt-2"
           ]
         }
       ]
@@ -2091,48 +1960,9 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "duplicate-id-aria",
-      "impact": null,
-      "tags": [
-        "cat.parsing",
-        "wcag2a",
-        "wcag412",
-        "EN-301-549",
-        "EN-9.4.1.2",
-        "RGAAv4",
-        "RGAA-8.2.1"
-      ],
-      "description": "Ensure every id attribute value used in ARIA and in labels is unique",
-      "help": "IDs used in ARIA and labels must be unique",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/duplicate-id-aria?application=playwright",
-      "nodes": [
-        {
-          "any": [
-            {
-              "id": "duplicate-id-aria",
-              "data": "_ndt-r_0_",
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Document has no elements referenced with ARIA or labels that share the same id attribute"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span id=\"_ndt-r_0_\" data-next-badge-description=\"true\">Drag to move the badge to another corner. To move it with a keyboard, open Preferences and choose Position.</span>",
-          "target": [
-            [
-              "nextjs-portal",
-              "#_ndt-r_0_"
-            ]
           ]
         }
       ]
@@ -2169,7 +1999,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
           ]
@@ -2208,7 +2038,7 @@
             }
           ],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
           ]
@@ -2477,78 +2307,6 @@
       ]
     }
   ],
-  "incomplete": [
-    {
-      "id": "color-contrast",
-      "impact": "serious",
-      "tags": [
-        "cat.color",
-        "wcag2aa",
-        "wcag143",
-        "TTv5",
-        "TT13.c",
-        "EN-301-549",
-        "EN-9.1.4.3",
-        "ACT",
-        "RGAAv4",
-        "RGAA-3.2.1"
-      ],
-      "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
-      "help": "Elements must meet minimum color contrast ratio thresholds",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=playwright",
-      "nodes": [
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "contrastRatio": 0,
-                "fontSize": "12.0pt (16px)",
-                "fontWeight": "normal",
-                "messageKey": "bgOverlap",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element's background color could not be determined because it is overlapped by another element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": "serious",
-          "html": "<p class=\"text-base font-semibold text-text-primary tracking-tight text-center\">Campus Portal</p>",
-          "target": [
-            ".text-base"
-          ],
-          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "contrastRatio": 0,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "messageKey": "bgOverlap",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element's background color could not be determined because it is overlapped by another element"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": "serious",
-          "html": "<p class=\"mt-2 text-xs text-text-muted flex items-center justify-center gap-1.5 text-center\">",
-          "target": [
-            ".mt-2"
-          ],
-          "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
-        }
-      ]
-    }
-  ],
+  "incomplete": [],
   "violations": []
 }

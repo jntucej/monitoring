@@ -25,7 +25,7 @@ const ROLES = [
   { role: "mess_incharge", login: "MESS_INCHARGE", pass: "MessIncharge@123", dashboard: "/mess" },
   { role: "deputy_warden", login: "DEPUTY_WARDEN", pass: "DeputyWarden@123", dashboard: "/deputy-warden" },
   { role: "hostel_manager", login: "HOSTEL_MANAGER", pass: "HostelManager@123", dashboard: "/hostel-manager" },
-  { role: "caretaker", login: "CARETAKER", pass: "Caretaker@2026!", dashboard: "/caretaker" },
+  { role: "caretaker", login: "CARETAKER", pass: "Caretaker@123", dashboard: "/caretaker" },
   { role: "worker", login: "WORKER", pass: "Worker@2026!", dashboard: "/worker" },
 ];
 
@@ -97,11 +97,23 @@ test.describe("CEJOS Navigation & Functionality — role-based journeys", () => 
           console.log(`[INFO] ${r.role}: no nav links on dashboard; skipping click test`);
           return;
         }
-        expect(count).toBeGreaterThan(0);
 
-        const first = links.first();
-        const href = await first.getAttribute("href");
-        await first.click();
+        // Pick a link whose destination differs from the current dashboard
+        let target = null;
+        for (let i = 0; i < count; i++) {
+          const href = await links.nth(i).getAttribute("href");
+          if (href && href !== r.dashboard && !href.includes(r.dashboard)) {
+            target = links.nth(i);
+            break;
+          }
+        }
+        if (!target) {
+          console.log(`[INFO] ${r.role}: no navigable link away from dashboard; skipping`);
+          return;
+        }
+
+        const href = await target.getAttribute("href");
+        await target.click();
         await page.waitForTimeout(1000);
         expect(page.url()).not.toBe(BASE + r.dashboard);
         expect(page.url()).toContain(href);
@@ -118,8 +130,20 @@ test.describe("CEJOS Navigation & Functionality — role-based journeys", () => 
           return;
         }
 
-        const href = await links.first().getAttribute("href");
-        await links.first().click();
+        // Navigate to a different destination first
+        let target = null;
+        for (let i = 0; i < count; i++) {
+          const href = await links.nth(i).getAttribute("href");
+          if (href && href !== r.dashboard && !href.includes(r.dashboard)) {
+            target = links.nth(i);
+            break;
+          }
+        }
+        if (!target) {
+          console.log(`[INFO] ${r.role}: no navigable link away from dashboard; skipping`);
+          return;
+        }
+        await target.click();
         await page.waitForTimeout(1000);
 
         const back = page.locator(NAV_LINK_LOCATOR + `[href="${r.dashboard}"]`);

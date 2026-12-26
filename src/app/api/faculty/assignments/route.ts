@@ -15,7 +15,7 @@ import { recordMutationAudit } from "@/middleware/entityAuthorization";
 async function myClasses(auth: AuthContext): Promise<string[]> {
   const res = await query<{ class_id: string }>(
     `SELECT DISTINCT class_id FROM public.faculty_assignments
-      WHERE faculty_id = $1 AND status = 'ACTIVE'`, [auth.userId]);
+      WHERE faculty_id = $1 AND is_active = TRUE`, [auth.userId]);
   const res2 = await query<{ id: string }>(
     `SELECT id FROM public.classes WHERE class_teacher_id = $1`, [auth.userId]);
   return [...new Set([...res.rows.map((r) => r.class_id), ...res2.rows.map((r) => r.id)])];

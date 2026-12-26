@@ -13,7 +13,7 @@
     "orientationAngle": 0,
     "orientationType": "landscape-primary"
   },
-  "timestamp": "2026-12-26T10:58:19.105Z",
+  "timestamp": "2026-12-26T11:09:44.656Z",
   "url": "http://localhost:3000/login",
   "toolOptions": {
     "runOnly": {
@@ -208,6 +208,22 @@
       "description": "Ensure every ARIA tooltip node has an accessible name",
       "help": "ARIA tooltip nodes must have an accessible name",
       "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-tooltip-name?application=playwright",
+      "nodes": []
+    },
+    {
+      "id": "avoid-inline-spacing",
+      "impact": null,
+      "tags": [
+        "cat.structure",
+        "wcag21aa",
+        "wcag1412",
+        "EN-301-549",
+        "EN-9.1.4.12",
+        "ACT"
+      ],
+      "description": "Ensure that text spacing set through style attributes can be adjusted with custom stylesheets",
+      "help": "Inline text spacing must be adjustable with custom stylesheets",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/avoid-inline-spacing?application=playwright",
       "nodes": []
     },
     {
@@ -919,49 +935,6 @@
           "target": [
             "div[aria-label=\"Remember me help\"]"
           ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-allowed-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attributes are used correctly for the defined role"
-            },
-            {
-              "id": "aria-allowed-attr-elm",
-              "data": null,
-              "relatedNodes": [],
-              "message": "ARIA attributes are allowed for this element",
-              "impact": "critical"
-            },
-            {
-              "id": "aria-no-deprecated-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "No deprecated ARIA attributes are used"
-            }
-          ],
-          "none": [
-            {
-              "id": "aria-unsupported-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
-          ]
         }
       ]
     },
@@ -1145,27 +1118,6 @@
           "target": [
             "div[aria-label=\"Remember me help\"]"
           ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-conditional-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
-          ]
         }
       ]
     },
@@ -1255,27 +1207,6 @@
           "html": "<div class=\"tooltip__trigger inline-flex items-center justify-center rounded-full p-0.5 text-text-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary\" data-slot=\"tooltip-trigger\" role=\"button\" tabindex=\"0\" aria-label=\"Remember me help\">",
           "target": [
             "div[aria-label=\"Remember me help\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "deprecatedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "minor",
-              "message": "ARIA role is not deprecated"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
           ]
         }
       ]
@@ -1795,27 +1726,6 @@
           "target": [
             "div[aria-label=\"Remember me help\"]"
           ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "aria-prohibited-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "ARIA attribute is allowed"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
-          ]
         }
       ]
     },
@@ -1905,27 +1815,6 @@
           "html": "<div class=\"tooltip__trigger inline-flex items-center justify-center rounded-full p-0.5 text-text-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary\" data-slot=\"tooltip-trigger\" role=\"button\" tabindex=\"0\" aria-label=\"Remember me help\">",
           "target": [
             "div[aria-label=\"Remember me help\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-required-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "All required ARIA attributes are present"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
           ]
         }
       ]
@@ -2072,41 +1961,6 @@
           "html": "<div class=\"tooltip__trigger inline-flex items-center justify-center rounded-full p-0.5 text-text-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-action-primary\" data-slot=\"tooltip-trigger\" role=\"button\" tabindex=\"0\" aria-label=\"Remember me help\">",
           "target": [
             "div[aria-label=\"Remember me help\"]"
-          ]
-        },
-        {
-          "any": [],
-          "all": [],
-          "none": [
-            {
-              "id": "invalidrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is valid"
-            },
-            {
-              "id": "abstractrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "Abstract roles are not used"
-            },
-            {
-              "id": "unsupportedrole",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA role is supported"
-            }
-          ],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
           ]
         }
       ]
@@ -2286,41 +2140,6 @@
           "target": [
             "div[aria-label=\"Remember me help\"]"
           ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "aria-valid-attr-value",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute values are valid"
-            },
-            {
-              "id": "aria-errormessage",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-errormessage exists and references elements visible to screen readers that use a supported aria-errormessage technique"
-            },
-            {
-              "id": "aria-level",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "aria-level values are valid"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
-          ]
         }
       ]
     },
@@ -2429,27 +2248,6 @@
           "target": [
             "div[aria-label=\"Remember me help\"]"
           ]
-        },
-        {
-          "any": [
-            {
-              "id": "aria-valid-attr",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "critical",
-              "message": "ARIA attribute name is valid"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<div aria-live=\"assertive\" id=\"__next-route-announcer__\" role=\"alert\" style=\"position: absolute; border: 0px; height: 1px; margin: -1px; padding: 0px; width: 1px; clip: rect(0px, 0px, 0px, 0px); overflow: hidden; white-space: nowrap; overflow-wrap: normal;\"></div>",
-          "target": [
-            [
-              "next-route-announcer",
-              "#__next-route-announcer__"
-            ]
-          ]
         }
       ]
     },
@@ -2504,87 +2302,6 @@
           "html": "<input id=\"password\" type=\"password\" autocomplete=\"current-password\" required=\"\" class=\"w-full bg-transparent px-3 py-2 pl-10 pr-10 text-sm text-text-primary outline-none\" name=\"password\" value=\"\">",
           "target": [
             "#password"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "avoid-inline-spacing",
-      "impact": null,
-      "tags": [
-        "cat.structure",
-        "wcag21aa",
-        "wcag1412",
-        "EN-301-549",
-        "EN-9.1.4.12",
-        "ACT"
-      ],
-      "description": "Ensure that text spacing set through style attributes can be adjusted with custom stylesheets",
-      "help": "Inline text spacing must be adjustable with custom stylesheets",
-      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/avoid-inline-spacing?application=playwright",
-      "nodes": [
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "important-letter-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Letter-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-word-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "word-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-line-height",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "line-height in the style attribute is not set to !important, or meets the minimum"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
-          "target": [
-            "html"
-          ]
-        },
-        {
-          "any": [],
-          "all": [
-            {
-              "id": "important-letter-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Letter-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-word-spacing",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "word-spacing in the style attribute is not set to !important, or meets the minimum"
-            },
-            {
-              "id": "important-line-height",
-              "data": null,
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "line-height in the style attribute is not set to !important, or meets the minimum"
-            }
-          ],
-          "none": [],
-          "impact": null,
-          "html": "<div class=\"w-full min-w-0 flex flex-col\" style=\"opacity: 1; transform: none;\">",
-          "target": [
-            "#main-content > .min-w-0.flex-col.w-full"
           ]
         }
       ]
@@ -2745,7 +2462,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
           ]
@@ -2776,141 +2493,11 @@
             {
               "id": "color-contrast",
               "data": {
-                "fgColor": "#111827",
-                "bgColor": "#ffffff",
-                "contrastRatio": 17.73,
-                "fontSize": "18.0pt (24px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "3:1"
+                "messageKey": "hidden"
               },
               "relatedNodes": [],
               "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.73"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<h2 class=\"mt-6 text-2xl font-bold tracking-tight text-text-primary\">JNTUH UCEJ CEJOS</h2>",
-          "target": [
-            "h2"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#374151",
-                "bgColor": "#ffffff",
-                "contrastRatio": 10.3,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 10.3"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<p class=\"mt-1 text-sm text-text-muted max-w-sm\">University College of Engineering Jagtial</p>",
-          "target": [
-            ".mt-1"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#5a6472",
-                "bgColor": "#ffffff",
-                "contrastRatio": 5.99,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.99"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span>© JNTUH University College of Engineering Jagtial</span>",
-          "target": [
-            ".justify-between.text-xs.text-text-muted > span"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#b45309",
-                "bgColor": "#ffffff",
-                "contrastRatio": 5.02,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.02"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a class=\"font-medium text-action-warning hover:underline\" href=\"/bootstrap\">Account Setup</a>",
-          "target": [
-            ".text-action-warning"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#5a6472",
-                "bgColor": "#fefefe",
-                "contrastRatio": 5.94,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.94"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<label for=\"identifier\" class=\"text-xs font-medium transition-colors duration-300 text-text-muted\">Username / Roll number</label>",
-          "target": [
-            "label[for=\"identifier\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#111827",
-                "bgColor": "#ffffff",
-                "contrastRatio": 17.73,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.73"
+              "message": "Element is hidden"
             }
           ],
           "all": [],
@@ -2926,41 +2513,11 @@
             {
               "id": "color-contrast",
               "data": {
-                "fgColor": "#5a6472",
-                "bgColor": "#fbfdfd",
-                "contrastRatio": 5.87,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
+                "messageKey": "hidden"
               },
               "relatedNodes": [],
               "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.87"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<label for=\"password\" class=\"text-xs font-medium transition-colors duration-300 text-text-muted\">Password</label>",
-          "target": [
-            "label[for=\"password\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#111827",
-                "bgColor": "#ffffff",
-                "contrastRatio": 17.73,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.73"
+              "message": "Element is hidden"
             }
           ],
           "all": [],
@@ -2969,206 +2526,6 @@
           "html": "<input id=\"password\" type=\"password\" autocomplete=\"current-password\" required=\"\" class=\"w-full bg-transparent px-3 py-2 pl-10 pr-10 text-sm text-text-primary outline-none\" name=\"password\" value=\"\">",
           "target": [
             "#password"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#5a6472",
-                "bgColor": "#fbfdfd",
-                "contrastRatio": 5.87,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.87"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<label class=\"flex items-center gap-2 text-xs text-text-muted\">",
-          "target": [
-            ".justify-between.flex.items-center > label"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#111827",
-                "bgColor": "#fefefe",
-                "contrastRatio": 17.58,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.58"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" class=\"text-xs text-action-primary hover:underline\">Forgot password?</button>",
-          "target": [
-            ".text-action-primary.hover\\:underline[type=\"button\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#5a6472",
-                "bgColor": "#fefefe",
-                "contrastRatio": 5.94,
-                "fontSize": "8.3pt (11px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 5.94"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<span class=\"text-[11px] uppercase tracking-wide text-text-muted\">or</span>",
-          "target": [
-            ".text-\\[11px\\]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#111827",
-                "bgColor": "#ffffff",
-                "contrastRatio": 17.73,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.73"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<button type=\"button\" class=\"flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-surface px-4 py-2.5 text-sm font-semibold text-text-primary transition-all hover:bg-bg-elevated disabled:cursor-not-allowed disabled:opacity-50\">",
-          "target": [
-            ".border"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#374151",
-                "bgColor": "#fbfdfd",
-                "contrastRatio": 10.09,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 10.09"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<p class=\"mt-4 text-center text-sm text-text-secondary\">New account?<!-- --> <a class=\"font-medium text-action-primary hover:underline\" href=\"/bootstrap\">Activate with your enrollment code</a></p>",
-          "target": [
-            ".mt-4"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#111827",
-                "bgColor": "#fefefe",
-                "contrastRatio": 17.58,
-                "fontSize": "10.5pt (14px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.58"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a class=\"font-medium text-action-primary hover:underline\" href=\"/bootstrap\">Activate with your enrollment code</a>",
-          "target": [
-            ".text-action-primary[href$=\"bootstrap\"]"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#374151",
-                "bgColor": "#fefefe",
-                "contrastRatio": 10.22,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 10.22"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<p class=\"text-center text-xs text-text-muted\">Need help?<!-- --> <a class=\"text-action-primary hover:underline\" href=\"/help\">Contact your administrator</a></p>",
-          "target": [
-            ".space-y-4 > p:nth-child(3)"
-          ]
-        },
-        {
-          "any": [
-            {
-              "id": "color-contrast",
-              "data": {
-                "fgColor": "#111827",
-                "bgColor": "#fefefe",
-                "contrastRatio": 17.58,
-                "fontSize": "9.0pt (12px)",
-                "fontWeight": "normal",
-                "expectedContrastRatio": "4.5:1"
-              },
-              "relatedNodes": [],
-              "impact": "serious",
-              "message": "Element has sufficient color contrast of 17.58"
-            }
-          ],
-          "all": [],
-          "none": [],
-          "impact": null,
-          "html": "<a class=\"text-action-primary hover:underline\" href=\"/help\">Contact your administrator</a>",
-          "target": [
-            "a[href$=\"help\"]"
           ]
         }
       ]
@@ -3205,7 +2562,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
           ]
@@ -3414,7 +2771,7 @@
           "all": [],
           "none": [],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
           ]
@@ -3453,7 +2810,7 @@
             }
           ],
           "impact": null,
-          "html": "<html lang=\"en-IN\" class=\"enable-glass\" data-motion=\"calm\" style=\"--role-accent: #64748b; --role-accent-muted: #94a3b8; --role-tint: #f8fafc; --role-radius: 0.375rem;\">",
+          "html": "<html lang=\"en-IN\">",
           "target": [
             "html"
           ]
@@ -3544,9 +2901,7 @@
           "any": [
             {
               "id": "explicit-label",
-              "data": {
-                "explicitLabel": "Username / Roll number"
-              },
+              "data": null,
               "relatedNodes": [
                 {
                   "html": "<label for=\"identifier\" class=\"text-xs font-medium transition-colors duration-300 text-text-muted\">Username / Roll number</label>",
@@ -3579,9 +2934,7 @@
           "any": [
             {
               "id": "explicit-label",
-              "data": {
-                "explicitLabel": "Password"
-              },
+              "data": null,
               "relatedNodes": [
                 {
                   "html": "<label for=\"password\" class=\"text-xs font-medium transition-colors duration-300 text-text-muted\">Password</label>",

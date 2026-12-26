@@ -44,13 +44,16 @@ function translateDi(body: unknown): { ok: boolean; status: number; data?: unkno
 
 // ── GET ?resource=... ────────────────────────────────────────────────────
 const RESOURCES: Record<string, { path: string; note: string }> = {
+  documents: { path: "/documents", note: "document list (overview + explorer)" },
   document: { path: "/documents/{id}", note: "document lifecycle" },
   status: { path: "/documents/{id}/status", note: "real processing progress" },
   pages: { path: "/documents/{id}/pages", note: "extracted pages/artifacts" },
   history: { path: "/documents/{id}/history", note: "document audit trail" },
   evidence: { path: "/documents/{id}/evidence", note: "evidence links" },
   validation: { path: "/documents/{id}/validation", note: "validation findings" },
+  events: { path: "/documents/{id}/events", note: "processing events" },
   evidenceViewer: { path: "/documents/{id}/evidence-viewer", note: "OCR + evidence" },
+  changeSets: { path: "/change-sets", note: "change-set list" },
   changeSet: { path: "/change-sets/{id}", note: "proposed change-set" },
   diff: { path: "/change-sets/{id}/diff", note: "before/after diff" },
   approvals: { path: "/approvals", note: "approval inbox" },

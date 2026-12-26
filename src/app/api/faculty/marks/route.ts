@@ -30,7 +30,7 @@ async function assignedClassIds(auth: AuthContext): Promise<string[]> {
   const res = await query<{ class_id: string }>(
     `SELECT DISTINCT ca.class_id
        FROM public.faculty_assignments ca
-      WHERE ca.faculty_id = $1 AND ca.status = 'ACTIVE'`,
+      WHERE ca.faculty_id = $1 AND ca.is_active = TRUE`,
     [auth.userId],
   );
   const fromAssignments = res.rows.map((r) => r.class_id);

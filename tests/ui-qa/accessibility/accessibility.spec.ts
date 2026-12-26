@@ -25,7 +25,7 @@ const ROLES = [
   { role: "mess_incharge", login: "MESS_INCHARGE", pass: "MessIncharge@123", dashboard: "/mess" },
   { role: "deputy_warden", login: "DEPUTY_WARDEN", pass: "DeputyWarden@123", dashboard: "/deputy-warden" },
   { role: "hostel_manager", login: "HOSTEL_MANAGER", pass: "HostelManager@123", dashboard: "/hostel-manager" },
-  { role: "caretaker", login: "CARETAKER", pass: "Caretaker@2026!", dashboard: "/caretaker" },
+  { role: "caretaker", login: "CARETAKER", pass: "Caretaker@123", dashboard: "/caretaker" },
   { role: "worker", login: "WORKER", pass: "Worker@2026!", dashboard: "/worker" },
 ];
 

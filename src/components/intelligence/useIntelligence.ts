@@ -83,8 +83,9 @@ export interface Envelope<T = unknown> {
 }
 
 export type IntelligenceResource =
-  | "document" | "status" | "pages" | "history" | "evidence"
-  | "validation" | "evidenceViewer" | "changeSet" | "diff"
+  | "documents" | "document" | "status" | "pages" | "history"
+  | "events" | "evidence" | "validation" | "evidenceViewer"
+  | "changeSets" | "changeSet" | "diff"
   | "approvals" | "execution" | "executionResults" | "modules"
   | "policies" | "providers" | "audit" | "metrics";
 

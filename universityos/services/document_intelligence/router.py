@@ -176,6 +176,20 @@ async def upload_document(
     }
 
 
+@router.get("/documents")
+def list_documents(
+    principal: Dict[str, Any] = Depends(get_principal),
+    orch: DocumentIntelligenceOrchestrator = Depends(get_orchestrator),
+    status: Optional[str] = None,
+    limit: int = 50,
+) -> Any:
+    """List the tenant's documents (most recent first), optionally
+    filtered by status. The Overview + Document Explorer screens rely on
+    this to surface a real list — without it the UI can only fetch by id."""
+    docs = orch.list_documents(principal["tenant_id"], status=status, limit=limit)
+    return {"items": docs, "total": len(docs), "status": status}
+
+
 @router.get("/documents/{doc_id}")
 def get_document(
     doc_id: str,
@@ -408,6 +422,20 @@ def create_change_set(
         )
     except DocumentIntelligenceError as exc:
         return _handle_di_error(exc)
+
+
+@router.get("/change-sets")
+def list_change_sets(
+    principal: Dict[str, Any] = Depends(get_principal),
+    orch: DocumentIntelligenceOrchestrator = Depends(get_orchestrator),
+    status: Optional[str] = None,
+    limit: int = 50,
+) -> Any:
+    """List the tenant's change sets (most recent first), optionally
+    filtered by status. Surfaces the real change-set registry for the
+    Configuration Preview / Overview screens."""
+    cses = orch.list_change_sets(principal["tenant_id"], status=status, limit=limit)
+    return {"items": cses, "total": len(cses), "status": status}
 
 
 @router.get("/change-sets/{cs_id}")

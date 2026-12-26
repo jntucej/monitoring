@@ -330,6 +330,27 @@ class DocumentIntelligenceOrchestrator:
             return None
         return doc
 
+    def list_documents(self, tenant_id: str,
+                      status: Optional[str] = None,
+                      limit: int = 50) -> List[Dict[str, Any]]:
+        """Return the tenant's documents (most recent first), optionally
+        filtered by status. Each item is the SourceDocument dict plus a
+        derived ``processing_runs`` count so the UI can show real
+        lifecycle state without a second round-trip per document."""
+        docs = self.stores.documents.list_by_tenant(tenant_id)
+        docs.sort(key=lambda d: d.created_at or "", reverse=True)
+        out: List[Dict[str, Any]] = []
+        for d in docs:
+            if status is not None and d.status != status:
+                continue
+            runs = self.stores.runs.list_by_document(d.id)
+            item = d.to_dict()
+            item["processing_runs"] = len(runs)
+            out.append(item)
+            if len(out) >= limit:
+                break
+        return out
+
     def document_status(self, doc_id: str,
                        tenant_id: str) -> Dict[str, Any]:
         doc = self.get_document(doc_id, tenant_id)
@@ -1066,12 +1087,6 @@ class DocumentIntelligenceOrchestrator:
         cs_id: str,
         tenant_id: str,
     ) -> Dict[str, Any]:
-        cs = self.stores.change_sets.get(cs_id)
-        if cs is None or cs.tenant_id != tenant_id:
-            raise DocumentIntelligenceError(
-                "NOT_FOUND", f"change set not found: {cs_id}")
-
-        findings = self.stores.validation.list_by_document(cs.document_id)
         ops = []
         for op in cs.operations:
             op_findings = [
