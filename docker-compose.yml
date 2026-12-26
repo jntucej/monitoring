@@ -542,13 +542,14 @@ services:
       # Shared secret with the web/worker services (DI_SERVICE_TOKEN below).
       - DI_SERVICE_TOKEN=${DI_SERVICE_TOKEN:-}
       - DI_SERVICE_USER=${DI_SERVICE_USER:-service-bff}
-      # LLM: fully optional. When unset the engine runs the full deterministic
-      # pipeline and marks LLM-dependent stages BLOCKED_PROVIDER_UNAVAILABLE -
-      # never a fake success path.
-      - LLM_PROVIDER=${LLM_PROVIDER:-}
-      - LLM_PROVIDER_BASE_URL=${LLM_PROVIDER_BASE_URL:-}
-      - LLM_MODEL=${LLM_MODEL:-}
-      - LLM_API_KEY=${LLM_API_KEY:-}
+      # LLM: fully optional. OpenAI-compatible provider config.
+      # Section 2: administrator provides base URL, model, API key.
+      # Read from server-side env vars only — never logged or returned
+      # to the browser. When unset, LLM-dependent stages report
+      # BLOCKED_PROVIDER_UNAVAILABLE; the manual workflow still works.
+      - UOS_LLM_ENDPOINT=${UOS_LLM_ENDPOINT:-}
+      - UOS_LLM_MODEL=${UOS_LLM_MODEL:-}
+      - UOS_LLM_API_KEY=${UOS_LLM_API_KEY:-}
       # Malware scanning: optional ClamAV daemon; NoOp when unset.
       - CLAMD_HOST=${CLAMD_HOST:-}
       - CLAMD_PORT=${CLAMD_PORT:-}

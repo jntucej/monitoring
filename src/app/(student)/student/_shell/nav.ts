@@ -10,26 +10,6 @@ import {
   UserCog,
 } from "lucide-react";
 
-// ============================================================================
-// JJR23 catalog-parity student navigation.
-//
-// Top level mirrors the reference's 6 modules:
-//   Home · Academics · Hostel & Mess · Fees & Aid · Authority Bridge ·
-//   Map & Services
-// Everything deeper lives inside those modules (drawer + detail routes),
-// not in the rail — the reference keeps the student from hunting through
-// nested menus.
-//
-// Catalog visibility rules are evaluated HERE (pure predicates over
-// NavContext), never inside a component:
-//   - Hostel & Mess is residential-gated: a day scholar's rail renders 5
-//     items (the reference's "hide Hostel for day scholars" rule).
-//   - Fees & Aid is NOT residential: every student pays fees and may receive
-//     aid, so it stays visible for day scholars too.
-//   - SOS stays reachable from Home + the global SOS button; support
-//     items are nested under Authority Bridge / Map & Services.
-// ============================================================================
-
 const isHosteller = (ctx: NavContext) => ctx.residentialStatus === "hosteller";
 
 export const STUDENT_NAV: NavEntry[] = [
@@ -48,7 +28,6 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/attendance/dispute", label: "File Attendance Dispute" },
       { href: "/student/attendance-calendar", label: "Attendance Calendar" },
       { href: "/student/today-class", label: "Today's Classes" },
-      { href: "/student/period-feedback", label: "Period Feedback" },
       { href: "/student/timetable", label: "Class Timetable" },
       { href: "/student/class-dashboard", label: "Class Dashboard" },
       { href: "/student/exams", label: "Exam Schedule" },
@@ -56,6 +35,7 @@ export const STUDENT_NAV: NavEntry[] = [
       { href: "/student/materials", label: "Study Materials" },
       { href: "/student/class-requests", label: "Class Requests" },
       { href: "/student/coordinator", label: "Class Rep (CR) Portal" },
+      { href: "/student/subject-library", label: "Subject Library" },
     ],
   },
   {
@@ -118,7 +98,6 @@ export const STUDENT_NAV: NavEntry[] = [
     icon: UserCog,
     children: [
       { href: "/student/id", label: "Digital ID Card" },
-      { href: "/student/notifications", label: "Notifications" },
       { href: "/student/profile", label: "Profile & Settings" },
     ],
   },
