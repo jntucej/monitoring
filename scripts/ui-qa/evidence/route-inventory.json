@@ -1,0 +1,3976 @@
+{
+  "generatedAt": "2026-12-26T10:46:16.193Z",
+  "totalRoutes": 794,
+  "routes": [
+    {
+      "route": "/",
+      "file": "/root/monitoring/src/app/(home)/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/about",
+      "file": "/root/monitoring/src/app/about/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/account/delete",
+      "file": "/root/monitoring/src/app/account/delete/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/account/export",
+      "file": "/root/monitoring/src/app/account/export/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin",
+      "file": "/root/monitoring/src/app/(admin)/admin/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/academic",
+      "file": "/root/monitoring/src/app/(admin)/admin/academic/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/academic-automation",
+      "file": "/root/monitoring/src/app/(admin)/admin/academic-automation/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/alerts",
+      "file": "/root/monitoring/src/app/(admin)/admin/alerts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/alerts/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/alerts/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/alumni",
+      "file": "/root/monitoring/src/app/(admin)/admin/alumni/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/analytics",
+      "file": "/root/monitoring/src/app/(admin)/admin/analytics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/analytics/advanced",
+      "file": "/root/monitoring/src/app/(admin)/admin/analytics/advanced/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/analytics/occupancy",
+      "file": "/root/monitoring/src/app/(admin)/admin/analytics/occupancy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/analytics/predictive",
+      "file": "/root/monitoring/src/app/(admin)/admin/analytics/predictive/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/analytics/sustainability",
+      "file": "/root/monitoring/src/app/(admin)/admin/analytics/sustainability/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/analytics/traffic",
+      "file": "/root/monitoring/src/app/(admin)/admin/analytics/traffic/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/analytics/users",
+      "file": "/root/monitoring/src/app/(admin)/admin/analytics/users/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/announcements",
+      "file": "/root/monitoring/src/app/(admin)/admin/announcements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/announcements/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/announcements/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/anomalies",
+      "file": "/root/monitoring/src/app/(admin)/admin/anomalies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/anti-ragging-config",
+      "file": "/root/monitoring/src/app/(admin)/admin/anti-ragging-config/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/assignment-tree",
+      "file": "/root/monitoring/src/app/(admin)/admin/assignment-tree/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/attendance",
+      "file": "/root/monitoring/src/app/(admin)/admin/attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/attendance/bulk-import",
+      "file": "/root/monitoring/src/app/(admin)/admin/attendance/bulk-import/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/attendance/hierarchy",
+      "file": "/root/monitoring/src/app/(admin)/admin/attendance/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/attendance/policy",
+      "file": "/root/monitoring/src/app/(admin)/admin/attendance/policy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/attendance/reconciliation",
+      "file": "/root/monitoring/src/app/(admin)/admin/attendance/reconciliation/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/attendance/rfid-health",
+      "file": "/root/monitoring/src/app/(admin)/admin/attendance/rfid-health/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/audit-logs",
+      "file": "/root/monitoring/src/app/(admin)/admin/audit-logs/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/cases",
+      "file": "/root/monitoring/src/app/(admin)/admin/cases/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/circulars",
+      "file": "/root/monitoring/src/app/(admin)/admin/circulars/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/circulars/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/circulars/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/classes",
+      "file": "/root/monitoring/src/app/(admin)/admin/classes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/classes/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/classes/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/classes/[id]/timetable",
+      "file": "/root/monitoring/src/app/(admin)/admin/classes/[id]/timetable/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/classes/lifecycle",
+      "file": "/root/monitoring/src/app/(admin)/admin/classes/lifecycle/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/complaints/categories",
+      "file": "/root/monitoring/src/app/(admin)/admin/complaints/categories/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/complaints/chains",
+      "file": "/root/monitoring/src/app/(admin)/admin/complaints/chains/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/dashboard",
+      "file": "/root/monitoring/src/app/(admin)/admin/dashboard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/departments",
+      "file": "/root/monitoring/src/app/(admin)/admin/departments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/departments/import",
+      "file": "/root/monitoring/src/app/(admin)/admin/departments/import/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/devices",
+      "file": "/root/monitoring/src/app/(admin)/admin/devices/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/duty-roster",
+      "file": "/root/monitoring/src/app/admin/duty-roster/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/duty-schedule",
+      "file": "/root/monitoring/src/app/admin/duty-schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/events",
+      "file": "/root/monitoring/src/app/(admin)/admin/events/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/exceptions",
+      "file": "/root/monitoring/src/app/(admin)/admin/exceptions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/exceptions/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/exceptions/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/faculty",
+      "file": "/root/monitoring/src/app/(admin)/admin/faculty/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/faculty-assignments",
+      "file": "/root/monitoring/src/app/(admin)/admin/faculty-assignments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/faculty/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/faculty/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/gate-device-configuration",
+      "file": "/root/monitoring/src/app/(admin)/admin/gate-device-configuration/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/gates",
+      "file": "/root/monitoring/src/app/(admin)/admin/gates/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/gates/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/gates/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/gates/schedule",
+      "file": "/root/monitoring/src/app/(admin)/admin/gates/schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/health",
+      "file": "/root/monitoring/src/app/(admin)/admin/health/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/hierarchy",
+      "file": "/root/monitoring/src/app/admin/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/holidays",
+      "file": "/root/monitoring/src/app/(admin)/admin/holidays/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/hostel-structure",
+      "file": "/root/monitoring/src/app/admin/hostel-structure/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/imports/wizard",
+      "file": "/root/monitoring/src/app/(admin)/admin/imports/wizard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/institutional-configuration",
+      "file": "/root/monitoring/src/app/(admin)/admin/institutional-configuration/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/kb",
+      "file": "/root/monitoring/src/app/(admin)/admin/kb/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/lockdown",
+      "file": "/root/monitoring/src/app/(admin)/admin/lockdown/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/mess",
+      "file": "/root/monitoring/src/app/(admin)/admin/mess/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/mess/analytics",
+      "file": "/root/monitoring/src/app/(admin)/admin/mess/analytics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/mess/days",
+      "file": "/root/monitoring/src/app/(admin)/admin/mess/days/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/mess/items",
+      "file": "/root/monitoring/src/app/(admin)/admin/mess/items/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/mess/today",
+      "file": "/root/monitoring/src/app/(admin)/admin/mess/today/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/movements",
+      "file": "/root/monitoring/src/app/(admin)/admin/movements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/muster",
+      "file": "/root/monitoring/src/app/(admin)/admin/muster/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/notification-settings",
+      "file": "/root/monitoring/src/app/(admin)/admin/notification-settings/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/occupancy",
+      "file": "/root/monitoring/src/app/(admin)/admin/occupancy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/ops",
+      "file": "/root/monitoring/src/app/(admin)/admin/ops/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/overview",
+      "file": "/root/monitoring/src/app/(admin)/admin/overview/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/parents",
+      "file": "/root/monitoring/src/app/(admin)/admin/parents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/passes",
+      "file": "/root/monitoring/src/app/(admin)/admin/passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/permission-policies",
+      "file": "/root/monitoring/src/app/(admin)/admin/permission-policies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/presence",
+      "file": "/root/monitoring/src/app/(admin)/admin/presence/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/profile",
+      "file": "/root/monitoring/src/app/(admin)/admin/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/profile-config",
+      "file": "/root/monitoring/src/app/admin/profile-config/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/profile/appearance",
+      "file": "/root/monitoring/src/app/(admin)/admin/profile/appearance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/profile/personal",
+      "file": "/root/monitoring/src/app/(admin)/admin/profile/personal/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/profile/security",
+      "file": "/root/monitoring/src/app/(admin)/admin/profile/security/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/registration",
+      "file": "/root/monitoring/src/app/(admin)/admin/registration/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/regulations",
+      "file": "/root/monitoring/src/app/(admin)/admin/regulations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/reports",
+      "file": "/root/monitoring/src/app/(admin)/admin/reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/resource-permissions",
+      "file": "/root/monitoring/src/app/(admin)/admin/resource-permissions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/resources",
+      "file": "/root/monitoring/src/app/(admin)/admin/resources/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/roles",
+      "file": "/root/monitoring/src/app/(admin)/admin/roles/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/sessions",
+      "file": "/root/monitoring/src/app/(admin)/admin/sessions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/settings",
+      "file": "/root/monitoring/src/app/(admin)/admin/settings/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/sms/compose",
+      "file": "/root/monitoring/src/app/(admin)/admin/sms/compose/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/sms/queue",
+      "file": "/root/monitoring/src/app/(admin)/admin/sms/queue/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/spatial-map",
+      "file": "/root/monitoring/src/app/admin/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/staff",
+      "file": "/root/monitoring/src/app/(admin)/admin/staff/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/staff/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/staff/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/student-representatives",
+      "file": "/root/monitoring/src/app/(admin)/admin/student-representatives/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/students",
+      "file": "/root/monitoring/src/app/(admin)/admin/students/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/students/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/students/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/students/import",
+      "file": "/root/monitoring/src/app/(admin)/admin/students/import/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/subjects",
+      "file": "/root/monitoring/src/app/(admin)/admin/subjects/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/support",
+      "file": "/root/monitoring/src/app/(admin)/admin/support/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/sustainability",
+      "file": "/root/monitoring/src/app/(admin)/admin/sustainability/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/timetable",
+      "file": "/root/monitoring/src/app/(admin)/admin/timetable/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/users",
+      "file": "/root/monitoring/src/app/(admin)/admin/users/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/visitors",
+      "file": "/root/monitoring/src/app/(admin)/admin/visitors/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/workers",
+      "file": "/root/monitoring/src/app/(admin)/admin/workers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/workers/[id]",
+      "file": "/root/monitoring/src/app/(admin)/admin/workers/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/admin/workers/config",
+      "file": "/root/monitoring/src/app/(admin)/admin/workers/config/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/admin/workflow-configuration",
+      "file": "/root/monitoring/src/app/(admin)/admin/workflow-configuration/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/alerts/[id]",
+      "file": "/root/monitoring/src/app/alerts/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/autopilot",
+      "file": "/root/monitoring/src/app/autopilot/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/bootstrap",
+      "file": "/root/monitoring/src/app/bootstrap/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/campus",
+      "file": "/root/monitoring/src/app/campus/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/campus/events/[id]",
+      "file": "/root/monitoring/src/app/campus/events/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/caretaker",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/audit",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/audit/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/complaints",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/complaints/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/complaints/[id]",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/complaints/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/caretaker/duty",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/duty/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/home",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/maintenance",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/maintenance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/mess",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/mess/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/mess/presence",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/mess/presence/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/profile",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/roster",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/roster/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/students",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/students/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/caretaker/students/[id]",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/students/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/caretaker/workers",
+      "file": "/root/monitoring/src/app/(approver)/caretaker/workers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/chat",
+      "file": "/root/monitoring/src/app/chat/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/circulars/share/[token]",
+      "file": "/root/monitoring/src/app/circulars/share/[token]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/class-advisor/spatial-map",
+      "file": "/root/monitoring/src/app/class-advisor/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/class-sessions/[sessionId]",
+      "file": "/root/monitoring/src/app/class-sessions/[sessionId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/cookies",
+      "file": "/root/monitoring/src/app/cookies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/dashboard",
+      "file": "/root/monitoring/src/app/(ops)/dashboard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/dean/spatial-map",
+      "file": "/root/monitoring/src/app/dean/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/complaints",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/complaints/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/complaints/[id]",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/complaints/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/deputy-warden/curfew",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/curfew/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/curfew-oversight",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/curfew-oversight/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/daily-overview",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/daily-overview/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/decision-history",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/decision-history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/delegated-approvals",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/delegated-approvals/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/gate-movement",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/gate-movement/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/hierarchy",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/home",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/incident-reporting",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/incident-reporting/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/leave-requests",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/leave-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/leaves",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/leaves/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/profile",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/deputy-warden/shift-handover",
+      "file": "/root/monitoring/src/app/(approver)/deputy-warden/shift-handover/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/directory",
+      "file": "/root/monitoring/src/app/directory/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/emo",
+      "file": "/root/monitoring/src/app/(approver)/emo/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/emo/complaints",
+      "file": "/root/monitoring/src/app/(approver)/emo/complaints/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/emo/complaints/[id]",
+      "file": "/root/monitoring/src/app/(approver)/emo/complaints/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/emo/profile",
+      "file": "/root/monitoring/src/app/(approver)/emo/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch",
+      "file": "/root/monitoring/src/app/exam-branch/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/calendar",
+      "file": "/root/monitoring/src/app/exam-branch/calendar/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/discrepancies",
+      "file": "/root/monitoring/src/app/exam-branch/discrepancies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/docs",
+      "file": "/root/monitoring/src/app/exam-branch/docs/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/hierarchy",
+      "file": "/root/monitoring/src/app/exam-branch/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/home",
+      "file": "/root/monitoring/src/app/exam-branch/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/oie-approval-requests",
+      "file": "/root/monitoring/src/app/exam-branch/oie-approval-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/oie-handoff",
+      "file": "/root/monitoring/src/app/exam-branch/oie-handoff/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/profile",
+      "file": "/root/monitoring/src/app/exam-branch/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/records",
+      "file": "/root/monitoring/src/app/exam-branch/records/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/reports",
+      "file": "/root/monitoring/src/app/exam-branch/reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/spatial-map",
+      "file": "/root/monitoring/src/app/exam-branch/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-branch/verification",
+      "file": "/root/monitoring/src/app/exam-branch/verification/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam-superintendent/spatial-map",
+      "file": "/root/monitoring/src/app/exam-superintendent/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/permissions",
+      "file": "/root/monitoring/src/app/(approver)/exam/permissions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/permissions/oie",
+      "file": "/root/monitoring/src/app/(approver)/exam/permissions/oie/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/permissions/vice-principal",
+      "file": "/root/monitoring/src/app/(approver)/exam/permissions/vice-principal/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/superintendent",
+      "file": "/root/monitoring/src/app/exam/superintendent/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/superintendent/hierarchy",
+      "file": "/root/monitoring/src/app/exam/superintendent/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/superintendent/home",
+      "file": "/root/monitoring/src/app/exam/superintendent/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/superintendent/incidents",
+      "file": "/root/monitoring/src/app/exam/superintendent/incidents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/superintendent/reports",
+      "file": "/root/monitoring/src/app/exam/superintendent/reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/exam/superintendent/schedule",
+      "file": "/root/monitoring/src/app/exam/superintendent/schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty",
+      "file": "/root/monitoring/src/app/faculty/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/academics",
+      "file": "/root/monitoring/src/app/faculty/academics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/assignments",
+      "file": "/root/monitoring/src/app/faculty/assignments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/assignments/[assignmentId]",
+      "file": "/root/monitoring/src/app/faculty/assignments/[assignmentId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/faculty/attendance",
+      "file": "/root/monitoring/src/app/faculty/attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/attendance/command-center",
+      "file": "/root/monitoring/src/app/faculty/attendance/command-center/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/attendance/live",
+      "file": "/root/monitoring/src/app/faculty/attendance/live/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/attendance/live/[id]",
+      "file": "/root/monitoring/src/app/faculty/attendance/live/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/faculty/attendance/period-review",
+      "file": "/root/monitoring/src/app/faculty/attendance/period-review/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/attendance/pre-class",
+      "file": "/root/monitoring/src/app/faculty/attendance/pre-class/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/attendance/take",
+      "file": "/root/monitoring/src/app/faculty/attendance/take/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/bridge",
+      "file": "/root/monitoring/src/app/faculty/bridge/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/evaluations",
+      "file": "/root/monitoring/src/app/faculty/evaluations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/imports/wizard",
+      "file": "/root/monitoring/src/app/faculty/imports/wizard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/internal-exams",
+      "file": "/root/monitoring/src/app/faculty/internal-exams/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/marks",
+      "file": "/root/monitoring/src/app/faculty/marks/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/marks/student/[studentId]",
+      "file": "/root/monitoring/src/app/faculty/marks/student/[studentId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/faculty/materials",
+      "file": "/root/monitoring/src/app/faculty/materials/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/mentees",
+      "file": "/root/monitoring/src/app/faculty/mentees/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/mentees/[studentId]",
+      "file": "/root/monitoring/src/app/faculty/mentees/[studentId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/faculty/notifications",
+      "file": "/root/monitoring/src/app/faculty/notifications/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/periods/[periodNo]",
+      "file": "/root/monitoring/src/app/faculty/periods/[periodNo]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/faculty/profile",
+      "file": "/root/monitoring/src/app/faculty/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/schedule",
+      "file": "/root/monitoring/src/app/faculty/schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/spatial-map",
+      "file": "/root/monitoring/src/app/faculty/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/faculty/timetable",
+      "file": "/root/monitoring/src/app/faculty/timetable/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/family",
+      "file": "/root/monitoring/src/app/(family)/family/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/family/imports/wizard",
+      "file": "/root/monitoring/src/app/family/imports/wizard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/family/passes",
+      "file": "/root/monitoring/src/app/(family)/family/passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/forbidden",
+      "file": "/root/monitoring/src/app/forbidden/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/forgot-password",
+      "file": "/root/monitoring/src/app/forgot-password/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/gate",
+      "file": "/root/monitoring/src/app/(operator)/gate/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/gate/[gateId]",
+      "file": "/root/monitoring/src/app/(operator)/gate/[gateId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/gate/visitor-scan",
+      "file": "/root/monitoring/src/app/(operator)/gate/visitor-scan/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian",
+      "file": "/root/monitoring/src/app/(approver)/guardian/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/child",
+      "file": "/root/monitoring/src/app/(approver)/guardian/child/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/child-attendance",
+      "file": "/root/monitoring/src/app/(approver)/guardian/child-attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/child-movement",
+      "file": "/root/monitoring/src/app/(approver)/guardian/child-movement/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/child-requests",
+      "file": "/root/monitoring/src/app/(approver)/guardian/child-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/child-status",
+      "file": "/root/monitoring/src/app/(approver)/guardian/child-status/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/contact-info",
+      "file": "/root/monitoring/src/app/(approver)/guardian/contact-info/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/movement-info",
+      "file": "/root/monitoring/src/app/(approver)/guardian/movement-info/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/notifications",
+      "file": "/root/monitoring/src/app/(approver)/guardian/notifications/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/pass-leave-submission",
+      "file": "/root/monitoring/src/app/(approver)/guardian/pass-leave-submission/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/passes",
+      "file": "/root/monitoring/src/app/(approver)/guardian/passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/profile",
+      "file": "/root/monitoring/src/app/(approver)/guardian/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/request-status",
+      "file": "/root/monitoring/src/app/(approver)/guardian/request-status/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/settings",
+      "file": "/root/monitoring/src/app/(approver)/guardian/settings/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/guardian/visit-schedule",
+      "file": "/root/monitoring/src/app/(approver)/guardian/visit-schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/help",
+      "file": "/root/monitoring/src/app/help/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hierarchy",
+      "file": "/root/monitoring/src/app/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod",
+      "file": "/root/monitoring/src/app/(approver)/hod/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/anomalies",
+      "file": "/root/monitoring/src/app/(approver)/hod/anomalies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/approvals",
+      "file": "/root/monitoring/src/app/(approver)/hod/approvals/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/approvals/escalated",
+      "file": "/root/monitoring/src/app/(approver)/hod/approvals/escalated/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/approvals/pending",
+      "file": "/root/monitoring/src/app/(approver)/hod/approvals/pending/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/attendance",
+      "file": "/root/monitoring/src/app/(approver)/hod/attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/attendance-sessions",
+      "file": "/root/monitoring/src/app/(approver)/hod/attendance-sessions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/attendance/corrections",
+      "file": "/root/monitoring/src/app/(approver)/hod/attendance/corrections/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/attendance/corrections/[id]",
+      "file": "/root/monitoring/src/app/(approver)/hod/attendance/corrections/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/class-reviews",
+      "file": "/root/monitoring/src/app/(approver)/hod/class-reviews/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/classes",
+      "file": "/root/monitoring/src/app/(approver)/hod/classes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/classes/[id]/attendance",
+      "file": "/root/monitoring/src/app/(approver)/hod/classes/[id]/attendance/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/classes/[id]/representatives",
+      "file": "/root/monitoring/src/app/(approver)/hod/classes/[id]/representatives/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/classes/[id]/teacher",
+      "file": "/root/monitoring/src/app/(approver)/hod/classes/[id]/teacher/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/classes/[id]/timetable",
+      "file": "/root/monitoring/src/app/(approver)/hod/classes/[id]/timetable/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/classes/create",
+      "file": "/root/monitoring/src/app/(approver)/hod/classes/create/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/complaints/[id]",
+      "file": "/root/monitoring/src/app/(approver)/hod/complaints/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/contents",
+      "file": "/root/monitoring/src/app/(approver)/hod/contents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/dashboard",
+      "file": "/root/monitoring/src/app/(approver)/hod/dashboard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/eligibility",
+      "file": "/root/monitoring/src/app/(approver)/hod/eligibility/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/exam-review",
+      "file": "/root/monitoring/src/app/(approver)/hod/exam-review/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/extended-absence-dashboard",
+      "file": "/root/monitoring/src/app/(approver)/hod/extended-absence-dashboard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/faculty",
+      "file": "/root/monitoring/src/app/(approver)/hod/faculty/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/faculty/[id]/classes",
+      "file": "/root/monitoring/src/app/(approver)/hod/faculty/[id]/classes/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/faculty/attendance",
+      "file": "/root/monitoring/src/app/(approver)/hod/faculty/attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/faculty/directory",
+      "file": "/root/monitoring/src/app/(approver)/hod/faculty/directory/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/flexible-class",
+      "file": "/root/monitoring/src/app/(approver)/hod/flexible-class/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/freeze-status",
+      "file": "/root/monitoring/src/app/(approver)/hod/freeze-status/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/hierarchy",
+      "file": "/root/monitoring/src/app/(approver)/hod/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/home",
+      "file": "/root/monitoring/src/app/(approver)/hod/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/leaves",
+      "file": "/root/monitoring/src/app/(approver)/hod/leaves/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/member/[id]",
+      "file": "/root/monitoring/src/app/(approver)/hod/member/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/os",
+      "file": "/root/monitoring/src/app/(approver)/hod/os/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/profile",
+      "file": "/root/monitoring/src/app/(approver)/hod/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/pulse",
+      "file": "/root/monitoring/src/app/(approver)/hod/pulse/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/reconciliation",
+      "file": "/root/monitoring/src/app/(approver)/hod/reconciliation/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/records",
+      "file": "/root/monitoring/src/app/(approver)/hod/records/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/reports",
+      "file": "/root/monitoring/src/app/(approver)/hod/reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/representatives",
+      "file": "/root/monitoring/src/app/(approver)/hod/representatives/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/schedule",
+      "file": "/root/monitoring/src/app/(approver)/hod/schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/students",
+      "file": "/root/monitoring/src/app/(approver)/hod/students/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/students/[id]",
+      "file": "/root/monitoring/src/app/(approver)/hod/students/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hod/timetable",
+      "file": "/root/monitoring/src/app/(approver)/hod/timetable/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hod/weekly-attendance-dashboard",
+      "file": "/root/monitoring/src/app/(approver)/hod/weekly-attendance-dashboard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel",
+      "file": "/root/monitoring/src/app/(approver)/hostel/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/allocation",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/allocation/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/complaints",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/complaints/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/complaints/[id]",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/complaints/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/hostel-manager/hierarchy",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/home",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/housekeeping-tasks",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/housekeeping-tasks/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/maintenance",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/maintenance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/profile",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/residents",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/residents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/resource-management",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/resource-management/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel-manager/rooms",
+      "file": "/root/monitoring/src/app/(approver)/hostel-manager/rooms/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel/bridge-and-telemetry",
+      "file": "/root/monitoring/src/app/(approver)/hostel/bridge-and-telemetry/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel/imports/wizard",
+      "file": "/root/monitoring/src/app/hostel/imports/wizard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel/mess-and-config",
+      "file": "/root/monitoring/src/app/(approver)/hostel/mess-and-config/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/hostel/permissions",
+      "file": "/root/monitoring/src/app/(approver)/hostel/permissions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity",
+      "file": "/root/monitoring/src/app/(admin)/identity/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/access-requests",
+      "file": "/root/monitoring/src/app/(admin)/identity/access-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/audit",
+      "file": "/root/monitoring/src/app/(admin)/identity/audit/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/authentication",
+      "file": "/root/monitoring/src/app/(admin)/identity/authentication/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/configuration-history",
+      "file": "/root/monitoring/src/app/(admin)/identity/configuration-history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/conflicts",
+      "file": "/root/monitoring/src/app/(admin)/identity/conflicts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/diagnostics",
+      "file": "/root/monitoring/src/app/(admin)/identity/diagnostics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/identity-links",
+      "file": "/root/monitoring/src/app/(admin)/identity/identity-links/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/imports",
+      "file": "/root/monitoring/src/app/(admin)/identity/imports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/keycloak",
+      "file": "/root/monitoring/src/app/(admin)/identity/keycloak/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/oidc",
+      "file": "/root/monitoring/src/app/(admin)/identity/oidc/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/onboarding",
+      "file": "/root/monitoring/src/app/(admin)/identity/onboarding/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/overview",
+      "file": "/root/monitoring/src/app/(admin)/identity/overview/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/policies",
+      "file": "/root/monitoring/src/app/(admin)/identity/policies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/providers",
+      "file": "/root/monitoring/src/app/(admin)/identity/providers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/providers/google",
+      "file": "/root/monitoring/src/app/(admin)/identity/providers/google/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/providers/google/setup",
+      "file": "/root/monitoring/src/app/(admin)/identity/providers/google/setup/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/provisioning",
+      "file": "/root/monitoring/src/app/(admin)/identity/provisioning/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/recovery",
+      "file": "/root/monitoring/src/app/(admin)/identity/recovery/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/redirects",
+      "file": "/root/monitoring/src/app/(admin)/identity/redirects/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/roles",
+      "file": "/root/monitoring/src/app/(admin)/identity/roles/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/roles/[id]",
+      "file": "/root/monitoring/src/app/(admin)/identity/roles/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/identity/scenarios",
+      "file": "/root/monitoring/src/app/(admin)/identity/scenarios/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/sessions",
+      "file": "/root/monitoring/src/app/(admin)/identity/sessions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/settings",
+      "file": "/root/monitoring/src/app/(admin)/identity/settings/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/sso",
+      "file": "/root/monitoring/src/app/(admin)/identity/sso/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/users",
+      "file": "/root/monitoring/src/app/(admin)/identity/users/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/identity/users/[id]",
+      "file": "/root/monitoring/src/app/(admin)/identity/users/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/caretaker",
+      "file": "/root/monitoring/src/app/learning-center/caretaker/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/caretaker/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/caretaker/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/faculty",
+      "file": "/root/monitoring/src/app/learning-center/faculty/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/faculty/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/faculty/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/hod",
+      "file": "/root/monitoring/src/app/learning-center/hod/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/hod/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/hod/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/operator",
+      "file": "/root/monitoring/src/app/learning-center/operator/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/operator/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/operator/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/parent",
+      "file": "/root/monitoring/src/app/learning-center/parent/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/parent/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/parent/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/staff",
+      "file": "/root/monitoring/src/app/learning-center/staff/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/staff/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/staff/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/student",
+      "file": "/root/monitoring/src/app/learning-center/student/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/student/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/student/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/learning-center/worker",
+      "file": "/root/monitoring/src/app/learning-center/worker/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/learning-center/worker/[chapter]",
+      "file": "/root/monitoring/src/app/learning-center/worker/[chapter]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/live-location/share",
+      "file": "/root/monitoring/src/app/live-location/share/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/lock",
+      "file": "/root/monitoring/src/app/lock/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/login",
+      "file": "/root/monitoring/src/app/login/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/login/[role]",
+      "file": "/root/monitoring/src/app/login/[role]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/login/operator",
+      "file": "/root/monitoring/src/app/login/operator/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/maintenance",
+      "file": "/root/monitoring/src/app/maintenance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mentor/spatial-map",
+      "file": "/root/monitoring/src/app/mentor/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess",
+      "file": "/root/monitoring/src/app/(mess)/mess/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess-incharge/spatial-map",
+      "file": "/root/monitoring/src/app/mess-incharge/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/consumption-reports",
+      "file": "/root/monitoring/src/app/(mess)/mess/consumption-reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/daily-meal-counts",
+      "file": "/root/monitoring/src/app/(mess)/mess/daily-meal-counts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/default",
+      "file": "/root/monitoring/src/app/mess/default/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/inventory-stock",
+      "file": "/root/monitoring/src/app/(mess)/mess/inventory-stock/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/live",
+      "file": "/root/monitoring/src/app/(mess)/mess/live/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/meal-attendance",
+      "file": "/root/monitoring/src/app/(mess)/mess/meal-attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/menu-management",
+      "file": "/root/monitoring/src/app/(mess)/mess/menu-management/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/mess-issues",
+      "file": "/root/monitoring/src/app/(mess)/mess/mess-issues/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/operational-requests",
+      "file": "/root/monitoring/src/app/(mess)/mess/operational-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/polls",
+      "file": "/root/monitoring/src/app/(mess)/mess/polls/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/profile",
+      "file": "/root/monitoring/src/app/(mess)/mess/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/reviews",
+      "file": "/root/monitoring/src/app/(mess)/mess/reviews/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/scan",
+      "file": "/root/monitoring/src/app/(mess)/mess/scan/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/scan-v2",
+      "file": "/root/monitoring/src/app/(mess)/mess/scan-v2/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/special",
+      "file": "/root/monitoring/src/app/(mess)/mess/special/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/special-events",
+      "file": "/root/monitoring/src/app/(mess)/mess/special-events/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/token-claims",
+      "file": "/root/monitoring/src/app/(mess)/mess/token-claims/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/mess/token-usage/[block]",
+      "file": "/root/monitoring/src/app/(mess)/mess/token-usage/[block]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/mess/verify-token",
+      "file": "/root/monitoring/src/app/(mess)/mess/verify-token/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/movements/[id]",
+      "file": "/root/monitoring/src/app/movements/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/my-passes",
+      "file": "/root/monitoring/src/app/my-passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/offline",
+      "file": "/root/monitoring/src/app/offline/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie",
+      "file": "/root/monitoring/src/app/(approver)/oie/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/access-exceptions",
+      "file": "/root/monitoring/src/app/(approver)/oie/access-exceptions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/bridge",
+      "file": "/root/monitoring/src/app/(approver)/oie/bridge/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/candidate-attendance",
+      "file": "/root/monitoring/src/app/(approver)/oie/candidate-attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/decision-history",
+      "file": "/root/monitoring/src/app/(approver)/oie/decision-history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/exam-branch-coordination",
+      "file": "/root/monitoring/src/app/(approver)/oie/exam-branch-coordination/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/exam-ops",
+      "file": "/root/monitoring/src/app/(approver)/oie/exam-ops/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/examination-day-access",
+      "file": "/root/monitoring/src/app/(approver)/oie/examination-day-access/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/examination-reports",
+      "file": "/root/monitoring/src/app/(approver)/oie/examination-reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/hierarchy",
+      "file": "/root/monitoring/src/app/(approver)/oie/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/marks-publish",
+      "file": "/root/monitoring/src/app/(approver)/oie/marks-publish/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/profile",
+      "file": "/root/monitoring/src/app/(approver)/oie/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/queue",
+      "file": "/root/monitoring/src/app/(approver)/oie/queue/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/queue/escalated",
+      "file": "/root/monitoring/src/app/(approver)/oie/queue/escalated/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/queue/history",
+      "file": "/root/monitoring/src/app/(approver)/oie/queue/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/queue/pending",
+      "file": "/root/monitoring/src/app/(approver)/oie/queue/pending/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/records",
+      "file": "/root/monitoring/src/app/(approver)/oie/records/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/oie/regulations",
+      "file": "/root/monitoring/src/app/(approver)/oie/regulations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator",
+      "file": "/root/monitoring/src/app/(operator)/operator/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/advanced",
+      "file": "/root/monitoring/src/app/(operator)/operator/advanced/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/announcements",
+      "file": "/root/monitoring/src/app/(operator)/operator/announcements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/cctv-emergency",
+      "file": "/root/monitoring/src/app/(operator)/operator/cctv-emergency/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/claim",
+      "file": "/root/monitoring/src/app/(operator)/operator/claim/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/emergency",
+      "file": "/root/monitoring/src/app/(operator)/operator/emergency/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/exceptions",
+      "file": "/root/monitoring/src/app/(operator)/operator/exceptions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/gate-records",
+      "file": "/root/monitoring/src/app/(operator)/operator/gate-records/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/hierarchy",
+      "file": "/root/monitoring/src/app/(operator)/operator/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/kiosk-pin",
+      "file": "/root/monitoring/src/app/(operator)/operator/kiosk-pin/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/lookup",
+      "file": "/root/monitoring/src/app/(operator)/operator/lookup/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/manual-entry",
+      "file": "/root/monitoring/src/app/(operator)/operator/manual-entry/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/mode",
+      "file": "/root/monitoring/src/app/(operator)/operator/mode/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/notifications",
+      "file": "/root/monitoring/src/app/(operator)/operator/notifications/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/pass-verification",
+      "file": "/root/monitoring/src/app/(operator)/operator/pass-verification/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/password",
+      "file": "/root/monitoring/src/app/(operator)/operator/password/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/profile",
+      "file": "/root/monitoring/src/app/(operator)/operator/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/stats",
+      "file": "/root/monitoring/src/app/(operator)/operator/stats/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/transactions",
+      "file": "/root/monitoring/src/app/(operator)/operator/transactions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/visitor-passes",
+      "file": "/root/monitoring/src/app/(operator)/operator/visitor-passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/operator/visitor-qr-approval",
+      "file": "/root/monitoring/src/app/(operator)/operator/visitor-qr-approval/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/ops",
+      "file": "/root/monitoring/src/app/(ops)/ops/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/ops/work-orders",
+      "file": "/root/monitoring/src/app/(ops)/ops/work-orders/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/org-map",
+      "file": "/root/monitoring/src/app/org-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/permissions/[ticket]",
+      "file": "/root/monitoring/src/app/(approver)/permissions/[ticket]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/person",
+      "file": "/root/monitoring/src/app/(person)/person/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/person/[id]",
+      "file": "/root/monitoring/src/app/(person)/person/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/positions/[positionId]",
+      "file": "/root/monitoring/src/app/positions/[positionId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal",
+      "file": "/root/monitoring/src/app/(approver)/principal/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/anomalies",
+      "file": "/root/monitoring/src/app/(approver)/principal/anomalies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/approvals",
+      "file": "/root/monitoring/src/app/(approver)/principal/approvals/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/approvals/delegated",
+      "file": "/root/monitoring/src/app/(approver)/principal/approvals/delegated/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/approvals/escalated",
+      "file": "/root/monitoring/src/app/(approver)/principal/approvals/escalated/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/approvals/overdue",
+      "file": "/root/monitoring/src/app/(approver)/principal/approvals/overdue/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/approvals/pending",
+      "file": "/root/monitoring/src/app/(approver)/principal/approvals/pending/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/attention",
+      "file": "/root/monitoring/src/app/(approver)/principal/attention/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/cases",
+      "file": "/root/monitoring/src/app/(approver)/principal/cases/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/cases/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/cases/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/circulars",
+      "file": "/root/monitoring/src/app/(approver)/principal/circulars/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/contents",
+      "file": "/root/monitoring/src/app/(approver)/principal/contents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/decisions",
+      "file": "/root/monitoring/src/app/(approver)/principal/decisions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/decisions/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/decisions/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/emergency",
+      "file": "/root/monitoring/src/app/(approver)/principal/emergency/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/emergency/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/emergency/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/escalations",
+      "file": "/root/monitoring/src/app/(approver)/principal/escalations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/escalations/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/escalations/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/examinations",
+      "file": "/root/monitoring/src/app/(approver)/principal/examinations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/examinations/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/examinations/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/governance",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/governance/analytics",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/analytics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/governance/audit",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/audit/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/governance/audit/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/audit/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/governance/delegations",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/delegations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/governance/delegations/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/delegations/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/governance/regulations",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/regulations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/governance/reports",
+      "file": "/root/monitoring/src/app/(approver)/principal/governance/reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/hierarchy",
+      "file": "/root/monitoring/src/app/(approver)/principal/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/hierarchy/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/hierarchy/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/home",
+      "file": "/root/monitoring/src/app/(approver)/principal/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/muster",
+      "file": "/root/monitoring/src/app/(approver)/principal/muster/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/operations",
+      "file": "/root/monitoring/src/app/(approver)/principal/operations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/operations/gates",
+      "file": "/root/monitoring/src/app/(approver)/principal/operations/gates/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/operations/gates/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/operations/gates/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/operations/hostel",
+      "file": "/root/monitoring/src/app/(approver)/principal/operations/hostel/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/operations/hostel/[block]",
+      "file": "/root/monitoring/src/app/(approver)/principal/operations/hostel/[block]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/operations/incidents",
+      "file": "/root/monitoring/src/app/(approver)/principal/operations/incidents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/operations/incidents/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/operations/incidents/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/os",
+      "file": "/root/monitoring/src/app/(approver)/principal/os/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/os/oversight",
+      "file": "/root/monitoring/src/app/(approver)/principal/os/oversight/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/os/policies",
+      "file": "/root/monitoring/src/app/(approver)/principal/os/policies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/passes",
+      "file": "/root/monitoring/src/app/(approver)/principal/passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/people",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/people/assignment-tree",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/assignment-tree/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/people/attendance",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/people/departments",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/departments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/people/departments/[code]",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/departments/[code]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/people/movements",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/movements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/people/presence",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/presence/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/people/reconciliation",
+      "file": "/root/monitoring/src/app/(approver)/principal/people/reconciliation/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/policies",
+      "file": "/root/monitoring/src/app/(approver)/principal/policies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/policies/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/policies/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/profile",
+      "file": "/root/monitoring/src/app/(approver)/principal/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/role-overview",
+      "file": "/root/monitoring/src/app/(approver)/principal/role-overview/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/staff",
+      "file": "/root/monitoring/src/app/(approver)/principal/staff/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/staff/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/staff/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/principal/students",
+      "file": "/root/monitoring/src/app/(approver)/principal/students/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/principal/students/[id]",
+      "file": "/root/monitoring/src/app/(approver)/principal/students/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/privacy",
+      "file": "/root/monitoring/src/app/privacy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/profile",
+      "file": "/root/monitoring/src/app/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/profile/[userId]",
+      "file": "/root/monitoring/src/app/profile/[userId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/profile/personal",
+      "file": "/root/monitoring/src/app/profile/personal/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/record/[type]/[id]",
+      "file": "/root/monitoring/src/app/record/[type]/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/reset-password",
+      "file": "/root/monitoring/src/app/reset-password/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/security",
+      "file": "/root/monitoring/src/app/security/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/security-lead/spatial-map",
+      "file": "/root/monitoring/src/app/security-lead/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/security/[category]",
+      "file": "/root/monitoring/src/app/security/[category]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/session-expired",
+      "file": "/root/monitoring/src/app/session-expired/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/settings",
+      "file": "/root/monitoring/src/app/settings/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/settings/notifications",
+      "file": "/root/monitoring/src/app/settings/notifications/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/settings/password",
+      "file": "/root/monitoring/src/app/settings/password/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff",
+      "file": "/root/monitoring/src/app/(approver)/staff/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/assigned-tasks",
+      "file": "/root/monitoring/src/app/(approver)/staff/assigned-tasks/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/circulars",
+      "file": "/root/monitoring/src/app/(approver)/staff/circulars/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/duties",
+      "file": "/root/monitoring/src/app/(approver)/staff/duties/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/history",
+      "file": "/root/monitoring/src/app/(approver)/staff/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/leaves",
+      "file": "/root/monitoring/src/app/(approver)/staff/leaves/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/my-day",
+      "file": "/root/monitoring/src/app/(approver)/staff/my-day/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/my-profile",
+      "file": "/root/monitoring/src/app/(approver)/staff/my-profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/notifications",
+      "file": "/root/monitoring/src/app/(approver)/staff/notifications/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/profile",
+      "file": "/root/monitoring/src/app/(approver)/staff/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/request-status",
+      "file": "/root/monitoring/src/app/(approver)/staff/request-status/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/staff/requests",
+      "file": "/root/monitoring/src/app/(approver)/staff/requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student",
+      "file": "/root/monitoring/src/app/(student)/student/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/academics",
+      "file": "/root/monitoring/src/app/(student)/student/academics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/achievements",
+      "file": "/root/monitoring/src/app/(student)/student/achievements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/activity",
+      "file": "/root/monitoring/src/app/(student)/student/activity/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/anti-ragging",
+      "file": "/root/monitoring/src/app/(student)/student/anti-ragging/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/assignments",
+      "file": "/root/monitoring/src/app/(student)/student/assignments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance",
+      "file": "/root/monitoring/src/app/(student)/student/attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance-calendar",
+      "file": "/root/monitoring/src/app/(student)/student/attendance-calendar/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance/calendar",
+      "file": "/root/monitoring/src/app/(student)/student/attendance/calendar/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance/confirm",
+      "file": "/root/monitoring/src/app/student/attendance/confirm/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance/dispute",
+      "file": "/root/monitoring/src/app/(student)/student/attendance/dispute/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance/eligibility",
+      "file": "/root/monitoring/src/app/(student)/student/attendance/eligibility/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance/history",
+      "file": "/root/monitoring/src/app/student/attendance/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/attendance/live",
+      "file": "/root/monitoring/src/app/(student)/student/attendance/live/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/bridge",
+      "file": "/root/monitoring/src/app/(student)/student/bridge/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/calendar",
+      "file": "/root/monitoring/src/app/(student)/student/calendar/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/campus",
+      "file": "/root/monitoring/src/app/(student)/student/campus/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/class-dashboard",
+      "file": "/root/monitoring/src/app/(student)/student/class-dashboard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/class-requests",
+      "file": "/root/monitoring/src/app/(student)/student/class-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/complaints",
+      "file": "/root/monitoring/src/app/(student)/student/complaints/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/complaints/[id]",
+      "file": "/root/monitoring/src/app/(student)/student/complaints/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/student/complaints/new",
+      "file": "/root/monitoring/src/app/(student)/student/complaints/new/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/coordinator",
+      "file": "/root/monitoring/src/app/(student)/student/coordinator/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/dashboard",
+      "file": "/root/monitoring/src/app/(student)/student/dashboard/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/emergency",
+      "file": "/root/monitoring/src/app/(student)/student/emergency/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/exams",
+      "file": "/root/monitoring/src/app/(student)/student/exams/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/faculty/[id]",
+      "file": "/root/monitoring/src/app/(student)/student/faculty/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/student/fees",
+      "file": "/root/monitoring/src/app/(student)/student/fees/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/gate-pass",
+      "file": "/root/monitoring/src/app/(student)/student/gate-pass/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/history",
+      "file": "/root/monitoring/src/app/(student)/student/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/hostel-mess",
+      "file": "/root/monitoring/src/app/(student)/student/hostel-mess/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/hub",
+      "file": "/root/monitoring/src/app/(student)/student/hub/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/id",
+      "file": "/root/monitoring/src/app/(student)/student/id/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/knowledge",
+      "file": "/root/monitoring/src/app/(student)/student/knowledge/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/leave-requests",
+      "file": "/root/monitoring/src/app/(student)/student/leave-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/library",
+      "file": "/root/monitoring/src/app/(student)/student/library/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/marks",
+      "file": "/root/monitoring/src/app/(student)/student/marks/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/materials",
+      "file": "/root/monitoring/src/app/(student)/student/materials/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess",
+      "file": "/root/monitoring/src/app/(student)/student/mess/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess-bill",
+      "file": "/root/monitoring/src/app/(student)/student/mess-bill/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess/hierarchy",
+      "file": "/root/monitoring/src/app/(student)/student/mess/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess/qr",
+      "file": "/root/monitoring/src/app/(student)/student/mess/qr/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess/reviews",
+      "file": "/root/monitoring/src/app/(student)/student/mess/reviews/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess/special",
+      "file": "/root/monitoring/src/app/(student)/student/mess/special/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess/token",
+      "file": "/root/monitoring/src/app/(student)/student/mess/token/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/mess/token/[eventId]",
+      "file": "/root/monitoring/src/app/(student)/student/mess/token/[eventId]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/student/my-events",
+      "file": "/root/monitoring/src/app/(student)/student/my-events/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/my-passes",
+      "file": "/root/monitoring/src/app/(student)/student/my-passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/notifications",
+      "file": "/root/monitoring/src/app/(student)/student/notifications/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/notifications/alerts",
+      "file": "/root/monitoring/src/app/(student)/student/notifications/alerts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/notifications/announcements",
+      "file": "/root/monitoring/src/app/(student)/student/notifications/announcements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/pass-application",
+      "file": "/root/monitoring/src/app/(student)/student/pass-application/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/passes",
+      "file": "/root/monitoring/src/app/(student)/student/passes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/passes/[ticket]",
+      "file": "/root/monitoring/src/app/(student)/student/passes/[ticket]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/student/period-feedback",
+      "file": "/root/monitoring/src/app/(student)/student/period-feedback/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/permissions",
+      "file": "/root/monitoring/src/app/(student)/student/permissions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/permissions/new",
+      "file": "/root/monitoring/src/app/(student)/student/permissions/new/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/profile",
+      "file": "/root/monitoring/src/app/(student)/student/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/profile-security",
+      "file": "/root/monitoring/src/app/(student)/student/profile-security/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/profile-security/pass-qr",
+      "file": "/root/monitoring/src/app/(student)/student/profile-security/pass-qr/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/profile-security/sessions",
+      "file": "/root/monitoring/src/app/(student)/student/profile-security/sessions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/profile/privacy",
+      "file": "/root/monitoring/src/app/(student)/student/profile/privacy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/qr",
+      "file": "/root/monitoring/src/app/(student)/student/qr/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/recap",
+      "file": "/root/monitoring/src/app/(student)/student/recap/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/register",
+      "file": "/root/monitoring/src/app/(student)/student/register/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/request-tracking",
+      "file": "/root/monitoring/src/app/(student)/student/request-tracking/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/resources",
+      "file": "/root/monitoring/src/app/(student)/student/resources/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/scholarships",
+      "file": "/root/monitoring/src/app/(student)/student/scholarships/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/services",
+      "file": "/root/monitoring/src/app/(student)/student/services/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/session-distribution",
+      "file": "/root/monitoring/src/app/(student)/student/session-distribution/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/session-overview",
+      "file": "/root/monitoring/src/app/(student)/student/session-overview/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/sessions",
+      "file": "/root/monitoring/src/app/(student)/student/sessions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/sos",
+      "file": "/root/monitoring/src/app/(student)/student/sos/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/subject/[code]",
+      "file": "/root/monitoring/src/app/(student)/student/subject/[code]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/student/timetable",
+      "file": "/root/monitoring/src/app/(student)/student/timetable/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/student/today-class",
+      "file": "/root/monitoring/src/app/(student)/student/today-class/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/super-admin/spatial-map",
+      "file": "/root/monitoring/src/app/super-admin/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/escalation-centre",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/escalation-centre/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/gates",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/gates/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/gates/activity",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/gates/activity/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/gates/cejos",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/gates/cejos/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/gates/live",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/gates/live/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/gates/wall",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/gates/wall/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/hierarchy",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/home",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/muster",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/muster/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/profile",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/reports",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/response",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/response/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/response/escalations",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/response/escalations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/response/exceptions",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/response/exceptions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/response/incidents",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/response/incidents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/security",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/security/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/security/presence",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/security/presence/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/shift",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/shift/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/shift/handover",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/shift/handover/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/shift/history",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/shift/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/shift/live",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/shift/live/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/shifts",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/shifts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/spatial-map",
+      "file": "/root/monitoring/src/app/supervisor/spatial-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/team",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/team/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/team/curfew",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/team/curfew/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/team/posts",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/team/posts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/team/shifts",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/team/shifts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/supervisor/team/workers",
+      "file": "/root/monitoring/src/app/(supervisor)/supervisor/team/workers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/support",
+      "file": "/root/monitoring/src/app/support/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/academic-status",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/academic-status/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/access",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/access/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/access-keys",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/access-keys/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/achievements",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/achievements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/actions",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/actions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/adapters-and-runtime",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/adapters-and-runtime/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/admin-center",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/admin-center/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/agent-command-center",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/agent-command-center/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/ai",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/ai/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/alerts",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/alerts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/alerts/rules",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/alerts/rules/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/alumni",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/alumni/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/alumni/auto",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/alumni/auto/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/alumni/deprovisioned",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/alumni/deprovisioned/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/alumni/graduated",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/alumni/graduated/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/analytics",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/analytics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/announcements",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/announcements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/app-map",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/app-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/application-health",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/application-health/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/approvals",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/approvals/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/assignments",
+      "file": "/root/monitoring/src/app/sysadmin/assignments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/assignments/[id]",
+      "file": "/root/monitoring/src/app/sysadmin/assignments/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/sysadmin/attendance",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/attendance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/audit",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/audit/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/autonomous",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/autonomous/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/autopilot",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/autopilot/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/backup",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/backup/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/backup-maintenance",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/backup-maintenance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/bot",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/bot/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/campus-map",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/campus-map/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/agents",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/agents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/approvals",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/approvals/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/infrastructure",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/infrastructure/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/memory",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/memory/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/missions",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/missions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/missions/[id]",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/missions/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/sysadmin/cejos/quality",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/quality/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/settings",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/settings/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/studio",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/studio/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/studio/architecture",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/studio/architecture/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/studio/brainstorm",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/studio/brainstorm/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/studio/control-studio",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/studio/control-studio/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/studio/knowledge-graph",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/studio/knowledge-graph/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/tools",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/tools/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/universe",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/universe/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cejos/workers",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cejos/workers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/center",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/center/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/classes",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/classes/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/coc",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/coc/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/communities",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/communities/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/compliance",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/compliance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/consent",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/consent/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/control-studio",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/control-studio/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/cron",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/cron/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/data",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/data/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/database-health",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/database-health/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/departments",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/departments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/deployments",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/deployments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/devices",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/devices/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/docker-services",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/docker-services/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/events",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/events/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/exam-day",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/exam-day/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/exit-reasons",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/exit-reasons/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/faculty-assignments",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/faculty-assignments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/feature-flags",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/feature-flags/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/gate-schedule",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/gate-schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/gates",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/gates/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/governance",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/governance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/health",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/health/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/health/[tab]",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/health/[tab]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/sysadmin/hostel-tickets",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/hostel-tickets/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/infrastructure",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/infrastructure/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/integrations",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/integrations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/intelligence",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/intelligence/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/intelligence-center",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/intelligence-center/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/jobs",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/jobs/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/kernel",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/kernel/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/kernel-health",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/kernel-health/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/maintenance",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/maintenance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/manage",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/manage/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/mess",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/mess/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/mess/analytics",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/mess/analytics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/mess/days",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/mess/days/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/mess/items",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/mess/items/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/mess/today",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/mess/today/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/modules",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/modules/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/monitoring",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/monitoring/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/monitoring/containers",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/monitoring/containers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/monitoring/database",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/monitoring/database/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/monitoring/grafana",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/monitoring/grafana/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/monitoring/logs",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/monitoring/logs/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/monitoring/metrics",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/monitoring/metrics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/navigation",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/navigation/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/notifications",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/notifications/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/parents",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/parents/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/people",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/people/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/policy",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/policy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/policy-console",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/policy-console/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/profile",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/promotions",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/promotions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/reasons",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/reasons/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/redis-worker",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/redis-worker/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/reports",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/reports/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/retention-policies",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/retention-policies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/roles",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/roles/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/roles-hierarchy",
+      "file": "/root/monitoring/src/app/sysadmin/roles-hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/runbooks",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/runbooks/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/runtime",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/runtime/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/s5-power-schedule",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/s5-power-schedule/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/safety",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/safety/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/scheduled-jobs",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/scheduled-jobs/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/scheduling",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/scheduling/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/security",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/security/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/security-and-topology",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/security-and-topology/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/security/posture",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/security/posture/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/sessions",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/sessions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/settings",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/settings/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/sms/templates",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/sms/templates/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/staff",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/staff/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/staff-import",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/staff-import/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/students",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/students/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/students/[id]",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/students/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/sysadmin/subjects",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/subjects/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/support",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/support/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/system",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/system/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/topology",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/topology/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/visitor-tokens",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/visitor-tokens/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/sysadmin/webhooks",
+      "file": "/root/monitoring/src/app/(sysadmin)/sysadmin/webhooks/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin",
+      "file": "/root/monitoring/src/app/system-admin/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/alerts",
+      "file": "/root/monitoring/src/app/system-admin/alerts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/api-observability",
+      "file": "/root/monitoring/src/app/system-admin/api-observability/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/containers",
+      "file": "/root/monitoring/src/app/system-admin/containers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/database",
+      "file": "/root/monitoring/src/app/system-admin/database/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/logs",
+      "file": "/root/monitoring/src/app/system-admin/logs/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/redis",
+      "file": "/root/monitoring/src/app/system-admin/redis/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/runbooks",
+      "file": "/root/monitoring/src/app/system-admin/runbooks/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/security",
+      "file": "/root/monitoring/src/app/system-admin/security/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/service-dependency",
+      "file": "/root/monitoring/src/app/system-admin/service-dependency/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/storage",
+      "file": "/root/monitoring/src/app/system-admin/storage/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/system-admin/workers",
+      "file": "/root/monitoring/src/app/system-admin/workers/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/terms",
+      "file": "/root/monitoring/src/app/terms/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/unauthorized",
+      "file": "/root/monitoring/src/app/unauthorized/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/academics",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/academics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/academics/departments",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/academics/departments/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/academics/exceptions",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/academics/exceptions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/analytics",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/analytics/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/anomalies",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/anomalies/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/approvals",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/approvals/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/approvals/all",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/approvals/all/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/approvals/escalated",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/approvals/escalated/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/approvals/pending",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/approvals/pending/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/attendance-exceptions",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/attendance-exceptions/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/decision-history",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/decision-history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/delegated-responsibilities",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/delegated-responsibilities/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/department-performance",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/department-performance/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/escalated-requests",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/escalated-requests/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/examination-coordination",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/examination-coordination/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/examinations",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/examinations/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/hierarchy",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/hierarchy/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/history",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/history/30-days",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/history/30-days/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/history/7-days",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/history/7-days/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/history/90-days",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/history/90-days/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/home",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/home/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/hostel-security-summaries",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/hostel-security-summaries/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/movements",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/movements/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/pending-approvals",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/pending-approvals/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/presence",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/presence/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/profile",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/students",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/students/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/vice-principal/students/[id]",
+      "file": "/root/monitoring/src/app/(approver)/vice-principal/students/[id]/page.tsx",
+      "isDynamic": true
+    },
+    {
+      "route": "/visitor",
+      "file": "/root/monitoring/src/app/visitor/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/approval-status",
+      "file": "/root/monitoring/src/app/visitor/approval-status/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/checkin-out",
+      "file": "/root/monitoring/src/app/visitor/checkin-out/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/history",
+      "file": "/root/monitoring/src/app/visitor/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/host-info",
+      "file": "/root/monitoring/src/app/visitor/host-info/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/profile",
+      "file": "/root/monitoring/src/app/visitor/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/registration",
+      "file": "/root/monitoring/src/app/visitor/registration/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/request",
+      "file": "/root/monitoring/src/app/visitor/request/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/visit",
+      "file": "/root/monitoring/src/app/visitor/visit/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/visitor/visit-details",
+      "file": "/root/monitoring/src/app/visitor/visit-details/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/warden",
+      "file": "/root/monitoring/src/app/warden/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/worker",
+      "file": "/root/monitoring/src/app/(operator)/worker/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/worker-shifts",
+      "file": "/root/monitoring/src/app/(operator)/worker-shifts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/worker/history",
+      "file": "/root/monitoring/src/app/(operator)/worker/history/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/worker/profile",
+      "file": "/root/monitoring/src/app/(operator)/worker/profile/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/worker/shifts",
+      "file": "/root/monitoring/src/app/(operator)/worker/shifts/page.tsx",
+      "isDynamic": false
+    },
+    {
+      "route": "/worker/work-orders",
+      "file": "/root/monitoring/src/app/(operator)/worker/work-orders/page.tsx",
+      "isDynamic": false
+    }
+  ]
+}
