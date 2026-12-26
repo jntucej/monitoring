@@ -1,0 +1,23 @@
+
+=== ROLE DASHBOARD VERIFICATION RESULTS ===
+[PASS] student            -> /student/dashboard       final=/student/dashboard       login=true nav=true  consoleErr=1 badApi=0
+[FAIL] parent             -> /parent                  final=/guardian                login=true nav=true [wrong_redirect] consoleErr=1 badApi=0
+[PASS] oie                -> /oie                     final=/oie                     login=true nav=true  consoleErr=1 badApi=0
+[PASS] staff              -> /staff                   final=/staff                   login=true nav=true  consoleErr=1 badApi=0
+[PASS] operator           -> /operator                final=/operator                login=true nav=true  consoleErr=1 badApi=0
+[PASS] supervisor         -> /supervisor              final=/supervisor              login=true nav=true  consoleErr=1 badApi=0
+[PASS] mess_incharge      -> /mess                    final=/mess                    login=true nav=true  consoleErr=1 badApi=0
+[PASS] exam_superintendent -> /exam/superintendent     final=/exam/superintendent     login=true nav=true  consoleErr=1 badApi=0
+[PASS] exam_branch        -> /exam-branch             final=/exam-branch             login=true nav=true  consoleErr=1 badApi=0
+[PASS] deputy_warden      -> /deputy-warden           final=/deputy-warden           login=true nav=true  consoleErr=1 badApi=0
+[PASS] hostel_manager     -> /hostel-manager          final=/hostel-manager          login=true nav=true  consoleErr=1 badApi=0
+[PASS] caretaker          -> /caretaker               final=/caretaker               login=true nav=true  consoleErr=1 badApi=0
+[PASS] principal          -> /principal/approvals     final=/principal/approvals     login=true nav=true  consoleErr=1 badApi=0
+[PASS] vice_principal     -> /vice-principal          final=/vice-principal          login=true nav=true  consoleErr=1 badApi=0
+[PASS] hod                -> /hod/dashboard           final=/hod/dashboard           login=true nav=true  consoleErr=1 badApi=0
+[PASS] guardian           -> /guardian                final=/guardian                login=true nav=true  consoleErr=1 badApi=0
+[PASS] visitor            -> /visitor                 final=/visitor                 login=true nav=true  consoleErr=1 badApi=0
+[PASS] worker             -> /worker                  final=/worker                  login=true nav=true  consoleErr=1 badApi=0
+[PASS] sysadmin           -> /sysadmin                final=/sysadmin                login=true nav=true  consoleErr=1 badApi=0
+
+Overall: FAIL - some role dashboards failed
