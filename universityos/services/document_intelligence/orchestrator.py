@@ -1082,11 +1082,33 @@ class DocumentIntelligenceOrchestrator:
                         ev.finding_ids.append(finding.id)
                     ev_store.add(ev)
 
+    def list_change_sets(self, tenant_id: str,
+                        status: Optional[str] = None,
+                        limit: int = 50) -> List[Dict[str, Any]]:
+        """Return the tenant's change sets (most recent first), optionally
+        filtered by status. Each item is the ChangeSet dict plus an
+        ``op_count`` so the UI can show the real operation volume
+        without fetching every change set."""
+        cses = self.stores.change_sets.list_by_tenant(tenant_id, status=status)
+        cses.sort(key=lambda c: c.created_at or "", reverse=True)
+        out: List[Dict[str, Any]] = []
+        for c in cses[:limit]:
+            item = c.to_dict(include_operations=False)
+            item["op_count"] = len(c.operations)
+            out.append(item)
+        return out
+
     def get_change_set(
         self,
         cs_id: str,
         tenant_id: str,
     ) -> Dict[str, Any]:
+        cs = self.stores.change_sets.get(cs_id)
+        if cs is None or cs.tenant_id != tenant_id:
+            raise DocumentIntelligenceError(
+                "NOT_FOUND", f"change set not found: {cs_id}")
+
+        findings = self.stores.validation.list_by_document(cs.document_id)
         ops = []
         for op in cs.operations:
             op_findings = [

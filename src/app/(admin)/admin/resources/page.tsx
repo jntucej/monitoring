@@ -1,6 +1,6 @@
 "use client";
 import { useApiResource } from "@/hooks/useApiResource";
-import { Button, Card, CardBody, CardHeader, Chip, Spinner, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from "@heroui/react";
+import { Button, Card, CardContent, CardHeader, Chip, Spinner, Table, TableHeader, TableColumn, TableBody, TableRow, TableCell } from "@heroui/react";
 
 interface Space {
   id: string;
@@ -32,7 +32,7 @@ export default function AdminResourcesPage() {
         <CardHeader className="pb-0">
           <h2 className="text-base font-semibold">Resource Spaces ({spaces.length})</h2>
         </CardHeader>
-        <CardBody>
+        <CardContent>
           <Table aria-label="Resource spaces">
             <TableHeader>
               <TableColumn>Class</TableColumn>
@@ -54,7 +54,7 @@ export default function AdminResourcesPage() {
                     {s.year ?? "—"} / {s.section ?? "—"}
                   </TableCell>
                   <TableCell>
-                    <Chip size="sm" color={s.is_active ? "success" : "danger"} variant="flat">
+                    <Chip size="sm" color={s.is_active ? "success" : "danger"} variant="soft">
                       {s.is_active ? "Active" : "Inactive"}
                     </Chip>
                   </TableCell>
@@ -62,25 +62,25 @@ export default function AdminResourcesPage() {
               ))}
             </TableBody>
           </Table>
-        </CardBody>
+        </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="pb-0">
           <h2 className="text-base font-semibold">Synchronization</h2>
         </CardHeader>
-        <CardBody className="space-y-2">
+        <CardContent className="space-y-2">
           <p className="text-sm text-default-500">
             Resource spaces are provisioned from course registration (classes → faculty assignments → subjects).
             This sync is idempotent: re-running it never duplicates spaces or destroys resources.
           </p>
           <Button
-            color="primary"
+            variant="primary"
             onPress={() => fetch("/api/resources/spaces", { method: "POST" }).then(() => window.location.reload())}
           >
             Sync Resource Spaces
           </Button>
-        </CardBody>
+        </CardContent>
       </Card>
     </div>
   );

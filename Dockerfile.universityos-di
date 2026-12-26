@@ -37,10 +37,7 @@ RUN pip install --no-cache-dir \
     "python-multipart>=0.0.9" \
     "jsonschema>=4"
 
-# Optional OCR: install tesseract so scanned-page OCR works if the host
-# provides a model; absent it the extractor falls back to native text.
-RUN apk add --no-cache tesseract-ocr \
-    && pip install --no-cache-dir pytesseract
+RUN (apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tesseract-ocr && rm -rf /var/lib/apt/lists/*) || echo "tesseract unavailable; OCR will fall back to native PDF text" \n    && pip install --no-cache-dir pytesseract
 
 EXPOSE 8000
 

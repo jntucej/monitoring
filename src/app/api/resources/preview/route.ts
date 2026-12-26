@@ -20,4 +20,4 @@ export const GET = withApiChain(async (req: NextRequest) => {
     String(row.content_type ?? "").toLowerCase().startsWith(p),
   );
   return ok({ resource: row, previewable, previewUrl: previewable ? `/api/resources/download?id=${row.id}` : null });
-}, { route: "/api/resources/preview", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student", "cr"], rateLimit: { keyPrefix: "res-preview-get", maxRequests: 60, windowMs: 60_000 } });
+}, { route: "/api/resources/preview", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student"], rateLimit: { keyPrefix: "res-preview-get", maxRequests: 60, windowMs: 60_000 } });

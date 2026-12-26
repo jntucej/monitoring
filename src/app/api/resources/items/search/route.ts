@@ -25,4 +25,4 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
     [pattern],
   );
   return ok({ results: rows });
-}, { route: "/api/resources/items/search", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student", "cr"], rateLimit: { keyPrefix: "resource-items-search", maxRequests: 30, windowMs: 60_000 } });
+}, { route: "/api/resources/items/search", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student"], rateLimit: { keyPrefix: "resource-items-search", maxRequests: 30, windowMs: 60_000 } });

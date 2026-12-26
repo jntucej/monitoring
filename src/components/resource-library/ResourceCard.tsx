@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import { Download, Edit2, Trash2 } from "lucide-react";
-import { Button, Card, CardBody, CardFooter } from "@heroui/react";
+import { Button, Card, CardContent, CardFooter } from "@heroui/react";
 import { ResourceTypeIcon, getResourceType } from "./ResourceTypeIcon";
 
 export interface ResourceRowData {
@@ -26,7 +26,7 @@ export function ResourceCard({ resource, onDownload, onEdit, onDelete, canEdit =
 
   return (
     <Card className="overflow-hidden border border-border hover:border-action-primary/50 transition-colors">
-      <CardBody className="p-3 space-y-2">
+      <CardContent className="p-3 space-y-2">
         <div className="flex items-start gap-2">
           <ResourceTypeIcon contentType={resource.content_type} name={resource.original_name} className="mt-0.5" />
           <div className="flex-1 min-w-0">
@@ -41,11 +41,11 @@ export function ResourceCard({ resource, onDownload, onEdit, onDelete, canEdit =
           <span className="w-px h-3 bg-text-muted mx-1" aria-hidden="true" />
           <span>{formattedSize}</span>
         </div>
-      </CardBody>
+      </CardContent>
       <CardFooter className="pt-1.5 pb-2">
         <div className="flex gap-2">
           {onDownload && (
-            <Button size="sm" onPress={onDownload} color="primary" className="flex-1" aria-label={`Download ${resource.title}`}>
+            <Button size="sm" onPress={onDownload} variant="primary" className="flex-1" aria-label={`Download ${resource.title}`}>
               <Download className="size-3.5" aria-hidden="true" />
             </Button>
           )}
@@ -55,7 +55,7 @@ export function ResourceCard({ resource, onDownload, onEdit, onDelete, canEdit =
             </Button>
           )}
           {onDelete && canDelete && (
-            <Button size="sm" variant="light" color="danger" onPress={onDelete} className="size-8" aria-label={`Delete ${resource.title}`}>
+            <Button size="sm" variant="light" variant="danger" onPress={onDelete} className="size-8" aria-label={`Delete ${resource.title}`}>
               <Trash2 className="size-4" aria-hidden="true" />
             </Button>
           )}
@@ -93,7 +93,7 @@ export function ResourceRow({ resource, onDownload, onEdit, onDelete, canEdit = 
           </Button>
         )}
         {onDelete && canDelete && (
-          <Button size="sm" variant="light" color="danger" onPress={onDelete} className="size-7" aria-label="Delete">
+          <Button size="sm" variant="light" variant="danger" onPress={onDelete} className="size-7" aria-label="Delete">
             <Trash2 className="size-4" aria-hidden="true" />
           </Button>
         )}

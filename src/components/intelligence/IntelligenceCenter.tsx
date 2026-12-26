@@ -8,6 +8,7 @@
 import * as React from "react";
 import { Tabs } from "@/components/ui/tabs";
 import { UploadCenter } from "./UploadCenter";
+import { DocumentReviewStudio } from "./DocumentReviewStudio";
 import {
   DocumentExplorer,
   ProcessingDashboard,
@@ -26,7 +27,7 @@ import {
 } from "./panels";
 
 type PanelId =
-  | "upload" | "explorer" | "processing" | "evidence" | "extracted"
+  | "upload" | "explorer" | "review" | "processing" | "evidence" | "extracted"
   | "mapping" | "validation" | "config" | "diff" | "approvals"
   | "execute" | "results" | "audit" | "schema" | "admin";
 
@@ -41,8 +42,9 @@ export function IntelligenceCenter() {
   // empty state and the operator picks one from the explorer/upload.
   const renderPanel = (): React.ReactNode => {
     switch (tab) {
-      case "upload": return <UploadCenter onUploaded={(docId: string) => { setDocId(docId); setTab("explorer"); }} />;
+      case "upload": return <UploadCenter onUploaded={(docId: string) => { setDocId(docId); setTab("review"); }} />;
       case "explorer": return <DocumentExplorer docId={docId ?? undefined} onSelect={setDocId} />;
+      case "review": return <DocumentReviewStudio docId={docId ?? undefined} csId={csId ?? undefined} />;
       case "processing": return <ProcessingDashboard docId={docId ?? undefined} />;
       case "evidence": return <EvidenceViewer docId={docId ?? undefined} />;
       case "extracted": return <ExtractedDataInspector docId={docId ?? undefined} />;
@@ -63,6 +65,7 @@ export function IntelligenceCenter() {
   const TABS: Array<{ id: PanelId; label: string; group: string }> = [
     { id: "upload", label: "Upload", group: "Ingest" },
     { id: "explorer", label: "Explorer", group: "Ingest" },
+    { id: "review", label: "Review Studio", group: "Review" },
     { id: "processing", label: "Processing", group: "Pipeline" },
     { id: "evidence", label: "OCR & Evidence", group: "Pipeline" },
     { id: "extracted", label: "Extracted Data", group: "Pipeline" },

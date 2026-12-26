@@ -22,7 +22,7 @@ export const GET = withApiChain(async () => {
     : defaults.map((n) => ({ code: n, name: n }));
 
   return ok({ categories: list });
-}, { route: "/api/resources/categories", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student", "cr"], rateLimit: { keyPrefix: "res-cats-get", maxRequests: 60, windowMs: 60_000 } });
+}, { route: "/api/resources/categories", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student"], rateLimit: { keyPrefix: "res-cats-get", maxRequests: 60, windowMs: 60_000 } });
 
 /** POST /api/resources/categories — add/configure a category (admin). */
 const CategorySchema = z.object({

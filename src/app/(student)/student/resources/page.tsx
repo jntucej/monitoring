@@ -75,7 +75,7 @@ export default function ResourceLibraryPage() {
 
   const handleUploaded = () => {
     invalidateApiCache(["/api/resources/items"]);
-    void refreshItems(true);
+    void refreshItems();
   };
 
   const units = curriculum?.data?.units ?? [];

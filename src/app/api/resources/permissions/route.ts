@@ -50,7 +50,7 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
     { classId: space.class_id, spaceId, operation: "view" },
   );
   return ok({ overrides: overrides.rows, effective: effective.profile, grantedBy: effective.grantedBy });
-}, { route: "/api/resources/permissions", auth: "user", requiredRole: ["admin", "sysadmin", "hod", "faculty", "student", "cr"], rateLimit: { keyPrefix: "res-perm-get", maxRequests: 60, windowMs: 60_000 } });
+}, { route: "/api/resources/permissions", auth: "user", requiredRole: ["admin", "sysadmin", "hod", "faculty", "student"], rateLimit: { keyPrefix: "res-perm-get", maxRequests: 60, windowMs: 60_000 } });
 
 export const POST = withApiChain(async (req: NextRequest, { auth }) => {
   const body = await req.json().catch(() => null);

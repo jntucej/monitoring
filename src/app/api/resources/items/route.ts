@@ -55,7 +55,7 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
     spaceId, unitId, topicId, category, contributorId, search, page, pageSize,
   });
   return ok(result);
-}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student", "cr"], rateLimit: { keyPrefix: "resource-items-get", maxRequests: 60, windowMs: 60_000 } });
+}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student"], rateLimit: { keyPrefix: "resource-items-get", maxRequests: 60, windowMs: 60_000 } });
 
 export const POST = withApiChain(async (req: NextRequest, { auth }) => {
   const form = await req.formData().catch(() => null);
@@ -117,7 +117,7 @@ export const POST = withApiChain(async (req: NextRequest, { auth }) => {
     if (e?.code === "CONTENT_DUPLICATE") return fail("CONTENT_DUPLICATE", "Identical content already exists", 409, { existing: e.existing });
     return fail("INTERNAL_ERROR", "Upload failed", 500);
   }
-}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student", "cr"], rateLimit: { keyPrefix: "resource-items-post", maxRequests: 20, windowMs: 60_000 } });
+}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student"], rateLimit: { keyPrefix: "resource-items-post", maxRequests: 20, windowMs: 60_000 } });
 
 export const PATCH = withApiChain(async (req: NextRequest, { auth }) => {
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
@@ -136,7 +136,7 @@ export const PATCH = withApiChain(async (req: NextRequest, { auth }) => {
   }, auth.userId);
   if (!row) return fail("NOT_FOUND", "Resource not found", 404);
   return ok(row);
-}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student", "cr"], rateLimit: { keyPrefix: "resource-items-patch", maxRequests: 30, windowMs: 60_000 } });
+}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student"], rateLimit: { keyPrefix: "resource-items-patch", maxRequests: 30, windowMs: 60_000 } });
 
 export const DELETE = withApiChain(async (req: NextRequest, { auth }) => {
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
@@ -149,7 +149,7 @@ export const DELETE = withApiChain(async (req: NextRequest, { auth }) => {
   const res = await deleteResourcePermanent(parsed.data.id, auth.userId);
   if (!res.deleted) return fail("NOT_FOUND", "Resource not found", 404);
   return ok(res);
-}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student", "cr"], rateLimit: { keyPrefix: "resource-items-delete", maxRequests: 20, windowMs: 60_000 } });
+}, { route: "/api/resources/items", auth: "user", requiredRole: ["faculty", "hod", "admin", "sysadmin", "student"], rateLimit: { keyPrefix: "resource-items-delete", maxRequests: 20, windowMs: 60_000 } });
 
 async function querySpaceByResource(resourceId: string): Promise<{ spaceId: string; classId: string } | null> {
   const { query } = await import("@/lib/postgres");
