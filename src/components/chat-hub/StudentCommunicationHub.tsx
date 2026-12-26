@@ -12,14 +12,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bell, ChevronRight, Info } from "lucide-react";
+import { ArrowLeft, Bell, ChevronRight, Info, Search } from "lucide-react";
+import { Drawer } from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
 import { useChatHub, type HubMessage } from "@/hooks/useChatHub";
 import { STICKERS, type Sticker } from "@/components/chat/stickers";
-import { ConversationSidebar } from "./ConversationSidebar";
+import { ConversationSidebar, GroupAvatar } from "./ConversationSidebar";
 import { MessageList } from "./MessageList";
 import { MessageComposer } from "./MessageComposer";
 import { GroupInformationPanel } from "./GroupInformationPanel";
 import { GroupNotificationSettings } from "./GroupNotificationSettings";
+import { NotificationCenter } from "@/components/shared/NotificationCenter";
 
 export function StudentCommunicationHub() {
   const hub = useChatHub();
@@ -61,16 +64,35 @@ export function StudentCommunicationHub() {
     [hub.messages],
   );
 
+  const sharedMedia = useMemo(() => {
+    const items: Array<{ id: string; name: string; size?: number; url?: string; sender_name?: string; created_at?: string }> = [];
+    for (const m of hub.messages) {
+      const attachments = m.metadata?.attachments;
+      if (!Array.isArray(attachments)) continue;
+      for (const a of attachments) {
+        if (a?.name) items.push({
+          id: `${m.id ?? m.created_at}-${a.name}`,
+          name: a.name,
+          size: typeof a.size === "number" ? a.size : undefined,
+          url: typeof a.url === "string" ? a.url : undefined,
+          sender_name: m.sender_name ?? undefined,
+          created_at: m.created_at,
+        });
+      }
+    }
+    return items;
+  }, [hub.messages]);
+
   const jumpTo = useCallback((id: string) => {
     window.dispatchEvent(new CustomEvent("chat:jump-to", { detail: id }));
   }, []);
 
   const handleSend = useCallback(
-    (text: string, opts?: { replyTo?: string }) => {
+    (text: string, opts?: { replyTo?: string }, file?: File) => {
       void hub.send(text, {
         ...(opts?.replyTo ? { replyTo: opts.replyTo } : {}),
         metadata: opts?.replyTo ? { reply_preview: { name: replyTo?.sender_name ?? "", body: replyTo?.body ?? "" } } : undefined,
-      });
+      }, file);
     },
     [hub, replyTo],
   );
@@ -107,14 +129,10 @@ export function StudentCommunicationHub() {
           {group ? (
             <>
               <header className="flex items-center gap-2 border-b border-border-subtle bg-bg-surface px-3 py-2.5 sm:px-4">
-                <button
-                  type="button"
-                  onClick={() => hub.openGroup(null)}
-                  aria-label="Back to conversations"
-                  className="rounded-lg p-1.5 text-text-muted hover:bg-bg-elevated lg:hidden"
-                >
+                <GroupAvatar group={group} size={32} />
+                <Button variant="ghost" size="sm" type="button" onClick={() => hub.openGroup(null)} aria-label="Back to conversations" className="lg:hidden">
                   <ArrowLeft className="h-4 w-4" />
-                </button>
+                </Button>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
                     <h1 className="truncate text-sm font-semibold text-text-primary">{group.name}</h1>
@@ -130,15 +148,13 @@ export function StudentCommunicationHub() {
                 </div>
                 <div className="flex items-center gap-1">
                   <GroupNotificationSettings group={group} prefs={hub.prefs} onChange={(p) => void hub.setNotificationPrefs(p)} />
-                  <button
-                    type="button"
-                    onClick={() => setInfoOpen((o) => !o)}
-                    aria-expanded={infoOpen}
-                    aria-label="Group information"
-                    className={`rounded-lg p-1.5 ${infoOpen ? "bg-bg-elevated text-text-primary" : "text-text-muted hover:bg-bg-elevated"}`}
-                  >
+                  <NotificationCenter compact pollMs={30_000} />
+                  <Button variant="ghost" size="sm" type="button" onClick={() => setInfoOpen((o) => !o)} aria-expanded={infoOpen} aria-label="Group information" className={`${infoOpen ? "bg-bg-elevated text-text-primary" : "text-text-muted"}`}>
                     <Info className="h-4 w-4" />
-                  </button>
+                  </Button>
+                  <Button variant="ghost" size="sm" type="button" aria-label="Search messages">
+                    <Search className="h-4 w-4" />
+                  </Button>
                 </div>
               </header>
 
@@ -180,6 +196,7 @@ export function StudentCommunicationHub() {
               members={hub.members}
               prefs={hub.prefs}
               announcements={announcements}
+              sharedMedia={sharedMedia}
               onSetPrefs={(p) => void hub.setNotificationPrefs(p)}
             />
           </aside>
@@ -188,27 +205,22 @@ export function StudentCommunicationHub() {
 
       {/* Mobile bottom-sheet group info */}
       {group && infoOpen && (
-        <div className="fixed inset-0 z-40 flex flex-col justify-end bg-black/30 lg:hidden" role="presentation" onClick={() => setInfoOpen(false)}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Information for ${group.name}`}
-            className="max-h-[80dvh] overflow-hidden rounded-t-2xl bg-bg-surface pb-safe"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-border-strong" aria-hidden />
-            <div className="h-[calc(80dvh-2rem)] overflow-y-auto">
-              <GroupInformationPanel
-                group={group}
-                members={hub.members}
-                prefs={hub.prefs}
-                announcements={announcements}
-                onClose={() => setInfoOpen(false)}
-                onSetPrefs={(p) => void hub.setNotificationPrefs(p)}
-              />
-            </div>
-          </div>
-        </div>
+        <Drawer
+          isOpen={infoOpen}
+          onClose={() => setInfoOpen(false)}
+          placement="bottom"
+          title={`Information for ${group.name}`}
+        >
+          <GroupInformationPanel
+            group={group}
+            members={hub.members}
+            prefs={hub.prefs}
+            announcements={announcements}
+            sharedMedia={sharedMedia}
+            onClose={() => setInfoOpen(false)}
+            onSetPrefs={(p) => void hub.setNotificationPrefs(p)}
+          />
+        </Drawer>
       )}
     </div>
   );

@@ -12,6 +12,11 @@
 
 import { useMemo } from "react";
 import { BellOff, BookOpen, Globe, Search, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar } from "@heroui/react";
 import type { HubGroup } from "@/hooks/useChatHub";
 
 const CATEGORY_META: Record<
@@ -45,21 +50,30 @@ function initialsOf(name: string): string {
 
 export function GroupAvatar({ group, size = 40 }: { group: HubGroup; size?: number }) {
   const meta = CATEGORY_META[group.category];
-  const Icon = meta.icon;
   return (
-    <div
-      className={`relative flex shrink-0 items-center justify-center rounded-full ${meta.tint} ring-1 ${meta.ring}`}
+    <Avatar.Root
+      className={
+        "relative shrink-0 flex items-center justify-center rounded-full ring-1 " +
+        `${meta.tint} ${meta.ring}`
+      }
+      size="sm"
       style={{ width: size, height: size }}
       aria-hidden
     >
-      <Icon style={{ width: size * 0.42, height: size * 0.42 }} strokeWidth={1.75} />
+      <Avatar.Image alt="" style={{ width: size * 0.45, height: size * 0.45 }} />
+      <Avatar.Fallback className="text-[11px] font-semibold">
+        {initialsOf(group.name)}
+      </Avatar.Fallback>
       <span
         className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full bg-bg-surface pl-0.5 pr-1 text-[9px] font-semibold text-text-secondary ring-1 ring-border-subtle"
         title={`${group.member_count} members`}
       >
         {group.member_count > 0 ? `${group.member_count}` : ""}
       </span>
-    </div>
+      {group.online_member_count > 0 && (
+        <span className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full ring-2 ring-bg-surface bg-emerald-500" title={`Online · ${group.online_member_count}`} aria-hidden />
+      )}
+    </Avatar.Root>
   );
 }
 
@@ -110,13 +124,14 @@ export function ConversationSidebar({
 
   function Section({ category, items }: { category: keyof typeof CATEGORY_META; items: HubGroup[] }) {
     const meta = CATEGORY_META[category];
-    const Icon = meta.icon;
     return (
       <section className="space-y-1" aria-label={meta.label}>
-        <h3 className="flex items-center gap-1.5 px-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-          <Icon className="h-3 w-3" strokeWidth={2} />
+        <Badge
+          variant="entry"
+          className="px-1 pb-0.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted flex items-center gap-1.5"
+        >
           {meta.label}
-        </h3>
+        </Badge>
         {items.length === 0 ? (
           <p className="px-1 py-1 text-xs text-text-muted/80">
             {search ? "No matches." : "No groups in this section yet."}
@@ -127,13 +142,16 @@ export function ConversationSidebar({
               const active = g.slug === activeSlug;
               return (
                 <li key={g.slug}>
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     type="button"
                     onClick={() => onSelect(g.slug)}
                     aria-current={active ? "true" : undefined}
-                    className={`group relative flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary ${
-                      active ? "bg-bg-elevated" : "hover:bg-bg-elevated/60"
-                    }`}
+                    className={
+                      "group relative flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 " +
+                      (active ? "bg-bg-elevated" : "hover:bg-bg-elevated/60")
+                    }
                   >
                     <GroupAvatar group={g} size={40} />
                     <span className="min-w-0 flex-1">
@@ -152,18 +170,13 @@ export function ConversationSidebar({
                           {g.last_message_preview ?? "No messages yet"}
                         </span>
                         {g.unread_count > 0 && (
-                          <span
-                            className={`flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
-                              g.muted ? "bg-bg-elevated text-text-secondary" : "bg-action-primary text-white"
-                            }`}
-                            aria-label={`${g.unread_count} unread messages`}
-                          >
+                          <Badge variant="entry" className="flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums text-white">
                             {g.unread_count > 99 ? "99+" : g.unread_count}
-                          </span>
+                          </Badge>
                         )}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 </li>
               );
             })}
@@ -186,7 +199,7 @@ export function ConversationSidebar({
 
       <div role="search" className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
-        <input
+        <Input
           type="search"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
@@ -200,11 +213,11 @@ export function ConversationSidebar({
         {loading ? (
           <div className="space-y-3 px-2 pt-1" aria-busy="true" aria-label="Loading groups">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="flex animate-pulse items-center gap-2.5">
-                <div className="h-10 w-10 rounded-full bg-bg-elevated" />
+              <div key={i} className="flex items-center gap-2.5">
+                <Skeleton className="h-10 w-10 rounded-full" />
                 <div className="flex-1 space-y-1.5">
-                  <div className="h-3 w-2/3 rounded bg-bg-elevated" />
-                  <div className="h-2.5 w-1/2 rounded bg-bg-elevated" />
+                  <Skeleton className="h-3 w-2/3" />
+                  <Skeleton className="h-2.5 w-1/2" />
                 </div>
               </div>
             ))}
@@ -212,13 +225,9 @@ export function ConversationSidebar({
         ) : loadError ? (
           <div className="rounded-lg border border-border-subtle bg-bg-base p-3 text-xs text-text-secondary">
             <p>{loadError}</p>
-            <button
-              type="button"
-              onClick={onRetry}
-              className="mt-2 inline-flex min-h-[36px] items-center rounded-md border border-border-subtle px-2.5 text-xs font-medium hover:bg-bg-elevated"
-            >
+            <Button variant="ghost" size="sm" type="button" onClick={onRetry} className="mt-2">
               Retry
-            </button>
+            </Button>
           </div>
         ) : (
           <>

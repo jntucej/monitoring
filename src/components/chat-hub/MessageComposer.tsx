@@ -12,6 +12,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { AtSign, Bot, Paperclip, Send, Smile, X } from "lucide-react";
+import { Avatar, TextArea } from "@heroui/react";
+import { Button } from "@/components/ui/button";
 import { STICKERS, type Sticker } from "@/components/chat/stickers";
 
 const EMOJI_SET = ["😀","😄","😂","🙂","😉","😎","🤔","😢","😡","👍","👎","🙏","🔥","🎉","❤️","💯","🚀","✅","❌","⚠️"];
@@ -29,7 +31,7 @@ export function MessageComposer({
   sending: boolean;
   replyTo: import("@/hooks/useChatHub").HubMessage | null;
   onClearReply: () => void;
-  onSend: (text: string, opts?: { replyTo?: string }) => void;
+  onSend: (text: string, opts?: { replyTo?: string }, file?: File) => void;
   onSendSticker: (s: Sticker) => void;
   mentionTargets: { id: string; name: string; role: string }[];
 }) {
@@ -87,7 +89,7 @@ export function MessageComposer({
   function submit() {
     const text = value.trim();
     if (!text || sending || readOnly) return;
-    onSend(text, replyTo ? { replyTo: replyTo.id } : undefined);
+    onSend(text, replyTo ? { replyTo: replyTo.id } : undefined, attachment ?? undefined);
     setValue("");
     setMentionQuery(null);
     setAttachment(null);
@@ -115,9 +117,9 @@ export function MessageComposer({
         <div className="mb-2 flex items-center gap-2 rounded-lg border-l-2 border-action-primary/50 bg-bg-elevated px-2.5 py-1.5 text-xs">
           <span className="font-medium text-text-primary">Replying to {replyTo.sender_name ?? "a message"}</span>
           <span className="min-w-0 flex-1 truncate text-text-muted">{replyTo.body}</span>
-          <button type="button" onClick={onClearReply} aria-label="Cancel reply" className="rounded p-0.5 text-text-muted hover:bg-bg-base">
+          <Button variant="ghost" size="sm" type="button" onClick={onClearReply} aria-label="Cancel reply" className="rounded p-0.5">
             <X className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </div>
       )}
 
@@ -126,9 +128,9 @@ export function MessageComposer({
           <Paperclip className="h-3.5 w-3.5 text-text-muted" />
           <span className="min-w-0 flex-1 truncate text-text-secondary">{attachment.name}</span>
           <span className="tabular-nums text-[10px] text-text-muted">{uploadPct > 0 ? "staged" : `${uploadPct}%`}</span>
-          <button type="button" onClick={() => onFilePicked(null)} aria-label="Remove attachment" className="rounded p-0.5 text-text-muted hover:bg-bg-elevated">
+          <Button variant="ghost" size="sm" type="button" onClick={() => onFilePicked(null)} aria-label="Remove attachment" className="rounded p-0.5">
             <X className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </div>
       )}
 
@@ -136,18 +138,13 @@ export function MessageComposer({
         <div className="relative mb-2">
           <div className="absolute left-0 right-0 top-full z-20 rounded-lg border border-border-subtle bg-bg-surface p-1 shadow-md">
             {mentionMatches.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => acceptMention(t.name)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-bg-elevated focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action-primary"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-bg-elevated text-[10px] font-semibold text-text-secondary">
+              <Button key={t.id} variant="secondary" size="sm" type="button" onClick={() => acceptMention(t.name)} className="w-full flex items-center gap-2 px-2 py-1.5 text-left text-xs rounded-md">
+                <Avatar className="h-6 w-6 rounded-full bg-bg-elevated text-[10px] font-semibold text-text-secondary">
                   {t.name.slice(0, 2).toUpperCase()}
-                </span>
+                </Avatar>
                 <span className="font-medium text-text-primary">{t.name}</span>
                 <span className="ml-auto text-[10px] text-text-muted">{t.role}</span>
-              </button>
+              </Button>
             ))}
           </div>
           <span className="sr-only">Suggested mentions</span>
@@ -159,18 +156,18 @@ export function MessageComposer({
           {emojiOpen && (
             <div className="grid grid-cols-10 gap-0.5" role="listbox" aria-label="Emoji">
               {EMOJI_SET.map((e) => (
-                <button key={e} type="button" onClick={() => { setValue((v) => v + e); setEmojiOpen(false); taRef.current?.focus(); }} className="flex h-8 w-8 items-center justify-center rounded text-lg hover:bg-bg-elevated">
+                <Button key={e} variant="ghost" size="sm" type="button" onClick={() => { setValue((v) => v + e); setEmojiOpen(false); taRef.current?.focus(); }} className="h-8 w-8 rounded text-lg">
                   {e}
-                </button>
+                </Button>
               ))}
             </div>
           )}
           {stickerOpen && (
             <div className="grid grid-cols-8 gap-1.5" role="listbox" aria-label="Stickers">
               {STICKERS.map((s) => (
-                <button key={s.code} type="button" title={s.label} onClick={() => { onSendSticker(s); setStickerOpen(false); }} className="flex h-9 w-9 items-center justify-center rounded text-xl hover:bg-bg-elevated">
+                <Button key={s.code} variant="ghost" size="sm" type="button" title={s.label} onClick={() => { onSendSticker(s); setStickerOpen(false); }} className="h-9 w-9 rounded text-xl">
                   {s.emoji}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -179,9 +176,8 @@ export function MessageComposer({
 
       <div className="flex items-end gap-1.5">
         <div className="relative flex-1">
-          <textarea
+          <TextArea
             ref={taRef}
-            rows={1}
             value={value}
             onChange={(e) => onTextChange(e.target.value)}
             onKeyDown={(e) => {
@@ -197,29 +193,29 @@ export function MessageComposer({
             placeholder={readOnly ? "This space is announcement-only" : `Message ${group.name} — @ to mention, or "@bot <question>" to ask the copilot`}
             aria-label="Message"
             disabled={readOnly}
-            className="custom-scrollbar w-full resize-none rounded-lg border border-border-subtle bg-bg-base px-3 py-2.5 pr-3 text-[13.5px] leading-relaxed text-text-primary placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action-primary disabled:opacity-60"
+            className="w-full resize-none rounded-lg border border-border-subtle bg-bg-base px-3 py-2.5 pr-3 text-[13.5px] leading-relaxed text-text-primary placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action-primary disabled:opacity-60"
           />
         </div>
-        <button type="button" onClick={() => { setMentionQuery(null); const ta = taRef.current; if (!ta) return; const pos = ta.selectionStart ?? ta.value.length; setValue(ta.value.slice(0, pos) + "@" + ta.value.slice(pos)); requestAnimationFrame(() => ta.focus()); }} className="flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle text-text-muted hover:bg-bg-elevated" title="Mention" aria-label="Mention a member">
+        <Button variant="ghost" size="sm" type="button" onClick={() => { setMentionQuery(null); const ta = taRef.current; if (!ta) return; const pos = ta.selectionStart ?? ta.value.length; setValue(ta.value.slice(0, pos) + "@" + ta.value.slice(pos)); requestAnimationFrame(() => ta.focus()); }} title="Mention" aria-label="Mention a member" className="h-10 w-10 rounded-lg border border-border-subtle">
           <AtSign className="h-4 w-4" />
-        </button>
-        <button type="button" onClick={() => { setStickerOpen((o) => !o); setEmojiOpen(false); }} className={`flex h-10 w-10 items-center justify-center rounded-lg border ${stickerOpen ? "border-action-primary/40 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-muted hover:bg-bg-elevated"}`} title="Sticker" aria-label="Send a sticker" aria-pressed={stickerOpen}>
+        </Button>
+        <Button variant="ghost" size="sm" type="button" onClick={() => { setStickerOpen((o) => !o); setEmojiOpen(false); }} title="Sticker" aria-label="Send a sticker" aria-pressed={stickerOpen} className={`h-10 w-10 rounded-lg border ${stickerOpen ? "border-action-primary/40 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-muted"}`}>
           <Smile className="h-4 w-4" />
-        </button>
-        <button type="button" onClick={() => { setEmojiOpen((o) => !o); setStickerOpen(false); }} aria-label="Pick an emoji" aria-pressed={emojiOpen} className={`flex h-10 w-10 items-center justify-center rounded-lg border ${emojiOpen ? "border-action-primary/40 bg-bg-elevated" : "border-border-subtle text-text-muted hover:bg-bg-elevated"}`} title="Emoji">
+        </Button>
+        <Button variant="ghost" size="sm" type="button" onClick={() => { setEmojiOpen((o) => !o); setStickerOpen(false); }} aria-label="Pick an emoji" aria-pressed={emojiOpen} className={`h-10 w-10 rounded-lg border ${emojiOpen ? "border-action-primary/40 bg-bg-elevated" : "border-border-subtle text-text-muted"}`} title="Emoji">
           <Smile className="hidden" />
           <span className="text-base leading-none" role="img" aria-hidden>😊</span>
-        </button>
+        </Button>
         <input ref={fileRef} type="file" className="hidden" aria-label="Attach a file" onChange={(e) => onFilePicked(e.target.files?.[0] ?? null)} />
-        <button type="button" onClick={() => fileRef.current?.click()} className="hidden h-10 w-10 items-center justify-center rounded-lg border border-border-subtle text-text-muted hover:bg-bg-elevated sm:flex" title="Attach a file" aria-label="Attach a file">
+        <Button variant="ghost" size="sm" type="button" onClick={() => fileRef.current?.click()} title="Attach a file" aria-label="Attach a file" className="hidden h-10 w-10 rounded-lg border border-border-subtle sm:flex">
           <Paperclip className="h-4 w-4" />
-        </button>
-        <button type="button" onClick={() => { if (value.trim()) { onSend(`@bot ${value.trim()}`); setValue(""); } }} disabled={sending || !value.trim() || readOnly} className="hidden h-10 items-center gap-1 rounded-lg border border-action-primary/30 bg-action-primary/5 px-2.5 text-xs font-semibold text-action-primary hover:bg-action-primary/10 disabled:opacity-40 md:inline-flex" title="Ask the campus copilot in this group">
+        </Button>
+        <Button variant="secondary" size="sm" type="button" onClick={() => { if (value.trim()) { onSend(`@bot ${value.trim()}`); setValue(""); } }} disabled={sending || !value.trim() || readOnly} title="Ask the campus copilot in this group" className="hidden h-10 items-center gap-1 rounded-lg border border-action-primary/30 bg-action-primary/5 px-2.5 text-xs font-semibold text-action-primary disabled:opacity-40 md:inline-flex">
           <Bot className="h-3.5 w-3.5" /> Bot
-        </button>
-        <button type="submit" disabled={sending || !value.trim() || readOnly} className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-action-primary text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary" aria-label="Send message">
+        </Button>
+        <Button variant="primary" size="sm" type="submit" disabled={sending || !value.trim() || readOnly} aria-label="Send message" className="h-10 w-10 rounded-lg">
           <Send className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
     </form>
   );

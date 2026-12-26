@@ -13,7 +13,12 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Bot, Check, MessageSquare, Pin, ShieldCheck } from "lucide-react";
+import { ArrowDown, Bot, Check, MessageSquare, Paperclip, Pin, ShieldCheck } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@heroui/react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/stores/authStore";
 import type { GroupPrefs, HubGroup, HubMessage, Reaction } from "@/hooks/useChatHub";
 
@@ -155,15 +160,9 @@ export function MessageList({
           <Pin className="h-3 w-3 shrink-0 text-text-muted" />
           <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-text-muted">Pinned</span>
           {pinned.slice(0, 4).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onJumpTo(p.id!)}
-              className="shrink-0 truncate rounded-full border border-border-subtle bg-bg-surface px-2.5 py-0.5 text-[11px] text-text-secondary hover:bg-bg-elevated"
-              title={p.body}
-            >
+            <Button key={p.id} variant="secondary" size="sm" type="button" onClick={() => onJumpTo(p.id!)} title={p.body} className="shrink-0 truncate rounded-full px-2.5 py-0.5 text-[11px] text-text-secondary">
               {p.body.slice(0, 40)}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -212,13 +211,9 @@ export function MessageList({
       </div>
 
       {newMsgs && (
-        <button
-          type="button"
-          onClick={() => scrollToLatest(true)}
-          className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-action-primary px-3 py-1.5 text-[11px] font-semibold text-white shadow-md hover:opacity-90"
-        >
+        <Button variant="primary" size="sm" type="button" onClick={() => scrollToLatest(true)} className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-action-primary px-3 py-1.5 text-[11px] font-semibold text-white shadow-md hover:opacity-90">
           <ArrowDown className="h-3 w-3" /> New messages
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -261,24 +256,18 @@ function MessageRow({
       data-msg={m.id}
       className={`group/msg relative flex gap-2.5 py-1.5 transition-colors ${showAvatar ? "mt-2.5" : ""}`}
     >
-      <div className="w-8 shrink-0">
-        {showAvatar ? (
-          <div
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-semibold ring-1 ${
-              isAgent
-                ? "bg-bg-elevated-primary text-white ring-bg-elevated-primary/30"
-                : "bg-bg-elevated text-text-secondary ring-border-subtle"
-            }`}
-            aria-hidden
-          >
-            {isAgent ? <Bot className="h-4 w-4" /> : (m.sender_name ?? "M").slice(0, 2).toUpperCase()}
+      {showAvatar ? (
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center">
+              <Avatar className="h-9 w-9">
+                <AvatarImage src={undefined} alt={m.sender_name ?? "Member"} />
+                <AvatarFallback>{(m.sender_name ?? "Member").slice(0, 2).toUpperCase()}</AvatarFallback>
+              </Avatar>
           </div>
         ) : (
           <span className="mt-1 block w-fit text-[9px] tabular-nums text-text-muted/70 opacity-0 transition-opacity group-hover/msg:opacity-100">
             {timeLabel(m.created_at)}
           </span>
         )}
-      </div>
 
       <div className="min-w-0 flex-1">
         {showAvatar && (
@@ -287,23 +276,19 @@ function MessageRow({
               {m.sender_name ?? (isAgent ? "Campus Copilot" : "Member")}
             </span>
             {isOfficial && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 dark:text-emerald-400">
-                <ShieldCheck className="h-2.5 w-2.5" /> Official
-              </span>
+              <Badge variant="success" className="px-1.5 py-0 text-[9px] text-action-primary">
+                Official
+              </Badge>
             )}
             <span className="text-[10px] tabular-nums text-text-muted">{timeLabel(m.created_at)}</span>
           </div>
         )}
 
         {replyPreview && (
-          <button
-            type="button"
-            onClick={() => replyTo && onJumpTo(replyTo)}
-            className="mt-1 flex w-fit items-center gap-2 rounded-md border-l-2 border-action-primary/40 bg-bg-elevated px-2 py-1 text-left text-[11px] text-text-muted hover:bg-bg-elevated/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
-          >
+          <Button variant="ghost" size="sm" type="button" onClick={() => replyTo && onJumpTo(replyTo)} className="mt-1 flex w-fit items-center gap-2 rounded-md border-l-2 border-action-primary/40 bg-bg-elevated px-2 py-1 text-left text-[11px] text-text-muted hover:bg-bg-elevated/70">
             <span className="font-medium text-text-secondary">{replyPreview.name}</span>
             <span className="max-w-[220px] truncate">{replyPreview.body}</span>
-          </button>
+          </Button>
         )}
 
         <p className={`mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed ${isRecalled ? "italic text-text-muted line-through" : "text-text-primary"}`}>
@@ -319,14 +304,36 @@ function MessageRow({
               </span>
             ) : (
               m.id && (
-                <button
-                  type="button"
-                  onClick={() => void fetch(`/api/chat/messages/${m.id}/noted`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` }, body: "{}" }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")))}
-                  className="inline-flex items-center rounded-md bg-action-primary px-2 py-0.5 text-[11px] font-medium text-white hover:opacity-90"
-                >
+                <Button variant="primary" size="sm" type="button" onClick={() => void fetch(`/api/chat/messages/${m.id}/noted`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` }, body: "{}" }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")))} className="px-2 py-0.5 text-[11px]">
+
                   Mark Noted
-                </button>
+                  </Button>
               )
+            )}
+          </div>
+        )}
+
+        {/* Attachment chips — only rendered when the server actually supplied
+             attachment metadata (no fake/placeholder chips). */}
+        {Array.isArray(m.metadata?.attachments) && m.metadata.attachments.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {(m.metadata.attachments as Array<{ name: string; size?: number; url?: string; kind?: string }>).map(
+              (a, i) => (
+                <a
+                  key={i}
+                  href={a.url ?? "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download
+                  className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-base px-2 py-1 text-xs text-text-secondary hover:bg-bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
+                >
+                  <Paperclip className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                  <span className="truncate">{a.name}</span>
+                  {a.size != null && (
+                    <span className="text-text-muted/70">{((a.size / 1024) / 1024).toFixed(2)} MB</span>
+                  )}
+                </a>
+              ),
             )}
           </div>
         )}
@@ -335,39 +342,30 @@ function MessageRow({
         {reactions.length > 0 && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {reactions.map((r) => (
-              <button
+              <Button
                 key={r.emoji}
-                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => onReact(r.emoji)}
                 aria-pressed={r.reacted_by_me}
                 title={r.reacted_by_me ? "Remove your reaction" : "React"}
-                className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary ${
-                  r.reacted_by_me
-                    ? "border-action-primary/40 bg-action-primary/10"
-                    : "border-border-subtle bg-bg-surface hover:bg-bg-elevated"
-                }`}
+                className="rounded-full px-1.5 py-0.5 text-[12px] transition-colors"
               >
                 <span>{r.emoji}</span>
                 <span className="tabular-nums text-[10px] text-text-muted">{r.count}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Hover action bar (desktop); on mobile the reply/react affordances live
-          in the long-press / context menu handled by the composer reply chip. */}
-      <div className="absolute -top-2.5 right-3 hidden items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-surface p-0.5 shadow-sm md:group-hover/msg:flex">
+      /* Hover action bar on desktop; on mobile it renders as a tap target for reply/quick reactions. */
+      <div className="absolute -top-2.5 right-3 z-10 flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-surface p-0.5 shadow-sm md:group-hover/msg:flex">
         <QuickReactions onPick={onReact} />
-        <button
-          type="button"
-          onClick={onReply}
-          title="Reply"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-action-primary"
-        >
+        <Button variant="ghost" size="sm" type="button" onClick={onReply} title="Reply" className="h-7 w-7">
           <Check className="hidden" />
           <span className="text-[13px] leading-none">↩</span>
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -378,15 +376,9 @@ function QuickReactions({ onPick }: { onPick: (emoji: string) => void }) {
   return (
     <span className="flex items-center gap-0.5 border-r border-border-subtle pr-0.5">
       {quick.map((e) => (
-        <button
-          key={e}
-          type="button"
-          onClick={() => onPick(e)}
-          title={`React ${e}`}
-          className="flex h-7 w-6 items-center justify-center rounded text-[13px] hover:bg-bg-elevated"
-        >
+        <Button variant="ghost" size="sm" key={e} type="button" onClick={() => onPick(e)} title={`React ${e}`} className="h-7 w-6 rounded text-[13px]">
           {e}
-        </button>
+        </Button>
       ))}
     </span>
   );
