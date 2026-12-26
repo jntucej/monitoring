@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar } from "@heroui/react";
 import type { HubGroup } from "@/hooks/useChatHub";
+import { GroupNotificationSettings } from "@/components/chat-hub/GroupNotificationSettings";
 
 const CATEGORY_META: Record<
   HubGroup["category"],
@@ -98,15 +99,21 @@ export function ConversationSidebar({
   onSearch,
   onSelect,
   onRetry,
+  onSetPrefs,
 }: {
   groups: HubGroup[];
   activeSlug: string | null;
   loading: boolean;
   loadError: string | null;
   search: string;
-  onSearch: (v: string) => void;
+  onSearch: (s: string) => void;
   onSelect: (slug: string) => void;
   onRetry: () => void;
+  onSetPrefs?: (patch: {
+    notification_mode?: NotificationMode;
+    mute_until?: string | null;
+    mention_policy?: "notify" | "silent";
+  }) => void;
 }) {
   const byCategory = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -177,6 +184,10 @@ export function ConversationSidebar({
                       </span>
                     </span>
                   </Button>
+
+                  {onSetPrefs && (
+                    <GroupNotificationSettings group={g} prefs={null} onChange={(p) => void onSetPrefs(p)} />
+                  )}
                 </li>
               );
             })}

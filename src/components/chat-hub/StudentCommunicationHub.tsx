@@ -122,6 +122,7 @@ export function StudentCommunicationHub() {
               setReplyTo(null);
             }}
             onRetry={() => void hub.loadGroups()}
+            onSetPrefs={(p) => void hub.setNotificationPrefs(p)}
           />
         </aside>
 
