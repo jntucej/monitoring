@@ -37,7 +37,15 @@ RUN pip install --no-cache-dir \
     "python-multipart>=0.0.9" \
     "jsonschema>=4"
 
-RUN (apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tesseract-ocr && rm -rf /var/lib/apt/lists/*) || echo "tesseract unavailable; OCR will fall back to native PDF text" \n    && pip install --no-cache-dir pytesseract
+# Optional OCR: install tesseract so scanned-page OCR works if the host
+# provides a model; absent it the extractor falls back to native text.
+# The base image is python:3.12-slim (Debian), so use apt-get (not apk).
+# Best-effort: if tesseract is unavailable the OCR stage degrades to
+# native PDF text extraction and the build still succeeds.
+RUN (apt-get update \
+      && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tesseract-ocr \
+      && rm -rf /var/lib/apt/lists/*) || echo "tesseract unavailable; OCR will fall back to native PDF text"
+RUN pip install --no-cache-dir pytesseract
 
 EXPOSE 8000
 

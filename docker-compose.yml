@@ -230,6 +230,12 @@ services:
       - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:-}
       - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID:-}
       - KEYCLOAK_ISSUER=${KEYCLOAK_ISSUER:-}
+      # Document Intelligence BFF -> in-repo FastAPI sidecar (gate_universityos_di).
+      # The BFF proxies live engine state over the shared container network; it
+      # never fabricates data, so the token must match the service's
+      # DI_SERVICE_TOKEN.
+      - DI_SERVICE_URL=${DI_SERVICE_URL:-http://universityos-di:8000}
+      - DI_SERVICE_TOKEN=${DI_SERVICE_TOKEN:-}
       - MONITORING_PROM_URL=${MONITORING_PROM_URL:-http://prometheus:9090}
       - MONITORING_LOKI_URL=${MONITORING_LOKI_URL:-}
       - MONITORING_GRAFANA_URL=${MONITORING_GRAFANA_URL:-}
@@ -380,6 +386,12 @@ services:
       - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:-}
       - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID:-}
       - KEYCLOAK_ISSUER=${KEYCLOAK_ISSUER:-}
+      # Document Intelligence BFF -> in-repo FastAPI sidecar (gate_universityos_di).
+      # The BFF proxies live engine state over the shared container network; it
+      # never fabricates data, so the token must match the service's
+      # DI_SERVICE_TOKEN.
+      - DI_SERVICE_URL=${DI_SERVICE_URL:-http://universityos-di:8000}
+      - DI_SERVICE_TOKEN=${DI_SERVICE_TOKEN:-}
       - MONITORING_PROM_URL=${MONITORING_PROM_URL:-http://prometheus:9090}
       - MONITORING_LOKI_URL=${MONITORING_LOKI_URL:-}
       - MONITORING_GRAFANA_URL=${MONITORING_GRAFANA_URL:-}
@@ -525,6 +537,11 @@ services:
       # DB access: same authoritative DB as the app (documents, change_sets,
       # execution_* etc.) - exactly ONE database, no second one.
       - DI_DATABASE_URL=postgresql+psycopg://${GATE_APP_PASSWORD:-${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}}@postgres:5432/${POSTGRES_DB:-gate_monitor}
+      # Trusted BFF service-token: when set, web_app registers a single
+      # long-lived principal so the Next.js BFF can proxy live engine state.
+      # Shared secret with the web/worker services (DI_SERVICE_TOKEN below).
+      - DI_SERVICE_TOKEN=${DI_SERVICE_TOKEN:-}
+      - DI_SERVICE_USER=${DI_SERVICE_USER:-service-bff}
       # LLM: fully optional. When unset the engine runs the full deterministic
       # pipeline and marks LLM-dependent stages BLOCKED_PROVIDER_UNAVAILABLE -
       # never a fake success path.

@@ -197,6 +197,22 @@ STATE = _State()
 app.state.di_orchestrator = STATE.di_orchestrator
 app.state.di_sessions = STATE.sessions
 app.state.di_global_state = STATE
+
+# Trusted internal-session bootstrap (same container network, loopback-only
+# publish). The BFF (web service) reaches this FastAPI app on the shared
+# docker network; it is NOT a public entrypoint. When DI_SERVICE_TOKEN is
+# set, a single long-lived principal is registered so the BFF can proxy
+# real engine state with a shared secret instead of fabricating data.
+# When unset, the endpoint stays bearer-session-only (no regression).
+_SERVICE_TOKEN = os.environ.get("DI_SERVICE_TOKEN", "")
+if _SERVICE_TOKEN:
+    STATE.sessions[_SERVICE_TOKEN] = {
+        "user_id": os.environ.get("DI_SERVICE_USER", "service-bff"),
+        "tenant_id": os.environ.get("UNIVERSITYOS_TENANT", "ucej"),
+        "role": "admin",
+        "type": "service",
+        "capabilities": _capabilities_for("admin"),
+    }
 app.exception_handler(_DIAuthError)(_handle_auth_error)
 app.include_router(di_router)
 

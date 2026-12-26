@@ -21,11 +21,12 @@ export function diBase(): string {
 }
 
 /**
- * Forward the caller's session token to the DI service so it can resolve the
- * principal. In production this is the app's bearer token; the sidecar
- * verifies it via the shared DI_SESSION_TOKEN env (never returned to the
- * browser, never logged).
+ * Forward the BFF's trusted service-token to the DI service so it can
+ * resolve the principal. The token is shared between the web/worker
+ * containers and the DI sidecar via the DI_SERVICE_TOKEN env (set in
+ * .env + docker-compose.yml). It is never returned to the browser and
+ * never logged.
  */
 export function diSessionToken(): string | undefined {
-  return process.env.DI_SESSION_TOKEN;
+  return process.env.DI_SERVICE_TOKEN;
 }
