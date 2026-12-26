@@ -3,10 +3,10 @@
 import { useState, useEffect } from "react";
 import { Spinner } from "@heroui/react";
 import { List, Grid, Search } from "lucide-react";
-import { ResourceToolbar } from "/@/components/resource-library/ResourceToolbar";
-import { GlobalSearch } from "/@/components/resource-library/GlobalSearch";
-import { ResourceTree } from "/@/components/resource-library/ResourceTree";
-import { ResourceCard } from "/@/components/resource-library/ResourceCard";
+import { ResourceToolbar } from "@/components/resource-library/ResourceToolbar";
+import { GlobalSearch } from "@/components/resource-library/GlobalSearch";
+import { ResourceTree } from "@/components/resource-library/ResourceTree";
+import { ResourceCard } from "@/components/resource-library/ResourceCard";
 
 interface ResourceItem {
   id: string;

@@ -47,7 +47,7 @@ groups:
   - name: gate-monitor-host
     rules:
       - alert: host_load_per_core_high
-        expr: (1 - (rate(node_cpu_seconds_total{mode="idle"}[5m]) > 0) == 0 or) ; on() group_left () count by (instance, device) (1) > 0
+        expr: (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) by (instance) < 0.2)
         for: 10m
         labels:
           severity: warning
