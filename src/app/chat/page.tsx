@@ -8,6 +8,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { STICKERS, stickerFromMessage, type Sticker } from "@/components/chat/stickers";
 import { StudentGroupChatHub } from "@/components/chat/StudentGroupChatHub";
 import { StudentCommunicationHub } from "@/components/chat-hub/StudentCommunicationHub";
+import { useHasHydrated } from "@/stores/authStore";
 
 interface ChatGroup {
   slug: string;
@@ -657,6 +658,13 @@ function GroupChatPage() {
 
 function ChatPageWrapper() {
   const role = useAuthStore((s) => s.user?.role) ?? null;
+  const hydrated = useHasHydrated();
+
+  // Don't commit to a role-specific shell before the auth store has
+  // rehydrated from localStorage — otherwise SSR (role === null) renders the
+  // generic Authority Bridge and the switch to the student hub can flicker
+  // or never land.
+  if (!hydrated) return null;
 
   // The redesigned Student Communication Hub (3 categories, per-group
   // notification preferences, reactions/replies, SSE) is the student surface.
