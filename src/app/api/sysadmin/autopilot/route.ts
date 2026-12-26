@@ -129,13 +129,13 @@ async function implPost(
 export const GET = withApiChain(implGet, {
   route: "/api/sysadmin/autopilot",
   auth: "user",
-  requiredRole: ["sysadmin"],
+  requiredRole: ["sysadmin", "admin"],
   rateLimit: { keyPrefix: "autopilot_read", maxRequests: 60 },
 });
 
 export const POST = withApiChain(implPost, {
   route: "/api/sysadmin/autopilot",
   auth: "user",
-  requiredRole: ["sysadmin"],
+  requiredRole: ["sysadmin", "admin"],
   rateLimit: { keyPrefix: "autopilot_write", maxRequests: 20 },
 });

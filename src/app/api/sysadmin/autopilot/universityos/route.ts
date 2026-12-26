@@ -126,6 +126,6 @@ async function implGet(
 export const GET = withApiChain(implGet, {
   route: "/api/sysadmin/autopilot/universityos",
   auth: "user",
-  requiredRole: ["sysadmin"],
+  requiredRole: ["sysadmin", "admin"],
   rateLimit: { keyPrefix: "universityos_read", maxRequests: GATE_CONNECTOR.rateLimitPerMin },
 });
