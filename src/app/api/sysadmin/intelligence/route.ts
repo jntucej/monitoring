@@ -87,6 +87,6 @@ async function implGet(
 export const GET = withApiChain(implGet, {
   route: "/api/sysadmin/intelligence",
   auth: "user",
-  requiredRole: ["sysadmin"],
+  requiredRole: ["sysadmin", "admin"],
   rateLimit: { keyPrefix: "intelligence_read", maxRequests: 60 },
 });

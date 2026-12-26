@@ -150,6 +150,6 @@ async function implPost(
 export const POST = withApiChain(implPost, {
   route: "/api/sysadmin/intelligence/actions",
   auth: "user",
-  requiredRole: ["sysadmin"],
+  requiredRole: ["sysadmin", "admin"],
   rateLimit: { keyPrefix: "intelligence_write", maxRequests: 30 },
 });
