@@ -13,13 +13,17 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, Bot, Check, MessageSquare, Paperclip, Pin, ShieldCheck } from "lucide-react";
+import { ArrowDown, Bot, Check, Copy, MessageSquare, Paperclip, Pin, ShieldCheck, Smile, Trash2 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@heroui/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/stores/authStore";
+import { useToast } from "@/components/ui/toast";
+import { EmojiPicker } from "./EmojiPicker";
+import { ReactionParticipants } from "./ReactionParticipants";
+import { MobileMessageMenu } from "./MobileMessageMenu";
 import type { GroupPrefs, HubGroup, HubMessage, Reaction } from "@/hooks/useChatHub";
 
 function dayKey(iso: string): string {
@@ -48,6 +52,7 @@ export function MessageList({
   onReact,
   onReply,
   onJumpTo,
+  currentUserId,
 }: {
   group: HubGroup;
   messages: HubMessage[];
@@ -56,12 +61,23 @@ export function MessageList({
   onReact: (messageId: string, emoji: string) => void;
   onReply: (message: HubMessage) => void;
   onJumpTo: (messageId: string) => void;
+  currentUserId: string | null;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [newMsgs, setNewMsgs] = useState(false);
   const [pinned, setPinned] = useState<HubMessage[]>([]);
   const atBottomRef = useRef(true);
   const prevLen = useRef(messages.length);
+  const toast = useToast();
+
+  // Reaction dialogs (desktop hover bar + mobile tap).
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [emojiPickerMsgId, setEmojiPickerMsgId] = useState<string | null>(null);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
+  const [participantsMsgId, setParticipantsMsgId] = useState<string | null>(null);
+  const [participantsEmoji, setParticipantsEmoji] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuMsgId, setMobileMenuMsgId] = useState<string | null>(null);
 
   // Track pinned/announcement cards for the pinned strip (read-only view of
   // circular_card/approval_card rows; the "Noted" button lives on the bubble).
@@ -200,9 +216,41 @@ export function MessageList({
               group={group}
               showAvatar={showAvatar}
               reactions={m.id ? reactions[m.id] ?? [] : []}
+              currentUserId={currentUserId}
               onReact={(emoji) => m.id && onReact(m.id, emoji)}
               onReply={() => onReply(m)}
               onJumpTo={onJumpTo}
+              openEmojiPicker={(emoji) => {
+                if (!m.id) return;
+                setEmojiPickerMsgId(m.id);
+                setEmojiPickerOpen(true);
+              }}
+              openParticipants={(emoji) => {
+                if (!m.id) return;
+                setParticipantsMsgId(m.id);
+                setParticipantsEmoji(emoji);
+                setParticipantsOpen(true);
+              }}
+              openMobileMenu={() => {
+                if (!m.id) return;
+                setMobileMenuMsgId(m.id);
+                setMobileMenuOpen(true);
+              }}
+              onCopy={() => {
+                if (!m.id) return;
+                navigator.clipboard.writeText(m.body).catch(() => {});
+                void toast.addToast({ message: "Message copied", variant: "info", duration: 1500 });
+              }}
+              onDelete={() => {
+                if (!m.id) return;
+                if (window.confirm("Recall this message?")) {
+                  void fetch(`/api/chat/messages/${encodeURIComponent(m.id)}/recall`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` },
+                    body: JSON.stringify({ reason: "Recalled by sender" }),
+                  }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")));
+                }
+              }}
             />
           </div>
         ))}
@@ -215,6 +263,94 @@ export function MessageList({
           <ArrowDown className="h-3 w-3" /> New messages
         </Button>
       )}
+
+      {/* Emoji picker (desktop hover bar / mobile reaction open) */}
+      {emojiPickerOpen && emojiPickerMsgId && (
+        <EmojiPicker
+          isOpen
+          onClose={() => setEmojiPickerOpen(false)}
+          onPick={(emoji) => {
+            void onReact(emojiPickerMsgId, emoji);
+            setEmojiPickerOpen(false);
+          }}
+          selectedEmoji={
+            reactions[emojiPickerMsgId]?.find((r) => r.reacted_by_me)?.emoji ?? undefined
+          }
+        />
+      )}
+
+      {/* Reaction participant list */}
+      {participantsOpen && participantsMsgId && (
+        <ReactionParticipants
+          isOpen
+          onClose={() => setParticipantsOpen(false)}
+          emoji={participantsEmoji}
+          count={reactions[participantsMsgId]?.find((r) => r.emoji === participantsEmoji)?.count ?? 0}
+          participants={reactions[participantsMsgId]?.flatMap((r) =>
+            r.emoji === participantsEmoji ? (r.user_ids ?? []) : []
+          ) ?? []}
+          currentUserId={currentUserId}
+        />
+      )}
+
+      {/* Mobile contextual action menu (bottom sheet) */}
+      {mobileMenuOpen && mobileMenuMsgId && (
+        <MobileMessageMenu
+          isOpen
+          onClose={() => setMobileMenuOpen(false)}
+          message={messages.find((x) => x.id === mobileMenuMsgId)?.body ?? ""}
+          messageId={mobileMenuMsgId}
+          onReact={(emoji) => {
+            void onReact(mobileMenuMsgId, emoji);
+            setMobileMenuOpen(false);
+          }}
+          onReply={() => {
+            const m = messages.find((x) => x.id === mobileMenuMsgId);
+            if (m) {
+              onReply(m);
+              setMobileMenuOpen(false);
+            }
+          }}
+          onCopy={() => {
+            const m = messages.find((x) => x.id === mobileMenuMsgId);
+            if (m) {
+              navigator.clipboard.writeText(m.body).catch(() => {});
+              void toast.addToast({
+                message: "Message copied",
+                variant: "info",
+                duration: 1500,
+              });
+            }
+            setMobileMenuOpen(false);
+          }}
+          onDelete={() => {
+            const m = messages.find((x) => x.id === mobileMenuMsgId);
+            if (!m?.id) return;
+            if (window.confirm("Recall this message?")) {
+              void fetch(`/api/chat/messages/${encodeURIComponent(m.id)}/recall`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${useAuthStore.getState().token}`,
+                },
+                body: JSON.stringify({ reason: "Recalled by sender" }),
+              }).then(() => {
+                window.dispatchEvent(new CustomEvent("chat:refresh-messages"));
+                setMobileMenuOpen(false);
+              });
+            }
+          }}
+          isOwn={
+            messages.find((x) => x.id === mobileMenuMsgId)?.sender_kind === "user"
+          }
+          isRecalled={
+            Boolean(
+              messages.find((x) => x.id === mobileMenuMsgId)?.deleted_at ||
+                messages.find((x) => x.id === mobileMenuMsgId)?.recalled_at
+            )
+          }
+        />
+      )}
     </div>
   );
 }
@@ -224,17 +360,28 @@ function MessageRow({
   group,
   showAvatar,
   reactions,
+  currentUserId,
   onReact,
   onReply,
   onJumpTo,
+  openEmojiPicker,
+  openParticipants,
+  onCopy,
+  onDelete,
 }: {
   m: HubMessage;
   group: HubGroup;
   showAvatar: boolean;
   reactions: Reaction[];
+  currentUserId: string | null;
   onReact: (emoji: string) => void;
   onReply: () => void;
   onJumpTo: (id: string) => void;
+  openEmojiPicker: (emoji: string) => void;
+  openParticipants: (emoji: string) => void;
+  openMobileMenu: () => void;
+  onCopy: () => void;
+  onDelete: () => void;
 }) {
   const isSystem = m.sender_kind === "system";
   const isAgent = m.sender_kind === "agent";
@@ -338,7 +485,7 @@ function MessageRow({
           </div>
         )}
 
-        {/* Reaction chips */}
+        {/* Reaction chips — click the emoji to toggle; click the count to see who reacted. */}
         {reactions.length > 0 && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {reactions.map((r) => (
@@ -347,6 +494,14 @@ function MessageRow({
                 variant="secondary"
                 size="sm"
                 onClick={() => onReact(r.emoji)}
+                onClickCapture={(e) => {
+                  // Clicking the count badge (right portion) opens participants instead of toggling.
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  if (e.clientX > rect.left + rect.width * 0.62) {
+                    e.preventDefault();
+                    openParticipants(r.emoji);
+                  }
+                }}
                 aria-pressed={r.reacted_by_me}
                 title={r.reacted_by_me ? "Remove your reaction" : "React"}
                 className="rounded-full px-1.5 py-0.5 text-[12px] transition-colors"
@@ -361,11 +516,29 @@ function MessageRow({
 
       /* Hover action bar on desktop; on mobile it renders as a tap target for reply/quick reactions. */
       <div className="absolute -top-2.5 right-3 z-10 flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-surface p-0.5 shadow-sm md:group-hover/msg:flex">
-        <QuickReactions onPick={onReact} />
+        <QuickReactions onPick={openEmojiPicker} />
+        <Button
+          variant="ghost"
+          size="sm"
+          type="button"
+          onClick={openEmojiPicker}
+          title="Open emoji picker"
+          className="h-7 w-7"
+          aria-haspopup="dialog"
+        >
+          <Smile className="h-4 w-4" />
+        </Button>
         <Button variant="ghost" size="sm" type="button" onClick={onReply} title="Reply" className="h-7 w-7">
-          <Check className="hidden" />
           <span className="text-[13px] leading-none">↩</span>
         </Button>
+        <Button variant="ghost" size="sm" type="button" onClick={onCopy} title="Copy message" className="h-7 w-7">
+          <Copy className="h-4 w-4" />
+        </Button>
+        {m.sender_kind === "user" && Boolean(m.id) && !isRecalled && (
+          <Button variant="danger" size="sm" type="button" onClick={onDelete} title="Recall message" className="h-7 w-7">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )}
       </div>
     </div>
   );
