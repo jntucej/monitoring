@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
+import { useToast } from "@/components/ui/toast";
 
 // ── Types (mirror /api/chat/groups response) ────────────────────────────────
 export type GroupCategory = "class" | "department" | "global";
@@ -92,6 +93,7 @@ function groupTimeKey(g: HubGroup): number {
 
 export function useChatHub() {
   const token = useAuthStore((s) => s.token) ?? "";
+  const toast = useToast();
   const [groups, setGroups] = useState<HubGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -190,6 +192,23 @@ export function useChatHub() {
               : g,
           ),
         );
+        // Mention toast: fire once per incoming message that @-mentions the
+        // logged-in user. Self-mentions never notify.
+        const me = useAuthStore.getState().user;
+        const meName = me?.name ?? me?.uniqueId ?? "";
+        if (
+          me &&
+          data.sender_id !== me.id &&
+          data.body.includes(`@${meName.replace(/\s/g, "")}`) &&
+          toast
+        ) {
+          void toast.addToast({
+            message: `${data.sender_name ?? "Someone"} mentioned you`,
+            title: data.body.slice(0, 60),
+            variant: "info",
+            duration: 5000,
+          });
+        }
       } catch {}
     };
     const onReaction = (ev: MessageEvent) => {
@@ -236,7 +255,11 @@ export function useChatHub() {
 
   // ── Actions ──────────────────────────────────────────────────────────────
   const send = useCallback(
-    async (text: string, opts?: { type?: string; metadata?: Record<string, unknown>; replyTo?: string }) => {
+    async (
+      text: string,
+      opts?: { type?: string; metadata?: Record<string, unknown>; replyTo?: string },
+      file?: File,
+    ) => {
       const slug = activeSlugRef.current;
       if (!slug || !text.trim() || sending) return;
       setSending(true);
@@ -245,6 +268,9 @@ export function useChatHub() {
         const metadata: Record<string, unknown> = { ...(opts?.metadata ?? {}) };
         if (opts?.replyTo) {
           metadata.reply_to = opts.replyTo;
+        }
+        if (file) {
+          metadata.attachments = [{ name: file.name, size: file.size, type: file.type }];
         }
         const res = await fetch(`/api/chat/groups/${encodeURIComponent(slug)}/messages`, {
           method: "POST",

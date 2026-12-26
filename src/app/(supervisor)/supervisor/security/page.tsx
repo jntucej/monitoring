@@ -70,7 +70,7 @@ export default function SupervisorSecurityPage() {
       </div>
       <DrillDownNav links={ [
   { href: "/supervisor/security/presence", label: "Presence history" },
-  { href: "/supervisor/gates/monitoring", label: "Monitoring" },
+  { href: "/supervisor/gates/cejos", label: "Monitoring" },
   { href: "/supervisor/response/escalations", label: "Escalations" },
 ] } />
 </div>

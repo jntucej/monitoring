@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { KpiCard } from "@/components/shared/KpiCard";
-import { fetchPolicies, STATE_LABEL, POLICY_DOMAINS, type PolicyRow } from "@/app/(approver)/principal/policies/page";
+import { fetchPolicies, STATE_LABEL, POLICY_DOMAINS, type PolicyRow } from "@/app/(approver)/principal/policies/shared";
 
 export default function PrincipalPolicyDetailPage() {
   const params = useParams<{ id: string }>();

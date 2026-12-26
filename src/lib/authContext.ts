@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * Centralized Authentication Context for Gate Monitoring System
+ * Centralized Authentication Context for CEJOS
  *
  * This module provides a secure, server-side authentication context that:
  * - Derives identity from trusted Supabase session

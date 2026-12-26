@@ -218,7 +218,7 @@ function SidebarContent({
         className="mb-3 flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs text-text-muted hover:bg-bg-elevated hover:text-text-primary"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
-        Gate Monitor
+        CEJOS
       </Link>
       <div className="px-2 py-2 mb-2">
         <div className="text-sm font-semibold">College IAM</div>

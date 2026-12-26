@@ -3,9 +3,9 @@
 import { Activity } from "lucide-react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { MonitoringHubNav } from "@/components/sysadmin/monitoring/MonitoringHubNav";
-import { SystemHealthPanel } from "@/components/sysadmin/monitoring/SystemHealthPanel";
-import { ObservabilityStackPanel } from "@/components/sysadmin/monitoring/ObservabilityStackPanel";
+import { MonitoringHubNav } from "@/components/sysadmin/cejos/MonitoringHubNav";
+import { SystemHealthPanel } from "@/components/sysadmin/cejos/SystemHealthPanel";
+import { ObservabilityStackPanel } from "@/components/sysadmin/cejos/ObservabilityStackPanel";
 import { DualThroughputCurve } from "@/components/sysadmin/kit/viz";
 
 /**

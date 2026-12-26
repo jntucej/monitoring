@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 
 const role = process.argv[2] || 'operator';
-const url = process.argv[3] || `https://monitor.ucej.in/${role}`;
+const url = process.argv[3] || `https://campus.ucej.in/${role}`;
 const cdpPort = process.argv[4] || '9222';
 const seedPath = process.argv[5] || `/opt/monitoring/compose/.swarm-parallel/${role}/.swarm/${role}-storage.json`;
 
@@ -17,7 +17,7 @@ const seedPath = process.argv[5] || `/opt/monitoring/compose/.swarm-parallel/${r
     args: [`--remote-debugging-port=${cdpPort}`],
   });
   const ctx = await browser.newContext({
-    baseURL: 'https://monitor.ucej.in',
+    baseURL: 'https://campus.ucej.in',
     storageState: ss,
     viewport: { width: 1280, height: 900 },
   });
@@ -35,7 +35,7 @@ const seedPath = process.argv[5] || `/opt/monitoring/compose/.swarm-parallel/${r
     })();
   }, { ss: ssv, ls: ls });
   const page = await ctx.newPage();
-  await page.goto('https://monitor.ucej.in/login', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
+  await page.goto('https://campus.ucej.in/login', { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => {});
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
   await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(4000);

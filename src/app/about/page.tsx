@@ -73,7 +73,7 @@ export default function AboutPage() {
           contextLabel="About the Portal"
           statusTone="ok"
           statusPill="Autonomous · NAAC A+"
-          statusSummary={`Official gate monitoring and digital access gateway for ${COLLEGE.officialName}.`}
+          statusSummary={`Official CEJOS Monitoring and digital access gateway for ${COLLEGE.officialName}.`}
           primaryAction={{ label: "Campus Life", href: "/campus" }}
           secondaryAction={{ label: "Visitor Portal", href: "/visitor" }}
         />

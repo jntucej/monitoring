@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universityos.dev/schemas/permission.schema.json",
+  "title": "Permission Request + Decision v1.0",
+  "description": "Deterministic capability-based authorization. Deny-by-default. The model never creates or modifies permissions. A policy decision is allow | deny | require_approval. Tenant boundaries cannot be overridden by agent permissions.",
+  "$defs": {
+    "principal": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": { "type": { "type": "string", "enum": ["user", "system", "agent"] }, "id": { "type": "string" } }
+    },
+    "resource": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "type": "string" }, "id": { "type": "string" } }
+    }
+  },
+  "oneOf": [
+    {
+      "title": "Permission Request",
+      "required": ["kind", "tenant_id", "principal", "resource", "action", "capability"],
+      "properties": {
+        "kind": { "const": "request" },
+        "tenant_id": { "$ref": "common.schema.json#/$defs/tenantId" },
+        "principal": { "$ref": "#/$defs/principal" },
+        "resource": { "$ref": "#/$defs/resource" },
+        "action": { "type": "string" },
+        "capability": { "type": "string" },
+        "context": { "type": "object", "description": "Authorization context, e.g. purpose." }
+      }
+    },
+    {
+      "title": "Permission Decision",
+      "required": ["kind", "decision", "reason_code", "policy_version"],
+      "properties": {
+        "kind": { "const": "decision" },
+        "decision": { "type": "string", "enum": ["allow", "deny", "require_approval"] },
+        "reason_code": { "type": "string", "description": "Stable machine-readable reason, e.g. CAPABILITY_GRANTED, TENANT_MISMATCH, APPROVAL_REQUIRED." },
+        "policy_version": { "type": "string" },
+        "approval_required": { "type": "boolean" },
+        "approval_binding": {
+          "type": "object",
+          "required": ["approval_id", "bound_action_hash", "expires_at"],
+          "properties": {
+            "approval_id": { "$ref": "common.schema.json#/$defs/uuid" },
+            "bound_action_hash": { "type": "string", "description": "sha256 of canonical(action+target+params). If any bound parameter changes, a new approval is required." },
+            "approver_id": { "$ref": "common.schema.json#/$defs/uuid" },
+            "expires_at": { "$ref": "common.schema.json#/$defs/iso8601Utc", "description": "Expired approvals cannot execute." }
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true
+}

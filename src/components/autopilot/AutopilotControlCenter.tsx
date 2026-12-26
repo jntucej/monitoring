@@ -273,7 +273,7 @@ export function AutopilotControlCenter() {
 
             <div className="mt-4 space-y-3 text-xs">
               <div className="flex items-center justify-between rounded-xl border border-border bg-bg-base p-3">
-                <span className="text-text-primary">Gate Monitor Database Isolation</span>
+                <span className="text-text-primary">CEJOS Database Isolation</span>
                 <span className="font-semibold text-emerald-500">Protected (Untouched)</span>
               </div>
               <div className="flex items-center justify-between rounded-xl border border-border bg-bg-base p-3">

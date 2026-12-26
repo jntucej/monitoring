@@ -1,5 +1,5 @@
 // src/components/shared/Aquarium404.tsx
-// Gate Monitor 404 Interactive Aquarium ("This page sank")
+// CEJOS 404 Interactive Aquarium ("This page sank")
 // Fully typed JavaScript / TypeScript wrapper around the interactive aquarium component.
 
 "use client";
@@ -291,7 +291,7 @@ interface Aquarium404Props {
 }
 
 export default function Aquarium404({
-  defaultBrand = 'Gate Monitor',
+  defaultBrand = 'CEJOS',
   defaultHeadline = 'This page sank',
   defaultSubtitle = 'Give the water a stir, feed the fish, or grab a digit and toss it back in.',
   homeHref = '/',

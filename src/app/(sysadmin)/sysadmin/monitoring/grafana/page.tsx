@@ -1,7 +1,7 @@
 "use client";
 import { BarChart3 } from "lucide-react";
 import { MonitoringSubPage } from "../_frame";
-import { GrafanaEmbed } from "@/components/sysadmin/monitoring/GrafanaEmbed";
+import { GrafanaEmbed } from "@/components/sysadmin/cejos/GrafanaEmbed";
 
 export default function MonitoringGrafanaPage() {
   return (

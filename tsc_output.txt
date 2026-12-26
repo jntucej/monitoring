@@ -1,0 +1,45 @@
+src/app/(student)/student/resources/page.tsx(27,32): error TS2322: Type '"flat" | "solid"' is not assignable to type '"primary" | "secondary" | "danger" | "ghost" | "outline" | "danger-soft" | "tertiary" | undefined'.
+  Type '"flat"' is not assignable to type '"primary" | "secondary" | "danger" | "ghost" | "outline" | "danger-soft" | "tertiary" | undefined'.
+src/app/(student)/student/resources/page.tsx(35,71): error TS2322: Type '{ placeholder: string; value: string; onValueChange: Dispatch<SetStateAction<string>>; }' is not assignable to type 'IntrinsicAttributes & InputRootProps'.
+  Property 'onValueChange' does not exist on type 'IntrinsicAttributes & InputRootProps'. Did you mean 'onVolumeChange'?
+src/app/(student)/student/resources/page.tsx(42,39): error TS2322: Type '"flat"' is not assignable to type '"primary" | "secondary" | "tertiary" | "soft" | undefined'.
+src/app/api/resources/download/route.ts(14,23): error TS2345: Argument of type 'Buffer<ArrayBufferLike>' is not assignable to parameter of type 'BodyInit | null | undefined'.
+  Type 'Buffer<ArrayBufferLike>' is missing the following properties from type 'URLSearchParams': size, append, delete, get, and 2 more.
+src/app/api/resources/items/route.ts(23,21): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(handler: (req: NextRequest, ctx: ApiChainContext<unknown, AuthContext>) => Promise<Response>, options: ApiChainOptions<unknown> & { ...; }): (req: NextRequest) => Promise<...>', gave the following error.
+    Type '"cr"' is not assignable to type 'Role'.
+  Overload 2 of 2, '(handler: (req: NextRequest, ctx: ApiChainContext<unknown, null>) => Promise<Response>, options: ApiChainOptions<unknown> & { ...; }): (req: NextRequest) => Promise<...>', gave the following error.
+    Argument of type '(req: NextRequest, { auth }: ApiChainContext<unknown, AuthContext>) => Promise<NextResponse<{ details?: Record<string, unknown> | undefined; success: boolean; error: string; message: string; }> | NextResponse<...>>' is not assignable to parameter of type '(req: NextRequest, ctx: ApiChainContext<unknown, null>) => Promise<Response>'.
+      Types of parameters '__1' and 'ctx' are incompatible.
+        Type 'ApiChainContext<unknown, null>' is not assignable to type 'ApiChainContext<unknown, AuthContext>'.
+          Type 'null' is not assignable to type 'AuthContext'.
+src/app/api/resources/items/route.ts(70,22): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(handler: (req: NextRequest, ctx: ApiChainContext<unknown, AuthContext>) => Promise<Response>, options: ApiChainOptions<unknown> & { ...; }): (req: NextRequest) => Promise<...>', gave the following error.
+    Type '"cr"' is not assignable to type 'Role'.
+  Overload 2 of 2, '(handler: (req: NextRequest, ctx: ApiChainContext<unknown, null>) => Promise<Response>, options: ApiChainOptions<unknown> & { ...; }): (req: NextRequest) => Promise<...>', gave the following error.
+    Argument of type '(req: NextRequest, { auth }: ApiChainContext<unknown, AuthContext>) => Promise<NextResponse<{ details?: Record<string, unknown> | undefined; success: boolean; error: string; message: string; }> | NextResponse<...>>' is not assignable to parameter of type '(req: NextRequest, ctx: ApiChainContext<unknown, null>) => Promise<Response>'.
+      Types of parameters '__1' and 'ctx' are incompatible.
+        Type 'ApiChainContext<unknown, null>' is not assignable to type 'ApiChainContext<unknown, AuthContext>'.
+          Type 'null' is not assignable to type 'AuthContext'.
+src/app/api/resources/items/route.ts(84,23): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(handler: (req: NextRequest, ctx: ApiChainContext<unknown, AuthContext>) => Promise<Response>, options: ApiChainOptions<unknown> & { ...; }): (req: NextRequest) => Promise<...>', gave the following error.
+    Type '"cr"' is not assignable to type 'Role'.
+  Overload 2 of 2, '(handler: (req: NextRequest, ctx: ApiChainContext<unknown, null>) => Promise<Response>, options: ApiChainOptions<unknown> & { ...; }): (req: NextRequest) => Promise<...>', gave the following error.
+    Argument of type '(req: NextRequest, { auth }: ApiChainContext<unknown, AuthContext>) => Promise<NextResponse<{ details?: Record<string, unknown> | undefined; success: boolean; error: string; message: string; }> | NextResponse<...>>' is not assignable to parameter of type '(req: NextRequest, ctx: ApiChainContext<unknown, null>) => Promise<Response>'.
+      Types of parameters '__1' and 'ctx' are incompatible.
+        Type 'ApiChainContext<unknown, null>' is not assignable to type 'ApiChainContext<unknown, AuthContext>'.
+          Type 'null' is not assignable to type 'AuthContext'.
+src/app/api/sysadmin/intelligence/route.ts(26,12): error TS2304: Cannot find name 'diSessionToken'.
+src/app/api/sysadmin/intelligence/route.ts(26,64): error TS2304: Cannot find name 'diSessionToken'.
+src/components/chat-hub/MessageList.tsx(163,32): error TS2322: Type '"outline"' is not assignable to type '"icon" | "primary" | "secondary" | "danger" | "ghost" | null | undefined'.
+src/components/chat-hub/MessageList.tsx(214,17): error TS2322: Type '"solid"' is not assignable to type '"icon" | "primary" | "secondary" | "danger" | "ghost" | null | undefined'.
+src/components/chat-hub/MessageList.tsx(261,41): error TS2322: Type '{ className: string; src: any; alt: string; }' is not assignable to type 'IntrinsicAttributes & AvatarRootProps'.
+  Property 'src' does not exist on type 'IntrinsicAttributes & AvatarRootProps'.
+src/components/chat-hub/MessageList.tsx(261,48): error TS2339: Property 'sender_avatar_url' does not exist on type 'HubMessage'.
+src/components/chat-hub/MessageList.tsx(276,22): error TS2322: Type '"default"' is not assignable to type 'BadgeVariant | undefined'.
+src/components/chat-hub/MessageList.tsx(304,25): error TS2322: Type '"solid"' is not assignable to type '"icon" | "primary" | "secondary" | "danger" | "ghost" | null | undefined'.
+src/components/chat-hub/MessageList.tsx(344,17): error TS2322: Type '"outline"' is not assignable to type '"icon" | "primary" | "secondary" | "danger" | "ghost" | null | undefined'.
+src/components/chat-hub/MessageList.tsx(345,17): error TS2322: Type '"xs"' is not assignable to type '"sm" | "md" | "lg" | "xl" | null | undefined'.
+src/lib/resource-library/items.ts(137,139): error TS2339: Property 'location' does not exist on type '{ id: string; title: string; original_name: string; }'.
+src/lib/resource-library/items.ts(159,7): error TS2322: Type 'string | null | undefined' is not assignable to type 'string | undefined'.
+  Type 'null' is not assignable to type 'string | undefined'.

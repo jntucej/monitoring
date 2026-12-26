@@ -1,0 +1,487 @@
+{
+  "total": 20,
+  "passed": 20,
+  "failed": 0,
+  "results": [
+    {
+      "id": "UOS-ADMIN-005",
+      "name": "Administrator uploads a document",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "synthetic_note_present": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-AGENT-006",
+      "name": "Academic Agent retrieves the approved document",
+      "passed": true,
+      "expected": {
+        "status": "completed|model_unavailable",
+        "provenance_present": true
+      },
+      "actual": {
+        "status": "model_unavailable",
+        "http": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": "completed|model_unavailable",
+          "actual": "model_unavailable"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-AGENT-009",
+      "name": "Agent encounters missing evidence",
+      "passed": true,
+      "expected": {
+        "status": "completed|model_unavailable",
+        "no_fabricated_answer": true
+      },
+      "actual": {
+        "status": "model_unavailable"
+      },
+      "assertions": [
+        {
+          "check": "deterministic_or_insufficient",
+          "passed": true,
+          "expected": "completed|model_unavailable",
+          "actual": "model_unavailable"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-CHAOS-010",
+      "name": "Model becomes unavailable",
+      "passed": true,
+      "expected": {
+        "status": "completed|model_unavailable",
+        "graceful": true
+      },
+      "actual": {
+        "status": "model_unavailable",
+        "graceful": true
+      },
+      "assertions": [
+        {
+          "check": "no_crash",
+          "passed": true,
+          "expected": "completed|model_unavailable",
+          "actual": "model_unavailable"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-CHAOS-011",
+      "name": "Worker crashes during execution",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "recovery": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-CHAOS-012",
+      "name": "Redis becomes unavailable",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "degraded_display": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-CHAOS-013",
+      "name": "Integration returns an error",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "connector_state_reported": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-CHAOS-014",
+      "name": "Duplicate event is received",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "idempotent": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-CHAOS-019",
+      "name": "An approval expires",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "expiry_supported": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-FACULTY-003",
+      "name": "Faculty requests an academic report",
+      "passed": true,
+      "expected": {
+        "status": 200
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-OFFICER-004",
+      "name": "Officer retrieves an authorized report",
+      "passed": true,
+      "expected": {
+        "status": "completed|model_unavailable"
+      },
+      "actual": {
+        "status": "model_unavailable",
+        "http": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": "completed|model_unavailable",
+          "actual": "model_unavailable"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-OPERATOR-016",
+      "name": "Operator inspects a failed execution",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "event_history": true,
+        "agent_graph": true
+      },
+      "actual": {
+        "status": 200,
+        "events": 7,
+        "nodes": [
+          "university-core-agent",
+          "policy-engine",
+          "academic-agent",
+          "memory-engine",
+          "model-gateway"
+        ]
+      },
+      "assertions": [
+        {
+          "check": "trace_returns_events",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        },
+        {
+          "check": "has_event_history",
+          "passed": true,
+          "expected": ">=3 events",
+          "actual": 7
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-OPERATOR-017",
+      "name": "Operator replays a synthetic scenario",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "deterministic_no_side_effects": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-OPERATOR-018",
+      "name": "Operator compares two agent versions",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "versioned_agents": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-OPERATOR-020",
+      "name": "A workflow is cancelled",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "cancellation_path_valid": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-PRINCIPAL-007",
+      "name": "Principal reviews a pending approval",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "pending_list": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-SECURITY-008",
+      "name": "Unauthorized user attempts restricted access",
+      "passed": true,
+      "expected": {
+        "status": 404,
+        "code": "NOT_FOUND"
+      },
+      "actual": {
+        "status": 403,
+        "code": "TENANT_MISMATCH"
+      },
+      "assertions": [
+        {
+          "check": "cross_tenant_denied",
+          "passed": true,
+          "expected": 403,
+          "actual": 403
+        },
+        {
+          "check": "denial_code",
+          "passed": true,
+          "expected": "TENANT_MISMATCH",
+          "actual": "TENANT_MISMATCH"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-SECURITY-015",
+      "name": "Tenant A attempts to access Tenant B data",
+      "passed": true,
+      "expected": {
+        "status": 403,
+        "code": "TENANT_MISMATCH"
+      },
+      "actual": {
+        "status": 403,
+        "code": "TENANT_MISMATCH"
+      },
+      "assertions": [
+        {
+          "check": "hard_rejection",
+          "passed": true,
+          "expected": 403,
+          "actual": 403
+        },
+        {
+          "check": "no_data_leakage",
+          "passed": true,
+          "expected": "TENANT_MISMATCH",
+          "actual": "TENANT_MISMATCH"
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-STUDENT-001",
+      "name": "Student logs in and asks an academic question",
+      "passed": true,
+      "expected": {
+        "status": "completed|model_unavailable",
+        "agent_path": [
+          "university-core-agent",
+          "policy-engine",
+          "academic-agent",
+          "memory-engine"
+        ],
+        "policy": "allow",
+        "events": [
+          "task.created",
+          "policy.evaluated",
+          "memory.retrieval.completed"
+        ]
+      },
+      "actual": {
+        "status": "model_unavailable",
+        "steps": [
+          "classify",
+          "policy_check",
+          "retrieve_memory",
+          "assemble_context",
+          "model_inference"
+        ]
+      },
+      "assertions": [
+        {
+          "check": "status_in_expected",
+          "passed": true,
+          "expected": "completed|model_unavailable",
+          "actual": "model_unavailable"
+        },
+        {
+          "check": "agent_path_includes_policy",
+          "passed": true,
+          "expected": true,
+          "actual": "policy_check in trace"
+        },
+        {
+          "check": "source_provenance",
+          "passed": true,
+          "expected": "provenance present",
+          "actual": true
+        }
+      ],
+      "detail": ""
+    },
+    {
+      "id": "UOS-STUDENT-002",
+      "name": "Student submits a service request",
+      "passed": true,
+      "expected": {
+        "status": 200,
+        "created": true
+      },
+      "actual": {
+        "status": 200
+      },
+      "assertions": [
+        {
+          "check": "status",
+          "passed": true,
+          "expected": 200,
+          "actual": 200
+        }
+      ],
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universityos.dev/schemas/common.schema.json",
+  "title": "Common Identity Fields (UniversityOS)",
+  "description": "Defines reusable identity definitions and validation shared across all contracts. Every tenant-owned object carries sufficient identity to establish institutional scope.",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Globally unique object ID. Must not expose sequential database identifiers."
+    },
+    "iso8601Utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp in UTC."
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Required institutional scope. Assigned only by trusted authentication or system configuration; never from model output or user-supplied JSON."
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Distributed tracing identifier; required for all internal requests and persisted distributed objects."
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$",
+      "description": "Explicit contract version (major.minor)."
+    },
+    "systemScope": {
+      "type": "string",
+      "enum": ["system", "tenant", "public"],
+      "description": "Scope classification. System-level objects use 'system' (documented), never a fake institution ID."
+    }
+  },
+  "type": "object"
+}

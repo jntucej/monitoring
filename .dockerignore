@@ -1,0 +1,13 @@
+# Secrets — never bake into the image. Containers get their values from
+# compose `env_file: .env` + `environment:`, which are passed at runtime.
+.env
+.env.*
+!.env.example
+
+# Host-side state that must not leak into the build context
+node_modules
+.next
+backups
+*.sql.bak
+tsconfig.tsbuildinfo
+tsconfig.tsbuildinfo.bak

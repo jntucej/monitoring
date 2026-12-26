@@ -73,7 +73,7 @@ export const useNotificationStore = create<NotificationState>()(
         items.filter((n) => !get().readIds.includes(n.id)).length,
     }),
     {
-      name: "gate-monitor-notifications",
+      name: "cejos-notifications",
       storage: createJSONStorage(
         () =>
           typeof window !== "undefined"

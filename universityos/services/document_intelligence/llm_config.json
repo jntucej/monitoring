@@ -1,0 +1,8 @@
+{
+  "provider_id": "openai_compatible",
+  "base_url": "https://akarshs-macbook-pro.tail374271.ts.net/v1",
+  "model": "kc/kilo-auto/free",
+  "api_key": "sk-78bda5632a69a920-473a2e-661e049f",
+  "timeout_seconds": 120,
+  "max_tokens": 4096
+}

@@ -149,7 +149,7 @@ function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [pipelineRuns, setPipelineRuns] = useState(INITIAL_PIPELINES);
   const [outboxLogs, setOutboxLogs] = useState([
     { id: 'ob-1', time: '19:24:10', type: 'CATALOG_SYNC', detail: 'Redis /api/config/catalog hydrated (JNTUHCEJ)' },
-    { id: 'ob-2', time: '19:25:02', type: 'H0201_PULSE', detail: 'Gate Monitor heartbeat 12ms · 300s debounce OK' },
+    { id: 'ob-2', time: '19:25:02', type: 'H0201_PULSE', detail: 'CEJOS heartbeat 12ms · 300s debounce OK' },
     { id: 'ob-3', time: '19:26:41', type: 'OUTBOX_RELAY', detail: 'FOR UPDATE SKIP LOCKED drained 14 events (0 DLQ)' },
   ]);
 
@@ -1265,7 +1265,7 @@ const INITIAL_AGENTS = [
   { id: 'principal', name: 'Principal Exec', div: 'Administration', tier: 'L2 Approval', active: true, x: 310, y: 270 },
   { id: 'attendance', name: 'Attendance Intel', div: 'Academic', tier: 'L3 Autonomous', active: true, x: 240, y: 170 },
   { id: 'exam', name: 'Exam Controller', div: 'Examination', tier: 'L2 Approval', active: true, x: 390, y: 185 },
-  { id: 'gate', name: 'Gate Monitor', div: 'Infrastructure', tier: 'L3 Autonomous', active: true, x: 590, y: 350 },
+  { id: 'gate', name: 'CEJOS', div: 'Infrastructure', tier: 'L3 Autonomous', active: true, x: 590, y: 350 },
   { id: 'hostel', name: 'Hostel Warden', div: 'Student Services', tier: 'L2 Approval', active: true, x: 650, y: 270 },
   { id: 'helpdesk', name: 'Student Helpdesk', div: 'Student Services', tier: 'L3 Autonomous', active: true, x: 530, y: 420 },
   { id: 'circular', name: 'Circular Recall', div: 'Communication', tier: 'L2 Approval', active: true, x: 470, y: 295 },

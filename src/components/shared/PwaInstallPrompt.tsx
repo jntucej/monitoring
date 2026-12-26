@@ -46,10 +46,10 @@ export function PwaInstallPrompt() {
   return (
     <div
       role="dialog"
-      aria-label="Install Gate Monitor"
+      aria-label="Install CEJOS"
       className="surface-card fixed inset-x-4 bottom-20 z-30 bg-[var(--accent,var(--action-primary))] p-4 text-white md:hidden"
     >
-      <p className="font-semibold">Install Gate Monitor</p>
+      <p className="font-semibold">Install CEJOS</p>
       <p className="text-sm opacity-90">Open faster. Get gate-out alerts.</p>
       <div className="mt-3 flex gap-2">
         <button

@@ -2,7 +2,7 @@
 import { Container } from "lucide-react";
 import Link from "next/link";
 import { MonitoringSubPage } from "../_frame";
-import { DockerFleetPanel } from "@/components/sysadmin/monitoring/DockerFleetPanel";
+import { DockerFleetPanel } from "@/components/sysadmin/cejos/DockerFleetPanel";
 
 export default function MonitoringContainersPage() {
   return (

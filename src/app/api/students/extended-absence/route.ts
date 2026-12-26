@@ -19,7 +19,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+async function studentExtendedAbsenceGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const days = Number(req.nextUrl.searchParams.get("days") || 3);
   const includeHostelCheck = req.nextUrl.searchParams.get("includeHostelCheck") !== "false";
   const includeExamCheck = req.nextUrl.searchParams.get("includeExamCheck") !== "false";
@@ -195,6 +195,6 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
   });
 }
 
-export const GET = withAuthorization(handleGet, {
+export const GET = withAuthorization(studentExtendedAbsenceGet, {
   requiredRole: ["student", "faculty", "staff", "hod", "oie", "admin", "sysadmin", "supervisor", "exam_superintendent", "vice_principal", "principal"],
 });

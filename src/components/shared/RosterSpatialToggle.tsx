@@ -2,7 +2,7 @@
 
 /**
  * RosterSpatialToggle — the bidirectional `[ Timeline Grid | Spatial Map ]`
- * segmented control that the Gate Monitor / roster pages (shifts, schedules,
+ * segmented control that the CEJOS / roster pages (shifts, schedules,
  * workers, faculty) place in their toolbars.
  *
  * Completes the end-to-end loop required by the SpatialPeopleMap spec:

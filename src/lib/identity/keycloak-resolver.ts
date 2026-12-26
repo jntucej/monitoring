@@ -1,5 +1,5 @@
 /**
- * Keycloak-backed identity resolution (architecture B) — live gate_monitor.
+ * Keycloak-backed identity resolution (architecture B) — live cejos.
  *
  * Source of truth stays Postgres `users`. This module maps a VERIFIED
  * IdP ID token to an institutional account:

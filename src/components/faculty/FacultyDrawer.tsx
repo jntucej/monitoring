@@ -245,7 +245,7 @@ export function FacultyDrawer({
       <div className="flex min-h-16 items-center gap-2.5 border-b border-border px-4">
         <BrandLogo variant="mark" size="sm" motion="static" className="shrink-0" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-text-primary">Gate Monitor</p>
+          <p className="truncate text-sm font-bold text-text-primary">CEJOS</p>
           <p className="truncate text-[11px] font-medium text-text-muted">Faculty Console</p>
         </div>
       </div>

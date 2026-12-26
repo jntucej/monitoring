@@ -68,7 +68,7 @@ async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
         [hashDeepLinkToken(token), userId, expires_at],
         { currentRole }
       );
-      const botUsername = process.env.TELEGRAM_BOT_USERNAME ?? "GateMonitorBot";
+      const botUsername = process.env.TELEGRAM_BOT_USERNAME ?? "cejosBot";
       telegramDeepLink = buildTelegramDeepLink(botUsername, token);
 
       await addAudit({

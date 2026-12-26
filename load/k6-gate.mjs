@@ -4,7 +4,7 @@
 // until the human gate approves (prod impact: real traffic + soak).
 //
 // Run (only after explicit go-ahead):
-//   k6 run -e BASE=https://monitor.ucej.in load/k6-gate.mjs
+//   k6 run -e BASE=https://campus.ucej.in load/k6-gate.mjs
 //
 // SLOs enforced:
 //   http_req_failed  rate < 0.01   (<1% errors)
@@ -39,7 +39,7 @@ export const options = {
 
 // --- Safe READ journeys (no mutation; safe to load). The login path is included
 //     as a journey but kept at low volume (auth is the heaviest unauth endpoint).
-const BASE = __ENV.BASE || 'https://monitor.ucej.in';
+const BASE = __ENV.BASE || 'https://campus.ucej.in';
 
 function assertHealth(res, tag) {
   return check(res, {
@@ -49,7 +49,7 @@ function assertHealth(res, tag) {
 }
 
 function peak() {
-  const base = __ENV.BASE || 'https://monitor.ucej.in';
+  const base = __ENV.BASE || 'https://campus.ucej.in';
   // 1) public health (lightweight, unauth) — the SLO baseline
   assertHealth(http.get(`${base}/api/health`), 'health');
   // 2) public status feed
@@ -63,7 +63,7 @@ function peak() {
 // Optional login-path journey (low volume; exercises the heaviest unauth route).
 // Enabled only when --env LOGIN=1 (keeps default run non-auth so it's prod-safe).
 function loginJourney() {
-  const base = __ENV.BASE || 'https://monitor.ucej.in';
+  const base = __ENV.BASE || 'https://campus.ucej.in';
   // Do NOT actually submit real credentials in a load test — probe the route's
   // response-time characteristic with an invalid-credential POST (fast 4xx path).
   const res = http.post(`${base}/api/auth/login`, JSON.stringify({ login: '__k6_probe__', password: 'x' }), {

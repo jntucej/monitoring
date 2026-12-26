@@ -124,7 +124,7 @@ export async function sendPrivilegedLoginAlert(input: {
     const body = [
       `Hi ${input.name},`,
       ``,
-      `We noticed a login to your ${input.role} account at JNTUCEJ Gate Monitor.`,
+      `We noticed a login to your ${input.role} account at JNTUCEJ CEJOS.`,
       ``,
       `Time: ${when} IST`,
       `IP: ${input.ip ?? "unknown"}`,
@@ -135,7 +135,7 @@ export async function sendPrivilegedLoginAlert(input: {
       lockUrl,
       ``,
       `The link expires in 24 hours.`,
-      `— JNTUCEJ Gate Monitor`,
+      `— JNTUCEJ CEJOS`,
     ].join("\n");
 
     await sendEmail({

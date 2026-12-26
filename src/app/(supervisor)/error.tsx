@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
-import { reportClientError } from "@/lib/monitoring";
+import { reportClientError } from "@/lib/cejos";
 
 export default function SupervisorError({
   error,

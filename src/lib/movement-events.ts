@@ -8,7 +8,7 @@
  *
  * This module defines:
  *   1. NormalizedMovementEvent — the common event contract produced by every
- *      device adapter (gate readers, gate monitor, manual operator scans).
+ *      device adapter (gate readers, CEJOS, manual operator scans).
  *   2. DeviceCapability / DeviceHealth — hardware inventory + degraded-mode
  *      state (heartbeat, last event, offline duration, buffered count).
  *   3. Direction / VerificationStatus / EventStatus unions matching the spec.
@@ -29,7 +29,7 @@ import { addAudit } from "@/lib/db";
 export type Direction = "IN" | "OUT";
 export type EventSource =
   | "gate_reader"
-  | "gate_monitor"
+  | "cejos"
   | "manual_operator"
   | "cctv_line_crossing"
   | "buffered_replay"
@@ -77,7 +77,7 @@ export const NormalizedMovementEventSchema = z.object({
   received_timestamp: z.coerce.date(),
   source: z.enum([
     "gate_reader",
-    "gate_monitor",
+    "cejos",
     "manual_operator",
     "cctv_line_crossing",
     "buffered_replay",

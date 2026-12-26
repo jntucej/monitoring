@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
-import { promQuery, promQueryRange } from "@/lib/monitoring";
+import { promQuery, promQueryRange } from "@/lib/cejos";
 import { query } from "@/lib/postgres";
 import type { QueryResultRow } from "pg";
 import { ok } from "@/server/http/response";

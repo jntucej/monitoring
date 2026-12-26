@@ -549,7 +549,7 @@ function buildInitialGraph() {
     // Around JJR23 Hub
     { p: 'hub-jjr23', cat: 'knowledge', names: ['CIE 40% Split', 'SEE 60% Split', 'Credit Matrix 160', 'Lateral Entry 120Cr', 'Detention <65%', 'Medical Condonation', 'Transitory Equiv.', 'SGPA/CGPA Formula', 'Lab Absent (-1)', 'Mid-Term Bonus', 'Supplementary Rules', 'Revaluation RC/RV', 'Course Reg Cutoff', 'Minor/Honours Track', 'Mandatory Non-Credit'] },
     // Around AUTOPILOT Sessions Hub
-    { p: 'hub-sessions', cat: 'sessions', names: ['Principal Exec Agent', 'Academic Reg Agent', 'Helpdesk Agent', 'Reporting Agent', 'Infra Agent', 'Gate Monitor Agent', 'Exam Controller Agent', 'Hostel Warden Agent', 'OmniRoute Gateway', 'Policy Engine Guard', 'StepUpModal Quorum', 'Telegram @cej_bot', 'Dry-Run Simulator', 'Pre-Flight Linter', 'Tool Allowlist'] },
+    { p: 'hub-sessions', cat: 'sessions', names: ['Principal Exec Agent', 'Academic Reg Agent', 'Helpdesk Agent', 'Reporting Agent', 'Infra Agent', 'CEJOS Agent', 'Exam Controller Agent', 'Hostel Warden Agent', 'OmniRoute Gateway', 'Policy Engine Guard', 'StepUpModal Quorum', 'Telegram @cej_bot', 'Dry-Run Simulator', 'Pre-Flight Linter', 'Tool Allowlist'] },
     // Around Confirmed Knowledge Hub
     { p: 'hub-confirmed', cat: 'memory', names: ['FAQ: Condonation Fee', 'FAQ: Outing Quota', 'FAQ: Bonafide Cert', 'FAQ: ePASS Sync', 'FAQ: Lab Swap', 'FAQ: Library NKN', 'FAQ: Anti-Ragging', 'FAQ: Exam Timetable', 'Chunk #412 (JJR23)', 'Chunk #418 (Hostel)', 'Chunk #425 (Fees)', 'Chunk #431 (NAAC)', 'Chunk #449 (Curfew)', 'Chunk #455 (Mess)', 'Chunk #462 (Credits)'] },
     // Around Operational Memory Hub

@@ -67,7 +67,7 @@ async function fireWebhooks(urls: string[], payload: Record<string, unknown>): P
       try {
         const res = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "User-Agent": "gate-monitor-alerts/1.0" },
+          headers: { "Content-Type": "application/json", "User-Agent": "cejos-alerts/1.0" },
           body: JSON.stringify({ event: "alert", ...payload }),
         });
         if (res.ok) delivered += 1;

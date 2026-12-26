@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { lokiLabelValues, lokiQueryRange, MONITORING_GRAFANA_URL } from "@/lib/monitoring";
+import { lokiLabelValues, lokiQueryRange, MONITORING_GRAFANA_URL } from "@/lib/cejos";
 import { query } from "@/lib/postgres";
 import { redactSensitiveFields } from "@/lib/sysadmin/permissions";
 

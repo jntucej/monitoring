@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, useCallback, ReactNode,
 import { useReducedMotion } from "framer-motion";
 import { useUIStore } from "@/stores/uiStore";
 import { useAuthStore } from "@/stores/authStore";
-import { GateMonitorWS } from "@/lib/websocket";
+import { cejosWS } from "@/lib/websocket";
 import { AlertPayload, GateStatusChangePayload } from "@/lib/gate-realtime-types";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { usePathname } from "next/navigation";
@@ -156,7 +156,7 @@ export function GlassProvider({
   }, []);
 
   // --- WEBSOCKET LIVE FEED SUBSCRIPTION ---
-  const wsRef = useRef<GateMonitorWS | null>(null);
+  const wsRef = useRef<cejosWS | null>(null);
   const pathname = usePathname();
   // The /api/gate/stream SSE endpoint is gated to these roles; opening it for
   // any other role 403s on every mount (the 403 storm on non-operator consoles).
@@ -186,7 +186,7 @@ export function GlassProvider({
     if (wsRef.current) {
       wsRef.current.disconnect();
     }
-    const ws = new GateMonitorWS(wsUrl, isMock);
+    const ws = new cejosWS(wsUrl, isMock);
     wsRef.current = ws;
 
     const unsubTraffic = ws.onTrafficUpdate((newTraffic) => {
@@ -258,7 +258,7 @@ export function GlassProvider({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const savedMode = localStorage.getItem("gate-monitor-display-mode") as DisplayMode | null;
+    const savedMode = localStorage.getItem("cejos-display-mode") as DisplayMode | null;
     if (savedMode === "outdoor" || savedMode === "indoor") {
       setDisplayModeState(savedMode);
       document.documentElement.setAttribute("data-display-mode", savedMode);
@@ -268,7 +268,7 @@ export function GlassProvider({
   const setDisplayMode = useCallback((mode: DisplayMode) => {
     setDisplayModeState(mode);
     if (typeof window !== "undefined") {
-      localStorage.setItem("gate-monitor-display-mode", mode);
+      localStorage.setItem("cejos-display-mode", mode);
       document.documentElement.setAttribute("data-display-mode", mode);
     }
   }, []);

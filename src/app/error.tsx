@@ -70,7 +70,7 @@ export default function RootError({
 
   useEffect(() => {
     if (!chunk) return;
-    const key = "gate-monitor-chunk-recover";
+    const key = "cejos-chunk-recover";
     const count = Number(localStorage.getItem(key) || "0");
     if (count < 2) {
       localStorage.setItem(key, String(count + 1));
@@ -104,7 +104,7 @@ export default function RootError({
           </p>
           <button
             onClick={() => {
-              localStorage.removeItem("gate-monitor-chunk-recover");
+              localStorage.removeItem("cejos-chunk-recover");
               window.location.reload();
             }}
             style={{

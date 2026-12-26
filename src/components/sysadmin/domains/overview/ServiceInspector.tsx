@@ -5,7 +5,7 @@ import { Database, Server, Cpu, HardDrive, Globe, ChevronRight } from "lucide-re
 import { cn } from "@/lib/utils";
 import { cachedFetch } from "@/hooks/useApiResource";
 import { EntityInspector, KVPairs, InspectorButton, Timeline, type EntityInspection } from "@/components/shared/EntityInspector";
-import type { HealthData } from "@/components/sysadmin/domains/monitoring/types";
+import type { HealthData } from "@/components/sysadmin/domains/cejos/types";
 
 const SERVICE_META: Record<string, { icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>; label: string; detail: string; section: keyof HealthData }> = {
   caddy: {

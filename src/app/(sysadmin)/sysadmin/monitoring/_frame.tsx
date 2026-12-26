@@ -2,7 +2,7 @@
 
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { MonitoringHubNav } from "@/components/sysadmin/monitoring/MonitoringHubNav";
+import { MonitoringHubNav } from "@/components/sysadmin/cejos/MonitoringHubNav";
 
 /**
  * Shared frame for /sysadmin/monitoring/* sub-pages: SysAdmin RBAC + the

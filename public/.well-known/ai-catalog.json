@@ -1,7 +1,7 @@
 {
-  "name": "Gate Monitor AI Agent Catalog",
+  "name": "CEJOS AI Agent Catalog",
   "version": "1.0.0",
-  "description": "AI agent catalog and service endpoints for Gate Monitor",
+  "description": "AI agent catalog and service endpoints for CEJOS",
   "endpoints": {
     "api": "https://monitor.cej.in/api",
     "rag": "https://monitor.cej.in/api/rag"

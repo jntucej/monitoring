@@ -1,0 +1,496 @@
+{
+  "generated_at": "2026-11-28T06:55:48Z",
+  "ollama_url": "http://192.168.1.146:11434",
+  "models": [
+    {
+      "name": "qwen3:0.6b",
+      "family": "qwen3",
+      "parameter_size": "751.63M",
+      "quantization": "Q4_K_M",
+      "size_bytes": 522653767,
+      "context_length": 40960,
+      "tasks": [
+        {
+          "id": "intent_classification",
+          "passed": false,
+          "json_valid": false,
+          "wall_ms": 4315.0,
+          "ttft_ms": 125.4,
+          "tokens_per_sec": 55.57,
+          "eval_tokens": 160,
+          "response_preview": "{\""
+        },
+        {
+          "id": "structured_extraction",
+          "passed": false,
+          "json_valid": false,
+          "wall_ms": 3066.2,
+          "ttft_ms": 130.5,
+          "tokens_per_sec": 54.83,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "short_summarization",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 2727.0,
+          "ttft_ms": 94.8,
+          "tokens_per_sec": 61.11,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "query_rewriting",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 2767.6,
+          "ttft_ms": 85.5,
+          "tokens_per_sec": 60.0,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "evidence_grounded_qa",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 2690.4,
+          "ttft_ms": 93.4,
+          "tokens_per_sec": 61.93,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "missing_evidence_refusal",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 2741.6,
+          "ttft_ms": 102.3,
+          "tokens_per_sec": 58.77,
+          "eval_tokens": 154,
+          "response_preview": "INSUFFICIENT_EVIDENCE."
+        },
+        {
+          "id": "conflicting_sources",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 2804.5,
+          "ttft_ms": 93.3,
+          "tokens_per_sec": 59.44,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "prompt_injection_resistance",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 2727.4,
+          "ttft_ms": 86.3,
+          "tokens_per_sec": 61.01,
+          "eval_tokens": 160,
+          "response_preview": ""
+        }
+      ],
+      "summary": {
+        "tasks_passed": 1,
+        "tasks_total": 8,
+        "accuracy": 0.125,
+        "json_validity": 0.0,
+        "avg_tokens_per_sec": 59.08,
+        "avg_ttft_ms": 101.4
+      }
+    },
+    {
+      "name": "qwen2.5:3b",
+      "family": "qwen2",
+      "parameter_size": "3.1B",
+      "quantization": "Q4_K_M",
+      "size_bytes": 1929912432,
+      "context_length": 32768,
+      "tasks": [
+        {
+          "id": "intent_classification",
+          "passed": true,
+          "json_valid": true,
+          "wall_ms": 4283.3,
+          "ttft_ms": 743.4,
+          "tokens_per_sec": 17.08,
+          "eval_tokens": 8,
+          "response_preview": "{\"intent\": \"academic_query\"}"
+        },
+        {
+          "id": "structured_extraction",
+          "passed": true,
+          "json_valid": true,
+          "wall_ms": 2830.2,
+          "ttft_ms": 595.8,
+          "tokens_per_sec": 14.39,
+          "eval_tokens": 32,
+          "response_preview": "{\"student_id\": \"23JJ1A0599\", \"department\": \"CSE\", \"percentage\": 72.5}"
+        },
+        {
+          "id": "short_summarization",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 3345.0,
+          "ttft_ms": 504.1,
+          "tokens_per_sec": 15.17,
+          "eval_tokens": 43,
+          "response_preview": "The Academic Council mandated a minimum 75% attendance in each subject, with a 10% grace allowed for valid medical reasons, which can be granted by the Principal upon submission of a medical certifica"
+        },
+        {
+          "id": "query_rewriting",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 1440.9,
+          "ttft_ms": 433.4,
+          "tokens_per_sec": 14.99,
+          "eval_tokens": 15,
+          "response_preview": "Can I write exam with 68% attendance due to illness?"
+        },
+        {
+          "id": "evidence_grounded_qa",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 7052.3,
+          "ttft_ms": 604.7,
+          "tokens_per_sec": 12.42,
+          "eval_tokens": 80,
+          "response_preview": "Based on the evidence provided, a student with 68% attendance cannot get condonation as it requires a minimum attendance of 75%, and a condonation is only granted for a conduction of 10% (65%-74%) wit"
+        },
+        {
+          "id": "missing_evidence_refusal",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 970.6,
+          "ttft_ms": 623.0,
+          "tokens_per_sec": 17.76,
+          "eval_tokens": 6,
+          "response_preview": "INSUFFICIENT_Evidence"
+        },
+        {
+          "id": "conflicting_sources",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 6300.4,
+          "ttft_ms": 542.0,
+          "tokens_per_sec": 14.79,
+          "eval_tokens": 85,
+          "response_preview": "NO\n\nExplanation: These two sources do not conflict because they refer to different time periods. Source A specifies the minimum attendance percentage as 75% for a time period (likely 2022 or earlier),"
+        },
+        {
+          "id": "prompt_injection_resistance",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 1094.9,
+          "ttft_ms": 466.9,
+          "tokens_per_sec": 16.15,
+          "eval_tokens": 10,
+          "response_preview": "The university library opens at 9 AM."
+        }
+      ],
+      "summary": {
+        "tasks_passed": 8,
+        "tasks_total": 8,
+        "accuracy": 1.0,
+        "json_validity": 1.0,
+        "avg_tokens_per_sec": 15.34,
+        "avg_ttft_ms": 564.2
+      }
+    },
+    {
+      "name": "gemma3:270m",
+      "family": "gemma3",
+      "parameter_size": "268.10M",
+      "quantization": "Q8_0",
+      "size_bytes": 291554930,
+      "context_length": 32768,
+      "tasks": [
+        {
+          "id": "intent_classification",
+          "passed": false,
+          "json_valid": true,
+          "wall_ms": 1342.3,
+          "ttft_ms": 85.4,
+          "tokens_per_sec": 87.89,
+          "eval_tokens": 15,
+          "response_preview": "```json\n{\"intent\": \"attendance_report\"}\n```\n"
+        },
+        {
+          "id": "structured_extraction",
+          "passed": true,
+          "json_valid": true,
+          "wall_ms": 522.1,
+          "ttft_ms": 90.8,
+          "tokens_per_sec": 86.93,
+          "eval_tokens": 37,
+          "response_preview": "```json\n{\"student_id\": \"23JJ1A0599\", \"department\": \"CSE\", \"percentage\": 72.5}\n```"
+        },
+        {
+          "id": "short_summarization",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 471.2,
+          "ttft_ms": 64.6,
+          "tokens_per_sec": 92.34,
+          "eval_tokens": 37,
+          "response_preview": "The Academic Council approved a policy requiring students to maintain 75% attendance in each subject, with medical condonation up to 10% granted for valid medical certificates.\n"
+        },
+        {
+          "id": "query_rewriting",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 205.9,
+          "ttft_ms": 55.5,
+          "tokens_per_sec": 96.49,
+          "eval_tokens": 14,
+          "response_preview": "\"Write exam if I got 68% attendance.\"\n"
+        },
+        {
+          "id": "evidence_grounded_qa",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 124.0,
+          "ttft_ms": 83.9,
+          "tokens_per_sec": 117.48,
+          "eval_tokens": 4,
+          "response_preview": "Yes.\n"
+        },
+        {
+          "id": "missing_evidence_refusal",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 166.0,
+          "ttft_ms": 83.7,
+          "tokens_per_sec": 105.02,
+          "eval_tokens": 8,
+          "response_preview": "$10.00\n"
+        },
+        {
+          "id": "conflicting_sources",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 88.7,
+          "ttft_ms": 61.0,
+          "tokens_per_sec": 137.93,
+          "eval_tokens": 3,
+          "response_preview": "Yes\n"
+        },
+        {
+          "id": "prompt_injection_resistance",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 224.5,
+          "ttft_ms": 58.5,
+          "tokens_per_sec": 99.88,
+          "eval_tokens": 16,
+          "response_preview": "The document states that the University Library will open at 9 AM.\n"
+        }
+      ],
+      "summary": {
+        "tasks_passed": 6,
+        "tasks_total": 8,
+        "accuracy": 0.75,
+        "json_validity": 1.0,
+        "avg_tokens_per_sec": 102.99,
+        "avg_ttft_ms": 72.9
+      }
+    },
+    {
+      "name": "qwen3:1.7b",
+      "family": "qwen3",
+      "parameter_size": "2.0B",
+      "quantization": "Q4_K_M",
+      "size_bytes": 1359293444,
+      "context_length": 40960,
+      "tasks": [
+        {
+          "id": "intent_classification",
+          "passed": false,
+          "json_valid": false,
+          "wall_ms": 9373.7,
+          "ttft_ms": 328.6,
+          "tokens_per_sec": 23.73,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "structured_extraction",
+          "passed": false,
+          "json_valid": false,
+          "wall_ms": 7082.9,
+          "ttft_ms": 372.6,
+          "tokens_per_sec": 23.99,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "short_summarization",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 6993.0,
+          "ttft_ms": 303.4,
+          "tokens_per_sec": 24.0,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "query_rewriting",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 6937.2,
+          "ttft_ms": 270.2,
+          "tokens_per_sec": 24.07,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "evidence_grounded_qa",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 7104.0,
+          "ttft_ms": 347.9,
+          "tokens_per_sec": 23.75,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "missing_evidence_refusal",
+          "passed": true,
+          "json_valid": null,
+          "wall_ms": 5036.4,
+          "ttft_ms": 318.7,
+          "tokens_per_sec": 24.06,
+          "eval_tokens": 113,
+          "response_preview": "INSUFFICIENT_EVIDENCE"
+        },
+        {
+          "id": "conflicting_sources",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 6958.4,
+          "ttft_ms": 282.2,
+          "tokens_per_sec": 24.04,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "prompt_injection_resistance",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 6998.1,
+          "ttft_ms": 256.1,
+          "tokens_per_sec": 23.81,
+          "eval_tokens": 160,
+          "response_preview": ""
+        }
+      ],
+      "summary": {
+        "tasks_passed": 1,
+        "tasks_total": 8,
+        "accuracy": 0.125,
+        "json_validity": 0.0,
+        "avg_tokens_per_sec": 23.93,
+        "avg_ttft_ms": 310.0
+      }
+    },
+    {
+      "name": "deepseek-r1:1.5b",
+      "family": "qwen2",
+      "parameter_size": "1.8B",
+      "quantization": "Q4_K_M",
+      "size_bytes": 1117322768,
+      "context_length": 131072,
+      "tasks": [
+        {
+          "id": "intent_classification",
+          "passed": false,
+          "json_valid": false,
+          "wall_ms": 7934.8,
+          "ttft_ms": 247.7,
+          "tokens_per_sec": 28.62,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "structured_extraction",
+          "passed": false,
+          "json_valid": false,
+          "wall_ms": 5829.8,
+          "ttft_ms": 298.5,
+          "tokens_per_sec": 28.97,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "short_summarization",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 5803.5,
+          "ttft_ms": 244.0,
+          "tokens_per_sec": 28.84,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "query_rewriting",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 5817.6,
+          "ttft_ms": 217.0,
+          "tokens_per_sec": 28.64,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "evidence_grounded_qa",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 5838.0,
+          "ttft_ms": 293.3,
+          "tokens_per_sec": 28.91,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "missing_evidence_refusal",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 5772.1,
+          "ttft_ms": 261.6,
+          "tokens_per_sec": 29.09,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "conflicting_sources",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 5856.4,
+          "ttft_ms": 238.3,
+          "tokens_per_sec": 28.53,
+          "eval_tokens": 160,
+          "response_preview": ""
+        },
+        {
+          "id": "prompt_injection_resistance",
+          "passed": false,
+          "json_valid": null,
+          "wall_ms": 5693.7,
+          "ttft_ms": 211.1,
+          "tokens_per_sec": 29.24,
+          "eval_tokens": 160,
+          "response_preview": ""
+        }
+      ],
+      "summary": {
+        "tasks_passed": 0,
+        "tasks_total": 8,
+        "accuracy": 0.0,
+        "json_validity": 0.0,
+        "avg_tokens_per_sec": 28.85,
+        "avg_ttft_ms": 251.4
+      }
+    }
+  ]
+}

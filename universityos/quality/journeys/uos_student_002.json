@@ -1,0 +1,26 @@
+{
+  "id": "UOS-STUDENT-002",
+  "name": "Student submits a service request",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-student",
+    "role": "student"
+  },
+  "method": "POST",
+  "path": "/api/v1/tasks",
+  "body": {
+    "type": "certificate.request",
+    "input": {
+      "certificate": "bonafide"
+    },
+    "capabilities_required": [
+      "academic.read"
+    ]
+  },
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": 200,
+    "created": true
+  }
+}

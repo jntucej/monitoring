@@ -15,8 +15,8 @@ import {
   Database,
 } from "lucide-react";
 import { useApi } from "@/hooks/useApi";
-import { DockerFleetPanel } from "@/components/sysadmin/monitoring/DockerFleetPanel";
-import { ObservabilityStackPanel } from "@/components/sysadmin/monitoring/ObservabilityStackPanel";
+import { DockerFleetPanel } from "@/components/sysadmin/cejos/DockerFleetPanel";
+import { ObservabilityStackPanel } from "@/components/sysadmin/cejos/ObservabilityStackPanel";
 import { RadialGaugeCard } from "@/components/sysadmin/kit/viz/RadialGaugeCard";
 import { Switch, SwitchControl, SwitchThumb } from "@/components/ui/switch";
 

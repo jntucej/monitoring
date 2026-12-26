@@ -224,7 +224,7 @@ export function getDefaultNavigation(roleCode: string = "admin", isHod?: boolean
             { href: "/sysadmin/agent-command-center", label: "AI Command Center", icon: "Command", badge: "NEW" },
             { href: "/sysadmin/admin-center", label: "Admin Center", icon: "LayoutGrid", badge: "NEW" },
             { href: "/sysadmin/application-health", label: "Health", icon: "Activity", badge: "LIVE" },
-            { href: "/sysadmin/monitoring", label: "Monitoring", icon: "BarChart3", badge: "LIVE" },
+            { href: "/sysadmin/cejos/monitoring", label: "Monitoring", icon: "BarChart3", badge: "LIVE" },
             { href: "/sysadmin/docker-services", label: "Services", icon: "Server" },
             { href: "/sysadmin/deployments", label: "Deployments", icon: "Rocket" },
             { href: "/sysadmin/backup", label: "Backup", icon: "HardDrive" },
@@ -587,7 +587,7 @@ export function useNavItems(roleCode?: string) {
     }
 
     const defaults = getDefaultNavigation(roleCode, isHod, dept);
-    const cacheKey = `gate-monitor-nav-${roleCode}-${isHod ? 'hod' : 'regular'}`;
+    const cacheKey = `cejos-nav-${roleCode}-${isHod ? 'hod' : 'regular'}`;
     const CACHE_TTL_MS = 5 * 60 * 1000;
 
     if (typeof window !== "undefined") {

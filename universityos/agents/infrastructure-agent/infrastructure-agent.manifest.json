@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "id": "infrastructure-agent",
+  "name": "Infrastructure Agent",
+  "version": "0.1.0",
+  "description": "SYNTHETIC: Gate Monitor and server operations, read-only. Restart/deploy require approval.",
+  "tenant_scope": "tenant",
+  "capabilities": [
+    "infrastructure.read",
+    "infrastructure.restart"
+  ],
+  "input": {
+    "schema": "infra-query.v1"
+  },
+  "output": {
+    "schema": "infra-answer.v1"
+  },
+  "execution": {
+    "timeout_seconds": 60,
+    "max_retries": 1,
+    "max_output_tokens": 1024
+  },
+  "model": {
+    "profile": "local-small",
+    "external_fallback": false
+  },
+  "memory": {
+    "read_scopes": [
+      "infrastructure"
+    ],
+    "write_scopes": []
+  },
+  "approval": {
+    "required_for": [
+      "infrastructure.restart",
+      "infrastructure.deploy"
+    ]
+  }
+}

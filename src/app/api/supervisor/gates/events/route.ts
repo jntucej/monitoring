@@ -10,7 +10,7 @@ const ROLES: Role[] = ["supervisor", "principal", "admin", "sysadmin"];
 /**
  * GET /api/supervisor/gates/events
  *
- * Real gate events from the existing gate-monitoring system
+ * Real gate events from the existing cej system
  * (movement_logs = verified entry/exit at a gate location), with
  * server-side filters for large datasets. A gate event is NEVER shift
  * attendance or a live-location observation — it is a verification event.

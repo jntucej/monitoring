@@ -1,11 +1,12 @@
 -- Phase G — Device & CCTV registry tables.
+-- Migration: 20261223000004_device_cctv_registry.sql
 -- Unknown capability is reported as UNKNOWN — never ONLINE/SUPPORTED.
 -- No face recognition as default. ONVIF Profile M only where justified.
 
 -- 1. Device inventory (hardware registry). One row per physical device.
 CREATE TABLE IF NOT EXISTS public.device_inventory (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  device_id           TEXT UNIQUE NOT NULL,          // stable external id (serial/MAC)
+  device_id           TEXT UNIQUE NOT NULL,             -- stable external id (serial/MAC)
   device_type         TEXT NOT NULL
                       CHECK (device_type IN ('gate_reader','cctv_camera','nvr','kiosk')),
   manufacturer        TEXT,
@@ -14,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.device_inventory (
   ip_address          TEXT,
   mac_address         TEXT,
   gate_id             UUID REFERENCES public.locations(id) ON DELETE SET NULL,
-  direction_config    TEXT[] DEFAULT '{}'            // e.g. {'IN'}, {'OUT'}, {'IN','OUT'}
+  direction_config    TEXT[] DEFAULT '{}'            -- e.g. {'IN'}, {'OUT'}, {'IN','OUT'}
                       CHECK (direction_config::text ~ '^\{.*\}$'),
   offline_buffering   BOOLEAN NOT NULL DEFAULT FALSE,
   registered_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -29,12 +30,12 @@ CREATE INDEX IF NOT EXISTS idx_device_inventory_gate ON public.device_inventory(
 CREATE TABLE IF NOT EXISTS public.device_capabilities (
   device_id           UUID PRIMARY KEY REFERENCES public.device_inventory(id) ON DELETE CASCADE,
   network_reachable   BOOLEAN NOT NULL DEFAULT FALSE,
-  onvif_supported     BOOLEAN,                        // NULL => UNKNOWN (cctv only)
-  onvif_profile       TEXT,                           // e.g. 'Profile M', 'Profile S'
-  rtsp_available      BOOLEAN,                        // NULL => UNKNOWN
-  line_crossing_analytics BOOLEAN,                   // NULL => UNKNOWN
-  tamper_detection    BOOLEAN,                        // NULL => UNKNOWN
-  face_recognition    BOOLEAN NOT NULL DEFAULT FALSE, // never ON by default
+  onvif_supported     BOOLEAN,                        -- NULL => UNKNOWN (cctv only)
+  onvif_profile       TEXT,                           -- e.g. 'Profile M', 'Profile S'
+  rtsp_available      BOOLEAN,                        -- NULL => UNKNOWN
+  line_crossing_analytics BOOLEAN,                   -- NULL => UNKNOWN
+  tamper_detection    BOOLEAN,                        -- NULL => UNKNOWN
+  face_recognition    BOOLEAN NOT NULL DEFAULT FALSE, -- never ON by default
   discovered_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

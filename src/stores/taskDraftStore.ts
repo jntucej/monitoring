@@ -40,7 +40,7 @@ interface TaskDraftActions {
  */
 async function mirrorToServer(action: "save" | "delete", entry: TaskDraftEntry) {
   try {
-    const raw = sessionStorage.getItem("gate-monitor-auth") ?? localStorage.getItem("gate-monitor-auth");
+    const raw = sessionStorage.getItem("cejos-auth") ?? localStorage.getItem("cejos-auth");
     if (!raw) return;
     const parsed = JSON.parse(raw);
     const token = parsed?.state?.token;
@@ -95,7 +95,7 @@ export const useTaskDraftStore = create<TaskDraftState & TaskDraftActions>()(
       clearAll: () => set({ drafts: [] }),
     }),
     {
-      name: "gate-monitor-task-drafts",
+      name: "cejos-task-drafts",
       storage: createJSONStorage(() =>
         typeof window !== "undefined"
           ? localStorage
@@ -115,7 +115,7 @@ export const useTaskDraftStore = create<TaskDraftState & TaskDraftActions>()(
  */
 export async function hydrateTaskDraftsFromServer(): Promise<void> {
   try {
-    const raw = sessionStorage.getItem("gate-monitor-auth") ?? localStorage.getItem("gate-monitor-auth");
+    const raw = sessionStorage.getItem("cejos-auth") ?? localStorage.getItem("cejos-auth");
     if (!raw) return;
     const parsed = JSON.parse(raw);
     const token = parsed?.state?.token;

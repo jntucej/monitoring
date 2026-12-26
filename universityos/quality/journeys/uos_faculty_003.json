@@ -1,0 +1,26 @@
+{
+  "id": "UOS-FACULTY-003",
+  "name": "Faculty requests an academic report",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-hod",
+    "role": "faculty"
+  },
+  "method": "POST",
+  "path": "/api/v1/tasks",
+  "body": {
+    "type": "academic.report.request",
+    "input": {
+      "report": "attendance_shortage"
+    },
+    "capabilities_required": [
+      "academic.read",
+      "attendance.analyze"
+    ]
+  },
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": 200
+  }
+}

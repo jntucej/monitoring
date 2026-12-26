@@ -155,7 +155,7 @@ export function OperatorDrawer({ open, onClose, isRail = false }: OperatorDrawer
       <div className="flex min-h-16 items-center gap-2.5 border-b border-border px-4">
         <BrandLogo variant="mark" size="sm" motion="static" className="shrink-0" />
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-text-primary">Gate Monitor</p>
+          <p className="truncate text-sm font-bold text-text-primary">CEJOS</p>
           <p className="flex items-center gap-1 truncate text-[11px] font-medium text-text-muted">
             <ShieldCheck className="size-3 text-action-success" aria-hidden="true" />
             Operator Console

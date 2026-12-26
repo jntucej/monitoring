@@ -126,7 +126,7 @@ export const divisions: Division[] = [
     name: "Infrastructure",
     agents: [
       "campus_ops",
-      "gate_monitor",
+      "cejos",
       "network",
       "server",
       "security",
@@ -245,7 +245,7 @@ export const planes: PlaneRow[] = [
     plane: "Execution Plane (Campus Edge)",
     components: [
       "Redis-backed Python/FastAPI workers",
-      "integration_adapters (Gate Monitor, H0201, Email, Prometheus)",
+      "integration_adapters (CEJOS, H0201, Email, Prometheus)",
       "Outbound encrypted tunnel (Tailscale/Cloudflare)",
     ],
     purpose:
@@ -433,7 +433,7 @@ export const sprints: Sprint[] = [
     weeks: "Weeks 9–10",
     title: "Workflows & Connectors",
     items: [
-      "Gate Monitor connector",
+      "CEJOS connector",
       "Email connector",
       "Prometheus connector",
       "Approval Engine",

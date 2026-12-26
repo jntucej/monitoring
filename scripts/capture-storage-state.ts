@@ -6,7 +6,7 @@ import fs from "fs";
 import path from "path";
 
 const role = process.argv[2] || "student";
-const BASE = "https://monitor.ucej.in";
+const BASE = "https://campus.ucej.in";
 const creds = JSON.parse(
   fs.readFileSync("/root/monitoring/scripts/smoke-creds.json", "utf8")
 ) as { role: string; login: string; password: string }[];

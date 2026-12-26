@@ -92,7 +92,7 @@ export function AppLoadingScreen() {
         ))}
       </div>
 
-      <span className="sr-only">Gate Monitor loading…</span>
+      <span className="sr-only">CEJOS loading…</span>
     </div>
   );
 }

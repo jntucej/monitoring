@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Help · JNTUHCEJ",
   description:
-    "User guide for the JNTUHCEJ Gate Monitoring System — role-aware help articles for students, faculty, hostel staff, and administrators.",
+    "User guide for the JNTUHCEJ CEJOS — role-aware help articles for students, faculty, hostel staff, and administrators.",
   robots: { index: false, follow: false },
 };
 

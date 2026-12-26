@@ -1,0 +1,142 @@
+[
+  {
+    "file": "docker-compose.web-only.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "2726b5b6a770",
+    "fingerprint": "2726b5b6a7701a8739b245d60e939ae7886127b8:docker-compose.web-",
+    "match_redacted": "***",
+    "start_line": 58,
+    "end_line": 59
+  },
+  {
+    "file": "docker-compose.web-only.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "2726b5b6a770",
+    "fingerprint": "2726b5b6a7701a8739b245d60e939ae7886127b8:docker-compose.web-",
+    "match_redacted": "***",
+    "start_line": 59,
+    "end_line": 60
+  },
+  {
+    "file": "docker-compose.web-only.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "2726b5b6a770",
+    "fingerprint": "2726b5b6a7701a8739b245d60e939ae7886127b8:docker-compose.web-",
+    "match_redacted": "***",
+    "start_line": 60,
+    "end_line": 61
+  },
+  {
+    "file": "docker-compose.web-only.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "2726b5b6a770",
+    "fingerprint": "2726b5b6a7701a8739b245d60e939ae7886127b8:docker-compose.web-",
+    "match_redacted": "***",
+    "start_line": 61,
+    "end_line": 62
+  },
+  {
+    "file": ".github/workflows/ci.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "b112297282e9",
+    "fingerprint": "b112297282e9bf115124145cef10d699b8cb6bda:.github/workflows/c",
+    "match_redacted": "***",
+    "start_line": 87,
+    "end_line": 88
+  },
+  {
+    "file": ".github/workflows/ci.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "b112297282e9",
+    "fingerprint": "b112297282e9bf115124145cef10d699b8cb6bda:.github/workflows/c",
+    "match_redacted": "***",
+    "start_line": 88,
+    "end_line": 89
+  },
+  {
+    "file": ".github/workflows/ci.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "b112297282e9",
+    "fingerprint": "b112297282e9bf115124145cef10d699b8cb6bda:.github/workflows/c",
+    "match_redacted": "***",
+    "start_line": 89,
+    "end_line": 90
+  },
+  {
+    "file": ".github/workflows/infrastructure.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "723bf7560b17",
+    "fingerprint": "723bf7560b174f450ea58f5f89d1f00469546e34:.github/workflows/i",
+    "match_redacted": "***",
+    "start_line": 33,
+    "end_line": 34
+  },
+  {
+    "file": ".github/workflows/infrastructure.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "3fe6ca063300",
+    "fingerprint": "3fe6ca063300dd97a227046243c1e56db211278b:.github/workflows/i",
+    "match_redacted": "***",
+    "start_line": 33,
+    "end_line": 34
+  },
+  {
+    "file": ".github/workflows/infrastructure-guardrail.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "16f23d515cf7",
+    "fingerprint": "16f23d515cf7cd9cb153266600e949a8cbb0d31e:.github/workflows/i",
+    "match_redacted": "***",
+    "start_line": 35,
+    "end_line": 35
+  },
+  {
+    "file": ".github/workflows/infrastructure-guardrail.yml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "3c53dc042b6e",
+    "fingerprint": "3c53dc042b6ef1de69e4abc9d8bdc3e7c8d32c52:.github/workflows/i",
+    "match_redacted": "***",
+    "start_line": 35,
+    "end_line": 35
+  },
+  {
+    "file": ".continue/agents/new-config.yaml",
+    "rule": "generic-api-key",
+    "desc": "Detected a Generic API Key, potentially exposing access to various services and ",
+    "commit": "7d921d734950",
+    "fingerprint": "7d921d7349500ea703a580d1c31946d8c48d2338:.continue/agents/ne",
+    "match_redacted": "***",
+    "start_line": 5,
+    "end_line": 5
+  },
+  {
+    "file": "src/lib/supabaseClient.ts",
+    "rule": "jwt",
+    "desc": "Uncovered a JSON Web Token, which may lead to unauthorized access to web applica",
+    "commit": "ab3896d9ee96",
+    "fingerprint": "ab3896d9ee96db45f0e2b05cab52d01975e95e2d:src/lib/supabaseCli",
+    "match_redacted": "***",
+    "start_line": 5,
+    "end_line": 5
+  },
+  {
+    "file": "src/lib/supabaseClient.ts",
+    "rule": "jwt",
+    "desc": "Uncovered a JSON Web Token, which may lead to unauthorized access to web applica",
+    "commit": "ab3896d9ee96",
+    "fingerprint": "ab3896d9ee96db45f0e2b05cab52d01975e95e2d:src/lib/supabaseCli",
+    "match_redacted": "***",
+    "start_line": 6,
+    "end_line": 6
+  }
+]

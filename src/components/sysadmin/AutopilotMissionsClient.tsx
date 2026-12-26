@@ -164,7 +164,7 @@ export function AutopilotMissionsClient() {
           mode,
           context_limit: contextLimit,
           max_steps: maxSteps,
-          workspace_id: "gate_monitor",
+          workspace_id: "cejos",
         }),
       });
       const id = (j as { mission_id?: string }).mission_id;

@@ -1,7 +1,7 @@
 {
   "project_name": "UCEJ Scheduler Monitor",
   "package_slug": "{{ cookiecutter.project_name.lower().replace(' ', '-') }}",
-  "api_base_url": "https://monitor.ucej.in/api",
+  "api_base_url": "https://campus.ucej.in/api",
   "realtime_transport": ["websocket", "sse", "polling"],
   "enable_dark_mode": ["yes", "no"],
   "default_refresh_ms": "15000",

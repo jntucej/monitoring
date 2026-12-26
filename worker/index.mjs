@@ -334,6 +334,45 @@ startOperatorActionListener().catch((err) => {
   console.error('[worker] operator-actions listener failed to start:', err.message);
 });
 
+// --- UniversityOS autonomous layer (merged in-app; source: universityos/) ---
+// Closed-loop execution: a read-only gate snapshot (worker/universityos.js)
+// runs every cycle, and its result is wired into the agent trace feed so
+// the agent command center shows what the autonomous layer observed —
+// the universityos repo is now part of THIS product, not a separate one.
+import { snapshot as universityosSnapshot } from "./universityos.js";
+
+async function universityosClosedLoopRun() {
+  const pool = getWorkerDbPool();
+  try {
+    const snap = await universityosSnapshot(pool);
+    const started = Date.now();
+    await pool
+      .query(
+        `INSERT INTO public.agent_traces
+           (request_id, session_id, user_id, actor_role, lane, tool_name, tool_status,
+            knowledge_match_type, draft_emitted, latency_ms)
+         VALUES ($1, $2, NULL, $3, 'tool', 'universityos-gate-snapshot', $4, NULL, false, $5)`,
+        [
+          `uni-${Date.now()}`,
+          null,
+          "system",
+          snap.errors.length === 0 ? "ok" : "error",
+          Math.max(0, Date.now() - started),
+        ],
+      )
+      .catch((e) => console.warn("[universityos-closed-loop] trace persist failed:", e?.message ?? e));
+    console.log(`[agent-loop] universityos closed-loop snapshot ok (errors=${snap.errors.length})`);
+  } catch (err) {
+    console.warn("[agent-loop] universityos closed-loop snapshot failed:", err?.message ?? err);
+  }
+}
+
+jobs.push({
+  name: "universityos-closed-loop",
+  ms: 5 * 60 * 1000,
+  run: () => runJob("universityos-closed-loop", universityosClosedLoopRun),
+});
+
 for (const job of jobs) {
   job.run(); // run once on start (idempotent); then repeat on interval
   setInterval(job.run, job.ms);

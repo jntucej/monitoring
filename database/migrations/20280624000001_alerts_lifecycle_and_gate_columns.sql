@@ -52,17 +52,18 @@ CREATE INDEX IF NOT EXISTS idx_alerts_status ON public.alerts (status);
 -- 3. locations.audience -------------------------------------------------------
 ALTER TABLE public.locations ADD COLUMN IF NOT EXISTS audience TEXT;
 
--- 4. gate_exceptions lifecycle ------------------------------------------------
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'
+-- 4. gate_exceptions lifecycle (table was renamed to location_exceptions by
+-- 20280120000001_rename_gates_to_locations.sql; use the live name).
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'
   CHECK (status IN ('open','reviewed','assigned','investigating','resolved','closed'));
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS assigned_to UUID REFERENCES public.users(id) ON DELETE SET NULL;
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ;
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS escalated_to UUID REFERENCES public.users(id) ON DELETE SET NULL;
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ;
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS resolved_by UUID REFERENCES public.users(id) ON DELETE SET NULL;
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
-ALTER TABLE public.gate_exceptions ADD COLUMN IF NOT EXISTS root_cause TEXT;
-CREATE INDEX IF NOT EXISTS idx_gate_exceptions_status ON public.gate_exceptions (status, created_at DESC);
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS assigned_to UUID REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ;
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS escalated_to UUID REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ;
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS resolved_by UUID REFERENCES public.users(id) ON DELETE SET NULL;
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+ALTER TABLE public.location_exceptions ADD COLUMN IF NOT EXISTS root_cause TEXT;
+CREATE INDEX IF NOT EXISTS idx_location_exceptions_status ON public.location_exceptions (status, created_at DESC);
 
 -- 5. Audit action registry (idempotent widen) ---------------------------------
 DO $$

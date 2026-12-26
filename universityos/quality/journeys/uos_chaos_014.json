@@ -1,0 +1,18 @@
+{
+  "id": "UOS-CHAOS-014",
+  "name": "Duplicate event is received",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-admin",
+    "role": "admin"
+  },
+  "method": "GET",
+  "path": "/api/v1/events",
+  "body": null,
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": 200,
+    "idempotent": true
+  }
+}

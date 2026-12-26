@@ -70,8 +70,8 @@ async function actionGuardAllowed(pool, kind, cooldownMinutes = 30) {
  * do", not just "something is wrong".
  */
 async function notifyOperatorAction(payload) {
-  const link = `https://monitor.ucej.in/sysadmin/actions`;
-  const runbook = `https://monitor.ucej.in/sysadmin/runbooks#${(payload.kind || '').toLowerCase()}`;
+  const link = `https://campus.ucej.in/sysadmin/actions`;
+  const runbook = `https://campus.ucej.in/sysadmin/runbooks#${(payload.kind || '').toLowerCase()}`;
   const line =
     `⚠️ [${payload.risk?.toUpperCase() || 'UNKNOWN'}] ${payload.title || payload.kind || 'operator action'}\n` +
     `kind: ${payload.kind || '?'} · approver: ${payload.approver_role || 'sysadmin'}\n` +

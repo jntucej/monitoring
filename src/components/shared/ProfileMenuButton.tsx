@@ -48,7 +48,7 @@ const ACCENTS: Record<AccentId, { label: string; swatch: string; ring: string }>
 };
 
 // Per-account (localStorage) so it never collides with the app-wide theme.
-const ACCENT_KEY = "gate-monitor-account-accent";
+const ACCENT_KEY = "cejos-account-accent";
 
 function loadAccent(): AccentId {
   if (typeof window === "undefined") return "emerald";

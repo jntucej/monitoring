@@ -5,7 +5,7 @@ export const logger = pino({
   formatters: {
     level: (label: string) => ({ level: label.toUpperCase() }),
     bindings: () => ({
-      service: 'gate-monitor',
+      service: 'cejos',
       env: process.env.NODE_ENV,
     }),
   },

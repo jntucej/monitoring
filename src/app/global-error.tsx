@@ -41,7 +41,7 @@ export default function GlobalError({
     // Auto-recover chunk-load failures: reload once to pick up the fresh build.
     // Guard against a reload loop (e.g. a genuinely broken build) with a counter.
     if (!chunk) return;
-    const key = "gate-monitor-chunk-recover";
+    const key = "cejos-chunk-recover";
     const count = Number(localStorage.getItem(key) || "0");
     if (count < 2) {
       localStorage.setItem(key, String(count + 1));
@@ -71,7 +71,7 @@ export default function GlobalError({
         <button
           onClick={() => {
             // A hard navigate to home + reload clears the stale chunk map.
-            localStorage.removeItem("gate-monitor-chunk-recover");
+            localStorage.removeItem("cejos-chunk-recover");
             /* eslint-disable-next-line @next/next/no-location-assign-relative-destination */
             window.location.href = "/";
           }}

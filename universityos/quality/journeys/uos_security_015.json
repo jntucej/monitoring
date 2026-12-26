@@ -1,0 +1,18 @@
+{
+  "id": "UOS-SECURITY-015",
+  "name": "Tenant A attempts to access Tenant B data",
+  "actor": {
+    "tenant": "other-tenant",
+    "user": "attacker",
+    "role": "student"
+  },
+  "method": "GET",
+  "path": "/api/v1/tasks/{task_id}",
+  "body": null,
+  "environment": "sandbox",
+  "tenant": "other-tenant",
+  "expected": {
+    "status": 403,
+    "code": "TENANT_MISMATCH"
+  }
+}

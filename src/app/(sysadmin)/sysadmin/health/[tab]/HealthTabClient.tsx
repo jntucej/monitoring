@@ -7,8 +7,8 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 
 import { useDashboardData } from "@/hooks/useDashboardData";
-import { HealthContent } from "@/components/sysadmin/domains/monitoring/HealthContent";
-import type { HealthData } from "@/components/sysadmin/domains/monitoring/types";
+import { HealthContent } from "@/components/sysadmin/domains/cejos/HealthContent";
+import type { HealthData } from "@/components/sysadmin/domains/cejos/types";
 
 export const VALID_TABS = ["app", "database", "infra", "redis"] as const;
 type Tab = (typeof VALID_TABS)[number];

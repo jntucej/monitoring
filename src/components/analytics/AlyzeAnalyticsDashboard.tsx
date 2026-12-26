@@ -304,7 +304,7 @@ export default function AlyzeAnalyticsDashboard({ mode, canDrillDown }: Props) {
                 {mode === 'principal' ? 'Governance Analytics' : 'Campus Analytics'}
               </h1>
               <p className="text-xs text-slate-500">
-                monitor.ucej.in · {mode === 'principal' ? 'Read-Only Executive View · Zero PII' : canDrillDown ? 'SuperAdmin Diagnostics Enabled' : 'Aggregated Operations'}
+                campus.ucej.in · {mode === 'principal' ? 'Read-Only Executive View · Zero PII' : canDrillDown ? 'SuperAdmin Diagnostics Enabled' : 'Aggregated Operations'}
               </p>
             </div>
 

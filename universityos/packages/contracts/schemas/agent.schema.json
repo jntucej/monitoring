@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universityos.dev/schemas/agent.schema.json",
+  "title": "Agent Manifest v1.0",
+  "description": "Agents are configurations (capabilities, tools, policies, execution limits), not independent services or model instances. A manifest declares what an agent needs; the policy engine grants or denies. Invalid capabilities or missing schemas are rejected.",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "version", "description", "tenant_scope", "capabilities", "input", "output", "execution", "model", "memory"],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "name": { "type": "string" },
+    "version": { "type": "string" },
+    "description": { "type": "string" },
+    "tenant_scope": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": { "mode": { "$ref": "common.schema.json#/$defs/systemScope" } },
+      "description": "Agent's tenant boundary. 'system' objects use a documented system scope, never a fake institution ID."
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[a-z_]+\\.[a-z_.]+(\\.[a-z_]+)*$", "description": "Capability declarations; must match the capability namespace." },
+      "description": "Capabilities the agent requires. Declaration is NOT permission; the policy engine makes the final decision."
+    },
+    "input": {
+      "type": "object",
+      "required": ["schema"],
+      "properties": { "schema": { "type": "string", "description": "Referenced input schema (e.g. academic-query.v1). Must be a known schema reference." } },
+      "description": "Input schema reference. Missing input schema is rejected."
+    },
+    "output": {
+      "type": "object",
+      "required": ["schema"],
+      "properties": { "schema": { "type": "string" } },
+      "description": "Output schema reference. Missing output schema is rejected."
+    },
+    "execution": {
+      "type": "object",
+      "required": ["timeout_seconds", "max_retries"],
+      "properties": {
+        "timeout_seconds": { "type": "integer", "minimum": 1 },
+        "max_retries": { "type": "integer", "minimum": 0 },
+        "max_output_tokens": { "type": "integer", "minimum": 1 }
+      },
+      "description": "Bounded execution. Retries are explicit and bounded; no unbounded loops."
+    },
+    "model": {
+      "type": "object",
+      "required": ["profile", "external_fallback"],
+      "properties": {
+        "profile": { "type": "string", "enum": ["local-small", "local-fast", "none"], "description": "Model profile. 'none' = deterministic only (Level 0)." },
+        "external_fallback": { "type": "boolean", "default": false, "description": "External model fallback disabled by default. Confidential data must not leave the institution without explicit authorization." }
+      }
+    },
+    "memory": {
+      "type": "object",
+      "required": ["read_scopes"],
+      "properties": {
+        "read_scopes": { "type": "array", "items": { "type": "string" } },
+        "write_scopes": { "type": "array", "items": { "type": "string" }, "default": [] }
+      },
+      "description": "Memory scopes the agent may read/write. Retrieval is tenant+scope filtered."
+    },
+    "approval": {
+      "type": "object",
+      "properties": { "required_for": { "type": "array", "items": { "type": "string" }, "description": "Actions that require human approval, bound to the exact action/target/params." } },
+      "description": "Approval requirements for high-impact actions."
+    }
+  },
+  "additionalProperties": false
+}

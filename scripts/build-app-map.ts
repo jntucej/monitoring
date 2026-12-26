@@ -24,7 +24,7 @@
  * Run: npx tsx scripts/build-app-map.ts   (writes .app-map.json)
  */
 
-import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from "fs";
+import { readdirSync, readFileSync, statSync, writeFileSync, existsSync, renameSync } from "fs";
 import { join, relative } from "path";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -62,22 +62,28 @@ interface AppMap {
 /** Walk a dir, return all .tsx page files (relative to root). */
 function findPageFiles(root: string, dir: string = ""): string[] {
   const full = join(root, dir);
-  const entries = readdirSync(full).map((name) => join(full, name));
+  const entries = readdirSync(full).map((name) => {
+    const j = join(full, name);
+    // On some platforms a quoted shell-escaped group dir can surface with
+    // stray quotes ("'(approver)'"). Normalize so deriveRoute sees "(approver)".
+    const norm = name.replace(/'/g, "");
+    return { j, norm, raw: name };
+  });
   const out: string[] = [];
-  for (const entry of entries) {
+  for (const { j, norm, raw } of entries) {
     let st;
     try {
-      st = statSync(entry);
+      st = statSync(j);
     } catch {
       continue;
     }
-    const rel = join(dir, entry.split("/").pop() ?? "");
+    const rel = join(dir, norm);
     if (st.isDirectory()) {
       // Skip api/ (route handlers, not pages) and hidden dirs.
-      const dirName = entry.split("/").pop() ?? "";
+      const dirName = raw;
       if (dirName === "api" || dirName.startsWith(".")) continue;
       out.push(...findPageFiles(root, rel));
-    } else if (entry.endsWith("page.tsx")) {
+    } else if (raw.endsWith("page.tsx")) {
       out.push(rel);
     }
   }
@@ -89,7 +95,11 @@ function deriveRoute(file: string): string {
   // file looks like "src/app/(student)/student/passes/page.tsx"
   let p = file.replace(/^src\/app\//, "").replace(/\/page\.tsx$/, "");
   // Remove route-group segments "(...)"
-  p = p.replace(/\([^)]*\)\//g, "").replace(/\([^)]*\)$/g, "");
+  p = p.replace(/\([^)]*\)/g, "");
+  // Collapse "x//y" to "x/y" and drop a leading "/" left over from a
+  // top-level group (group was the first path segment, e.g. "(approver)"/hod
+  // → "//hod" → "/hod").
+  p = p.replace(/\/+/g, "/").replace(/^\/+/, "");
   return "/" + p;
 }
 
@@ -297,8 +307,12 @@ function main() {
     pages,
   };
 
+  // Write atomically: the Next build consumes this file; a truncated write
+  // would surface as a webpack parse failure in the app build.
   const outPath = join(root, ".app-map.json");
-  writeFileSync(outPath, JSON.stringify(map, null, 2));
+  const tmpPath = outPath + ".tmp";
+  writeFileSync(tmpPath, JSON.stringify(map, null, 2));
+  renameSync(tmpPath, outPath);
   console.log(`[app-map] scanned ${pages.length} pages → ${outPath}`);
 }
 

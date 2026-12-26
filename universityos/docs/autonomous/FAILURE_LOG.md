@@ -1,0 +1,14 @@
+# FAILURE_LOG
+
+| Failure | Root Cause | Fix | Regression Test | Verification Status |
+|---|---|---|---|---|
+| `ollama list` failed with connection error | Ollama binds to `192.168.1.146:11434`, not `127.0.0.1:11434` | Use `http://192.168.1.146:11434` | Model discovery check | VERIFIED |
+| `cargo test`: uuid@1.29.3 requires rustc 1.89 | Debian rustc is 1.85.1 | Pinned uuid to 1.10/1.11.0 | `cargo test` builds | VERIFIED |
+| Agent schema `memory` had `description` inside `properties` | Invalid Draft 2020-12: description must be a sibling of properties | Moved `description` outside the properties block | `test_agent_example_validates` | VERIFIED |
+| AUTOPILOT retry: `retrying -> retrying` invalid transition | Executor re-entered RETRYING without returning to RUNNING | After a failure, transition RETRYING then RUNNING before the next attempt | `test_executor_retries_bounded` | VERIFIED |
+| Memory dedup: two records with same content but different source version kept separate | Fingerprint included source version, so versions were treated as distinct | Fingerprint = scope+type+content only; version used for "newer wins" | `test_duplicate_detection_keep_latest` | VERIFIED |
+| Web API: 401 raised as raw exception / JSONResponse returned from dependency | FastAPI dependency returning a JSONResponse does not short-circuit handlers | Introduced `_AuthError` + exception handler; dependencies raise, handlers return | `test_unauthenticated_request_is_rejected` | VERIFIED |
+| Harness: synthetic task not found in `run()` loop | `run()` called `discover()` which overrode the synthetic `h.tasks` | Test harness overrides `h.discover = lambda: None` | `test_verifying_requires_test_evidence` | VERIFIED |
+| Integration idempotency: duplicate write re-executed | `execute()` in base class did not cache before delegating | Refactored to `_execute()` + idempotency cache in base `execute()` | `test_idempotency_deduplicates_writes` | VERIFIED |
+| Harness ledger parser returned `{}` → reported COMPLETED with 0 tasks | `_read_ledger` split on `"|"` but never stripped the leading pipe / the "Req ID" column header, so requirement rows (id in cells[1], status in cells[3]) were mis-parsed and silently skipped | Strip leading/trailing pipe before split; requirement id = cells[0], status = cells[2]; filter to all-caps ids; add `re` import | `test_read_ledger_parses_requirement_rows`, `test_harness_selects_partial_task_from_real_ledger` | VERIFIED |
+| Harness `select_next_task` missed PARTIAL/DEFERRED rows | Eligible set was `NOT_STARTED/IMPLEMENTING/IMPLEMENTED/TESTED/BLOCKED` only — a regressed or partially-done requirement (e.g. P8-01 PARTIAL) was never picked up | Eligible set now includes `PLANNED`, `PARTIAL`, `DEFERRED` (everything not VERIFIED/COMPLETED) | `test_harness_selects_partial_task_from_real_ledger` | VERIFIED |

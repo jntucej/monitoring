@@ -2,7 +2,7 @@
 
 
 import { AuthGuard } from "@/components/shared/AuthGuard";
-import { DockerFleetPanel } from "@/components/sysadmin/monitoring/DockerFleetPanel";
+import { DockerFleetPanel } from "@/components/sysadmin/cejos/DockerFleetPanel";
 import { SysAdminTelemetryGrid, useSysAdminTelemetry } from "@/components/sysadmin/SysAdminTelemetryGrid";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { Server } from "lucide-react";

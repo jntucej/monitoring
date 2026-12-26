@@ -1,0 +1,18 @@
+{
+  "state": "DISCOVER",
+  "cycle": 0,
+  "tasks": [
+    {
+      "task_id": "P1",
+      "requirement_id": "P1",
+      "dependencies": [],
+      "scope": "",
+      "acceptance": "",
+      "files": [],
+      "tests": [],
+      "status": "IMPLEMENTING",
+      "evidence": [],
+      "failure_history": []
+    }
+  ]
+}

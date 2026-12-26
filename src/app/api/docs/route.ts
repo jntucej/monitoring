@@ -5,9 +5,9 @@ async function handleGet() {
   const openApiSpec = {
     openapi: "3.0.0",
     info: {
-      title: "Gate Monitor API Spec",
+      title: "CEJOS API Spec",
       version: "1.0.0",
-      description: "Comprehensive REST API documentation for Gate Monitor Security Platform",
+      description: "Comprehensive REST API documentation for CEJOS Security Platform",
     },
     paths: {
       "/api/auth/login": {
@@ -41,7 +41,7 @@ async function handleGet() {
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Gate Monitor API Documentation</title>
+  <title>CEJOS API Documentation</title>
   <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@4/swagger-ui.css" />
 </head>
 <body style="margin: 0; background: var(--bg-base);">

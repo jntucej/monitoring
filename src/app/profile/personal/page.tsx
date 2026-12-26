@@ -30,7 +30,7 @@ function authHeaders(): Record<string, string> {
   const token = state.token;
   if (token) return { Authorization: `Bearer ${token}` };
   try {
-    const raw = localStorage.getItem("gate-monitor-auth") || localStorage.getItem("auth-store");
+    const raw = localStorage.getItem("cejos-auth") || localStorage.getItem("auth-store");
     const t = raw ? JSON.parse(raw)?.state?.token : null;
     if (t) return { Authorization: `Bearer ${t}` };
   } catch {}

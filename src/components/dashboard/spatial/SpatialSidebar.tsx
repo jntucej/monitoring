@@ -65,7 +65,7 @@ export function SpatialSidebar({
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-bold tracking-tight text-text-primary">
-                  Gate Monitor
+                  CEJOS
                 </span>
                 <span className="rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-text-secondary">
                   {source ?? "loading"}

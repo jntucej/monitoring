@@ -37,8 +37,8 @@ const nextConfig = {
     return [
       {
         source: "/:path*",
-        has: [{ type: "host", value: "www.monitor.ucej.in" }],
-        destination: "https://monitor.ucej.in/:path*",
+        has: [{ type: "host", value: "www.campus.ucej.in" }],
+        destination: "https://campus.ucej.in/:path*",
         permanent: true,
       },
       {

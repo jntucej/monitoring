@@ -167,7 +167,7 @@ function ExamBranchDocsInner() {
             <ExternalLink className="w-4 h-4 text-action-info shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-white">
-                Gate Monitor API Reference
+                CEJOS API Reference
               </p>
               <p className="text-xs text-text-muted">
                 OpenAPI 3.0 spec for all system endpoints

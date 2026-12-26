@@ -79,7 +79,7 @@ export default function TermsPage() {
       <h1 className="mt-6 text-3xl font-bold md:text-4xl">Terms of Service</h1>
       <p className="mt-3 text-text-secondary">
         These terms govern use of the {COLLEGE.officialName} campus portal
-        ({COLLEGE.shortName} Gate Monitor), including gate passes, attendance,
+        ({COLLEGE.shortName} CEJOS), including gate passes, attendance,
         mess services, notifications, and role-based dashboards. By creating an
         account or signing in, you agree to these terms. The portal is operated
         by {COLLEGE.officialName}, an autonomous constituent college of

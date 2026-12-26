@@ -134,7 +134,7 @@ export const DATASETS: Record<string, DatasetDef> = {
   },
   exceptions: {
     label: "Gate exceptions",
-    table: "public.gate_exceptions",
+    table: "public.location_exceptions",
     dateField: "created_at",
     fields: {
       event_type: T("Event type"), status: T("Status"), severity: T("Severity"),

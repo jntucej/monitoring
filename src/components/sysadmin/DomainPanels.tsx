@@ -18,7 +18,7 @@ import { AuditContent } from "@/components/sysadmin/domains/governance/AuditCont
 import { ComplianceContent } from "@/components/sysadmin/domains/governance/ComplianceContent";
 import { PeopleContent } from "@/components/sysadmin/domains/identity/PeopleContent";
 import { PromotionsContent } from "@/components/sysadmin/domains/identity/PromotionsContent";
-import { HealthContent } from "@/components/sysadmin/domains/monitoring/HealthContent";
+import { HealthContent } from "@/components/sysadmin/domains/cejos/HealthContent";
 import { FeatureFlagsContent } from "@/components/sysadmin/domains/platform/FeatureFlagsContent";
 import { IntegrationsContent } from "@/components/sysadmin/domains/platform/IntegrationsContent";
 import { NotificationsContent } from "@/components/sysadmin/domains/platform/NotificationsContent";

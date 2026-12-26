@@ -1,6 +1,6 @@
 // src/lib/rag/selfgraph.ts
 //
-// SelfGraph / Knowledge Graph engine for the Gate Monitor Bot.
+// SelfGraph / Knowledge Graph engine for the CEJOS Bot.
 // Inspired by hydra-db/selfgraph: turns institutional entities (people,
 // positions, departments, hostels, exams, rules) and their relationships
 // into an in-memory or DB-backed self-updating knowledge graph that enriches

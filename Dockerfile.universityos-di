@@ -1,0 +1,50 @@
+# UniversityOS Document Intelligence service (in-repo FastAPI app).
+# Single sidecar container: runs universityos/services/web_app.py, which
+# exposes the document-intelligence engine at /api/v1/intelligence/*.
+#
+# Provider-independent: no LLM endpoint is required at build time. When
+# LLM_PROVIDER / LLM_PROVIDER_BASE_URL / LLM_MODEL are unset, the engine
+# runs the full deterministic pipeline and marks LLM-dependent stages
+# BLOCKED_PROVIDER_UNAVAILABLE (never a fake success path).
+#
+# DB: shares the app's authoritative Postgres (DI_DATABASE_URL). There is
+# exactly one database - the intelligence schema lives alongside the app.
+
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /app
+
+# Copy only the in-repo service code + its package manifests (no build
+# context bloat; .dockerignore keeps node_modules out of the context).
+COPY universityos/services/ /app/services/
+
+# Runtime deps. The document_intelligence layer needs: fastapi/uvicorn
+# (web app), httpx (provider adapters + gate connector), sqlalchemy +
+# psycopg (Postgres store), pydantic (contracts), python-multipart
+# (file upload). OCR is optional: pytesseract + tesseract-ocr only when
+# LLM/OCR backends are configured at runtime; the engine degrades to
+# native PDF text extraction otherwise.
+RUN pip install --no-cache-dir \
+    "fastapi>=0.115,<1" \
+    "uvicorn[standard]>=0.30,<1" \
+    "httpx>=0.27" \
+    "sqlalchemy>=2.0" \
+    "psycopg[binary]>=3.1" \
+    "pydantic>=2" \
+    "python-multipart>=0.0.9" \
+    "jsonschema>=4"
+
+# Optional OCR: install tesseract so scanned-page OCR works if the host
+# provides a model; absent it the extractor falls back to native text.
+RUN apk add --no-cache tesseract-ocr \
+    && pip install --no-cache-dir pytesseract
+
+EXPOSE 8000
+
+# The app reads DI_DATABASE_URL, LLM_* and CLAMD_* from the environment
+# (see docker-compose.yml). Binds 0.0.0.0 inside the container network;
+# the service is loopback-published on the host only.
+CMD ["uvicorn", "services.web_app:app", "--host", "0.0.0.0", "--port", "8000", "--app-dir", "/app"]

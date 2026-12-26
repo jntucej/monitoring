@@ -1,5 +1,5 @@
 // src/app/not-found.tsx
-// Gate Monitor Global 404 — Interactive Aquarium ("This page sank")
+// CEJOS Global 404 — Interactive Aquarium ("This page sank")
 // Renders the immersive aquatic aquarium simulation whenever any route gives a 404.
 //
 // The wrapper is a fixed, full-viewport dark layer so the aquarium fills the
@@ -10,7 +10,7 @@ import { NOINDEX_METADATA } from "@/lib/seo";
 import type { Metadata } from "next";
 import Aquarium404 from "@/components/shared/Aquarium404";
 
-export const metadata: Metadata = { ...NOINDEX_METADATA, title: "Page Not Found · Gate Monitor" };
+export const metadata: Metadata = { ...NOINDEX_METADATA, title: "Page Not Found · CEJOS" };
 
 export default function GlobalNotFound() {
   return (

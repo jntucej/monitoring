@@ -16,7 +16,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+async function hostelCrossRefGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const days = Number(req.nextUrl.searchParams.get("days") || 3);
 
   const today = new Date();
@@ -95,6 +95,6 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
   });
 }
 
-export const GET = withAuthorization(handleGet, {
+export const GET = withAuthorization(hostelCrossRefGet, {
   requiredRole: ["student", "faculty", "staff", "hod", "oie", "admin", "sysadmin", "supervisor", "exam_superintendent", "vice_principal", "principal"],
 });

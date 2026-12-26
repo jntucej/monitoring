@@ -38,7 +38,7 @@ export default function GateWallPage() {
       <DrillDownNav links={ [
   { href: "/supervisor/gates/live", label: "Live" },
   { href: "/supervisor/gates/activity", label: "Activity" },
-  { href: "/supervisor/gates/monitoring", label: "Monitoring" },
+  { href: "/supervisor/gates/cejos", label: "Monitoring" },
 ] } />
 </div>
   );

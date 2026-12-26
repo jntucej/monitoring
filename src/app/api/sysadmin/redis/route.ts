@@ -4,7 +4,7 @@ import os from "os";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { query } from "@/lib/postgres";
-import { promQuery } from "@/lib/monitoring";
+import { promQuery } from "@/lib/cejos";
 import { createClient } from "redis";
 
 /**

@@ -9,7 +9,7 @@
  *    Year  College  Entry/Degree  Department  Sequence
  *    (2)   (2 α)    (2 αnum)      (2 digits)  (2 αnum)
  *
- * Reference: SEMANTICS_GATE_MONITOR.md § roll-number structural blueprint
+ * Reference: SEMANTICS_cejos.md § roll-number structural blueprint
  *            + user-provided decoding model.
  */
 

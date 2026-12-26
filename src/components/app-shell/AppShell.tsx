@@ -17,7 +17,7 @@ interface AppShellProps {
   navItems?: NavItem[];
 }
 
-export function AppShell({ children, roleTitle = "Gate Monitor", navItems = [] }: AppShellProps) {
+export function AppShell({ children, roleTitle = "CEJOS", navItems = [] }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 

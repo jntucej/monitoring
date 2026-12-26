@@ -17,7 +17,7 @@ const tiles = [
   { href: "/supervisor/team/posts", label: "Guard posts", icon: Shield },
   { href: "/supervisor/team/curfew", label: "Curfew", icon: Users },
   { href: "/supervisor/gates/live", label: "Gates live", icon: DoorOpen },
-  { href: "/supervisor/gates/monitoring", label: "Monitoring", icon: DoorOpen },
+  { href: "/supervisor/gates/cejos", label: "Monitoring", icon: DoorOpen },
   { href: "/supervisor/gates/activity", label: "Activity", icon: DoorOpen },
   { href: "/supervisor/gates/wall", label: "Wall", icon: DoorOpen },
   { href: "/supervisor/response/escalations", label: "Escalations", icon: Siren },

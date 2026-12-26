@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import * as fs from "fs";
 
-const BASE = "https://monitor.ucej.in";
+const BASE = "https://campus.ucej.in";
 const CREDS = JSON.parse(fs.readFileSync("/root/monitoring/scripts/smoke-creds.json", "utf8"));
 
 async function probe() {

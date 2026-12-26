@@ -10,7 +10,7 @@
 // No route currently imports the old functions — verified by grep before
 // this rewrite.
 
-export const rpName = process.env.WEBAUTHN_RP_NAME ?? "Gate Monitor";
+export const rpName = process.env.WEBAUTHN_RP_NAME ?? "CEJOS";
 export const rpID = process.env.WEBAUTHN_RP_ID ?? "localhost";
 export const origin = process.env.WEBAUTHN_ORIGIN ?? "http://localhost:3000";
 

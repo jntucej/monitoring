@@ -1,5 +1,5 @@
 /**
- * Server-Sent Events endpoint for real-time gate monitoring.
+ * Server-Sent Events endpoint for real-time CEJOS Monitoring.
  * This replaces the WebSocket at /ws since WS isn't supported by Next.js serverless.
  *
  * GET /api/gate/stream — Real-time SSE endpoint for gate status updates.

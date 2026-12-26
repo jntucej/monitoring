@@ -40,7 +40,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   useEffect(() => {
     if (title && typeof document !== "undefined") {
-      document.title = `${title} | Gate Monitor`;
+      document.title = `${title} | CEJOS`;
     }
   }, [title]);
 

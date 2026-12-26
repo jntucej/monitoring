@@ -43,8 +43,11 @@ function loadEnvFile(filePath: string, override = false) {
   }
 }
 
-// Load authoritative production .env first
-loadEnvFile(join(rootDir, ".env"), true);
+// Load .env only to fill gaps: never override vars supplied by the runtime
+// (compose `env_file` / `environment`). A stray `.env` baked into the image
+// must not clobber the container's live connection settings (e.g. the
+// POSTGRES_HOST=postgres the migrate service is given).
+loadEnvFile(join(rootDir, ".env"), false);
 
 // Check if a TCP port is open locally
 async function isPortOpen(host: string, port: number): Promise<boolean> {
@@ -275,7 +278,7 @@ async function main() {
       // version-key (filename == version in legacy rows), so we look it up via
       // checksums.get(version) as a final fallback.
       const placeholderSkipped = (c?: string | undefined) =>
-        c !== undefined && c !== "legacy-no-checksum" ? c : undefined;
+        c !== undefined && c !== "legacy-no-checksum" && c !== "pending-checksum" ? c : undefined;
       const prev =
         placeholderSkipped(checksums.get(f.name)) ??
         placeholderSkipped(checksums.get(f.name.replace(/\.sql$/, ""))) ??
@@ -311,6 +314,24 @@ async function main() {
           // Re-stamp the checksum so future runs see a clean match, but do NOT
           // re-run the SQL (the original migration already ran on this DB).
           console.log(`✓ ${f.name} (drifted, --force: re-stamping checksum, SQL not re-run)`);
+          await client.query(
+            "UPDATE schema_migrations SET checksum = $1 WHERE version = $2 OR filename = $3",
+            [sum, version, f.name]
+          ).catch(() => {});
+          skipped++;
+          continue;
+        }
+        // Distinguish "legacy row recorded a placeholder instead of a real
+        // checksum" from genuine content drift. Placeholders ('pending-checksum',
+        // '' NULL-ish) mean the file was applied long before checksums were
+        // enforced — the SQL already ran on this DB; re-stamp and move on.
+        const isPlaceholder =
+          prev === "pending-checksum" ||
+          prev === "legacy-no-checksum" ||
+          prev === "" ||
+          prev === null;
+        if (recorded && isPlaceholder) {
+          console.log(`✓ ${f.name} (applied with placeholder checksum — re-stamping, SQL not re-run)`);
           await client.query(
             "UPDATE schema_migrations SET checksum = $1 WHERE version = $2 OR filename = $3",
             [sum, version, f.name]

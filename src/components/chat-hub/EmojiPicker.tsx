@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Search, X, Clock, Smile, Heart, ThumbsUp, Sad, Fire } from "lucide-react";
+import { Search, X, Clock, Smile, Heart, ThumbsUp, Sad, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type CategoryId = "frequent" | "people" | "objects" | "activities" | "symbols";
@@ -43,7 +43,7 @@ const CATEGORIES: Category[] = [
   { id: "people", label: "People", icon: Smile },
   { id: "objects", label: "Objects", icon: Heart },
   { id: "activities", label: "Activities", icon: ThumbsUp },
-  { id: "symbols", label: "Symbols", icon: Fire },
+  { id: "symbols", label: "Symbols", icon: Flame },
 ];
 
 interface EmojiPickerProps {

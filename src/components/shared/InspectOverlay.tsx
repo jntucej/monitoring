@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * InspectOverlay — a developer inspect mode for Gate Monitor.
+ * InspectOverlay — a developer inspect mode for CEJOS.
  *
  * Click any element and it shows the page route, the button label (when
  * clicked on a button), the capability that gates it, and what the data

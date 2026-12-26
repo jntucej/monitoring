@@ -22,7 +22,7 @@ interface OverviewData {
   api: { source: string; note: string };
 }
 
-export function CommandCenter() {
+function CommandCenter() {
   const [data, setData] = React.useState<OverviewData | undefined>(undefined);
   const [error, setError] = React.useState<string | undefined>(undefined);
   const [loading, setLoading] = React.useState(true);

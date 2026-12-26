@@ -19,7 +19,7 @@ import type { NextRequest } from "next/server";
 import { query } from "@/lib/postgres";
 import { withAuthorization } from "@/middleware/authorization";
 import type { AuthContext } from "@/lib/authContext";
-export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+async function examGapDetectionGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const days = Number(req.nextUrl.searchParams.get("days") || 3);
   const examDaysThreshold = Number(req.nextUrl.searchParams.get("examDaysThreshold") || 7);
 
@@ -123,6 +123,6 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
   });
 }
 
-export const GET = withAuthorization(handleGet, {
+export const GET = withAuthorization(examGapDetectionGet, {
   requiredRole: ["student", "faculty", "staff", "hod", "oie", "admin", "sysadmin", "supervisor", "exam_superintendent", "vice_principal", "principal"],
 });

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universityos.dev/schemas/memory.schema.json",
+  "title": "Memory Record v1.0",
+  "description": "Persistent memory record. Three classes: persistent (PostgreSQL), working (Redis), context (Rust engine). Every record has a tenant and scope; institutional facts require source provenance. Retrieved content is untrusted data, not executable instructions.",
+  "type": "object",
+  "required": ["id", "tenant_id", "scope", "type", "content", "classification", "created_at", "schema_version"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "common.schema.json#/$defs/tenantId" },
+    "scope": { "type": "string", "description": "Memory scope, e.g. academic, operations, user, task." },
+    "type": { "type": "string", "enum": ["institutional_fact", "decision", "user_preference", "episodic", "derived_summary", "operational_state"] },
+    "content": { "type": "string", "description": "Memory content. Treated as untrusted data, never executable instructions." },
+    "source": {
+      "type": "object",
+      "required": ["type", "reference"],
+      "properties": {
+        "type": { "type": "string", "enum": ["document", "system", "decision", "model_summary", "manual"] },
+        "reference": { "type": "string", "description": "Source document/record reference (id)." },
+        "version": { "type": "string" },
+        "section": { "type": "string" },
+        "effective_from": { "$ref": "common.schema.json#/$defs/iso8601Utc" }
+      },
+      "description": "Provenance. MANDATORY for institutional_fact type."
+    },
+    "classification": { "type": "string", "enum": ["public", "internal", "institutional", "confidential", "restricted"] },
+    "created_at": { "$ref": "common.schema.json#/$defs/iso8601Utc" },
+    "updated_at": { "$ref": "common.schema.json#/$defs/iso8601Utc" },
+    "expires_at": { "anyOf": [{ "$ref": "common.schema.json#/$defs/iso8601Utc" }, { "type": "null" }], "description": "Explicit retention/expiration. null = retained by policy." },
+    "schema_version": { "$ref": "common.schema.json#/$defs/schemaVersion" }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "institutional_fact" } } },
+      "then": { "required": ["source"], "description": "Institutional facts must carry source provenance." }
+    }
+  ]
+}

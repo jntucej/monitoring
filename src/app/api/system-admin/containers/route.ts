@@ -5,7 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
-import { promQuery } from "@/lib/monitoring";
+import { promQuery } from "@/lib/cejos";
 import { restartContainer } from "@/lib/docker";
 
 async function promSafe(query: string) {

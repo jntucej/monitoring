@@ -6,7 +6,7 @@ import { query } from "@/lib/postgres";
  * MSG91 delivery receipt webhook.
  *
  * Configure in the MSG91 dashboard → Settings → Webhooks:
- *   URL    = https://monitor.ucej.in/api/webhooks/sms
+ *   URL    = https://campus.ucej.in/api/webhooks/sms
  *   Secret = MSG91_WEBHOOK_SECRET (sent as the 'X-MSG91-Secret' header)
  *
  * MSG91 sends events: sent, delivered, failed, dnd, expired.

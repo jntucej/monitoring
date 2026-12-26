@@ -1,0 +1,25 @@
+[package]
+name = "memory-engine"
+version = "0.1.0"
+edition = "2021"
+description = "UniversityOS Rust memory engine: tenant/scope-aware retrieval, token budgeting, provenance, dedup, expiration. PostgreSQL is authoritative storage; this crate provides the library + service interface."
+
+[lib]
+name = "memory_engine"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.10", features = ["v4", "serde"] }
+
+[[bin]]
+name = "memory-engine"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2
+lto = true
+strip = true

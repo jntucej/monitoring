@@ -45,7 +45,7 @@ export async function generateQrToken(
     .setJti(jti)
     .setIssuedAt(now)
     .setExpirationTime(now + ttlSeconds)
-    .setIssuer('gate-monitor')
+    .setIssuer('cejos')
     .setAudience('gate-scanner')
     .sign(getSigningKey());
 }
@@ -57,7 +57,7 @@ export async function validateQrToken(token: string): Promise<QrTokenClaims | nu
   let claims: QrTokenClaims;
   try {
     const { payload } = await jwtVerify(token, getSigningKey(), {
-      issuer: 'gate-monitor',
+      issuer: 'cejos',
       audience: 'gate-scanner',
       algorithms: ['HS256'],
     });

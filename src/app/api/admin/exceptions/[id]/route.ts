@@ -10,7 +10,7 @@ import type { AuthContext } from "@/lib/authContext";
  * Single movement-log exception (correction / manual / flagged / denied scan)
  * plus its review state. The exception record lives in `movement_logs`; the
  * review lifecycle (reviewed/assigned/investigating/resolved/closed) is a
- * separate `gate_exceptions` row keyed by `source_event_id`, so the original
+ * separate `location_exceptions` row keyed by `source_event_id`, so the original
  * movement record is never mutated. `scan_type` is derived server-side from
  * the `is_manual` boolean so consumers can rely on 'manual' | 'device'.
  */
@@ -54,7 +54,7 @@ async function handleGet(
         LEFT JOIN public.users u ON u.id = ml.user_id
         LEFT JOIN LATERAL (
               SELECT ge.status, ge.assigned_to, ge.resolved_by, ge.resolved_at, ge.root_cause
-                FROM public.gate_exceptions ge
+                FROM public.location_exceptions ge
                WHERE ge.source_event_id = ml.id
                ORDER BY ge.created_at DESC
                LIMIT 1
@@ -89,7 +89,7 @@ export const GET = withApiChain(handleGet, {
 /**
  * POST /api/admin/exceptions/[id]
  *
- * Exception review lifecycle, tracked on a `gate_exceptions` row keyed by
+ * Exception review lifecycle, tracked on a `location_exceptions` row keyed by
  * `source_event_id = movement_logs.id` so the original movement record is
  * never mutated. Body:
  *   { action: "review" | "assign" | "escalate" | "resolve",
@@ -155,7 +155,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }): Pr
 
     // Find the latest review record for this movement event.
     const { rows: exRows } = await query<{ id: string; status: string }>(
-      `SELECT id, status FROM public.gate_exceptions
+      `SELECT id, status FROM public.location_exceptions
         WHERE source_event_id = $1
         ORDER BY created_at DESC
         LIMIT 1`,
@@ -209,7 +209,7 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }): Pr
 
     if (existing) {
       await query(
-        `UPDATE public.gate_exceptions
+        `UPDATE public.location_exceptions
            SET status = $2,
                assigned_to = COALESCE($3, assigned_to),
                resolved_by = CASE WHEN $2 = 'resolved' THEN $4 ELSE resolved_by END,
@@ -228,8 +228,8 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }): Pr
         );
       }
       await query(
-        `INSERT INTO public.gate_exceptions (
-             id, event_type, gate_id, status, source_event_id,
+        `INSERT INTO public.location_exceptions (
+             id, event_type, location_id, status, source_event_id,
              assigned_to, resolved_by, resolved_at, root_cause, notes, payload
            ) VALUES (
              gen_random_uuid(), 'movement_review', $1, $2, $3,

@@ -122,8 +122,8 @@ export function TaskContinuity() {
         useTaskDraftStore.getState().removeDraft(draft.taskType, draft.position);
         // Also remove from server (best effort)
         const raw =
-          sessionStorage.getItem("gate-monitor-auth") ??
-          localStorage.getItem("gate-monitor-auth");
+          sessionStorage.getItem("cejos-auth") ??
+          localStorage.getItem("cejos-auth");
         if (raw) {
           const parsed = JSON.parse(raw);
           const token = parsed?.state?.token;

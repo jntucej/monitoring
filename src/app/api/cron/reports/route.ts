@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
           await sendEmail({
             to: to.trim(),
             subject: `[Automated Report] ${reportTitle}`,
-            body: `Your scheduled report "${reportTitle}" was generated successfully at ${now}.\n\nView details in Gate Monitor Admin Panel.`,
+            body: `Your scheduled report "${reportTitle}" was generated successfully at ${now}.\n\nView details in CEJOS Admin Panel.`,
           });
         }
       }

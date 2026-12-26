@@ -18,7 +18,7 @@ import { formatTime, displayId } from "@/lib/utils";
 
 /**
  * LiveActivityFeed — a compact "Live" feed of relevant events sourced from
- * the GateMonitorWS live channel (via useGlass). Renders gate status
+ * the cejosWS live channel (via useGlass). Renders gate status
  * changes and alerts filtered to the user's scope (the operator's own gate
  * when they have one, otherwise campus-wide). Falls back to a static
  * empty list when the socket is disconnected.

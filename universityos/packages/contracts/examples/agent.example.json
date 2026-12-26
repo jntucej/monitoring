@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "id": "academic-agent",
+  "name": "Academic Agent",
+  "version": "0.1.0",
+  "description": "Answers questions using approved academic regulations, syllabi and academic calendar information.",
+  "tenant_scope": { "mode": "tenant" },
+  "capabilities": ["academic.read"],
+  "input": { "schema": "academic-query.v1" },
+  "output": { "schema": "academic-answer.v1" },
+  "execution": {
+    "timeout_seconds": 30,
+    "max_retries": 1,
+    "max_output_tokens": 512
+  },
+  "model": {
+    "profile": "local-small",
+    "external_fallback": false
+  },
+  "memory": {
+    "read_scopes": ["academic"],
+    "write_scopes": []
+  },
+  "approval": {
+    "required_for": ["academic.record.modify"]
+  }
+}

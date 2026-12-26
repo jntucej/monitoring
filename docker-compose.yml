@@ -227,6 +227,9 @@ services:
       - POSTGRES_HOST=${POSTGRES_HOST:-postgres}
       - POSTGRES_PORT=${POSTGRES_PORT:-5432}
       - DATABASE_URL=postgres://gate_app:${GATE_APP_PASSWORD:-${POSTGRES_PASSWORD:?POSTGRES_PASSWORD or GATE_APP_PASSWORD must be set}}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-gate_monitor}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:-}
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID:-}
+      - KEYCLOAK_ISSUER=${KEYCLOAK_ISSUER:-}
       - MONITORING_PROM_URL=${MONITORING_PROM_URL:-http://prometheus:9090}
       - MONITORING_LOKI_URL=${MONITORING_LOKI_URL:-}
       - MONITORING_GRAFANA_URL=${MONITORING_GRAFANA_URL:-}
@@ -374,6 +377,9 @@ services:
       # pool (web: PG_MAX_POOL_SIZE=20, worker: PG_MAX_POOL_SIZE=10 → 30 total,
       # well under the default max_connections=100).
       - PG_MAX_POOL_SIZE=10
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:-}
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID:-}
+      - KEYCLOAK_ISSUER=${KEYCLOAK_ISSUER:-}
       - MONITORING_PROM_URL=${MONITORING_PROM_URL:-http://prometheus:9090}
       - MONITORING_LOKI_URL=${MONITORING_LOKI_URL:-}
       - MONITORING_GRAFANA_URL=${MONITORING_GRAFANA_URL:-}
@@ -432,7 +438,7 @@ services:
     container_name: gate_caddy
     restart: always
     cpu_shares: 192
-    mem_limit: 128m
+    mem_limit: 256m
     cap_drop: [ALL]
     # Caddy needs to write PID files and (as root) bind ports; with
     # cap_drop ALL it must be explicitly granted back.
@@ -456,7 +462,7 @@ services:
     networks:
       - gate-net
 
-  # D1: host-mode (systemd/cloudflared-gate-monitor.service) is the
+  # D1: host-mode (systemd/cloudflared-cejos.service) is the
   # recommended path. This container only runs when explicitly requested
   # with `--profile compose`; the default `docker compose up` skips it.
   cloudflared:
@@ -465,9 +471,9 @@ services:
     restart: always
     profiles: ["compose"]
     # D1: This service is the container-mode tunnel. The host-mode tunnel
-    # (systemd/cloudflared-gate-monitor.service) and this one fight for the
+    # (systemd/cloudflared-cejos.service) and this one fight for the
     # same Cloudflare tunnel token when both are enabled. Pick ONE path:
-    #   - Host-mode (recommended): enable cloudflared-gate-monitor.service,
+    #   - Host-mode (recommended): enable cloudflared-cejos.service,
     #     and add `profiles: [compose]` to the cloudflared service so it is
     #     not created under the default profile. The host-mode tunnel is more
     #     operationally robust: it starts before Docker, so a
@@ -495,6 +501,55 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+
+  # ---------------------------------------------------------------------------
+  # universityos-di - in-repo Document Intelligence service (FastAPI
+  # web_app.py from universityos/). Single sidecar container, loopback-
+  # published on the host; reachable from other gate-net containers by
+  # hostname. Keeps the whole intelligence stack inside this one product -
+  # no external registry, no second codebase.
+  # ---------------------------------------------------------------------------
+  universityos-di:
+    image: universityos-di:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.universityos-di
+    container_name: gate_universityos_di
+    restart: always
+    cpu_shares: 384
+    mem_limit: ${DI_MEM_LIMIT:-512m}
+    mem_reservation: 128m
+    ports:
+      - "127.0.0.1:8010:8000"
+    environment:
+      # DB access: same authoritative DB as the app (documents, change_sets,
+      # execution_* etc.) - exactly ONE database, no second one.
+      - DI_DATABASE_URL=postgresql+psycopg://${GATE_APP_PASSWORD:-${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}}@postgres:5432/${POSTGRES_DB:-gate_monitor}
+      # LLM: fully optional. When unset the engine runs the full deterministic
+      # pipeline and marks LLM-dependent stages BLOCKED_PROVIDER_UNAVAILABLE -
+      # never a fake success path.
+      - LLM_PROVIDER=${LLM_PROVIDER:-}
+      - LLM_PROVIDER_BASE_URL=${LLM_PROVIDER_BASE_URL:-}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      # Malware scanning: optional ClamAV daemon; NoOp when unset.
+      - CLAMD_HOST=${CLAMD_HOST:-}
+      - CLAMD_PORT=${CLAMD_PORT:-}
+      - UNIVERSITYOS_TENANT=${UNIVERSITYOS_TENANT:-ucej}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - gate-net
 
   alertmanager:
     image: prom/alertmanager:v0.28.1
@@ -531,7 +586,7 @@ services:
   # compilation. Alerts POST to the worker's falco-webhook listener
   # (worker/webhooks/falco_receiver.js — see L8b).
   falco:
-    image: falcosecurity/falco-no-driver:latest
+    image: falcosecurity/falco-no-driver@sha256:ba05dfb209cc1c2e912ce116d230b5f59c4542e7286f05b663c499066d5d6a42
     container_name: gate_falco
     # BLOCKED 2026-12-14: host kernel (Debian 6.12 hardening) rejects
     # BPF_MAP_TYPE_RINGBUF for the eBPF probe — "libpman: ring buffer map

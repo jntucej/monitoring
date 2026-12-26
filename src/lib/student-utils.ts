@@ -1,7 +1,7 @@
 /**
  * Auth & error helpers for student-dashboard surfaces.
  *
- * The persisted zustand store (localStorage key `gate-monitor-auth`) mixes
+ * The persisted zustand store (localStorage key `cejos-auth`) mixes
  * camelCase and snake_case shapes depending on which login leg wrote it, so
  * roll extraction must tolerate both. These helpers centralize that logic so
  * every dashboard surface degrades gracefully instead of failing on a raw
@@ -14,7 +14,7 @@ import type { User } from "@/lib/types";
 /**
  * Best-effort roll (user's unique_id) extraction.
  * 1. Live zustand store (canonical camelCase shape, `toUser`-normalized).
- * 2. Persisted `gate-monitor-auth` JSON (localStorage first, then
+ * 2. Persisted `cejos-auth` JSON (localStorage first, then
  *    sessionStorage) — tolerates both `state.user` and top-level `user`,
  *    plus uniqueId / unique_id / roll.
  * Returns null when no roll can be recovered (caller should show a friendly
@@ -26,7 +26,7 @@ export function extractStudentRoll(user: User | null | undefined): string | null
   try {
     const raw =
       (typeof window !== "undefined"
-        ? window.localStorage.getItem("gate-monitor-auth") ?? window.sessionStorage.getItem("gate-monitor-auth")
+        ? window.localStorage.getItem("cejos-auth") ?? window.sessionStorage.getItem("cejos-auth")
         : null) ?? null;
     if (!raw) return null;
     const parsed = JSON.parse(raw);

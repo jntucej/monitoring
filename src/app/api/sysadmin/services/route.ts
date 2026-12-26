@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { checkSystemHealth } from "@/lib/health";
-import { promQuery } from "@/lib/monitoring";
+import { promQuery } from "@/lib/cejos";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 

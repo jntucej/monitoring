@@ -8,7 +8,7 @@ async function main(){
   const ctx = await b.newContext();
   const page = await ctx.newPage();
   // login as the sakuga girl (she has the home console + reviews)
-  await page.goto("https://monitor.ucej.in/login", { waitUntil: "networkidle" });
+  await page.goto("https://campus.ucej.in/login", { waitUntil: "networkidle" });
   await page.fill("#identifier", "25JJ1D5810");
   await page.fill("#password", "Girl@Demo123");
   await page.click("button:has-text('Sign In')");
@@ -23,7 +23,7 @@ async function main(){
     await page.waitForTimeout(300);
     report[w] = {};
     for (const r of routes) {
-      await page.goto("https://monitor.ucej.in" + r, { waitUntil: "networkidle" });
+      await page.goto("https://campus.ucej.in" + r, { waitUntil: "networkidle" });
       await page.waitForTimeout(1500);
       const info = await page.evaluate(() => {
         const de = document.documentElement;

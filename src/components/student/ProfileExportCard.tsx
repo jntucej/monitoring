@@ -70,7 +70,7 @@ export function ProfileExportCard() {
   const exportContact = useCallback(() => {
     setBusy("contact");
     const lines = [
-      "Gate Monitor — Student Contact Card",
+      "CEJOS — Student Contact Card",
       "=====================================",
       `Name:      ${displayName}`,
       `Roll:      ${displayRoll ?? "—"}`,

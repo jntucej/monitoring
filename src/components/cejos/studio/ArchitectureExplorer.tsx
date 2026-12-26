@@ -318,7 +318,7 @@ export default function ArchitectureExplorer() {
                     Priority 1 · Campus-Controlled
                   </p>
                   <div className="space-y-1.5">
-                    {["Gate Monitor", "PostgreSQL", "Prometheus/Grafana", "Document Repo", "Email"].map(
+                    {["CEJOS", "PostgreSQL", "Prometheus/Grafana", "Document Repo", "Email"].map(
                       (name) => (
                         <div key={name} className="flex items-center gap-2 text-xs text-foreground/80">
                           <Database className="size-3 text-emerald" />

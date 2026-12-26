@@ -12,7 +12,7 @@ import { usePolling } from "@/hooks/usePolling";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { Activity, AlertTriangle } from "lucide-react";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
-import { ObservabilityStackPanel } from "@/components/sysadmin/monitoring/ObservabilityStackPanel";
+import { ObservabilityStackPanel } from "@/components/sysadmin/cejos/ObservabilityStackPanel";
 
 interface HealthData {
   status: "healthy" | "degraded" | "unhealthy";

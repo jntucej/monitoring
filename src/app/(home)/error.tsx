@@ -18,7 +18,7 @@ export default function HomeError({
     <div className="flex min-h-dvh flex-col items-center justify-center bg-bg-base px-6 text-text-primary">
       <h2 className="mb-4 text-2xl font-light tracking-tight">The story encountered a silence.</h2>
       <p className="mb-8 max-w-sm text-text-muted">
-        Something unexpected occurred while rendering the gate monitor.
+        Something unexpected occurred while rendering the CEJOS.
       </p>
       <div className="flex items-center gap-4">
         <button

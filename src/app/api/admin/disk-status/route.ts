@@ -51,7 +51,7 @@ async function handleGet(req: NextRequest) {
     }
 
     // Check database size
-    const dbSizeResult = await query(`SELECT pg_size_pretty(pg_database_size('gate_monitor')) as size`);
+    const dbSizeResult = await query(`SELECT pg_size_pretty(pg_database_size('cejos')) as size`);
     const databaseSize = dbSizeResult.rows[0]?.size || 'N/A';
 
     // Check backup frequency

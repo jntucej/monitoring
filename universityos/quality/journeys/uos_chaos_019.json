@@ -1,0 +1,18 @@
+{
+  "id": "UOS-CHAOS-019",
+  "name": "An approval expires",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-principal",
+    "role": "principal"
+  },
+  "method": "GET",
+  "path": "/api/v1/approvals",
+  "body": null,
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": 200,
+    "expiry_supported": true
+  }
+}

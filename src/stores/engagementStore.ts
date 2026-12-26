@@ -100,7 +100,7 @@ export const useEngagementStore = create<EngagementState & EngagementActions>()(
         }),
     }),
     {
-      name: "gate-monitor-engagement",
+      name: "cejos-engagement",
       storage: createJSONStorage(() =>
         typeof window !== "undefined"
           ? localStorage

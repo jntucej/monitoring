@@ -1,0 +1,22 @@
+# UniversityOS deployment isolation contract.
+#
+# This file is the machine-checkable statement that UniversityOS is a
+# SEPARATE Compose project from Gate Monitor. The test in
+# tests/deployment/test_deployment_isolation.py enforces these invariants.
+
+project_name: universityos
+network: universityos-network
+env_file: universityos.env        # gitignored; never committed
+# UniversityOS must never reference or modify Gate Monitor resources:
+gate_monitor:
+  project: gate                   # separate compose project
+  containers: [gate_web, gate_worker, gate_postgres, gate_redis, gate_caddy]
+  policy: read-only-api-only      # no schema changes, no restarts, no rebuilds
+database:
+  engine: postgres
+  database: universityos          # isolated logical database
+  isolated_from_gate: true
+redis:
+  namespace: universityos
+  isolated_from_gate: true
+no_public_db_ports: true

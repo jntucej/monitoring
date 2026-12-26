@@ -47,7 +47,7 @@ export async function getPostgresPool(): Promise<Pool> {
         poolOpts.port = u.port ? parseInt(u.port, 10) : 5432;
         poolOpts.user = decodeURIComponent(u.username || "postgres");
         if (u.password) poolOpts.password = decodeURIComponent(u.password);
-        poolOpts.database = u.pathname.replace(/^\/+/, "") || "gate_monitor";
+        poolOpts.database = u.pathname.replace(/^\/+/, "") || "cejos";
       } catch {
         // malformed DSN — fall back to the raw connectionString
         poolOpts.connectionString = dsn;
@@ -57,7 +57,7 @@ export async function getPostgresPool(): Promise<Pool> {
       poolOpts.port = parseInt(process.env.POSTGRES_PORT || "5432", 10);
       poolOpts.user = process.env.POSTGRES_USER || "postgres";
       poolOpts.password = process.env.POSTGRES_PASSWORD || "postgres";
-      poolOpts.database = process.env.POSTGRES_DB || "gate_monitor";
+      poolOpts.database = process.env.POSTGRES_DB || "cejos";
     }
     const instance = new PgPool(poolOpts) as Pool;
 

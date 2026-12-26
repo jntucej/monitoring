@@ -7,7 +7,7 @@ import { getCached, setCached } from './cache';
 
 const MOBILE_TOKEN_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 const MOBILE_AUDIENCE = 'gate-mobile';
-const MOBILE_ISSUER = 'gate-monitor';
+const MOBILE_ISSUER = 'cejos';
 
 let cachedKey: Uint8Array | null = null;
 let cachedKeySource = '';

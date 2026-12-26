@@ -226,7 +226,7 @@ export const liveAdapter: AutopilotDataAdapter = {
     // backlog) plus the active agent registry. No fixture data: every node
     // and edge is derived from real endpoints; when a source is unavailable
     // the node carries state "unavailable" instead of a fabricated value.
-    const [services, agents] = await Promise.all([
+    const [services, agents, universityos] = await Promise.all([
       requestJson<{
         ecosystem?: {
           overall?: string;
@@ -235,6 +235,12 @@ export const liveAdapter: AutopilotDataAdapter = {
         };
       }>(SERVICES_API),
       this.listAgents().catch(() => [] as Agent[]),
+      // UniversityOS merged layer (in-app): live gate locations as universe
+      // nodes. Read-only; on failure it degrades to an empty node set, never
+      // to fixture data.
+      requestJson<{ universe?: { nodes?: Array<{ kind: string; ref: string; name: string }>; source?: string } }>(
+        "/api/sysadmin/autopilot/universityos"
+      ).catch(() => null),
     ]);
 
     const probes = services?.ecosystem?.probes ?? [];
@@ -252,6 +258,14 @@ export const liveAdapter: AutopilotDataAdapter = {
         id: `agent-${a.id}`,
         ref: { id: a.id, kind: "agent", label: a.name },
         state: a.state,
+      });
+    }
+    // UniversityOS gate-universe nodes: live locations from the cejos DB.
+    for (const row of universityos?.universe?.nodes ?? []) {
+      nodes.push({
+        id: `gate-${row.ref}`,
+        ref: { id: row.ref, kind: "gate", label: row.name },
+        state: "ok",
       });
     }
     const edges: UniverseEdge[] = [];
@@ -309,7 +323,7 @@ export const liveAdapter: AutopilotDataAdapter = {
       body: JSON.stringify({
         action: "create-mission",
         objective: input.objective,
-        workspace_id: "gate_monitor",
+        workspace_id: "cejos",
         mode: "approval_required",
         context_limit: 8192,
         max_steps: 20,

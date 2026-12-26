@@ -26,7 +26,7 @@ export default function CinematicLoginPage() {
             <div className="w-56 h-56 sm:w-72 sm:h-72 md:w-80 md:h-80 flex items-center justify-center mx-auto transform hover:scale-105 transition-transform duration-500">
               <BrandLogo variant="mark" size="hero" motion="cinematic" status="idle" className="w-full h-full object-contain" />
             </div>
-            <h2 className="mt-6 text-2xl font-bold tracking-tight text-text-primary">JNTUH UCEJ Gate Monitor</h2>
+            <h2 className="mt-6 text-2xl font-bold tracking-tight text-text-primary">JNTUH UCEJ CEJOS</h2>
             <p className="mt-1 text-sm text-text-muted max-w-sm">University College of Engineering Jagtial</p>
           </div>
 

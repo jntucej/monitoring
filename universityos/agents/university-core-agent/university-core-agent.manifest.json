@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "id": "university-core-agent",
+  "name": "University Core Agent",
+  "version": "0.1.0",
+  "description": "SYNTHETIC: coordinates institutional queries across domains. No real institutional data.",
+  "tenant_scope": "tenant",
+  "capabilities": [
+    "institution.read",
+    "report.generate"
+  ],
+  "input": {
+    "schema": "core-query.v1"
+  },
+  "output": {
+    "schema": "core-answer.v1"
+  },
+  "execution": {
+    "timeout_seconds": 30,
+    "max_retries": 1,
+    "max_output_tokens": 512
+  },
+  "model": {
+    "profile": "local-small",
+    "external_fallback": false
+  },
+  "memory": {
+    "read_scopes": [
+      "institution"
+    ],
+    "write_scopes": []
+  },
+  "approval": {
+    "required_for": []
+  }
+}

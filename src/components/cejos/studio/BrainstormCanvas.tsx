@@ -273,7 +273,7 @@ const initialNodes: Node[] = [
     type: "cylinder",
     position: { x: 700, y: 520 },
     data: {
-      label: "Gate Monitor",
+      label: "CEJOS",
       type: "Integration",
       layer: "edge",
       tech: "H0201 biometrics, punch debounce",

@@ -79,7 +79,7 @@ export default function PrivacyPage() {
       <h1 className="mt-6 text-3xl font-bold md:text-4xl">Privacy Policy</h1>
       <p className="mt-3 text-text-secondary">
         This notice describes how {COLLEGE.officialName} ({COLLEGE.shortName}),
-        through its campus portal and Gate Monitor system, collects, uses,
+        through its campus portal and CEJOS system, collects, uses,
         protects, and retains personal data. It is written for students,
         parents and guardians, faculty, staff, and visitors. The college is the
         Data Fiduciary under the Data Protection (Protection of Personal Data)

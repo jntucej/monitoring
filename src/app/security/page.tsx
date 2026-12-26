@@ -392,7 +392,7 @@ export default function SecurityPage() {
 
         {/* Clean Footer */}
         <div className="text-center pt-2 text-xs font-mono text-text-muted">
-          Gate Monitor Security Core • Role: {displayRoleName} • Click any container to enter
+          CEJOS Security Core • Role: {displayRoleName} • Click any container to enter
         </div>
 
       </div>

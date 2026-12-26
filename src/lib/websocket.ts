@@ -23,7 +23,7 @@ function incomingSeverity(s: string | undefined): "warning" | "info" | "critical
   return "warning";
 }
 
-export class GateMonitorWS {
+export class cejosWS {
   private url: string;
   private socket: WebSocket | null = null;
   public isConnected: boolean = false;
@@ -264,9 +264,9 @@ export class GateMonitorWS {
   private static readonly SSE_RETRY_BASE: number = 5000;
 
   private scheduleSSERetry(): void {
-    if (this.mockMode || this.sseRetryTimer || this.sseRetryAttempts >= GateMonitorWS.SSE_RETRY_MAX) return;
+    if (this.mockMode || this.sseRetryTimer || this.sseRetryAttempts >= cejosWS.SSE_RETRY_MAX) return;
     this.sseRetryAttempts++;
-    const delay = Math.min(GateMonitorWS.SSE_RETRY_BASE * this.sseRetryAttempts, 30000);
+    const delay = Math.min(cejosWS.SSE_RETRY_BASE * this.sseRetryAttempts, 30000);
     this.sseRetryTimer = setTimeout(() => {
       this.sseRetryTimer = null;
       if (this.isExplicitlyClosed || this.isConnected) return;

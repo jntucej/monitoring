@@ -1,0 +1,7 @@
+{
+  "kind": "decision",
+  "decision": "allow",
+  "reason_code": "CAPABILITY_GRANTED",
+  "policy_version": "1.0",
+  "approval_required": false
+}

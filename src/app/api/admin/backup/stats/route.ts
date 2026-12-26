@@ -18,7 +18,7 @@ async function handleGet(req: NextRequest) {
 
   try {
     // Get database size
-    const dbSizeResult = await query(`SELECT pg_size_pretty(pg_database_size('gate_monitor')) as size`);
+    const dbSizeResult = await query(`SELECT pg_size_pretty(pg_database_size('cejos')) as size`);
     const databaseSize = dbSizeResult.rows[0]?.size || 'N/A';
 
     // Get total backups count (from the backup table if exists, or estimate)

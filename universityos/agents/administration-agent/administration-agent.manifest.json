@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "id": "administration-agent",
+  "name": "Administration Agent",
+  "version": "0.1.0",
+  "description": "SYNTHETIC: reports, approvals, and document workflow. High-impact actions require approval.",
+  "tenant_scope": "tenant",
+  "capabilities": [
+    "admin.read",
+    "report.generate",
+    "notification.send"
+  ],
+  "input": {
+    "schema": "admin-query.v1"
+  },
+  "output": {
+    "schema": "admin-answer.v1"
+  },
+  "execution": {
+    "timeout_seconds": 60,
+    "max_retries": 1,
+    "max_output_tokens": 1024
+  },
+  "model": {
+    "profile": "local-small",
+    "external_fallback": false
+  },
+  "memory": {
+    "read_scopes": [
+      "admin"
+    ],
+    "write_scopes": []
+  },
+  "approval": {
+    "required_for": [
+      "notification.send",
+      "report.publish"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "UOS-OPERATOR-020",
+  "name": "A workflow is cancelled",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-principal",
+    "role": "principal"
+  },
+  "method": "GET",
+  "path": "/api/v1/tasks/{task_id}",
+  "body": null,
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": 200,
+    "cancellation_path_valid": true
+  }
+}

@@ -102,7 +102,7 @@ export const GET = withApiChain(async (req: NextRequest, ctx: { auth: AuthContex
       let containers = 0;
       let running = 0;
       try {
-        const { promQuery } = await import("@/lib/monitoring");
+        const { promQuery } = await import("@/lib/cejos");
         const totalRes = await promQuery(
           'count(container_last_seen{name=~"gate_.*|mon_.*"})'
         );

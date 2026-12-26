@@ -131,7 +131,7 @@ async function sendIsolationTelegram(payload, container, cmd, user, isolated) {
     `container: ${container}\nrule: ${payload.rule}\n` +
     `cmd: ${cmd || '?'}\nuser: ${user || '?'}\n` +
     `Restore: docker network connect gate-net ${container}\n` +
-    `Review: https://monitor.ucej.in/sysadmin/actions`;
+    `Review: https://campus.ucej.in/sysadmin/actions`;
   try {
     await run('bash', [script, line], { timeout: 15_000 });
   } catch (err) {

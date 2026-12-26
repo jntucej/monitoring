@@ -236,7 +236,7 @@ const user = useAuthStore((s) => s.user);
         />
       <LivePulseStrip items={[{ id: "vp-queue", label: "VP Approvals", valueLabel: "Live", tone: "warn", benchmark: "Co-sign HOD-approved & escalated passes" }, { id: "governance", label: "Campus Scope", valueLabel: "All Depts", tone: "info", benchmark: "Academic & hostel oversight" }]} />
 
-      {/* Gate Monitor Console — VP sees campus-wide presence + anomalies */}
+      {/* CEJOS Console — VP sees campus-wide presence + anomalies */}
       <section className="rounded-xl border border-border bg-bg-elevated p-4">
         <h2 className="text-sm font-semibold mb-2">Campus Presence & Anomalies</h2>
         <p className="text-xs text-text-muted mb-4">Live gate × role matrix, recent scans, and open anomalies across all departments. Click any element to drill down.</p>

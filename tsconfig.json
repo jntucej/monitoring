@@ -40,13 +40,14 @@
     "**/*.tsx",
     "**/*.mts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next/dev/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
     "docs",
     "tests",
-    "gate-monitor-migration",
+    "cejos-migration",
     "packages",
     "scripts/provision-role-accounts.mts",
     "scripts/prov",

@@ -60,7 +60,7 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
   const lines: Array<string | null> = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//GateMonitor//Campus Events//EN",
+    "PRODID:-//cejos//Campus Events//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];
@@ -68,7 +68,7 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
     const end = r.ends_at ? icsTs(r.ends_at) : icsTs(r.starts_at);
     lines.push(
       "BEGIN:VEVENT",
-      `UID:${r.id}@gatemonitor`,
+      `UID:${r.id}@cejos`,
       `DTSTAMP:${now}`,
       `DTSTART:${icsTs(r.starts_at)}`,
       `DTEND:${end}`,

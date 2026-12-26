@@ -3,7 +3,7 @@ import os from "os";
 import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
-import { promQuery } from "@/lib/monitoring";
+import { promQuery } from "@/lib/cejos";
 import type { AuthContext } from "@/lib/authContext";
 import { log } from "@/lib/log";
 

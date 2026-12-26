@@ -1,0 +1,65 @@
+services:
+  universityos-web:
+    build:
+      context: ../../..
+      dockerfile: deployment/docker/Dockerfile.web
+    image: universityos/web:0.1.0
+    environment:
+      - UNIVERSITYOS_TENANT_SCOPED_DB=universityos
+    depends_on:
+      - universityos-postgres
+      - universityos-redis
+    deploy:
+      resources:
+        limits:
+          memory: 350M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+
+  universityos-autopilot:
+    image: universityos/autopilot:0.1.0
+    environment:
+      - AUTOPILOT_TASK_STORE=postgres
+    deploy:
+      resources:
+        limits:
+          memory: 250M
+
+  universityos-worker:
+    image: universityos/worker:0.1.0
+    environment:
+      - WORKER_CONCURRENCY=1
+    deploy:
+      resources:
+        limits:
+          memory: 300M
+
+  universityos-postgres:
+    image: postgres:16
+    environment:
+      - POSTGRES_DB=universityos
+      - POSTGRES_USER=universityos
+      # Credentials are injected from the universityos.env file (gitignored).
+    volumes:
+      - universityos_pgdata:/var/lib/postgresql/data
+    # No public ports. Internal network only.
+    expose:
+      - "5432"
+
+  universityos-redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - universityos_redis:/data
+    expose:
+      - "6379"
+
+networks:
+  default:
+    name: universityos-network
+
+volumes:
+  universityos_pgdata:
+  universityos_redis:

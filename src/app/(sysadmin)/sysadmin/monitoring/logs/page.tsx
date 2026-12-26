@@ -1,7 +1,7 @@
 "use client";
 import { ScrollText } from "lucide-react";
 import { MonitoringSubPage } from "../_frame";
-import { ObservabilityStackPanel } from "@/components/sysadmin/monitoring/ObservabilityStackPanel";
+import { ObservabilityStackPanel } from "@/components/sysadmin/cejos/ObservabilityStackPanel";
 
 export default function MonitoringLogsPage() {
   return (

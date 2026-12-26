@@ -21,7 +21,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import * as fs from "node:fs";
 import { execSync } from "node:child_process";
 
-const BASE = process.env.SMOKE_BASE ?? "https://monitor.ucej.in";
+const BASE = process.env.SMOKE_BASE ?? "https://campus.ucej.in";
 const CREDS_PATH = "/root/monitoring/scripts/smoke-creds.json";
 
 interface Creds {

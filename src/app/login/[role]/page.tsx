@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Login | Gate Monitor",
-  description: "Login to the Gate Monitoring System",
+  title: "Login | CEJOS",
+  description: "Login to the CEJOS",
 };
 
 /**

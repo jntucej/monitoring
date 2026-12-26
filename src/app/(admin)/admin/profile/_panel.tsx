@@ -24,7 +24,7 @@ const ACCENTS: Record<AccentId, { label: string; swatch: string; hex: string }> 
   violet: { label: "Violet", swatch: "bg-unit-c", hex: "var(--unit-c)" },
 };
 
-const ACCENT_KEY = "gate-monitor-account-accent";
+const ACCENT_KEY = "cejos-account-accent";
 
 function loadAccent(): AccentId {
   if (typeof window === "undefined") return "emerald";
@@ -353,7 +353,7 @@ function authHeaders(): Record<string, string> {
   const token = state.token;
   if (token) return { Authorization: `Bearer ${token}` };
   try {
-    const raw = window.localStorage.getItem("gate-monitor-auth") || window.localStorage.getItem("gate-monitor-token");
+    const raw = window.localStorage.getItem("cejos-auth") || window.localStorage.getItem("cejos-token");
     const t = raw ? JSON.parse(raw)?.state?.token || raw : null;
     if (t && !t.startsWith("{")) return { Authorization: `Bearer ${t}` };
   } catch {}

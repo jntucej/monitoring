@@ -147,7 +147,7 @@ export function getAuthHeaders(): Record<string, string> {
   try {
     // Primary source: the zustand auth store's persisted token (tokenStorage),
     // written to sessionStorage by the login flow under the key "auth.token".
-    // The legacy `gate-monitor-auth` key is a fallback for pre-store sessions —
+    // The legacy `cejos-auth` key is a fallback for pre-store sessions —
     // it is no longer written, so reading it first is what produced the
     // command-center 401 storm (an empty Authorization header).
     let token: string | null = null;
@@ -178,8 +178,8 @@ export function getAuthHeaders(): Record<string, string> {
       // Legacy fallback — older clients persisted under this key.
       if (!token && !sessionToken) {
         const raw =
-          sessionStorage.getItem("gate-monitor-auth") ??
-          localStorage.getItem("gate-monitor-auth");
+          sessionStorage.getItem("cejos-auth") ??
+          localStorage.getItem("cejos-auth");
         if (raw) {
           const parsed = JSON.parse(raw);
           const state = parsed?.state ?? parsed ?? {};

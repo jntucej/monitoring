@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { grafanaHealth, MONITORING_GRAFANA_URL } from "@/lib/monitoring";
+import { grafanaHealth, MONITORING_GRAFANA_URL } from "@/lib/cejos";
 
 /**
  * GET /api/sysadmin/grafana/health — probe Grafana so the UI can render an

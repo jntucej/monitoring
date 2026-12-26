@@ -133,9 +133,9 @@ export default function OccupancyPage() {
           <p className="text-xs text-text-muted">{error}</p>
         )}
 
-        {/* Gate Monitor Console — KPIs + gate×role matrix + scan feed + anomalies */}
+        {/* CEJOS Console — KPIs + gate×role matrix + scan feed + anomalies */}
         <section className="rounded-xl border border-border bg-bg-elevated p-4">
-          <h2 className="mb-3 text-sm font-semibold">Gate Monitor Console</h2>
+          <h2 className="mb-3 text-sm font-semibold">CEJOS Console</h2>
           <p className="mb-4 text-xs text-text-muted">Live KPIs, gate × role presence matrix, recent scans, and open anomalies. Click any cell to drill down.</p>
           <GateMonitorConsole role="admin" />
         </section>

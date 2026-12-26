@@ -17,6 +17,7 @@ import {
   Network,
   Filter,
   X,
+  DoorOpen,
 } from "lucide-react";
 import { cejosAdapter } from "@/lib/cejos/api";
 import type {
@@ -42,6 +43,7 @@ const nodeVisuals: Record<
   tool: { shape: "rounded-md", color: "bg-surface-2 border-border", size: 28, icon: Wrench },
   mission: { shape: "rounded-full", color: "bg-amber/15 border-amber/30", size: 48, icon: Play },
   memory: { shape: "rounded-lg", color: "bg-emerald/15 border-emerald/30", size: 36, icon: Brain },
+  gate: { shape: "rounded", color: "bg-orange/15 border-orange/30", size: 32, icon: DoorOpen },
 };
 
 const stateColors: Record<string, string> = {

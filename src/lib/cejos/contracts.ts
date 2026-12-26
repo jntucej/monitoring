@@ -48,7 +48,7 @@ export type WorkerState =
 
 export type ObjectRef = {
   id: string;
-  kind: "agent" | "worker" | "tool" | "mission" | "memory" | "model";
+  kind: "agent" | "worker" | "tool" | "mission" | "memory" | "model" | "gate";
   label: string;
 };
 

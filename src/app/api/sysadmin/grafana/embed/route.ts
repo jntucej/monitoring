@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { MONITORING_GRAFANA_URL, grafanaAuthHeaders } from "@/lib/monitoring";
+import { MONITORING_GRAFANA_URL, grafanaAuthHeaders } from "@/lib/cejos";
 
 /**
  * GET /api/sysadmin/grafana/embed?dashboard=<id-or-path>&from=now-6h&to=now&kiosk=1

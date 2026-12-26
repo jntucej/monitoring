@@ -1,5 +1,5 @@
 /**
- * Desktop deep-interaction QA script for all 19 roles on https://monitor.ucej.in
+ * Desktop deep-interaction QA script for all 19 roles on https://campus.ucej.in
  * Viewport: 1440x900
  *
  * Verifies:
@@ -21,7 +21,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-const BASE = process.env.BASE_URL ?? "https://monitor.ucej.in";
+const BASE = process.env.BASE_URL ?? "https://campus.ucej.in";
 const CREDS_PATH = "/root/monitoring/scripts/smoke-creds.json";
 const FINDINGS_DIR = "/root/monitoring/scripts/qa-findings";
 const FINDINGS_JSON = path.join(FINDINGS_DIR, "desktop.json");

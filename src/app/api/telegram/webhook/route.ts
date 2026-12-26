@@ -512,7 +512,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       [candidateUniqueId, telegramChatId, telegramUserId, sharedDigits.slice(-4)],
     ).catch(() => undefined);
 
-    const base = process.env.PUBLIC_BASE_URL ?? "https://monitor.ucej.in";
+    const base = process.env.PUBLIC_BASE_URL ?? "https://campus.ucej.in";
     await replyToChat(
       telegramChatId,
       `Verified. Finish account setup here:\n${base}/bootstrap`,
@@ -550,7 +550,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
     await replyToChat(
       telegramChatId,
-      `🤖 *Gate Monitor Assistant*\n\n` +
+      `🤖 *CEJOS Assistant*\n\n` +
         `Hi ${name}, you're linked as a *${role.toUpperCase().replace("_", " ")}*.\n\n` +
         `Your commands:\n${cmdList}\n\n` +
         `System commands:\n` +
@@ -1054,7 +1054,7 @@ export async function POST(req: NextRequest): Promise<Response> {
           if (cmd === "help") {
             const cmds = getRoleCommands(user.role);
             result = (
-              "🤖 *Gate Monitor Assistant*\n\n" +
+              "🤖 *CEJOS Assistant*\n\n" +
               cmds.map((c) => `• ${c.cmd} — ${c.desc}`).join("\n")
             );
           } else {

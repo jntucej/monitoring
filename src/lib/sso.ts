@@ -43,7 +43,7 @@ export interface OIDCValidationResult {
 let inMemorySSOConfig: SSOConfig = {
   providerId: "google",
   enabled: true,
-  clientId: "gate-monitor-client-id.apps.googleusercontent.com",
+  clientId: "cejos-client-id.apps.googleusercontent.com",
   issuerUrl: "https://accounts.google.com",
   groupMappings: {
     "Campus-Security-Leads": "admin",

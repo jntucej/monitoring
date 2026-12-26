@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universityos.dev/schemas/event.schema.json",
+  "title": "Event Envelope v1.0",
+  "description": "Typed event envelope for loose coupling. At-least-once delivery with idempotent consumers (exactly-once is NOT claimed). Unsupported contract versions are rejected. Idempotency keys prevent duplicate protected operations.",
+  "type": "object",
+  "required": ["event_id", "event_type", "event_version", "tenant_id", "occurred_at", "producer", "correlation_id", "idempotency_key", "payload"],
+  "properties": {
+    "event_id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "event_type": { "type": "string", "description": "Well-known v1.0 types: task.created, task.state.changed, agent.selected, agent.completed, approval.required, approval.granted, approval.rejected, memory.record.created, connector.health.changed" },
+    "event_version": { "type": "string", "pattern": "^\\d+\\.\\d+$", "description": "Explicit event version; consumers reject unsupported versions." },
+    "tenant_id": { "$ref": "common.schema.json#/$defs/tenantId" },
+    "occurred_at": { "$ref": "common.schema.json#/$defs/iso8601Utc" },
+    "producer": { "type": "string", "description": "Producer identity, e.g. autopilot, policy-engine, memory-engine." },
+    "correlation_id": { "$ref": "common.schema.json#/$defs/correlationId" },
+    "causation_id": { "anyOf": [{ "$ref": "common.schema.json#/$defs/uuid" }, { "type": "null" }], "description": "Links to the event that caused this one; null if none." },
+    "idempotency_key": { "type": "string", "description": "Consumer dedup key. Duplicate delivery must not duplicate a protected operation." },
+    "payload": { "type": "object", "description": "Typed payload per event_type. Never carries secrets or raw model prompts." }
+  },
+  "additionalProperties": false
+}

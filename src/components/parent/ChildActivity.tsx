@@ -16,7 +16,7 @@ const api = useApi();
     setLoading(true);
     setError(false);
     try {
-      const authRaw = sessionStorage.getItem("gate-monitor-auth");
+      const authRaw = sessionStorage.getItem("cejos-auth");
       const auth = authRaw ? JSON.parse(authRaw) : null;
       const parentId = auth?.state?.user?.id ?? auth?.user?.id;
       if (!parentId) {

@@ -1,0 +1,19 @@
+{
+  "id": "UOS-OFFICER-004",
+  "name": "Officer retrieves an authorized report",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-admin",
+    "role": "principal"
+  },
+  "method": "POST",
+  "path": "/api/v1/query",
+  "body": {
+    "question": "Generate a department-wise attendance shortage report."
+  },
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": "completed|model_unavailable"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "UOS-OPERATOR-017",
+  "name": "Operator replays a synthetic scenario",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-principal",
+    "role": "principal"
+  },
+  "method": "GET",
+  "path": "/api/v1/tasks/{last_task}/replay",
+  "body": null,
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": 200,
+    "deterministic_no_side_effects": true
+  }
+}

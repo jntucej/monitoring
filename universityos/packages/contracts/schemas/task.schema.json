@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universityos.dev/schemas/task.schema.json",
+  "title": "Task (AUTOPILOT unit of work) v1.0",
+  "description": "A task is the fundamental unit of work in AUTOPILOT. It is tenant-scoped, tracks a deterministic lifecycle, and records the initiating user/tenant.",
+  "type": "object",
+  "$defs": {
+    "terminalState": { "enum": ["completed", "failed", "cancelled"] },
+    "activeState": { "enum": ["pending", "queued", "running", "waiting_approval", "waiting_input", "retrying"] },
+    "capability": { "type": "string", "pattern": "^[a-z_]+\\.[a-z_.]+(\\.[a-z_]+)*$" }
+  },
+  "required": ["id", "tenant_id", "type", "status", "correlation_id", "created_at", "schema_version", "requested_by"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/uuid" },
+    "tenant_id": { "$ref": "common.schema.json#/$defs/tenantId" },
+    "type": { "type": "string", "description": "Task type, e.g. academic.regulation.query" },
+    "status": { "type": "string", "enum": ["pending", "queued", "running", "waiting_approval", "waiting_input", "retrying", "completed", "failed", "cancelled"], "description": "Task lifecycle state. Terminal states: completed, failed, cancelled. Invalid transitions are rejected and audited." },
+    "priority": { "type": "string", "enum": ["low", "normal", "high", "critical"] },
+    "requested_by": {
+      "type": "object",
+      "required": ["user_id"],
+      "properties": { "user_id": { "$ref": "common.schema.json#/$defs/uuid" }, "role": { "type": "string" } },
+      "description": "Initiating user; tenant is derived from this principal's membership, never from model output."
+    },
+    "input": { "type": "object", "description": "Task-specific input payload." },
+    "assigned_agent": { "type": "string", "description": "Agent ID executing the task (if assigned)." },
+    "capabilities_required": { "type": "array", "items": { "$ref": "#/$defs/capability" }, "description": "Capabilities required to execute. The policy engine grants or denies; declaration is not permission." },
+    "correlation_id": { "$ref": "common.schema.json#/$defs/correlationId" },
+    "created_at": { "$ref": "common.schema.json#/$defs/iso8601Utc" },
+    "updated_at": { "$ref": "common.schema.json#/$defs/iso8601Utc" },
+    "schema_version": { "$ref": "common.schema.json#/$defs/schemaVersion" }
+  },
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "enum": ["completed", "failed", "cancelled"] } } },
+      "then": {
+        "properties": { "terminal_state": { "$ref": "#/$defs/terminalState" } },
+        "description": "Terminal states are irreversible; a completed/failed/cancelled task cannot return to running."
+      }
+    }
+  ]
+}

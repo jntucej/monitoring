@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "id": "student-services-agent",
+  "name": "Student Services Agent",
+  "version": "0.1.0",
+  "description": "SYNTHETIC: student helpdesk queries. Read-only; no record modification.",
+  "tenant_scope": "tenant",
+  "capabilities": [
+    "student.read",
+    "student.helpdesk"
+  ],
+  "input": {
+    "schema": "student-query.v1"
+  },
+  "output": {
+    "schema": "student-answer.v1"
+  },
+  "execution": {
+    "timeout_seconds": 30,
+    "max_retries": 1,
+    "max_output_tokens": 512
+  },
+  "model": {
+    "profile": "local-small",
+    "external_fallback": false
+  },
+  "memory": {
+    "read_scopes": [
+      "student"
+    ],
+    "write_scopes": []
+  },
+  "approval": {
+    "required_for": []
+  }
+}

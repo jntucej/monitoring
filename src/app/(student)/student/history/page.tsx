@@ -86,7 +86,7 @@ const api = useApi();
     .slice(0, 6)
     .map(([label, value]) => ({ label, value, tone: "info" as const }));
 
-  // Daily IN/OUT trend (last 7 days that have data). Drives the gate-monitoring
+  // Daily IN/OUT trend (last 7 days that have data). Drives the cej
   // infographic; real scan timestamps only — no fabricated series. Kept with the
   // ISO day key so a bar can be clicked to filter the scan log below.
   const dailyTrend = useMemo(() => {

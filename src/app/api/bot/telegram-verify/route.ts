@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     const roll = userUniqueId.trim().toUpperCase();
 
-    // 1. Look up student in main DB (gate_monitor)
+    // 1. Look up student in main DB (cejos)
     const { rows: userRows } = await query<{
       id: string;
       unique_id: string;
@@ -188,7 +188,7 @@ export async function POST(req: NextRequest) {
     if (student.telegram_chat_id) {
       sentViaTelegram = await sendTelegramMessage(
         student.telegram_chat_id,
-        `🔑 Gate Monitor Verification Code: ${rawCode}\n\nThis code is valid for 15 minutes. Use /verify ${rawCode} in this chat or enter it on the portal to confirm your account.`
+        `🔑 CEJOS Verification Code: ${rawCode}\n\nThis code is valid for 15 minutes. Use /verify ${rawCode} in this chat or enter it on the portal to confirm your account.`
       );
     }
 

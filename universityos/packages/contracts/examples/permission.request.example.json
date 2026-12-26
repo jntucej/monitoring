@@ -1,0 +1,9 @@
+{
+  "kind": "request",
+  "tenant_id": "d0e1f2a3-b4c5-6d7e-8f90-a1b2c3d4e5f6",
+  "principal": { "type": "user", "id": "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d" },
+  "resource": { "type": "academic_record", "id": "2b3c4d5e-6f7a-8b9c-0d1e-2f3a4b5c6d7e" },
+  "action": "read",
+  "capability": "academic.read",
+  "context": { "purpose": "student_query" }
+}

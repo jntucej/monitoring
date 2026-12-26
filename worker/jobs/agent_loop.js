@@ -16,6 +16,7 @@
  */
 
 import { getWorkerDbPool } from "../db.js";
+import { snapshot as universityosSnapshot } from "../universityos.js";
 
 /**
  * Fail-closed automation control for agent-loop.

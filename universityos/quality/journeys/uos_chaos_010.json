@@ -1,0 +1,20 @@
+{
+  "id": "UOS-CHAOS-010",
+  "name": "Model becomes unavailable",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-student",
+    "role": "student"
+  },
+  "method": "POST",
+  "path": "/api/v1/query",
+  "body": {
+    "question": "What is the attendance requirement?"
+  },
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": "completed|model_unavailable",
+    "graceful": true
+  }
+}

@@ -98,12 +98,12 @@ function DesktopSidebar({
             size="xs"
             motion="reactive"
             className="shrink-0"
-            alt="JNTUH UCEJ — Gate Monitor"
+            alt="JNTUH UCEJ — CEJOS"
           />
           {!isSidebarCollapsed && (
             <div className="min-w-4 transition-opacity duration-200">
               <p className="text-sm font-bold tracking-tight text-text-primary truncate">
-                Gate Monitor
+                CEJOS
               </p>
               <p className="text-xs font-mono uppercase text-text-muted truncate">
                 {currentRole}
@@ -252,9 +252,9 @@ function MobileDrawer({
             {/* Drawer Header */}
             <div className="surface-card p-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <BrandLogo variant="lockup" size="xs" motion="static" className="shrink-0" alt="JNTUH UCEJ — Gate Monitor" />
+                <BrandLogo variant="lockup" size="xs" motion="static" className="shrink-0" alt="JNTUH UCEJ — CEJOS" />
                 <div>
-                  <h2 className="text-sm font-bold text-text-primary">Gate Monitor</h2>
+                  <h2 className="text-sm font-bold text-text-primary">CEJOS</h2>
                   <p className="text-xs font-mono uppercase text-text-muted">{currentRole}</p>
                 </div>
               </div>

@@ -2,7 +2,7 @@
 
 /**
  * RoleHierarchy — the architectural layer that determines WHAT each role
- * sees on the GateMonitorConsole.
+ * sees on the cejosConsole.
  *
  * Design philosophy:
  * ─────────────────────────────────────────────────────────────────────────
@@ -207,7 +207,7 @@ export const ROLE_SCOPES: Record<string, RoleScope> = {
     showMatrix: true,
     showScans: true,
     drillTo: {
-      movements: "/supervisor/gates/monitoring",
+      movements: "/supervisor/gates/cejos",
       anomalies: "/supervisor/gates",
       muster: "/supervisor/muster",
       presence: "/supervisor/gates",

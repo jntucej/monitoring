@@ -338,7 +338,7 @@ function AdminOverviewInner() {
         </div>
       </div>
 
-      {/* Gate Monitor Console — live KPIs, gate×role matrix, scan feed, anomalies */}
+      {/* CEJOS Console — live KPIs, gate×role matrix, scan feed, anomalies */}
       <GateMonitorConsole role="admin" />
 
       {/* Conditional alert banner */}

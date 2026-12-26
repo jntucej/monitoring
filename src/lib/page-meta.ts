@@ -81,7 +81,7 @@ export const PAGE_META: Record<string, { title: string; description?: string }> 
   "/visitor": { title: "Visitor Portal", description: "Visitor check-in and management" },
   "/forbidden": { title: "Access Denied", description: "Insufficient permissions" },
   "/help": { title: "Help Center", description: "Documentation and support" },
-  "/login": { title: "Login", description: "Sign in to Gate Monitor" },
+  "/login": { title: "Login", description: "Sign in to CEJOS" },
   "/login/[role]": { title: "Login", description: "Role-based sign in" },
   "/profile": { title: "Profile", description: "User profile and settings" },
   "/settings": { title: "Settings", description: "Account and notification settings" },

@@ -306,7 +306,7 @@ const user = useAuthStore((s) => s.user);
 
       <LivePulseStrip items={[{ id: "queue", label: "HOD Queue", valueLabel: "Live", tone: "warn", benchmark: "Review pending department requests" }, { id: "sla", label: "SLA Target", valueLabel: "< 2h", tone: "info", benchmark: "Forward approved passes to VP" }]} />
 
-      {/* Gate Monitor Console — HOD sees department-scoped presence + anomalies */}
+      {/* CEJOS Console — HOD sees department-scoped presence + anomalies */}
       <section className="rounded-xl border border-border bg-bg-elevated p-4">
         <h2 className="text-sm font-semibold mb-2">Department Presence & Anomalies</h2>
         <p className="text-xs text-text-muted mb-4">Live location × role matrix scoped to your department. Click any element to drill into student attendance or anomaly queue.</p>

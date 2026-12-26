@@ -16,7 +16,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
+async function weeklyAttendanceGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const daysBack = Number(req.nextUrl.searchParams.get("daysBack") || 7);
   const filterRole = req.nextUrl.searchParams.get("filterRole") || null;
   const filterStatus = req.nextUrl.searchParams.get("filterStatus") || null;
@@ -107,6 +107,6 @@ export async function handleGet(req: NextRequest, { auth }: { auth: AuthContext 
   });
 }
 
-export const GET = withAuthorization(handleGet, {
+export const GET = withAuthorization(weeklyAttendanceGet, {
   requiredRole: ["student", "faculty", "staff", "hod", "admin", "sysadmin", "supervisor", "exam_superintendent", "vice_principal", "principal"],
 });

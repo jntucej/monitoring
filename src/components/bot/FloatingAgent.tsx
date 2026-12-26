@@ -4,7 +4,7 @@
  * hosts a 3-mode (LISTENING / THINKING / SPEAKING) 3D particle visualizer.
  *
  * Based on /Users/akarsh/Downloads/jarvis_floating_agent_react_app.tsx
- * and wired into Gate Monitor's existing bot lifecycle via:
+ * and wired into CEJOS's existing bot lifecycle via:
  *   - useBotStore (streaming, messages, voice mode)
  *   - useSpeechRecognition (STT: interim transcript + listening flag)
  *   - useSpeechSynthesis (TTS: speaking flag)

@@ -197,7 +197,7 @@ async function handleResetPassword(req: NextRequest) {
           try {
             await sendEmail({
               to: user.email,
-              subject: "Gate Monitor - Password Reset Request",
+              subject: "CEJOS - Password Reset Request",
               body: `Hello ${user.name || "User"},\n\nPlease use the following link to reset your password:\n${resetLink}\n\nThis link will expire in 1 hour.\n\nIf you did not request this, please ignore this email.`,
               html: `<p>Hello ${user.name || "User"},</p><p>Please use the following link to reset your password:</p><p><a href="${resetLink}">Reset Password</a></p><p>This link will expire in 1 hour.</p><p>If you did not request this, please ignore this email.</p>`,
             });

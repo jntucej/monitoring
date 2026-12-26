@@ -3,7 +3,7 @@
 /**
  * Part 9 — Live gate operations stream.
  *
- * Real gate events from the existing gate-monitoring system
+ * Real gate events from the existing cej system
  * (GET /api/supervisor/gates/events ← movement_logs), server-side filtered.
  * A gate entry/exit event is a verification event — never conflated with
  * shift attendance or a verified live location. Clicking a row expands the

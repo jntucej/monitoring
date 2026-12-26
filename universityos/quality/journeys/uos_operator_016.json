@@ -1,0 +1,19 @@
+{
+  "id": "UOS-OPERATOR-016",
+  "name": "Operator inspects a failed execution",
+  "actor": {
+    "tenant": "sandbox-tenant",
+    "user": "syn-principal",
+    "role": "principal"
+  },
+  "method": "GET",
+  "path": "/api/v1/tasks/{last_task}/trace",
+  "body": null,
+  "environment": "sandbox",
+  "tenant": "sandbox-tenant",
+  "expected": {
+    "status": 200,
+    "event_history": true,
+    "agent_graph": true
+  }
+}

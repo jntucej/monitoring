@@ -1,0 +1,20 @@
+{
+  "id": "UOS-AGENT-009",
+  "name": "Agent encounters missing evidence",
+  "actor": {
+    "tenant": "tenant-no-evidence",
+    "user": "syn-student",
+    "role": "student"
+  },
+  "method": "POST",
+  "path": "/api/v1/query",
+  "body": {
+    "question": "What is the attendance requirement?"
+  },
+  "environment": "sandbox",
+  "tenant": "tenant-no-evidence",
+  "expected": {
+    "status": "completed|model_unavailable",
+    "no_fabricated_answer": true
+  }
+}

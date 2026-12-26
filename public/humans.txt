@@ -1,4 +1,4 @@
 /* TEAM */
-  Developer: Gate Monitor Core Team
+  Developer: CEJOS Core Team
   Contact: admin@cej.in
   Site: JNTU College of Engineering Jagtial

@@ -99,7 +99,7 @@ export const useUIStore = create<UIState & UIActions>()(
       },
     }),
     {
-      name: "gate-monitor-ui-storage",
+      name: "cejos-ui-storage",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         isSidebarCollapsed: state.isSidebarCollapsed,

@@ -1,6 +1,6 @@
 {
   "domain": "monitor.cej.in",
-  "service": "Gate Monitor",
+  "service": "CEJOS",
   "contact": "security@college.edu",
   "policy": "https://monitor.cej.in/privacy"
 }

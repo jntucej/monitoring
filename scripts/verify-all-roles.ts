@@ -17,7 +17,7 @@
  *   npx tsx scripts/verify-all-roles.ts [--role=student] [--leaves-only]
  *
  * Env:
- *   SMOKE_BASE   — default https://monitor.ucej.in
+ *   SMOKE_BASE   — default https://campus.ucej.in
  *   SMOKE_CREDS  — default /root/monitoring/scripts/smoke-creds.json
  */
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
@@ -29,7 +29,7 @@ type GotoWaitUntil = "commit" | "domcontentloaded" | "load" | "networkidle";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-const BASE = process.env.SMOKE_BASE ?? "https://monitor.ucej.in";
+const BASE = process.env.SMOKE_BASE ?? "https://campus.ucej.in";
 const CREDS_PATH = process.env.SMOKE_CREDS ?? "/root/monitoring/scripts/smoke-creds.json";
 const INVENTORY_PATH = path.join(process.cwd(), "scripts", "role-inventory.json");
 const OUT_PATH = process.argv.includes("--out")
