@@ -9,6 +9,7 @@
 import { registerExternalReadOnlyTool } from "./external-read-only-registry";
 import { z } from "zod";
 import { stripForbiddenFields, createScopedAuth } from "./data-isolation";
+import { filterResponse } from "./response-filter";
 
 type ToolSpec = {
   name: string;
@@ -98,7 +99,9 @@ export function registerExternalReadOnlyTools(): void {
           throw new Error(`Internal function ${spec.internalFn} not found in ${spec.internalModule}`);
         }
         // 4. Call with scoped auth only — never pass client args as identity
-        return await fn(scopedAuth);
+        const rawResult = await fn(scopedAuth);
+        // 5. Apply response filtering — data minimization + deny-list
+        return filterResponse(spec.name, rawResult);
       },
     });
   }

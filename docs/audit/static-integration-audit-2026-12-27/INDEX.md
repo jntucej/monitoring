@@ -14,8 +14,8 @@
 | 5 | API contract inventory | docs/endpoint-inventory.md + WP wiring matrices (route→handler→table) | IN PROGRESS |
 | 6 | Role-permission matrix | wp-roles-security.md §1–2 (WP-AUTHZ) | IN PROGRESS |
 | 7 | Multi-user interaction matrix | wp-roles-security.md §3 (WP-AUTHZ) + cross-WP workflow traces | IN PROGRESS |
-| 8 | Academic scheduling integration report | wp-scheduling-time.md §1–2 (WP-SCHED) | IN PROGRESS |
-| 9 | Gate & security scheduling report | wp-scheduling-time.md (WP-SCHED) + wp-gate-security.md (WP-GATE) | IN PROGRESS |
+| 8 | Academic scheduling integration report | wp-scheduling-time.md §1–2 (WP-SCHED) | **COMPLETE** (package in; orchestrator nuance logged in WORKPACKAGES.md) |
+| 9 | Gate & security scheduling report | wp-scheduling-time.md (WP-SCHED) + wp-gate-security.md (WP-GATE) | **COMPLETE** (both packages in) |
 | 10 | Attendance integration report | wp-attendance.md (WP-ATTEND) | IN PROGRESS |
 | 11 | Gate/Path integration report | wp-gate-security.md (WP-GATE) | **COMPLETE** (package 1/7 in) |
 | 12 | Pass/token/QR integration report | wp-passes-qr-guardian.md (WP-PASS) | IN PROGRESS |

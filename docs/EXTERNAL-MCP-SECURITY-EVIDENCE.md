@@ -107,11 +107,35 @@ implementation and watching the relevant tests fail.
 | `external-threat-detection.test.ts` | 14 | Broke revoked-token rule → 1 fail |
 | `external-security-pipeline.test.ts` | 11 | Forced decision allowed → 6 fail |
 | `external-incident-response.test.ts` | 11 | Broke disengage → 4 fail |
+| `external-security-pipeline-integration.test.ts` | 4 | Bypassed pipeline in server-factory → 4 fail (allowed + 3 deny directions) |
 | `external-mcp-readonly.test.ts` (existing) | 5 | — |
-| **Total** | **102** | **all green** |
+| **Total** | **106** | **all green** |
 
 Typecheck: 0 errors in new/modified files (2 pre-existing errors belong to
 another agent's `scripts/generate-endpoint-inventory.ts`).
+
+### 4.1 Phase-verification repair (2026-12-27)
+
+A phase-verification audit found a **critical wiring defect**: the security
+modules were implemented and unit-tested but `server-factory.ts` dispatched
+`tool.handler(auth, args)` directly, bypassing authorization, DLP, audit, and
+telemetry. Repairs applied:
+
+1. `server-factory.ts` now routes every tool invocation through
+   `runExternalSecurityPipeline()` and accepts an `ExternalMcpClientContext`
+   (clientId, scopes, status) resolved by the route from the registry.
+2. `route.ts` resolves the client context from the `X-CEJOS-Client-Id` header
+   via `getExternalClient()` (authoritative scopes/status, never client claims)
+   and passes it to the factory. When no client identity is presented, the
+   pipeline fails CLOSED (`missing_client_identity`).
+3. The integration test is non-vacuous in BOTH directions: a valid client
+   context produces an ALLOWED invocation that reaches the handler and is
+   audited; a null/revoked/wrong-family client is DENIED and the handler does
+   not run.
+
+**Note:** external MCP is fail-closed by design until a client registers and
+presents its `X-CEJOS-Client-Id`. This is the secure default and is documented
+as such (see residual risks).
 
 ---
 

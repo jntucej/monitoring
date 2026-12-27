@@ -53,7 +53,11 @@ export function createExternalMcpServer(
             role: auth.role,
             roles: auth.roles ?? [auth.role],
             clientScopes: clientContext?.clientScopes ?? [],
-            clientStatus: clientContext?.clientStatus ?? "active",
+            // Deny-safe default: when no client context is supplied, the status
+            // defaults to "revoked" so the request is denied. (In practice the
+            // null clientId above already denies with missing_client_identity
+            // before status is checked, but this must never fail open.)
+            clientStatus: clientContext?.clientStatus ?? "revoked",
             userStatus: auth.status,
             toolName: tool.name,
             resourceCategory: tool.name.split(".")[0] ?? null,

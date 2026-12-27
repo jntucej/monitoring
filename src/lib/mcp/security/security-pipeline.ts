@@ -30,6 +30,11 @@ import {
   buildSecurityEvent,
   resetSecurityMetricsForTests,
 } from "./telemetry";
+import {
+  recordAuthAttempt,
+  recordAuthorizationEvent,
+  recordDataAccess,
+} from "./threat-detection";
 import { isExternalMcpDisabled } from "./client-registry";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -82,6 +87,19 @@ export async function runExternalSecurityPipeline(
 
   // Steps 1-7: authorization decision.
   const decision = authorizeExternalRequest(authContext);
+
+  // Record the authorization event for threat detection (permission probing,
+  // cross-department/user access, authentication attacks). This is what makes
+  // threat-detection.ts live rather than dead code.
+  if (request.clientId) {
+    if (!decision.allowed) {
+      recordAuthorizationEvent({
+        clientId: request.clientId,
+        allowed: false,
+        reason: decision.reason,
+      });
+    }
+  }
 
   if (!decision.allowed) {
     // Denial path: audit + telemetry, no handler invocation.
