@@ -29,13 +29,18 @@ actions:
     how: "staff.duties.log — log duty completion"
     evidence: "RBAC.md"
   submit_request:
-    how: "staff.request.submit — leave / maintenance request"
-    result: "request row; status REQUESTED→APPROVED/REJECTED/SUBSTITUTED/COMPLETED (faculty_leave_requests shape)"
-    evidence: "RBAC.md, 20270116000001 faculty_leave_requests.status"
+    how: "staff.request.submit — leave / maintenance / exit pass / etc. request"
+    result: "staff_requests row; status REQUESTED→ (action-driven: approve/reject/more_info/activate/complete/cancel). No SUBSTITUTED state. Schema is staff_requests (not faculty_leave_requests)."
+    evidence: "src/app/api/staff/requests/route.ts, src/app/api/staff/requests/[requestId]/action/route.ts"
 
 learning:
   onboarding: "staff console orientation + shift/handover drill"
-  essential: ["log duty", "submit request", "handover log"]
+  essential: ["log duty", "submit request"]
+  # NOTE: "handover log" was listed as essential but the restricted handover
+  # endpoints (/api/campus-extra/handover, /api/security/shifts/handover) do
+  # NOT include 'staff' in HANDOVER_ROLES. This is a documented spec gap.
+  # See docs/roles/staff.md and docs/ROLE_OPERATIONS.md for the gap analysis.
+  # Do NOT grant staff access to restricted handover APIs.
   assessment: "UNKNOWN"
   completion_fields: "none dedicated"
 

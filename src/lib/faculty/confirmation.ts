@@ -9,8 +9,8 @@ import { addAudit } from "@/lib/db";
 import { publishNotification } from "@/lib/notifications/bus";
 import type { AuthContext } from "@/lib/authContext";
 import type { ConfirmationPayload } from "./types";
-import { confirmChangeSet, getLatestChangeSet } from "./changeset";
-import { linkChangeSetToMission, confirmMission } from "./mission";
+import { confirmChangeSet } from "./changeset";
+import { confirmMission } from "./mission";
 
 export interface ConfirmationRequest {
   missionId: string;

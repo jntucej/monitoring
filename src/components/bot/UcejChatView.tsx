@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useBotStore, type BotMsg, type Citation } from "./store";
 import { useBotChat } from "./useBotChat";
+import type { AgentToolName } from "@/lib/agent/toolGateway";
 import { useApi } from "@/hooks/useApi";
 import { useAuthStore } from "@/stores/authStore";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
@@ -360,8 +361,10 @@ export function UcejChatView({
     };
   }, [streaming, conversationId, apiBaseUrl]);
 
-  // Handle send message
-  const handleSend = useCallback(async (text: string) => {
+  // Handle send message. `tool` is an optional explicit agent tool: the chat
+  // route only injects retrieved tool data when a tool name is present, so a
+  // source-backed shortcut must carry one (see pendingAgentTool in the store).
+  const handleSend = useCallback(async (text: string, tool?: AgentToolName) => {
     if (!text.trim() || streaming) return;
 
     // Reset pipeline state
@@ -372,8 +375,22 @@ export function UcejChatView({
     setQueueData(null);
 
     // Send with deepReasoning flag
-    await send(text, lang, undefined, deepReasoning as any);
+    await send(text, lang, undefined, { ...(deepReasoning ? { deepReasoning: true } : {}), ...(tool ? { tool } : {}) } as any);
   }, [send, lang, streaming, deepReasoning]);
+
+  // Drain a message queued by a page-level agent shortcut (faculty dashboard
+  // action buttons). Consuming from the store instead of a one-shot window
+  // event means the message survives the lazy chunk load and is never dropped.
+  // The queue is only cleared once the send is actually accepted, so a message
+  // arriving mid-stream is retried when streaming finishes.
+  useEffect(() => {
+    const state = useBotStore.getState();
+    const queued = state.pendingAgentMessage;
+    if (!queued || streaming) return;
+    const queuedTool = state.pendingAgentTool;
+    state.setPendingAgentMessage(null);
+    void handleSend(queued, queuedTool ?? undefined);
+  }, [handleSend, streaming]);
 
   // Handle voice toggle
   const handleVoiceToggle = useCallback(() => {

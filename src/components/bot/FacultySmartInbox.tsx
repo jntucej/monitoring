@@ -30,6 +30,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useBotStore } from "./store";
+import { useApi } from "@/hooks/useApi";
+import { FacultyMissionConfirmationCard } from "./FacultyMissionConfirmationCard";
 
 type PendingAction = {
   id: string;
@@ -38,6 +40,25 @@ type PendingAction = {
   status: string;
   deadline: string | null;
   urgency: "low" | "medium" | "high" | "urgent";
+};
+
+type MissionDetail = {
+  mission: {
+    id: string;
+    operationType: string;
+    originalRequest: string;
+    status: string;
+    assignmentContext?: {
+      classes?: Array<{ classId: string; classLabel: string; subjectCodes?: string[] }>;
+    };
+  };
+  changeSet: {
+    id: string;
+    version: number;
+    changeHash: string;
+    changes: Record<string, unknown>;
+    confirmed: boolean;
+  };
 };
 
 type Dispute = {
@@ -87,6 +108,9 @@ export function FacultySmartInbox({
   const [sessions, setSessions] = useState<ScheduledSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedMission, setSelectedMission] = useState<MissionDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const api = useApi();
 
   const lang = useBotStore((s) => s.lang);
   const conversationId = useBotStore((s) => s.conversationId);
@@ -100,7 +124,7 @@ export function FacultySmartInbox({
       // read the tool_result SSE frame. This avoids the racy store read.
       const res = await fetch("/api/bot/chat", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...api.getHeaders() },
         body: JSON.stringify({
           message: "Show me my pending actions, disputes, and today's sessions.",
           conversationId,
@@ -156,11 +180,75 @@ export function FacultySmartInbox({
     } finally {
       setLoading(false);
     }
-  }, [lang, conversationId]);
+  }, [api, lang, conversationId]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const openMission = useCallback(async (missionId: string) => {
+    setDetailLoading(true);
+    setError(null);
+    try {
+      const res = await api.get<MissionDetail>(
+        `/api/faculty/ai/mission/${encodeURIComponent(missionId)}`,
+      );
+      if (!res.success || !res.data) {
+        setError(res.error ?? "Failed to load mission details.");
+        return;
+      }
+      setSelectedMission(res.data);
+      onActionSelect?.({
+        id: res.data.mission.id,
+        type: res.data.mission.operationType,
+        title: res.data.mission.originalRequest,
+        status: res.data.mission.status,
+        deadline: null,
+        urgency: "high",
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load mission details.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }, [api, onActionSelect]);
+
+  const executeMission = useCallback(async (missionId: string) => {
+    if (!selectedMission || selectedMission.mission.id !== missionId) return;
+
+    // Only these two operation types have execute endpoints. Anything else must
+    // not be silently routed to the attendance executor.
+    const operationType = selectedMission.mission.operationType;
+    const endpoint = operationType === "marks_submit"
+      ? "/api/faculty/ai/marks/execute"
+      : operationType === "attendance_daily"
+        ? "/api/faculty/ai/attendance/execute"
+        : null;
+    if (!endpoint) {
+      setError(`No executor is wired for "${operationType}".`);
+      return;
+    }
+
+    setDetailLoading(true);
+    setError(null);
+    try {
+      const res = await api.post<{ success: boolean; message?: string }>(endpoint, {
+        changeSetId: selectedMission.changeSet.id,
+      });
+      // The routes answer 200 with the real outcome in the body, so both the
+      // transport envelope and the payload must be checked.
+      if (!res.success || !res.data?.success) {
+        setError(res.data?.message ?? res.error ?? "Execution failed.");
+        return;
+      }
+      setSelectedMission(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Execution failed.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }, [api, load, selectedMission]);
 
   const sortedPending = [...pending].sort(
     (a, b) => (URGENCY_ORDER[a.urgency] ?? 99) - (URGENCY_ORDER[b.urgency] ?? 99),
@@ -196,6 +284,44 @@ export function FacultySmartInbox({
         </div>
       )}
 
+      {detailLoading && !selectedMission && (
+        <div className="flex items-center gap-2 px-3 py-2 text-[11px] text-text-muted">
+          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+          Loading mission details…
+        </div>
+      )}
+
+      {selectedMission && (
+        <FacultyMissionConfirmationCard
+          missionId={selectedMission.mission.id}
+          changeSetId={selectedMission.changeSet.id}
+          changeSetVersion={selectedMission.changeSet.version}
+          changeHash={selectedMission.changeSet.changeHash}
+          operationType={selectedMission.mission.operationType}
+          originalRequest={selectedMission.mission.originalRequest}
+          classLabel={selectedMission.mission.assignmentContext?.classes?.[0]?.classLabel ?? null}
+          subjectCode={selectedMission.mission.assignmentContext?.classes?.[0]?.subjectCodes?.[0] ?? null}
+          affectedCount={affectedRecordCount(selectedMission.changeSet.changes)}
+          proposedChanges={selectedMission.changeSet.changes}
+          validationResults={{
+            change_set: { passed: true, message: `Immutable change-set v${selectedMission.changeSet.version}` },
+            ownership: { passed: true, message: "Mission belongs to the authenticated faculty member" },
+          }}
+          unresolvedIssues={[]}
+          extractedSummary={[
+            `${selectedMission.mission.operationType.replaceAll("_", " ")} prepared`,
+            `${Object.keys(selectedMission.changeSet.changes).length} change-set field(s)`,
+          ]}
+          onConfirmed={(id) => void executeMission(id)}
+          onRejected={() => setSelectedMission(null)}
+          onCorrectionRequested={() => {
+            setSelectedMission(null);
+            void load();
+          }}
+          className="m-3"
+        />
+      )}
+
       {/* ── Pending confirmations ────────────────────────────────────── */}
       <section className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2 px-3 py-1.5">
@@ -217,7 +343,7 @@ export function FacultySmartInbox({
               <li key={action.id}>
                 <button
                   type="button"
-                  onClick={() => onActionSelect?.(action)}
+                  onClick={() => void openMission(action.id)}
                   className={`flex items-center justify-between w-full px-3 py-2 rounded-md text-left text-xs transition
                     ${action.status === "AWAITING_CONFIRMATION"
                       ? "bg-amber-500/10 border border-amber-500/30 text-amber-100"
@@ -338,4 +464,27 @@ function urgencyColor(u: string): string {
     case "medium": return "text-emerald-400";
     default: return "text-text-muted";
   }
+}
+
+/** Count the student rows a change-set will actually touch. The confirmation
+ * card labels this "student record(s) will be updated", so counting subjects
+ * or sessions would overstate the blast radius the faculty is authorizing. */
+function affectedRecordCount(changes: Record<string, unknown>): number | null {
+  const sessions = changes.sessions;
+  if (Array.isArray(sessions)) {
+    return sessions.reduce((sum, s) => {
+      const records = (s as { records?: unknown[] })?.records;
+      return sum + (Array.isArray(records) ? records.length : 0);
+    }, 0);
+  }
+
+  const subjects = changes.subjects;
+  if (Array.isArray(subjects)) {
+    return subjects.reduce((sum, s) => {
+      const roster = (s as { roster?: unknown[] })?.roster;
+      return sum + (Array.isArray(roster) ? roster.length : 0);
+    }, 0);
+  }
+
+  return null;
 }

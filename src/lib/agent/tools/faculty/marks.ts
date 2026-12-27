@@ -1,4 +1,3 @@
-"use server";
 /**
  * Faculty marks preparation tool.
  *
@@ -14,20 +13,11 @@
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { resolveFacultyAssignmentContext } from "@/lib/faculty/context-resolver";
-import { createFacultyMission } from "@/lib/faculty/mission";
+import { createFacultyMission, finalizePreparedMission } from "@/lib/faculty/mission";
 import type {
   FacultyAssignmentContext,
   FacultyOperationType,
 } from "@/lib/faculty/types";
-
-interface PrepareMarksArgs {
-  classId?: string;
-  subjectCode?: string;
-  examType?: "INTERNAL" | "EXTERNAL" | "CONTINUOUS";
-  academicYear?: number;
-  term?: string;
-  initialRequest?: string;
-}
 
 interface StudentRosterEntry {
   studentId: string;
@@ -138,9 +128,17 @@ export async function prepareMarksMission(
         student_id: string;
         student_name: string | null;
         roll_number: string | null;
+        marks_id: string | null;
+        score: number | null;
+        status: string | null;
       }>(
         `
-        SELECT u.id AS student_id, u.name AS student_name, sd.roll AS roll_number
+        SELECT u.id::text AS student_id,
+               u.name::text AS student_name,
+               sd.roll::text AS roll_number,
+               m.id::text AS marks_id,
+               m.score,
+               m.status
         FROM public.classes c
         JOIN public.student_details sd
           ON sd.department = c.department_id
@@ -148,50 +146,31 @@ export async function prepareMarksMission(
          AND coalesce(NULLIF(trim(sd.section), ''), 'A') = c.section
         JOIN public.users u
           ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
+        LEFT JOIN public.marks m
+          ON m.student_id = u.id
+         AND m.class_id = c.id
+         AND m.subject_code = $2
+         AND m.exam_type = $3
+         AND m.academic_year = $4
+         AND m.term IS NOT DISTINCT FROM $5::text
         WHERE c.id = $1::uuid
         ORDER BY sd.roll, u.name
-        `,
-        [cls.classId],
-      );
-
-      // Fetch existing marks for this subject/class/exam
-      const { rows: existingMarks } = await query<{
-        student_id: string;
-        marks_id: string | null;
-        score: number | null;
-        status: string | null;
-      }>(
-        `
-        SELECT m.student_id, m.id AS marks_id, m.score, m.status
-        FROM public.marks m
-        WHERE m.class_id = $1::uuid
-          AND m.subject_code = $2
-          AND m.exam_type = $3
-          AND m.academic_year = $4
-          AND ($5::text IS NULL OR m.term = $5::text)
         `,
         [cls.classId, subj.subjectCode, examType, academicYear, term],
       );
 
-      const marksMap = new Map(
-        existingMarks.map((m) => [m.student_id, m]),
-      );
-
-      const roster: StudentRosterEntry[] = students.map((s) => {
-        const existing = marksMap.get(s.student_id);
-        return {
-          studentId: s.student_id,
-          studentName: s.student_name,
-          rollNumber: s.roll_number,
-          existingMarks: existing
-            ? {
-                marksId: existing.marks_id,
-                score: existing.score,
-                status: existing.status,
-              }
-            : null,
-        };
-      });
+      const roster: StudentRosterEntry[] = students.map((s) => ({
+        studentId: s.student_id,
+        studentName: s.student_name,
+        rollNumber: s.roll_number,
+        existingMarks: s.status !== null
+          ? {
+              marksId: s.marks_id,
+              score: s.score,
+              status: s.status,
+            }
+          : null,
+      }));
 
       subjects.push({
         classId: cls.classId,
@@ -239,20 +218,23 @@ export async function prepareMarksMission(
     assignmentContext: missionAssignmentContext,
   });
 
-  // Store subjects metadata in extracted_data for later use
-  await query(
-    `UPDATE public.faculty_missions SET extracted_data = $2::jsonb WHERE id = $1::uuid`,
-    [mission.id, JSON.stringify({ subjects, examType, academicYear, term })],
-  ).catch(() => {});
+  // Create the immutable change-set and atomically advance the mission to
+  // AWAITING_CONFIRMATION. Confirmation and execute are bound to this hash.
+  const changes = { subjects, examType, academicYear, term };
+  const finalized = await finalizePreparedMission({
+    missionId: mission.id,
+    changes,
+    auth,
+  });
 
   return {
     ok: true,
     mission: {
       missionId: mission.id,
-      changeSetId: mission.changeSetId ?? null,
-      changeSetVersion: 1,
-      changeHash: null,
-      status: mission.status,
+      changeSetId: finalized.changeSetId,
+      changeSetVersion: finalized.version,
+      changeHash: finalized.changeHash,
+      status: "AWAITING_CONFIRMATION",
       operationType: mission.operationType,
       originalRequest: mission.originalRequest,
     },

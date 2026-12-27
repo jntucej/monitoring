@@ -10,13 +10,13 @@
 
 import { query, withTransaction } from "@/lib/postgres";
 import { addAudit } from "@/lib/db";
+import { computeChangeSetHash } from "./changeset";
 import type { AuthContext } from "@/lib/authContext";
 import type {
   FacultyMission,
   FacultyMissionStatus,
   FacultyOperationType,
   FacultyAssignmentContext,
-  ConfirmationPayload,
   AgentToolCallRecord,
 } from "./types";
 
@@ -250,6 +250,110 @@ export async function updateMissionData({
   return mapMissionRow(rows[0]);
 }
 
+/** Finalize a prepared mission by atomically creating its immutable
+ * change-set, advancing REQUESTED → PREPARING → VALIDATING, and linking the
+ * change-set. Returns the stored change-set so callers can bind confirmation
+ * to its exact version and hash. */
+export async function finalizePreparedMission({
+  missionId,
+  changes,
+  auth,
+}: {
+  missionId: string;
+  changes: Record<string, unknown>;
+  auth: AuthContext;
+}): Promise<{ changeSetId: string; version: number; changeHash: string }> {
+  const changeHash = computeChangeSetHash(changes);
+
+  const result = await withTransaction(async (client) => {
+    const missionRes = await client.query<{ id: string; status: string }>(
+      `SELECT id::text, status
+         FROM public.faculty_missions
+        WHERE id = $1::uuid AND faculty_id = $2::uuid
+        FOR UPDATE`,
+      [missionId, auth.userId],
+    );
+    const mission = missionRes.rows[0];
+    if (!mission) throw new Error("MISSION_NOT_FOUND");
+
+    let currentStatus = mission.status as FacultyMissionStatus;
+    // Drive the transitions through the same table the rest of the lifecycle
+    // uses, so this path cannot drift from VALID_TRANSITIONS. The row is already
+    // locked FOR UPDATE above, so the guarded UPDATE always matches.
+    const advance = async (to: "PREPARING" | "VALIDATING") => {
+      if (!isValidTransition(currentStatus, to)) {
+        throw new Error(`INVALID_MISSION_TRANSITION: ${currentStatus} → ${to}`);
+      }
+      const { rowCount } = await client.query(
+        `UPDATE public.faculty_missions
+            SET status = $2, updated_at = NOW()
+          WHERE id = $1::uuid AND status = $3`,
+        [missionId, to, currentStatus],
+      );
+      if (!rowCount) {
+        throw new Error(`MISSION_TRANSITION_LOST: ${missionId} ${currentStatus} → ${to}`);
+      }
+      currentStatus = to;
+    };
+
+    if (currentStatus === "REQUESTED") await advance("PREPARING");
+    if (currentStatus === "PREPARING") await advance("VALIDATING");
+    if (currentStatus !== "VALIDATING") {
+      throw new Error(`MISSION_NOT_PREPARABLE: cannot finalize from ${currentStatus}`);
+    }
+
+    const versionRes = await client.query<{ max_version: number }>(
+      `SELECT COALESCE(MAX(version), 0)::int AS max_version
+         FROM public.faculty_change_sets
+        WHERE mission_id = $1::uuid`,
+      [missionId],
+    );
+    const version = (versionRes.rows[0]?.max_version ?? 0) + 1;
+
+    const changeSetRes = await client.query<{ id: string }>(
+      `INSERT INTO public.faculty_change_sets
+         (mission_id, version, change_hash, changes, prior_version_id, confirmed)
+       VALUES ($1::uuid, $2, $3, $4::jsonb, NULL, FALSE)
+       ON CONFLICT (mission_id, version) DO NOTHING
+       RETURNING id::text`,
+      [missionId, version, changeHash, JSON.stringify(changes)],
+    );
+    const changeSetId = changeSetRes.rows[0]?.id;
+    if (!changeSetId) {
+      throw new Error(`CHANGE_SET_VERSION_CONFLICT: mission ${missionId} version ${version}`);
+    }
+
+    const { rowCount: linked } = await client.query(
+      `UPDATE public.faculty_missions
+          SET change_set_id = $2::uuid,
+              extracted_data = $3::jsonb,
+              proposed_changes = $3::jsonb,
+              status = 'AWAITING_CONFIRMATION',
+              updated_at = NOW()
+        WHERE id = $1::uuid AND status = 'VALIDATING'`,
+      [missionId, changeSetId, JSON.stringify(changes)],
+    );
+    if (!linked) {
+      throw new Error(`MISSION_NOT_VALIDATING: ${missionId}`);
+    }
+
+    return { changeSetId, version, changeHash };
+  }, { currentUserId: auth.userId, currentRole: auth.role });
+
+  // Audited only after commit: addAudit writes through a separate Supabase
+  // client, so an entry made inside the transaction would survive a rollback
+  // and record a finalization that never happened.
+  await addAudit({
+    action: "faculty_mission_finalized",
+    userId: auth.userId,
+    role: auth.role,
+    details: { missionId, ...result },
+    requestId: missionId,
+  }).catch(() => {});
+
+  return result;
+}
+
 /** Link a change-set to a mission and move to AWAITING_CONFIRMATION. */
 export async function linkChangeSetToMission({
   missionId,
@@ -394,11 +498,22 @@ export async function completeExecution({
 
   const { rows } = await query<MissionRow>(
     `UPDATE public.faculty_missions
+       SET status = 'VERIFYING',
+           updated_at = NOW()
+     WHERE id = $1::uuid AND status = 'EXECUTING'`,
+    [missionId],
+  );
+  if (rows.length === 0) {
+    throw new Error(`MISSION_NOT_EXECUTING: ${missionId}`);
+  }
+
+  const { rows: verifiedRows } = await query<MissionRow>(
+    `UPDATE public.faculty_missions
        SET status = $1,
            verification_status = $2,
            failure_info = COALESCE($3::jsonb, '{}'::jsonb),
            updated_at = NOW()
-     WHERE id = $4::uuid AND status = 'EXECUTING'
+     WHERE id = $4::uuid AND status = 'VERIFYING'
      RETURNING id, faculty_id, operation_type, original_request, status,
                assignment_context, extracted_data, validation_results,
                proposed_changes, change_set_id::text, confirmation_identity::text,
@@ -408,11 +523,11 @@ export async function completeExecution({
     [to, verificationStatus, failureInfo ? JSON.stringify(failureInfo) : null, missionId],
   );
 
-  if (rows.length === 0) {
-    throw new Error(`MISSION_NOT_EXECUTING: ${missionId}`);
+  if (verifiedRows.length === 0) {
+    throw new Error(`MISSION_NOT_VERIFYING: ${missionId}`);
   }
 
-  return mapMissionRow(rows[0]);
+  return mapMissionRow(verifiedRows[0]);
 }
 
 /** List missions for a faculty member, optionally filtered by status. */
@@ -496,37 +611,6 @@ export async function recordAiToolCall({
       latencyMs ?? null,
     ],
   ).catch(() => {}); // tool call audit must never block the operation
-}
-
-/** Mark a mission as completed or failed with execution results. */
-export async function markMissionCompleted({
-  missionId,
-  status,
-  metadata,
-  auth,
-}: {
-  missionId: string;
-  status: "COMPLETED" | "FAILED";
-  metadata?: Record<string, unknown>;
-  auth?: AuthContext;
-}): Promise<void> {
-  await query(
-    `UPDATE public.faculty_missions
-       SET status = $2::text,
-           verification_status = $3::text,
-           updated_at = NOW(),
-           proposed_changes = COALESCE(proposed_changes, '{}'::jsonb) || $4::jsonb
-     WHERE id = $1::uuid`,
-    [missionId, status, status === "COMPLETED" ? "VERIFIED" : "FAILED", JSON.stringify(metadata ?? {})],
-  ).catch(() => {});
-
-  await addAudit({
-    action: "faculty_mission_completed",
-    userId: auth?.userId ?? "system",
-    role: auth?.role,
-    details: { missionId, status, metadata },
-    requestId: missionId,
-  }).catch(() => {});
 }
 
 function mapMissionRow(

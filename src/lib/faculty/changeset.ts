@@ -26,9 +26,23 @@ interface ChangeSetRow {
   created_at: string;
 }
 
-/** Compute a deterministic hash of a change-set's content. */
+/** Compute a deterministic hash of a change-set's content.
+ * Object keys are sorted recursively so nested arrays/objects hash the same
+ * regardless of the order in which they were serialized. */
 export function computeChangeSetHash(changes: Record<string, unknown>): string {
-  const canonical = JSON.stringify(changes, Object.keys(changes).sort());
+  const canonicalize = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(canonicalize);
+    if (value && typeof value === "object") {
+      return Object.fromEntries(
+        Object.entries(value as Record<string, unknown>)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, entry]) => [key, canonicalize(entry)]),
+      );
+    }
+    return value;
+  };
+
+  const canonical = JSON.stringify(canonicalize(changes));
   return createHash('sha256').update(canonical).digest('hex');
 }
 
@@ -57,6 +71,7 @@ export async function createChangeSet({
     `INSERT INTO public.faculty_change_sets
        (mission_id, version, change_hash, changes, prior_version_id, confirmed)
      VALUES ($1::uuid, $2, $3, $4::jsonb, $5::uuid, FALSE)
+     ON CONFLICT (mission_id, version) DO NOTHING
      RETURNING id, mission_id, version, change_hash, changes,
                prior_version_id::text, confirmed, confirmed_by::text,
                confirmed_at, created_at`,
@@ -92,6 +107,7 @@ export async function createChangeSetRevision({
     `INSERT INTO public.faculty_change_sets
        (mission_id, version, change_hash, changes, prior_version_id, confirmed)
      VALUES ($1::uuid, $2, $3, $4::jsonb, $5::uuid, FALSE)
+     ON CONFLICT (mission_id, version) DO NOTHING
      RETURNING id, mission_id, version, change_hash, changes,
                prior_version_id::text, confirmed, confirmed_by::text,
                confirmed_at, created_at`,
@@ -173,7 +189,10 @@ export async function confirmChangeSet({
 
   const confirmedAt = new Date().toISOString();
 
-  await query(
+  // The confirmed = FALSE guard is the arbiter under concurrency: if two
+  // confirms race past the check above, only one UPDATE matches a row. Trust
+  // its rowCount rather than reporting success for both.
+  const { rowCount } = await query(
     `UPDATE public.faculty_change_sets
        SET confirmed = TRUE,
            confirmed_by = $2::uuid,
@@ -181,6 +200,10 @@ export async function confirmChangeSet({
      WHERE id = $1::uuid AND confirmed = FALSE`,
     [changeSetId, facultyId, confirmedAt],
   );
+
+  if (!rowCount) {
+    return { ok: false, reason: 'ALREADY_CONFIRMED', changeSet: cs };
+  }
 
   return {
     ok: true,

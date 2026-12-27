@@ -205,7 +205,7 @@ export async function resolveFacultyAssignmentContext(
     startTime: r.start_time ?? '',
     endTime: r.end_time ?? '',
     roomNumber: r.room ?? null,
-    status: (r.status ?? 'scheduled') as any,
+    status: 'scheduled',
     attendanceMarked: Boolean(r.attendance_marked_today),
   }));
 

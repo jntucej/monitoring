@@ -9,6 +9,7 @@
  */
 
 import { createContext, useContext, useState, useCallback, ReactNode } from "react";
+import type { AgentToolName } from "@/lib/agent/toolGateway";
 
 export interface AgentOpenContext {
   sourcePage?: string;
@@ -17,6 +18,10 @@ export interface AgentOpenContext {
   subjectCode?: string;
   sessionId?: string;
   initialMessage?: string;
+  /** Explicit agent tool to run with initialMessage. Required for a
+   * source-backed shortcut — the chat route only injects retrieved data when a
+   * tool name is present. */
+  tool?: AgentToolName;
 }
 
 interface FloatingAgentContextType {

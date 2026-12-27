@@ -11,6 +11,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { randomUUID } from "crypto";
+
 import { extractEvidenceText } from "@/lib/faculty/ocr-extraction";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
@@ -61,10 +62,8 @@ async function handlePost(
     id: string;
     faculty_id: string;
     status: string;
-    extracted_data: Record<string, unknown>;
-    source_evidence_ids: string[];
   }>(
-    `SELECT id, faculty_id, status, extracted_data, source_evidence_ids
+    `SELECT id, faculty_id, status
        FROM public.faculty_missions
       WHERE id = $1::uuid`,
     [missionId],
@@ -79,11 +78,15 @@ async function handlePost(
     return fail("FORBIDDEN", "You do not own this mission.", 403);
   }
 
+  if (!["REQUESTED", "PREPARING", "VALIDATING", "NEEDS_CORRECTION", "AWAITING_CONFIRMATION"].includes(mission.status)) {
+    return fail("MISSION_NOT_ACCEPTING_EVIDENCE", "Mission is no longer accepting evidence", 409);
+  }
+
   // ── 2. Insert evidence record ──
-  // storage_path is NOT NULL in the schema; the actual blob upload is handled
-  // by the storage layer, so we record a deterministic placeholder path here.
+  // The path is deterministic and confined under the evidence root. The file
+  // name is retained for display only; it is never used to construct a path.
   const evidenceId = randomUUID();
-  const storagePath = `faculty-evidence/${missionId}/${evidenceId}-${file.name}`;
+  const storagePath = `faculty-evidence/${missionId}/${evidenceId}`;
   const { rows: evidenceRows } = await query<{ id: string }>(
     `INSERT INTO public.faculty_uploaded_evidence
        (id, mission_id, file_name, file_type, file_size, storage_path)
@@ -107,31 +110,32 @@ async function handlePost(
     };
   }
 
-  // ── 4. Store extracted text in mission's extracted_data ──
-  const existingExtracted = mission.extracted_data ?? {};
-  const evidenceEntries = Array.isArray(existingExtracted.evidence)
-    ? existingExtracted.evidence
-    : [];
-  evidenceEntries.push({
-    evidenceId: evidenceRows[0].id,
-    fileName: file.name,
-    fileType: file.type,
-    extractedText: extraction.text,
-    method: extraction.method,
-    confidence: extraction.confidence,
-    extractedAt: new Date().toISOString(),
-  });
+  // ── 4. Persist extracted text in the evidence record and link it to the
+  // mission. This avoids duplicating potentially large OCR output in the
+  // mutable mission JSON.
+  await query(
+    `UPDATE public.faculty_uploaded_evidence
+       SET ocr_result = $2::jsonb,
+           page_refs = $3::jsonb
+     WHERE id = $1::uuid AND mission_id = $4::uuid`,
+    [
+      evidenceRows[0].id,
+      JSON.stringify({
+        text: extraction.text,
+        method: extraction.method,
+        confidence: extraction.confidence,
+      }),
+      JSON.stringify({ sourcePages: extraction.sourcePages }),
+      missionId,
+    ],
+  );
 
   await query(
     `UPDATE public.faculty_missions
-       SET extracted_data = $2::jsonb,
-           source_evidence_ids = $3::uuid[]
+       SET source_evidence_ids = array_append(source_evidence_ids, $2::uuid),
+           updated_at = NOW()
      WHERE id = $1::uuid`,
-    [
-      missionId,
-      JSON.stringify({ ...existingExtracted, evidence: evidenceEntries }),
-      [...(mission.source_evidence_ids ?? []), evidenceId],
-    ],
+    [missionId, evidenceId],
   );
 
   return ok({

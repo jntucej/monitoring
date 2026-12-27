@@ -445,15 +445,32 @@ auditable separately from general principal actions. No distinct user carries th
 
 - `/api/roles-graph` — GET (rate-limited)
 
-**`/api/staff/*`** (7)
+**`/api/staff/*`** (26+)
 
 - `/api/staff/attendance` — GET
 - `/api/staff/attendance-exceptions` — GET (rate-limited)
+- `/api/staff/attendance/check-in` — POST
+- `/api/staff/attendance/check-out` — POST
+- `/api/staff/attendance/missed-scan` — POST
+- `/api/staff/attendance/movement` — GET/POST
+- `/api/staff/circulars/[announcementId]/acknowledge` — POST
 - `/api/staff/history` — GET (rate-limited)
+- `/api/staff/import` — POST (admin/sysadmin/HOD only)
 - `/api/staff/my-day` — GET (rate-limited)
-- `/api/staff/register` — GET (rate-limited)
+- `/api/staff/my-profile` — GET/PUT
+- `/api/staff/notifications` — GET/POST (mark read)
+- `/api/staff/profile` — GET/PUT
+- `/api/staff/register` — GET/POST (rate-limited)
+- `/api/staff/requests` — GET/POST
+- `/api/staff/requests/[requestId]/action` — POST
 - `/api/staff/requests-status` — GET (rate-limited)
+- `/api/staff/roster` — GET
 - `/api/staff/stats` — GET (rate-limited)
+- `/api/staff/tasks/[taskId]` — GET
+- `/api/staff/tasks/[taskId]/action` — POST
+- `/api/staff/tasks/list` — GET
+- `/api/staff/workplace` — POST (admin/sysadmin only; staff gets 403)
+- `/api/staff/ai/*` — AI workflow endpoints (prepare/execute/confirm/evidence/mission)
 
 **`/api/student/*`** (4)
 
@@ -894,15 +911,32 @@ auditable separately from general principal actions. No distinct user carries th
 
 - `/api/roles-graph` — GET (rate-limited)
 
-**`/api/staff/*`** (7)
+**`/api/staff/*`** (26+)
 
 - `/api/staff/attendance` — GET
 - `/api/staff/attendance-exceptions` — GET (rate-limited)
+- `/api/staff/attendance/check-in` — POST
+- `/api/staff/attendance/check-out` — POST
+- `/api/staff/attendance/missed-scan` — POST
+- `/api/staff/attendance/movement` — GET/POST
+- `/api/staff/circulars/[announcementId]/acknowledge` — POST
 - `/api/staff/history` — GET (rate-limited)
+- `/api/staff/import` — POST (admin/sysadmin/HOD only)
 - `/api/staff/my-day` — GET (rate-limited)
-- `/api/staff/register` — GET (rate-limited)
+- `/api/staff/my-profile` — GET/PUT
+- `/api/staff/notifications` — GET/POST (mark read)
+- `/api/staff/profile` — GET/PUT
+- `/api/staff/register` — GET/POST (rate-limited)
+- `/api/staff/requests` — GET/POST
+- `/api/staff/requests/[requestId]/action` — POST
 - `/api/staff/requests-status` — GET (rate-limited)
+- `/api/staff/roster` — GET
 - `/api/staff/stats` — GET (rate-limited)
+- `/api/staff/tasks/[taskId]` — GET
+- `/api/staff/tasks/[taskId]/action` — POST
+- `/api/staff/tasks/list` — GET
+- `/api/staff/workplace` — POST (admin/sysadmin only; staff gets 403)
+- `/api/staff/ai/*` — AI workflow endpoints (prepare/execute/confirm/evidence/mission)
 
 **`/api/student/*`** (4)
 

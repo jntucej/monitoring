@@ -620,12 +620,39 @@ export function FloatingAgent() {
   const [mode, setMode] = useState<Mode>("IDLE");
   const [view, setView] = useState<"voice" | "chat" | "inbox">("voice");
 
-  // Expose openAgent globally so faculty page shortcuts can launch the agent
-  // with pre-filled context. Stored on window for imperative access.
-  if (typeof window !== "undefined") {
+  // The Inbox tab is the faculty mission-confirmation surface. Students have no
+  // missions to confirm, so the tab is hidden for them — their agent surface is
+  // the read-only chat. Role comes from the authenticated store, never a
+  // client-side toggle.
+  const authRole = useAuthStore((s) => s.role);
+  const isInboxVisible = authRole === "faculty";
+
+  // Expose open/close globally so faculty page shortcuts can launch the agent
+  // with pre-filled context. Keep these effects lifecycle-safe for SSR and
+  // remove them on unmount instead of assigning during render.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     (window as any).__cejosOpenAgent = openAgent;
     (window as any).__cejosCloseAgent = closeAgent;
-  }
+    return () => {
+      delete (window as any).__cejosOpenAgent;
+      delete (window as any).__cejosCloseAgent;
+    };
+  }, [openAgent, closeAgent]);
+
+  // A page-provided shortcut must actually reach the chat. The previous
+  // implementation stored pendingContext but never consumed it, and a one-shot
+  // window event was lost whenever UcejChatView's lazy chunk had not mounted
+  // yet. Queue it in the shared store instead; the chat view drains it on
+  // mount, so ordering no longer depends on chunk load timing.
+  useEffect(() => {
+    if (!isOpen || !pendingContext?.initialMessage) return;
+    setView("chat");
+    useBotStore.getState().setPendingAgentMessage(
+      pendingContext.initialMessage,
+      pendingContext.tool ?? null,
+    );
+  }, [isOpen, pendingContext]);
 
   // STT — real mic transcript + listening flag
   const stt = useSpeechRecognition({
@@ -845,17 +872,19 @@ export function FloatingAgent() {
                 >
                   <MessageSquare className="w-3 h-3" /> Chat
                 </button>
-                <button
-                  onClick={() => setView("inbox")}
-                  aria-label="Action inbox"
-                  className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition ${
-                    view === "inbox"
-                      ? "bg-amber-500/25 text-amber-200"
-                      : "text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  <Bell className="w-3 h-3" /> Inbox
-                </button>
+                {isInboxVisible && (
+                  <button
+                    onClick={() => setView("inbox")}
+                    aria-label="Action inbox"
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition ${
+                      view === "inbox"
+                        ? "bg-amber-500/25 text-amber-200"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Bell className="w-3 h-3" /> Inbox
+                  </button>
+                )}
               </div>
 
               <button
@@ -903,13 +932,13 @@ export function FloatingAgent() {
                 apiBaseUrl={apiBaseUrl}
               />
             </div>
-          ) : view === "inbox" ? (
+          ) : view === "inbox" && isInboxVisible ? (
             <div className="w-full max-w-xl mx-auto rounded-2xl bg-[#0B1120]/85 border border-white/10 shadow-2xl overflow-hidden max-h-full">
               <FacultySmartInbox
                 className="p-4"
-                onActionSelect={(action) => {
-                  setView("chat");
-                  // The agent will handle the action selection via chat
+                onActionSelect={() => {
+                  // Mission details and confirmation are handled inline in the
+                  // inbox; keep the user there instead of switching to chat.
                 }}
               />
             </div>

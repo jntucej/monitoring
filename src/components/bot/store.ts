@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import type { BotLang } from "@/lib/rag/config";
-import type { DraftActionCard } from "@/lib/agent/toolGateway";
+import type { DraftActionCard, AgentToolName } from "@/lib/agent/toolGateway";
 
 export type BotRole = "user" | "assistant";
 
@@ -125,6 +125,16 @@ interface BotStore {
   setFeedback: (id: string, f: -1 | 1) => void;
   setConversationId: (id: string | null) => void;
   setMessages: (msgs: BotMsg[]) => void;
+  /** Message queued by a page-level agent shortcut, consumed by the chat view
+   * once it has mounted. Survives the dynamic-import gap that a one-shot
+   * window event would lose. */
+  pendingAgentMessage: string | null;
+  /** Optional explicit tool the queued message should invoke. The chat route
+   * only runs a tool when the client names one (keyword inference was removed),
+   * so a source-backed shortcut MUST carry its tool name or the LLM answers
+   * with no retrieved data. */
+  pendingAgentTool: AgentToolName | null;
+  setPendingAgentMessage: (msg: string | null, tool?: AgentToolName | null) => void;
   reset: () => void;
 }
 
@@ -259,5 +269,8 @@ export const useBotStore = create<BotStore>((set) => ({
 
   setConversationId: (id) => set({ conversationId: id }),
   setMessages: (msgs) => set({ messages: msgs }),
-  reset: () => set({ messages: [], conversationId: null, error: null }),
+  pendingAgentMessage: null,
+  pendingAgentTool: null,
+  setPendingAgentMessage: (msg, tool = null) => set({ pendingAgentMessage: msg, pendingAgentTool: tool }),
+  reset: () => set({ messages: [], conversationId: null, error: null, pendingAgentMessage: null, pendingAgentTool: null }),
 }));

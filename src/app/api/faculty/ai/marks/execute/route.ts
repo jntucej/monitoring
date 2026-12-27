@@ -11,8 +11,9 @@
 import { NextRequest } from "next/server";
 import { withApiChain, type ApiChainContext } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
-import { query } from "@/lib/postgres";
-import { markMissionCompleted } from "@/lib/faculty/mission";
+import { query, withTransaction } from "@/lib/postgres";
+import { randomUUID } from "crypto";
+import { startExecution, completeExecution } from "@/lib/faculty/mission";
 import { notifyOperationExecuted } from "@/lib/faculty/notifications";
 
 interface ExecuteBody {
@@ -84,7 +85,7 @@ export const POST = withApiChain(async (req: NextRequest, ctx: ApiChainContext) 
     return fail("NO_SUBJECTS", "Change-set has no subjects with marks.", 400);
   }
 
-  // ── 3. Execute marks upsert ──
+  // ── 3. Execute all marks atomically ──
   const results: Array<{
     classId: string;
     subjectCode: string;
@@ -93,86 +94,106 @@ export const POST = withApiChain(async (req: NextRequest, ctx: ApiChainContext) 
     error?: string;
   }> = [];
 
-  for (const subject of subjects) {
-    const roster = subject.roster ?? [];
-    if (roster.length === 0) {
-      results.push({
-        classId: subject.classId,
-        subjectCode: subject.subjectCode,
-        ok: true,
-        marksInserted: 0,
-      });
-      continue;
-    }
-
-    const values = roster
-      .map(
-        (r, i) =>
-          `($${i * 10 + 1}::uuid, $${i * 10 + 2}::uuid, $${i * 10 + 3}, $${i * 10 + 4}, $${i * 10 + 5}::int, $${i * 10 + 6}, $${i * 10 + 7}::numeric, $${i * 10 + 8}, $${i * 10 + 9}::uuid, NOW())`,
-      )
-      .join(", ");
-
-    const params: unknown[] = [];
-    for (const r of roster) {
-      params.push(
-        r.studentId,
-        subject.classId,
-        subject.subjectCode,
-        subject.examType,
-        subject.academicYear,
-        subject.term ?? null,
-        r.score,
-        "SUBMITTED",
-        auth.userId,
-      );
-    }
-
-    try {
-      const { rowCount } = await query(
-        `
-        INSERT INTO public.marks
-          (student_id, class_id, subject_code, exam_type, academic_year, term, score, status, entered_by, submitted_at)
-        VALUES ${values}
-        ON CONFLICT (student_id, subject_code, exam_type, academic_year, term) DO UPDATE SET
-          score = EXCLUDED.score,
-          status = 'SUBMITTED',
-          entered_by = EXCLUDED.entered_by,
-          submitted_at = NOW(),
-          updated_at = NOW()
-        `,
-        params,
-      );
-
-      results.push({
-        classId: subject.classId,
-        subjectCode: subject.subjectCode,
-        ok: true,
-        marksInserted: rowCount ?? 0,
-      });
-    } catch (err) {
-      results.push({
-        classId: subject.classId,
-        subjectCode: subject.subjectCode,
-        ok: false,
-        marksInserted: 0,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
+  // Same invariant as attendance: a confirmed change-set with no scored student
+  // is a hard failure, not a silently "successful" no-op.
+  const subjectsWithoutMarks = subjects.filter(
+    (s) => (s.roster?.length ?? 0) === 0 || (s.roster ?? []).every((r) => r.score === null || r.score === undefined),
+  );
+  if (subjectsWithoutMarks.length > 0) {
+    await completeExecution({
+      missionId: mission.id,
+      verified: false,
+      failureInfo: {
+        reason: "NO_SCORES",
+        subjectsWithoutMarks: subjectsWithoutMarks.length,
+        executedAt: new Date().toISOString(),
+      },
+      auth,
+    });
+    return fail(
+      "NO_SCORES",
+      "Confirmed change-set contains subjects with no student scores. Nothing was committed.",
+      409,
+    );
   }
 
-  const allOk = results.every((r) => r.ok);
+  const txRef = randomUUID();
+  await startExecution({ missionId: mission.id, txRef, auth });
 
-  // ── 4. Mark mission completed ──
-  await markMissionCompleted({
+  try {
+    await withTransaction(async (client) => {
+      for (const subject of subjects) {
+        const roster = subject.roster ?? [];
+
+        const values = roster
+          .map(
+            (r, i) =>
+              `($${i * 9 + 1}::uuid, $${i * 9 + 2}::uuid, $${i * 9 + 3}, $${i * 9 + 4}, $${i * 9 + 5}::int, $${i * 9 + 6}, $${i * 9 + 7}::numeric, $${i * 9 + 8}, $${i * 9 + 9}::uuid)`,
+          )
+          .join(", ");
+
+        const params: unknown[] = [];
+        for (const r of roster) {
+          params.push(
+            r.studentId,
+            subject.classId,
+            subject.subjectCode,
+            subject.examType,
+            subject.academicYear,
+            subject.term ?? null,
+            r.score,
+            "SUBMITTED",
+            auth.userId,
+          );
+        }
+
+        // The marks table has a plain UNIQUE constraint on these columns; an
+        // expression index on COALESCE(term,'') does not exist, so inferring a
+        // conflict on an expression would raise 42P10 at plan time.
+        const { rowCount } = await client.query(
+          `INSERT INTO public.marks
+             (student_id, class_id, subject_code, exam_type, academic_year, term, score, status, entered_by, submitted_at)
+           VALUES ${values}
+           ON CONFLICT (student_id, subject_code, exam_type, academic_year, term) DO UPDATE SET
+             score = EXCLUDED.score,
+             status = 'SUBMITTED',
+             entered_by = EXCLUDED.entered_by,
+             submitted_at = NOW(),
+             updated_at = NOW()`,
+          params,
+        );
+
+        results.push({
+          classId: subject.classId,
+          subjectCode: subject.subjectCode,
+          ok: true,
+          marksInserted: rowCount ?? 0,
+        });
+      }
+    }, { currentUserId: auth.userId, currentRole: auth.role });
+  } catch (err) {
+    results.push({
+      classId: "transaction",
+      subjectCode: "transaction",
+      ok: false,
+      marksInserted: 0,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+
+  const allOk = results.length > 0 && results.every((r) => r.ok);
+
+  // ── 4. Verify and finalize mission state ──
+  await completeExecution({
     missionId: mission.id,
-    status: allOk ? "COMPLETED" : "FAILED",
-    metadata: {
+    verified: allOk,
+    failureInfo: {
       executionResults: results,
       executedBy: auth.userId,
       executedAt: new Date().toISOString(),
     },
     auth,
-  }).catch(() => {});
+  });
 
   // ── 5. Send notifications ──
   if (allOk) {
@@ -187,7 +208,7 @@ export const POST = withApiChain(async (req: NextRequest, ctx: ApiChainContext) 
   return ok({
     success: allOk,
     message: allOk
-      ? "Marks committed and verified. Student/parent notifications dispatched."
+      ? "Marks committed and verified."
       : "Some subjects failed. Review errors and retry.",
     results,
   });

@@ -9,6 +9,8 @@ import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { processFacultyConfirmation } from "@/lib/faculty/confirmation";
+import { getChangeSetById } from "@/lib/faculty/changeset";
+import { getFacultyMission } from "@/lib/faculty/mission";
 import type { AuthContext } from "@/lib/authContext";
 
 interface ConfirmBody {
@@ -43,12 +45,30 @@ async function handlePost(
     );
   }
 
+  const mission = await getFacultyMission({
+    missionId: body.mission_id,
+    auth,
+  });
+  if (!mission) {
+    return fail("NOT_FOUND", "Mission not found", 404);
+  }
+
+  const changeSet = await getChangeSetById({
+    changeSetId: body.change_set_id,
+  });
+  if (!changeSet || changeSet.missionId !== body.mission_id) {
+    return fail("CHANGE_SET_MISMATCH", "Change-set does not belong to this mission", 400);
+  }
+  if (changeSet.version !== body.change_set_version) {
+    return fail("STALE_CHANGE_SET_VERSION", "Change-set version does not match", 409);
+  }
+
   const result = await processFacultyConfirmation({
     auth,
     request: {
       missionId: body.mission_id,
       changeSetId: body.change_set_id,
-      changeSetVersion: body.change_set_version,
+      changeSetVersion: changeSet.version,
       changeHash: body.change_hash,
       facultyId: auth.userId,
       facultyName: null, // resolved in confirmation layer

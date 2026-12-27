@@ -15,7 +15,7 @@
  *   faculty confirms/edits before execution).
  */
 
-import { readFile, writeFile, rm } from "fs/promises";
+import { writeFile, rm } from "fs/promises";
 import { mkdtemp } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";

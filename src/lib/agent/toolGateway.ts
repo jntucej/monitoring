@@ -1,21 +1,10 @@
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { sanitizeAgentPayload } from "./redactor";
-import { canInvokeAgentTool } from "../../../model-runtime/permission-engine";
+import { canInvokeAgentTool, type AgentToolIdentity } from "../../../model-runtime/permission-engine";
 import type { FacultyMissionStatus } from "@/lib/faculty/types";
 
-export type AgentToolName =
-  | "get_pending_items"
-  | "get_unnoted_circulars"
-  | "explain_workflow_status"
-  | "draft_action"
-  | "get_faculty_context"
-  | "get_faculty_missions"
-  | "get_pending_actions"
-  | "get_scheduled_sessions"
-  | "get_change_set"
-  | "prepare_attendance"
-  | "prepare_marks";
+export type AgentToolName = AgentToolIdentity;
 
 export interface DraftActionCard {
   kind: "draft_action";
@@ -311,6 +300,343 @@ async function prepareMarks(auth: AuthContext, args: Record<string, unknown>): P
   return prepareMarksMission(auth, args);
 }
 
+// ── HOD Role Intelligence (READ-ONLY) ────────────────────────────────────
+async function getHodContextTool(auth: AuthContext): Promise<unknown> {
+  const { getHodContext } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodContext(auth)) as unknown;
+}
+async function getHodDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getHodDashboard } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodDashboard(auth)) as unknown;
+}
+async function getHodFacultyTool(auth: AuthContext): Promise<unknown> {
+  const { getHodFaculty } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodFaculty(auth)) as unknown;
+}
+async function getHodContentsTool(auth: AuthContext): Promise<unknown> {
+  const { getHodContents } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodContents(auth)) as unknown;
+}
+async function getHodScheduleTool(auth: AuthContext): Promise<unknown> {
+  const { getHodSchedule } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodSchedule(auth)) as unknown;
+}
+async function getHodPulseTool(auth: AuthContext): Promise<unknown> {
+  const { getHodPulse } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodPulse(auth)) as unknown;
+}
+async function getHodStudentsTool(auth: AuthContext): Promise<unknown> {
+  const { getHodStudents } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodStudents(auth)) as unknown;
+}
+async function getHodClassesTool(auth: AuthContext): Promise<unknown> {
+  const { getHodClasses } = await import("@/lib/agent/tools/hod/read-tools");
+  return (await getHodClasses(auth)) as unknown;
+}
+
+// ── Faculty Role Intelligence (READ-ONLY) ────────────────────────────────
+async function getFacultyDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyDashboard } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyDashboard(auth)) as unknown;
+}
+async function getFacultyAssignmentsTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyAssignments } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyAssignments(auth)) as unknown;
+}
+async function getFacultyTimetableTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyTimetable } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyTimetable(auth)) as unknown;
+}
+async function getFacultyRosterTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyRoster } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyRoster(auth, args)) as unknown;
+}
+async function getFacultyAttendanceTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyAttendance } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyAttendance(auth, args)) as unknown;
+}
+async function getFacultyMarksTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyMarks } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyMarks(auth, args)) as unknown;
+}
+async function getFacultyMenteesTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyMentees } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyMentees(auth)) as unknown;
+}
+async function getFacultyClassSessionStatusTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyClassSessionStatus } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyClassSessionStatus(auth)) as unknown;
+}
+async function getFacultyStudyMaterialsTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyStudyMaterials } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyStudyMaterials(auth)) as unknown;
+}
+async function getFacultyCircularsTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyCirculars } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyCirculars(auth)) as unknown;
+}
+async function getFacultyAnnouncementsTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultyAnnouncements } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyAnnouncements(auth)) as unknown;
+}
+async function getFacultySupportTicketsTool(auth: AuthContext): Promise<unknown> {
+  const { getFacultySupportTickets } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultySupportTickets(auth)) as unknown;
+}
+async function getFacultyAiMissionsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyAiMissions } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyAiMissions(auth, args)) as unknown;
+}
+async function getFacultyStudentAcademicHistoryTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyStudentAcademicHistory } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyStudentAcademicHistory(auth, args)) as unknown;
+}
+async function getFacultyAttendanceDisputesTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyAttendanceDisputes } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyAttendanceDisputes(auth)) as unknown;
+}
+async function getFacultyInternalExamProposalsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyInternalExamProposals } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyInternalExamProposals(auth)) as unknown;
+}
+async function getFacultyAssignmentGradingProgressTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyAssignmentGradingProgress } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyAssignmentGradingProgress(auth)) as unknown;
+}
+async function getFacultyMenteePendingActionsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyMenteePendingActions } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyMenteePendingActions(auth)) as unknown;
+}
+async function getFacultyClassReviewsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyClassReviews } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyClassReviews(auth)) as unknown;
+}
+async function getFacultyCampusFeedTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyCampusFeed } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyCampusFeed(auth)) as unknown;
+}
+async function getFacultyCalendarEventsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyCalendarEvents } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyCalendarEvents(auth)) as unknown;
+}
+async function getFacultySubjectDetailsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultySubjectDetails } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultySubjectDetails(auth)) as unknown;
+}
+async function getFacultyPermissionTicketsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getFacultyPermissionTickets } = await import("@/lib/agent/tools/faculty/read-tools");
+  return (await getFacultyPermissionTickets(auth)) as unknown;
+}
+
+// ── Staff context resolver ──────────────────────────────────────────────
+
+async function getStaffContext(auth: AuthContext): Promise<unknown> {
+  const { resolveStaffContext } = await import("@/lib/staff/context-resolver");
+  const ctx = await resolveStaffContext(auth);
+  return sanitizeAgentPayload({ role: auth.role, ...ctx }, auth.role);
+}
+
+async function getStaffResponsibilitySummary(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getStaffResponsibilitySummary } = await import("@/lib/agent/tools/staff/responsibility");
+  return getStaffResponsibilitySummary(auth, args);
+}
+
+async function prepareStaffAttendanceMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffAttendanceMission } = await import("@/lib/agent/tools/staff/attendance");
+  return prepareStaffAttendanceMission(auth, args);
+}
+
+async function prepareStaffDutyMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffDutyMission } = await import("@/lib/agent/tools/staff/duties");
+  return prepareStaffDutyMission(auth, args);
+}
+
+async function prepareStaffRequestMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffRequestMission } = await import("@/lib/agent/tools/staff/requests");
+  return prepareStaffRequestMission(auth, args);
+}
+
+async function prepareStaffRequestActionMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffRequestActionMission } = await import("@/lib/agent/tools/staff/requests");
+  return prepareStaffRequestActionMission(auth, args);
+}
+
+async function prepareStaffCircularAckMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffCircularAckMission } = await import("@/lib/agent/tools/staff/circulars");
+  return prepareStaffCircularAckMission(auth, args);
+}
+
+async function prepareStaffCircularNotedMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffCircularNotedMission } = await import("@/lib/agent/tools/staff/circulars");
+  return prepareStaffCircularNotedMission(auth, args);
+}
+
+async function prepareStaffProfileUpdateMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffProfileUpdateMission } = await import("@/lib/agent/tools/staff/profile");
+  return prepareStaffProfileUpdateMission(auth, args);
+}
+
+async function prepareStaffNotificationReadMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffNotificationReadMission } = await import("@/lib/agent/tools/staff/notifications");
+  return prepareStaffNotificationReadMission(auth, args);
+}
+
+async function prepareStaffMealReviewMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffMealReviewMission } = await import("@/lib/agent/tools/staff/mess");
+  return prepareStaffMealReviewMission(auth, args);
+}
+
+async function prepareStaffInterestPollVoteMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffInterestPollVoteMission } = await import("@/lib/agent/tools/staff/mess");
+  return prepareStaffInterestPollVoteMission(auth, args);
+}
+
+async function prepareStaffMenuItemInterestMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffMenuItemInterestMission } = await import("@/lib/agent/tools/staff/mess");
+  return prepareStaffMenuItemInterestMission(auth, args);
+}
+
+async function prepareStaffSupportTicketMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffSupportTicketMission } = await import("@/lib/agent/tools/staff/support");
+  return prepareStaffSupportTicketMission(auth, args);
+}
+
+async function prepareStaffSupportCommentMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffSupportCommentMission } = await import("@/lib/agent/tools/staff/support");
+  return prepareStaffSupportCommentMission(auth, args);
+}
+
+async function prepareStaffAnnouncementDismissalMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffAnnouncementDismissalMission } = await import("@/lib/agent/tools/staff/announcements");
+  return prepareStaffAnnouncementDismissalMission(auth, args);
+}
+
+async function prepareStaffCampusAssistantMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffCampusAssistantMission } = await import("@/lib/agent/tools/staff/campus-assistant");
+  return prepareStaffCampusAssistantMission(auth, args);
+}
+
+async function prepareStaffRoleRequestMission(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareStaffRoleRequestMission } = await import("@/lib/agent/tools/staff/role-requests");
+  return prepareStaffRoleRequestMission(auth, args);
+}
+
+// ── Student Role Intelligence (READ-ONLY) ────────────────────────────────
+// Every student tool is a self-scoped read. The gateway enforces role gating
+// via canInvokeAgentTool (student-only); these handlers never write and never
+// accept a foreign student id — all queries are scoped to auth.userId inside
+// the tool modules.
+
+async function getStudentContextTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentContext } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentContext(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentDashboard } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentDashboard(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentAcademicsTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentAcademics } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentAcademics(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentAttendanceTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getStudentAttendance } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentAttendance(auth, args);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentTimetableTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentTimetable } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentTimetable(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentExamsTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentExams } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentExams(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentFeesTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentFees } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentFees(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentHostelTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentHostel } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentHostel(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentMessTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentMess } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentMess(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentComplaintsTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentComplaints } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentComplaints(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentSafetyTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentSafety } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentSafety(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentNotificationsTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentNotifications } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentNotifications(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentServicesTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentServices } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentServices(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentPending } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentPending(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
+async function getStudentBriefingTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentBriefing } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentBriefing(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+async function getStudentAchievementsTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentAchievements } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentAchievements(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+async function getStudentCircularsTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentCirculars } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentCirculars(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+async function getStudentActivityTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentActivity } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentActivity(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+async function getStudentCalendarTool(auth: AuthContext): Promise<unknown> {
+  const { getStudentCalendar } = await import("@/lib/agent/tools/student/read-tools");
+  const result = await getStudentCalendar(auth);
+  return sanitizeAgentPayload(result, auth.role);
+}
+
 export async function executeAgentTool(
   auth: AuthContext,
   tool: AgentToolName,
@@ -361,5 +687,145 @@ export async function executeAgentTool(
       return { tool, ok: true, data: await prepareAttendance(auth, args) };
     case "prepare_marks":
       return { tool, ok: true, data: await prepareMarks(auth, args) };
+    // Faculty Role Intelligence (READ-ONLY)
+    case "get_faculty_dashboard":
+      return { tool, ok: true, data: await getFacultyDashboardTool(auth) };
+    case "get_faculty_assignments":
+      return { tool, ok: true, data: await getFacultyAssignmentsTool(auth) };
+    case "get_faculty_timetable":
+      return { tool, ok: true, data: await getFacultyTimetableTool(auth) };
+    case "get_faculty_roster":
+      return { tool, ok: true, data: await getFacultyRosterTool(auth, args) };
+    case "get_faculty_attendance":
+      return { tool, ok: true, data: await getFacultyAttendanceTool(auth, args) };
+    case "get_faculty_marks":
+      return { tool, ok: true, data: await getFacultyMarksTool(auth, args) };
+    case "get_faculty_mentees":
+      return { tool, ok: true, data: await getFacultyMenteesTool(auth) };
+    case "get_faculty_class_session_status":
+      return { tool, ok: true, data: await getFacultyClassSessionStatusTool(auth) };
+    case "get_faculty_study_materials":
+      return { tool, ok: true, data: await getFacultyStudyMaterialsTool(auth) };
+    case "get_faculty_circulars":
+      return { tool, ok: true, data: await getFacultyCircularsTool(auth) };
+    case "get_faculty_announcements":
+      return { tool, ok: true, data: await getFacultyAnnouncementsTool(auth) };
+    case "get_faculty_support_tickets":
+      return { tool, ok: true, data: await getFacultySupportTicketsTool(auth) };
+    case "get_faculty_ai_missions":
+      return { tool, ok: true, data: await getFacultyAiMissionsTool(auth, args) };
+    case "get_faculty_student_academic_history":
+      return { tool, ok: true, data: await getFacultyStudentAcademicHistoryTool(auth, args) };
+    case "get_faculty_attendance_disputes":
+      return { tool, ok: true, data: await getFacultyAttendanceDisputesTool(auth, args) };
+    case "get_faculty_internal_exam_proposals":
+      return { tool, ok: true, data: await getFacultyInternalExamProposalsTool(auth, args) };
+    case "get_faculty_assignment_grading_progress":
+      return { tool, ok: true, data: await getFacultyAssignmentGradingProgressTool(auth, args) };
+    case "get_faculty_mentee_pending_actions":
+      return { tool, ok: true, data: await getFacultyMenteePendingActionsTool(auth, args) };
+    case "get_faculty_class_reviews":
+      return { tool, ok: true, data: await getFacultyClassReviewsTool(auth, args) };
+    case "get_faculty_campus_feed":
+      return { tool, ok: true, data: await getFacultyCampusFeedTool(auth, args) };
+    case "get_faculty_calendar_events":
+      return { tool, ok: true, data: await getFacultyCalendarEventsTool(auth, args) };
+    case "get_faculty_subject_details":
+      return { tool, ok: true, data: await getFacultySubjectDetailsTool(auth, args) };
+    case "get_faculty_permission_tickets":
+      return { tool, ok: true, data: await getFacultyPermissionTicketsTool(auth, args) };
+    // HOD Role Intelligence (READ-ONLY)
+    case "get_hod_context":
+      return { tool, ok: true, data: await getHodContextTool(auth) };
+    case "get_hod_dashboard":
+      return { tool, ok: true, data: await getHodDashboardTool(auth) };
+    case "get_hod_faculty":
+      return { tool, ok: true, data: await getHodFacultyTool(auth) };
+    case "get_hod_contents":
+      return { tool, ok: true, data: await getHodContentsTool(auth) };
+    case "get_hod_schedule":
+      return { tool, ok: true, data: await getHodScheduleTool(auth) };
+    case "get_hod_pulse":
+      return { tool, ok: true, data: await getHodPulseTool(auth) };
+    case "get_hod_students":
+      return { tool, ok: true, data: await getHodStudentsTool(auth) };
+    case "get_hod_classes":
+      return { tool, ok: true, data: await getHodClassesTool(auth) };
+    // Staff tools
+    case "get_staff_context":
+      return { tool, ok: true, data: await getStaffContext(auth) };
+    case "get_staff_responsibility_summary":
+      return { tool, ok: true, data: await getStaffResponsibilitySummary(auth, args) };
+    case "prepare_staff_attendance":
+      return { tool, ok: true, data: await prepareStaffAttendanceMission(auth, args) };
+    case "prepare_staff_duty_action":
+      return { tool, ok: true, data: await prepareStaffDutyMission(auth, args) };
+    case "prepare_staff_request":
+      return { tool, ok: true, data: await prepareStaffRequestMission(auth, args) };
+    case "prepare_staff_request_action":
+      return { tool, ok: true, data: await prepareStaffRequestActionMission(auth, args) };
+    case "prepare_staff_circular_ack":
+      return { tool, ok: true, data: await prepareStaffCircularAckMission(auth, args) };
+    case "prepare_staff_circular_noted":
+      return { tool, ok: true, data: await prepareStaffCircularNotedMission(auth, args) };
+    case "prepare_staff_profile_update":
+      return { tool, ok: true, data: await prepareStaffProfileUpdateMission(auth, args) };
+    case "prepare_staff_notification_read":
+      return { tool, ok: true, data: await prepareStaffNotificationReadMission(auth, args) };
+    case "prepare_staff_meal_review":
+      return { tool, ok: true, data: await prepareStaffMealReviewMission(auth, args) };
+    case "prepare_staff_interest_poll_vote":
+      return { tool, ok: true, data: await prepareStaffInterestPollVoteMission(auth, args) };
+    case "prepare_staff_menu_item_interest":
+      return { tool, ok: true, data: await prepareStaffMenuItemInterestMission(auth, args) };
+    case "prepare_staff_support_ticket":
+      return { tool, ok: true, data: await prepareStaffSupportTicketMission(auth, args) };
+    case "prepare_staff_support_comment":
+      return { tool, ok: true, data: await prepareStaffSupportCommentMission(auth, args) };
+    case "prepare_staff_announcement_dismissal":
+      return { tool, ok: true, data: await prepareStaffAnnouncementDismissalMission(auth, args) };
+    case "prepare_staff_campus_assistant":
+      return { tool, ok: true, data: await prepareStaffCampusAssistantMission(auth, args) };
+    case "prepare_staff_role_request":
+      return { tool, ok: true, data: await prepareStaffRoleRequestMission(auth, args) };
+    // Student Role Intelligence (READ-ONLY)
+    case "get_student_context":
+      return { tool, ok: true, data: await getStudentContextTool(auth) };
+    case "get_student_dashboard":
+      return { tool, ok: true, data: await getStudentDashboardTool(auth) };
+    case "get_student_academics":
+      return { tool, ok: true, data: await getStudentAcademicsTool(auth) };
+    case "get_student_attendance":
+      return { tool, ok: true, data: await getStudentAttendanceTool(auth, args) };
+    case "get_student_timetable":
+      return { tool, ok: true, data: await getStudentTimetableTool(auth) };
+    case "get_student_exams":
+      return { tool, ok: true, data: await getStudentExamsTool(auth) };
+    case "get_student_fees":
+      return { tool, ok: true, data: await getStudentFeesTool(auth) };
+    case "get_student_hostel":
+      return { tool, ok: true, data: await getStudentHostelTool(auth) };
+    case "get_student_mess":
+      return { tool, ok: true, data: await getStudentMessTool(auth) };
+    case "get_student_complaints":
+      return { tool, ok: true, data: await getStudentComplaintsTool(auth) };
+    case "get_student_safety":
+      return { tool, ok: true, data: await getStudentSafetyTool(auth) };
+    case "get_student_notifications":
+      return { tool, ok: true, data: await getStudentNotificationsTool(auth) };
+    case "get_student_services":
+      return { tool, ok: true, data: await getStudentServicesTool(auth) };
+    case "get_student_pending":
+      return { tool, ok: true, data: await getStudentPendingTool(auth) };
+    case "get_student_briefing":
+      return { tool, ok: true, data: await getStudentBriefingTool(auth) };
+    case "get_student_achievements":
+      return { tool, ok: true, data: await getStudentAchievementsTool(auth) };
+    case "get_student_circulars":
+      return { tool, ok: true, data: await getStudentCircularsTool(auth) };
+    case "get_student_activity":
+      return { tool, ok: true, data: await getStudentActivityTool(auth) };
+    case "get_student_calendar":
+      return { tool, ok: true, data: await getStudentCalendarTool(auth) };
   }
 }

@@ -62,9 +62,15 @@ export const STUDENT_CONFIG: RoleConfig = {
     passes: "Checking your passes…",
   },
   botPersona: {
-    subtitle: "Policies · Schedules · Services",
-    chips: ["Pass rules", "Mess hours", "Leave", "Gate scan",],
-    questions: ["How do I request an out-of-campus pass?", "What are the hostel curfew times?", "How do I apply for a leave?",],
+    subtitle: "Your records · Academics · Campus life",
+    chips: ["My briefing", "Attendance", "Marks", "Dues", "Complaints"],
+    questions: [
+      "Give me my daily briefing.",
+      "What is my attendance this month?",
+      "Show my published marks.",
+      "What is pending for me?",
+      "Are there any upcoming deadlines or exams?",
+    ],
   },
   onboarding: {
     steps: [

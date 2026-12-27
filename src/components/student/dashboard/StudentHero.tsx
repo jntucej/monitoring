@@ -9,6 +9,7 @@ import {
   GraduationCap,
   Megaphone,
   RefreshCw,
+  Sparkles,
   Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -181,6 +182,20 @@ export function StudentHero({
           >
             <Download className="size-3.5" aria-hidden />
             Export gate history
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              (window as any).__cejosOpenAgent?.({
+                sourcePage: "/student/dashboard",
+                initialMessage: "Give me my daily briefing.",
+                tool: "get_student_briefing",
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-action-primary/30 bg-action-primary/5 px-2.5 py-1.5 text-[11px] font-semibold text-action-primary transition-colors hover:bg-action-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+          >
+            <Sparkles className="size-3.5" aria-hidden />
+            Ask my agent
           </button>
         </div>
       </div>
