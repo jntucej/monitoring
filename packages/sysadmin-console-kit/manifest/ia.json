@@ -508,6 +508,20 @@
           "pollMs": 30000
         },
         {
+          "id": "agent-command-center",
+          "route": "agent-command-center",
+          "title": "Agent Command Center",
+          "kind": "cockpit",
+          "pollMs": 30000
+        },
+        {
+          "id": "ai-console",
+          "route": "ai",
+          "title": "AI Console",
+          "kind": "console",
+          "pollMs": 30000
+        },
+        {
           "id": "cejos",
           "route": "cejos",
           "title": "CEJ OS / AUTOPILOT",
