@@ -12,6 +12,7 @@
 
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withAdminMutation } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import {
   engageKillSwitch,
@@ -99,6 +100,10 @@ async function handlePost(
 }
 
 // ── Route exports (auth-enforced) ────────────────────────────────────────────
+// Reads: withAuthorization (admin/sysadmin via /api/admin/* default).
+// Writes: withAdminMutation (authN + admin/sysadmin role + CSRF + rate-limit).
+// Engaging/disengaging the kill switch is a session-cookie admin mutation, so
+// it must be CSRF-guarded (closes the csrf-coverage gate gap).
 
 export const GET = withAuthorization(handleGet);
-export const POST = withAuthorization(handlePost);
+export const POST = withAdminMutation(handlePost);

@@ -14,6 +14,7 @@ import path from "path";
 import fs from "fs/promises";
 import { ok, fail } from "@/server/http/response";
 import { withAuthorization } from "@/middleware/authorization";
+import { withMutationGuard } from "@/server/http/mutation-guard";
 import type { AuthContext } from "@/lib/authContext";
 import { query } from "@/lib/postgres";
 
@@ -117,6 +118,8 @@ async function implPost(
   }
 }
 
-export const POST = withAuthorization(implPost, {
+// Session-cookie mutation → CSRF-guarded via withMutationGuard, preserving the
+// existing role set (withAdminMutation would narrow it to admin/sysadmin only).
+export const POST = withMutationGuard(implPost, {
   requiredRole: ["principal", "admin", "sysadmin", "vice_principal", "hod"],
 });

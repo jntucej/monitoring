@@ -54,6 +54,15 @@ const EXEMPT_PATHS = [
   // it unlocks. Both are accepted exemptions.
   "auth/lock",
   "auth/step-up",
+  // External MCP gateway (/api/mcp): machine-to-machine Bearer-token auth via
+  // createAuthContext(token) — pure JWT, reads NO session cookies (verified:
+  // src/lib/authContext.ts createAuthContext has no cookie handling). CSRF
+  // protects session-cookie auth from cross-site request forgery; a Bearer-token
+  // API requiring an explicit `Authorization: Bearer` header is inherently
+  // CSRF-resistant because browsers never auto-attach that header. Same posture
+  // as device-push / webhooks/* above. Write verbs are additionally denied at
+  // the registry/gateway/service layers (read-only external boundary).
+  "api/mcp",
 ];
 
 const FACTORIES = [

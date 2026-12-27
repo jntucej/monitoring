@@ -10,6 +10,7 @@
 
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
+import { withAdminMutation } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import {
   registerExternalClient,
@@ -187,7 +188,11 @@ async function handlePatch(
 }
 
 // ── Route exports (auth-enforced) ────────────────────────────────────────────
+// Reads: withAuthorization (admin/sysadmin via /api/admin/* default).
+// Writes: withAdminMutation (authN + admin/sysadmin role + CSRF + rate-limit).
+// CSRF matters here: these are session-cookie admin endpoints, so a state-
+// changing verb must be mutation-guarded (closes the csrf-coverage gate gap).
 
 export const GET = withAuthorization(handleGet);
-export const POST = withAuthorization(handlePost);
-export const PATCH = withAuthorization(handlePatch);
+export const POST = withAdminMutation(handlePost);
+export const PATCH = withAdminMutation(handlePatch);
