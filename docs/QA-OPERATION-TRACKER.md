@@ -92,17 +92,59 @@
   Documented here so it is a reviewed decision, not an oversight. Do NOT
   "fix" by adding auth without also updating the shell hooks + cache logic.
 
-### BUG-QA-004 (pre-existing, other agent's WIP — DO NOT TOUCH): toolGateway broken
+### BUG-QA-004 (RESOLVED by concurrent agent): toolGateway broken
 
-- `src/lib/agent/toolGateway.ts` currently has **90 tsc errors**
-  (`Property 'getDeanContext' does not exist...` etc.) from an in-progress
-  commit `aac401268` ("read-only intelligence tools for all remaining 30 roles")
-  by a concurrent agent. The gateway references tool functions that the
-  per-role `read-tools.ts` modules don't export yet.
-- This is NOT my work and NOT in scope. Recorded so the 64→155 typecheck
-  baseline jump is not mistaken for a regression from BUG-QA-001/002.
-- Baseline note: pre-existing error count was 64 before this session; it is
-  now ~155 purely due to that concurrent WIP. My changed files add 0 errors.
+- `src/lib/agent/toolGateway.ts` had **90 tsc errors** from in-progress commit
+  `aac401268`. The concurrent agent fixed them (commits `537f902a0`,
+  `d96f5d569`, `7d4ffadb1`). Baseline is back to **64** pre-existing errors.
+  No action needed from me; recorded for the baseline-jump explanation.
+
+### BUG-QA-005: 17 principal/vice_principal tools missing from chat schema — VERIFIED (fixed)
+
+- Severity: **P2** (dead wiring — tools exist but LLM can never select them)
+- Affected: 8 principal + 9 vice_principal read tools.
+- Root cause: fully wired into AgentToolIdentity union, ToolAuthorizations, and
+  gateway dispatch, but MISSING from `AGENT_TOOL_NAMES` in `src/lib/schemas/bot.ts`.
+  The LLM's selectable tool set is driven by that enum → these tools were dead.
+- Fix: added all 17 to the enum (type-safe via `satisfies readonly AgentToolIdentity[]`).
+- Files: `src/lib/schemas/bot.ts`
+- Tests: `tests/unit/role-tool-schema-wiring.test.ts` (21 tests, pass; proven
+  non-vacuous by removing one tool → 1 fails).
+- Audit tool: `scripts/audit-role-tool-wiring.mjs` now reports 172/172 fully wired.
+
+### BUG-QA-006: `get_change_set` agent tool IDOR — VERIFIED (fixed)
+
+- Severity: **P1** (cross-user sensitive data exposure)
+- Affected endpoint: agent tool `get_change_set` (gateway handler `getChangeSet`).
+- Root cause: handler called unscoped `getChangeSetById({ changeSetId })` — selects
+  a faculty change-set by UUID with NO ownership check. `get_change_set` falls
+  through to the broad `AGENT_READ_ROLES` gate (all 40 roles), so ANY authenticated
+  user could read ANY faculty member's change-set (proposed attendance/marks
+  changes) by guessing a UUID.
+- Fix: new ownership-scoped `getChangeSetForOwner({ changeSetId, ownerId })` in
+  `src/lib/faculty/changeset.ts` (joins `faculty_change_sets → faculty_missions`,
+  requires `faculty_missions.faculty_id = ownerId`); gateway now uses it with
+  `ownerId: auth.userId`. Non-owner and missing both return null (no enumeration
+  oracle). Unscoped `getChangeSetById` retained for internal callers (confirm
+  flow establishes ownership upstream via `getFacultyMission`).
+- Files: `src/lib/faculty/changeset.ts`, `src/lib/agent/toolGateway.ts`
+- Tests: `tests/unit/changeset-idor.test.ts` (7 tests, pass; proven non-vacuous
+  by reverting gateway → 2 fail).
+
+### Open role-gating question (NOT yet fixed — needs decision)
+
+The 8 fall-through tools (`get_pending_items`, `get_unnoted_circulars`,
+`get_faculty_missions`, `get_pending_actions`, `get_scheduled_sessions`,
+`get_change_set`, `get_staff_context`, `get_staff_responsibility_summary`) are
+NOT in any role-specific `*_READ_TOOLS` list, so they fall through to the broad
+`AGENT_READ_ROLES` gate (all 40 roles). Several are faculty/staff-specific
+(`get_faculty_missions`, `get_change_set`, `get_staff_context`). They are
+ownership-scoped at the data layer (missions filter `faculty_id = auth.userId`;
+change-set now owner-checked), so there is no cross-user LEAK, but the broad
+gate lets e.g. a student invoke `get_faculty_missions` and get an empty result
+rather than a clean 403. Recommend adding these to the appropriate
+`FACULTY_READ_TOOLS` / `STAFF_READ_TOOLS` lists — flagged, not changed (would
+alter role behaviour; confirm before tightening).
 
 ---
 

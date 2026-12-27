@@ -6,6 +6,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { getExternalReadOnlyTools } from "./external-read-only-registry";
+import "./register-external-tools"; // auto-register read-only tools
 import type { AuthContext } from "@/lib/authContext";
 
 export function createExternalMcpServer(auth: AuthContext): McpServer {

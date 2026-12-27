@@ -10,6 +10,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { NextRequest, NextResponse } from "next/server";
 import { createExternalMcpServer } from "@/lib/mcp/server-factory";
+import "@/lib/mcp/register-external-tools";
 import { createAuthContext } from "@/lib/authContext";
 import type { AuthContext } from "@/lib/authContext";
 
