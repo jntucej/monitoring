@@ -1,5 +1,3 @@
-"use server";
-
 /**
  * src/lib/faculty/ocr-extraction.ts
  * OCR/text extraction helper for faculty AI evidence files.

@@ -5,10 +5,8 @@
 // happens server-side; extracted fields are never written directly to
 // authoritative tables without faculty confirmation.
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
@@ -82,13 +80,16 @@ async function handlePost(
   }
 
   // ── 2. Insert evidence record ──
+  // storage_path is NOT NULL in the schema; the actual blob upload is handled
+  // by the storage layer, so we record a deterministic placeholder path here.
   const evidenceId = randomUUID();
+  const storagePath = `faculty-evidence/${missionId}/${evidenceId}-${file.name}`;
   const { rows: evidenceRows } = await query<{ id: string }>(
     `INSERT INTO public.faculty_uploaded_evidence
-       (id, mission_id, file_name, file_type, file_size_bytes, uploaded_by)
-     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::uuid)
+       (id, mission_id, file_name, file_type, file_size, storage_path)
+     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)
      RETURNING id`,
-    [evidenceId, missionId, file.name, file.type, buffer.length, auth.userId],
+    [evidenceId, missionId, file.name, file.type, buffer.length, storagePath],
   );
 
   // ── 3. Extract text via OCR ──

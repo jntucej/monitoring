@@ -1,5 +1,3 @@
-"use server";
-
 /**
  * POST /api/faculty/ai/attendance/prepare
  *

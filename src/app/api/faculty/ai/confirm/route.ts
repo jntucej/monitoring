@@ -5,10 +5,8 @@
 // being opened is NOT confirmation. An ordinary chat instruction is NOT
 // authorization. The change-set hash must match exactly.
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { processFacultyConfirmation } from "@/lib/faculty/confirmation";
 import type { AuthContext } from "@/lib/authContext";

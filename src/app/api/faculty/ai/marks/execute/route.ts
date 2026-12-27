@@ -1,5 +1,3 @@
-"use server";
-
 /**
  * POST /api/faculty/ai/marks/execute
  *
@@ -110,7 +108,7 @@ export const POST = withApiChain(async (req: NextRequest, ctx: ApiChainContext) 
     const values = roster
       .map(
         (r, i) =>
-          `($${i * 6 + 1}::uuid, $${i * 6 + 2}, $${i * 6 + 3}, $${i * 6 + 4}::int, $${i * 6 + 5}, $${i * 6 + 6}::uuid)`,
+          `($${i * 10 + 1}::uuid, $${i * 10 + 2}::uuid, $${i * 10 + 3}, $${i * 10 + 4}, $${i * 10 + 5}::int, $${i * 10 + 6}, $${i * 10 + 7}::numeric, $${i * 10 + 8}, $${i * 10 + 9}::uuid, NOW())`,
       )
       .join(", ");
 
@@ -123,6 +121,8 @@ export const POST = withApiChain(async (req: NextRequest, ctx: ApiChainContext) 
         subject.examType,
         subject.academicYear,
         subject.term ?? null,
+        r.score,
+        "SUBMITTED",
         auth.userId,
       );
     }

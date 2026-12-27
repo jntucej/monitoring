@@ -6,16 +6,13 @@
 // through natural language. The agent prepares; the mission tracks the
 // full lifecycle from REQUESTED → ... → COMPLETED/FAILED.
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { withAuthorization } from "@/middleware/authorization";
-import { withRateLimit } from "@/lib/rate-limit";
 import { ok, fail } from "@/server/http/response";
 import { createFacultyMission, listFacultyMissions } from "@/lib/faculty/mission";
 import { resolveFacultyAssignmentContext } from "@/lib/faculty/context-resolver";
-import type { FacultyMissionStatus } from "@/lib/faculty/types";
+import type { FacultyMissionStatus, FacultyOperationType } from "@/lib/faculty/types";
 import type { AuthContext } from "@/lib/authContext";
-import type { FacultyOperationType } from "@/lib/faculty/types";
 
 const VALID_OPERATIONS: FacultyOperationType[] = [
   "attendance_daily",

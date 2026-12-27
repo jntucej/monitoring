@@ -132,20 +132,24 @@ export async function prepareMarksMission(
     for (const cls of targetClasses) {
       if (!cls.subjectCodes.includes(subj.subjectCode)) continue;
 
-      // Fetch enrolled students for this class
+      // Fetch enrolled students for this class (roster via student_details,
+      // matching the pattern used by /api/faculty/attendance/roster).
       const { rows: students } = await query<{
         student_id: string;
         student_name: string | null;
         roll_number: string | null;
       }>(
         `
-        SELECT u.id AS student_id, u.name AS student_name, u.roll_number AS roll_number
-        FROM public.enrollments e
-        JOIN public.users u ON u.id = e.student_id
-        WHERE e.class_id = $1::uuid
-          AND e.is_active
-          AND u.is_active
-        ORDER BY u.roll_number, u.name
+        SELECT u.id AS student_id, u.name AS student_name, sd.roll AS roll_number
+        FROM public.classes c
+        JOIN public.student_details sd
+          ON sd.department = c.department_id
+         AND sd.year = c.year
+         AND coalesce(NULLIF(trim(sd.section), ''), 'A') = c.section
+        JOIN public.users u
+          ON u.id = sd.user_id AND u.role = 'student' AND u.deleted_at IS NULL
+        WHERE c.id = $1::uuid
+        ORDER BY sd.roll, u.name
         `,
         [cls.classId],
       );
