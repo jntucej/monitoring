@@ -1,0 +1,14 @@
+{
+  "name": "twiggy-mcp-server",
+  "version": "1.0.0",
+  "description": "Twiggy Genie MCP Server",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.1",
+    "node-fetch": "^3.3.2"
+  }
+}

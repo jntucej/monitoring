@@ -1,0 +1,17 @@
+{
+  "name": "twiggy-frontend",
+  "version": "1.0.0",
+  "description": "Twiggy Genie AI Web Application",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^8.4.5"
+  }
+}
