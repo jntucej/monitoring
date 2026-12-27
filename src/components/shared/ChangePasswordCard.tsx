@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Lock, KeyRound, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Lock, KeyRound, Eye, EyeOff, Loader2, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { useApi } from "@/hooks/useApi";
 
@@ -20,7 +20,39 @@ const api = useApi();
   const mustChangePassword = useAuthStore((s) => s.mustChangePassword);
   const setMustChangePassword = useAuthStore((s) => s.setMustChangePassword);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const role = useAuthStore((s) => s.role);
   const logout = useAuthStore((s) => s.logout);
+
+  const DASHBOARD_BY_ROLE: Record<string, string> = {
+    faculty: "/faculty",
+    student: "/student",
+    admin: "/admin",
+    sysadmin: "/sysadmin",
+    principal: "/principal",
+    hod: "/hod",
+    deputy_warden: "/deputy-warden",
+    oie: "/oie",
+    supervisor: "/supervisor",
+    exam_superintendent: "/exam",
+    staff: "/staff",
+    worker: "/worker",
+    caretaker: "/caretaker",
+    guardian: "/guardian",
+    operator: "/operator",
+    vice_principal: "/vice-principal",
+    hostel_manager: "/hostel-manager",
+    emo: "/emo",
+    permissions: "/permissions",
+    campus: "/campus",
+    gate: "/gate",
+    visitor: "/visitor",
+    person: "/person",
+    hostel: "/hostel",
+    exam_branch: "/exam-branch",
+  };
+
+  const isSsoFirstLogin = searchParams.get("sso_first_login") === "1";
 
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -101,12 +133,19 @@ const api = useApi();
       // dashboard (or login page) instead of the forced-change flow again.
       setMustChangePassword(false);
 
-      // Server bumped session_version → every token is now stale.
-      // Give the user a moment to read the confirmation, then sign out.
-      setTimeout(async () => {
-        await logout();
-        router.replace("/login?changed=1");
-      }, 1800);
+      if (isSsoFirstLogin) {
+        // SSO first-login: return to role dashboard instead of signing out.
+        setTimeout(() => {
+          const target = DASHBOARD_BY_ROLE[role ?? ""] || "/";
+          router.replace(target);
+        }, 800);
+      } else {
+        // Standard flow: sign out to invalidate stale tokens, then login.
+        setTimeout(async () => {
+          await logout();
+          router.replace("/login?changed=1");
+        }, 1800);
+      }
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -147,11 +186,30 @@ const api = useApi();
             <p className="text-sm font-medium text-action-success dark:text-action-success">
               Password changed successfully.
             </p>
-            <p className="text-xs text-emerald-700/80 dark:text-emerald-700/80 mt-1">
-              Signing you out…
-            </p>
+            {isSsoFirstLogin ? (
+              <p className="text-xs text-emerald-700/80 dark:text-emerald-700/80 mt-1">
+                Redirecting to your dashboard…
+              </p>
+            ) : (
+              <p className="text-xs text-emerald-700/80 dark:text-emerald-700/80 mt-1">
+                Signing you out…
+              </p>
+            )}
           </div>
-        </div>
+        {isSsoFirstLogin && (
+          <div className="mt-4">
+            <button
+              onClick={() => {
+                const target = DASHBOARD_BY_ROLE[role ?? ""] || "/";
+                router.replace(target);
+              }}
+              className="w-full py-3 bg-primary text-primary-foreground rounded-lg font-medium flex items-center justify-center gap-2"
+            >
+              <ArrowRight className="w-4 h-4" /> Go to Dashboard
+            </button>
+          </div>
+        )}
+      </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <PasswordField
