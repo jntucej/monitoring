@@ -30,8 +30,14 @@ export async function parseCsv(csvText: string): Promise<Record<string, string>[
   return records;
 }
 
-/** Split one CSV line into trimmed, de-quoted cell values. */
-function splitLine(rawLine: string): string[] {
+/**
+ * Split one CSV line into trimmed, de-quoted cell values.
+ *
+ * Exported so every client surface (the canonical parser below AND the import
+ * wizard's header extraction) shares ONE quote/escape implementation. A second
+ * copy would silently drift on future edits.
+ */
+export function splitCsvLine(rawLine: string): string[] {
   const values: string[] = [];
   let insideQuote = false;
   let currentVal = "";
@@ -56,4 +62,9 @@ function splitLine(rawLine: string): string[] {
   }
   values.push(currentVal.trim());
   return values;
+}
+
+/** Split one CSV line into trimmed, de-quoted cell values (internal alias). */
+function splitLine(rawLine: string): string[] {
+  return splitCsvLine(rawLine);
 }
