@@ -14,7 +14,7 @@ import { confirmComplete, bulkMarkAbsent } from "@/lib/assignments";
 import { addAudit, addNotification } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
-const AUTHORITY = ["hod", "vp", "principal", "admin", "sysadmin"];
+const AUTHORITY = ["hod", "vice_principal", "principal", "admin", "sysadmin"];
 
 function getAssignmentId(req: NextRequest): string {
   const seg = new URL(req.url).pathname.split("/").filter(Boolean);

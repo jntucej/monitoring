@@ -20,7 +20,7 @@ import { facultySummary, deptRollup } from "@/lib/class-reviews";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-const AUTHORITY = ["principal", "hod", "vp", "sysadmin", "admin"];
+const AUTHORITY = ["principal", "hod", "vice_principal", "sysadmin", "admin"];
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const url = new URL(req.url);

@@ -14,7 +14,7 @@ import { createAssignment, listAssignments } from "@/lib/assignments";
 import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
-const AUTHORITY = ["hod", "vp", "principal", "admin", "sysadmin"];
+const AUTHORITY = ["hod", "vice_principal", "principal", "admin", "sysadmin"];
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const url = new URL(req.url);

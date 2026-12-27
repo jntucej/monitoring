@@ -14,7 +14,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 
-const AUTHORITY = ["principal", "hod", "vp", "sysadmin", "admin"];
+const AUTHORITY = ["principal", "hod", "vice_principal", "sysadmin", "admin"];
 
 function getReviewId(req: NextRequest): string {
   const segments = new URL(req.url).pathname.split("/").filter(Boolean);

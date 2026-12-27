@@ -22,7 +22,7 @@ import { recordConfirmation } from "@/lib/class-confirmation";
 import { addAudit, addNotification, query } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
-const AUTHORITY = ["hod", "vp", "principal", "admin", "sysadmin"];
+const AUTHORITY = ["hod", "vice_principal", "principal", "admin", "sysadmin"];
 const MAX_SESSIONS = 100;
 
 interface ConfirmItem {

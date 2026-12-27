@@ -17,7 +17,7 @@ import { addAudit, addNotification } from "@/lib/db";
 import { isCleanComment } from "@/lib/profanity";
 import type { AuthContext } from "@/lib/authContext";
 
-const STAFF = new Set(["faculty", "hod", "vp", "principal", "admin", "sysadmin"]);
+const STAFF = new Set(["faculty", "hod", "vice_principal", "principal", "admin", "sysadmin"]);
 
 function getReviewId(req: NextRequest): string {
   const segments = new URL(req.url).pathname.split("/").filter(Boolean);

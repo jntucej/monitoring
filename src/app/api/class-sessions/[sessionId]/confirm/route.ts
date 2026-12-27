@@ -23,7 +23,7 @@ import { recordConfirmation } from "@/lib/class-confirmation";
 import { addAudit, addNotification } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
-const AUTHORITY = ["hod", "vp", "principal", "admin", "sysadmin"];
+const AUTHORITY = ["hod", "vice_principal", "principal", "admin", "sysadmin"];
 
 function getSessionId(req: NextRequest): string {
   // /api/class-sessions/<sessionId>/confirm → segment index 2

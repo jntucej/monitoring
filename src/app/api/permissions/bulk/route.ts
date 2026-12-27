@@ -286,7 +286,6 @@ export const POST = withApiChain(handlePost, {
       "deputy_warden",
       "hostel_manager",
       "principal",
-      "principal",
       "vice_principal",
       "hod",
       "faculty",

@@ -16,7 +16,7 @@ import type { AuthContext } from "@/lib/authContext";
  */
 async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const url = new URL(req.nextUrl.href);
-  const allowedRoles = ["super_admin", "admin", "principal", "vice_principal", "sysadmin", "supervisor", "security_lead", "operator", "hod"];
+  const allowedRoles = ["admin", "principal", "vice_principal", "sysadmin", "supervisor", "operator", "hod"];
   if (!allowedRoles.includes(ctx.auth.role)) {
     return fail("FORBIDDEN", "role not in sentinel scope", 403);
   }
@@ -52,7 +52,7 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
  */
 async function handlePost(req: NextRequest, ctx: { auth: AuthContext }) {
   const url = new URL(req.nextUrl.href);
-  const allowedRoles = ["super_admin", "admin", "principal", "vice_principal", "sysadmin", "supervisor", "security_lead", "operator", "hod"];
+  const allowedRoles = ["admin", "principal", "vice_principal", "sysadmin", "supervisor", "operator", "hod"];
   if (!allowedRoles.includes(ctx.auth.role)) {
     return fail("FORBIDDEN", "role not in sentinel scope", 403);
   }

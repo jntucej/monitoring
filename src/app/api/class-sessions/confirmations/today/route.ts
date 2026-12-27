@@ -15,7 +15,7 @@ import { query } from "@/lib/postgres";
 import { classSessionsForDateAll, toISTDateForCron, sessionIdFor } from "@/lib/class-session";
 import type { AuthContext } from "@/lib/authContext";
 
-const AUTHORITY = ["hod", "vp", "principal", "admin", "sysadmin"];
+const AUTHORITY = ["hod", "vice_principal", "principal", "admin", "sysadmin"];
 
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const isAuthority = AUTHORITY.includes(auth.role);

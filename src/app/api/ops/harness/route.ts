@@ -230,4 +230,7 @@ async function implPost(
 export const POST = withApiChain(implPost, {
   route: "/api/ops/harness",
   auth: "user",
+  // The harness mutates live operational data; restrict to the 4 /ops roles
+  // named in the action catalog above (never open to any authenticated user).
+  requiredRole: ["mess_incharge", "caretaker", "supervisor", "worker"],
 });

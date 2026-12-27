@@ -34,7 +34,7 @@ actions:
     result: "quorum co-sign recorded in audit"
     evidence: "docs/SECURITY.md §5, 20270114000001_new_roles_and_two_person_status.sql"
   approve_hostel_leave:
-    how: "POST /api/permissions/approved (stage principal)"
+    how: "POST /api/permissions (assigned_to_me stage principal) or POST /api/permissions/bulk — STAGES_BY_ROLE"
     result: "completes the hostel leave gate chain (student→deputy_warden→parent→principal)"
     evidence: "src/app/api/permissions/route.ts STAGES_BY_ROLE, JNTUH control 3"
   delegate_duties:
