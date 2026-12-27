@@ -55,6 +55,8 @@ async function main() {
     "get_student_fees", "get_student_hostel", "get_student_mess",
     "get_student_complaints", "get_student_safety", "get_student_notifications",
     "get_student_services", "get_student_pending", "get_student_briefing",
+    "get_student_achievements", "get_student_circulars", "get_student_activity",
+    "get_student_calendar",
   ];
 
   test("every student tool is in the AgentToolIdentity union", () => {
@@ -80,7 +82,7 @@ async function main() {
     }
   });
 
-  test("STUDENT_READ_TOOLS lists exactly the 15 read tools", () => {
+  test("STUDENT_READ_TOOLS lists every student read tool", () => {
     const m = permissionEngine.match(/STUDENT_READ_TOOLS = \[([\s\S]*?)\] as const/);
     assert.ok(m, "STUDENT_READ_TOOLS export not found");
     const listed = (m![1].match(/"[a-z_]+"/g) ?? []).map((s) => s.replace(/"/g, ""));
