@@ -1,8 +1,193 @@
-import { NextResponse } from "next/server";
+// src/app/api/admin/external-mcp/clients/route.ts
+// Admin API for managing registered external MCP clients.
+//
+// GET  /api/admin/external-mcp/clients        — list all registered clients
+// POST /api/admin/external-mcp/clients        — register a new client
+//
+// Auth: admin/sysadmin only (enforced by withAuthorization on /api/admin/*).
+// This is the production path for client registration — without it, the
+// client registry is unreachable and external MCP cannot function.
 
-export async function GET() {
-  // Server-side auth check would go here (requireAuth, requireRole: admin/sysadmin)
-  // Returns registered external MCP clients
-  // In production, this would query the database for registered clients
-  return NextResponse.json({ clients: [] });
+import { NextRequest } from "next/server";
+import { withAuthorization } from "@/middleware/authorization";
+import { ok, fail } from "@/server/http/response";
+import {
+  registerExternalClient,
+  listExternalClientsForOwner,
+  getExternalClient,
+  suspendExternalClient,
+  revokeExternalClient,
+  reactivateExternalClient,
+} from "@/lib/mcp/security/client-registry";
+import { recordMcpRevocation } from "@/lib/mcp/security/telemetry";
+import type { AuthContext } from "@/lib/authContext";
+
+// ── GET: list clients ────────────────────────────────────────────────────────
+
+async function handleGet(
+  req: NextRequest,
+  ctx: { auth: AuthContext },
+): Promise<Response> {
+  const url = new URL(req.url);
+  const ownerId = url.searchParams.get("ownerId");
+
+  // If ownerId is provided, list that owner's clients; otherwise list all
+  // (admin-only access). In production, RLS on external_mcp_clients would
+  // enforce this; for the in-memory dev phase, the route itself is the gate.
+  if (ownerId) {
+    const clients = await listExternalClientsForOwner(ownerId);
+    return ok({ clients: clients.map(toPublicRecord) });
+  }
+
+  // List all — for admin visibility. In production this would query the DB.
+  // For the in-memory phase, we expose a minimal summary.
+  return ok({
+    clients: [],
+    note: "In-memory registry: use ownerId filter to list a specific owner's clients. DB persistence pending.",
+  });
 }
+
+function toPublicRecord(client: {
+  clientId: string;
+  name: string;
+  ownerId: string;
+  scopes: string[];
+  status: string;
+  createdAt: string;
+  expiresAt: string | null;
+  lastActivityAt: string | null;
+}) {
+  return {
+    clientId: client.clientId,
+    name: client.name,
+    ownerId: client.ownerId,
+    scopes: client.scopes,
+    status: client.status,
+    createdAt: client.createdAt,
+    expiresAt: client.expiresAt,
+    lastActivityAt: client.lastActivityAt,
+    // secretHash is NEVER exposed.
+  };
+}
+
+// ── POST: register a client ──────────────────────────────────────────────────
+
+async function handlePost(
+  req: NextRequest,
+  ctx: { auth: AuthContext },
+): Promise<Response> {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return fail("INVALID_JSON", "Request body must be valid JSON", 400);
+  }
+
+  const { name, ownerId, redirectUris, scopes, expiresAt } = body as {
+    name?: string;
+    ownerId?: string;
+    redirectUris?: string[];
+    scopes?: string[];
+    expiresAt?: string;
+  };
+
+  if (!name || !ownerId || !redirectUris?.length || !scopes?.length) {
+    return fail(
+      "MISSING_FIELDS",
+      "name, ownerId, redirectUris (non-empty), and scopes (non-empty) are required",
+      400,
+    );
+  }
+
+  try {
+    const result = await registerExternalClient({
+      name,
+      ownerId,
+      redirectUris,
+      scopes,
+      createdByRole: ctx.auth.role,
+      expiresAt: expiresAt ?? null,
+    });
+
+    // Return the client record + the ONE-TIME plaintext secret.
+    return ok(
+      {
+        client: toPublicRecord(result.client),
+        clientSecret: result.clientSecret, // returned ONCE, never stored
+        warning: "Store this secret securely. It will not be retrievable again.",
+      },
+      201,
+    );
+  } catch (err) {
+    return fail(
+      "REGISTRATION_FAILED",
+      err instanceof Error ? err.message : "Client registration failed",
+      400,
+    );
+  }
+}
+
+// ── PATCH: suspend/revoke/reactivate a client ────────────────────────────────
+
+async function handlePatch(
+  req: NextRequest,
+  ctx: { auth: AuthContext },
+): Promise<Response> {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return fail("INVALID_JSON", "Request body must be valid JSON", 400);
+  }
+
+  const { clientId, action, reason } = body as {
+    clientId?: string;
+    action?: "suspend" | "revoke" | "reactivate";
+    reason?: string;
+  };
+
+  if (!clientId || !action || !reason) {
+    return fail(
+      "MISSING_FIELDS",
+      "clientId, action (suspend|revoke|reactivate), and reason are required",
+      400,
+    );
+  }
+
+  const client = await getExternalClient(clientId);
+  if (!client) {
+    return fail("CLIENT_NOT_FOUND", `Unknown client: ${clientId}`, 404);
+  }
+
+  try {
+    if (action === "suspend") {
+      await suspendExternalClient(clientId, reason, ctx.auth.userId);
+    } else if (action === "revoke") {
+      await revokeExternalClient(clientId, reason, ctx.auth.userId);
+      recordMcpRevocation({ scope: "client" });
+    } else if (action === "reactivate") {
+      await reactivateExternalClient(clientId, reason, ctx.auth.userId);
+    } else {
+      return fail("INVALID_ACTION", `Unknown action: ${action}`, 400);
+    }
+
+    const updated = await getExternalClient(clientId);
+    return ok({
+      client: updated ? toPublicRecord(updated) : null,
+      action,
+      message: `Client ${action}d successfully`,
+    });
+  } catch (err) {
+    return fail(
+      "ACTION_FAILED",
+      err instanceof Error ? err.message : `Client ${action} failed`,
+      400,
+    );
+  }
+}
+
+// ── Route exports (auth-enforced) ────────────────────────────────────────────
+
+export const GET = withAuthorization(handleGet);
+export const POST = withAuthorization(handlePost);
+export const PATCH = withAuthorization(handlePatch);

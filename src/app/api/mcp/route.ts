@@ -32,6 +32,7 @@ import {
   recordMcpRequest,
   recordMcpRateLimitHit,
 } from "@/lib/mcp/security/telemetry";
+import { recordAuthAttempt } from "@/lib/mcp/security/threat-detection";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { randomUUID } from "node:crypto";
 
@@ -125,6 +126,15 @@ export async function POST(req: NextRequest) {
   const auth = await resolveExternalAuth(req);
   if (!auth) {
     recordMcpAuthFailure({ reason: "invalid_or_missing_token" });
+    // Feed the authentication-failure event to threat detection so repeated
+    // invalid-token attempts (authentication_attack / revoked_token_reuse)
+    // are observable. The client id is recorded when presented so per-client
+    // tracking works; otherwise the event is attributed to the gateway.
+    recordAuthAttempt({
+      clientId: req.headers.get("x-cejos-client-id") ?? "unknown",
+      success: false,
+      reason: "invalid_token",
+    });
     recordMcpRequest({ outcome: "denied", durationMs: Date.now() - startedAt });
     return NextResponse.json(
       { error: "Unauthorized: valid Bearer token required" },

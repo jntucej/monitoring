@@ -60,6 +60,8 @@ export interface PipelineResult {
   data?: unknown;
   error?: string;
   correlationId: string;
+  /** Structured security event for tracing (built on the allowed path). */
+  securityEvent?: ReturnType<typeof buildSecurityEvent>;
 }
 
 // ── Pipeline ─────────────────────────────────────────────────────────────────
@@ -127,8 +129,18 @@ export async function runExternalSecurityPipeline(
     };
   }
 
-  // Step 8: DLP checks.
-  const pageReq = { page: 1, pageSize: 100, offset: 0 };
+  // Step 8: DLP checks. Validate the ACTUAL pagination args the client sent
+  // (not hardcoded values) so bad pagination is really denied.
+  const rawPage = request.args.page ?? request.args.pageNumber ?? 1;
+  const rawPageSize = request.args.pageSize ?? request.args.limit ?? 100;
+  const rawOffset = request.args.offset;
+  const pageReq = {
+    page: typeof rawPage === "number" ? rawPage : Number(rawPage),
+    pageSize: typeof rawPageSize === "number" ? rawPageSize : Number(rawPageSize),
+    ...(rawOffset !== undefined
+      ? { offset: typeof rawOffset === "number" ? rawOffset : Number(rawOffset) }
+      : {}),
+  };
   let pageResult;
   try {
     pageResult = enforcePageLimits(pageReq);
@@ -244,6 +256,42 @@ export async function runExternalSecurityPipeline(
   });
   recordMcpRequest({ outcome: error ? "error" : "allowed", durationMs });
 
+  // Feed the data-access event to threat detection (bulk extraction,
+  // enumeration, abnormal rate). Only when a client identity is present.
+  if (request.clientId && !error) {
+    const resourceIds = extractResourceIds(request.args);
+    recordDataAccess({
+      clientId: request.clientId,
+      userId: request.userId,
+      resourceIds,
+      recordsReturned,
+    });
+    // Enumeration check on the accessed resource ids.
+    if (resourceIds.length > 0) {
+      const enumResult = checkEnumerationPattern({
+        clientId: request.clientId,
+        resourceIds,
+      });
+      if (enumResult.enumerating) {
+        recordMcpAuthorizationDenial({ reason: "enumeration_detected" });
+      }
+    }
+  }
+
+  // Build the structured security event (correlation-linked). It is returned
+  // in the result so the caller can attach it to the response / trace.
+  const securityEvent = buildSecurityEvent({
+    eventType: error ? "mcp.tool.denied" : "mcp.tool.invoked",
+    clientId: request.clientId,
+    userId: request.userId,
+    tool: request.toolName,
+    resourceCategory: request.resourceCategory,
+    authorization: error ? "error" : "allowed",
+    recordsReturned,
+    durationMs,
+    correlationId,
+  });
+
   return {
     allowed: true,
     reason: null,
@@ -251,7 +299,29 @@ export async function runExternalSecurityPipeline(
     data: finalData,
     error,
     correlationId,
+    securityEvent,
   };
+}
+
+/**
+ * Extract resource identifiers from request args for enumeration detection.
+ * Looks for common id-bearing keys; returns an empty list when none are
+ * present (most self-read tools take no id args).
+ */
+function extractResourceIds(args: Record<string, unknown>): string[] {
+  const ids: string[] = [];
+  const ID_KEYS = ["id", "userId", "studentId", "classId", "departmentId", "resourceId", "ids"];
+  for (const key of ID_KEYS) {
+    const val = args[key];
+    if (typeof val === "string" || typeof val === "number") {
+      ids.push(String(val));
+    } else if (Array.isArray(val)) {
+      for (const item of val) {
+        if (typeof item === "string" || typeof item === "number") ids.push(String(item));
+      }
+    }
+  }
+  return ids;
 }
 
 // ── Test helper ──────────────────────────────────────────────────────────────
