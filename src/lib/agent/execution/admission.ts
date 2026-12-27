@@ -18,6 +18,7 @@
  */
 import { query } from "@/lib/postgres";
 import { AGENT_DRAFT_ROLES } from "../../../../model-runtime/permission-engine";
+import { mayInvokeTool } from "./budgets";
 import {
   createExecution,
   ExecutionRepositoryError,
@@ -140,7 +141,14 @@ async function resolveDelegationDepth(parentExecutionId: string | null | undefin
   return depth;
 }
 
-/** Validate budget sanity (positive where present). */
+/**
+ * Validate budget sanity at the admission boundary. Beyond shape checks, this
+ * runs the canonical budget enforcer (budgets.ts) against a zero-consumption
+ * execution: a budget so small that not even one tool call / token fits is a
+ * configuration error and is rejected here, before any durable record exists.
+ * Runtime enforcement (mid-execution ceilings) is the enforcer's job at the
+ * tool boundary; this is the admission-time gate.
+ */
 function validateBudget(budget?: ExecutionBudget): void {
   if (!budget) return;
   const checks: Array<[string, number | null | undefined]> = [
@@ -158,6 +166,23 @@ function validateBudget(budget?: ExecutionBudget): void {
   }
   if (budget.delegationDepth != null && budget.delegationDepth < 0) {
     throw new AdmissionDeniedError("budget.delegationDepth must be >= 0", "INVALID_BUDGET", 400);
+  }
+
+  // Canonical enforcement: a zero-consumption execution must still be able to
+  // make at least one tool call and (if a token budget is set) consume some
+  // tokens. A budget that fails this is unsatisfiable by construction.
+  const zeroCounters = { tokensUsed: 0, toolCallsUsed: 0, runtimeMs: 0, costUsed: 0 };
+  const toolDecision = mayInvokeTool(
+    { toolCalls: budget.toolCalls, tokens: budget.tokens, runtimeMs: budget.runtimeMs, costNuc: budget.costNuc },
+    zeroCounters,
+    { toolCalls: 1, tokens: budget.tokens != null ? 1 : 0 },
+  );
+  if (!toolDecision.allowed) {
+    throw new AdmissionDeniedError(
+      `budget is unsatisfiable: ${toolDecision.reason ?? "no work fits within the configured limits"}`,
+      "INVALID_BUDGET",
+      400,
+    );
   }
 }
 

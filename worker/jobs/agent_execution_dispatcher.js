@@ -127,6 +127,12 @@ export async function claimAndRun(pool, config) {
     // record the dispatch and complete the execution honestly. We do NOT mark
     // an execution completed unless the work actually finished — in this slice
     // the "work" is the admission-to-running handoff, which is real.
+    //
+    // NOTE: full budget enforcement (tokens/cost/runtime/tool-call ceilings)
+    // lives in src/lib/agent/execution/budgets.ts and is applied at the
+    // admission + tool boundaries (Phase 2). The worker is standalone ESM and
+    // cannot import the TS module, so it performs this inline ceiling check as
+    // a safety net; the authoritative enforcement is the TS enforcer.
     const budgetExhausted =
       row.budget_tool_calls != null && row.tool_calls_used >= row.budget_tool_calls;
 
