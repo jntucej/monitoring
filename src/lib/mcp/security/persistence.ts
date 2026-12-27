@@ -36,6 +36,18 @@ let installed = false;
 export function installSecurityPersistence(): boolean {
   if (installed) return false;
   installed = true;
+  installHooks();
+  return true;
+}
+
+/** Reset the install latch + hooks (test helper). */
+export function __resetSecurityPersistenceForTests(): void {
+  installed = false;
+  setClientPersistenceHook(null);
+  setAuditPersistenceHook(null);
+}
+
+function installHooks(): void {
 
   // ── Client registry persistence ──────────────────────────────────────────
   setClientPersistenceHook(async (record: ExternalClientRecord) => {
