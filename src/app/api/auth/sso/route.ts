@@ -168,6 +168,19 @@ export async function GET(req: NextRequest) {
 
   // 2g. Look up by (provider, sub) first — stable across email changes.
   const ssoSubject = claims.sub;
+  // A subject is the stable IdP identity — without it there is nothing to
+  // bind or provision against. Fail closed instead of throwing a 500 on
+  // `.eq("sso_subject", undefined)` / `ssoSubject.slice` below.
+  if (!ssoSubject) {
+    await addAudit({
+      action: "SSO_LOGIN_FAILED",
+      userId: "system",
+      userName: "SSO",
+      role: "sysadmin",
+      details: { email, reason: "missing_sub_claim", provider: stateRow.provider_id },
+    });
+    return NextResponse.redirect(`${url.origin}/login?sso_error=invalid_id_token`);
+  }
   let user: {
     id: string;
     role: Role;
