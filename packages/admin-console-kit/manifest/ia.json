@@ -315,6 +315,16 @@
               "icon": "BookOpen"
             },
             {
+              "label": "Academic Import",
+              "href": "/admin/academic-config/import",
+              "icon": "FileSpreadsheet"
+            },
+            {
+              "label": "Import History",
+              "href": "/admin/academic-config/imports",
+              "icon": "ScrollText"
+            },
+            {
               "label": "Assignment Tree",
               "href": "/admin/assignment-tree",
               "icon": "Layers"
