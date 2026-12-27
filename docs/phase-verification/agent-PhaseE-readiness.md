@@ -63,6 +63,21 @@ The critical gap: knowing a role can access a capability does not establish the 
 - **Tests (22):** assigned class allow · another faculty's class deny · fabricated department deny · cross-institution deny · resolver-failure fail-closed · revoked-assignment immediate deny · self-scoped tools still run · scope re-resolved per request · traced decisions.
 - **Verification:** full suite 2056 passed / 0 failed; tsc clean; `role-tool-gating` green. Independent adversarial review: see final report.
 
+### Independent verification round 1 (DEFECT_FOUND) → repaired
+
+An independent adversarial reviewer (read-only subagent) returned **DEFECT_FOUND** with four findings. All were repaired in commit `4b9eb4985`:
+
+| Finding | Severity | Repair |
+|---|---|---|
+| Scope check only in `executeAgentRequest` (zero production callers); 8 routes call `executeAgentTool` directly, bypassing it | 🔴 CRITICAL | Moved enforcement INTO the gateway (`executeAgentTool`), after the role gate, before the switch. 5 new gateway tests. |
+| `assignedClassesOf` missing `is_active = TRUE` — revoked assignments still allowed | 🟠 HIGH | Added the filter (matches `context-resolver.ts:84`). |
+| `claimsFromArgs` missed singular `department` key (HOD tools) | 🟠 HIGH | Covered + shared between gateway and service (one source of truth). |
+| `departmentsOf` swallowed `user_departments` errors (silent scope shrink) | 🟡 MEDIUM | `Promise.all` fail-closed — transient/perms error rejects instead of shrinking scope. |
+
+Post-repair: full suite **2061 passed / 0 failed**; tsc clean. Independent re-verification: round 2 (see final report).
+
+**Still deferred (per user order: scope enforcement → capability review → chat binding):** wiring `executeAgentRequest`/the gateway scope path into `/api/bot/chat`, and the `entityContext` schema allowlist in `BotChatSchema`. The gateway-level check now covers all 8 production callers, so the scope layer is no longer dead code even before chat binding.
+
 ## Rollback
 
 All Phase E changes are additive except the Gate 2 engine fix. To revert Gate 2 alone: restore the `return AGENT_READ_ROLES.has(role)` fallback in `canInvokeAgentTool` (but this re-opens the vulnerability — not recommended). Everything else reverts by removing the new test/script/doc files.
