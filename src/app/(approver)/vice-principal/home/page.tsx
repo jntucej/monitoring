@@ -31,6 +31,7 @@ import { GateMonitorConsole } from "@/components/monitoring/GateMonitorConsole";
 import { KpiCard } from "../_shared/KpiCard";
 import { ExecutiveErpOverview, type ErpKpiItem, type ExamPerformanceBarItem, type UpcomingEventItem, type RecentActivityItem } from "@/components/principal/ExecutiveErpOverview";
 import { useEntityInspector, EntityInspectorPanel } from "@/components/shared/useEntityInspector";
+import { ExecutiveAgentShortcut } from "@/components/bot/ExecutiveAgentShortcut";
 import { KVPairs, ActionRow, InspectorButton } from "@/components/shared/EntityInspector";
 
 interface VPOverview {
@@ -224,6 +225,7 @@ const user = useAuthStore((s) => s.user);
 
       <div className="mx-auto w-full max-w-7xl space-y-4 min-w-0">
 <PageHeader title="Vice Principal" subtitle="Campus operations & exams" />
+        <ExecutiveAgentShortcut role="vice_principal" className="pt-0.5" />
         <ContextSituationBar
           roleLabel="Vice Principal"
           purpose="Executive cockpit for campus operations, academic departments, examinations, and urgent approvals"

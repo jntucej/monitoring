@@ -51,6 +51,17 @@ const UcejChatView = dynamic(
   }
 );
 
+// Executive action inbox (Principal / Vice Principal) — role-scoped BFF.
+const ExecutiveSmartInbox = dynamic(
+  () => import("./ExecutiveSmartInbox").then((m) => m.ExecutiveSmartInbox),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="m-3 h-40 w-full animate-pulse rounded-2xl bg-white/5" />
+    ),
+  }
+);
+
 type Mode = "LISTENING" | "THINKING" | "SPEAKING" | "IDLE";
 
 /* ---------------------------------------------------------------------------
@@ -620,12 +631,15 @@ export function FloatingAgent() {
   const [mode, setMode] = useState<Mode>("IDLE");
   const [view, setView] = useState<"voice" | "chat" | "inbox">("voice");
 
-  // The Inbox tab is the faculty mission-confirmation surface. Students have no
-  // missions to confirm, so the tab is hidden for them — their agent surface is
+  // The Inbox tab is the mission/action-confirmation surface. Faculty confirm
+  // AI-prepared missions; Principal / Vice Principal get the role-scoped
+  // executive action inbox (same BFF the pages use, so the two never
+  // diverge). Students have no missions to confirm — their agent surface is
   // the read-only chat. Role comes from the authenticated store, never a
   // client-side toggle.
   const authRole = useAuthStore((s) => s.role);
-  const isInboxVisible = authRole === "faculty";
+  const isInboxVisible =
+    authRole === "faculty" || authRole === "principal" || authRole === "vice_principal";
 
   // Expose open/close globally so faculty page shortcuts can launch the agent
   // with pre-filled context. Keep these effects lifecycle-safe for SSR and
@@ -934,13 +948,23 @@ export function FloatingAgent() {
             </div>
           ) : view === "inbox" && isInboxVisible ? (
             <div className="w-full max-w-xl mx-auto rounded-2xl bg-[#0B1120]/85 border border-white/10 shadow-2xl overflow-hidden max-h-full">
-              <FacultySmartInbox
-                className="p-4"
-                onActionSelect={() => {
-                  // Mission details and confirmation are handled inline in the
-                  // inbox; keep the user there instead of switching to chat.
-                }}
-              />
+              {authRole === "principal" || authRole === "vice_principal" ? (
+                <ExecutiveSmartInbox
+                  className="p-4"
+                  onActionSelect={() => {
+                    // Task detail + "Ask agent" stay inside the agent; the
+                    // role's dashboards remain the detailed decision surface.
+                  }}
+                />
+              ) : (
+                <FacultySmartInbox
+                  className="p-4"
+                  onActionSelect={() => {
+                    // Mission details and confirmation are handled inline in the
+                    // inbox; keep the user there instead of switching to chat.
+                  }}
+                />
+              )}
             </div>
           ) : (
             <>

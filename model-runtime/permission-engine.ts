@@ -156,6 +156,96 @@ export const ToolAuthorizations: Record<string, ToolAuthorization> = {
   get_sysadmin_dashboard: { tool: "get_sysadmin_dashboard", requiredCapabilities: ["agent.read"] },
   get_sysadmin_pending: { tool: "get_sysadmin_pending", requiredCapabilities: ["agent.read"] },
   get_sysadmin_audit: { tool: "get_sysadmin_audit", requiredCapabilities: ["agent.read"] },
+  get_dean_context: { tool: "get_dean_context", requiredCapabilities: ["agent.read"] },
+  get_dean_dashboard: { tool: "get_dean_dashboard", requiredCapabilities: ["agent.read"] },
+  get_dean_pending: { tool: "get_dean_pending", requiredCapabilities: ["agent.read"] },
+  get_guardian_context: { tool: "get_guardian_context", requiredCapabilities: ["agent.read"] },
+  get_guardian_dashboard: { tool: "get_guardian_dashboard", requiredCapabilities: ["agent.read"] },
+  get_guardian_pending: { tool: "get_guardian_pending", requiredCapabilities: ["agent.read"] },
+  get_parent_context: { tool: "get_parent_context", requiredCapabilities: ["agent.read"] },
+  get_parent_dashboard: { tool: "get_parent_dashboard", requiredCapabilities: ["agent.read"] },
+  get_parent_pending: { tool: "get_parent_pending", requiredCapabilities: ["agent.read"] },
+  get_learner_context: { tool: "get_learner_context", requiredCapabilities: ["agent.read"] },
+  get_learner_dashboard: { tool: "get_learner_dashboard", requiredCapabilities: ["agent.read"] },
+  get_learner_pending: { tool: "get_learner_pending", requiredCapabilities: ["agent.read"] },
+  get_visitor_context: { tool: "get_visitor_context", requiredCapabilities: ["agent.read"] },
+  get_visitor_dashboard: { tool: "get_visitor_dashboard", requiredCapabilities: ["agent.read"] },
+  get_visitor_pending: { tool: "get_visitor_pending", requiredCapabilities: ["agent.read"] },
+  get_caretaker_context: { tool: "get_caretaker_context", requiredCapabilities: ["agent.read"] },
+  get_caretaker_dashboard: { tool: "get_caretaker_dashboard", requiredCapabilities: ["agent.read"] },
+  get_caretaker_pending: { tool: "get_caretaker_pending", requiredCapabilities: ["agent.read"] },
+  get_deputy_warden_context: { tool: "get_deputy_warden_context", requiredCapabilities: ["agent.read"] },
+  get_deputy_warden_dashboard: { tool: "get_deputy_warden_dashboard", requiredCapabilities: ["agent.read"] },
+  get_deputy_warden_pending: { tool: "get_deputy_warden_pending", requiredCapabilities: ["agent.read"] },
+  get_hostel_manager_context: { tool: "get_hostel_manager_context", requiredCapabilities: ["agent.read"] },
+  get_hostel_manager_dashboard: { tool: "get_hostel_manager_dashboard", requiredCapabilities: ["agent.read"] },
+  get_hostel_manager_pending: { tool: "get_hostel_manager_pending", requiredCapabilities: ["agent.read"] },
+  get_chief_warden_context: { tool: "get_chief_warden_context", requiredCapabilities: ["agent.read"] },
+  get_chief_warden_dashboard: { tool: "get_chief_warden_dashboard", requiredCapabilities: ["agent.read"] },
+  get_chief_warden_pending: { tool: "get_chief_warden_pending", requiredCapabilities: ["agent.read"] },
+  get_exam_branch_context: { tool: "get_exam_branch_context", requiredCapabilities: ["agent.read"] },
+  get_exam_branch_dashboard: { tool: "get_exam_branch_dashboard", requiredCapabilities: ["agent.read"] },
+  get_exam_branch_pending: { tool: "get_exam_branch_pending", requiredCapabilities: ["agent.read"] },
+  get_exam_superintendent_context: { tool: "get_exam_superintendent_context", requiredCapabilities: ["agent.read"] },
+  get_exam_superintendent_dashboard: { tool: "get_exam_superintendent_dashboard", requiredCapabilities: ["agent.read"] },
+  get_exam_superintendent_pending: { tool: "get_exam_superintendent_pending", requiredCapabilities: ["agent.read"] },
+  get_controller_examinations_context: { tool: "get_controller_examinations_context", requiredCapabilities: ["agent.read"] },
+  get_controller_examinations_dashboard: { tool: "get_controller_examinations_dashboard", requiredCapabilities: ["agent.read"] },
+  get_controller_examinations_pending: { tool: "get_controller_examinations_pending", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_academic_context: { tool: "get_addl_controller_academic_context", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_academic_dashboard: { tool: "get_addl_controller_academic_dashboard", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_academic_pending: { tool: "get_addl_controller_academic_pending", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_results_context: { tool: "get_addl_controller_results_context", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_results_dashboard: { tool: "get_addl_controller_results_dashboard", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_results_pending: { tool: "get_addl_controller_results_pending", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_automation_context: { tool: "get_addl_controller_automation_context", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_automation_dashboard: { tool: "get_addl_controller_automation_dashboard", requiredCapabilities: ["agent.read"] },
+  get_addl_controller_automation_pending: { tool: "get_addl_controller_automation_pending", requiredCapabilities: ["agent.read"] },
+  get_mess_incharge_context: { tool: "get_mess_incharge_context", requiredCapabilities: ["agent.read"] },
+  get_mess_incharge_dashboard: { tool: "get_mess_incharge_dashboard", requiredCapabilities: ["agent.read"] },
+  get_mess_incharge_pending: { tool: "get_mess_incharge_pending", requiredCapabilities: ["agent.read"] },
+  get_emo_context: { tool: "get_emo_context", requiredCapabilities: ["agent.read"] },
+  get_emo_dashboard: { tool: "get_emo_dashboard", requiredCapabilities: ["agent.read"] },
+  get_emo_pending: { tool: "get_emo_pending", requiredCapabilities: ["agent.read"] },
+  get_oie_context: { tool: "get_oie_context", requiredCapabilities: ["agent.read"] },
+  get_oie_dashboard: { tool: "get_oie_dashboard", requiredCapabilities: ["agent.read"] },
+  get_oie_pending: { tool: "get_oie_pending", requiredCapabilities: ["agent.read"] },
+  get_council_context: { tool: "get_council_context", requiredCapabilities: ["agent.read"] },
+  get_council_dashboard: { tool: "get_council_dashboard", requiredCapabilities: ["agent.read"] },
+  get_council_pending: { tool: "get_council_pending", requiredCapabilities: ["agent.read"] },
+  get_senate_context: { tool: "get_senate_context", requiredCapabilities: ["agent.read"] },
+  get_senate_dashboard: { tool: "get_senate_dashboard", requiredCapabilities: ["agent.read"] },
+  get_senate_pending: { tool: "get_senate_pending", requiredCapabilities: ["agent.read"] },
+  get_board_of_studies_context: { tool: "get_board_of_studies_context", requiredCapabilities: ["agent.read"] },
+  get_board_of_studies_dashboard: { tool: "get_board_of_studies_dashboard", requiredCapabilities: ["agent.read"] },
+  get_board_of_studies_pending: { tool: "get_board_of_studies_pending", requiredCapabilities: ["agent.read"] },
+  get_curricular_advisory_context: { tool: "get_curricular_advisory_context", requiredCapabilities: ["agent.read"] },
+  get_curricular_advisory_dashboard: { tool: "get_curricular_advisory_dashboard", requiredCapabilities: ["agent.read"] },
+  get_curricular_advisory_pending: { tool: "get_curricular_advisory_pending", requiredCapabilities: ["agent.read"] },
+  get_iqac_context: { tool: "get_iqac_context", requiredCapabilities: ["agent.read"] },
+  get_iqac_dashboard: { tool: "get_iqac_dashboard", requiredCapabilities: ["agent.read"] },
+  get_iqac_pending: { tool: "get_iqac_pending", requiredCapabilities: ["agent.read"] },
+  get_academic_audit_context: { tool: "get_academic_audit_context", requiredCapabilities: ["agent.read"] },
+  get_academic_audit_dashboard: { tool: "get_academic_audit_dashboard", requiredCapabilities: ["agent.read"] },
+  get_academic_audit_pending: { tool: "get_academic_audit_pending", requiredCapabilities: ["agent.read"] },
+  get_anti_ragging_committee_context: { tool: "get_anti_ragging_committee_context", requiredCapabilities: ["agent.read"] },
+  get_anti_ragging_committee_dashboard: { tool: "get_anti_ragging_committee_dashboard", requiredCapabilities: ["agent.read"] },
+  get_anti_ragging_committee_pending: { tool: "get_anti_ragging_committee_pending", requiredCapabilities: ["agent.read"] },
+  get_grievance_committee_context: { tool: "get_grievance_committee_context", requiredCapabilities: ["agent.read"] },
+  get_grievance_committee_dashboard: { tool: "get_grievance_committee_dashboard", requiredCapabilities: ["agent.read"] },
+  get_grievance_committee_pending: { tool: "get_grievance_committee_pending", requiredCapabilities: ["agent.read"] },
+  get_timetable_committee_context: { tool: "get_timetable_committee_context", requiredCapabilities: ["agent.read"] },
+  get_timetable_committee_dashboard: { tool: "get_timetable_committee_dashboard", requiredCapabilities: ["agent.read"] },
+  get_timetable_committee_pending: { tool: "get_timetable_committee_pending", requiredCapabilities: ["agent.read"] },
+  get_estate_committee_context: { tool: "get_estate_committee_context", requiredCapabilities: ["agent.read"] },
+  get_estate_committee_dashboard: { tool: "get_estate_committee_dashboard", requiredCapabilities: ["agent.read"] },
+  get_estate_committee_pending: { tool: "get_estate_committee_pending", requiredCapabilities: ["agent.read"] },
+  get_hostel_context: { tool: "get_hostel_context", requiredCapabilities: ["agent.read"] },
+  get_hostel_dashboard: { tool: "get_hostel_dashboard", requiredCapabilities: ["agent.read"] },
+  get_hostel_pending: { tool: "get_hostel_pending", requiredCapabilities: ["agent.read"] },
+  get_worker_context: { tool: "get_worker_context", requiredCapabilities: ["agent.read"] },
+  get_worker_dashboard: { tool: "get_worker_dashboard", requiredCapabilities: ["agent.read"] },
+  get_worker_pending: { tool: "get_worker_pending", requiredCapabilities: ["agent.read"] },
   // ── Principal Role Intelligence (institution-scoped reads) ─────────────
   get_principal_context: { tool: "get_principal_context", requiredCapabilities: ["agent.read"] },
   get_principal_dashboard: { tool: "get_principal_dashboard", requiredCapabilities: ["agent.read"] },
@@ -192,7 +282,10 @@ export const AGENT_READ_ROLES = new Set([
   "admin", "sysadmin", "operator", "supervisor", "caretaker", "emo",
   "mess_incharge", "dean", "chief_warden", "controller_examinations",
   "addl_controller_academic", "addl_controller_results", "addl_controller_automation",
-  "guardian", "parent",
+  "guardian", "parent", "learner", "visitor", "council", "senate",
+  "board_of_studies", "curricular_advisory", "iqac", "academic_audit",
+  "anti_ragging_committee", "grievance_committee", "timetable_committee",
+  "estate_committee", "hostel", "worker",
 ]);
 
 export const AGENT_DRAFT_ROLES = new Set([
@@ -270,6 +363,36 @@ export type AgentToolIdentity =
   | "get_operator_context" | "get_operator_dashboard" | "get_operator_scans" | "get_operator_stats" | "get_operator_pending"
   | "get_supervisor_context" | "get_supervisor_dashboard" | "get_supervisor_pending" | "get_supervisor_escalations" | "get_supervisor_team"
   | "get_sysadmin_context" | "get_sysadmin_dashboard" | "get_sysadmin_pending" | "get_sysadmin_audit"
+  | "get_dean_context" | "get_dean_dashboard" | "get_dean_pending"
+  | "get_guardian_context" | "get_guardian_dashboard" | "get_guardian_pending"
+  | "get_parent_context" | "get_parent_dashboard" | "get_parent_pending"
+  | "get_learner_context" | "get_learner_dashboard" | "get_learner_pending"
+  | "get_visitor_context" | "get_visitor_dashboard" | "get_visitor_pending"
+  | "get_caretaker_context" | "get_caretaker_dashboard" | "get_caretaker_pending"
+  | "get_deputy_warden_context" | "get_deputy_warden_dashboard" | "get_deputy_warden_pending"
+  | "get_hostel_manager_context" | "get_hostel_manager_dashboard" | "get_hostel_manager_pending"
+  | "get_chief_warden_context" | "get_chief_warden_dashboard" | "get_chief_warden_pending"
+  | "get_exam_branch_context" | "get_exam_branch_dashboard" | "get_exam_branch_pending"
+  | "get_exam_superintendent_context" | "get_exam_superintendent_dashboard" | "get_exam_superintendent_pending"
+  | "get_controller_examinations_context" | "get_controller_examinations_dashboard" | "get_controller_examinations_pending"
+  | "get_addl_controller_academic_context" | "get_addl_controller_academic_dashboard" | "get_addl_controller_academic_pending"
+  | "get_addl_controller_results_context" | "get_addl_controller_results_dashboard" | "get_addl_controller_results_pending"
+  | "get_addl_controller_automation_context" | "get_addl_controller_automation_dashboard" | "get_addl_controller_automation_pending"
+  | "get_mess_incharge_context" | "get_mess_incharge_dashboard" | "get_mess_incharge_pending"
+  | "get_emo_context" | "get_emo_dashboard" | "get_emo_pending"
+  | "get_oie_context" | "get_oie_dashboard" | "get_oie_pending"
+  | "get_council_context" | "get_council_dashboard" | "get_council_pending"
+  | "get_senate_context" | "get_senate_dashboard" | "get_senate_pending"
+  | "get_board_of_studies_context" | "get_board_of_studies_dashboard" | "get_board_of_studies_pending"
+  | "get_curricular_advisory_context" | "get_curricular_advisory_dashboard" | "get_curricular_advisory_pending"
+  | "get_iqac_context" | "get_iqac_dashboard" | "get_iqac_pending"
+  | "get_academic_audit_context" | "get_academic_audit_dashboard" | "get_academic_audit_pending"
+  | "get_anti_ragging_committee_context" | "get_anti_ragging_committee_dashboard" | "get_anti_ragging_committee_pending"
+  | "get_grievance_committee_context" | "get_grievance_committee_dashboard" | "get_grievance_committee_pending"
+  | "get_timetable_committee_context" | "get_timetable_committee_dashboard" | "get_timetable_committee_pending"
+  | "get_estate_committee_context" | "get_estate_committee_dashboard" | "get_estate_committee_pending"
+  | "get_hostel_context" | "get_hostel_dashboard" | "get_hostel_pending"
+  | "get_worker_context" | "get_worker_dashboard" | "get_worker_pending"
   // ── Principal Role Intelligence (institution-scoped reads + prepares) ──
   | "get_principal_context" | "get_principal_dashboard" | "get_principal_pending_approvals"
   | "get_principal_escalations" | "get_principal_delegations" | "get_principal_governance"
@@ -372,6 +495,156 @@ export const SYSADMIN_READ_TOOLS = [
   "get_sysadmin_context", "get_sysadmin_dashboard", "get_sysadmin_pending", "get_sysadmin_audit",
 ] as const satisfies readonly AgentToolIdentity[];
 
+export const DEAN_READ_ROLES = new Set(["dean", "admin", "sysadmin"]);
+export const DEAN_READ_TOOLS = [
+  "get_dean_context", "get_dean_dashboard", "get_dean_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const GUARDIAN_READ_ROLES = new Set(["guardian", "admin", "sysadmin"]);
+export const GUARDIAN_READ_TOOLS = [
+  "get_guardian_context", "get_guardian_dashboard", "get_guardian_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const PARENT_READ_ROLES = new Set(["parent", "admin", "sysadmin"]);
+export const PARENT_READ_TOOLS = [
+  "get_parent_context", "get_parent_dashboard", "get_parent_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const LEARNER_READ_ROLES = new Set(["learner", "admin", "sysadmin"]);
+export const LEARNER_READ_TOOLS = [
+  "get_learner_context", "get_learner_dashboard", "get_learner_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const VISITOR_READ_ROLES = new Set(["visitor", "admin", "sysadmin"]);
+export const VISITOR_READ_TOOLS = [
+  "get_visitor_context", "get_visitor_dashboard", "get_visitor_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const CARETAKER_READ_ROLES = new Set(["caretaker", "admin", "sysadmin"]);
+export const CARETAKER_READ_TOOLS = [
+  "get_caretaker_context", "get_caretaker_dashboard", "get_caretaker_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const DEPUTYWARDEN_READ_ROLES = new Set(["deputy_warden", "admin", "sysadmin"]);
+export const DEPUTYWARDEN_READ_TOOLS = [
+  "get_deputy_warden_context", "get_deputy_warden_dashboard", "get_deputy_warden_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const HOSTELMANAGER_READ_ROLES = new Set(["hostel_manager", "admin", "sysadmin"]);
+export const HOSTELMANAGER_READ_TOOLS = [
+  "get_hostel_manager_context", "get_hostel_manager_dashboard", "get_hostel_manager_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const CHIEFWARDEN_READ_ROLES = new Set(["chief_warden", "admin", "sysadmin"]);
+export const CHIEFWARDEN_READ_TOOLS = [
+  "get_chief_warden_context", "get_chief_warden_dashboard", "get_chief_warden_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const EXAMBRANCH_READ_ROLES = new Set(["exam_branch", "admin", "sysadmin"]);
+export const EXAMBRANCH_READ_TOOLS = [
+  "get_exam_branch_context", "get_exam_branch_dashboard", "get_exam_branch_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const EXAMSUPERINTENDENT_READ_ROLES = new Set(["exam_superintendent", "admin", "sysadmin"]);
+export const EXAMSUPERINTENDENT_READ_TOOLS = [
+  "get_exam_superintendent_context", "get_exam_superintendent_dashboard", "get_exam_superintendent_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const CONTROLLEREXAMINATIONS_READ_ROLES = new Set(["controller_examinations", "admin", "sysadmin"]);
+export const CONTROLLEREXAMINATIONS_READ_TOOLS = [
+  "get_controller_examinations_context", "get_controller_examinations_dashboard", "get_controller_examinations_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const ADDLCONTROLLERACADEMIC_READ_ROLES = new Set(["addl_controller_academic", "admin", "sysadmin"]);
+export const ADDLCONTROLLERACADEMIC_READ_TOOLS = [
+  "get_addl_controller_academic_context", "get_addl_controller_academic_dashboard", "get_addl_controller_academic_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const ADDLCONTROLLERRESULTS_READ_ROLES = new Set(["addl_controller_results", "admin", "sysadmin"]);
+export const ADDLCONTROLLERRESULTS_READ_TOOLS = [
+  "get_addl_controller_results_context", "get_addl_controller_results_dashboard", "get_addl_controller_results_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const ADDLCONTROLLERAUTOMATION_READ_ROLES = new Set(["addl_controller_automation", "admin", "sysadmin"]);
+export const ADDLCONTROLLERAUTOMATION_READ_TOOLS = [
+  "get_addl_controller_automation_context", "get_addl_controller_automation_dashboard", "get_addl_controller_automation_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const MESSINCHARGE_READ_ROLES = new Set(["mess_incharge", "admin", "sysadmin"]);
+export const MESSINCHARGE_READ_TOOLS = [
+  "get_mess_incharge_context", "get_mess_incharge_dashboard", "get_mess_incharge_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const EMO_READ_ROLES = new Set(["emo", "admin", "sysadmin"]);
+export const EMO_READ_TOOLS = [
+  "get_emo_context", "get_emo_dashboard", "get_emo_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const OIE_READ_ROLES = new Set(["oie", "admin", "sysadmin"]);
+export const OIE_READ_TOOLS = [
+  "get_oie_context", "get_oie_dashboard", "get_oie_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const COUNCIL_READ_ROLES = new Set(["council", "admin", "sysadmin"]);
+export const COUNCIL_READ_TOOLS = [
+  "get_council_context", "get_council_dashboard", "get_council_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const SENATE_READ_ROLES = new Set(["senate", "admin", "sysadmin"]);
+export const SENATE_READ_TOOLS = [
+  "get_senate_context", "get_senate_dashboard", "get_senate_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const BOARDOFSTUDIES_READ_ROLES = new Set(["board_of_studies", "admin", "sysadmin"]);
+export const BOARDOFSTUDIES_READ_TOOLS = [
+  "get_board_of_studies_context", "get_board_of_studies_dashboard", "get_board_of_studies_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const CURRICULARADVISORY_READ_ROLES = new Set(["curricular_advisory", "admin", "sysadmin"]);
+export const CURRICULARADVISORY_READ_TOOLS = [
+  "get_curricular_advisory_context", "get_curricular_advisory_dashboard", "get_curricular_advisory_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const IQAC_READ_ROLES = new Set(["iqac", "admin", "sysadmin"]);
+export const IQAC_READ_TOOLS = [
+  "get_iqac_context", "get_iqac_dashboard", "get_iqac_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const ACADEMICAUDIT_READ_ROLES = new Set(["academic_audit", "admin", "sysadmin"]);
+export const ACADEMICAUDIT_READ_TOOLS = [
+  "get_academic_audit_context", "get_academic_audit_dashboard", "get_academic_audit_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const ANTIRAGGINGCOMMITTEE_READ_ROLES = new Set(["anti_ragging_committee", "admin", "sysadmin"]);
+export const ANTIRAGGINGCOMMITTEE_READ_TOOLS = [
+  "get_anti_ragging_committee_context", "get_anti_ragging_committee_dashboard", "get_anti_ragging_committee_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const GRIEVANCECOMMITTEE_READ_ROLES = new Set(["grievance_committee", "admin", "sysadmin"]);
+export const GRIEVANCECOMMITTEE_READ_TOOLS = [
+  "get_grievance_committee_context", "get_grievance_committee_dashboard", "get_grievance_committee_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const TIMETABLECOMMITTEE_READ_ROLES = new Set(["timetable_committee", "admin", "sysadmin"]);
+export const TIMETABLECOMMITTEE_READ_TOOLS = [
+  "get_timetable_committee_context", "get_timetable_committee_dashboard", "get_timetable_committee_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const ESTATECOMMITTEE_READ_ROLES = new Set(["estate_committee", "admin", "sysadmin"]);
+export const ESTATECOMMITTEE_READ_TOOLS = [
+  "get_estate_committee_context", "get_estate_committee_dashboard", "get_estate_committee_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const HOSTEL_READ_ROLES = new Set(["hostel", "admin", "sysadmin"]);
+export const HOSTEL_READ_TOOLS = [
+  "get_hostel_context", "get_hostel_dashboard", "get_hostel_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const WORKER_READ_ROLES = new Set(["worker", "admin", "sysadmin"]);
+export const WORKER_READ_TOOLS = [
+  "get_worker_context", "get_worker_dashboard", "get_worker_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
 export function canInvokeAgentTool(
   role: string,
   toolName: AgentToolIdentity,
@@ -423,7 +696,97 @@ export function canInvokeAgentTool(
   if (SYSADMIN_READ_TOOLS.includes(toolName as (typeof SYSADMIN_READ_TOOLS)[number])) {
     return SYSADMIN_READ_ROLES.has(role);
   }
-  return AGENT_READ_ROLES.has(role);
+  if (DEAN_READ_TOOLS.includes(toolName as (typeof DEAN_READ_TOOLS)[number])) {
+    return DEAN_READ_ROLES.has(role);
+  }
+  if (GUARDIAN_READ_TOOLS.includes(toolName as (typeof GUARDIAN_READ_TOOLS)[number])) {
+    return GUARDIAN_READ_ROLES.has(role);
+  }
+  if (PARENT_READ_TOOLS.includes(toolName as (typeof PARENT_READ_TOOLS)[number])) {
+    return PARENT_READ_ROLES.has(role);
+  }
+  if (LEARNER_READ_TOOLS.includes(toolName as (typeof LEARNER_READ_TOOLS)[number])) {
+    return LEARNER_READ_ROLES.has(role);
+  }
+  if (VISITOR_READ_TOOLS.includes(toolName as (typeof VISITOR_READ_TOOLS)[number])) {
+    return VISITOR_READ_ROLES.has(role);
+  }
+  if (CARETAKER_READ_TOOLS.includes(toolName as (typeof CARETAKER_READ_TOOLS)[number])) {
+    return CARETAKER_READ_ROLES.has(role);
+  }
+  if (DEPUTYWARDEN_READ_TOOLS.includes(toolName as (typeof DEPUTYWARDEN_READ_TOOLS)[number])) {
+    return DEPUTYWARDEN_READ_ROLES.has(role);
+  }
+  if (HOSTELMANAGER_READ_TOOLS.includes(toolName as (typeof HOSTELMANAGER_READ_TOOLS)[number])) {
+    return HOSTELMANAGER_READ_ROLES.has(role);
+  }
+  if (CHIEFWARDEN_READ_TOOLS.includes(toolName as (typeof CHIEFWARDEN_READ_TOOLS)[number])) {
+    return CHIEFWARDEN_READ_ROLES.has(role);
+  }
+  if (EXAMBRANCH_READ_TOOLS.includes(toolName as (typeof EXAMBRANCH_READ_TOOLS)[number])) {
+    return EXAMBRANCH_READ_ROLES.has(role);
+  }
+  if (EXAMSUPERINTENDENT_READ_TOOLS.includes(toolName as (typeof EXAMSUPERINTENDENT_READ_TOOLS)[number])) {
+    return EXAMSUPERINTENDENT_READ_ROLES.has(role);
+  }
+  if (CONTROLLEREXAMINATIONS_READ_TOOLS.includes(toolName as (typeof CONTROLLEREXAMINATIONS_READ_TOOLS)[number])) {
+    return CONTROLLEREXAMINATIONS_READ_ROLES.has(role);
+  }
+  if (ADDLCONTROLLERACADEMIC_READ_TOOLS.includes(toolName as (typeof ADDLCONTROLLERACADEMIC_READ_TOOLS)[number])) {
+    return ADDLCONTROLLERACADEMIC_READ_ROLES.has(role);
+  }
+  if (ADDLCONTROLLERRESULTS_READ_TOOLS.includes(toolName as (typeof ADDLCONTROLLERRESULTS_READ_TOOLS)[number])) {
+    return ADDLCONTROLLERRESULTS_READ_ROLES.has(role);
+  }
+  if (ADDLCONTROLLERAUTOMATION_READ_TOOLS.includes(toolName as (typeof ADDLCONTROLLERAUTOMATION_READ_TOOLS)[number])) {
+    return ADDLCONTROLLERAUTOMATION_READ_ROLES.has(role);
+  }
+  if (MESSINCHARGE_READ_TOOLS.includes(toolName as (typeof MESSINCHARGE_READ_TOOLS)[number])) {
+    return MESSINCHARGE_READ_ROLES.has(role);
+  }
+  if (EMO_READ_TOOLS.includes(toolName as (typeof EMO_READ_TOOLS)[number])) {
+    return EMO_READ_ROLES.has(role);
+  }
+  if (OIE_READ_TOOLS.includes(toolName as (typeof OIE_READ_TOOLS)[number])) {
+    return OIE_READ_ROLES.has(role);
+  }
+  if (COUNCIL_READ_TOOLS.includes(toolName as (typeof COUNCIL_READ_TOOLS)[number])) {
+    return COUNCIL_READ_ROLES.has(role);
+  }
+  if (SENATE_READ_TOOLS.includes(toolName as (typeof SENATE_READ_TOOLS)[number])) {
+    return SENATE_READ_ROLES.has(role);
+  }
+  if (BOARDOFSTUDIES_READ_TOOLS.includes(toolName as (typeof BOARDOFSTUDIES_READ_TOOLS)[number])) {
+    return BOARDOFSTUDIES_READ_ROLES.has(role);
+  }
+  if (CURRICULARADVISORY_READ_TOOLS.includes(toolName as (typeof CURRICULARADVISORY_READ_TOOLS)[number])) {
+    return CURRICULARADVISORY_READ_ROLES.has(role);
+  }
+  if (IQAC_READ_TOOLS.includes(toolName as (typeof IQAC_READ_TOOLS)[number])) {
+    return IQAC_READ_ROLES.has(role);
+  }
+  if (ACADEMICAUDIT_READ_TOOLS.includes(toolName as (typeof ACADEMICAUDIT_READ_TOOLS)[number])) {
+    return ACADEMICAUDIT_READ_ROLES.has(role);
+  }
+  if (ANTIRAGGINGCOMMITTEE_READ_TOOLS.includes(toolName as (typeof ANTIRAGGINGCOMMITTEE_READ_TOOLS)[number])) {
+    return ANTIRAGGINGCOMMITTEE_READ_ROLES.has(role);
+  }
+  if (GRIEVANCECOMMITTEE_READ_TOOLS.includes(toolName as (typeof GRIEVANCECOMMITTEE_READ_TOOLS)[number])) {
+    return GRIEVANCECOMMITTEE_READ_ROLES.has(role);
+  }
+  if (TIMETABLECOMMITTEE_READ_TOOLS.includes(toolName as (typeof TIMETABLECOMMITTEE_READ_TOOLS)[number])) {
+    return TIMETABLECOMMITTEE_READ_ROLES.has(role);
+  }
+  if (ESTATECOMMITTEE_READ_TOOLS.includes(toolName as (typeof ESTATECOMMITTEE_READ_TOOLS)[number])) {
+    return ESTATECOMMITTEE_READ_ROLES.has(role);
+  }
+  if (HOSTEL_READ_TOOLS.includes(toolName as (typeof HOSTEL_READ_TOOLS)[number])) {
+    return HOSTEL_READ_ROLES.has(role);
+  }
+  if (WORKER_READ_TOOLS.includes(toolName as (typeof WORKER_READ_TOOLS)[number])) {
+    return WORKER_READ_ROLES.has(role);
+  }
+    return AGENT_READ_ROLES.has(role);
 }
 
 export interface DenyReason {

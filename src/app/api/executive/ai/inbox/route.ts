@@ -13,7 +13,7 @@
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { ok, fail } from "@/server/http/response";
+import { ok } from "@/server/http/response";
 import { executeAgentTool } from "@/lib/agent/toolGateway";
 import type { AuthContext } from "@/lib/authContext";
 

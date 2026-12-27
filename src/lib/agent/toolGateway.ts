@@ -835,6 +835,367 @@ async function getSysadminAuditTool(auth: AuthContext): Promise<unknown> {
   return sanitizeAgentPayload(await getSysadminAudit(auth), auth.role);
 }
 
+async function getDeanContextTool(auth: AuthContext): Promise<unknown> {
+  const { getDeanContext } = await import("@/lib/agent/tools/dean/read-tools");
+  return sanitizeAgentPayload(await getDeanContext(auth), auth.role);
+}
+async function getDeanDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getDeanDashboard } = await import("@/lib/agent/tools/dean/read-tools");
+  return sanitizeAgentPayload(await getDeanDashboard(auth), auth.role);
+}
+async function getDeanPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getDeanPending } = await import("@/lib/agent/tools/dean/read-tools");
+  return sanitizeAgentPayload(await getDeanPending(auth), auth.role);
+}
+async function getGuardianContextTool(auth: AuthContext): Promise<unknown> {
+  const { getGuardianContext } = await import("@/lib/agent/tools/guardian/read-tools");
+  return sanitizeAgentPayload(await getGuardianContext(auth), auth.role);
+}
+async function getGuardianDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getGuardianDashboard } = await import("@/lib/agent/tools/guardian/read-tools");
+  return sanitizeAgentPayload(await getGuardianDashboard(auth), auth.role);
+}
+async function getGuardianPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getGuardianPending } = await import("@/lib/agent/tools/guardian/read-tools");
+  return sanitizeAgentPayload(await getGuardianPending(auth), auth.role);
+}
+async function getParentContextTool(auth: AuthContext): Promise<unknown> {
+  const { getParentContext } = await import("@/lib/agent/tools/parent/read-tools");
+  return sanitizeAgentPayload(await getParentContext(auth), auth.role);
+}
+async function getParentDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getParentDashboard } = await import("@/lib/agent/tools/parent/read-tools");
+  return sanitizeAgentPayload(await getParentDashboard(auth), auth.role);
+}
+async function getParentPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getParentPending } = await import("@/lib/agent/tools/parent/read-tools");
+  return sanitizeAgentPayload(await getParentPending(auth), auth.role);
+}
+async function getLearnerContextTool(auth: AuthContext): Promise<unknown> {
+  const { getLearnerContext } = await import("@/lib/agent/tools/learner/read-tools");
+  return sanitizeAgentPayload(await getLearnerContext(auth), auth.role);
+}
+async function getLearnerDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getLearnerDashboard } = await import("@/lib/agent/tools/learner/read-tools");
+  return sanitizeAgentPayload(await getLearnerDashboard(auth), auth.role);
+}
+async function getLearnerPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getLearnerPending } = await import("@/lib/agent/tools/learner/read-tools");
+  return sanitizeAgentPayload(await getLearnerPending(auth), auth.role);
+}
+async function getVisitorContextTool(auth: AuthContext): Promise<unknown> {
+  const { getVisitorContext } = await import("@/lib/agent/tools/visitor/read-tools");
+  return sanitizeAgentPayload(await getVisitorContext(auth), auth.role);
+}
+async function getVisitorDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getVisitorDashboard } = await import("@/lib/agent/tools/visitor/read-tools");
+  return sanitizeAgentPayload(await getVisitorDashboard(auth), auth.role);
+}
+async function getVisitorPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getVisitorPending } = await import("@/lib/agent/tools/visitor/read-tools");
+  return sanitizeAgentPayload(await getVisitorPending(auth), auth.role);
+}
+async function getCaretakerContextTool(auth: AuthContext): Promise<unknown> {
+  const { getCaretakerContext } = await import("@/lib/agent/tools/caretaker/read-tools");
+  return sanitizeAgentPayload(await getCaretakerContext(auth), auth.role);
+}
+async function getCaretakerDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getCaretakerDashboard } = await import("@/lib/agent/tools/caretaker/read-tools");
+  return sanitizeAgentPayload(await getCaretakerDashboard(auth), auth.role);
+}
+async function getCaretakerPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getCaretakerPending } = await import("@/lib/agent/tools/caretaker/read-tools");
+  return sanitizeAgentPayload(await getCaretakerPending(auth), auth.role);
+}
+async function getDeputyWardenContextTool(auth: AuthContext): Promise<unknown> {
+  const { getDeputyWardenContext } = await import("@/lib/agent/tools/deputy_warden/read-tools");
+  return sanitizeAgentPayload(await getDeputyWardenContext(auth), auth.role);
+}
+async function getDeputyWardenDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getDeputyWardenDashboard } = await import("@/lib/agent/tools/deputy_warden/read-tools");
+  return sanitizeAgentPayload(await getDeputyWardenDashboard(auth), auth.role);
+}
+async function getDeputyWardenPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getDeputyWardenPending } = await import("@/lib/agent/tools/deputy_warden/read-tools");
+  return sanitizeAgentPayload(await getDeputyWardenPending(auth), auth.role);
+}
+async function getHostelManagerContextTool(auth: AuthContext): Promise<unknown> {
+  const { getHostelManagerContext } = await import("@/lib/agent/tools/hostel_manager/read-tools");
+  return sanitizeAgentPayload(await getHostelManagerContext(auth), auth.role);
+}
+async function getHostelManagerDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getHostelManagerDashboard } = await import("@/lib/agent/tools/hostel_manager/read-tools");
+  return sanitizeAgentPayload(await getHostelManagerDashboard(auth), auth.role);
+}
+async function getHostelManagerPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getHostelManagerPending } = await import("@/lib/agent/tools/hostel_manager/read-tools");
+  return sanitizeAgentPayload(await getHostelManagerPending(auth), auth.role);
+}
+async function getChiefWardenContextTool(auth: AuthContext): Promise<unknown> {
+  const { getChiefWardenContext } = await import("@/lib/agent/tools/chief_warden/read-tools");
+  return sanitizeAgentPayload(await getChiefWardenContext(auth), auth.role);
+}
+async function getChiefWardenDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getChiefWardenDashboard } = await import("@/lib/agent/tools/chief_warden/read-tools");
+  return sanitizeAgentPayload(await getChiefWardenDashboard(auth), auth.role);
+}
+async function getChiefWardenPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getChiefWardenPending } = await import("@/lib/agent/tools/chief_warden/read-tools");
+  return sanitizeAgentPayload(await getChiefWardenPending(auth), auth.role);
+}
+async function getExamBranchContextTool(auth: AuthContext): Promise<unknown> {
+  const { getExamBranchContext } = await import("@/lib/agent/tools/exam_branch/read-tools");
+  return sanitizeAgentPayload(await getExamBranchContext(auth), auth.role);
+}
+async function getExamBranchDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getExamBranchDashboard } = await import("@/lib/agent/tools/exam_branch/read-tools");
+  return sanitizeAgentPayload(await getExamBranchDashboard(auth), auth.role);
+}
+async function getExamBranchPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getExamBranchPending } = await import("@/lib/agent/tools/exam_branch/read-tools");
+  return sanitizeAgentPayload(await getExamBranchPending(auth), auth.role);
+}
+async function getExamSuperintendentContextTool(auth: AuthContext): Promise<unknown> {
+  const { getExamSuperintendentContext } = await import("@/lib/agent/tools/exam_superintendent/read-tools");
+  return sanitizeAgentPayload(await getExamSuperintendentContext(auth), auth.role);
+}
+async function getExamSuperintendentDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getExamSuperintendentDashboard } = await import("@/lib/agent/tools/exam_superintendent/read-tools");
+  return sanitizeAgentPayload(await getExamSuperintendentDashboard(auth), auth.role);
+}
+async function getExamSuperintendentPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getExamSuperintendentPending } = await import("@/lib/agent/tools/exam_superintendent/read-tools");
+  return sanitizeAgentPayload(await getExamSuperintendentPending(auth), auth.role);
+}
+async function getControllerExaminationsContextTool(auth: AuthContext): Promise<unknown> {
+  const { getControllerExaminationsContext } = await import("@/lib/agent/tools/controller_examinations/read-tools");
+  return sanitizeAgentPayload(await getControllerExaminationsContext(auth), auth.role);
+}
+async function getControllerExaminationsDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getControllerExaminationsDashboard } = await import("@/lib/agent/tools/controller_examinations/read-tools");
+  return sanitizeAgentPayload(await getControllerExaminationsDashboard(auth), auth.role);
+}
+async function getControllerExaminationsPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getControllerExaminationsPending } = await import("@/lib/agent/tools/controller_examinations/read-tools");
+  return sanitizeAgentPayload(await getControllerExaminationsPending(auth), auth.role);
+}
+async function getAddlControllerAcademicContextTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerAcademicContext } = await import("@/lib/agent/tools/addl_controller_academic/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerAcademicContext(auth), auth.role);
+}
+async function getAddlControllerAcademicDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerAcademicDashboard } = await import("@/lib/agent/tools/addl_controller_academic/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerAcademicDashboard(auth), auth.role);
+}
+async function getAddlControllerAcademicPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerAcademicPending } = await import("@/lib/agent/tools/addl_controller_academic/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerAcademicPending(auth), auth.role);
+}
+async function getAddlControllerResultsContextTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerResultsContext } = await import("@/lib/agent/tools/addl_controller_results/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerResultsContext(auth), auth.role);
+}
+async function getAddlControllerResultsDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerResultsDashboard } = await import("@/lib/agent/tools/addl_controller_results/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerResultsDashboard(auth), auth.role);
+}
+async function getAddlControllerResultsPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerResultsPending } = await import("@/lib/agent/tools/addl_controller_results/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerResultsPending(auth), auth.role);
+}
+async function getAddlControllerAutomationContextTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerAutomationContext } = await import("@/lib/agent/tools/addl_controller_automation/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerAutomationContext(auth), auth.role);
+}
+async function getAddlControllerAutomationDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerAutomationDashboard } = await import("@/lib/agent/tools/addl_controller_automation/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerAutomationDashboard(auth), auth.role);
+}
+async function getAddlControllerAutomationPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getAddlControllerAutomationPending } = await import("@/lib/agent/tools/addl_controller_automation/read-tools");
+  return sanitizeAgentPayload(await getAddlControllerAutomationPending(auth), auth.role);
+}
+async function getMessInchargeContextTool(auth: AuthContext): Promise<unknown> {
+  const { getMessInchargeContext } = await import("@/lib/agent/tools/mess_incharge/read-tools");
+  return sanitizeAgentPayload(await getMessInchargeContext(auth), auth.role);
+}
+async function getMessInchargeDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getMessInchargeDashboard } = await import("@/lib/agent/tools/mess_incharge/read-tools");
+  return sanitizeAgentPayload(await getMessInchargeDashboard(auth), auth.role);
+}
+async function getMessInchargePendingTool(auth: AuthContext): Promise<unknown> {
+  const { getMessInchargePending } = await import("@/lib/agent/tools/mess_incharge/read-tools");
+  return sanitizeAgentPayload(await getMessInchargePending(auth), auth.role);
+}
+async function getEmoContextTool(auth: AuthContext): Promise<unknown> {
+  const { getEmoContext } = await import("@/lib/agent/tools/emo/read-tools");
+  return sanitizeAgentPayload(await getEmoContext(auth), auth.role);
+}
+async function getEmoDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getEmoDashboard } = await import("@/lib/agent/tools/emo/read-tools");
+  return sanitizeAgentPayload(await getEmoDashboard(auth), auth.role);
+}
+async function getEmoPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getEmoPending } = await import("@/lib/agent/tools/emo/read-tools");
+  return sanitizeAgentPayload(await getEmoPending(auth), auth.role);
+}
+async function getOieContextTool(auth: AuthContext): Promise<unknown> {
+  const { getOieContext } = await import("@/lib/agent/tools/oie/read-tools");
+  return sanitizeAgentPayload(await getOieContext(auth), auth.role);
+}
+async function getOieDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getOieDashboard } = await import("@/lib/agent/tools/oie/read-tools");
+  return sanitizeAgentPayload(await getOieDashboard(auth), auth.role);
+}
+async function getOiePendingTool(auth: AuthContext): Promise<unknown> {
+  const { getOiePending } = await import("@/lib/agent/tools/oie/read-tools");
+  return sanitizeAgentPayload(await getOiePending(auth), auth.role);
+}
+async function getCouncilContextTool(auth: AuthContext): Promise<unknown> {
+  const { getCouncilContext } = await import("@/lib/agent/tools/council/read-tools");
+  return sanitizeAgentPayload(await getCouncilContext(auth), auth.role);
+}
+async function getCouncilDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getCouncilDashboard } = await import("@/lib/agent/tools/council/read-tools");
+  return sanitizeAgentPayload(await getCouncilDashboard(auth), auth.role);
+}
+async function getCouncilPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getCouncilPending } = await import("@/lib/agent/tools/council/read-tools");
+  return sanitizeAgentPayload(await getCouncilPending(auth), auth.role);
+}
+async function getSenateContextTool(auth: AuthContext): Promise<unknown> {
+  const { getSenateContext } = await import("@/lib/agent/tools/senate/read-tools");
+  return sanitizeAgentPayload(await getSenateContext(auth), auth.role);
+}
+async function getSenateDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getSenateDashboard } = await import("@/lib/agent/tools/senate/read-tools");
+  return sanitizeAgentPayload(await getSenateDashboard(auth), auth.role);
+}
+async function getSenatePendingTool(auth: AuthContext): Promise<unknown> {
+  const { getSenatePending } = await import("@/lib/agent/tools/senate/read-tools");
+  return sanitizeAgentPayload(await getSenatePending(auth), auth.role);
+}
+async function getBoardOfStudiesContextTool(auth: AuthContext): Promise<unknown> {
+  const { getBoardOfStudiesContext } = await import("@/lib/agent/tools/board_of_studies/read-tools");
+  return sanitizeAgentPayload(await getBoardOfStudiesContext(auth), auth.role);
+}
+async function getBoardOfStudiesDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getBoardOfStudiesDashboard } = await import("@/lib/agent/tools/board_of_studies/read-tools");
+  return sanitizeAgentPayload(await getBoardOfStudiesDashboard(auth), auth.role);
+}
+async function getBoardOfStudiesPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getBoardOfStudiesPending } = await import("@/lib/agent/tools/board_of_studies/read-tools");
+  return sanitizeAgentPayload(await getBoardOfStudiesPending(auth), auth.role);
+}
+async function getCurricularAdvisoryContextTool(auth: AuthContext): Promise<unknown> {
+  const { getCurricularAdvisoryContext } = await import("@/lib/agent/tools/curricular_advisory/read-tools");
+  return sanitizeAgentPayload(await getCurricularAdvisoryContext(auth), auth.role);
+}
+async function getCurricularAdvisoryDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getCurricularAdvisoryDashboard } = await import("@/lib/agent/tools/curricular_advisory/read-tools");
+  return sanitizeAgentPayload(await getCurricularAdvisoryDashboard(auth), auth.role);
+}
+async function getCurricularAdvisoryPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getCurricularAdvisoryPending } = await import("@/lib/agent/tools/curricular_advisory/read-tools");
+  return sanitizeAgentPayload(await getCurricularAdvisoryPending(auth), auth.role);
+}
+async function getIqacContextTool(auth: AuthContext): Promise<unknown> {
+  const { getIqacContext } = await import("@/lib/agent/tools/iqac/read-tools");
+  return sanitizeAgentPayload(await getIqacContext(auth), auth.role);
+}
+async function getIqacDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getIqacDashboard } = await import("@/lib/agent/tools/iqac/read-tools");
+  return sanitizeAgentPayload(await getIqacDashboard(auth), auth.role);
+}
+async function getIqacPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getIqacPending } = await import("@/lib/agent/tools/iqac/read-tools");
+  return sanitizeAgentPayload(await getIqacPending(auth), auth.role);
+}
+async function getAcademicAuditContextTool(auth: AuthContext): Promise<unknown> {
+  const { getAcademicAuditContext } = await import("@/lib/agent/tools/academic_audit/read-tools");
+  return sanitizeAgentPayload(await getAcademicAuditContext(auth), auth.role);
+}
+async function getAcademicAuditDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getAcademicAuditDashboard } = await import("@/lib/agent/tools/academic_audit/read-tools");
+  return sanitizeAgentPayload(await getAcademicAuditDashboard(auth), auth.role);
+}
+async function getAcademicAuditPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getAcademicAuditPending } = await import("@/lib/agent/tools/academic_audit/read-tools");
+  return sanitizeAgentPayload(await getAcademicAuditPending(auth), auth.role);
+}
+async function getAntiRaggingCommitteeContextTool(auth: AuthContext): Promise<unknown> {
+  const { getAntiRaggingCommitteeContext } = await import("@/lib/agent/tools/anti_ragging_committee/read-tools");
+  return sanitizeAgentPayload(await getAntiRaggingCommitteeContext(auth), auth.role);
+}
+async function getAntiRaggingCommitteeDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getAntiRaggingCommitteeDashboard } = await import("@/lib/agent/tools/anti_ragging_committee/read-tools");
+  return sanitizeAgentPayload(await getAntiRaggingCommitteeDashboard(auth), auth.role);
+}
+async function getAntiRaggingCommitteePendingTool(auth: AuthContext): Promise<unknown> {
+  const { getAntiRaggingCommitteePending } = await import("@/lib/agent/tools/anti_ragging_committee/read-tools");
+  return sanitizeAgentPayload(await getAntiRaggingCommitteePending(auth), auth.role);
+}
+async function getGrievanceCommitteeContextTool(auth: AuthContext): Promise<unknown> {
+  const { getGrievanceCommitteeContext } = await import("@/lib/agent/tools/grievance_committee/read-tools");
+  return sanitizeAgentPayload(await getGrievanceCommitteeContext(auth), auth.role);
+}
+async function getGrievanceCommitteeDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getGrievanceCommitteeDashboard } = await import("@/lib/agent/tools/grievance_committee/read-tools");
+  return sanitizeAgentPayload(await getGrievanceCommitteeDashboard(auth), auth.role);
+}
+async function getGrievanceCommitteePendingTool(auth: AuthContext): Promise<unknown> {
+  const { getGrievanceCommitteePending } = await import("@/lib/agent/tools/grievance_committee/read-tools");
+  return sanitizeAgentPayload(await getGrievanceCommitteePending(auth), auth.role);
+}
+async function getTimetableCommitteeContextTool(auth: AuthContext): Promise<unknown> {
+  const { getTimetableCommitteeContext } = await import("@/lib/agent/tools/timetable_committee/read-tools");
+  return sanitizeAgentPayload(await getTimetableCommitteeContext(auth), auth.role);
+}
+async function getTimetableCommitteeDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getTimetableCommitteeDashboard } = await import("@/lib/agent/tools/timetable_committee/read-tools");
+  return sanitizeAgentPayload(await getTimetableCommitteeDashboard(auth), auth.role);
+}
+async function getTimetableCommitteePendingTool(auth: AuthContext): Promise<unknown> {
+  const { getTimetableCommitteePending } = await import("@/lib/agent/tools/timetable_committee/read-tools");
+  return sanitizeAgentPayload(await getTimetableCommitteePending(auth), auth.role);
+}
+async function getEstateCommitteeContextTool(auth: AuthContext): Promise<unknown> {
+  const { getEstateCommitteeContext } = await import("@/lib/agent/tools/estate_committee/read-tools");
+  return sanitizeAgentPayload(await getEstateCommitteeContext(auth), auth.role);
+}
+async function getEstateCommitteeDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getEstateCommitteeDashboard } = await import("@/lib/agent/tools/estate_committee/read-tools");
+  return sanitizeAgentPayload(await getEstateCommitteeDashboard(auth), auth.role);
+}
+async function getEstateCommitteePendingTool(auth: AuthContext): Promise<unknown> {
+  const { getEstateCommitteePending } = await import("@/lib/agent/tools/estate_committee/read-tools");
+  return sanitizeAgentPayload(await getEstateCommitteePending(auth), auth.role);
+}
+async function getHostelContextTool(auth: AuthContext): Promise<unknown> {
+  const { getHostelContext } = await import("@/lib/agent/tools/hostel/read-tools");
+  return sanitizeAgentPayload(await getHostelContext(auth), auth.role);
+}
+async function getHostelDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getHostelDashboard } = await import("@/lib/agent/tools/hostel/read-tools");
+  return sanitizeAgentPayload(await getHostelDashboard(auth), auth.role);
+}
+async function getHostelPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getHostelPending } = await import("@/lib/agent/tools/hostel/read-tools");
+  return sanitizeAgentPayload(await getHostelPending(auth), auth.role);
+}
+async function getWorkerContextTool(auth: AuthContext): Promise<unknown> {
+  const { getWorkerContext } = await import("@/lib/agent/tools/worker/read-tools");
+  return sanitizeAgentPayload(await getWorkerContext(auth), auth.role);
+}
+async function getWorkerDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getWorkerDashboard } = await import("@/lib/agent/tools/worker/read-tools");
+  return sanitizeAgentPayload(await getWorkerDashboard(auth), auth.role);
+}
+async function getWorkerPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getWorkerPending } = await import("@/lib/agent/tools/worker/read-tools");
+  return sanitizeAgentPayload(await getWorkerPending(auth), auth.role);
+}
+
 export async function executeAgentTool(
   auth: AuthContext,
   tool: AgentToolName,
@@ -1159,6 +1520,186 @@ export async function executeAgentTool(
         ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
       };
       return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
-    }
+    }    case "get_dean_context":
+      return { tool, ok: true, data: await getDeanContextTool(auth) };
+    case "get_dean_dashboard":
+      return { tool, ok: true, data: await getDeanDashboardTool(auth) };
+    case "get_dean_pending":
+      return { tool, ok: true, data: await getDeanPendingTool(auth) };
+    case "get_guardian_context":
+      return { tool, ok: true, data: await getGuardianContextTool(auth) };
+    case "get_guardian_dashboard":
+      return { tool, ok: true, data: await getGuardianDashboardTool(auth) };
+    case "get_guardian_pending":
+      return { tool, ok: true, data: await getGuardianPendingTool(auth) };
+    case "get_parent_context":
+      return { tool, ok: true, data: await getParentContextTool(auth) };
+    case "get_parent_dashboard":
+      return { tool, ok: true, data: await getParentDashboardTool(auth) };
+    case "get_parent_pending":
+      return { tool, ok: true, data: await getParentPendingTool(auth) };
+    case "get_learner_context":
+      return { tool, ok: true, data: await getLearnerContextTool(auth) };
+    case "get_learner_dashboard":
+      return { tool, ok: true, data: await getLearnerDashboardTool(auth) };
+    case "get_learner_pending":
+      return { tool, ok: true, data: await getLearnerPendingTool(auth) };
+    case "get_visitor_context":
+      return { tool, ok: true, data: await getVisitorContextTool(auth) };
+    case "get_visitor_dashboard":
+      return { tool, ok: true, data: await getVisitorDashboardTool(auth) };
+    case "get_visitor_pending":
+      return { tool, ok: true, data: await getVisitorPendingTool(auth) };
+    case "get_caretaker_context":
+      return { tool, ok: true, data: await getCaretakerContextTool(auth) };
+    case "get_caretaker_dashboard":
+      return { tool, ok: true, data: await getCaretakerDashboardTool(auth) };
+    case "get_caretaker_pending":
+      return { tool, ok: true, data: await getCaretakerPendingTool(auth) };
+    case "get_deputy_warden_context":
+      return { tool, ok: true, data: await getDeputyWardenContextTool(auth) };
+    case "get_deputy_warden_dashboard":
+      return { tool, ok: true, data: await getDeputyWardenDashboardTool(auth) };
+    case "get_deputy_warden_pending":
+      return { tool, ok: true, data: await getDeputyWardenPendingTool(auth) };
+    case "get_hostel_manager_context":
+      return { tool, ok: true, data: await getHostelManagerContextTool(auth) };
+    case "get_hostel_manager_dashboard":
+      return { tool, ok: true, data: await getHostelManagerDashboardTool(auth) };
+    case "get_hostel_manager_pending":
+      return { tool, ok: true, data: await getHostelManagerPendingTool(auth) };
+    case "get_chief_warden_context":
+      return { tool, ok: true, data: await getChiefWardenContextTool(auth) };
+    case "get_chief_warden_dashboard":
+      return { tool, ok: true, data: await getChiefWardenDashboardTool(auth) };
+    case "get_chief_warden_pending":
+      return { tool, ok: true, data: await getChiefWardenPendingTool(auth) };
+    case "get_exam_branch_context":
+      return { tool, ok: true, data: await getExamBranchContextTool(auth) };
+    case "get_exam_branch_dashboard":
+      return { tool, ok: true, data: await getExamBranchDashboardTool(auth) };
+    case "get_exam_branch_pending":
+      return { tool, ok: true, data: await getExamBranchPendingTool(auth) };
+    case "get_exam_superintendent_context":
+      return { tool, ok: true, data: await getExamSuperintendentContextTool(auth) };
+    case "get_exam_superintendent_dashboard":
+      return { tool, ok: true, data: await getExamSuperintendentDashboardTool(auth) };
+    case "get_exam_superintendent_pending":
+      return { tool, ok: true, data: await getExamSuperintendentPendingTool(auth) };
+    case "get_controller_examinations_context":
+      return { tool, ok: true, data: await getControllerExaminationsContextTool(auth) };
+    case "get_controller_examinations_dashboard":
+      return { tool, ok: true, data: await getControllerExaminationsDashboardTool(auth) };
+    case "get_controller_examinations_pending":
+      return { tool, ok: true, data: await getControllerExaminationsPendingTool(auth) };
+    case "get_addl_controller_academic_context":
+      return { tool, ok: true, data: await getAddlControllerAcademicContextTool(auth) };
+    case "get_addl_controller_academic_dashboard":
+      return { tool, ok: true, data: await getAddlControllerAcademicDashboardTool(auth) };
+    case "get_addl_controller_academic_pending":
+      return { tool, ok: true, data: await getAddlControllerAcademicPendingTool(auth) };
+    case "get_addl_controller_results_context":
+      return { tool, ok: true, data: await getAddlControllerResultsContextTool(auth) };
+    case "get_addl_controller_results_dashboard":
+      return { tool, ok: true, data: await getAddlControllerResultsDashboardTool(auth) };
+    case "get_addl_controller_results_pending":
+      return { tool, ok: true, data: await getAddlControllerResultsPendingTool(auth) };
+    case "get_addl_controller_automation_context":
+      return { tool, ok: true, data: await getAddlControllerAutomationContextTool(auth) };
+    case "get_addl_controller_automation_dashboard":
+      return { tool, ok: true, data: await getAddlControllerAutomationDashboardTool(auth) };
+    case "get_addl_controller_automation_pending":
+      return { tool, ok: true, data: await getAddlControllerAutomationPendingTool(auth) };
+    case "get_mess_incharge_context":
+      return { tool, ok: true, data: await getMessInchargeContextTool(auth) };
+    case "get_mess_incharge_dashboard":
+      return { tool, ok: true, data: await getMessInchargeDashboardTool(auth) };
+    case "get_mess_incharge_pending":
+      return { tool, ok: true, data: await getMessInchargePendingTool(auth) };
+    case "get_emo_context":
+      return { tool, ok: true, data: await getEmoContextTool(auth) };
+    case "get_emo_dashboard":
+      return { tool, ok: true, data: await getEmoDashboardTool(auth) };
+    case "get_emo_pending":
+      return { tool, ok: true, data: await getEmoPendingTool(auth) };
+    case "get_oie_context":
+      return { tool, ok: true, data: await getOieContextTool(auth) };
+    case "get_oie_dashboard":
+      return { tool, ok: true, data: await getOieDashboardTool(auth) };
+    case "get_oie_pending":
+      return { tool, ok: true, data: await getOiePendingTool(auth) };
+    case "get_council_context":
+      return { tool, ok: true, data: await getCouncilContextTool(auth) };
+    case "get_council_dashboard":
+      return { tool, ok: true, data: await getCouncilDashboardTool(auth) };
+    case "get_council_pending":
+      return { tool, ok: true, data: await getCouncilPendingTool(auth) };
+    case "get_senate_context":
+      return { tool, ok: true, data: await getSenateContextTool(auth) };
+    case "get_senate_dashboard":
+      return { tool, ok: true, data: await getSenateDashboardTool(auth) };
+    case "get_senate_pending":
+      return { tool, ok: true, data: await getSenatePendingTool(auth) };
+    case "get_board_of_studies_context":
+      return { tool, ok: true, data: await getBoardOfStudiesContextTool(auth) };
+    case "get_board_of_studies_dashboard":
+      return { tool, ok: true, data: await getBoardOfStudiesDashboardTool(auth) };
+    case "get_board_of_studies_pending":
+      return { tool, ok: true, data: await getBoardOfStudiesPendingTool(auth) };
+    case "get_curricular_advisory_context":
+      return { tool, ok: true, data: await getCurricularAdvisoryContextTool(auth) };
+    case "get_curricular_advisory_dashboard":
+      return { tool, ok: true, data: await getCurricularAdvisoryDashboardTool(auth) };
+    case "get_curricular_advisory_pending":
+      return { tool, ok: true, data: await getCurricularAdvisoryPendingTool(auth) };
+    case "get_iqac_context":
+      return { tool, ok: true, data: await getIqacContextTool(auth) };
+    case "get_iqac_dashboard":
+      return { tool, ok: true, data: await getIqacDashboardTool(auth) };
+    case "get_iqac_pending":
+      return { tool, ok: true, data: await getIqacPendingTool(auth) };
+    case "get_academic_audit_context":
+      return { tool, ok: true, data: await getAcademicAuditContextTool(auth) };
+    case "get_academic_audit_dashboard":
+      return { tool, ok: true, data: await getAcademicAuditDashboardTool(auth) };
+    case "get_academic_audit_pending":
+      return { tool, ok: true, data: await getAcademicAuditPendingTool(auth) };
+    case "get_anti_ragging_committee_context":
+      return { tool, ok: true, data: await getAntiRaggingCommitteeContextTool(auth) };
+    case "get_anti_ragging_committee_dashboard":
+      return { tool, ok: true, data: await getAntiRaggingCommitteeDashboardTool(auth) };
+    case "get_anti_ragging_committee_pending":
+      return { tool, ok: true, data: await getAntiRaggingCommitteePendingTool(auth) };
+    case "get_grievance_committee_context":
+      return { tool, ok: true, data: await getGrievanceCommitteeContextTool(auth) };
+    case "get_grievance_committee_dashboard":
+      return { tool, ok: true, data: await getGrievanceCommitteeDashboardTool(auth) };
+    case "get_grievance_committee_pending":
+      return { tool, ok: true, data: await getGrievanceCommitteePendingTool(auth) };
+    case "get_timetable_committee_context":
+      return { tool, ok: true, data: await getTimetableCommitteeContextTool(auth) };
+    case "get_timetable_committee_dashboard":
+      return { tool, ok: true, data: await getTimetableCommitteeDashboardTool(auth) };
+    case "get_timetable_committee_pending":
+      return { tool, ok: true, data: await getTimetableCommitteePendingTool(auth) };
+    case "get_estate_committee_context":
+      return { tool, ok: true, data: await getEstateCommitteeContextTool(auth) };
+    case "get_estate_committee_dashboard":
+      return { tool, ok: true, data: await getEstateCommitteeDashboardTool(auth) };
+    case "get_estate_committee_pending":
+      return { tool, ok: true, data: await getEstateCommitteePendingTool(auth) };
+    case "get_hostel_context":
+      return { tool, ok: true, data: await getHostelContextTool(auth) };
+    case "get_hostel_dashboard":
+      return { tool, ok: true, data: await getHostelDashboardTool(auth) };
+    case "get_hostel_pending":
+      return { tool, ok: true, data: await getHostelPendingTool(auth) };
+    case "get_worker_context":
+      return { tool, ok: true, data: await getWorkerContextTool(auth) };
+    case "get_worker_dashboard":
+      return { tool, ok: true, data: await getWorkerDashboardTool(auth) };
+    case "get_worker_pending":
+      return { tool, ok: true, data: await getWorkerPendingTool(auth) };
+
   }
 }

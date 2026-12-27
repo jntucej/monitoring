@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withAuthorization } from "@/middleware/authorization";
 import { query } from "@/lib/postgres";
 
 // GET /api/admin/navigation
 // Returns the admin sidebar menu, grouped, driven entirely by config_navigation
 // (zero hardcoded items in the UI). Falls back to a grouped empty structure so
 // the sidebar never crashes when the table is empty.
-export async function GET(_req: NextRequest) {
+//
+// Auth: the admin sidebar is institutional navigation metadata — role codes,
+// hrefs and labels. It was previously world-readable (no guard), which leaked
+// the admin console's surface map to anonymous callers. Guarded to
+// admin/sysadmin, matching the admin-route default in withAuthorization.
+async function handleGet(_req: NextRequest) {
   try {
     const { rows } = await query(
       `SELECT role_code AS "roleCode", href AS path, label, icon_name AS icon, order_num AS order
@@ -29,3 +35,5 @@ export async function GET(_req: NextRequest) {
     );
   }
 }
+
+export const GET = withAuthorization(handleGet, { requiredRole: ["admin", "sysadmin"] });

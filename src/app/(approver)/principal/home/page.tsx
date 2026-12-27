@@ -38,6 +38,7 @@ import { CampusKnowledgeCentre } from "@/components/retention/CampusKnowledgeCen
 import { PageHeader } from "@/components/principal/shared/PrincipalPageHeader";
 import { useEntityInspector } from "@/components/shared/useEntityInspector";
 import { requestInspection } from "@/components/shared/roleInspectors";
+import { ExecutiveAgentShortcut } from "@/components/bot/ExecutiveAgentShortcut";
 import { CustomRoleGreeting } from "@/components/nav/CustomRoleGreeting";
 import { useAuthStore } from "@/stores/authStore";
 import { RoleOnboarding } from "@/components/RoleOnboarding";
@@ -219,6 +220,7 @@ const user = useAuthStore((s) => s.user);
 
       <div className="mx-auto w-full max-w-7xl space-y-4 min-w-0">
 <PageHeader title="Principal" subtitle="Campus leadership console" />
+        <ExecutiveAgentShortcut role="principal" className="pt-0.5" />
         <ContextSituationBar
           roleLabel="Principal"
           purpose="Executive campus leadership console monitoring institutional pulse, decision streaks, and strategic KPIs"
