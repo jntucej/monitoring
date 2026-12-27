@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/cej/outbox";
+import { IMPORT_ERROR_CODES } from "@/lib/import-error-codes";
 
 /**
  * POST /api/admin/imports/students/validate
@@ -60,9 +61,13 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
 
       const errors: string[] = [];
       const warnings: string[] = [];
+      // Parallel stable machine-readable codes (same index as errors[]/warnings[]).
+      // Additive: string arrays preserved for legacy consumers.
+      const errorCodes: string[] = [];
+      const warningCodes: string[] = [];
 
-      if (!roll) errors.push("ht_no is required");
-      if (!name) errors.push("name is required");
+      if (!roll) { errors.push("ht_no is required"); errorCodes.push(IMPORT_ERROR_CODES.ERROR_REQUIRED_FIELD); }
+      if (!name) { errors.push("name is required"); errorCodes.push(IMPORT_ERROR_CODES.ERROR_REQUIRED_FIELD); }
 
       // Match roll against regex rules
       let matched = false;
@@ -82,6 +87,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
       }
       if (roll && !matched) {
         warnings.push(`Roll format "${roll}" did not match any roll_format_rules pattern`);
+        warningCodes.push(IMPORT_ERROR_CODES.WARNING_FORMAT_UNMATCHED);
       }
 
       // Resolve section
@@ -93,6 +99,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         );
         if (dept && !found) {
           errors.push(`Department "${dept}" has no active section for this academic year`);
+          errorCodes.push(IMPORT_ERROR_CODES.ERROR_REFERENCE_NOT_FOUND);
         }
       }
 
@@ -109,6 +116,8 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         status,
         errors,
         warnings,
+        errorCodes,
+        warningCodes,
       };
     });
 
@@ -187,7 +196,13 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         valid: validCount,
         warning: warnCount,
         error: errCount,
-        rows: results,
+        // Map camelCase result fields to the snake_case wire contract used by
+        // the staff route (error_codes/warning_codes parallel errors[]/warnings[]).
+        rows: results.map((r) => ({
+          ...r,
+          error_codes: r.errorCodes,
+          warning_codes: r.warningCodes,
+        })),
       },
     });
   } catch (error: any) {

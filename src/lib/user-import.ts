@@ -10,6 +10,7 @@ import { getSupabaseServiceClient } from "@/lib/dbClient";
 import { Role } from "@/lib/types";
 import { addAudit, linkGuardianToStudentRow, ensureGuardianLink } from "@/lib/db";
 import { query } from "@/lib/postgres";
+import { IMPORT_ERROR_CODES } from "@/lib/import-error-codes";
 import bcrypt from "bcryptjs";
 import pLimit from "p-limit";
 import crypto, { randomInt } from "crypto";
@@ -145,6 +146,12 @@ export interface ValidationError {
   row: number;
   field?: string;
   message: string;
+  /**
+   * Stable machine-readable code identifying the CONDITION (see
+   * src/lib/import-error-codes.ts). Additive: consumers reading `.message` /
+   * `.row` are unaffected. The code never encodes message wording.
+   */
+  code?: string;
 }
 
 export interface ValidationResult {
@@ -377,33 +384,33 @@ export async function validateImport(csvInput: string | ImportRow[]): Promise<Va
 
     // 1. Name — required (it is the human-readable identifier).
     if (!name) {
-      errors.push({ row: rowNum, field: "name", message: "Name is required" });
+      errors.push({ row: rowNum, field: "name", code: IMPORT_ERROR_CODES.ERROR_REQUIRED_FIELD, message: "Name is required" });
       continue;
     }
 
     // 2. Email — required (no auto-generation; the row is reported as invalid).
     if (!email || !EMAIL_REGEX.test(email)) {
-      errors.push({ row: rowNum, field: "email", message: "Valid email is required" });
+      errors.push({ row: rowNum, field: "email", code: IMPORT_ERROR_CODES.ERROR_INVALID_FORMAT, message: "Valid email is required" });
       continue;
     }
 
     // 3. Roll number (H.T NO.) — required for students; it drives everything else.
     const isStudent = role === "student";
     if (isStudent && !rollRaw) {
-      errors.push({ row: rowNum, field: "roll", message: "H.T NO. (roll number) is required for students" });
+      errors.push({ row: rowNum, field: "roll", code: IMPORT_ERROR_CODES.ERROR_REQUIRED_FIELD, message: "H.T NO. (roll number) is required for students" });
       continue;
     }
 
     // 4. Duplicate email in file.
     if (seenEmails.has(email)) {
-      errors.push({ row: rowNum, field: "email", message: `Duplicate email ${email} in file` });
+      errors.push({ row: rowNum, field: "email", code: IMPORT_ERROR_CODES.ERROR_DUPLICATE, message: `Duplicate email ${email} in file` });
       continue;
     }
     seenEmails.add(email);
 
     // 5. Role sanity.
     if (!VALID_ROLES.includes(role)) {
-      errors.push({ row: rowNum, field: "role", message: `Invalid role: ${role}` });
+      errors.push({ row: rowNum, field: "role", code: IMPORT_ERROR_CODES.ERROR_VALUE_NOT_ALLOWED, message: `Invalid role: ${role}` });
       continue;
     }
 
@@ -413,6 +420,7 @@ export async function validateImport(csvInput: string | ImportRow[]): Promise<Va
       errors.push({
         row: rowNum,
         field: "roll",
+        code: IMPORT_ERROR_CODES.ERROR_INVALID_FORMAT,
         message: `H.T NO. "${rollRaw}" does not match the yyJJVVBBNN pattern (e.g. 24JJ1A0501)`,
       });
       continue;
@@ -435,6 +443,7 @@ export async function validateImport(csvInput: string | ImportRow[]): Promise<Va
       errors.push({
         row: rowNum,
         field: "department",
+        code: IMPORT_ERROR_CODES.ERROR_REFERENCE_NOT_FOUND,
         message: `Unknown department "${explicitDepartmentRaw}". Use one of: ${departmentRefs
           .map((d) => d.code)
           .slice(0, 20)

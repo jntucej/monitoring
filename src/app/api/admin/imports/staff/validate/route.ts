@@ -3,6 +3,7 @@ import { withAuthorization } from "@/middleware/authorization";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { query } from "@/lib/postgres";
 import { withOutboxTransaction } from "@/lib/cej/outbox";
+import { IMPORT_ERROR_CODES } from "@/lib/import-error-codes";
 
 /**
  * POST /api/admin/imports/staff/validate
@@ -157,6 +158,11 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
     const results = rows.map((row, idx) => {
       const errors: string[] = [];
       const warnings: string[] = [];
+      // Parallel stable machine-readable codes (same index as errors[]/warnings[]).
+      // Additive: string arrays are preserved for legacy consumers; the codes
+      // let a frontend branch on the CONDITION without parsing English messages.
+      const errorCodes: string[] = [];
+      const warningCodes: string[] = [];
 
       // Normalise a row of any shape (csv keys are lower-cased by parseCsv).
       const r = (
@@ -194,13 +200,17 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
 
       // ── Required-field checks → ERROR ─────────────────────────────────
       for (const f of REQUIRED) {
-        if (!String(r[f] ?? "").trim()) errors.push(`missing required field "${f}"`);
+        if (!String(r[f] ?? "").trim()) {
+          errors.push(`missing required field "${f}"`);
+          errorCodes.push(IMPORT_ERROR_CODES.ERROR_REQUIRED_FIELD);
+        }
       }
 
       // ── role must be in the registry → ERROR ──────────────────────────
       const roleVal = String(r.role ?? "").trim().toLowerCase();
       if (roleVal && !validRoles.has(roleVal)) {
         errors.push(`role "${roleVal}" is not in the active role registry`);
+        errorCodes.push(IMPORT_ERROR_CODES.ERROR_VALUE_NOT_ALLOWED);
       }
 
       // ── staff_category / employment_type in their CHECK lists → ERROR ─
@@ -209,22 +219,28 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         errors.push(
           `staff_category "${r.staff_category}" not in [${STAFF_CATEGORY_ALLOWED.join(", ")}]`
         );
+        errorCodes.push(IMPORT_ERROR_CODES.ERROR_VALUE_NOT_ALLOWED);
       }
       const empType = String(r.employment_type ?? "").trim().toUpperCase();
       if (r.employment_type && !EMPLOYMENT_TYPE_ALLOWED.includes(empType)) {
         errors.push(
           `employment_type "${r.employment_type}" not in [${EMPLOYMENT_TYPE_ALLOWED.join(", ")}]`
         );
+        errorCodes.push(IMPORT_ERROR_CODES.ERROR_VALUE_NOT_ALLOWED);
       }
       const status = String(r.status ?? "ACTIVE").trim().toUpperCase();
       if (r.status && !USER_STATUS_ALLOWED.includes(status)) {
         warnings.push(`status "${r.status}" not in [${USER_STATUS_ALLOWED.join(", ")}] — will default to ACTIVE`);
+        warningCodes.push(IMPORT_ERROR_CODES.WARNING_VALUE_DEFAULTED);
       }
 
       // ── OUTSOURCED requires vendor contract fields → ERROR ────────────
       if (empType === "OUTSOURCED") {
         for (const f of ["vendor_contract_ref", "vendor_contract_expires_at"]) {
-          if (!String(r[f] ?? "").trim()) errors.push(`OUTSOURCED staff require "${f}"`);
+          if (!String(r[f] ?? "").trim()) {
+            errors.push(`OUTSOURCED staff require "${f}"`);
+            errorCodes.push(IMPORT_ERROR_CODES.ERROR_CONDITIONAL_FIELD_REQUIRED);
+          }
         }
       }
 
@@ -235,6 +251,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
       if (!code) {
         code = autoGenerateEmpCode();
         warnings.push(`emp_code missing — auto-generated "${code}"`);
+        warningCodes.push(IMPORT_ERROR_CODES.WARNING_VALUE_GENERATED);
         r.emp_code = code;
       }
 
@@ -278,10 +295,12 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         if (sameName && sameEmail) {
           // idempotent re-import of an unchanged record → skip, not an error
           warnings.push(`emp_code ${code} already exists with same name/email — will be skipped`);
+          warningCodes.push(IMPORT_ERROR_CODES.WARNING_SKIPPED_EXISTING);
         } else {
           errors.push(
             `emp_code ${code} already exists with different name/email (conflict)`
           );
+          errorCodes.push(IMPORT_ERROR_CODES.ERROR_CONFLICT);
         }
       }
 
@@ -292,6 +311,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         const sameEmpCode = code && ex.unique_id === code;
         if (!sameEmpCode) {
           errors.push(`email ${emailVal} already belongs to user ${ex.unique_id} (duplicate)`);
+          errorCodes.push(IMPORT_ERROR_CODES.ERROR_DUPLICATE);
         }
       }
 
@@ -308,10 +328,12 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
             reportingUuid = rc;
           } else {
             errors.push(`reporting_to_staff_id ${rc} is a UUID but no such user exists`);
+            errorCodes.push(IMPORT_ERROR_CODES.ERROR_REFERENCE_NOT_FOUND);
           }
         } else {
           // Not a code and not a UUID — unresolved
           errors.push(`reporting_to_staff_id "${rc}" could not be resolved to an existing employee code`);
+          errorCodes.push(IMPORT_ERROR_CODES.ERROR_REFERENCE_NOT_FOUND);
         }
       }
       // Persist resolved UUID into payload for commit stage
@@ -321,6 +343,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
       if (reportingRole && !validRoles.has(reportingRole)) {
         r.reporting_to_role = undefined;
         warnings.push(`reporting_to_role "${reportingRole}" not in active registry — dropped`);
+        warningCodes.push(IMPORT_ERROR_CODES.WARNING_REFERENCE_DROPPED);
       }
 
       // ── contract expiry quarantine (OUTSOURCED) ──────────────────────
@@ -328,8 +351,10 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         const expiry = new Date(r.vendor_contract_expires_at);
         if (isNaN(expiry.getTime())) {
           errors.push(`vendor_contract_expires_at "${r.vendor_contract_expires_at}" is not a valid date`);
+          errorCodes.push(IMPORT_ERROR_CODES.ERROR_INVALID_FORMAT);
         } else if (expiry.getTime() < new Date().setHours(0,0,0,0)) {
           warnings.push(`vendor contract expired ${String(r.vendor_contract_expires_at)} — quarantine before commit`);
+          warningCodes.push(IMPORT_ERROR_CODES.WARNING_EXPIRED);
         }
       }
 
@@ -337,6 +362,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
       for (const f of OPTIONAL_WARN) {
         if (!String(r[f] ?? "").trim() && f !== "status" && f !== "employment_type") {
           warnings.push(`optional field "${f}" missing — will be null/default`);
+          warningCodes.push(IMPORT_ERROR_CODES.WARNING_OPTIONAL_FIELD_MISSING);
         }
       }
 
@@ -354,6 +380,8 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         status: validation_status,
         errors,
         warnings,
+        errorCodes,
+        warningCodes,
         existingMatch,
         comparison,
         payload: r,
@@ -400,7 +428,7 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
               r.code,
               r.payload,
               r.status,
-              { errors: r.errors, warnings: r.warnings },
+              { errors: r.errors, warnings: r.warnings, errorCodes: r.errorCodes, warningCodes: r.warningCodes },
             ]
           );
         }
@@ -440,6 +468,11 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
           status: x.status,
           errors: x.errors,
           warnings: x.warnings,
+          // Stable machine-readable codes parallel to errors[]/warnings[]
+          // (same index). Strings preserved for legacy consumers; codes let a
+          // frontend branch on the CONDITION without parsing message text.
+          error_codes: x.errorCodes,
+          warning_codes: x.warningCodes,
           // Advisory field-level comparison vs an existing employee record.
           // Present only when the emp_code matches an existing user; empty
           // array = unchanged. Never authorizes an update (commit is unchanged).
