@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useRef, useState } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { PageLoading } from "@/components/shared/LoadingStates";
+import { StaffImportDiff, type StaffFieldComparison } from "@/components/admin/StaffImportDiff";
 
 // ── Types ───────────────────────────────────────────────────────────────
 type ImportRow = {
@@ -18,6 +19,10 @@ type ImportRow = {
   errors: string[];
   warnings: string[];
   notes?: string;
+  /** Present only when emp_code matched an existing employee (advisory diff). */
+  existing_match?: boolean;
+  /** Field-level before/after vs the existing record. Empty = unchanged. */
+  comparison?: StaffFieldComparison[];
 };
 type CommitResult = {
   batchCode: string;
@@ -843,29 +848,44 @@ export default function StaffImportWorkbenchPage() {
             </h2>
             <div className="mt-3 space-y-1 max-h-64 overflow-auto">
               {validRows.map((r) => (
-                <div key={r.row} className="flex justify-between text-sm text-zinc-300">
-                  <span>
-                    {r.emp_code || "(auto)"} · {r.name} · {r.role}
-                  </span>
-                  <span className="text-emerald-400">VALID</span>
+                <div key={r.row} className="text-sm text-zinc-300">
+                  <div className="flex justify-between">
+                    <span>
+                      {r.emp_code || "(auto)"} · {r.name} · {r.role}
+                    </span>
+                    <span className="text-emerald-400">VALID</span>
+                  </div>
+                  {r.existing_match && (
+                    <StaffImportDiff comparison={r.comparison ?? []} existingMatch={r.existing_match} status={r.status} />
+                  )}
                 </div>
               ))}
               {warnRows.map((r) => (
-                <div key={r.row} className="flex justify-between text-sm text-zinc-300">
-                  <span>
-                    {r.emp_code || "(auto)"} · {r.name} · {r.role}
-                  </span>
-                  <span className="text-amber-400">
-                    WARNING {r.warnings[0] ?? ""}
-                  </span>
+                <div key={r.row} className="text-sm text-zinc-300">
+                  <div className="flex justify-between">
+                    <span>
+                      {r.emp_code || "(auto)"} · {r.name} · {r.role}
+                    </span>
+                    <span className="text-amber-400">
+                      WARNING {r.warnings[0] ?? ""}
+                    </span>
+                  </div>
+                  {r.existing_match && (
+                    <StaffImportDiff comparison={r.comparison ?? []} existingMatch={r.existing_match} status={r.status} />
+                  )}
                 </div>
               ))}
               {errorRows.map((r) => (
-                <div key={r.row} className="flex justify-between text-sm text-zinc-300">
-                  <span>
-                    {r.emp_code || "(auto)"} · {r.name} · {r.role}
-                  </span>
-                  <span className="text-red-400">ERROR {r.errors[0] ?? ""}</span>
+                <div key={r.row} className="text-sm text-zinc-300">
+                  <div className="flex justify-between">
+                    <span>
+                      {r.emp_code || "(auto)"} · {r.name} · {r.role}
+                    </span>
+                    <span className="text-red-400">ERROR {r.errors[0] ?? ""}</span>
+                  </div>
+                  {r.existing_match && (
+                    <StaffImportDiff comparison={r.comparison ?? []} existingMatch={r.existing_match} status={r.status} />
+                  )}
                 </div>
               ))}
             </div>

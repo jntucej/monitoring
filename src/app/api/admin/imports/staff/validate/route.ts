@@ -243,14 +243,38 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
       // the SAME name+email → idempotent re-import, skip (no double entry).
       // If it exists with DIFFERENT data → hard conflict (ERROR), never a
       // silent second order of the same emp_code at dual time.
+      //
+      // Field-level comparison (ADVISORY ONLY): when the emp_code matches an
+      // existing employee we compute a before/after diff for display in the
+      // preview. This does NOT authorize an update — the commit route never
+      // edits an existing employee's identity fields (existing rows are
+      // SKIPPED_DUPLICATE or LINKED_EXISTING_USER), and a conflict (different
+      // name/email) remains a hard ERROR regardless of the diff. We compare
+      // only fields the route already loads for existing users (name, email,
+      // role) — no extra queries, no sensitive/internal fields exposed.
+      let existingMatch = false;
+      let comparison: Array<{ field: string; from: string; to: string }> = [];
       if (code && existingById.has(code)) {
         const ex = existingById.get(code)!;
+        existingMatch = true;
+        const proposedName = String(r.full_name ?? "").trim();
+        const proposedEmail = String(r.email ?? "").trim();
+        const proposedRole = roleVal;
+        comparison = [];
+        if (String(ex.name ?? "").trim() !== proposedName) {
+          comparison.push({ field: "name", from: String(ex.name ?? ""), to: proposedName });
+        }
+        if (String(ex.email ?? "").trim().toLowerCase() !== proposedEmail.toLowerCase()) {
+          comparison.push({ field: "email", from: String(ex.email ?? ""), to: proposedEmail });
+        }
+        if (String(ex.role ?? "").trim().toLowerCase() !== proposedRole.toLowerCase()) {
+          comparison.push({ field: "role", from: String(ex.role ?? ""), to: proposedRole });
+        }
+
         const sameName =
-          String(ex.name ?? "").trim().toLowerCase() ===
-          String(r.full_name ?? "").trim().toLowerCase();
+          String(ex.name ?? "").trim().toLowerCase() === proposedName.toLowerCase();
         const sameEmail =
-          String(ex.email ?? "").trim().toLowerCase() ===
-          String(r.email ?? "").trim().toLowerCase();
+          String(ex.email ?? "").trim().toLowerCase() === proposedEmail.toLowerCase();
         if (sameName && sameEmail) {
           // idempotent re-import of an unchanged record → skip, not an error
           warnings.push(`emp_code ${code} already exists with same name/email — will be skipped`);
@@ -330,6 +354,8 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
         status: validation_status,
         errors,
         warnings,
+        existingMatch,
+        comparison,
         payload: r,
       };
     });
@@ -414,6 +440,12 @@ async function handleValidate(req: NextRequest, context: { auth: any }) {
           status: x.status,
           errors: x.errors,
           warnings: x.warnings,
+          // Advisory field-level comparison vs an existing employee record.
+          // Present only when the emp_code matches an existing user; empty
+          // array = unchanged. Never authorizes an update (commit is unchanged).
+          ...(x.existingMatch
+            ? { existing_match: true, comparison: x.comparison }
+            : {}),
         })),
       },
     });
