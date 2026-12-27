@@ -30,7 +30,7 @@ export async function getCurrentOccupancy(): Promise<{ total: number; capacity: 
     const totalInside = insideStudents ?? 0;
 
     const { data: zones } = await getDbClient().from("zones").select("*");
-    const { data: dbGates } = await getDbClient().from("gates").select("id, name, location");
+    const { data: dbGates } = await getDbClient().from("locations").select("id, name, location");
     const { data: dbDepts } = await getDbClient().from("departments").select("id, name, code");
 
     let baseZones = zones && zones.length > 0 ? zones : [];

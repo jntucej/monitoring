@@ -2,6 +2,7 @@
 // Reads: withAuthorization(ADMIN). Writes: withAdminMutation (authN+role+CSRF+rate-limit).
 // No fabricated rows: every response comes from a live query; unknown filters return [].
 import { NextRequest } from "next/server";
+import { randomBytes } from "node:crypto";
 import { withAuthorization } from "@/middleware/authorization";
 import { withAdminMutation } from "@/server/http/mutation-guard";
 import { TIER } from "@/server/policy/roles";
@@ -30,12 +31,16 @@ async function implGet(req: NextRequest, _ctx: Ctx) {
 async function implPost(req: NextRequest, ctx: Ctx) {
   const b = await req.json().catch(() => null);
   if (!b || !UUID_RE.test(String(b.userId ?? ""))) return fail("VALIDATION", "userId (UUID) is required", 400);
+  // F-P1-06: issue a verification code so the operator batch-verify flow
+  // (operator/passes/batch-verify) can actually resolve admin-issued passes;
+  // expires_at mirrors valid_to for the enforcement window.
+  const code = `PASS-${randomBytes(6).toString("hex").toUpperCase()}`;
   const { rows } = await query<Row>(
-    `INSERT INTO public.passes (user_id, student_id, pass_type, reason, status, valid_from, valid_to, data)
-     VALUES ($1::uuid,$2,$3,$4,'active',$5,$6,$7::jsonb)
+    `INSERT INTO public.passes (user_id, student_id, pass_type, reason, status, valid_from, valid_to, data, code, expires_at)
+     VALUES ($1::uuid,$2,$3,$4,'active',$5,$6,$7::jsonb,$8,$6)
      RETURNING id, user_id, student_id, pass_type, status, valid_from, valid_to`,
-    [b.userId, UUID_RE.test(String(b.studentId ?? "")) ? b.studentId : null, String(b.passType ?? "general"), b.reason ?? null, b.validFrom ?? null, b.validTo ?? null, JSON.stringify({ by: ctx.auth.userId })]);
-  return ok({ pass: rows[0] ?? null }, 201);
+    [b.userId, UUID_RE.test(String(b.studentId ?? "")) ? b.studentId : null, String(b.passType ?? "general"), b.reason ?? null, b.validFrom ?? null, b.validTo ?? null, JSON.stringify({ by: ctx.auth.userId }), code]);
+  return ok({ pass: rows[0] ?? null, code }, 201);
 }
 export const GET = withAuthorization(implGet, { requiredRole: TIER.ADMIN });
 export const POST = withAdminMutation(implPost);

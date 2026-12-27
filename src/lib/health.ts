@@ -152,7 +152,7 @@ export async function checkSystemHealth() {
     // Check gateways
     try {
       const dbClient = getClient();
-      const { data: gates } = await dbClient.from('gates').select('is_active');
+      const { data: gates } = await dbClient.from('locations').select('is_active');
       const gateStatuses = gates || [];
       health.components.gateways.total = gateStatuses.length;
       health.components.gateways.online = (gateStatuses as unknown as Array<{ is_active: boolean }>).filter((g) => g.is_active).length;

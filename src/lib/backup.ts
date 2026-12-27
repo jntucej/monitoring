@@ -322,7 +322,7 @@ export async function verifyLatestBackup(): Promise<BackupVerificationResult> {
       .limit(50);
     
     if (orphanScans && orphanScans.length > 0) {
-      const { data: validGates } = await getDbClient().from('gates').select('id');
+      const { data: validGates } = await getDbClient().from('locations').select('id');
       const gateIdSet = new Set((validGates || []).map(g => g.id));
       const invalidRefs = orphanScans.filter(s => !gateIdSet.has(s.location_id));
       if (invalidRefs.length > 0) {

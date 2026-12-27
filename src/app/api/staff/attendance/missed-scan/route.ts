@@ -53,9 +53,12 @@ export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthConte
     );
   }
 
-  // Prevent duplicate correction for same date+event_type+claimed_time
+  // Prevent duplicate correction for same date+event_type+claimed_time.
+  // ATT-03: stored in the dedicated staff_attendance_corrections table
+  // (the old query read attendance_disputes, whose student-dispute DDL
+  // has none of these columns — the flow could never execute).
   const existing = await query<{ id: string }>(
-    `SELECT id FROM attendance_disputes
+    `SELECT id FROM public.staff_attendance_corrections
       WHERE staff_id = $1 AND date = $2 AND event_type = $3
         AND claimed_time = $4
         AND status NOT IN ('rejected', 'cancelled')
@@ -71,12 +74,12 @@ export const POST = withApiChain(async (req: NextRequest, ctx: { auth: AuthConte
   }
 
   const insertRes = await query<{ id: string }>(
-    `INSERT INTO attendance_disputes (
+    `INSERT INTO public.staff_attendance_corrections (
       staff_id, date, event_type, claimed_time, workplace, reason,
       supporting_document_url, additional_explanation, status,
       requested_by, requested_at
     ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+      $1, $2, $3, $4::timestamptz, $5, $6, $7, $8, $9, $10, $11::timestamptz
     ) RETURNING id`,
     [
       auth.userId,

@@ -64,12 +64,28 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const childId = sp.get("childId");
   if (!childId) return fail("VALIDATION", "childId required");
 
-  // Verify this child is linked to the guardian
-  const linkR = await query<{ child_id: string }>(
-    `SELECT child_id::text FROM guardian_links WHERE parent_id = $1 AND child_id = $2`,
+  // Verify this child is linked to the guardian.
+  // F-P1-02 fix: the old query read `guardian_links.parent_id/child_id` —
+  // columns that do not exist (the DDL is student_id + guardian_name/phone,
+  // so every call 500'd). The canonical guardian binding in this codebase is
+  // `student_details.guardian_id` (parent/leave/acknowledge, family/harness
+  // both resolve wards this way); the new student_guardians/guardian_relations
+  // link tables (20281230000004) are the fresh-install companions.
+  const linkR = await query<{ n: number }>(
+    `SELECT COUNT(*)::int AS n
+       FROM (
+         SELECT 1 FROM public.student_details
+          WHERE user_id = $2 AND guardian_id = $1
+         UNION
+         SELECT 1 FROM public.student_guardians
+          WHERE student_id = $2 AND guardian_id = $1
+         UNION
+         SELECT 1 FROM public.guardian_relations
+          WHERE student_id = $2 AND guardian_id = $1
+       ) links`,
     [auth.userId, childId]
   );
-  if (linkR.rows.length === 0) {
+  if ((linkR.rows[0]?.n ?? 0) === 0) {
     // Allow if the caller is admin/sysadmin
     if (!["admin", "sysadmin"].includes(auth.role)) {
       return fail("FORBIDDEN", "Not your child", 403);

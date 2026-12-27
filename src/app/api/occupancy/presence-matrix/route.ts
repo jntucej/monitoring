@@ -20,7 +20,7 @@ async function handleGet(_req: NextRequest) {
 
     // 1. Active gates
     const { data: gates } = await svc
-      .from("gates")
+      .from("locations")
       .select("id, location_code, name, audience, type")
       .eq("is_active", true);
 

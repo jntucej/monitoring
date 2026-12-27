@@ -225,7 +225,7 @@ async function fetchOfflineGates(
   // gates table tracks liveness via is_active (true = online).
   // A "gate offline" item is any gate whose is_active flag is false.
   const { data, error } = await db
-    .from("gates")
+    .from("locations")
     .select("id, name, is_active")
     .eq("is_active", false)
     .limit(1);

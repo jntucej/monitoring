@@ -13,7 +13,7 @@ async function handleGet(_req: NextRequest) {
 
     // Query real gates from database
     const { data: dbGates } = await supabase
-      .from("gates")
+      .from("locations")
       .select("id, name, is_active, location, location_code")
       .order("name", { ascending: true });
 

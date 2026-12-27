@@ -78,7 +78,14 @@ async function implGet(req: NextRequest, { auth }: { auth: AuthContext }) {
        COALESCE((SELECT ad.absent   FROM public.attendance_daily ad WHERE ad.class_id = m.class_id AND ad.date = $2 LIMIT 1), 0) AS absent,
        COALESCE((SELECT ad.late     FROM public.attendance_daily ad WHERE ad.class_id = m.class_id AND ad.date = $2 LIMIT 1), 0) AS late,
        COALESCE((SELECT COUNT(*) FROM public.attendance_condonations ad
-                  WHERE ad.class_id = m.class_id AND ad.status = 'PENDING'), 0) AS open_disputes,
+                  JOIN public.student_details sd
+                    ON sd.user_id = ad.student_id
+                   AND sd.department = c.department_id
+                   AND sd.year = c.year
+                   AND sd.section = c.section
+                 WHERE ad.status IN ('PENDING_HOD','PENDING_CAC')
+                   AND ad.absence_from <= $2
+                   AND ad.absence_to   >= $2), 0) AS open_disputes,
        COALESCE((SELECT COUNT(DISTINCT lr.student_id)
                    FROM public.leave_requests lr
                   WHERE lr.status IN ('GATE_ISSUED','PARENT_ACKNOWLEDGED','WARDEN_APPROVED')

@@ -175,11 +175,15 @@ export async function GET(req: NextRequest) {
     unique_id?: string;
     name?: string;
     email?: string;
+    has_password?: boolean;
   } | null = null;
 
+  // Security: never pull the raw hash into the handler — the first-login
+  // check below only needs a boolean (a hash in handler memory is
+  // sensitive data one log line away).
   const { data: bySubject } = await service
     .from("users")
-    .select("id, role, status, unique_id, name, email, sso_provider, sso_subject")
+    .select("id, role, status, unique_id, name, email, has_password=cast(password_hash is not null), sso_provider, sso_subject")
     .eq("sso_provider", stateRow.provider_id)
     .eq("sso_subject", ssoSubject)
     .maybeSingle();
@@ -227,7 +231,7 @@ export async function GET(req: NextRequest) {
         sso_subject: ssoSubject,
         created_at: new Date().toISOString(),
       })
-      .select("id, role, status, unique_id, name, email, sso_provider, sso_subject")
+      .select("id, role, status, unique_id, name, email, has_password=cast(password_hash is not null), sso_provider, sso_subject")
       .single();
 
     if (createErr || !created) {
@@ -256,6 +260,15 @@ export async function GET(req: NextRequest) {
   // 2i. Existing account must be ACTIVE.
   if (user.status !== "ACTIVE") {
     return NextResponse.redirect(`${url.origin}/login?sso_error=account_${user.status.toLowerCase()}`);
+  }
+
+  // 2j. SSO-only accounts with no configured password must set one first.
+  if (user.has_password !== true) {
+    await service
+      .from("users")
+      .update({ password_must_change: true })
+      .eq("id", user.id);
+    return NextResponse.redirect(`${url.origin}/settings/password?sso_first_login=1`);
   }
 
   // ── Step 3: issue OUR tokens, not the IdP's ────────────────

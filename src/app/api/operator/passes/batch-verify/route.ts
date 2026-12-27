@@ -26,8 +26,9 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
       `SELECT u.unique_id, u.name, u.flag_status
          FROM public.passes p
          JOIN public.users u ON u.id = p.user_id
-        WHERE p.code = $1 AND p.status = 'ACTIVE'
-          AND p.expires_at > now()
+        WHERE p.code = $1
+          AND UPPER(p.status) = 'ACTIVE'
+          AND (p.expires_at IS NULL OR p.expires_at > now())
         LIMIT 1`,
       [c],
     );

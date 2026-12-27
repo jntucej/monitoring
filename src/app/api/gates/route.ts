@@ -34,7 +34,7 @@ async function handlePost(req: NextRequest) {
     }
 
     const { data, error } = await service
-      .from('gates')
+      .from('locations')
       .insert(insertPayload)
       .select()
       .single();

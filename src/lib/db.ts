@@ -1013,7 +1013,7 @@ async function getGateOnlineIds(client: ReturnType<typeof getDbClient>): Promise
 
 export async function getAllGatesLive(): Promise<Gate[]> {
   const client = getDbClient();
-  const { data: persistentGates } = await client.from('gates').select('*');
+  const { data: persistentGates } = await client.from('locations').select('*');
   if (!persistentGates || persistentGates.length === 0) return [];
 
   const onlineGateIds = await getGateOnlineIds(client);
@@ -1460,13 +1460,13 @@ export async function findGateById(id: string): Promise<Gate | null> {
 
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   if (isUuid) {
-    const { data, error } = await client.from('gates').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await client.from('locations').select('*').eq('id', id).maybeSingle();
     if (!error && data) {
       return { id: data.id, locationCode: data.location_code, name: data.name, location: data.location, type: data.type, isActive: data.is_active !== false };
     }
   }
 
-  const { data: allData } = await client.from('gates').select('*');
+  const { data: allData } = await client.from('locations').select('*');
   if (allData && allData.length > 0) {
     const query = id.toLowerCase();
     const match = allData.find(g => {

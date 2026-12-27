@@ -19,7 +19,7 @@ async function handlePatch(req: NextRequest) {
     const service = getSupabaseServiceClient();
 
     const { error } = await service
-      .from('gates')
+      .from('locations')
       .update({
         name: body.name,
         location: body.location,
