@@ -7,6 +7,7 @@ import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
 import { logAuditEvent } from "@/middleware/authorization";
 import type { ClassRow, UpdateClassInput } from "@/contracts/classes";
+import { UpdateClassInputSchema } from "@/contracts/classes";
 
 // READ — src/app/api/classes/[id]/route.ts
 // Contract: src/contracts/classes.ts  (hod|faculty|admin scope)
@@ -125,10 +126,23 @@ export const PATCH = withMutationGuard(
       if (!classId) return fail("MISSING_PARAM", "Class id required", 400);
 
       const body: unknown = await req.json().catch(() => null);
-      if (!body || typeof body !== "object") {
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
         return fail("INVALID_BODY", "Request body must be a JSON object", 400);
       }
-      const input = body as Partial<UpdateClassInput>;
+
+      // Runtime validation boundary (Zod). Rejects malformed types, invalid
+      // values, and unknown fields BEFORE any database operation runs. Field
+      // errors are reported with stable paths + human-readable messages; raw
+      // input is never echoed back.
+      const parsed = UpdateClassInputSchema.safeParse(body);
+      if (!parsed.success) {
+        const fields = parsed.error.issues.map((issue) => ({
+          path: issue.path.length ? issue.path.map(String).join(".") : "(root)",
+          message: issue.message,
+        }));
+        return fail("VALIDATION_ERROR", "Validation failed.", 400, { fields });
+      }
+      const input: Partial<UpdateClassInput> = parsed.data;
 
       // Load the target class first (NOT_FOUND before scope/other validation).
       const found = await query(

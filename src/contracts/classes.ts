@@ -168,6 +168,65 @@ export interface UpdateClassInput {
   classInchargeId?: string | null;
 }
 
+// ─── Zod schema for PATCH /api/classes/[id] ────────────────────────────────
+// Runtime validation boundary for the request body. Mirrors UpdateClassInput
+// exactly: every field optional (partial update), nullable where the contract
+// allows clearing, strict on unknown keys so a typo'd field is rejected rather
+// than silently dropped. Non-negative integer guards match the existing
+// capacity check and extend it to the other numeric fields.
+//
+// NOTE: this schema is the single source of truth for the PATCH body shape.
+// UpdateClassInput above remains the TypeScript contract; if you change one,
+// change the other.
+import { z } from "zod";
+
+const uuidOrNull = z
+  .string()
+  .uuid("must be a valid UUID")
+  .nullable()
+  .optional();
+
+const nonNegativeIntOrNull = z
+  .number()
+  .int("must be a whole number")
+  .min(0, "must be non-negative")
+  .nullable()
+  .optional();
+
+export const UpdateClassInputSchema = z
+  .object({
+    classTeacherId: uuidOrNull,
+    name: z.string().min(1, "must not be empty").nullable().optional(),
+    roomNumber: z.string().nullable().optional(),
+    capacity: nonNegativeIntOrNull,
+    isActive: z.boolean().optional(),
+
+    // ── Rich academic configuration ──
+    program: z.string().nullable().optional(),
+    regulation: z.string().nullable().optional(),
+    academicYear: z.string().nullable().optional(),
+    semester: z
+      .number()
+      .int("must be a whole number")
+      .min(0, "must be non-negative")
+      .nullable()
+      .optional(),
+    instructionalDays: nonNegativeIntOrNull,
+    minStudents: nonNegativeIntOrNull,
+    maxStudents: nonNegativeIntOrNull,
+    minAttendancePct: nonNegativeIntOrNull,
+    condonationPct: nonNegativeIntOrNull,
+    ciPct: nonNegativeIntOrNull,
+    seePct: nonNegativeIntOrNull,
+    passThresholdPct: nonNegativeIntOrNull,
+    seePassThresholdPct: nonNegativeIntOrNull,
+    credits: nonNegativeIntOrNull,
+    classInchargeId: uuidOrNull,
+  })
+  .strict();
+
+export type UpdateClassInputZod = z.infer<typeof UpdateClassInputSchema>;
+
 export interface AssignInput {
   facultyId: string;
   classId: string;
