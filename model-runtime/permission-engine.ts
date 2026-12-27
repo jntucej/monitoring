@@ -139,6 +139,51 @@ export const ToolAuthorizations: Record<string, ToolAuthorization> = {
   get_student_circulars: { tool: "get_student_circulars", requiredCapabilities: ["agent.read"] },
   get_student_activity: { tool: "get_student_activity", requiredCapabilities: ["agent.read"] },
   get_student_calendar: { tool: "get_student_calendar", requiredCapabilities: ["agent.read"] },
+  // ── Operator Role Intelligence (READ-ONLY) ──────────────────────────────
+  get_operator_context: { tool: "get_operator_context", requiredCapabilities: ["agent.read"] },
+  get_operator_dashboard: { tool: "get_operator_dashboard", requiredCapabilities: ["agent.read"] },
+  get_operator_scans: { tool: "get_operator_scans", requiredCapabilities: ["agent.read"] },
+  get_operator_stats: { tool: "get_operator_stats", requiredCapabilities: ["agent.read"] },
+  get_operator_pending: { tool: "get_operator_pending", requiredCapabilities: ["agent.read"] },
+  // ── Supervisor Role Intelligence (READ-ONLY) ────────────────────────────
+  get_supervisor_context: { tool: "get_supervisor_context", requiredCapabilities: ["agent.read"] },
+  get_supervisor_dashboard: { tool: "get_supervisor_dashboard", requiredCapabilities: ["agent.read"] },
+  get_supervisor_pending: { tool: "get_supervisor_pending", requiredCapabilities: ["agent.read"] },
+  get_supervisor_escalations: { tool: "get_supervisor_escalations", requiredCapabilities: ["agent.read"] },
+  get_supervisor_team: { tool: "get_supervisor_team", requiredCapabilities: ["agent.read"] },
+  // ── Sysadmin Role Intelligence (READ-ONLY) ──────────────────────────────
+  get_sysadmin_context: { tool: "get_sysadmin_context", requiredCapabilities: ["agent.read"] },
+  get_sysadmin_dashboard: { tool: "get_sysadmin_dashboard", requiredCapabilities: ["agent.read"] },
+  get_sysadmin_pending: { tool: "get_sysadmin_pending", requiredCapabilities: ["agent.read"] },
+  get_sysadmin_audit: { tool: "get_sysadmin_audit", requiredCapabilities: ["agent.read"] },
+  // ── Principal Role Intelligence (institution-scoped reads) ─────────────
+  get_principal_context: { tool: "get_principal_context", requiredCapabilities: ["agent.read"] },
+  get_principal_dashboard: { tool: "get_principal_dashboard", requiredCapabilities: ["agent.read"] },
+  get_principal_pending_approvals: { tool: "get_principal_pending_approvals", requiredCapabilities: ["agent.read"] },
+  get_principal_escalations: { tool: "get_principal_escalations", requiredCapabilities: ["agent.read"] },
+  get_principal_delegations: { tool: "get_principal_delegations", requiredCapabilities: ["agent.read"] },
+  get_principal_governance: { tool: "get_principal_governance", requiredCapabilities: ["agent.read"] },
+  get_principal_emergency_status: { tool: "get_principal_emergency_status", requiredCapabilities: ["agent.read"] },
+  get_principal_academic_status: { tool: "get_principal_academic_status", requiredCapabilities: ["agent.read"] },
+  prepare_principal_circular_decision: { tool: "prepare_principal_circular_decision", requiredCapabilities: ["agent.propose"] },
+  prepare_principal_policy_publication: { tool: "prepare_principal_policy_publication", requiredCapabilities: ["agent.propose"] },
+  prepare_principal_escalation_response: { tool: "prepare_principal_escalation_response", requiredCapabilities: ["agent.propose"] },
+  prepare_principal_delegation: { tool: "prepare_principal_delegation", requiredCapabilities: ["agent.propose"] },
+  prepare_principal_lockdown: { tool: "prepare_principal_lockdown", requiredCapabilities: ["agent.propose"] },
+  // ── Vice Principal Role Intelligence (deputy-governance reads) ────────
+  get_vp_context: { tool: "get_vp_context", requiredCapabilities: ["agent.read"] },
+  get_vp_dashboard: { tool: "get_vp_dashboard", requiredCapabilities: ["agent.read"] },
+  get_vp_academics: { tool: "get_vp_academics", requiredCapabilities: ["agent.read"] },
+  get_vp_pending_approvals: { tool: "get_vp_pending_approvals", requiredCapabilities: ["agent.read"] },
+  get_vp_bridge: { tool: "get_vp_bridge", requiredCapabilities: ["agent.read"] },
+  get_vp_exam_access: { tool: "get_vp_exam_access", requiredCapabilities: ["agent.read"] },
+  get_vp_class_issues: { tool: "get_vp_class_issues", requiredCapabilities: ["agent.read"] },
+  get_vp_hostel_summary: { tool: "get_vp_hostel_summary", requiredCapabilities: ["agent.read"] },
+  get_vp_history: { tool: "get_vp_history", requiredCapabilities: ["agent.read"] },
+  prepare_vp_escalation: { tool: "prepare_vp_escalation", requiredCapabilities: ["agent.propose"] },
+  prepare_vp_circular_decision: { tool: "prepare_vp_circular_decision", requiredCapabilities: ["agent.propose"] },
+  prepare_vp_deadline_change: { tool: "prepare_vp_deadline_change", requiredCapabilities: ["agent.propose"] },
+  prepare_vp_exam_access_decision: { tool: "prepare_vp_exam_access_decision", requiredCapabilities: ["agent.propose"] },
 };
 
 export const AGENT_READ_ROLES = new Set([
@@ -221,7 +266,21 @@ export type AgentToolIdentity =
   | "get_student_fees" | "get_student_hostel" | "get_student_mess"
   | "get_student_complaints" | "get_student_safety" | "get_student_notifications"
   | "get_student_services" | "get_student_pending" | "get_student_briefing"
-  | "get_student_achievements" | "get_student_circulars" | "get_student_activity" | "get_student_calendar";
+  | "get_student_achievements" | "get_student_circulars" | "get_student_activity" | "get_student_calendar"
+  | "get_operator_context" | "get_operator_dashboard" | "get_operator_scans" | "get_operator_stats" | "get_operator_pending"
+  | "get_supervisor_context" | "get_supervisor_dashboard" | "get_supervisor_pending" | "get_supervisor_escalations" | "get_supervisor_team"
+  | "get_sysadmin_context" | "get_sysadmin_dashboard" | "get_sysadmin_pending" | "get_sysadmin_audit"
+  // ── Principal Role Intelligence (institution-scoped reads + prepares) ──
+  | "get_principal_context" | "get_principal_dashboard" | "get_principal_pending_approvals"
+  | "get_principal_escalations" | "get_principal_delegations" | "get_principal_governance"
+  | "get_principal_emergency_status" | "get_principal_academic_status"
+  | "prepare_principal_circular_decision" | "prepare_principal_policy_publication"
+  | "prepare_principal_escalation_response" | "prepare_principal_delegation" | "prepare_principal_lockdown"
+  // ── Vice Principal Role Intelligence (deputy-governance reads + prepares) ──
+  | "get_vp_context" | "get_vp_dashboard" | "get_vp_academics" | "get_vp_pending_approvals"
+  | "get_vp_bridge" | "get_vp_exam_access" | "get_vp_class_issues" | "get_vp_hostel_summary" | "get_vp_history"
+  | "prepare_vp_escalation" | "prepare_vp_circular_decision" | "prepare_vp_deadline_change"
+  | "prepare_vp_exam_access_decision";
 
 /** Roles permitted to invoke Faculty Role Intelligence read tools. Faculty (and
  * elevated academic authorities) only — students and staff are denied. */
@@ -262,11 +321,81 @@ export const HOD_READ_TOOLS = [
   "get_hod_exam_reviews", "get_hod_flexible_classes", "get_hod_oie_bridge", "get_hod_responsibilities",
 ] as const satisfies readonly AgentToolIdentity[];
 
+// ── Executive Role Intelligence (Principal + Vice Principal) ───────────
+// The two leadership roles share ONE agent runtime but get DISTINCT tool
+// families: the Principal family is institution-scoped and is NOT exposed to
+// the Vice Principal; the Vice Principal family is deputy-governance scoped
+// and is NOT exposed to the Principal. Admin/sysadmin are the operator
+// surface and may run either family (they own the consoles both roles act
+// through). Every set below is fail-closed: a role absent from a family's
+// set gets a FORBIDDEN from the gateway, not a shared tool list.
+export const PRINCIPAL_READ_ROLES = new Set(["principal", "admin", "sysadmin"]);
+export const PRINCIPAL_READ_TOOLS = [
+  "get_principal_context", "get_principal_dashboard", "get_principal_pending_approvals",
+  "get_principal_escalations", "get_principal_delegations", "get_principal_governance",
+  "get_principal_emergency_status", "get_principal_academic_status",
+] as const satisfies readonly AgentToolIdentity[];
+export const PRINCIPAL_PREPARE_ROLES = new Set(["principal", "admin", "sysadmin"]);
+export const PRINCIPAL_PREPARE_TOOLS = [
+  "prepare_principal_circular_decision", "prepare_principal_policy_publication",
+  "prepare_principal_escalation_response", "prepare_principal_delegation", "prepare_principal_lockdown",
+] as const satisfies readonly AgentToolIdentity[];
+
+export const VP_READ_ROLES = new Set(["vice_principal", "admin", "sysadmin"]);
+export const VP_READ_TOOLS = [
+  "get_vp_context", "get_vp_dashboard", "get_vp_academics", "get_vp_pending_approvals",
+  "get_vp_bridge", "get_vp_exam_access", "get_vp_class_issues", "get_vp_hostel_summary", "get_vp_history",
+] as const satisfies readonly AgentToolIdentity[];
+export const VP_PREPARE_ROLES = new Set(["vice_principal", "admin", "sysadmin"]);
+export const VP_PREPARE_TOOLS = [
+  "prepare_vp_escalation", "prepare_vp_circular_decision", "prepare_vp_deadline_change",
+  "prepare_vp_exam_access_decision",
+] as const satisfies readonly AgentToolIdentity[];
+
+// ── Operator Role Intelligence (READ-ONLY) ─────────────────────────────
+export const OPERATOR_READ_ROLES = new Set(["operator", "supervisor", "admin", "sysadmin"]);
+export const OPERATOR_READ_TOOLS = [
+  "get_operator_context", "get_operator_dashboard", "get_operator_scans",
+  "get_operator_stats", "get_operator_pending",
+] as const satisfies readonly AgentToolIdentity[];
+
+// ── Supervisor Role Intelligence (READ-ONLY) ───────────────────────────
+export const SUPERVISOR_READ_ROLES = new Set(["supervisor", "admin", "sysadmin"]);
+export const SUPERVISOR_READ_TOOLS = [
+  "get_supervisor_context", "get_supervisor_dashboard", "get_supervisor_pending",
+  "get_supervisor_escalations", "get_supervisor_team",
+] as const satisfies readonly AgentToolIdentity[];
+
+// ── Sysadmin Role Intelligence (READ-ONLY) ─────────────────────────────
+export const SYSADMIN_READ_ROLES = new Set(["sysadmin"]);
+export const SYSADMIN_READ_TOOLS = [
+  "get_sysadmin_context", "get_sysadmin_dashboard", "get_sysadmin_pending", "get_sysadmin_audit",
+] as const satisfies readonly AgentToolIdentity[];
+
 export function canInvokeAgentTool(
   role: string,
   toolName: AgentToolIdentity,
   _scope?: string,
 ): boolean {
+  // Executive prepare tools are family-specific and must be checked BEFORE
+  // the generic draft gate: a vice_principal must not inherit the
+  // principal's prepare tools (and vice versa) merely because both are in
+  // AGENT_DRAFT_ROLES.
+  if ((PRINCIPAL_PREPARE_TOOLS as readonly string[]).includes(toolName)) {
+    return PRINCIPAL_PREPARE_ROLES.has(role);
+  }
+  if ((VP_PREPARE_TOOLS as readonly string[]).includes(toolName)) {
+    return VP_PREPARE_ROLES.has(role);
+  }
+  // Executive read tools, likewise family-specific (fail-closed to the other
+  // leadership role).
+  if ((PRINCIPAL_READ_TOOLS as readonly string[]).includes(toolName)) {
+    return PRINCIPAL_READ_ROLES.has(role);
+  }
+  if ((VP_READ_TOOLS as readonly string[]).includes(toolName)) {
+    return VP_READ_ROLES.has(role);
+  }
+
   const isDraft = toolName === "draft_action" || toolName === "prepare_attendance" || toolName === "prepare_marks"
     || toolName.startsWith("prepare_staff_");
   if (isDraft) {
@@ -284,6 +413,15 @@ export function canInvokeAgentTool(
   }
   if (HOD_READ_TOOLS.includes(toolName as (typeof HOD_READ_TOOLS)[number])) {
     return HOD_READ_ROLES.has(role);
+  }
+  if (OPERATOR_READ_TOOLS.includes(toolName as (typeof OPERATOR_READ_TOOLS)[number])) {
+    return OPERATOR_READ_ROLES.has(role);
+  }
+  if (SUPERVISOR_READ_TOOLS.includes(toolName as (typeof SUPERVISOR_READ_TOOLS)[number])) {
+    return SUPERVISOR_READ_ROLES.has(role);
+  }
+  if (SYSADMIN_READ_TOOLS.includes(toolName as (typeof SYSADMIN_READ_TOOLS)[number])) {
+    return SYSADMIN_READ_ROLES.has(role);
   }
   return AGENT_READ_ROLES.has(role);
 }

@@ -102,6 +102,23 @@ export const AGENT_TOOL_NAMES = [
   "get_student_circulars",
   "get_student_activity",
   "get_student_calendar",
+  // Operator
+  "get_operator_context",
+  "get_operator_dashboard",
+  "get_operator_scans",
+  "get_operator_stats",
+  "get_operator_pending",
+  // Supervisor
+  "get_supervisor_context",
+  "get_supervisor_dashboard",
+  "get_supervisor_pending",
+  "get_supervisor_escalations",
+  "get_supervisor_team",
+  // Sysadmin
+  "get_sysadmin_context",
+  "get_sysadmin_dashboard",
+  "get_sysadmin_pending",
+  "get_sysadmin_audit",
 ] as const satisfies readonly AgentToolIdentity[];
 
 // Bot chat: `message` is the required, bounded field (the route already caps

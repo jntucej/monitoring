@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/postgres";
+import { addAudit } from "@/lib/db";
 import type { AuthContext } from "@/lib/authContext";
 
 /**
@@ -23,12 +24,53 @@ import type { AuthContext } from "@/lib/authContext";
  *     proof_approval           flip PENDING_VERIFICATION -> CLOSED/VERIFIED
  *     replay_duplicate_proof    submit proof twice -> dedup
  */
+/**
+ * Per-mutation role gate (server-side, fail-closed). The route-level
+ * requiredRole guard only confines the endpoint to the 4 /ops roles; this map
+ * confines each mutation to ITS catalog role, so e.g. a WORKER cannot fire
+ * SUPERVISOR's `fast_forward_sla_breach` and a MESS_INCHARGE cannot close a
+ * worker ticket via `proof_approval`. Denials are audited, not silent.
+ */
+const MUTATION_ROLES: Record<string, string[]> = {
+  inject_rebate_absentees: ["mess_incharge"],
+  procurement_spike: ["mess_incharge"],
+  replay_duplicate_rate: ["mess_incharge"],
+  unexplained_absence: ["caretaker"],
+  urgent_ro_water_ticket: ["caretaker"],
+  worker_proof_upload: ["supervisor"],
+  fast_forward_sla_breach: ["supervisor"],
+  dispatch_urgent_task: ["worker"],
+  rework_rejection: ["worker"],
+  proof_approval: ["worker"],
+  replay_duplicate_proof: ["worker"],
+};
+
 async function implPost(
   req: NextRequest,
   ctx: { auth: AuthContext },
 ) {
+  const auth = ctx.auth;
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const mutation = String(body.mutation ?? "");
+  const allowedRoles = MUTATION_ROLES[mutation];
+  if (!allowedRoles) {
+    // Unknown mutation: rejected later by the switch, but deny up front so
+    // no role can probe the catalog shape.
+    return fail("UNKNOWN_MUTATION", mutation, 400);
+  }
+  if (!allowedRoles.includes(auth.role)) {
+    await addAudit({
+      action: "OPS_HARNESS_DENIED",
+      userId: auth.userId,
+      role: auth.role,
+      details: { mutation, allowedRoles },
+    }).catch(() => undefined);
+    return fail(
+      "FORBIDDEN",
+      `Mutation '${mutation}' is reserved for ${allowedRoles.join("/")}; role '${auth.role}' is not permitted.`,
+      403,
+    );
+  }
   const mess = String(body.mess ?? "BOYS_MESS");
   const block = String(body.block ?? "BOYS_HOSTEL");
   const today = new Date().toISOString().slice(0, 10);

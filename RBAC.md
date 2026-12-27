@@ -239,3 +239,36 @@ Each entry: `capability.id` — label — kind (security/ux) — when(ctx) predi
 > rather than in the client projection. The client UI hides routes based on the
 > manifest, not on capability arrays, so these roles can stay presentation-only
 > until their specific UX needs diverge enough to warrant a config entry.
+
+## Executive Authority Boundaries (live enforcement, verified 2026-12-27)
+
+The capability rows above are *grants*. The entries below document where a
+grant's **method or scope is narrower than the capability label suggests**.
+These are enforced in the live route handlers, not in the capability matrix.
+
+### Principal (`principal`)
+
+| Boundary | Live rule | Enforced in |
+|----------|-----------|-------------|
+| Emergency command (lockdown) | **PATCH-only approval**: `PATCH /api/admin/lockdown` is principal-only + step-up re-auth. Principal *initiates* via POST (activates immediately) and *lifts* via DELETE (principal, or delegated vice_principal with an active non-expired delegation, or sysadmin break-glass — all step-up). GET is console-listing only. Do not infer unrestricted GET/POST/DELETE command access. | `src/app/api/admin/lockdown/route.ts` |
+| Mess serving | `/api/mess/serve` is `operator / mess_incharge / admin / sysadmin` only — **not** Principal and not Vice Principal. The Principal's mess authority is governance (committee signoff, `/api/mess/*` committee endpoints via `TIER.MESS_INCHARGE`), not counter operations. | `src/app/api/mess/serve/route.ts` |
+| Quorum signing | Two-person quorum is never simulated: a second, distinct approver must co-sign (`/api/principal/quorum/sign`); the agent must not fabricate quorum satisfaction. | `src/app/api/principal/quorum/sign` |
+| Ops dev-harness | `/api/ops/harness` is reserved to the 4 `/ops` roles (`mess_incharge`, `caretaker`, `supervisor`, `worker`) and each catalog mutation is additionally reserved to its own role (per-mutation gate, denials audited as `OPS_HARNESS_DENIED`). Principal / Vice Principal / any other role are denied — seniority grants nothing here. | `src/app/api/ops/harness/route.ts` |
+
+### Vice Principal (`vice_principal`)
+
+| Boundary | Live rule | Enforced in |
+|----------|-----------|-------------|
+| Canonical role value | `ROLES.VICE_PRINCIPAL = "vice_principal"`. The legacy `"vp"` string is not a role and was removed from all route guards (8 class-sessions/assignments routes; regression suite `tests/unit/vp-role-authz.test.ts`). No alias exists — do not reintroduce one. | `src/lib/roles.ts` |
+| `class.confirm.on_behalf` | Granted to `hod / vice_principal / principal / admin / sysadmin` on the 8 class-sessions + assignments routes (declared in `vice.yaml`). | those routes |
+| Lockdown lift | A Vice Principal may lift an active lockdown **only** while an active, non-expired delegation is on record (re-checked at execution time; otherwise 403 with a delegation-specific message). | `src/app/api/admin/lockdown/route.ts` |
+| Bridge | `POST /api/vp/bridge` (flag to Principal) is `vice_principal / admin / sysadmin`; `GET /api/vp/bridge` (view) adds `principal`. Principal-side receive/respond is `/api/principal/inbound[/respond]`. | `src/app/api/vp/bridge/route.ts` |
+| Academic status | VP is an approver on `/api/academic-status/pending` (two-person rule: maker ≠ checker). | `src/app/api/academic-status/pending/route.ts` |
+
+### Shared executive surfaces
+
+`/api/principal/dashboard` and the `TIER.APPROVER` governance routes
+(`/api/governance/actions[/sign]`) are shared: Principal, Vice Principal,
+Admin, Sysadmin. Shared does **not** mean unrestricted — every method's role
+guard is the authority source, and the agent's tool gateway resolves each role's
+capability set independently per session.

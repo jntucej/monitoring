@@ -26,9 +26,9 @@ access:
 
 actions:
   emergency_lockdown:
-    how: "POST /api/admin/lockdown (scoped or global)"
+    how: "POST /api/admin/lockdown initiates (principal activates immediately; admin/supervisor campus-wide parks PENDING_PRINCIPAL). The live COMMAND (approval) is PATCH-only and principal-only with step-up re-auth; lift (DELETE) allows principal, delegated vice_principal (active delegation), or sysadmin break-glass — all step-up. GET is console-listing only."
     result: "blocked-scan monitor + telemetry audit; /status incident row"
-    evidence: "RBAC.md principal.emergency.command, docs/roles/principal.md"
+    evidence: "RBAC.md principal.emergency.command + Executive Authority Boundaries, docs/roles/principal.md"
   two_person_quorum:
     how: "high-risk action → pending_approvals → needs second approver (sysadmin/dean)"
     result: "quorum co-sign recorded in audit"

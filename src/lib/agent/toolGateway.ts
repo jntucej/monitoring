@@ -13,7 +13,7 @@ export interface DraftActionCard {
   summary: string;
   target_ref: string;
   endpoint: string;
-  method: "POST";
+  method: "POST" | "PATCH" | "DELETE";
   payload: Record<string, unknown>;
   requires_confirmation: true;
   approval_chain: string[];
@@ -665,6 +665,176 @@ async function getStudentCalendarTool(auth: AuthContext): Promise<unknown> {
   return sanitizeAgentPayload(result, auth.role);
 }
 
+// ── Principal Role Intelligence ────────────────────────────────────────
+// Institution-scoped reads + confirmation-bound prepares. The role gate is
+// canInvokeAgentTool (PRINCIPAL_READ_ROLES / PRINCIPAL_PREPARE_ROLES); the
+// handlers re-assert the executive role themselves (defense in depth).
+
+async function getPrincipalContextTool(auth: AuthContext): Promise<unknown> {
+  const { getPrincipalContext } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalContext(auth), auth.role);
+}
+async function getPrincipalDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getPrincipalDashboard } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalDashboard(auth), auth.role);
+}
+async function getPrincipalPendingApprovalsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getPrincipalPendingApprovals } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalPendingApprovals(auth, args), auth.role);
+}
+async function getPrincipalEscalationsTool(auth: AuthContext): Promise<unknown> {
+  const { getPrincipalEscalations } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalEscalations(auth), auth.role);
+}
+async function getPrincipalDelegationsTool(auth: AuthContext): Promise<unknown> {
+  const { getPrincipalDelegations } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalDelegations(auth), auth.role);
+}
+async function getPrincipalGovernanceTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getPrincipalGovernance } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalGovernance(auth, args), auth.role);
+}
+async function getPrincipalEmergencyStatusTool(auth: AuthContext): Promise<unknown> {
+  const { getPrincipalEmergencyStatus } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalEmergencyStatus(auth), auth.role);
+}
+async function getPrincipalAcademicStatusTool(auth: AuthContext): Promise<unknown> {
+  const { getPrincipalAcademicStatus } = await import("@/lib/agent/tools/principal/read-tools");
+  return sanitizeAgentPayload(await getPrincipalAcademicStatus(auth), auth.role);
+}
+async function preparePrincipalCircularDecisionTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { preparePrincipalCircularDecision } = await import("@/lib/agent/tools/principal/prepare-tools");
+  return sanitizeAgentPayload(await preparePrincipalCircularDecision(auth, args), auth.role);
+}
+async function preparePrincipalPolicyPublicationTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { preparePrincipalPolicyPublication } = await import("@/lib/agent/tools/principal/prepare-tools");
+  return sanitizeAgentPayload(await preparePrincipalPolicyPublication(auth, args), auth.role);
+}
+async function preparePrincipalEscalationResponseTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { preparePrincipalEscalationResponse } = await import("@/lib/agent/tools/principal/prepare-tools");
+  return sanitizeAgentPayload(await preparePrincipalEscalationResponse(auth, args), auth.role);
+}
+async function preparePrincipalDelegationTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { preparePrincipalDelegation } = await import("@/lib/agent/tools/principal/prepare-tools");
+  return sanitizeAgentPayload(await preparePrincipalDelegation(auth, args), auth.role);
+}
+async function preparePrincipalLockdownTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { preparePrincipalLockdown } = await import("@/lib/agent/tools/principal/prepare-tools");
+  return sanitizeAgentPayload(await preparePrincipalLockdown(auth, args), auth.role);
+}
+
+// ── Vice Principal Role Intelligence ───────────────────────────────────
+
+async function getVpContextTool(auth: AuthContext): Promise<unknown> {
+  const { getVpContext } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpContext(auth), auth.role);
+}
+async function getVpDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getVpDashboard } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpDashboard(auth), auth.role);
+}
+async function getVpAcademicsTool(auth: AuthContext): Promise<unknown> {
+  const { getVpAcademics } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpAcademics(auth), auth.role);
+}
+async function getVpPendingApprovalsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getVpPendingApprovals } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpPendingApprovals(auth, args), auth.role);
+}
+async function getVpBridgeTool(auth: AuthContext): Promise<unknown> {
+  const { getVpBridge } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpBridge(auth), auth.role);
+}
+async function getVpExamAccessTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getVpExamAccess } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpExamAccess(auth, args), auth.role);
+}
+async function getVpClassIssuesTool(auth: AuthContext): Promise<unknown> {
+  const { getVpClassIssues } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpClassIssues(auth), auth.role);
+}
+async function getVpHostelSummaryTool(auth: AuthContext): Promise<unknown> {
+  const { getVpHostelSummary } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpHostelSummary(auth), auth.role);
+}
+async function getVpHistoryTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getVpHistory } = await import("@/lib/agent/tools/vice-principal/read-tools");
+  return sanitizeAgentPayload(await getVpHistory(auth, args), auth.role);
+}
+async function prepareVpEscalationTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareVpEscalation } = await import("@/lib/agent/tools/vice-principal/prepare-tools");
+  return sanitizeAgentPayload(await prepareVpEscalation(auth, args), auth.role);
+}
+async function prepareVpCircularDecisionTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareVpCircularDecision } = await import("@/lib/agent/tools/vice-principal/prepare-tools");
+  return sanitizeAgentPayload(await prepareVpCircularDecision(auth, args), auth.role);
+}
+async function prepareVpDeadlineChangeTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareVpDeadlineChange } = await import("@/lib/agent/tools/vice-principal/prepare-tools");
+  return sanitizeAgentPayload(await prepareVpDeadlineChange(auth, args), auth.role);
+}
+async function prepareVpExamAccessDecisionTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareVpExamAccessDecision } = await import("@/lib/agent/tools/vice-principal/prepare-tools");
+  return sanitizeAgentPayload(await prepareVpExamAccessDecision(auth, args), auth.role);
+}
+
+async function getOperatorContextTool(auth: AuthContext): Promise<unknown> {
+  const { getOperatorContext } = await import("@/lib/agent/tools/operator/read-tools");
+  return sanitizeAgentPayload(await getOperatorContext(auth), auth.role);
+}
+async function getOperatorDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getOperatorDashboard } = await import("@/lib/agent/tools/operator/read-tools");
+  return sanitizeAgentPayload(await getOperatorDashboard(auth), auth.role);
+}
+async function getOperatorScansTool(auth: AuthContext): Promise<unknown> {
+  const { getOperatorScans } = await import("@/lib/agent/tools/operator/read-tools");
+  return sanitizeAgentPayload(await getOperatorScans(auth), auth.role);
+}
+async function getOperatorStatsTool(auth: AuthContext): Promise<unknown> {
+  const { getOperatorStats } = await import("@/lib/agent/tools/operator/read-tools");
+  return sanitizeAgentPayload(await getOperatorStats(auth), auth.role);
+}
+async function getOperatorPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getOperatorPending } = await import("@/lib/agent/tools/operator/read-tools");
+  return sanitizeAgentPayload(await getOperatorPending(auth), auth.role);
+}
+async function getSupervisorContextTool(auth: AuthContext): Promise<unknown> {
+  const { getSupervisorContext } = await import("@/lib/agent/tools/supervisor/read-tools");
+  return sanitizeAgentPayload(await getSupervisorContext(auth), auth.role);
+}
+async function getSupervisorDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getSupervisorDashboard } = await import("@/lib/agent/tools/supervisor/read-tools");
+  return sanitizeAgentPayload(await getSupervisorDashboard(auth), auth.role);
+}
+async function getSupervisorPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getSupervisorPending } = await import("@/lib/agent/tools/supervisor/read-tools");
+  return sanitizeAgentPayload(await getSupervisorPending(auth), auth.role);
+}
+async function getSupervisorEscalationsTool(auth: AuthContext): Promise<unknown> {
+  const { getSupervisorEscalations } = await import("@/lib/agent/tools/supervisor/read-tools");
+  return sanitizeAgentPayload(await getSupervisorEscalations(auth), auth.role);
+}
+async function getSupervisorTeamTool(auth: AuthContext): Promise<unknown> {
+  const { getSupervisorTeam } = await import("@/lib/agent/tools/supervisor/read-tools");
+  return sanitizeAgentPayload(await getSupervisorTeam(auth), auth.role);
+}
+async function getSysadminContextTool(auth: AuthContext): Promise<unknown> {
+  const { getSysadminContext } = await import("@/lib/agent/tools/sysadmin/read-tools");
+  return sanitizeAgentPayload(await getSysadminContext(auth), auth.role);
+}
+async function getSysadminDashboardTool(auth: AuthContext): Promise<unknown> {
+  const { getSysadminDashboard } = await import("@/lib/agent/tools/sysadmin/read-tools");
+  return sanitizeAgentPayload(await getSysadminDashboard(auth), auth.role);
+}
+async function getSysadminPendingTool(auth: AuthContext): Promise<unknown> {
+  const { getSysadminPending } = await import("@/lib/agent/tools/sysadmin/read-tools");
+  return sanitizeAgentPayload(await getSysadminPending(auth), auth.role);
+}
+async function getSysadminAuditTool(auth: AuthContext): Promise<unknown> {
+  const { getSysadminAudit } = await import("@/lib/agent/tools/sysadmin/read-tools");
+  return sanitizeAgentPayload(await getSysadminAudit(auth), auth.role);
+}
+
 export async function executeAgentTool(
   auth: AuthContext,
   tool: AgentToolName,
@@ -869,5 +1039,126 @@ export async function executeAgentTool(
       return { tool, ok: true, data: await getStudentActivityTool(auth) };
     case "get_student_calendar":
       return { tool, ok: true, data: await getStudentCalendarTool(auth) };
+    // Operator Role Intelligence (READ-ONLY)
+    case "get_operator_context":
+      return { tool, ok: true, data: await getOperatorContextTool(auth) };
+    case "get_operator_dashboard":
+      return { tool, ok: true, data: await getOperatorDashboardTool(auth) };
+    case "get_operator_scans":
+      return { tool, ok: true, data: await getOperatorScansTool(auth) };
+    case "get_operator_stats":
+      return { tool, ok: true, data: await getOperatorStatsTool(auth) };
+    case "get_operator_pending":
+      return { tool, ok: true, data: await getOperatorPendingTool(auth) };
+    // Supervisor Role Intelligence (READ-ONLY)
+    case "get_supervisor_context":
+      return { tool, ok: true, data: await getSupervisorContextTool(auth) };
+    case "get_supervisor_dashboard":
+      return { tool, ok: true, data: await getSupervisorDashboardTool(auth) };
+    case "get_supervisor_pending":
+      return { tool, ok: true, data: await getSupervisorPendingTool(auth) };
+    case "get_supervisor_escalations":
+      return { tool, ok: true, data: await getSupervisorEscalationsTool(auth) };
+    case "get_supervisor_team":
+      return { tool, ok: true, data: await getSupervisorTeamTool(auth) };
+    // Sysadmin Role Intelligence (READ-ONLY)
+    case "get_sysadmin_context":
+      return { tool, ok: true, data: await getSysadminContextTool(auth) };
+    case "get_sysadmin_dashboard":
+      return { tool, ok: true, data: await getSysadminDashboardTool(auth) };
+    case "get_sysadmin_pending":
+      return { tool, ok: true, data: await getSysadminPendingTool(auth) };
+    case "get_sysadmin_audit":
+      return { tool, ok: true, data: await getSysadminAuditTool(auth) };
+    // Principal Role Intelligence
+    case "get_principal_context":
+      return { tool, ok: true, data: await getPrincipalContextTool(auth) };
+    case "get_principal_dashboard":
+      return { tool, ok: true, data: await getPrincipalDashboardTool(auth) };
+    case "get_principal_pending_approvals":
+      return { tool, ok: true, data: await getPrincipalPendingApprovalsTool(auth, args) };
+    case "get_principal_escalations":
+      return { tool, ok: true, data: await getPrincipalEscalationsTool(auth) };
+    case "get_principal_delegations":
+      return { tool, ok: true, data: await getPrincipalDelegationsTool(auth) };
+    case "get_principal_governance":
+      return { tool, ok: true, data: await getPrincipalGovernanceTool(auth, args) };
+    case "get_principal_emergency_status":
+      return { tool, ok: true, data: await getPrincipalEmergencyStatusTool(auth) };
+    case "get_principal_academic_status":
+      return { tool, ok: true, data: await getPrincipalAcademicStatusTool(auth) };
+    case "prepare_principal_circular_decision": {
+      const out = (await preparePrincipalCircularDecisionTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    case "prepare_principal_policy_publication": {
+      const out = (await preparePrincipalPolicyPublicationTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    case "prepare_principal_escalation_response": {
+      const out = (await preparePrincipalEscalationResponseTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    case "prepare_principal_delegation": {
+      const out = (await preparePrincipalDelegationTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    case "prepare_principal_lockdown": {
+      const out = (await preparePrincipalLockdownTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    // Vice Principal Role Intelligence
+    case "get_vp_context":
+      return { tool, ok: true, data: await getVpContextTool(auth) };
+    case "get_vp_dashboard":
+      return { tool, ok: true, data: await getVpDashboardTool(auth) };
+    case "get_vp_academics":
+      return { tool, ok: true, data: await getVpAcademicsTool(auth) };
+    case "get_vp_pending_approvals":
+      return { tool, ok: true, data: await getVpPendingApprovalsTool(auth, args) };
+    case "get_vp_bridge":
+      return { tool, ok: true, data: await getVpBridgeTool(auth) };
+    case "get_vp_exam_access":
+      return { tool, ok: true, data: await getVpExamAccessTool(auth, args) };
+    case "get_vp_class_issues":
+      return { tool, ok: true, data: await getVpClassIssuesTool(auth) };
+    case "get_vp_hostel_summary":
+      return { tool, ok: true, data: await getVpHostelSummaryTool(auth) };
+    case "get_vp_history":
+      return { tool, ok: true, data: await getVpHistoryTool(auth, args) };
+    case "prepare_vp_escalation": {
+      const out = (await prepareVpEscalationTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    case "prepare_vp_circular_decision": {
+      const out = (await prepareVpCircularDecisionTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    case "prepare_vp_deadline_change": {
+      const out = (await prepareVpDeadlineChangeTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
+    case "prepare_vp_exam_access_decision": {
+      const out = (await prepareVpExamAccessDecisionTool(auth, args)) as {
+        ok: boolean; draft?: DraftActionCard; reason?: string; message?: string;
+      };
+      return { tool, ok: true, data: out, draft: out.ok && out.draft ? out.draft : undefined };
+    }
   }
 }
