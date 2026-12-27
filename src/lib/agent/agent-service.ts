@@ -140,7 +140,7 @@ export async function executeAgentRequest(
     lane: "tool",
     toolName,
     toolStatus: result.ok ? "ok" : "denied",
-    draftEmitted: Boolean(result.draft),
+    draftEmitted: Boolean(result.draft) || Boolean((result.data as { draft?: unknown } | null)?.draft),
     latencyMs: Date.now() - startedAt,
   });
 
