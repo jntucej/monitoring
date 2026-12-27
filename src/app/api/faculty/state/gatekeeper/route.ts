@@ -253,7 +253,7 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
   const mentees: FacultyGatekeeperState["mentees"] = [];
   for (const r of menteeRows.rows) {
     const att = await query<{ present: string; total: string }>(
-      `SELECT COALESCE(SUM(CASE WHEN ar.status = 'PRESENT' THEN 1 ELSE 0 END), 0)::text AS present,
+      `SELECT COALESCE(SUM(CASE WHEN ar.status IN ('present','late','present_online','present_offline','present_counted','present_verified','PRESENT') THEN 1 ELSE 0 END), 0)::text AS present,
               COUNT(*)::text AS total
          FROM public.users u
          LEFT JOIN public.attendance_records ar ON ar.person_id = u.id AND ar.date >= (NOW() - interval '30 days')::date

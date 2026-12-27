@@ -174,6 +174,60 @@ CRON_BASE="${CRON_BASE:-https://monitor.ucej.in}"
 # students + creates receipt rows.
 */5 * * * *   root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
                 ${CRON_BASE}/api/cron/class-message-release >> /var/log/gate-cron.log 2>&1
+
+# ── INTG-05: previously unregistered /api/cron/* routes ──────────────────
+# Each was reachable only by manual POST (sysadmin UI). Cadences below come
+# from the route headers where documented; same-type jobs use the
+# conservative cadence of their registered sibling. All are idempotent.
+# (mess-reminder / mess-no-show-check / mess-finalize / mess-event-tokens are
+# deliberately NOT registered: meal-timing cadences are institution-specific
+# and must be set by a sysadmin in the scheduled-jobs UI.)
+
+# 1-minute silence ticker: sweeps OPEN overdue deadline_watches and
+# escalates (late-check-in / curfew / SLA — the INTG-02 escalation chain).
+*/1 * * * *   root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/silence-ticker >> /var/log/gate-cron.log 2>&1
+
+# Notification-queue drain backstop (the worker already drains every 30s;
+# this covers worker outages — claim-based, so double-drain is a no-op).
+*/5 * * * *   root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/dispatch-notifications >> /var/log/gate-cron.log 2>&1
+
+# Academic automation (event cadence, per route header */15).
+*/15 * * * *  root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/academic-automation >> /var/log/gate-cron.log 2>&1
+*/15 * * * *  root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/assignment-due-reminders >> /var/log/gate-cron.log 2>&1
+*/15 * * * *  root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/class-confirmation-prompts >> /var/log/gate-cron.log 2>&1
+*/15 * * * *  root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/class-issue-aggregation >> /var/log/gate-cron.log 2>&1
+*/15 * * * *  root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/class-reminders >> /var/log/gate-cron.log 2>&1
+*/15 * * * *  root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/class-review-prompt >> /var/log/gate-cron.log 2>&1
+
+# Complaint SLA sweep — hourly (same job-type cadence as the registered
+# sla-breach entry above).
+0 * * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/complaint-sla-sweep >> /var/log/gate-cron.log 2>&1
+
+# Face-time reconciliation — hourly sweep.
+0 * * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/face-time-reconcile >> /var/log/gate-cron.log 2>&1
+
+# Mess review digest — hourly, self-throttling (idempotent per day via
+# mess_review_digest_log; fires at most once per meal window).
+0 * * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/mess-review-digest >> /var/log/gate-cron.log 2>&1
+
+# Housekeeping + batch reports — daily 04:00 off-peak.
+0 4 * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/mess-review-retention >> /var/log/gate-cron.log 2>&1
+0 4 * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/mess-token-cleanup >> /var/log/gate-cron.log 2>&1
+0 4 * * *     root  curl -sk -X POST -H "x-cron-secret: ${CRON_SECRET}" \
+                ${CRON_BASE}/api/cron/reports >> /var/log/gate-cron.log 2>&1
 EOF
   chmod 600 /etc/cron.d/gate-jobs
   echo "✓ Installed /etc/cron.d/gate-jobs (mode 600 — contains CRON_SECRET)"

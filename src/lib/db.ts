@@ -861,9 +861,13 @@ export async function correctScan(
     return null;
   }
 
-  // Enforce operator gate scope (L2-05)
+  // Enforce operator gate scope (L2-05). `gateId` is the CALLER's current
+  // gate, resolved server-side from users.location_id by the route (GATE-01);
+  // it is never client-supplied. An operator may only correct scans at their
+  // own gate; admin/sysadmin are exempt; an operator with no bound gate
+  // (gateId undefined) is fail-closed (check below is false → blocked).
   const isAdmin = role === "admin" || role === "sysadmin";
-  const isSameGateOperator = role === "operator" && gateId && origScan.location_id === gateId;
+  const isSameGateOperator = role === "operator" && !!gateId && origScan.location_id === gateId;
   if (!isAdmin && role === "operator" && !isSameGateOperator) {
     console.warn('Forbidden: Operator is not authorized to correct scans at another gate:', { userId, gateId, scanGateId: origScan.location_id });
     return null;

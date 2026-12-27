@@ -323,11 +323,13 @@ export async function dispatchAutonomousEvent(event) {
         // so the silence-ticker cron can sweep + escalate if it stays OPEN
         // past due_at. The due_at is computed from the catalog arrival
         // cutoff — zero-hardcoded.
+        // INTG-02: entity_type is NOT NULL in the live DDL — omitting it
+        // made this insert fail on every event (previously swallowed).
         if (event.direction === "IN") {
           await pool.query(
             `INSERT INTO public.deadline_watches
-               (tenant_id, watch_type, entity_id, assigned_role, due_at, status)
-             SELECT 'cej', 'LATE_CHECKIN', $1::uuid, 'hod',
+               (tenant_id, watch_type, entity_type, entity_id, assigned_role, due_at, status)
+             SELECT 'cej', 'LATE_CHECKIN', 'student', $1::uuid, 'hod',
                     $2::timestamptz, 'OPEN'
              WHERE NOT EXISTS (
                SELECT 1 FROM public.deadline_watches w
@@ -336,7 +338,11 @@ export async function dispatchAutonomousEvent(event) {
                  AND date(w.due_at) = date($2::timestamptz)
              )`,
             [event.studentId, event.atIso],
-          ).catch(() => {});
+          ).catch((e) => {
+            // Silent swallows are how INTG-02 stayed invisible: make the
+            // seed failure observable (the sweep is the only escalation path).
+            console.error("[orchestrator] LATE_CHECKIN deadline_watch seed failed:", e?.message ?? e);
+          });
         }
       }
       return;

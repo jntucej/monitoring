@@ -45,6 +45,11 @@ export async function resolveEffectiveRole(
   auth: AuthContext,
   requiredRole: Role | string[],
   scopeEntity: string | null = null,
+  /**
+   * AUTHZ-01/05: the gate is reached by a mutating HTTP method (POST/PATCH/PUT/DELETE).
+   * Read-only delegation rows (can_mutate = FALSE) may satisfy read gates only.
+   */
+  mutates = false,
 ): Promise<{ effectiveRole: string; delegationId: string | null }> {
   const wanted = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
   const callerRoles: string[] = auth.roles?.length ? auth.roles : [auth.role];
@@ -56,6 +61,12 @@ export async function resolveEffectiveRole(
 
   // 2. Delegation fallback: look up an active delegation for any of the
   //    wanted roles, un-revoked, inside its window, matching the scope.
+  //    AUTHZ-01: two fields the DDL carries must actually be enforced:
+  //      - can_mutate: a read-only delegation may not open a mutating gate
+  //        (previously ignored — any active row passed every gate, incl.
+  //        default ["admin","sysadmin"] route gates, via admin→admin grants);
+  //      - requires_approval/approved_by: a pending delegation (approval
+  //        still outstanding) grants nothing.
   const result = await query<DelegationRow>(
     `SELECT id, scope_entity
        FROM public.delegations
@@ -64,8 +75,10 @@ export async function resolveEffectiveRole(
         AND now() BETWEEN starts_at AND expires_at
         AND revoked_at IS NULL
         AND (scope_entity IS NULL OR scope_entity = $3)
+        AND ($4::boolean = FALSE OR can_mutate = TRUE)
+        AND (requires_approval = FALSE OR approved_by IS NOT NULL)
       LIMIT 1`,
-    [auth.userId, wanted, scopeEntity ?? null],
+    [auth.userId, wanted, scopeEntity ?? null, mutates],
   );
   const row = result.rows[0];
   if (row) {

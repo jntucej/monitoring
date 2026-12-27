@@ -357,6 +357,13 @@ export async function sendNotification(
     };
 
     // Create notification record in DB
+    // DB CHECK (schema.sql:244) allows only 'user','role','department','all','parent'
+    // (historical fix 20261030000004 retired 'person' in favor of 'user'). The
+    // in-memory 'person' type means "a specific user" and must persist as 'user'
+    // — persisting 'person' violated the CHECK and every insert failed, so all
+    // scoped-publish call sites dropped rows while reporting success (INTG-01).
+    const dbRecipientType =
+      recipientType === "person" ? "user" : recipientType;
     const { data: notification, error } = await getDbClient()
       .from('notifications')
       .insert({
@@ -366,7 +373,7 @@ export async function sendNotification(
         title,
         message,
         recipient_id: recipientId,
-        recipient_type: recipientType,
+        recipient_type: dbRecipientType,
         channels: finalChannels.length ? '{' + finalChannels.join(',') + '}' : '{}',
         data: data,
         read_at: null,
@@ -376,7 +383,14 @@ export async function sendNotification(
       .single();
 
     if (error) {
-      console.error('Error creating notification in DB, returning memory instance:', error);
+      // Keep the in-memory fallback, but make the failure observable: a CHECK
+      // violation here means the row was NOT persisted and channel delivery
+      // was skipped (silent-drop anti-pattern, INTG-01).
+      console.error(
+        `[notification-service] DB persist FAILED for ${type} (recipient_type=${dbRecipientType}); ` +
+          `in-memory instance returned WITHOUT channel delivery:`,
+        error
+      );
       return newNotifObj;
     }
 

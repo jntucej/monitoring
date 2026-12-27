@@ -12,12 +12,23 @@ export interface TickResult { swept: number; escalated: number }
 
 export async function tickSilenceWatches(tenantId = "cej"): Promise<TickResult> {
   const now = new Date().toISOString();
-  const overdue = await query<{ id: string; watch_type: string; entity_id: string; assigned_role: string; due_at: string }>(
+  // INTG-02: the live table (0056) had no tenant_id/assigned_role columns,
+  // so this SELECT always error'd and `.catch(()=>[])` no-oped the sweep
+  // forever. The 20281230000002 extension adds the columns; pre-existing
+  // rows have tenant_id NULL, which the sweep treats as the default tenant.
+  // The swallow is gone: a transient SQL error now logs and returns zero,
+  // instead of masquerading as "nothing due".
+  const overdueRes = await query<{ id: string; watch_type: string; entity_id: string; assigned_role: string | null; due_at: string }>(
     `SELECT id::text, watch_type, entity_id::text, assigned_role, due_at::text
        FROM public.deadline_watches
-      WHERE tenant_id = $1 AND status = 'OPEN' AND due_at < $2::timestamptz`,
+      WHERE (tenant_id IS NULL OR tenant_id = $1)
+        AND status = 'OPEN' AND due_at < $2::timestamptz`,
     [tenantId, now],
-  ).catch(() => ({ rows: [] }));
+  ).catch((e: unknown) => {
+    console.error("[silence-ticker] overdue-watch sweep failed (will retry next tick):", e instanceof Error ? e.message : e);
+    return { rows: [] };
+  });
+  const overdue = overdueRes;
   let escalated = 0;
   for (const w of overdue.rows) {
     await withOutboxTransaction(

@@ -64,9 +64,14 @@ export async function resolveAttendanceVerdict(
   const config = await loadPolicyConfig();
 
   // 1. Real aggregate attendance for this user.
+  // ATT-01: the status dialect on attendance_records is mixed (lowercase
+  // 'present' from the faculty take path, 'present_*' from admin bulk-import /
+  // live-session, legacy 'PRESENT' pre-backfill, 'late'). "Present-ish" must
+  // span the union — counting only exact 'PRESENT' made exam eligibility ~0%
+  // for students marked present through the primary take path.
   const { rows: attRows } = await query<{ present: number; total: number }>(
     `SELECT
-       COUNT(*) FILTER (WHERE status = 'PRESENT')::int AS present,
+       COUNT(*) FILTER (WHERE status IN ('present','late','present_online','present_offline','present_counted','present_verified','PRESENT'))::int AS present,
        COUNT(*)::int AS total
      FROM public.attendance_records
     WHERE person_id = $1::uuid`,

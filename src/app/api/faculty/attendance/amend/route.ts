@@ -80,10 +80,13 @@ async function implPost(req: NextRequest, ctx: ApiChainContext) {
 
         // 2) Credit the periods as PRESENT records on the last day of the
         //    window (idempotent per student+window).
+        // ATT-01/ATT-02: write the canonical lowercase dialect — the recompute
+        //    below (and roster/upcoming readers) count status IN ('present','late');
+        //    writing 'PRESENT' made these credit rows invisible to their own math.
         for (let i = 0; i < periodsCredited; i++) {
           await client.query(
             `INSERT INTO public.attendance_records (person_id, date, status, dedupe_key, meta, direction)
-             VALUES ($1, $2, 'PRESENT', $3, $4, 'ENTRY')
+             VALUES ($1, $2, 'present', $3, $4, 'ENTRY')
              ON CONFLICT (dedupe_key) DO NOTHING`,
             [studentId, lk.period_end, `amend-${lk.class_id}-${studentId}-${lk.period_end}-${i}`, JSON.stringify({ amendment: true, basis })] as unknown as string[],
           );

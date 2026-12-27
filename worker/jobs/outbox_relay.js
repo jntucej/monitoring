@@ -222,10 +222,16 @@ export async function runOutboxRelay(limit = MAX_BATCH) {
         // failure is logged, not silently swallowed (the old .catch(() => {})
         // hid every DLQ alert).
         try {
+          // INTG-05: notifications.recipient_id is NOT NULL (schema.sql:243).
+          // The alert row targets the sysadmin role — per the inbox reader
+          // convention (lib/db.ts:1067-1074), role-targeted rows carry the
+          // target role in recipient_id. Omitting it made every DLQ alert
+          // insert fail the NOT NULL constraint, so ops never saw dead
+          // events.
           await pool.query(
             `INSERT INTO public.notifications
-               (type, priority, title, message, recipient_type, channels, event_type, scope, actor_role)
-             VALUES ($1, 'critical', $2, $3, 'role', '{in_app}'::text[], 'outbox', 'ops', 'system')`,
+               (type, priority, title, message, recipient_id, recipient_type, channels, event_type, scope, actor_role)
+             VALUES ($1, 'critical', $2, $3, 'sysadmin', 'role', '{in_app}'::text[], 'outbox', 'ops', 'system')`,
             [
               "outbox.dead_letter",
               `Outbox event dead-lettered: ${row.event_type}`,

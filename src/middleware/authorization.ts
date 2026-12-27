@@ -173,8 +173,15 @@ export function withAuthorization(
           // may still hold an active, un-revoked TTL delegation for it
           // (public.delegations; see /api/admin/roles/delegate). The
           // delegation id is carried into the audit trail.
+          // AUTHZ-01: pass the gate's mutability so the resolver enforces
+          // can_mutate — a read-only delegation may not open a mutating
+          // route gate.
           if (!ok) {
-            const resolved = await resolveEffectiveRole(auth, allowed);
+            const mutates =
+              req.method !== "GET" &&
+              req.method !== "HEAD" &&
+              req.method !== "OPTIONS";
+            const resolved = await resolveEffectiveRole(auth, allowed, null, mutates);
             if (resolved.delegationId !== null) {
               ok = true;
               delegationId = resolved.delegationId;

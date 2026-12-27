@@ -164,6 +164,18 @@ async function handlePatch(
     );
   }
 
+  // GATE-01 fix: the operator scope check in correctScan compares the scan's
+  // gate against the CALLER's gate. Passing the scan's own location_id (as
+  // before) made the check always true, so any authenticated user could
+  // correct any scan. Resolve the caller's CURRENT gate fresh from the DB
+  // (JWT-embedded gateId goes stale after claim-gate), mirroring
+  // /api/gate/scan (route.ts:40-48).
+  const dbGate = await query<{ location_id: string | null }>(
+    "SELECT location_id FROM public.users WHERE id = $1 LIMIT 1",
+    [auth.userId]
+  ).catch(() => null);
+  const callerGateId = dbGate?.rows[0]?.location_id ?? auth.gateId;
+
   const corrected = await correctScan(
     scanId,
     newDirection,
@@ -172,7 +184,7 @@ async function handlePatch(
     auth.userId,
     auth.email ?? auth.userId,
     auth.role,
-    original.location_id ?? undefined
+    callerGateId
   );
 
   if (!corrected) {
@@ -198,6 +210,10 @@ export const GET = withApiChain(handleGet, {
 export const PATCH = withApiChain(handlePatch, {
   route: "/api/gate/scan/[id]",
   auth: "user",
+  // GATE-01: corrections rewrite movement/occupancy/audit state — mutation-tier
+  // roles only. (Previously no requiredRole: any authenticated user, incl.
+  // students, could correct any scan within the 1h window.)
+  requiredRole: ["operator", "supervisor", "principal", "admin", "sysadmin"],
   csrf: true,
   rateLimit: {
   windowMs: 60_000,

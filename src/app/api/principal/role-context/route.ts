@@ -62,9 +62,9 @@ async function handleGet(_req: NextRequest, _ctx: { auth: AuthContext }) {
     // Today's student attendance rollup.
     safeRows<{ present: number; absent: number; late: number; total: number }>(
       `SELECT
-         COUNT(*) FILTER (WHERE status = 'PRESENT')::int AS present,
-         COUNT(*) FILTER (WHERE status = 'ABSENT')::int AS absent,
-         COUNT(*) FILTER (WHERE status = 'LATE')::int AS late,
+         COUNT(*) FILTER (WHERE status IN ('present','present_online','present_offline','present_counted','present_verified','PRESENT'))::int AS present,
+         COUNT(*) FILTER (WHERE status IN ('absent','ABSENT'))::int AS absent,
+         COUNT(*) FILTER (WHERE status IN ('late','LATE'))::int AS late,
          COUNT(*)::int AS total
         FROM attendance_records
        WHERE date = CURRENT_DATE
