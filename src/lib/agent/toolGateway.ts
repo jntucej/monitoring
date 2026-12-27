@@ -280,12 +280,15 @@ async function getScheduledSessions(auth: AuthContext): Promise<unknown> {
 }
 
 async function getChangeSet(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
-  const { getChangeSetById } = await import("@/lib/faculty/changeset");
+  const { getChangeSetForOwner } = await import("@/lib/faculty/changeset");
   const changeSetId = typeof args.change_set_id === "string" ? args.change_set_id : undefined;
   if (!changeSetId) {
     return { error: "MISSING_CHANGE_SET_ID" };
   }
-  const cs = await getChangeSetById({ changeSetId });
+  // Ownership-scoped: a caller may only read a change-set that belongs to one
+  // of their own missions. Prevents an IDOR where any agent-read role could
+  // read any faculty member's change-set by guessing its UUID.
+  const cs = await getChangeSetForOwner({ changeSetId, ownerId: auth.userId });
   if (!cs) return { error: "CHANGE_SET_NOT_FOUND" };
   return sanitizeAgentPayload({ role: auth.role, changeSet: cs }, auth.role);
 }

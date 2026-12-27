@@ -60,6 +60,7 @@
     "@aws-sdk/client-s3": "^3.1160.0",
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.8",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@react-aria/utils": "^3.34.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",

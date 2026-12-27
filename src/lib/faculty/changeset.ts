@@ -137,7 +137,12 @@ export async function getLatestChangeSet({
   return mapChangeSetRow(rows[0]);
 }
 
-/** Get a specific change-set version. */
+/** Get a specific change-set version.
+ *
+ * NOTE: unscoped — for internal callers (confirm/execute flows) that already
+ * established ownership upstream. External/agent callers MUST use
+ * {@link getChangeSetForOwner} instead, or they can read any faculty's
+ * change-set by guessing its UUID (IDOR). */
 export async function getChangeSetById({
   changeSetId,
 }: {
@@ -150,6 +155,34 @@ export async function getChangeSetById({
        FROM public.faculty_change_sets
       WHERE id = $1::uuid`,
     [changeSetId],
+  );
+  if (rows.length === 0) return null;
+  return mapChangeSetRow(rows[0]);
+}
+
+/** Get a change-set version ONLY if it belongs to a mission owned by
+ *  {@link ownerId} (the faculty member). Returns null otherwise — a
+ *  non-owner and a missing change-set are indistinguishable, so the route
+ *  cannot be used to enumerate another faculty member's change-sets.
+ *
+ *  Ownership chain: faculty_change_sets.mission_id → faculty_missions.id,
+ *  faculty_missions.faculty_id = ownerId. */
+export async function getChangeSetForOwner({
+  changeSetId,
+  ownerId,
+}: {
+  changeSetId: string;
+  ownerId: string;
+}): Promise<FacultyChangeSet | null> {
+  const { rows } = await query<ChangeSetRow>(
+    `SELECT cs.id, cs.mission_id, cs.version, cs.change_hash, cs.changes,
+            cs.prior_version_id::text, cs.confirmed, cs.confirmed_by::text,
+            cs.confirmed_at, cs.created_at
+       FROM public.faculty_change_sets cs
+       JOIN public.faculty_missions m ON m.id = cs.mission_id
+      WHERE cs.id = $1::uuid
+        AND m.faculty_id = $2::uuid`,
+    [changeSetId, ownerId],
   );
   if (rows.length === 0) return null;
   return mapChangeSetRow(rows[0]);
