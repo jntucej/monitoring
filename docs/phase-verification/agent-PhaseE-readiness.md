@@ -51,8 +51,17 @@
 1. **Real model behavior** — tool-selection accuracy, latency, RAM. Requires authorized Ollama inference. Benchmark is static-estimate only.
 2. **Live chat binding** — `agent-service` is not wired into `/api/bot/chat`. Deliberately pending review.
 3. **Capability review** — 216 identities are `review_required`; none `enabled` until human-approved.
-4. **Assignment/resource scope** — the pipeline injects role + userId server-side, but department/assignment scope resolution is not yet wired into the manifest (the engine's `canInvokeAgentTool` takes an optional `_scope` that is currently unused).
+4. **Assignment/resource scope** — ✅ **IMPLEMENTED** (commit `42231e346`): trusted scope resolver (`scope-resolver.ts`) + execution-time enforcement in `agent-service.ts`. 22 new tests. See §Scope enforcement below.
 5. **Concurrent user work** — faculty-assignments/attendance/academic changes in the tree are not mine and were not committed.
+
+## Scope enforcement (Phase E follow-up, commit `42231e346`)
+
+The critical gap: knowing a role can access a capability does not establish the user can access a *particular* department/class/subject/record.
+
+- **Trusted resolver** (`src/lib/agent/scope-resolver.ts`): resolves institution (`users.location_id`), departments (`users.department_id` + `user_departments`), classes/subjects (`faculty_assignments JOIN classes`) from authoritative server-side data. `assertScopeAllows` takes ONLY the resolved scope + a claim — no role/userId parameter, so scope cannot be widened by the caller. Fails closed on resolver failure and empty scope.
+- **Execution-time enforcement** (`agent-service.ts`): scope is re-resolved at call time (a manifest is never permanent authorization); resource claims extracted from untrusted tool args are validated against scope BEFORE the gateway. Resolver failure or any out-of-scope claim → `scope_denied` + denied trace, gateway never reached.
+- **Tests (22):** assigned class allow · another faculty's class deny · fabricated department deny · cross-institution deny · resolver-failure fail-closed · revoked-assignment immediate deny · self-scoped tools still run · scope re-resolved per request · traced decisions.
+- **Verification:** full suite 2056 passed / 0 failed; tsc clean; `role-tool-gating` green. Independent adversarial review: see final report.
 
 ## Rollback
 
