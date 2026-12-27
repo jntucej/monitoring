@@ -32,6 +32,7 @@ import {
   ListChecks,
   MapPin,
   Ticket,
+  FileText,
 } from "lucide-react";
 import { useFacultyState } from "@/hooks/useFacultyState";
 import { useApiResource } from "@/hooks/useApiResource";
@@ -276,6 +277,66 @@ export function FacultyDashboardShell() {
             );
           })}
         </nav>
+
+        {/* ── AI Assistant Shortcuts ────────────────────────────────── */}
+        <div className="flex flex-wrap gap-2 mt-3">
+          <button
+            type="button"
+            onClick={() =>
+              (window as any).__cejosOpenAgent?.({
+                sourcePage: "/faculty",
+                operationType: "attendance_daily",
+                initialMessage: "Prepare today's attendance for all my classes.",
+              })
+            }
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-action-primary/30 bg-action-primary/5 px-3 py-1.5 text-xs font-semibold text-action-primary transition-colors hover:bg-action-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+          >
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            Prepare Today's Attendance
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              (window as any).__cejosOpenAgent?.({
+                sourcePage: "/faculty",
+                operationType: "marks_submit",
+                initialMessage: "Prepare internal marks for my classes.",
+              })
+            }
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-action-primary/30 bg-action-primary/5 px-3 py-1.5 text-xs font-semibold text-action-primary transition-colors hover:bg-action-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+          >
+            <FileText className="size-3.5" aria-hidden="true" />
+            Prepare Marks
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              (window as any).__cejosOpenAgent?.({
+                sourcePage: "/faculty",
+                operationType: "attendance_dispute",
+                initialMessage: "Show my pending attendance disputes.",
+              })
+            }
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-action-primary/30 bg-action-primary/5 px-3 py-1.5 text-xs font-semibold text-action-primary transition-colors hover:bg-action-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+          >
+            <AlertTriangle className="size-3.5" aria-hidden="true" />
+            Review Disputes
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              (window as any).__cejosOpenAgent?.({
+                sourcePage: "/faculty",
+                operationType: "mentee_summary",
+                initialMessage: "Prepare my mentee progress summary.",
+              })
+            }
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-action-primary/30 bg-action-primary/5 px-3 py-1.5 text-xs font-semibold text-action-primary transition-colors hover:bg-action-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-primary"
+          >
+            <Users className="size-3.5" aria-hidden="true" />
+            Mentee Summary
+          </button>
+        </div>
 
         {/* ── Today ────────────────────────────────────────────────── */}
         <div id="today" className="scroll-mt-20">

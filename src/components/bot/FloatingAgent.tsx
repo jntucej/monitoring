@@ -22,11 +22,13 @@ import React, {
   useState,
 } from "react";
 import dynamic from "next/dynamic";
-import { X, MessageSquare, Sparkles } from "lucide-react";
+import { X, MessageSquare, Sparkles, Bell } from "lucide-react";
 import { useBotStore, type BotMsg } from "./store";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { useSpeechSynthesis } from "@/hooks/useSpeechSynthesis";
 import { useAuthStore } from "@/stores/authStore";
+import { FacultySmartInbox } from "./FacultySmartInbox";
+import { useFloatingAgent } from "./FloatingAgentContext";
 
 // The real chat panel (messages, composer, voice) — heavy, so it only loads
 // when the user actually opens the overlay. Driven by the same store the
@@ -614,9 +616,16 @@ export function FloatingAgent() {
       setConversationId(newSessionId);
     }, [setConversationId]);
 
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, openAgent, closeAgent, pendingContext } = useFloatingAgent();
   const [mode, setMode] = useState<Mode>("IDLE");
-  const [view, setView] = useState<"voice" | "chat">("voice");
+  const [view, setView] = useState<"voice" | "chat" | "inbox">("voice");
+
+  // Expose openAgent globally so faculty page shortcuts can launch the agent
+  // with pre-filled context. Stored on window for imperative access.
+  if (typeof window !== "undefined") {
+    (window as any).__cejosOpenAgent = openAgent;
+    (window as any).__cejosCloseAgent = closeAgent;
+  }
 
   // STT — real mic transcript + listening flag
   const stt = useSpeechRecognition({
@@ -690,17 +699,17 @@ export function FloatingAgent() {
 
   // Drag + long-press handlers
   const activate = useCallback(() => {
-    setIsOpen(true);
+    openAgent();
     requestVoiceMode();
-  }, [requestVoiceMode]);
+  }, [openAgent, requestVoiceMode]);
 
   const dismiss = useCallback(() => {
     if (stt.listening) stt.stop();
     ttsStop();
     clearVoiceMode();
     setView("voice");
-    setIsOpen(false);
-  }, [stt, ttsStop, clearVoiceMode]);
+    closeAgent();
+  }, [stt, ttsStop, clearVoiceMode, closeAgent]);
 
   const {
     orbWrapperRef,
@@ -836,6 +845,17 @@ export function FloatingAgent() {
                 >
                   <MessageSquare className="w-3 h-3" /> Chat
                 </button>
+                <button
+                  onClick={() => setView("inbox")}
+                  aria-label="Action inbox"
+                  className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider transition ${
+                    view === "inbox"
+                      ? "bg-amber-500/25 text-amber-200"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <Bell className="w-3 h-3" /> Inbox
+                </button>
               </div>
 
               <button
@@ -881,6 +901,16 @@ export function FloatingAgent() {
                 onSessionChange={onSessionChange}
                 onSwitchToVoice={() => setView("voice")}
                 apiBaseUrl={apiBaseUrl}
+              />
+            </div>
+          ) : view === "inbox" ? (
+            <div className="w-full max-w-xl mx-auto rounded-2xl bg-[#0B1120]/85 border border-white/10 shadow-2xl overflow-hidden max-h-full">
+              <FacultySmartInbox
+                className="p-4"
+                onActionSelect={(action) => {
+                  setView("chat");
+                  // The agent will handle the action selection via chat
+                }}
               />
             </div>
           ) : (

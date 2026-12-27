@@ -49,9 +49,16 @@ export const ToolAuthorizations: Record<string, ToolAuthorization> = {
   get_unnoted_circulars: { tool: "get_unnoted_circulars", requiredCapabilities: ["agent.read"] },
   explain_workflow_status: { tool: "explain_workflow_status", requiredCapabilities: ["agent.read"] },
   draft_action: { tool: "draft_action", requiredCapabilities: ["agent.propose"] },
+  get_faculty_context: { tool: "get_faculty_context", requiredCapabilities: ["agent.read"] },
+  get_faculty_missions: { tool: "get_faculty_missions", requiredCapabilities: ["agent.read"] },
+  get_pending_actions: { tool: "get_pending_actions", requiredCapabilities: ["agent.read"] },
+  get_scheduled_sessions: { tool: "get_scheduled_sessions", requiredCapabilities: ["agent.read"] },
+  get_change_set: { tool: "get_change_set", requiredCapabilities: ["agent.read"] },
+  prepare_attendance: { tool: "prepare_attendance", requiredCapabilities: ["agent.propose"] },
+  prepare_marks: { tool: "prepare_marks", requiredCapabilities: ["agent.propose"] },
 };
 
-const AGENT_READ_ROLES = new Set([
+export const AGENT_READ_ROLES = new Set([
   "student", "faculty", "staff", "hod", "deputy_warden", "hostel_manager",
   "oie", "exam_branch", "exam_superintendent", "vice_principal", "principal",
   "admin", "sysadmin", "operator", "supervisor", "caretaker", "emo",
@@ -60,7 +67,7 @@ const AGENT_READ_ROLES = new Set([
   "guardian", "parent",
 ]);
 
-const AGENT_DRAFT_ROLES = new Set([
+export const AGENT_DRAFT_ROLES = new Set([
   "faculty", "staff", "hod", "deputy_warden", "hostel_manager",
   "oie", "exam_branch", "exam_superintendent", "vice_principal", "principal",
   "admin", "sysadmin", "operator", "supervisor", "dean", "chief_warden",
@@ -69,10 +76,12 @@ const AGENT_DRAFT_ROLES = new Set([
 
 export function canInvokeAgentTool(
   role: string,
-  toolName: "get_pending_items" | "get_unnoted_circulars" | "explain_workflow_status" | "draft_action",
+  toolName: "get_pending_items" | "get_unnoted_circulars" | "explain_workflow_status" | "draft_action"
+    | "get_faculty_context" | "get_faculty_missions" | "get_pending_actions" | "get_scheduled_sessions" | "get_change_set"
+    | "prepare_attendance" | "prepare_marks",
   _scope?: string,
 ): boolean {
-  if (toolName === "draft_action") {
+  if (toolName === "draft_action" || toolName === "prepare_attendance" || toolName === "prepare_marks") {
     return AGENT_DRAFT_ROLES.has(role);
   }
   return AGENT_READ_ROLES.has(role);

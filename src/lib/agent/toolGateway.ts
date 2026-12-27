@@ -2,12 +2,20 @@ import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
 import { sanitizeAgentPayload } from "./redactor";
 import { canInvokeAgentTool } from "../../../model-runtime/permission-engine";
+import type { FacultyMissionStatus } from "@/lib/faculty/types";
 
 export type AgentToolName =
   | "get_pending_items"
   | "get_unnoted_circulars"
   | "explain_workflow_status"
-  | "draft_action";
+  | "draft_action"
+  | "get_faculty_context"
+  | "get_faculty_missions"
+  | "get_pending_actions"
+  | "get_scheduled_sessions"
+  | "get_change_set"
+  | "prepare_attendance"
+  | "prepare_marks";
 
 export interface DraftActionCard {
   kind: "draft_action";
@@ -213,6 +221,96 @@ export function buildDraftAction(
   );
 }
 
+// ── Faculty context resolver ──────────────────────────────────────────────
+
+async function getFacultyContext(auth: AuthContext): Promise<unknown> {
+  const { resolveFacultyAssignmentContext } = await import("@/lib/faculty/context-resolver");
+  const ctx = await resolveFacultyAssignmentContext(auth);
+  return sanitizeAgentPayload({ role: auth.role, ...ctx }, auth.role);
+}
+
+async function getFacultyMissions(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { listFacultyMissions } = await import("@/lib/faculty/mission");
+  const status = typeof args.status === "string" ? (args.status as FacultyMissionStatus) : undefined;
+  const limit = typeof args.limit === "number" ? args.limit : 50;
+  const offset = typeof args.offset === "number" ? args.offset : 0;
+  const missions = await listFacultyMissions({ auth, status, limit, offset });
+  return sanitizeAgentPayload({ role: auth.role, missions }, auth.role);
+}
+
+async function getPendingActions(auth: AuthContext): Promise<unknown> {
+  const { resolveFacultyAssignmentContext } = await import("@/lib/faculty/context-resolver");
+  const { listFacultyMissions } = await import("@/lib/faculty/mission");
+
+  const [ctx, missions] = await Promise.all([
+    resolveFacultyAssignmentContext(auth),
+    listFacultyMissions({ auth, limit: 100 }),
+  ]);
+
+  // Pending actions = missions awaiting confirmation + disputes + upcoming deadlines
+  const pending = missions.filter(
+    (m) =>
+      m.status === "AWAITING_CONFIRMATION" ||
+      m.status === "NEEDS_CORRECTION" ||
+      m.status === "REQUESTED",
+  );
+
+  const disputes = ctx.pendingOperations.map((op) => ({
+    id: op.id,
+    type: op.type,
+    title: op.title,
+    deadline: op.deadline,
+    urgency: op.urgency,
+  }));
+
+  return sanitizeAgentPayload(
+    {
+      role: auth.role,
+      pendingActions: pending.map((m) => ({
+        id: m.id,
+        type: m.operationType,
+        title: m.originalRequest,
+        status: m.status,
+        deadline: null,
+        urgency: "medium" as const,
+      })),
+      disputes,
+      scheduledSessions: ctx.scheduledSessions,
+    },
+    auth.role,
+  );
+}
+
+async function getScheduledSessions(auth: AuthContext): Promise<unknown> {
+  const { resolveFacultyAssignmentContext } = await import("@/lib/faculty/context-resolver");
+  const ctx = await resolveFacultyAssignmentContext(auth);
+  return sanitizeAgentPayload(
+    { role: auth.role, scheduledSessions: ctx.scheduledSessions },
+    auth.role,
+  );
+}
+
+async function getChangeSet(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getChangeSetById } = await import("@/lib/faculty/changeset");
+  const changeSetId = typeof args.change_set_id === "string" ? args.change_set_id : undefined;
+  if (!changeSetId) {
+    return { error: "MISSING_CHANGE_SET_ID" };
+  }
+  const cs = await getChangeSetById({ changeSetId });
+  if (!cs) return { error: "CHANGE_SET_NOT_FOUND" };
+  return sanitizeAgentPayload({ role: auth.role, changeSet: cs }, auth.role);
+}
+
+async function prepareAttendance(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareAttendanceMission } = await import("@/lib/agent/tools/faculty/attendance");
+  return prepareAttendanceMission(auth, args);
+}
+
+async function prepareMarks(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { prepareMarksMission } = await import("@/lib/agent/tools/faculty/marks");
+  return prepareMarksMission(auth, args);
+}
+
 export async function executeAgentTool(
   auth: AuthContext,
   tool: AgentToolName,
@@ -249,5 +347,19 @@ export async function executeAgentTool(
       });
       return { tool, ok: true, data: draft, draft };
     }
+    case "get_faculty_context":
+      return { tool, ok: true, data: await getFacultyContext(auth) };
+    case "get_faculty_missions":
+      return { tool, ok: true, data: await getFacultyMissions(auth, args) };
+    case "get_pending_actions":
+      return { tool, ok: true, data: await getPendingActions(auth) };
+    case "get_scheduled_sessions":
+      return { tool, ok: true, data: await getScheduledSessions(auth) };
+    case "get_change_set":
+      return { tool, ok: true, data: await getChangeSet(auth, args) };
+    case "prepare_attendance":
+      return { tool, ok: true, data: await prepareAttendance(auth, args) };
+    case "prepare_marks":
+      return { tool, ok: true, data: await prepareMarks(auth, args) };
   }
 }

@@ -18,6 +18,7 @@ import { ShakeDetector } from "@/components/shared/ShakeDetector";
 import { RoleThemeProvider } from "@/components/RoleThemeProvider";
 import { InspectOverlay } from "@/components/shared/InspectOverlay";
 import { GlobalLockdownBanner } from "@/components/shared/GlobalLockdownBanner";
+import { FloatingAgentProvider } from "@/components/bot/FloatingAgentContext";
 
 // The floating agent UI (glassmorphism + 3-mode particle visualizer). This is
 // the single bot entry point. Split into its own lazy chunk so it only
@@ -173,7 +174,11 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
               inert on desktop / no sensor API. Mounted in every non-marketing
               page so mobile users get one-shake bug reporting anywhere. */}
           {!isMarketing && <ShakeDetector />}
-          {!isMarketing && !isGateKiosk && <FloatingAgent />}
+          {!isMarketing && !isGateKiosk && (
+            <FloatingAgentProvider>
+              <FloatingAgent />
+            </FloatingAgentProvider>
+          )}
           {/* InspectOverlay: dev-only click interceptor that reads .app-map.json
               and shows a passive inspect panel. No-ops in production builds and
               is inert unless the URL carries ?inspect — it can never appear in a
