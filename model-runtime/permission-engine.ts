@@ -434,6 +434,24 @@ export const FACULTY_READ_TOOLS = [
   "get_faculty_calendar_events",
   "get_faculty_subject_details",
   "get_faculty_permission_tickets",
+  // Faculty mission / change-set tools. These operate on the caller's OWN
+  // faculty missions (listFacultyMissions filters faculty_id = auth.userId;
+  // get_change_set is ownership-scoped via getChangeSetForOwner), so they are
+  // gated to the faculty context family instead of falling through to the
+  // broad AGENT_READ_ROLES gate.
+  "get_faculty_missions",
+  "get_pending_actions",
+  "get_scheduled_sessions",
+  "get_change_set",
+] as const satisfies readonly AgentToolIdentity[];
+
+// Staff Role Intelligence read tools. Gated to the staff context family so a
+// non-staff role no longer falls through to the broad AGENT_READ_ROLES gate.
+// (The staff prepare_* mutation tools are separately gated by AGENT_DRAFT_ROLES.)
+export const STAFF_READ_ROLES = new Set(["staff", "admin", "sysadmin"]);
+export const STAFF_READ_TOOLS = [
+  "get_staff_context",
+  "get_staff_responsibility_summary",
 ] as const satisfies readonly AgentToolIdentity[];
 
 export const HOD_READ_ROLES = new Set(["hod", "admin", "sysadmin", "principal", "vice_principal", "dean"]);
@@ -683,6 +701,13 @@ export function canInvokeAgentTool(
   }
   if (FACULTY_READ_TOOLS.includes(toolName as (typeof FACULTY_READ_TOOLS)[number])) {
     return FACULTY_READ_ROLES.has(role);
+  }
+  // Staff Role Intelligence read tools are staff-context scoped: only staff
+  // (and the admin escalation pair) may invoke them. Stricter than the generic
+  // AGENT_READ_ROLES gate — a student/faculty asking for staff data through the
+  // conversational surface gets denied.
+  if (STAFF_READ_TOOLS.includes(toolName as (typeof STAFF_READ_TOOLS)[number])) {
+    return STAFF_READ_ROLES.has(role);
   }
   if (HOD_READ_TOOLS.includes(toolName as (typeof HOD_READ_TOOLS)[number])) {
     return HOD_READ_ROLES.has(role);

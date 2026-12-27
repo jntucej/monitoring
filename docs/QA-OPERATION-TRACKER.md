@@ -131,20 +131,28 @@
 - Tests: `tests/unit/changeset-idor.test.ts` (7 tests, pass; proven non-vacuous
   by reverting gateway → 2 fail).
 
-### Open role-gating question (NOT yet fixed — needs decision)
+### Open role-gating question → RESOLVED (tightened this session)
 
-The 8 fall-through tools (`get_pending_items`, `get_unnoted_circulars`,
-`get_faculty_missions`, `get_pending_actions`, `get_scheduled_sessions`,
-`get_change_set`, `get_staff_context`, `get_staff_responsibility_summary`) are
-NOT in any role-specific `*_READ_TOOLS` list, so they fall through to the broad
-`AGENT_READ_ROLES` gate (all 40 roles). Several are faculty/staff-specific
-(`get_faculty_missions`, `get_change_set`, `get_staff_context`). They are
-ownership-scoped at the data layer (missions filter `faculty_id = auth.userId`;
-change-set now owner-checked), so there is no cross-user LEAK, but the broad
-gate lets e.g. a student invoke `get_faculty_missions` and get an empty result
-rather than a clean 403. Recommend adding these to the appropriate
-`FACULTY_READ_TOOLS` / `STAFF_READ_TOOLS` lists — flagged, not changed (would
-alter role behaviour; confirm before tightening).
+The 8 fall-through tools were tightened as follows (all via
+`tests/unit/role-tool-gating.test.ts`, 33 tests, proven non-vacuous):
+
+- **Faculty family** (added to `FACULTY_READ_TOOLS`, gate =
+  `FACULTY_READ_ROLES`: faculty/hod/dean/vice_principal/principal/admin/sysadmin/
+  controller_examinations/addl_controller_*): `get_faculty_missions`,
+  `get_pending_actions`, `get_scheduled_sessions`, `get_change_set`.
+  These operate on the caller's OWN missions (data-layer ownership-scoped), so
+  the faculty family is the correct gate; student/staff/operator/etc. now get a
+  clean denial instead of an empty result.
+- **Staff family** (new `STAFF_READ_TOOLS` + `STAFF_READ_ROLES` =
+  staff/admin/sysadmin, new gate branch in `canInvokeAgentTool`):
+  `get_staff_context`, `get_staff_responsibility_summary`.
+- **Deliberately left generic** (campus-wide circular data, stay on the broad
+  `AGENT_READ_ROLES` fallback): `get_pending_items`, `get_unnoted_circulars`.
+  Pinned by a test so they are not accidentally pulled into a role list.
+
+Files: `model-runtime/permission-engine.ts`, `tests/unit/role-tool-gating.test.ts`.
+Verification: 67 tests across 4 new suites pass; all 4 role suites green
+(staff 23, faculty 30, hod 19, student 22); typecheck 0 errors in my files.
 
 ---
 
