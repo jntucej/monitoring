@@ -111,7 +111,12 @@ export function ImportWizard({ sources, onCommitted }: ImportWizardProps) {
     if (!adapter || !state.parsed || !state.validation) return;
     dispatch({ type: "COMMIT_STARTED" });
     try {
-      const commit = await adapter.commit(state.parsed, state.validation, { skipInvalid: false });
+      const commit = await adapter.commit(state.parsed, state.validation, { skipInvalid: state.skipInvalid });
+      if (commit.committed === false) {
+        dispatch({ type: "COMMIT_FAILED", error: commit.reason ?? "Commit was refused." });
+        notify(commit.reason ?? "Commit was refused.", "error");
+        return;
+      }
       dispatch({ type: "COMMIT_SUCCEEDED", commit });
       notify("Import committed successfully.", "success");
       // Refresh affected data through the host's existing mechanism. The
@@ -121,7 +126,7 @@ export function ImportWizard({ sources, onCommitted }: ImportWizardProps) {
       dispatch({ type: "COMMIT_FAILED", error: e instanceof Error ? e.message : "Commit failed." });
       notify(e instanceof Error ? e.message : "Commit failed.", "error");
     }
-  }, [adapter, state.parsed, state.validation, notify, onCommitted]);
+  }, [adapter, state.parsed, state.validation, state.skipInvalid, notify, onCommitted]);
 
   const handleReset = useCallback(() => {
     dispatch({ type: "RESET" });
@@ -186,6 +191,8 @@ export function ImportWizard({ sources, onCommitted }: ImportWizardProps) {
           validation={state.validation}
           loading={state.loading}
           error={state.error}
+          skipInvalid={state.skipInvalid}
+          onSkipInvalidChange={(value) => dispatch({ type: "SET_SKIP_INVALID", value })}
           onConfirm={handleCommit}
           onBack={() => dispatch({ type: "BACK" })}
         />

@@ -88,6 +88,14 @@ export interface CommitResult {
     corrected?: string | null;
     rejected?: string | null;
   } | null;
+  /** True when the server committed the batch (false = refused/partial). */
+  committed?: boolean;
+  /** Server reason when not committed (VALIDATION_FAILED | NOTHING_TO_COMMIT | ...). */
+  reason?: string | null;
+  /** Server-side per-item report when the server provides one. */
+  report?: unknown;
+  /** Server-side written counts when the server provides them. */
+  written?: Record<string, number> | null;
 }
 
 export interface UploadInput {

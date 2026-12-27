@@ -20,12 +20,15 @@ export interface ConfirmationProps {
   validation: ValidationResult;
   loading: boolean;
   error: string | null;
+  skipInvalid: boolean;
+  onSkipInvalidChange: (value: boolean) => void;
   onConfirm: () => void;
   onBack: () => void;
 }
 
-export function Confirmation({ source, validation, loading, error, onConfirm, onBack }: ConfirmationProps) {
+export function Confirmation({ source, validation, loading, error, skipInvalid, onSkipInvalidChange, onConfirm, onBack }: ConfirmationProps) {
   const isCsv = source === "students" || source === "staff";
+  const showSkipInvalid = source === "academic-config";
   const willCommit = validation.summary.valid + validation.summary.warning;
   const quarantined = validation.summary.invalid;
 
@@ -68,6 +71,21 @@ export function Confirmation({ source, validation, loading, error, onConfirm, on
               )}
             </ul>
           </div>
+
+          {showSkipInvalid && (
+            <label className="flex items-start gap-2 text-sm text-text-secondary">
+              <input
+                type="checkbox"
+                checked={skipInvalid}
+                onChange={(e) => onSkipInvalidChange(e.target.checked)}
+                disabled={loading}
+                data-testid="wizard-skip-invalid"
+              />
+              <span>
+                Skip invalid rows — commit only valid rows; invalid rows are not written.
+              </span>
+            </label>
+          )}
 
           {error && (
             <div

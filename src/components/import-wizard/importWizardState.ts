@@ -35,6 +35,7 @@ export interface WizardState {
   parsed: ParseResult | null;
   validation: ValidationResult | null;
   commit: CommitResult | null;
+  skipInvalid: boolean;
   error: string | null;
   loading: boolean;
 }
@@ -51,6 +52,7 @@ export type WizardAction =
   | { type: "COMMIT_STARTED" }
   | { type: "COMMIT_SUCCEEDED"; commit: CommitResult }
   | { type: "COMMIT_FAILED"; error: string }
+  | { type: "SET_SKIP_INVALID"; value: boolean }
   | { type: "NEXT" }
   | { type: "GO_TO"; stage: ImportStage }
   | { type: "RETRY" }
@@ -63,6 +65,7 @@ export const INITIAL_WIZARD_STATE: WizardState = {
   parsed: null,
   validation: null,
   commit: null,
+  skipInvalid: false,
   error: null,
   loading: false,
 };
@@ -134,6 +137,9 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     case "COMMIT_FAILED":
       // Stay on confirm so the operator can correct/retry; never show results.
       return { ...state, loading: false, error: action.error, commit: null, stage: "confirm" };
+
+    case "SET_SKIP_INVALID":
+      return { ...state, skipInvalid: action.value };
 
     case "NEXT": {
       // Advance one stage when gated; results are only reachable via a

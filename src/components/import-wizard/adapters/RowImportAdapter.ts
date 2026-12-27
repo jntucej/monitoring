@@ -171,6 +171,10 @@ export abstract class RowImportAdapter implements ImportLifecycle {
     const data = res.body.data ?? res.body;
     return {
       ok: data?.ok !== false && res.ok,
+      committed: data?.committed !== false,
+      reason: data?.reason ?? null,
+      report: data?.report ?? null,
+      written: data?.written ?? null,
       summary: data ?? {},
       auditRef: data?.auditRef ?? null,
       exports: null,

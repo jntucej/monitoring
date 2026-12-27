@@ -421,3 +421,58 @@ describe("buildAdapter registry", () => {
     expect(buildAdapter("staff")).toBeInstanceOf(StaffImportAdapter);
   });
 });
+
+// ---------------------------------------------------------------------------
+// skipInvalid wiring + commit-failure gating (regression)
+// ---------------------------------------------------------------------------
+
+describe("skipInvalid and commit-failure gating", () => {
+  const jsonParsed = {
+    fileName: "c.json",
+    payload: { a: 1 },
+    mappingRequired: false,
+    mapping: {},
+  };
+  const validation = { rows: [], summary: { total: 0, valid: 0, warning: 0, invalid: 0 }, batch: { id: "B1", code: "B1" } };
+
+  it("SET_SKIP_INVALID toggles the flag and persists across a commit", () => {
+    let s = wizardReducer(INITIAL_WIZARD_STATE, { type: "SELECT_SOURCE", source: "academic-config" });
+    s = wizardReducer(s, { type: "SET_SKIP_INVALID", value: true });
+    expect(s.skipInvalid).toBe(true);
+    s = wizardReducer(s, { type: "PARSE_SUCCEEDED", parsed: jsonParsed });
+    s = wizardReducer(s, { type: "VALIDATE_SUCCEEDED", validation });
+    s = wizardReducer(s, { type: "COMMIT_SUCCEEDED", commit: { ok: true, committed: true, summary: { committed: 1 } } });
+    expect(s.skipInvalid).toBe(true);
+    expect(s.stage).toBe("results");
+    s = wizardReducer(s, { type: "SET_SKIP_INVALID", value: false });
+    expect(s.skipInvalid).toBe(false);
+  });
+
+  it("RESET clears skipInvalid", () => {
+    let s = wizardReducer(INITIAL_WIZARD_STATE, { type: "SELECT_SOURCE", source: "academic-config" });
+    s = wizardReducer(s, { type: "SET_SKIP_INVALID", value: true });
+    s = wizardReducer(s, { type: "RESET" });
+    expect(s.skipInvalid).toBe(false);
+    expect(s).toEqual(INITIAL_WIZARD_STATE);
+  });
+
+  it("SELECT_SOURCE resets skipInvalid when switching sources", () => {
+    let s = wizardReducer(INITIAL_WIZARD_STATE, { type: "SELECT_SOURCE", source: "students" });
+    s = wizardReducer(s, { type: "SET_SKIP_INVALID", value: true });
+    expect(s.skipInvalid).toBe(true);
+    s = wizardReducer(s, { type: "SELECT_SOURCE", source: "staff" });
+    expect(s.skipInvalid).toBe(false);
+    expect(s.stage).toBe("upload");
+  });
+
+  it("COMMIT_FAILED stays on confirm and never reaches results", () => {
+    let s = wizardReducer(INITIAL_WIZARD_STATE, { type: "SELECT_SOURCE", source: "academic-config" });
+    s = wizardReducer(s, { type: "PARSE_SUCCEEDED", parsed: jsonParsed });
+    s = wizardReducer(s, { type: "VALIDATE_SUCCEEDED", validation });
+    s = wizardReducer(s, { type: "COMMIT_FAILED", error: "VALIDATION_FAILED" });
+    expect(s.stage).toBe("confirm");
+    expect(s.commit).toBeNull();
+    expect(s.error).toBe("VALIDATION_FAILED");
+    expect(canAdvanceTo(s, "results")).toBe(false);
+  });
+});

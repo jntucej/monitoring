@@ -120,8 +120,12 @@ export class AcademicConfigAdapter implements ImportLifecycle {
     }
     const data = res.body.data ?? res.body;
     return {
-      ok: data?.ok === true || res.ok,
-      summary: data?.summary ?? {},
+      ok: data?.ok !== false && res.ok,
+      committed: data?.committed !== false,
+      reason: data?.reason ?? null,
+      report: data?.report ?? null,
+      written: data?.written ?? null,
+      summary: (data?.summary as Record<string, unknown>) ?? {},
       auditRef: data?.auditRef ?? data?.transactionId ?? null,
       exports: null,
     };
