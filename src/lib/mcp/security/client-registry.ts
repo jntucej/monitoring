@@ -263,3 +263,45 @@ export function __resetClientRegistryForTests(): void {
   killSwitchInfo = null;
   persistClientHook = null;
 }
+
+/**
+ * Hydrate a client record from the DB into the in-memory registry at startup.
+ * Used by persistence.ts loadPersistedClients(). Does NOT trigger the
+ * persistence hook (avoids a write-back loop).
+ */
+export function hydrateClientFromDb(record: {
+  clientId: string;
+  name: string;
+  ownerId: string;
+  redirectUris: string[] | string;
+  scopes: string[] | string;
+  status: ExternalClientStatus;
+  createdAt: string | Date;
+  expiresAt: string | Date | null;
+  lastActivityAt: string | Date | null;
+  secretHash: string;
+  statusReason: string | null;
+  statusChangedAt: string | Date | null;
+  statusChangedBy: string | null;
+}): void {
+  const parseJson = (v: string[] | string): string[] =>
+    Array.isArray(v) ? v : JSON.parse(v || "[]");
+  const toIso = (v: string | Date | null): string | null =>
+    v === null ? null : v instanceof Date ? v.toISOString() : String(v);
+
+  clients.set(record.clientId, {
+    clientId: record.clientId,
+    name: record.name,
+    ownerId: record.ownerId,
+    redirectUris: parseJson(record.redirectUris),
+    scopes: parseJson(record.scopes),
+    status: record.status,
+    createdAt: toIso(record.createdAt) ?? new Date().toISOString(),
+    expiresAt: toIso(record.expiresAt),
+    lastActivityAt: toIso(record.lastActivityAt),
+    secretHash: record.secretHash,
+    statusReason: record.statusReason,
+    statusChangedAt: toIso(record.statusChangedAt),
+    statusChangedBy: record.statusChangedBy,
+  });
+}
