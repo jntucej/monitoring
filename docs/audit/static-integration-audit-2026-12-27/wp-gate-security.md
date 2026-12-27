@@ -18,7 +18,7 @@ IDs used in §3/§4. Handler = route file (export line) → primary service/tabl
 | G-03 | PATCH /api/gate/scan/[id] (correction) | `route.ts:198` | `correctScan` `src/lib/db.ts:843` → inserts `movement_logs` is_correction row | movements detail page | **No requiredRole + nullified scope check — GATE-01 (P0)** |
 | G-04 | POST /api/gate/scan/mess | `route.ts:170` | withMutationGuard, TIER operator/mess_incharge | mess station UI | Guarded |
 | G-05 | GET/POST /api/gate/verify-pass | `route.ts:284/289` | `permissions` (+legacy `location_passes`), `users`, QR HMAC/JWT `src/lib/qr-token.ts` | gate UI pre-scan pass check | Guarded (auth:user; GET no role tier, POST mutation-guard) |
-| G-06 | GET /api/gate/verify-leave-chain | `route.ts:74` | `leave_requests` | gate override flow | Guarded (operator..sysadmin) |
+| G-06 | GET /api/gate/verify-leave-chain | `route.ts:77` | `leave_requests` | gate override flow | Guarded (operator..sysadmin) |
 | G-07 | POST /api/gate/verify-face | `route.ts:152` | `src/lib/face-match.ts` (external FACE_MATCH_URL), `users.photo`, `isDeviceTypeEnabled` | gate kiosk face verify | Guarded (mutation-guard, operator/admin/sysadmin, 60/min); fail-closed |
 | G-08 | POST /api/gate/verify-thumbprint | `route.ts:48` | `verifyThumbprint` `src/lib/db.ts:1789+` (bcrypt `users.thumbprint_hash`) | gate kiosk | Guarded (same tier); no write path here |
 | G-09 | GET/POST /api/gate/events | `route.ts:115/127` | `recordGateEvent` `src/lib/gate/events.ts` → per-type tables (`location_exceptions`, `emergency_alerts`, `location_devices`…) | gate operator form UI; streams to gate/stream ring | Guarded (withActiveShift + mutation-guard) |

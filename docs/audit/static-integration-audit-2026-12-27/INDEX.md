@@ -17,7 +17,7 @@
 | 8 | Academic scheduling integration report | wp-scheduling-time.md §1–2 (WP-SCHED) | IN PROGRESS |
 | 9 | Gate & security scheduling report | wp-scheduling-time.md (WP-SCHED) + wp-gate-security.md (WP-GATE) | IN PROGRESS |
 | 10 | Attendance integration report | wp-attendance.md (WP-ATTEND) | IN PROGRESS |
-| 11 | Gate/Path integration report | wp-gate-security.md (WP-GATE) | IN PROGRESS |
+| 11 | Gate/Path integration report | wp-gate-security.md (WP-GATE) | **COMPLETE** (package 1/7 in) |
 | 12 | Pass/token/QR integration report | wp-passes-qr-guardian.md (WP-PASS) | IN PROGRESS |
 | 13 | Cross-module dependency graph | wp-crossmodule-db-jobs.md §1 (WP-INTG) → master Mermaid in 00-executive-summary.md | IN PROGRESS |
 | 14 | Event/notification integration report | wp-crossmodule-db-jobs.md §2 (WP-INTG) | IN PROGRESS |

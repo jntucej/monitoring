@@ -3,10 +3,12 @@
  * security pipeline is wired into the ACTUAL MCP tool dispatch path
  * (server-factory.ts), not just tested in isolation.
  *
- * This is the critical integration gap found during phase verification:
- * the security modules existed and passed unit tests, but server-factory
- * dispatched tool.handler(auth, args) directly, bypassing authorization,
- * DLP, audit, and telemetry. This test proves the wiring is now in place.
+ * NON-VACUOUS: this test asserts BOTH directions —
+ *   - with a valid client context the request is ALLOWED and the handler runs;
+ *   - with a null/revoked client context the request is DENIED and the handler
+ *     does NOT run (fail-closed).
+ * A test that only accepts "denied" as a valid outcome would pass even if every
+ * request were denied, so both directions are required.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
@@ -16,11 +18,10 @@ vi.mock("@/lib/postgres", () => ({
 }));
 
 import "@/lib/mcp/register-external-tools";
-import { createExternalMcpServer } from "@/lib/mcp/server-factory";
+import { createExternalMcpServer, type ExternalMcpClientContext } from "@/lib/mcp/server-factory";
 import { getExternalReadOnlyTools } from "@/lib/mcp/external-read-only-registry";
-import { getAuditRecords } from "@/lib/mcp/security/audit-trail";
+import { getAuditRecords, resetAuditTrailForTests } from "@/lib/mcp/security/audit-trail";
 import { getSecurityMetricsSnapshot, resetSecurityMetricsForTests } from "@/lib/mcp/security/telemetry";
-import { resetAuditTrailForTests } from "@/lib/mcp/security/audit-trail";
 import { resetDlpStateForTests } from "@/lib/mcp/security/dlp";
 import type { AuthContext } from "@/lib/authContext";
 
@@ -39,6 +40,32 @@ function testAuth(): AuthContext {
   };
 }
 
+// A valid client context for a student invoking an academic self-read tool.
+const VALID_CLIENT: ExternalMcpClientContext = {
+  clientId: "11111111-1111-1111-1111-111111111111",
+  clientScopes: ["academic:read"],
+  clientStatus: "active",
+};
+
+async function invokeTool(
+  server: ReturnType<typeof createExternalMcpServer>,
+  toolName: string,
+  args: Record<string, unknown> = {},
+): Promise<{ content: Array<{ type: string; text: string }>; isError?: boolean }> {
+  const reg = (server as unknown as {
+    _registeredTools: Record<
+      string,
+      { handler: (args: unknown, extra?: unknown) => Promise<unknown> }
+    >;
+  })._registeredTools;
+  const entry = reg[toolName];
+  if (!entry) throw new Error(`Tool ${toolName} not registered`);
+  return (await entry.handler(args, {})) as {
+    content: Array<{ type: string; text: string }>;
+    isError?: boolean;
+  };
+}
+
 beforeEach(() => {
   resetSecurityMetricsForTests();
   resetAuditTrailForTests();
@@ -47,56 +74,85 @@ beforeEach(() => {
 });
 
 describe("server-factory wires the security pipeline into tool dispatch", () => {
-  // The MCP SDK stores registered tools in server._registeredTools keyed by
-  // tool name; each entry has a `handler` that runs the registered callback
-  // (which is where server-factory's pipeline wiring lives). Invoking that
-  // handler exercises the REAL dispatch path, not a test double.
-  async function invokeTool(server: ReturnType<typeof createExternalMcpServer>, toolName: string, args: Record<string, unknown> = {}): Promise<unknown> {
-    const reg = (server as unknown as {
-      _registeredTools: Record<string, { handler: (args: unknown, extra?: unknown) => Promise<unknown> }>;
-    })._registeredTools;
-    const entry = reg[toolName];
-    if (!entry) throw new Error(`Tool ${toolName} not registered`);
-    return entry.handler(args, {});
-  }
-
-  it("invoking a tool through createExternalMcpServer produces an audit record", async () => {
-    const server = createExternalMcpServer(testAuth());
+  it("ALLOWED: a valid client context reaches the handler and is audited", async () => {
+    const server = createExternalMcpServer(testAuth(), VALID_CLIENT);
     const tools = getExternalReadOnlyTools();
-    expect(tools.length).toBeGreaterThan(0);
+    // Pick an academic self-read tool the student role family can invoke.
+    const tool = tools.find((t) => t.name === "academic.get_my_profile");
+    expect(tool).toBeDefined();
 
-    const toolName = tools[0].name;
-    await invokeTool(server, toolName, {});
+    const result = await invokeTool(server, tool!.name, {});
 
-    // The pipeline must have produced an audit record for this invocation.
+    // The handler must have run (not denied).
+    expect(result.isError).toBeFalsy();
+    const payload = JSON.parse(result.content[0].text);
+    // The real handler returns the student context; it must not be a denial.
+    expect(payload.error).toBeUndefined();
+
+    // An audit record for an ALLOWED invocation must exist.
     const audits = await getAuditRecords();
-    expect(audits.length).toBeGreaterThan(0);
-    const last = audits[audits.length - 1];
-    expect(last.tool).toBe(toolName);
-    expect(["allowed", "denied", "error"]).toContain(last.authorization);
-  });
+    const allowed = audits.filter(
+      (a) => a.tool === tool!.name && a.authorization === "allowed",
+    );
+    expect(allowed.length).toBeGreaterThan(0);
 
-  it("invoking a tool produces telemetry (request counted)", async () => {
-    const server = createExternalMcpServer(testAuth());
-    const tools = getExternalReadOnlyTools();
-    const toolName = tools[0].name;
-
-    await invokeTool(server, toolName, {});
-
+    // Telemetry must have counted the tool invocation.
     const snap = getSecurityMetricsSnapshot();
-    // The pipeline records a request for every dispatch.
-    expect(snap.requests_total).toBeGreaterThan(0);
+    expect(snap.tool_invocations_total).toBeGreaterThan(0);
   });
 
-  it("a denied tool (unregistered) never reaches the handler and is audited", async () => {
-    const server = createExternalMcpServer(testAuth());
-    // Attempt to invoke a tool that is NOT in the external registry.
-    // The MCP SDK will reject unknown tools, but if it somehow reaches the
-    // pipeline, the pipeline's isExternalReadOnlyTool check must deny it.
-    // We verify the registry check is the gate by confirming the tool list.
+  it("DENIED (fail-closed): a null client context denies and never reaches the handler", async () => {
+    // No client context => clientId null => pipeline must deny.
+    const server = createExternalMcpServer(testAuth(), null);
     const tools = getExternalReadOnlyTools();
-    const registeredNames = new Set(tools.map((t) => t.name));
-    expect(registeredNames.has("academic.drop_table")).toBe(false);
-    expect(registeredNames.has("faculty.delete_student")).toBe(false);
+    const tool = tools.find((t) => t.name === "academic.get_my_profile");
+    expect(tool).toBeDefined();
+
+    const result = await invokeTool(server, tool!.name, {});
+
+    expect(result.isError).toBe(true);
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.error).toContain("missing_client_identity");
+
+    // The audit record must be a DENIAL, and no tool invocation counted.
+    const audits = await getAuditRecords();
+    const denied = audits.filter(
+      (a) => a.tool === tool!.name && a.authorization === "denied",
+    );
+    expect(denied.length).toBeGreaterThan(0);
+    const snap = getSecurityMetricsSnapshot();
+    expect(snap.tool_invocations_total).toBe(0);
+  });
+
+  it("DENIED: a revoked client context denies even with valid scopes", async () => {
+    const server = createExternalMcpServer(testAuth(), {
+      ...VALID_CLIENT,
+      clientStatus: "revoked",
+    });
+    const tools = getExternalReadOnlyTools();
+    const tool = tools.find((t) => t.name === "academic.get_my_profile");
+
+    const result = await invokeTool(server, tool!.name, {});
+
+    expect(result.isError).toBe(true);
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.error).toContain("client_revoked");
+  });
+
+  it("DENIED: a role outside the tool family denies even with valid scopes", async () => {
+    // A staff caller invoking a faculty tool: scope present but family mismatch.
+    const staffAuth: AuthContext = { ...testAuth(), role: "staff", roles: ["staff"] };
+    const server = createExternalMcpServer(staffAuth, {
+      clientId: VALID_CLIENT.clientId,
+      clientScopes: ["faculty:read"],
+      clientStatus: "active",
+    });
+    const tool = getExternalReadOnlyTools().find((t) => t.name === "faculty.get_my_profile");
+
+    const result = await invokeTool(server, tool!.name, {});
+
+    expect(result.isError).toBe(true);
+    const payload = JSON.parse(result.content[0].text);
+    expect(payload.error).toContain("role_not_in_tool_family");
   });
 });

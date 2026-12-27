@@ -10,7 +10,23 @@ import "./register-external-tools"; // auto-register read-only tools
 import type { AuthContext } from "@/lib/authContext";
 import { runExternalSecurityPipeline } from "./security/security-pipeline";
 
-export function createExternalMcpServer(auth: AuthContext): McpServer {
+/**
+ * External client context resolved by the caller (route) from the registered
+ * client registry. When absent (no client identity), the pipeline fails
+ * CLOSED — every tool invocation is denied with "missing_client_identity".
+ * This is the secure default: an external MCP server created without a
+ * resolved client identity cannot be used to invoke any tool.
+ */
+export interface ExternalMcpClientContext {
+  clientId: string;
+  clientScopes: string[];
+  clientStatus: "active" | "suspended" | "revoked";
+}
+
+export function createExternalMcpServer(
+  auth: AuthContext,
+  clientContext?: ExternalMcpClientContext | null,
+): McpServer {
   const server = new McpServer({
     name: "cejOS-external-mcp",
     version: "1.0.0",
@@ -29,13 +45,15 @@ export function createExternalMcpServer(auth: AuthContext): McpServer {
         try {
           // Route through the security pipeline: kill switch, client identity,
           // per-request authorization (role family + scope), DLP, audit, telemetry.
+          // clientContext is resolved by the route from the registered-client
+          // registry; when null the pipeline denies with missing_client_identity.
           const result = await runExternalSecurityPipeline({
-            clientId: null, // populated by caller from registered client identity
+            clientId: clientContext?.clientId ?? null,
             userId: auth.userId,
             role: auth.role,
             roles: auth.roles ?? [auth.role],
-            clientScopes: [], // populated by caller from client registry
-            clientStatus: "active",
+            clientScopes: clientContext?.clientScopes ?? [],
+            clientStatus: clientContext?.clientStatus ?? "active",
             userStatus: auth.status,
             toolName: tool.name,
             resourceCategory: tool.name.split(".")[0] ?? null,

@@ -55,7 +55,7 @@ Full 130-family listing: `docs/endpoint-inventory.md` (generated; **packages mus
 
 ## 6. Known environment facts (carried from prior phase verification)
 
-- Parallel agent session commits concurrently (author `akarsh <bot@example.com>`); HEAD moved during this audit's setup (`dca9210dc` observed at dispatch). Packages record their own HEAD at file header.
+- Parallel agent session commits concurrently (author `akarsh <bot@example.com>`); HEAD moved during this audit's setup (`dca9210dc` observed at dispatch; `c1d1e9d86` observed by WP-GATE at its start ~30 min later). Packages record their own HEAD at file header; the integration layer reconciles any drift before finalizing.
 - 64 pre-existing `tsc` errors in unrelated modules (resource-library, chat-hub, admin resource-permissions) — NOT audit findings; task surface elsewhere is clean.
 - `tsconfig` `incremental: true` — any static type check must use `--incremental false`.
 - Test mocks convention: mock `@/lib/postgres`, `@/lib/db`, `@/server/http/mutation-guard`, `@/middleware/authorization`, `@/lib/csrf`; suites are side-effect-free (mock-only Postgres).

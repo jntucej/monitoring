@@ -18,11 +18,15 @@
 
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { NextRequest, NextResponse } from "next/server";
-import { createExternalMcpServer } from "@/lib/mcp/server-factory";
+import { createExternalMcpServer, type ExternalMcpClientContext } from "@/lib/mcp/server-factory";
 import "@/lib/mcp/register-external-tools";
 import { createAuthContext } from "@/lib/authContext";
 import type { AuthContext } from "@/lib/authContext";
-import { isExternalMcpDisabled } from "@/lib/mcp/security/client-registry";
+import {
+  isExternalMcpDisabled,
+  getExternalClient,
+  touchClientActivity,
+} from "@/lib/mcp/security/client-registry";
 import {
   recordMcpAuthFailure,
   recordMcpRequest,
@@ -45,6 +49,39 @@ async function resolveExternalAuth(req: NextRequest): Promise<AuthContext | null
   } catch {
     return null; // FAIL CLOSED
   }
+}
+
+/**
+ * Resolve the external client context from the registered-client registry.
+ * The client presents its client_id via the X-CEJOS-Client-Id header. The
+ * registry lookup is authoritative: scopes and status come from the stored
+ * record, never from client-supplied values. Returns null when no client
+ * identity is presented or the client is unknown — the pipeline then fails
+ * CLOSED with missing_client_identity.
+ */
+async function resolveClientContext(
+  req: NextRequest,
+): Promise<ExternalMcpClientContext | null> {
+  const clientId = req.headers.get("x-cejos-client-id");
+  if (!clientId) return null;
+  const record = await getExternalClient(clientId);
+  if (!record) return null;
+  if (record.status !== "active") {
+    // Suspended/revoked: still return the context so the pipeline produces a
+    // precise denial reason (client_suspended / client_revoked) rather than a
+    // generic missing-identity denial.
+    return {
+      clientId: record.clientId,
+      clientScopes: record.scopes,
+      clientStatus: record.status,
+    };
+  }
+  await touchClientActivity(record.clientId);
+  return {
+    clientId: record.clientId,
+    clientScopes: record.scopes,
+    clientStatus: record.status,
+  };
 }
 
 // ── Route handler ───────────────────────────────────────────────────────────
@@ -95,11 +132,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Layer 3: resolve the registered external client context (fail-closed).
+  // Scopes/status come from the authoritative registry, not client claims.
+  const clientContext = await resolveClientContext(req);
+
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
   });
 
-  const server = createExternalMcpServer(auth);
+  const server = createExternalMcpServer(auth, clientContext);
   await server.connect(transport);
 
   const response = await transport.handleRequest(req, {

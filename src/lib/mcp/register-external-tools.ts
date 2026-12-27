@@ -8,6 +8,7 @@
 
 import { registerExternalReadOnlyTool } from "./external-read-only-registry";
 import { z } from "zod";
+import { stripForbiddenFields, createScopedAuth } from "./data-isolation";
 
 type ToolSpec = {
   name: string;
@@ -76,16 +77,28 @@ export function registerExternalReadOnlyTools(): void {
       name: spec.name,
       title: spec.title,
       description: spec.description,
-      inputSchema: z.object({}).passthrough(),
+      // Strict schema: only allow safe query/pagination params, never identity/role/resource IDs
+      inputSchema: z.object({
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).optional(),
+        cursor: z.string().optional(),
+        search: z.string().max(200).optional(),
+        page: z.number().int().min(1).optional(),
+      }).strict(),
       risk: "read",
-      handler: async (auth, _args) => {
-        // Dynamic import to avoid loading all modules at startup
+      handler: async (auth, args) => {
+        // 1. Strip any client-supplied forbidden fields (identity, role, resource IDs)
+        const safeArgs = stripForbiddenFields(args);
+        // 2. Create scoped auth (only server-resolved fields)
+        const scopedAuth = createScopedAuth(auth);
+        // 3. Dynamic import to avoid loading all modules at startup
         const mod = await import(`@/lib/agent/tools/${spec.internalModule}`);
         const fn = mod[spec.internalFn];
         if (typeof fn !== "function") {
           throw new Error(`Internal function ${spec.internalFn} not found in ${spec.internalModule}`);
         }
-        return await fn(auth);
+        // 4. Call with scoped auth only — never pass client args as identity
+        return await fn(scopedAuth);
       },
     });
   }
