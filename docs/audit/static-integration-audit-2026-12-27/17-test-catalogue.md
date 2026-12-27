@@ -169,8 +169,29 @@ Consolidated from the §test-case sections of the 6 completed work packages. INT
 ---
 
 
-## Pending
-- **WP-INTG** (cross-module/DB/jobs, retry in flight): TC-INTG rows appended at integration.
+20 (ATTEND) + 20 (GATE) + 18 (SCHED) + 20 (PASS) + 20 (AUTHZ) + 19 (UI) + 18 (INTG) = **135 test cases**, all source-derived, none executed.
 
-## Tally (6 packages)
-20 (ATTEND) + 20 (GATE) + 18 (SCHED) + 20 (PASS) + 20 (AUTHZ) + 19 (UI) = **117 test cases**, all source-derived, none executed.
+## WP-INTG — cross-module/DB/jobs (source: wp-crossmodule-db-jobs.md, 18 cases)
+## 5. Theoretical test cases
+
+| TC | Scenario | Actors | Preconditions | Expected cross-module behavior | Static evidence | Runtime req |
+|----|----------|--------|---------------|-------------------------------|-----------------|-------------|
+| TC-INTG-01 | Class-scope announce | admin | 2 students+faculty in class | 3 notifications rows (recipient_type 'user') persisted; delivered=inserted | bus.ts:104 vs schema.sql:243 CHECK | RUNTIME |
+| TC-INTG-02 | Morning gate-in | student | active face-time policy | LATE_CHECKIN watch seeded on GATE_IN; OPEN after cutoff→BREACHED | orchestrator.js:328 cols vs 0056 DDL; silence-ticker.ts:20 catch | RUNTIME |
+| TC-INTG-03 | Silence sweep | system | due LATE_CHECKIN OPEN | Sweep marks BREACHED, emits DEADLINE_BREACHED outbox | silence-ticker.ts:16-20 | RUNTIME |
+| TC-INTG-04 | Guardian notify | admin | addNotification('guardian', id, …) | Row persisted | db.ts:2157 vs schema.sql:243 | RUNTIME |
+| TC-INTG-05 | Outbox poison event | worker | event fails 5× | Row DEAD_LETTER + ops alert row persisted | outbox_relay.js:226-232 recipient_id NOT NULL | RUNTIME |
+| TC-INTG-06 | Supervisor dashboard on migrated DB | supervisor | rename migration applied | occupancy matrix 200 with locations data | 11 `.from('gates')` refs | RUNTIME |
+| TC-INTG-07 | Gate pass check on fresh bootstrap | operator | schema.sql+migrations replay only, no studio tables | verify-pass 200/404-semantic (not SQL error) | INTG-04 | RUNTIME |
+| TC-INTG-08 | Replayed scan webhook | kiosk | same idempotencyKey twice | Second call isDuplicate=true, one movement_logs row | record.ts:915 ON CONFLICT | RUNTIME |
+| TC-INTG-09 | Shift publish, no 7-day history | supervisor | template active, yesterday empty | New operator notified + supervisor notified | publish/route.ts:58-81 | — |
+| TC-INTG-10 | Auto-close crash mid-job | system | shift ends, worker killed between UPDATEs | Shift closed AND assignments no_show atomically | shift_auto_close.js:6-18 (no tx) | RUNTIME |
+| TC-INTG-11 | Duplicate attendance take | faculty | same (person,date,class) twice | Single attendance_records row (dedupe_key upsert) | take/route.ts:93-95 | RUNTIME |
+| TC-INTG-12 | Partial-overlap leave at gate | operator | leave 09:00-15:00, query 08:00-16:00 | valid=false → override path (by design? confirm) | verify-leave-chain:44-47 | — |
+| TC-INTG-13 | Attendance-below-min exam gate | system | 74% < 75% min | Student excluded from signed manifest | cron/exam-eligibility-manifest:62-83 | RUNTIME |
+| TC-INTG-14 | Visitor pass gate entry | visitor+guard | approved visitor_passes | visitor_logs + movement_logs + dedupe | E19/E20 | RUNTIME |
+| TC-INTG-15 | Cron queue drain, Twilio down | cron | provider 500 | Row → 'failed' with reason, retry next tick | cron/dispatch-notifications:30-80 | RUNTIME |
+| TC-INTG-16 | Fresh-replay outbox shape | dba | migrations replayed in version order | Live table = 0056 shape; TS relay tick throws | INTG-06/11 | RUNTIME |
+| TC-INTG-17 | Family CSV on fresh bootstrap | parent | no guardian_relations | 500 (missing table) vs 200 | INTG-09 | RUNTIME |
+| TC-INTG-18 | Mark-read dedup | student | legacy `read` column rows | Inbox filtered by read_at IS NULL only | 20261030000001 | RUNTIME |
+

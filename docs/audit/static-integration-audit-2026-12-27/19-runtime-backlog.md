@@ -80,9 +80,18 @@ All of the above: **RUNTIME_REQUIRED** (browser + per-role session + seeded DB).
 ---
 
 
-## Global static-boundary note (user's table)
-Static audit CAN establish: frontend→API wiring, API→service wiring, service→model correctness, role-permission consistency, schedule↔attendance/security linkage, guardian↔student relationships, cross-module dependency presence.
-Static audit CANNOT establish: every API executing successfully at runtime, concurrent-request behavior in production, live UI behavior in a browser. Those are the rows above.
-
-## Pending
 - WP-INTG runtime items appended at integration.
+
+## WP-INTG (source: wp-crossmodule-db-jobs.md)
+## 6. RUNTIME_REQUIRED backlog
+
+1. `psql` live DB: dump DDL of `permissions, gate_passes, location_devices, guardian_relations, student_guardians, duty_roster, system_config, timetable_slots` → new migration (INTG-04/08/09).
+2. Live-check `notifications.recipient_type` CHECK and `users.active` column (schema.sql may lag prod).
+3. Run `scripts/check-schema-drift.sh` against PROD_DATABASE_URL (scratch replay) — validates all DDL claims above.
+4. Execute each of the 18 unregistered cron routes once with CRON_SECRET; confirm 200 + register schedulers.
+5. Register a failing outbox event; verify DEAD_LETTER + ops alert lands (after INTG-05 recipient fix).
+6. Replay migrations on scratch PG in version order; confirm domain_outbox/deadline_watches/processed_events effective shapes = 0056.
+7. Exercise TC-INTG-08/11 (dedupe idempotency) under concurrent kiosk load.
+8. Confirm declarative automation_workflows rules actually evaluate (INTG-15).
+
+

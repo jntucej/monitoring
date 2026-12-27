@@ -118,6 +118,27 @@ Status labels per package: VERIFIED_STATIC · PARTIALLY_VERIFIED · FAILED_STATI
 4. **Jobs family:** SCHED-01/02/03 (+ INTG pending: never-consumed `TimetablePublished` outbox event) — dead TS workers + broken JS twins.
 5. **Time family:** SCHED-05/06/07/09/10 — no single clock convention; DB `TimeZone` unpinned in repo (RUNTIME_REQUIRED).
 
-## Pending
-- **WP-INTG** (retry in flight): cross-module edge register, event/notification/job report, DB integrity findings → appended as INTG-xx here; relations above to be confirmed or corrected.
-- P2/P3 roll-up counts + global renumbering (optional) at final integration.
+## WP-INTG entries (package 7/7 in; P0s orchestrator-confirmed)
+
+### P0
+| ID | Defect (one line) | Status |
+|----|-------------------|--------|
+| INTG-01 | scoped notification bus emits `recipient_type='person'` — CHECK (schema.sql:244) allows only user/role/department/all/parent; insert error swallowed (`notification-service.ts:379-382` returns in-memory success) → **all 34 scoped-publish sites silently drop DB row AND channel delivery while reporting success** [O-confirmed] | PARTIALLY_VERIFIED |
+| INTG-02 | `deadline_watches` contract split across 3 writers: orchestrator inserts non-existent `tenant_id/assigned_role/'LATE_CHECKIN'`; silence-ticker SELECTs them behind `.catch(()=>[])` → **late-check-in/curfew escalation dead end-to-end**; only the kernel outbox path is correct but nothing feeds it LATE_CHECKIN [O-confirmed] | VERIFIED_STATIC |
+
+### P1
+| ID | Defect (one line) | Status |
+|----|-------------------|--------|
+| INTG-03 | 11 source files still `.from('gates')` after the 20280120 gates→locations rename, no compat view — supervisor occupancy matrix, gate stream, health, backup break on a migrated DB | VERIFIED |
+| INTG-04/09 | `permissions`, `guardian_relations`, `student_guardians`, `location_devices`, `timetable_slots`, `duty_roster`, `system_config` have **no tracked DDL anywhere** but back core gate/family routes | VERIFIED |
+| INTG-05 | 18 `/api/cron/*` routes registered by no scheduler (incl. silence-ticker, face-time-reconcile, dispatch-notifications); outbox DEAD_LETTER alert insert omits NOT-NULL `recipient_id` → DLQ ops alerts never land | VERIFIED |
+| INTG-06 | `src/workers/outbox-relay.ts` is an orphaned, contract-broken duplicate of live `worker/jobs/outbox_relay.js` (references `tenant_id`/`RETRYING` that don't exist) — **resolves the SCHED-01 open question: the JS twin is live, the TS one is dead** | VERIFIED |
+| INTG-08 | `admin/timetable-slots` (classroom allocation) is an orphan producer — zero consumers; live timetable UIs run on `class_periods`/`course_enrollments` | VERIFIED |
+
+### P2 (by reference — wp-crossmodule-db-jobs.md §4 compact)
+`domain_outbox` defined 3 incompatible ways (replay-order picks the 0056 shape); non-transactional `shift_auto_close`; duplicate delegation + audit stores; json-logic no-op in the JS outbox relay.
+
+### Closed relations (update to §cross-package-relations above)
+- **Jobs family closed:** SCHED-01/02/03 + INTG-05/06 = one systemic picture: live JS job set in `worker/jobs/*` (index.mjs) vs dead TS trio in `src/workers/*` with broken contracts; 18 unregistered cron routes.
+- **E11/E26/E31b VERIFIED-broken** edges: classroom allocation (orphan producer), notifications bus (P0), watch seeding (P0).
+- **Schema-drift family grows:** INTG-03 (`gates` vs `locations`) + INTG-04/09 (7 untracked-DDL tables) join ATT-03/08, GATE-03, F-P1-01/02/06 → Wave 2 of the repair plan now has 3 tracks: (a) rename completion, (b) missing-DDL batch migration, (c) orphan-producer decisions.

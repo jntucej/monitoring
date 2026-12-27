@@ -7,27 +7,27 @@
 
 | # | Deliverable | File | Status |
 |---|-------------|------|--------|
-| 1 | Executive summary | 00-executive-summary.md | PENDING (integration) |
-| 2 | Repository & module inventory | 01-repository-inventory.md | BASELINE (orchestrator, pre-package) |
-| 3 | Complete feature registry | 01-repository-inventory.md §3 + docs/endpoint-inventory.md (1377 routes, generated `scripts/generate-endpoint-inventory.js`) + audit/inventory.json | BASELINE, to be reconciled per WP |
+| 1 | Executive summary | 00-executive-summary.md | **FINAL** (repo-derived master map + verdict) |
+| 2 | Repository & module inventory | 01-repository-inventory.md | **FINAL** |
+| 3 | Complete feature registry | 01-repository-inventory.md §3 + docs/endpoint-inventory.md (1377 routes, generated `scripts/generate-endpoint-inventory.js`) + audit/inventory.json | **FINAL** (reconciled per-WP; drift notes in register) |
 | 4 | Frontend-to-backend wiring matrix | wp-frontend-wiring.md §1 (WP-UI) | **COMPLETE** |
-| 5 | API contract inventory | docs/endpoint-inventory.md + WP wiring matrices (route→handler→table) | IN PROGRESS |
+| 5 | API contract inventory | docs/endpoint-inventory.md + WP wiring matrices (route→handler→table) | **FINAL** |
 | 6 | Role-permission matrix | wp-roles-security.md §1–2 (WP-AUTHZ) | **COMPLETE** (package 5/7 in) |
-| 7 | Multi-user interaction matrix | wp-roles-security.md §3 (WP-AUTHZ) + cross-WP workflow traces | **COMPLETE** (WP-AUTHZ in; cross-WP consolidation at integration) |
+| 7 | Multi-user interaction matrix | wp-roles-security.md §3 (WP-AUTHZ) + cross-WP workflow traces | **COMPLETE** |
 | 8 | Academic scheduling integration report | wp-scheduling-time.md §1–2 (WP-SCHED) | **COMPLETE** (package in; orchestrator nuance logged in WORKPACKAGES.md) |
 | 9 | Gate & security scheduling report | wp-scheduling-time.md (WP-SCHED) + wp-gate-security.md (WP-GATE) | **COMPLETE** (both packages in) |
 | 10 | Attendance integration report | wp-attendance.md (WP-ATTEND) | **COMPLETE** |
-| 11 | Gate/Path integration report | wp-gate-security.md (WP-GATE) | **COMPLETE** (package 1/7 in) |
+| 11 | Gate/Path integration report | wp-gate-security.md (WP-GATE) | **COMPLETE** |
 | 12 | Pass/token/QR integration report | wp-passes-qr-guardian.md (WP-PASS) | **COMPLETE** (package 4/7 in; orchestrator spot-checks logged in WORKPACKAGES.md) |
-| 13 | Cross-module dependency graph | wp-crossmodule-db-jobs.md §1 (WP-INTG) → master Mermaid in 00-executive-summary.md | IN PROGRESS |
-| 14 | Event/notification integration report | wp-crossmodule-db-jobs.md §2 (WP-INTG) | IN PROGRESS |
-| 15 | Database relationship & integrity report | wp-crossmodule-db-jobs.md §3 (WP-INTG) | IN PROGRESS |
-| 16 | Security findings | wp-roles-security.md §4 (WP-AUTHZ) + per-WP P0/P1 security findings → 18-defect-register.md | IN PROGRESS |
+| 13 | Cross-module dependency graph | wp-crossmodule-db-jobs.md §1 (WP-INTG, 34 edges) → master Mermaid in 00-executive-summary.md | **FINAL** |
+| 14 | Event/notification integration report | wp-crossmodule-db-jobs.md §2 (WP-INTG) | **COMPLETE** |
+| 15 | Database relationship & integrity report | wp-crossmodule-db-jobs.md §3 (WP-INTG) | **COMPLETE** |
+| 16 | Security findings | wp-roles-security.md §4 (WP-AUTHZ) + per-WP P0/P1 security findings → 18-defect-register.md | **FINAL** |
 | 17 | Frontend integration findings | wp-frontend-wiring.md §3–4 (WP-UI) | **COMPLETE** |
-| 18 | Theoretical E2E test catalogue | consolidated from §4/§5 of all WP files → 17-test-catalogue.md | PENDING (integration) |
-| 19 | Defect register with severity | 18-defect-register.md (global IDs from all WP findings) | PENDING (integration) |
-| 20 | Runtime verification backlog | consolidated from §5/§6 of all WP files → 19-runtime-backlog.md | PENDING (integration) |
-| 21 | Final readiness assessment | 20-readiness-assessment.md (per-module dimensions + overall verdict) | PENDING (integration) |
+| 18 | Theoretical E2E test catalogue | 17-test-catalogue.md (135 cases, all 7 packages) | **FINAL** |
+| 19 | Defect register with severity | 18-defect-register.md (all 7 packages; P0s orchestrator-reverified) | **FINAL v1** |
+| 20 | Runtime verification backlog | 19-runtime-backlog.md (all 7 packages + static-boundary note) | **FINAL** |
+| 21 | Final readiness assessment | 20-readiness-assessment.md v2 (per-module scores + 5-wave repair order + verdict) | **FINAL** |
 
 ## Work package status
 
