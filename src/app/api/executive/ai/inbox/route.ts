@@ -42,8 +42,9 @@ function principalInbox(auth: AuthContext): Promise<InboxItem[]> {
     const items: InboxItem[] = [];
 
     const approvals = await executeAgentTool(auth, "get_principal_pending_approvals", { limit: 20 });
-    const ap = approvals.data as { ok?: boolean; count?: number; items?: Array<{ ticket: string; workflowType: string; subject: string; slaDeadline: string | null; status: string; decideEndpoint: string }> };
-    if (approvals.ok && ap.items) {
+    // AgentToolResult.data is the tool's RO envelope: { ok, data: {...}, source }.
+    const ap = (approvals.data as { ok?: boolean; data?: { count?: number; items?: Array<{ ticket: string; workflowType: string; subject: string; slaDeadline: string | null; status: string; decideEndpoint: string }> } }).data;
+    if (approvals.ok && ap?.items) {
       for (const it of ap.items) {
         items.push({
           id: it.ticket,
@@ -60,9 +61,9 @@ function principalInbox(auth: AuthContext): Promise<InboxItem[]> {
     }
 
     const escalations = await executeAgentTool(auth, "get_principal_escalations");
-    const es = escalations.data as { ok?: boolean; open?: number; flags?: Array<{ flagRef: string; note: string; ticket: string | undefined; status: string; respondEndpoint: string }> };
-    if (escalations.ok && es.flags) {
-      for (const f of es.flags.filter((x) => x.status === "OPEN")) {
+    const es = escalations.data as { ok?: boolean; data?: { open?: number; flags?: Array<{ flagRef: string; note: string; ticket: string | undefined; status: string; respondEndpoint: string }> } };
+    if (escalations.ok && es?.data?.flags) {
+      for (const f of es.data.flags.filter((x) => x.status === "OPEN")) {
         items.push({
           id: f.flagRef,
           kind: "escalation",
@@ -130,8 +131,8 @@ function vpInbox(auth: AuthContext): Promise<InboxItem[]> {
     const items: InboxItem[] = [];
 
     const approvals = await executeAgentTool(auth, "get_vp_pending_approvals", { limit: 20 });
-    const ap = approvals.data as { ok?: boolean; count?: number; items?: Array<{ ticket: string; workflowType: string; subject: string; slaDeadline: string | null; status: string; decideVia: string }> };
-    if (approvals.ok && ap.items) {
+    const ap = (approvals.data as { ok?: boolean; data?: { count?: number; items?: Array<{ ticket: string; workflowType: string; subject: string; slaDeadline: string | null; status: string; decideVia: string }> } }).data;
+    if (approvals.ok && ap?.items) {
       for (const it of ap.items) {
         items.push({
           id: it.ticket,
@@ -148,8 +149,8 @@ function vpInbox(auth: AuthContext): Promise<InboxItem[]> {
     }
 
     const bridge = await executeAgentTool(auth, "get_vp_bridge");
-    const br = bridge.data as { ok?: boolean; unresolved: number; vpToPrincipal: Array<{ flagRef: string; note: string; status: string; raisedAt: string }> };
-    if (bridge.ok && br.unresolved > 0) {
+    const br = (bridge.data as { ok?: boolean; data?: { unresolved: number; vpToPrincipal: Array<{ flagRef: string; note: string; status: string; raisedAt: string }> } }).data;
+    if (bridge.ok && br && br.unresolved > 0) {
       for (const f of br.vpToPrincipal.filter((x) => x.status === "OPEN")) {
         items.push({
           id: f.flagRef,
@@ -166,8 +167,8 @@ function vpInbox(auth: AuthContext): Promise<InboxItem[]> {
     }
 
     const exam = await executeAgentTool(auth, "get_vp_exam_access", { pending_only: true });
-    const ex = exam.data as { ok?: boolean; exceptions?: Array<{ ticket: string; candidate: string; status: string; stage: string; decideEndpoint: string }> };
-    if (exam.ok && ex.exceptions) {
+    const ex = (exam.data as { ok?: boolean; data?: { exceptions?: Array<{ ticket: string; candidate: string; status: string; stage: string; decideEndpoint: string }> } }).data;
+    if (exam.ok && ex?.exceptions) {
       for (const e of ex.exceptions) {
         items.push({
           id: e.ticket,
@@ -184,8 +185,8 @@ function vpInbox(auth: AuthContext): Promise<InboxItem[]> {
     }
 
     const classIssues = await executeAgentTool(auth, "get_vp_class_issues");
-    const ci = classIssues.data as { ok?: boolean; open?: number; items?: Array<{ ref: string; topic: string; class: string; resolveEndpoint: string }> };
-    if (classIssues.ok && ci.items) {
+    const ci = (classIssues.data as { ok?: boolean; data?: { open?: number; items?: Array<{ ref: string; topic: string; class: string; resolveEndpoint: string }> } }).data;
+    if (classIssues.ok && ci?.items) {
       for (const c of ci.items) {
         items.push({
           id: c.ref,

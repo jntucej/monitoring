@@ -209,6 +209,36 @@ export const AGENT_TOOL_NAMES = [
   "get_worker_context",
   "get_worker_dashboard",
   "get_worker_pending",
+  // Principal Role Intelligence (READ-ONLY)
+  "get_principal_context",
+  "get_principal_dashboard",
+  "get_principal_pending_approvals",
+  "get_principal_escalations",
+  "get_principal_delegations",
+  "get_principal_governance",
+  "get_principal_emergency_status",
+  "get_principal_academic_status",
+  // Principal confirmation-bound prepares (draft actions, never auto-executed)
+  "prepare_principal_circular_decision",
+  "prepare_principal_policy_publication",
+  "prepare_principal_escalation_response",
+  "prepare_principal_delegation",
+  "prepare_principal_lockdown",
+  // Vice-Principal Role Intelligence (READ-ONLY)
+  "get_vp_context",
+  "get_vp_dashboard",
+  "get_vp_academics",
+  "get_vp_pending_approvals",
+  "get_vp_bridge",
+  "get_vp_exam_access",
+  "get_vp_class_issues",
+  "get_vp_hostel_summary",
+  "get_vp_history",
+  // Vice-Principal confirmation-bound prepares
+  "prepare_vp_escalation",
+  "prepare_vp_circular_decision",
+  "prepare_vp_deadline_change",
+  "prepare_vp_exam_access_decision",
 ] as const satisfies readonly AgentToolIdentity[];
 
 // Bot chat: `message` is the required, bounded field (the route already caps
