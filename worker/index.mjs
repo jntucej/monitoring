@@ -115,6 +115,7 @@ import { runOutboxRelay } from "./jobs/outbox_relay.js";
 import { runRegistrationProvisioning } from "./jobs/registration_provisioning.js";
 import { runDeadlineSweep } from "./jobs/deadline_sweep.js";
 import { runAgentLoop } from "./jobs/agent_loop.js";
+import runAgentExecutionDispatcher from "./jobs/agent_execution_dispatcher.js";
 import { autopilotOutboxRelayRun } from "./jobs/autopilot_outbox_relay.js";
 import { runAchievementAuto } from './jobs/achievement_auto.js';
 import { runLeaderboardRefresh } from './jobs/leaderboard_refresh.js';
@@ -324,6 +325,11 @@ const jobs = [
   // AUTOPILOT outbox bridge: publishes unpublished autopilot_runtime events
   // into gate_monitor.domain_outbox (cross-DB, at-least-once).
   { name: 'autopilot-outbox-bridge', ms: 30 * 1000, run: () => runJob('autopilot-outbox-bridge', autopilotOutboxRelayRun) },
+  // Agent execution dispatcher: claims QUEUED agent_executions (FOR UPDATE SKIP
+  // LOCKED), drives the observed state machine (queued→starting→running→
+  // completed/failed), enforces budgets, honours cancellation intent, and
+  // recovers stuck executions. Execution plane for the agent control plane.
+  { name: 'agent-execution-dispatcher', ms: 15 * 1000, run: () => runJob('agent-execution-dispatcher', runAgentExecutionDispatcher) },
 ];
 
 // The pg LISTEN channel for operator_action_pending is a dedicated client
