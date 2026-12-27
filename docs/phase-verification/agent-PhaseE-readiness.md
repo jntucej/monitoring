@@ -78,6 +78,12 @@ Post-repair: full suite **2061 passed / 0 failed**; tsc clean. Independent re-ve
 
 **Still deferred (per user order: scope enforcement → capability review → chat binding):** wiring `executeAgentRequest`/the gateway scope path into `/api/bot/chat`, and the `entityContext` schema allowlist in `BotChatSchema`. The gateway-level check now covers all 8 production callers, so the scope layer is no longer dead code even before chat binding.
 
+### Independent verification round 2 (VERIFIED)
+
+A second independent adversarial reviewer confirmed all four repairs at cited lines (`toolGateway.ts:1249/1268/1271`, `scope-resolver.ts:204/180-189/151/90`), found **no new bypasses**, and executed the tests itself: **132/132 targeted, 2061/2061 full suite**. Two defense-in-depth observations were then closed in commit `99585848a` (camelCase `subjectCode` claim coverage; `assignedSubjectsOf` `is_active` filter).
+
+**Final decision: COMPLETED** for the assignment-scope-enforcement phase. Independent verification: performed (two adversarial rounds, read-only subagents). Chat binding remains deferred by explicit user order.
+
 ## Rollback
 
 All Phase E changes are additive except the Gate 2 engine fix. To revert Gate 2 alone: restore the `return AGENT_READ_ROLES.has(role)` fallback in `canInvokeAgentTool` (but this re-opens the vulnerability — not recommended). Everything else reverts by removing the new test/script/doc files.
