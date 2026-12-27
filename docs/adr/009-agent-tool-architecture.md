@@ -1,9 +1,11 @@
 # CEJOS — Resource-Efficient Role-Aware Agent Tool Architecture (v1)
 
-**Status: DESIGN — IMPLEMENTED (governance layer) · RUNTIME NOT EXECUTED**
-**Date:** 2026-12-27 · **Method:** static source inspection + offline scripts only. No server, Docker, DB, or worker started. No production access.
+**Status: IMPLEMENTED (pipeline C+D + service + governance) · RUNTIME NOT EXECUTED**
+**Date:** 2026-12-27 · **Method:** static source inspection + offline tests only. No server, Docker, DB, or worker started. No production access.
 
 **Evidence vocabulary:** Discovered (found in source) · Implemented (code exists) · Executed (command actually run) · Verified (executed + passes). Nothing below is runtime-verified.
+
+> **Implementation update (2026-12-27, commits `a8121ec8a`→`6b973fe39`):** stages C and D are now real, wired code — `capability-manifest.ts` (active-role resolver + role manifest projecting `canInvokeAgentTool`), `tool-router.ts` (deterministic 3–8 ToolSpec router), `agent-pipeline.ts` (orchestrator), `agent-service.ts` (pipeline→gateway→audit sequence), `tool-identities.ts` (216-tool catalog). 60 offline tests green. The chat route still serves RAG; binding `agent-service` into `/api/bot/chat` is the remaining wiring step (deliberately not done — it changes the live answer path and needs review).
 
 ---
 
@@ -139,18 +141,20 @@ Internal flow stays native: `M1 → native dispatcher → toolGateway → permis
 
 ---
 
-## 8. Incremental implementation plan (proposed — NOT started)
+## 8. Incremental implementation plan (status after 2026-12-27)
 
-| Step | Deliverable | Depends on |
+| Step | Deliverable | Status |
 |---|---|---|
-| 1 | Human review pass: approve/reject the 216 capabilities → set `enabled`/`disabled` | registry (done) |
-| 2 | Role capability manifests: derive per-role enabled-tool lists from permission-engine role sets | step 1 |
-| 3 | Deterministic tool router: in-process domain + keyword index over enabled capabilities; emit 3–8 `ToolSpec` per request | step 2 |
-| 4 | Wire router → existing `model-runtime/conversation` M1 adapter | step 3 |
-| 5 | Security test suite (student→admin, forged IDs, role-switch mid-session, revocation, approval-after-change) | step 4 |
-| 6 | Benchmark configs A/B/C/D (tool-selection accuracy, tokens, latency, RAM) | step 5 |
+| 0 | Endpoint catalog + capability registry (governance) | ✅ Done (`7e13c351c`, `e09ade421`) |
+| 1 | Human review pass: approve/reject 216 capabilities → `enabled`/`disabled` | ⏳ Pending human review |
+| 2 | Role capability manifests (active role + permissions + scope) | ✅ Done (`a8121ec8a`, `359f2ad5d`) — authoritative, real engine |
+| 3 | Deterministic tool router (domain + keyword, 3–8 ToolSpec) | ✅ Done (`a8121ec8a`) |
+| 4 | Wire router → existing M1 `ConversationWorker` | ✅ Done (`a8121ec8a` pipeline; `6b973fe39` service) |
+| 5 | Security test suite (student→admin, forged IDs, role-switch, revocation, approval-after-change) | ✅ Done (`359f2ad5d`) — 12 invariants green |
+| 6 | Benchmark configs A/B/C/D (tool-selection accuracy, tokens, latency, RAM) | ⏳ Planned — needs runtime (NOT executed) |
+| 7 | Bind `agent-service` into `/api/bot/chat` (replace RAG-only path) | ⏳ Pending — changes live answer path, needs review |
 
-**Rollback:** the governance layer is additive (scripts + docs). No runtime code changed. Removing `docs/capability-registry.md` + the two scripts fully reverts.
+**Rollback:** the governance layer + pipeline are additive (new files under `src/lib/agent/`, scripts, docs, tests). No existing runtime code changed. Removing the new files fully reverts; `toolGateway`/`permission-engine`/`model-runtime` are untouched.
 
 ---
 
@@ -158,14 +162,16 @@ Internal flow stays native: `M1 → native dispatcher → toolGateway → permis
 
 | Requirement | Status |
 |---|---|
-| Preserve existing infra (no parallel framework) | ✅ Implemented — registry references toolGateway/permission-engine/role dirs |
+| Preserve existing infra (no parallel framework) | ✅ Implemented — pipeline/service reference toolGateway/permission-engine/model-runtime; none modified |
 | Endpoint catalog governance | ✅ Implemented — 1642 candidates, system-internal excluded, default `review_required` |
 | Curated capability registry | ✅ Implemented — 216 capabilities, 216/216 handler-backed |
-| Role-aware discovery design | ✅ Documented (§4) — runtime NOT built |
-| Resource-efficient retrieval design | ✅ Documented (§3, §6) — no vector DB |
-| Model architecture matches repo | ✅ Corrected (§0) — M1 qwen3:0.6b is the router, not qwen2.5:3b |
-| Execution & security design | ✅ Documented (§5) — reuses draft_action |
-| External MCP separation | ✅ Documented (§6) — existing registry preserved |
-| Benchmark plan | ✅ Documented (§8 step 6) — NOT executed |
-| Security test suite | ⏳ Planned (§8 step 5) — NOT built |
+| Role-aware discovery (active role only, fail-closed) | ✅ Implemented (`capability-manifest.ts`) — `resolveActiveRole` never merges/guesses |
+| Resource-efficient retrieval (3–8 tools, no vector DB) | ✅ Implemented (`tool-router.ts`) — deterministic domain+keyword ranking |
+| Model architecture matches repo | ✅ Corrected (§0) — M1 qwen3:0.6b is the router; reused, not rebuilt |
+| Execution & security (pipeline→gateway→audit) | ✅ Implemented (`agent-service.ts`) — gateway re-checks grant at call time |
+| Security test suite (directive §10) | ✅ Implemented (`359f2ad5d`) — 12 invariants green against real gates |
+| Role capability manifests (deliverable #5) | ✅ Implemented (`359f2ad5d`) — authoritative, real `canInvokeAgentTool` |
+| External MCP separation | ✅ Documented (§6) — existing registry preserved, untouched |
+| Benchmark plan (configs A/B/C/D) | ⏳ Planned (§8 step 6) — needs runtime, NOT executed |
+| Bind into `/api/bot/chat` | ⏳ Pending (§8 step 7) — changes live answer path, needs review |
 | Runtime verification | ❌ NOT EXECUTED — no server started (per directive) |
