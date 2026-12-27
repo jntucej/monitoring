@@ -1,5 +1,19 @@
 "use client";
 
+/**
+ * @deprecated RETIRED 2026-12-27 — this component renders a hardcoded
+ * 95-node "5-layer memory graph" with NO backend (zero fetch calls, zero
+ * persistence). It has been superseded by `MemoryGraph.tsx`, which is bound to
+ * GET /api/sysadmin/memory-graph (real confirmed_knowledge + campus_knowledge_docs
+ * + agent_abstentions + agent_traces).
+ *
+ * Kept on disk only because the build directive forbids deleting legacy
+ * components before all consumers are verified. The sole consumer
+ * (/sysadmin/cejos/studio/knowledge-graph) now imports MemoryGraph instead.
+ * DO NOT wire this component to any page — it displays fabricated data.
+ * Removal candidate once a cleanup pass confirms zero references.
+ */
+
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Network,
