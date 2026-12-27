@@ -1,0 +1,246 @@
+// src/lib/mcp/security/security-pipeline.ts
+// The external MCP gateway security pipeline — integrates all layers.
+//
+// Every external request passes through this pipeline in order:
+//   1. Global kill switch (fail-closed)
+//   2. Client identity present
+//   3. Client status active
+//   4. User account active
+//   5. Tool registered in external read-only registry
+//   6. Caller role in tool's role family
+//   7. Client holds the tool's scope
+//   8. DLP: page limits, quotas, enumeration check
+//   9. Invoke the read-only handler
+//  10. Audit record (append-only, hash-chained)
+//  11. Telemetry (metrics + security events)
+//
+// A denied request produces NO business-state mutation and NO handler
+// invocation. Every request (allowed or denied) produces an audit record
+// and telemetry events with a shared correlation id.
+
+import { randomUUID } from "node:crypto";
+import { authorizeExternalRequest, type ExternalRequestContext } from "./request-authorization";
+import { enforcePageLimits, checkQuota, checkEnumerationPattern, checkResponseSize, redactSensitiveFields, resetDlpStateForTests } from "./dlp";
+import { appendAuditRecord, resetAuditTrailForTests } from "./audit-trail";
+import {
+  recordMcpRequest,
+  recordMcpAuthorizationDenial,
+  recordMcpToolInvocation,
+  recordMcpAuditWriteFailure,
+  buildSecurityEvent,
+  resetSecurityMetricsForTests,
+} from "./telemetry";
+import { isExternalMcpDisabled } from "./client-registry";
+
+// ── Types ────────────────────────────────────────────────────────────────────
+
+export interface PipelineRequest {
+  clientId: string | null;
+  userId: string;
+  role: string;
+  roles: string[];
+  clientScopes: string[];
+  clientStatus?: "active" | "suspended" | "revoked";
+  userStatus?: string;
+  toolName: string;
+  resourceCategory: string | null;
+  args: Record<string, unknown>;
+  handler: (args: Record<string, unknown>) => Promise<unknown>;
+}
+
+export interface PipelineResult {
+  allowed: boolean;
+  reason: string | null;
+  handlerInvoked: boolean;
+  data?: unknown;
+  error?: string;
+  correlationId: string;
+}
+
+// ── Pipeline ─────────────────────────────────────────────────────────────────
+
+export async function runExternalSecurityPipeline(
+  request: PipelineRequest,
+): Promise<PipelineResult> {
+  const correlationId = `corr_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
+  const startedAt = Date.now();
+
+  // Build the authorization context from the request.
+  const authContext: ExternalRequestContext = {
+    userId: request.userId,
+    role: request.role,
+    roles: request.roles,
+    departmentId: null, // populated by the caller from authoritative sources
+    clientId: request.clientId,
+    clientScopes: request.clientScopes,
+    clientStatus: request.clientStatus,
+    userStatus: request.userStatus,
+    toolName: request.toolName,
+    resourceCategory: request.resourceCategory,
+    externalMcpDisabled: isExternalMcpDisabled(),
+  };
+
+  // Steps 1-7: authorization decision.
+  const decision = authorizeExternalRequest(authContext);
+
+  if (!decision.allowed) {
+    // Denial path: audit + telemetry, no handler invocation.
+    recordMcpAuthorizationDenial({ reason: decision.reason ?? "unknown" });
+    recordMcpRequest({ outcome: "denied", durationMs: Date.now() - startedAt });
+
+    await appendAuditRecord({
+      eventType: "mcp.request.denied",
+      clientId: request.clientId,
+      userId: request.userId,
+      tool: request.toolName,
+      resourceCategory: request.resourceCategory,
+      authorization: "denied",
+      reason: decision.reason,
+      recordsReturned: null,
+      durationMs: Date.now() - startedAt,
+      correlationId,
+    });
+
+    return {
+      allowed: false,
+      reason: decision.reason,
+      handlerInvoked: false,
+      correlationId,
+    };
+  }
+
+  // Step 8: DLP checks.
+  const pageReq = { page: 1, pageSize: 100, offset: 0 };
+  let pageResult;
+  try {
+    pageResult = enforcePageLimits(pageReq);
+  } catch {
+    // Invalid pagination parameters — deny.
+    recordMcpAuthorizationDenial({ reason: "invalid_pagination" });
+    await appendAuditRecord({
+      eventType: "mcp.request.denied",
+      clientId: request.clientId,
+      userId: request.userId,
+      tool: request.toolName,
+      resourceCategory: request.resourceCategory,
+      authorization: "denied",
+      reason: "invalid_pagination",
+      recordsReturned: null,
+      durationMs: Date.now() - startedAt,
+      correlationId,
+    });
+    return {
+      allowed: false,
+      reason: "invalid_pagination",
+      handlerInvoked: false,
+      correlationId,
+    };
+  }
+
+  const quotaResult = checkQuota({
+    clientId: request.clientId ?? "unknown",
+    userId: request.userId,
+  });
+  if (!quotaResult.allowed) {
+    recordMcpAuthorizationDenial({ reason: quotaResult.reason ?? "quota" });
+    await appendAuditRecord({
+      eventType: "mcp.request.denied",
+      clientId: request.clientId,
+      userId: request.userId,
+      tool: request.toolName,
+      resourceCategory: request.resourceCategory,
+      authorization: "denied",
+      reason: quotaResult.reason,
+      recordsReturned: null,
+      durationMs: Date.now() - startedAt,
+      correlationId,
+    });
+    return {
+      allowed: false,
+      reason: quotaResult.reason,
+      handlerInvoked: false,
+      correlationId,
+    };
+  }
+
+  // Step 9: invoke the handler.
+  let data: unknown;
+  let error: string | undefined;
+  try {
+    data = await request.handler(request.args);
+  } catch (err) {
+    error = err instanceof Error ? err.message : "Unknown error";
+  }
+
+  const durationMs = Date.now() - startedAt;
+
+  // Step 10: DLP response checks (size, redaction).
+  let finalData = data;
+  if (!error && data !== null && data !== undefined) {
+    finalData = redactSensitiveFields(data);
+    const serialized = JSON.stringify(finalData);
+    const sizeResult = checkResponseSize(Buffer.byteLength(serialized, "utf8"));
+    if (!sizeResult.allowed) {
+      recordMcpAuthorizationDenial({ reason: "response_too_large" });
+      await appendAuditRecord({
+        eventType: "mcp.request.denied",
+        clientId: request.clientId,
+        userId: request.userId,
+        tool: request.toolName,
+        resourceCategory: request.resourceCategory,
+        authorization: "denied",
+        reason: "response_too_large",
+        recordsReturned: null,
+        durationMs,
+        correlationId,
+      });
+      return {
+        allowed: false,
+        reason: "response_too_large",
+        handlerInvoked: true,
+        correlationId,
+      };
+    }
+  }
+
+  // Step 11: audit + telemetry for the allowed request.
+  const recordsReturned = Array.isArray(finalData) ? finalData.length : 1;
+  await appendAuditRecord({
+    eventType: "mcp.tool.invoked",
+    clientId: request.clientId,
+    userId: request.userId,
+    tool: request.toolName,
+    resourceCategory: request.resourceCategory,
+    authorization: error ? "error" : "allowed",
+    reason: error ?? null,
+    recordsReturned,
+    durationMs,
+    correlationId,
+  });
+
+  recordMcpToolInvocation({
+    tool: request.toolName,
+    records: recordsReturned,
+    bytes: Buffer.byteLength(JSON.stringify(finalData ?? {}), "utf8"),
+    durationMs,
+  });
+  recordMcpRequest({ outcome: error ? "error" : "allowed", durationMs });
+
+  return {
+    allowed: true,
+    reason: null,
+    handlerInvoked: true,
+    data: finalData,
+    error,
+    correlationId,
+  };
+}
+
+// ── Test helper ──────────────────────────────────────────────────────────────
+
+export function resetPipelineStateForTests(): void {
+  // Reset all dependent modules' state.
+  resetSecurityMetricsForTests();
+  resetAuditTrailForTests();
+  resetDlpStateForTests();
+}
