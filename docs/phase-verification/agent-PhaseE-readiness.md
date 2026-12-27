@@ -1,0 +1,66 @@
+# CEJOS Phase E — Integration Readiness Report
+
+**Date:** 2026-12-27 · **Scope:** offline architecture hardening + integration preparation. **No production, Docker, DB, worker, or local LLM inference started.**
+
+**Evidence vocabulary:** Implemented (code exists) · Tested (offline test passes) · Verified (tested + full suite green) · NOT TESTED (requires runtime/real inference).
+
+---
+
+## Gate status
+
+| Gate | Deliverable | Status | Commits |
+|---|---|---|---|
+| **1 — Catalog integrity** | Fingerprint + reconciliation (1694→1642 explained) | ✅ Verified | `1397f9cd4` |
+| **2 — Authorization integrity** | Fail-closed unknown tools at the execution boundary | ✅ Verified | `7b0bc40f7` |
+| **3 — Inference efficiency** | Offline benchmark (mocked), static token estimates | ✅ Tested | `9517e8761` |
+| **4 — Integration readiness** | Offline harness (pipeline→gateway→audit), chat route untouched | ✅ Tested | `9517e8761` |
+
+## Gate 1 — Catalog integrity
+
+- **Reconciled:** 1,694 → 1,642 = 52 routes reclassified as system-internal (cron/mobile/mcp/dev/home/kiosk/ws/telegram/device-push/live-location) + 2 concurrent additions. **None removed from code.** See `docs/catalog-reconciliation.md`.
+- **Domain counts:** 141 (candidates) vs 156 (tree) — both correct for their definitions.
+- **Fingerprint:** `docs/catalog-fingerprint.json` — source commit, generator v2.0.0, route/domain/capability counts, permission-engine blob hash. Regenerate: `node scripts/catalog-fingerprint.mjs`.
+- **216 identities** all present in `ToolAuthorizations` (asserted by test).
+
+## Gate 2 — Authorization integrity (the critical fix)
+
+- **Found:** `canInvokeAgentTool` fell through to `AGENT_READ_ROLES` for ANY unknown tool name — a fabricated name (`get_admin_everything`, `constructor`, `__proto__`) was granted to every read role **at the execution boundary**. The manifest layer failed closed, but a caller bypassing the manifest could invoke unknown tools.
+- **Fixed:** unknown names now `return false`. The 3 generic campus-wide read tools (`get_pending_items`, `get_unnoted_circulars`, `explain_workflow_status`) that intentionally rode the broad gate are now explicit in `GENERIC_READ_TOOLS`, so fail-closed cannot deny them.
+- **Tested:** 6 fail-closed tests; `role-tool-gating` (which encoded the broad circular-tools gate) passes unmodified.
+- **Role isolation verified:** student manifest == exactly what the engine grants; no cross-role leakage; role packs never merge.
+
+## Gate 3 — Inference efficiency (mocked)
+
+- 9 tests. Static token estimates only. Tool-count reduction demonstrated: 216 identities → role manifest (student 22) → ≤8 routed. Routed prompt stays <500 est. tokens vs the full catalog.
+- **NOT claimed:** real latency, RAM, model accuracy. Those require an authorized inference run.
+
+## Gate 4 — Integration readiness (mocked, chat route UNTOUCHED)
+
+- 11 tests exercising request → resolver → manifest → router → mock model → gateway → permission engine → mock handler → audit.
+- Covered: no-tool request, successful read, unauthorized call, forged resource id, role change, permission revocation, draft creation, execution failure, kill-switch, one-trace-per-request, bounded calls.
+- **`/api/bot/chat` is unchanged** — still serves RAG. The harness proves the chain works offline; live binding is a separate, reviewed step.
+
+## Test totals (executed)
+
+- **Full suite: 2034 passed | 5 skipped | 0 failed** (`env -u DATABASE_URL npx vitest run`).
+- **tsc: clean** (2 pre-existing `generate-endpoint-inventory` errors are baseline, not mine).
+- New Phase E tests: 6 (fail-closed) + 9 (benchmark) + 11 (harness) = **26**.
+
+## Remaining risks / NOT TESTED
+
+1. **Real model behavior** — tool-selection accuracy, latency, RAM. Requires authorized Ollama inference. Benchmark is static-estimate only.
+2. **Live chat binding** — `agent-service` is not wired into `/api/bot/chat`. Deliberately pending review.
+3. **Capability review** — 216 identities are `review_required`; none `enabled` until human-approved.
+4. **Assignment/resource scope** — the pipeline injects role + userId server-side, but department/assignment scope resolution is not yet wired into the manifest (the engine's `canInvokeAgentTool` takes an optional `_scope` that is currently unused).
+5. **Concurrent user work** — faculty-assignments/attendance/academic changes in the tree are not mine and were not committed.
+
+## Rollback
+
+All Phase E changes are additive except the Gate 2 engine fix. To revert Gate 2 alone: restore the `return AGENT_READ_ROLES.has(role)` fallback in `canInvokeAgentTool` (but this re-opens the vulnerability — not recommended). Everything else reverts by removing the new test/script/doc files.
+
+## Implementation sequence (remaining)
+
+1. Human review of 216 capabilities → set `enabled`/`disabled`.
+2. Wire department/assignment scope into the manifest (engine `_scope` param).
+3. Authorized inference benchmark (Designs A/B/C) — measure real accuracy/latency/RAM.
+4. Reviewed, reversible binding of `agent-service` into `/api/bot/chat` behind the existing LLM kill-switch.
