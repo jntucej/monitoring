@@ -295,6 +295,21 @@ export const AGENT_DRAFT_ROLES = new Set([
   "controller_examinations",
 ]);
 
+/**
+ * Generic campus-wide read tools that are intentionally NOT role-specific.
+ * They return data every authenticated read role may see (pending items,
+ * unnoted circulars, workflow status), so they ride the broad AGENT_READ_ROLES
+ * gate. Listed explicitly so the fail-closed unknown-name return in
+ * canInvokeAgentTool cannot deny them, and so fabricated names still fail
+ * closed. Kept in sync with ToolAuthorizations (agent.read entries that are
+ * not in any *_READ_TOOLS family list).
+ */
+export const GENERIC_READ_TOOLS = [
+  "get_pending_items",
+  "get_unnoted_circulars",
+  "explain_workflow_status",
+] as const;
+
 /** Roles permitted to invoke Student Role Intelligence read tools. This is a
  * strict subset of AGENT_READ_ROLES on purpose: the student tools resolve a
  * self-scoped student context and are meaningless for other roles, so the
@@ -811,7 +826,23 @@ export function canInvokeAgentTool(
   if (WORKER_READ_TOOLS.includes(toolName as (typeof WORKER_READ_TOOLS)[number])) {
     return WORKER_READ_ROLES.has(role);
   }
+  // Generic campus-wide read tools (circulars, pending items, workflow status)
+  // are intentionally NOT role-specific: they return data every authenticated
+  // read role may see, so they ride the broad AGENT_READ_ROLES gate. They are
+  // listed explicitly here (and in ToolAuthorizations) so the fail-closed
+  // return below cannot accidentally deny them. Previously these relied on the
+  // unknown-name fallback, which also granted fabricated names — that is now
+  // closed.
+  if (GENERIC_READ_TOOLS.includes(toolName as (typeof GENERIC_READ_TOOLS)[number])) {
     return AGENT_READ_ROLES.has(role);
+  }
+  // Fail-closed (Phase E §D): an unknown tool name is denied unconditionally.
+  // The previous fallback granted ANY unregistered name to every role in
+  // AGENT_READ_ROLES — a fabricated tool name (e.g. "get_admin_everything")
+  // would pass the execution gate. Real tools are all present in
+  // ToolAuthorizations (asserted by tests/unit/permission-engine-fail-closed
+  // .test.ts), so this only rejects names the engine does not know.
+  return false;
 }
 
 export interface DenyReason {
