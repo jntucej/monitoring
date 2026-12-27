@@ -96,7 +96,7 @@ async function apiFetch(path: string, init?: RequestInit): Promise<Record<string
   return j;
 }
 
-export function AutopilotMissionsClient() {
+export function AutopilotMissionsClient({ refreshSignal = 0 }: { refreshSignal?: number }) {
   const [health, setHealth] = useState<{ status: string } | null | "unreachable">(null);
   const [outboxPending, setOutboxPending] = useState<number | null>(null);
   const [mission, setMission] = useState<Mission | null>(null);
@@ -132,7 +132,7 @@ export function AutopilotMissionsClient() {
   useEffect(() => {
     loadHealth();
     loadOutbox();
-  }, [loadHealth, loadOutbox]);
+  }, [loadHealth, loadOutbox, refreshSignal]);
 
   const loadMission = useCallback(async (id: string) => {
     setLoading(true);

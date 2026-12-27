@@ -90,7 +90,7 @@ export function AgentCommandCenter() {
           <InfraWorkers refreshSignal={refreshSignal} />
         </Tabs.Panel>
         <Tabs.Panel value="autopilot">
-          <AutopilotMissionsClient />
+          <AutopilotMissionsClient refreshSignal={refreshSignal} />
         </Tabs.Panel>
         <Tabs.Panel value="telegram">
           <TelegramGateway refreshSignal={refreshSignal} />
