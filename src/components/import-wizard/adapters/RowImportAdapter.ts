@@ -96,7 +96,7 @@ export abstract class RowImportAdapter implements ImportLifecycle {
 
   async validate(
     parsed: ParseResult,
-    opts: { skipInvalid?: boolean; mode?: string } = {},
+    _opts: { skipInvalid?: boolean; mode?: string } = {},
   ): Promise<ValidationResult> {
     const body =
       parsed.csv !== undefined
