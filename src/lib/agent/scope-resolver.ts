@@ -149,7 +149,10 @@ export function claimsFromArgs(args: Record<string, unknown>): ScopeClaim[] {
   // Department: cover both the camel/snake IDs AND the singular `department`
   // key the HOD read-tools read (verifier HIGH-1).
   push("department", str(args.departmentId ?? args.department_id ?? args.department));
-  push("subject", str(args.subjectId ?? args.subject_code ?? args.subject_id));
+  // Subject: cover snake_case AND the camelCase `subjectCode` the marks tool
+  // reads (verifier round-2 observation). Tool-internal revalidation remains
+  // the backstop; this widens gateway claim coverage.
+  push("subject", str(args.subjectId ?? args.subject_code ?? args.subject_id ?? args.subjectCode));
   push("institution", str(args.institutionId ?? args.institution_id));
   return claims;
 }
@@ -208,10 +211,13 @@ export const postgresScopeReader: ScopeReader = {
   },
 
   async assignedSubjectsOf(userId) {
+    // is_active = TRUE for consistency with assignedClassesOf (verifier
+    // round-2 observation): a revoked assignment must not yield a subject
+    // claim either.
     const { rows } = await query<{ subject_code: string }>(
       `SELECT DISTINCT subject_code
          FROM public.faculty_assignments
-        WHERE faculty_id = $1::uuid AND subject_code IS NOT NULL`,
+        WHERE faculty_id = $1::uuid AND subject_code IS NOT NULL AND is_active = TRUE`,
       [userId],
     );
     return rows.map((r) => r.subject_code);
