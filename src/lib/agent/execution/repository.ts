@@ -299,6 +299,60 @@ export async function transitionDesiredState(
   });
 }
 
+/**
+ * Request cancellation of an execution (control-plane intent). Sets the
+ * DESIRED state to 'cancelling' so the dispatcher honours it on the next tick
+ * and confirms the OBSERVED cancellation. This never claims the execution has
+ * stopped — it records the intent; the execution plane reports the result.
+ *
+ * Returns the updated row, or null when the execution is absent. Throws
+ * INVALID_STATE when the execution is already terminal in a way that makes
+ * cancellation impossible (completed/failed/timed_out/expired).
+ */
+export async function requestCancellation(
+  id: string,
+  actor: { userId: string; reason?: string },
+): Promise<AgentExecutionRow | null> {
+  return withTransaction(async (client) => {
+    const current = await client.query<AgentExecutionRow>(
+      `SELECT ${EXECUTION_COLUMNS} FROM public.agent_executions WHERE id = $1 FOR UPDATE`,
+      [id],
+    );
+    const row = current.rows[0];
+    if (!row) return null;
+
+    // Already cancelled → idempotent no-op.
+    if (row.observed_state === "cancelled" || row.desired_state === "cancelling") {
+      return row;
+    }
+    // Cancellation from a terminal state is too late.
+    if (!canCancel(row.observed_state)) {
+      throw new ExecutionRepositoryError(
+        `cannot cancel execution in terminal state ${row.observed_state}`,
+        "INVALID_STATE",
+      );
+    }
+
+    const updated = await client.query<AgentExecutionRow>(
+      `UPDATE public.agent_executions
+          SET desired_state = 'cancelling', updated_at = NOW()
+        WHERE id = $1
+        RETURNING ${EXECUTION_COLUMNS}`,
+      [id],
+    );
+    if (updated.rowCount !== 1 || !updated.rows[0]) {
+      throw new ExecutionRepositoryError("cancellation request affected 0 rows", "DB_ERROR");
+    }
+    await appendEvent(client, id, {
+      eventType: "state_change",
+      fromState: row.desired_state,
+      toState: "cancelling",
+      payload: { reason: actor.reason ?? "cancel requested", plane: "desired", initiated_by: actor.userId },
+    });
+    return updated.rows[0];
+  });
+}
+
 /** Append one redacted event to the execution's log. */
 export async function appendEvent(
   client: { query: (sql: string, params?: unknown[]) => Promise<{ rowCount: number | null }> },
