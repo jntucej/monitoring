@@ -7,12 +7,12 @@
 
 | Metric | Value |
 |---|---|
-| API route files scanned | 1422 |
-| Candidate agent tools | 1694 |
-| Excluded plumbing (auth/webhooks/sse/etc.) | 117 |
-| Domains | 149 |
-| By risk | write: 843, read: 777, sensitive_read: 74 |
-| By capability | agent.propose: 675, agent.read: 851, agent.write: 168 |
+| API route files scanned | 1423 |
+| Candidate agent tools | 1642 |
+| Excluded plumbing (auth/webhooks/sse/etc.) | 170 |
+| Domains | 141 |
+| By risk | write: 805, read: 764, sensitive_read: 73 |
+| By capability | agent.propose: 638, agent.read: 837, agent.write: 167 |
 
 ## How this maps to the existing tool-calling stack
 
@@ -964,43 +964,6 @@
 | `confirmations.create_id_decide` | POST | `/api/confirmations/[id]/decide` | admin+sysadmin *(default)* | write | agent.propose |
 | `confirmations.get_me` | GET | `/api/confirmations/me` | admin+sysadmin *(default)* | read | agent.read |
 
-### `cron` — 32 tools
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `cron.create_academic_automation` | POST | `/api/cron/academic-automation` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_alerts_eval` | POST | `/api/cron/alerts-eval` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_assignment_due_reminders` | POST | `/api/cron/assignment-due-reminders` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_audit_chain` | POST | `/api/cron/audit-chain` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_audit_rotate` | POST | `/api/cron/audit-rotate` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_birthday_check` | POST | `/api/cron/birthday-check` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_class_confirmation_prompts` | POST | `/api/cron/class-confirmation-prompts` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_class_issue_aggregation` | POST | `/api/cron/class-issue-aggregation` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_class_message_release` | POST | `/api/cron/class-message-release` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_class_reminders` | POST | `/api/cron/class-reminders` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_class_review_prompt` | POST | `/api/cron/class-review-prompt` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_complaint_sla_sweep` | POST | `/api/cron/complaint-sla-sweep` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_complaint_triage` | POST | `/api/cron/complaint-triage` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_dispatch_notifications` | POST | `/api/cron/dispatch-notifications` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_exam_eligibility_manifest` | POST | `/api/cron/exam-eligibility-manifest` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_expire_passes` | POST | `/api/cron/expire-passes` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_faculty_review` | POST | `/api/cron/faculty-review` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_gate_reconcile` | POST | `/api/cron/gate-reconcile` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_leave_chain` | POST | `/api/cron/leave-chain` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_event_tokens` | POST | `/api/cron/mess-event-tokens` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_finalize` | POST | `/api/cron/mess-finalize` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_no_show_check` | POST | `/api/cron/mess-no-show-check` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_reconcile` | POST | `/api/cron/mess-reconcile` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_reminder` | POST | `/api/cron/mess-reminder` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_review_digest` | POST | `/api/cron/mess-review-digest` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_review_retention` | POST | `/api/cron/mess-review-retention` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_mess_token_cleanup` | POST | `/api/cron/mess-token-cleanup` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_register_open` | POST | `/api/cron/register-open` | **NONE** 🔴 | write | agent.propose |
-| `cron.create_sla_breach` | POST | `/api/cron/sla-breach` | **NONE** 🔴 | write | agent.propose |
-| `cron.get_face_time_reconcile` | GET | `/api/cron/face-time-reconcile` | **NONE** 🔴 | read | agent.read |
-| `cron.get_reports` | GET | `/api/cron/reports` | **NONE** 🔴 | read | agent.read |
-| `cron.get_silence_ticker` | GET | `/api/cron/silence-ticker` | **NONE** 🔴 | read | agent.read |
-
 ### `dashboard` — 2 tools
 
 | Tool | Method | Route | Role gate | Risk | Capability |
@@ -1035,13 +998,6 @@
 | Tool | Method | Route | Role gate | Risk | Capability |
 |---|---|---|---|---|---|
 | `deputy_warden.get_delegation` | GET | `/api/deputy-warden/delegation` | authenticated | read | agent.read |
-
-### `dev` — 2 tools
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `dev.create_contact` | POST | `/api/dev/contact` | **NONE** 🔴 | write | agent.propose |
-| `dev.get_contact` | GET | `/api/dev/contact` | **NONE** 🔴 | read | agent.read |
 
 ### `devices` — 2 tools
 
@@ -1219,11 +1175,10 @@
 |---|---|---|---|---|---|
 | `forms.create_submit` | POST | `/api/forms/submit` | student, admin, sysadmin | write | agent.propose |
 
-### `gate` — 12 tools
+### `gate` — 11 tools
 
 | Tool | Method | Route | Role gate | Risk | Capability |
 |---|---|---|---|---|---|
-| `gate.create_device_push` | POST | `/api/gate/device-push` | **NONE** 🔴 | write | agent.propose |
 | `gate.create_scan` | POST | `/api/gate/scan` | operator, principal, admin, sysadmin | write | agent.propose |
 | `gate.create_scan_mess` | POST | `/api/gate/scan/mess` | operator, mess_incharge, admin, sysadmin | write | agent.propose |
 | `gate.create_verify_face` | POST | `/api/gate/verify-face` | operator, admin, sysadmin | write | agent.propose |
@@ -1323,13 +1278,6 @@
 | `hod.get_workforce` | GET | `/api/hod/workforce` | hod, admin, sysadmin, principal, vice_principal | read | agent.read |
 | `hod.update_flexible_class_id` | PATCH | `/api/hod/flexible-class/[id]` | hod, principal, admin, sysadmin, vice_principal, dean | write | agent.write |
 
-### `home` — 2 tools
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `home.get_generate` | GET | `/api/home/generate` | **NONE** 🔴 | read | agent.read |
-| `home.get_live` | GET | `/api/home/live` | **NONE** 🔴 | read | agent.read |
-
 ### `hostel` — 19 tools
 
 | Tool | Method | Route | Role gate | Risk | Capability |
@@ -1407,28 +1355,11 @@
 | `intelligence.create_command_center` | POST | `/api/intelligence/command-center` | sysadmin | write | agent.propose |
 | `intelligence.get_command_center` | GET | `/api/intelligence/command-center` | admin, sysadmin | read | agent.read |
 
-### `live-location` — 4 tools
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `live_location.create_share_link` | POST | `/api/live-location/share-link` | admin, sysadmin, principal, vice_principal, dean, exam_superintendent, supervisor, hod, deputy_warden, hostel_manager, operator, faculty, staff, oie, emo, mess_incharge, caretaker, worker, student, guardian, parent | write | agent.propose |
-| `live_location.create_telegram_push` | POST | `/api/live-location/telegram-push` | admin, sysadmin, principal, vice_principal, dean, exam_superintendent, supervisor, hod, deputy_warden, hostel_manager, operator, faculty, staff | write | agent.propose |
-| `live_location.get_pings` | GET | `/api/live-location/pings` | admin, sysadmin, principal, vice_principal, dean, exam_superintendent, supervisor, hod, deputy_warden, hostel_manager, faculty, staff, oie, emo, mess_incharge, caretaker, worker, student, guardian, parent, visitor, operator | read | agent.read |
-| `live_location.get_share` | GET | `/api/live-location/share` | **NONE** 🔴 | read | agent.read |
-
 ### `lockdown` — 1 tool
 
 | Tool | Method | Route | Role gate | Risk | Capability |
 |---|---|---|---|---|---|
 | `lockdown.get_active` | GET | `/api/lockdown/active` | admin+sysadmin *(default)* | sensitive_read | agent.read |
-
-### `mcp` — 3 tools
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `mcp.create_mcp` | POST | `/api/mcp` | **NONE** 🔴 | write | agent.propose |
-| `mcp.delete_mcp` | DELETE | `/api/mcp` | **NONE** 🔴 | write | agent.write |
-| `mcp.get_mcp` | GET | `/api/mcp` | **NONE** 🔴 | read | agent.read |
 
 ### `me` — 11 tools
 
@@ -1446,7 +1377,7 @@
 | `me.get_workspaces` | GET | `/api/me/workspaces` | authenticated | read | agent.read |
 | `me.update_active_context` | PATCH | `/api/me/active-context` | authenticated | write | agent.write |
 
-### `mess` — 81 tools
+### `mess` — 82 tools
 
 | Tool | Method | Route | Role gate | Risk | Capability |
 |---|---|---|---|---|---|
@@ -1515,6 +1446,7 @@
 | `mess.get_reviews_summary` | GET | `/api/mess/reviews/summary` | admin+sysadmin *(default)* | read | agent.read |
 | `mess.get_reviews_today` | GET | `/api/mess/reviews/today` | admin+sysadmin *(default)* | read | agent.read |
 | `mess.get_reviews_trends` | GET | `/api/mess/reviews/trends` | admin+sysadmin *(default)* | read | agent.read |
+| `mess.get_scan_history` | GET | `/api/mess/scan-history` | operator, caretaker, hostel_manager, admin, sysadmin | read | agent.read |
 | `mess.get_special_events` | GET | `/api/mess/special-events` | authenticated | read | agent.read |
 | `mess.get_special_events_id_interests_counts` | GET | `/api/mess/special-events/[id]/interests/counts` | admin+sysadmin *(default)* | read | agent.read |
 | `mess.get_special_events_id_token` | GET | `/api/mess/special-events/[id]/token` | admin+sysadmin *(default)* | sensitive_read | agent.read |
@@ -1531,16 +1463,6 @@
 | `mess.update_menu_items_id` | PATCH | `/api/mess/menu-items/[id]` | authenticated | write | agent.write |
 | `mess.update_reviews_id` | PATCH | `/api/mess/reviews/[id]` | admin+sysadmin *(default)* | write | agent.write |
 | `mess.update_special_events_id` | PATCH | `/api/mess/special-events/[id]` | authenticated | write | agent.write |
-
-### `mobile` — 5 tools
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `mobile.create_...path` | POST | `/api/mobile/[...path]` | **NONE** 🔴 | write | agent.propose |
-| `mobile.get_...path` | GET | `/api/mobile/[...path]` | **NONE** 🔴 | read | agent.read |
-| `mobile.get_history` | GET | `/api/mobile/history` | **NONE** 🔴 | read | agent.read |
-| `mobile.get_idcard` | GET | `/api/mobile/idcard` | **NONE** 🔴 | read | agent.read |
-| `mobile.get_profile` | GET | `/api/mobile/profile` | **NONE** 🔴 | read | agent.read |
 
 ### `movements` — 3 tools
 
@@ -1610,7 +1532,7 @@
 | `onboarding.create_complete` | POST | `/api/onboarding/complete` | authenticated | write | agent.propose |
 | `onboarding.get_next` | GET | `/api/onboarding/next` | admin+sysadmin *(default)* | read | agent.read |
 
-### `operator` — 26 tools
+### `operator` — 24 tools
 
 | Tool | Method | Route | Role gate | Risk | Capability |
 |---|---|---|---|---|---|
@@ -1619,14 +1541,12 @@
 | `operator.create_emergency_dispatch` | POST | `/api/operator/emergency-dispatch` | operator, supervisor, admin, sysadmin | write | agent.propose |
 | `operator.create_entry_type` | POST | `/api/operator/entry-type` | operator, supervisor, admin, sysadmin | write | agent.propose |
 | `operator.create_gate_device_health` | POST | `/api/operator/gate/device-health` | operator, supervisor, admin, sysadmin | write | agent.propose |
-| `operator.create_kiosk_session` | POST | `/api/operator/kiosk-session` | **NONE** 🔴 | write | agent.propose |
 | `operator.create_location` | POST | `/api/operator/location` | operator | write | agent.propose |
 | `operator.create_manual_entry` | POST | `/api/operator/manual-entry` | operator, principal, admin, sysadmin | write | agent.propose |
 | `operator.create_mode` | POST | `/api/operator/mode` | admin, sysadmin, supervisor | write | agent.propose |
 | `operator.create_passes_batch_verify` | POST | `/api/operator/passes/batch-verify` | operator, supervisor, admin, sysadmin | write | agent.propose |
 | `operator.create_register_thumbprint` | POST | `/api/operator/register-thumbprint` | admin, sysadmin, operator | write | agent.propose |
 | `operator.get_advanced` | GET | `/api/operator/advanced` | operator, principal, admin, sysadmin | read | agent.read |
-| `operator.get_kiosk_session` | GET | `/api/operator/kiosk-session` | **NONE** 🔴 | sensitive_read | agent.read |
 | `operator.get_last_scan` | GET | `/api/operator/last-scan` | operator, supervisor, admin, sysadmin | read | agent.read |
 | `operator.get_lookup` | GET | `/api/operator/lookup` | operator, principal, admin, sysadmin | read | agent.read |
 | `operator.get_manual_entry` | GET | `/api/operator/manual-entry` | operator, principal, admin, sysadmin | read | agent.read |
@@ -2287,12 +2207,6 @@
 |---|---|---|---|---|---|
 | `teaching_bindings.get_teaching_bindings` | GET | `/api/teaching-bindings` | admin+sysadmin *(default)* | read | agent.read |
 
-### `telegram` — 1 tool
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `telegram.create_webhook` | POST | `/api/telegram/webhook` | **NONE** 🔴 | write | agent.propose |
-
 ### `tpo` — 27 tools
 
 | Tool | Method | Route | Role gate | Risk | Capability |
@@ -2471,12 +2385,6 @@
 | `workers.get_shifts` | GET | `/api/workers/shifts` | admin, sysadmin, caretaker, supervisor | read | agent.read |
 | `workers.get_types` | GET | `/api/workers/types` | worker, supervisor, hostel_manager, principal, admin, sysadmin | read | agent.read |
 
-### `ws` — 1 tool
-
-| Tool | Method | Route | Role gate | Risk | Capability |
-|---|---|---|---|---|---|
-| `ws.get_ws` | GET | `/api/ws` | **NONE** 🔴 | read | agent.read |
-
 ---
 
 ## Excluded plumbing (not agent tools)
@@ -2547,15 +2455,59 @@ These routes are auth/session/webhook/stream surfaces — excluded from the agen
 - `GET /api/complaints/metrics/roles` (src/app/api/complaints/metrics/roles/route.ts)
 - `GET /api/conduct/events` (src/app/api/conduct/events/route.ts)
 - `POST /api/conduct/events` (src/app/api/conduct/events/route.ts)
+- `POST /api/cron/academic-automation` (src/app/api/cron/academic-automation/route.ts)
+- `POST /api/cron/alerts-eval` (src/app/api/cron/alerts-eval/route.ts)
+- `POST /api/cron/assignment-due-reminders` (src/app/api/cron/assignment-due-reminders/route.ts)
+- `POST /api/cron/audit-chain` (src/app/api/cron/audit-chain/route.ts)
+- `POST /api/cron/audit-rotate` (src/app/api/cron/audit-rotate/route.ts)
+- `POST /api/cron/birthday-check` (src/app/api/cron/birthday-check/route.ts)
+- `POST /api/cron/class-confirmation-prompts` (src/app/api/cron/class-confirmation-prompts/route.ts)
+- `POST /api/cron/class-issue-aggregation` (src/app/api/cron/class-issue-aggregation/route.ts)
+- `POST /api/cron/class-message-release` (src/app/api/cron/class-message-release/route.ts)
+- `POST /api/cron/class-reminders` (src/app/api/cron/class-reminders/route.ts)
+- `POST /api/cron/class-review-prompt` (src/app/api/cron/class-review-prompt/route.ts)
+- `POST /api/cron/complaint-sla-sweep` (src/app/api/cron/complaint-sla-sweep/route.ts)
+- `POST /api/cron/complaint-triage` (src/app/api/cron/complaint-triage/route.ts)
+- `POST /api/cron/dispatch-notifications` (src/app/api/cron/dispatch-notifications/route.ts)
+- `POST /api/cron/exam-eligibility-manifest` (src/app/api/cron/exam-eligibility-manifest/route.ts)
+- `POST /api/cron/expire-passes` (src/app/api/cron/expire-passes/route.ts)
+- `GET /api/cron/face-time-reconcile` (src/app/api/cron/face-time-reconcile/route.ts)
+- `POST /api/cron/faculty-review` (src/app/api/cron/faculty-review/route.ts)
+- `POST /api/cron/gate-reconcile` (src/app/api/cron/gate-reconcile/route.ts)
+- `POST /api/cron/leave-chain` (src/app/api/cron/leave-chain/route.ts)
+- `POST /api/cron/mess-event-tokens` (src/app/api/cron/mess-event-tokens/route.ts)
+- `POST /api/cron/mess-finalize` (src/app/api/cron/mess-finalize/route.ts)
+- `POST /api/cron/mess-no-show-check` (src/app/api/cron/mess-no-show-check/route.ts)
+- `POST /api/cron/mess-reconcile` (src/app/api/cron/mess-reconcile/route.ts)
+- `POST /api/cron/mess-reminder` (src/app/api/cron/mess-reminder/route.ts)
+- `POST /api/cron/mess-review-digest` (src/app/api/cron/mess-review-digest/route.ts)
+- `POST /api/cron/mess-review-retention` (src/app/api/cron/mess-review-retention/route.ts)
+- `POST /api/cron/mess-token-cleanup` (src/app/api/cron/mess-token-cleanup/route.ts)
+- `POST /api/cron/register-open` (src/app/api/cron/register-open/route.ts)
+- `GET /api/cron/reports` (src/app/api/cron/reports/route.ts)
+- `GET /api/cron/silence-ticker` (src/app/api/cron/silence-ticker/route.ts)
+- `POST /api/cron/sla-breach` (src/app/api/cron/sla-breach/route.ts)
+- `GET /api/dev/contact` (src/app/api/dev/contact/route.ts)
+- `POST /api/dev/contact` (src/app/api/dev/contact/route.ts)
 - `GET /api/faculty/attendance/session` (src/app/api/faculty/attendance/session/route.ts)
 - `POST /api/faculty/attendance/session` (src/app/api/faculty/attendance/session/route.ts)
+- `POST /api/gate/device-push` (src/app/api/gate/device-push/route.ts)
 - `GET /api/gate/events` (src/app/api/gate/events/route.ts)
 - `POST /api/gate/events` (src/app/api/gate/events/route.ts)
 - `GET /api/gate/stream` (src/app/api/gate/stream/route.ts)
 - `GET /api/health/ecosystem` (src/app/api/health/ecosystem/route.ts)
 - `GET /api/health/public` (src/app/api/health/public/route.ts)
 - `GET /api/health` (src/app/api/health/route.ts)
+- `GET /api/home/generate` (src/app/api/home/generate/route.ts)
+- `GET /api/home/live` (src/app/api/home/live/route.ts)
 - `GET /api/integrations/lms/status` (src/app/api/integrations/lms/status/route.ts)
+- `GET /api/live-location/pings` (src/app/api/live-location/pings/route.ts)
+- `GET /api/live-location/share` (src/app/api/live-location/share/route.ts)
+- `POST /api/live-location/share-link` (src/app/api/live-location/share-link/route.ts)
+- `POST /api/live-location/telegram-push` (src/app/api/live-location/telegram-push/route.ts)
+- `GET /api/mcp` (src/app/api/mcp/route.ts)
+- `POST /api/mcp` (src/app/api/mcp/route.ts)
+- `DELETE /api/mcp` (src/app/api/mcp/route.ts)
 - `GET /api/me/health` (src/app/api/me/health/route.ts)
 - `POST /api/me/sessions/[id]/revoke` (src/app/api/me/sessions/[id]/revoke/route.ts)
 - `POST /api/me/sessions/revoke-others` (src/app/api/me/sessions/revoke-others/route.ts)
@@ -2565,10 +2517,17 @@ These routes are auth/session/webhook/stream surfaces — excluded from the agen
 - `GET /api/mess/events/[id]/tokens` (src/app/api/mess/events/[id]/tokens/route.ts)
 - `POST /api/mess/register` (src/app/api/mess/register/route.ts)
 - `GET /api/metrics` (src/app/api/metrics/route.ts)
+- `GET /api/mobile/[...path]` (src/app/api/mobile/[...path]/route.ts)
+- `POST /api/mobile/[...path]` (src/app/api/mobile/[...path]/route.ts)
+- `GET /api/mobile/history` (src/app/api/mobile/history/route.ts)
+- `GET /api/mobile/idcard` (src/app/api/mobile/idcard/route.ts)
 - `POST /api/mobile/login` (src/app/api/mobile/login/route.ts)
+- `GET /api/mobile/profile` (src/app/api/mobile/profile/route.ts)
 - `GET /api/notifications/stream` (src/app/api/notifications/stream/route.ts)
 - `GET /api/occupancy/stream` (src/app/api/occupancy/stream/route.ts)
 - `GET /api/onboarding/status` (src/app/api/onboarding/status/route.ts)
+- `GET /api/operator/kiosk-session` (src/app/api/operator/kiosk-session/route.ts)
+- `POST /api/operator/kiosk-session` (src/app/api/operator/kiosk-session/route.ts)
 - `GET /api/passes/[passId]/status` (src/app/api/passes/[passId]/status/route.ts)
 - `GET /api/role-assessments/status` (src/app/api/role-assessments/status/route.ts)
 - `GET /api/sessions/[id]/messages` (src/app/api/sessions/[id]/messages/route.ts)
@@ -2580,6 +2539,7 @@ These routes are auth/session/webhook/stream surfaces — excluded from the agen
 - `GET /api/students/register` (src/app/api/students/register/route.ts)
 - `GET /api/supervisor/gates/events` (src/app/api/supervisor/gates/events/route.ts)
 - `GET /api/sysadmin/grafana/health` (src/app/api/sysadmin/grafana/health/route.ts)
+- `POST /api/telegram/webhook` (src/app/api/telegram/webhook/route.ts)
 - `GET /api/tpo/audit/events` (src/app/api/tpo/audit/events/route.ts)
 - `GET /api/v1/identity/audit/events/[id]` (src/app/api/v1/identity/audit/events/[id]/route.ts)
 - `GET /api/v1/identity/audit/events` (src/app/api/v1/identity/audit/events/route.ts)
@@ -2600,4 +2560,5 @@ These routes are auth/session/webhook/stream surfaces — excluded from the agen
 - `POST /api/webhooks/alertmanager` (src/app/api/webhooks/alertmanager/route.ts)
 - `POST /api/webhooks/sbicollect` (src/app/api/webhooks/sbicollect/route.ts)
 - `POST /api/webhooks/sms` (src/app/api/webhooks/sms/route.ts)
+- `GET /api/ws` (src/app/api/ws/route.ts)
 

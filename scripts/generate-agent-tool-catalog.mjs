@@ -33,6 +33,27 @@ const EXCLUDED_SEGMENTS = new Set([
   "mfa", "otp", "password", "reset", "verify-email", "register",
 ]);
 
+// CEJOS system-internal surfaces: our own machinery, not agent-facing.
+// Guarded by system mechanisms (cron secret, device token, mobile token,
+// bearer auth) rather than user-role guards. Excluded from the agent tool
+// surface by design — they are infrastructure, not capabilities.
+const SYSTEM_INTERNAL_PREFIXES = [
+  "/api/cron/",        // scheduler jobs (requireCronAuth / CRON_SECRET)
+  "/api/mcp",          // external MCP adapter (bearer + createAuthContext)
+  "/api/mobile/",      // mobile app proxy (mobile tokens)
+  "/api/ws",           // websocket
+  "/api/dev/",         // dev-only surfaces
+  "/api/telegram/",    // telegram webhook verification
+  "/api/gate/device-push", // gate device push (device token)
+  "/api/home/",        // home page live data (system)
+  "/api/live-location/", // location sharing (system)
+  "/api/operator/kiosk-session", // kiosk session bootstrap
+];
+
+function isSystemInternal(routePath) {
+  return SYSTEM_INTERNAL_PREFIXES.some((p) => routePath.startsWith(p));
+}
+
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir)) {
     const p = join(dir, entry);
@@ -141,7 +162,7 @@ for (const file of files) {
   const rel = relative(".", file);
   const routePath = "/api/" + rel.replace("src/app/api/", "").replace(/\/route\.tsx?$/, "");
   const segs = routePath.split("/").filter(Boolean);
-  const isExcluded = segs.some((s) => EXCLUDED_SEGMENTS.has(s));
+  const isExcluded = segs.some((s) => EXCLUDED_SEGMENTS.has(s)) || isSystemInternal(routePath);
 
   const exports = extractExports(src);
   for (const { method, text } of exports) {
