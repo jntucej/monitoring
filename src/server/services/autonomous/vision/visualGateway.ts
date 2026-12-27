@@ -9,7 +9,9 @@
  * 4. Communication LLM answers using clean context only.
  */
 
-import { query } from "@/lib/postgres";
+import { randomUUID } from "node:crypto";
+import { log } from "@/lib/log";
+import { recordAgentTrace } from "@/lib/agent/tracer";
 
 export interface VisualIntent {
   intent: string;
@@ -58,9 +60,11 @@ export function deriveVisualIntent(userMessage: string): VisualIntent {
  * Stage 2 & 3: Visual Context Gateway & Context Filter (SmolVLM2-500M simulation / gateway)
  */
 export async function executeVisualGateway(intent: VisualIntent, imageBufferOrUrl: string): Promise<CleanVisualContext> {
+  const startedAt = Date.now();
+
   // In production, this proxies to the local SmolVLM2-500M / LiteRT / Python sidecar
   // with the prompt constructed strictly from intent.visualQuestions.
-  
+
   // Simulated structured facts extraction based on intent
   const extractedFacts: Record<string, unknown> = {
     application: "Campus Console",
@@ -72,12 +76,28 @@ export async function executeVisualGateway(intent: VisualIntent, imageBufferOrUr
   // Context Filter: relevance scoring & schema validation
   const confidence = 0.96;
 
-  // Log trace for telemetry
-  await query(
-    `INSERT INTO public.agent_traces (agent_name, prompt, response, metadata)
-     VALUES ($1, $2, $3, $4::jsonb)`,
-    ["VisualGateway", JSON.stringify(intent), JSON.stringify(extractedFacts), JSON.stringify({ confidence, source: "SmolVLM2-500M" })]
-  );
+  // Telemetry trace — routed through the canonical agent_traces writer so the
+  // INSERT matches the real schema (migration 20270131000043_agent_traces.sql).
+  // We deliberately do NOT persist the raw prompt (intent) or the extracted
+  // facts (response): only lane, tool identity, status, and latency are stored.
+  // A correlation request_id ties this trace to the vision request.
+  const requestId = `visual-${randomUUID()}`;
+  try {
+    await recordAgentTrace({
+      requestId,
+      actorRole: "system",
+      lane: "tool",
+      toolName: "visual-gateway",
+      toolStatus: "ok",
+      knowledgeMatchType: "none",
+      draftEmitted: false,
+      latencyMs: Date.now() - startedAt,
+    });
+  } catch (err) {
+    // Best-effort trace: never fail the gateway, but surface the failure
+    // instead of silently swallowing it.
+    log.error({ msg: "visual_gateway.trace.failed", requestId, err: String(err) });
+  }
 
   return {
     relevantFacts: extractedFacts,
