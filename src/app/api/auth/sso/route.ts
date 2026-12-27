@@ -194,7 +194,7 @@ export async function GET(req: NextRequest) {
     // Fallback: match by email only if the account is not already SSO-bound.
     const { data: byEmail } = await service
       .from("users")
-      .select("id, role, status, unique_id, name, email, sso_subject, sso_provider")
+      .select("id, role, status, unique_id, name, email, has_password=cast(password_hash is not null), sso_subject, sso_provider")
       .eq("email", email)
       .maybeSingle();
 
