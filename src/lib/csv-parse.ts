@@ -38,15 +38,22 @@ function splitLine(rawLine: string): string[] {
 
   for (let c = 0; c < rawLine.length; c++) {
     const char = rawLine[c];
-    if (char === '"' || char === "'") {
+    const next = rawLine[c + 1];
+    if (char === '"') {
+      // RFC-4180 escaped quote ("") inside a quoted cell → a literal quote.
+      if (insideQuote && next === '"') {
+        currentVal += '"';
+        c += 1; // consume the second quote
+        continue;
+      }
       insideQuote = !insideQuote;
     } else if (char === "," && !insideQuote) {
-      values.push(currentVal.trim().replace(/^["']|["']$/g, ""));
+      values.push(currentVal.trim());
       currentVal = "";
     } else {
       currentVal += char;
     }
   }
-  values.push(currentVal.trim().replace(/^["']|["']$/g, ""));
+  values.push(currentVal.trim());
   return values;
 }
