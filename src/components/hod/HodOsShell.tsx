@@ -30,6 +30,7 @@ import {
   Lock,
   FileText,
   ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import { useHodOsState } from "@/hooks/useHodOsState";
 import { useCatalog } from "@/hooks/useCatalog";
@@ -205,6 +206,20 @@ export function HodOsShell() {
             Fast-Lookup Mode
           </Badge>
         )}
+        <button
+          type="button"
+          onClick={() =>
+            (window as any).__cejosOpenAgent?.({
+              sourcePage: "/hod/dashboard",
+              initialMessage: "What requires my attention in my department right now?",
+              tool: "get_hod_responsibilities",
+            })
+          }
+          className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-sky-600/30 bg-sky-600/5 px-3 py-1.5 text-xs font-semibold text-sky-600 transition-colors hover:bg-sky-600/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+        >
+          <Sparkles className="size-3.5" aria-hidden />
+          Ask my agent
+        </button>
       </div>
 
       {/* ── Command strip ────────────────────────────────────────────── */}

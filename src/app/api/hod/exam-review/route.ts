@@ -4,7 +4,6 @@
 
 import { NextRequest } from "next/server";
 import { withApiChain } from "@/lib/api-chain";
-import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
@@ -19,12 +18,12 @@ async function implGet(_req: NextRequest, ctx: { auth: AuthContext }) {
     return fail("FORBIDDEN", "HOD account has no department scope", 403);
   }
   let sql = `SELECT p.id, p.class_id, p.subject_code, p.proposed_date, p.status, p.notes,
-                    c.department, c.name AS class_name
+                    c.department_id AS department, c.name AS class_name
                FROM public.internal_exam_proposals p
                LEFT JOIN public.classes c ON c.id = p.class_id
                WHERE 1=1`;
   const params: unknown[] = [];
-  if (dept) { sql += ` AND c.department = $${params.push(dept)}`; }
+  if (dept) { sql += ` AND c.department_id = $${params.push(dept)}`; }
   sql += ` AND p.status IN ('PROPOSED','APPROVED','SCHEDULED') ORDER BY p.proposed_date ASC LIMIT 100`;
   const { rows } = await query(sql, params);
   return ok({ proposals: rows });
@@ -49,9 +48,9 @@ async function implPost(req: NextRequest, ctx: { auth: AuthContext }) {
   if (rows.length === 0) return fail("NOT_FOUND", "Proposal not found", 404);
   // HOD scope check on the class's department.
   if (auth.role === "hod" && auth.departmentId) {
-    const c = await query<{ department: string | null }>(
-      `SELECT department FROM public.classes WHERE id = $1`, [rows[0].class_id ?? ""]);
-    if (c.rows[0]?.department !== auth.departmentId) {
+    const c = await query<{ department_id: string | null }>(
+      `SELECT department_id FROM public.classes WHERE id = $1`, [rows[0].class_id ?? ""]);
+    if (c.rows[0]?.department_id !== auth.departmentId) {
       return fail("FORBIDDEN", "Proposal is outside your department", 403);
     }
   }

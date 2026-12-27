@@ -305,33 +305,61 @@ async function getHodContextTool(auth: AuthContext): Promise<unknown> {
   const { getHodContext } = await import("@/lib/agent/tools/hod/read-tools");
   return (await getHodContext(auth)) as unknown;
 }
-async function getHodDashboardTool(auth: AuthContext): Promise<unknown> {
+async function getHodDashboardTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
   const { getHodDashboard } = await import("@/lib/agent/tools/hod/read-tools");
-  return (await getHodDashboard(auth)) as unknown;
+  return (await getHodDashboard(auth, args)) as unknown;
 }
-async function getHodFacultyTool(auth: AuthContext): Promise<unknown> {
+async function getHodFacultyTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
   const { getHodFaculty } = await import("@/lib/agent/tools/hod/read-tools");
-  return (await getHodFaculty(auth)) as unknown;
+  return (await getHodFaculty(auth, args)) as unknown;
 }
-async function getHodContentsTool(auth: AuthContext): Promise<unknown> {
+async function getHodContentsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
   const { getHodContents } = await import("@/lib/agent/tools/hod/read-tools");
-  return (await getHodContents(auth)) as unknown;
+  return (await getHodContents(auth, args)) as unknown;
 }
-async function getHodScheduleTool(auth: AuthContext): Promise<unknown> {
+async function getHodScheduleTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
   const { getHodSchedule } = await import("@/lib/agent/tools/hod/read-tools");
-  return (await getHodSchedule(auth)) as unknown;
+  return (await getHodSchedule(auth, args)) as unknown;
 }
-async function getHodPulseTool(auth: AuthContext): Promise<unknown> {
+async function getHodPulseTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
   const { getHodPulse } = await import("@/lib/agent/tools/hod/read-tools");
-  return (await getHodPulse(auth)) as unknown;
+  return (await getHodPulse(auth, args)) as unknown;
 }
-async function getHodStudentsTool(auth: AuthContext): Promise<unknown> {
+async function getHodStudentsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
   const { getHodStudents } = await import("@/lib/agent/tools/hod/read-tools");
-  return (await getHodStudents(auth)) as unknown;
+  return (await getHodStudents(auth, args)) as unknown;
 }
-async function getHodClassesTool(auth: AuthContext): Promise<unknown> {
+async function getHodClassesTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
   const { getHodClasses } = await import("@/lib/agent/tools/hod/read-tools");
-  return (await getHodClasses(auth)) as unknown;
+  return (await getHodClasses(auth, args)) as unknown;
+}
+async function getHodApprovalsTool(auth: AuthContext, args: Record<string, unknown>): Promise<unknown> {
+  const { getHodApprovals } = await import("@/lib/agent/tools/hod/monitor-tools");
+  return (await getHodApprovals(auth, args)) as unknown;
+}
+async function getHodAcademicStatusTool(auth: AuthContext): Promise<unknown> {
+  const { getHodAcademicStatus } = await import("@/lib/agent/tools/hod/monitor-tools");
+  return (await getHodAcademicStatus(auth)) as unknown;
+}
+async function getHodAttendanceCorrectionsTool(auth: AuthContext): Promise<unknown> {
+  const { getHodAttendanceCorrections } = await import("@/lib/agent/tools/hod/monitor-tools");
+  return (await getHodAttendanceCorrections(auth)) as unknown;
+}
+async function getHodExamReviewsTool(auth: AuthContext): Promise<unknown> {
+  const { getHodExamReviews } = await import("@/lib/agent/tools/hod/monitor-tools");
+  return (await getHodExamReviews(auth)) as unknown;
+}
+async function getHodFlexibleClassesTool(auth: AuthContext): Promise<unknown> {
+  const { getHodFlexibleClasses } = await import("@/lib/agent/tools/hod/monitor-tools");
+  return (await getHodFlexibleClasses(auth)) as unknown;
+}
+async function getHodOieBridgeTool(auth: AuthContext): Promise<unknown> {
+  const { getHodOieBridge } = await import("@/lib/agent/tools/hod/monitor-tools");
+  return (await getHodOieBridge(auth)) as unknown;
+}
+async function getHodResponsibilitiesTool(auth: AuthContext): Promise<unknown> {
+  const { getHodPendingResponsibilities } = await import("@/lib/agent/tools/hod/monitor-tools");
+  return (await getHodPendingResponsibilities(auth)) as unknown;
 }
 
 // ── Faculty Role Intelligence (READ-ONLY) ────────────────────────────────
@@ -738,19 +766,33 @@ export async function executeAgentTool(
     case "get_hod_context":
       return { tool, ok: true, data: await getHodContextTool(auth) };
     case "get_hod_dashboard":
-      return { tool, ok: true, data: await getHodDashboardTool(auth) };
+      return { tool, ok: true, data: await getHodDashboardTool(auth, args) };
     case "get_hod_faculty":
-      return { tool, ok: true, data: await getHodFacultyTool(auth) };
+      return { tool, ok: true, data: await getHodFacultyTool(auth, args) };
     case "get_hod_contents":
-      return { tool, ok: true, data: await getHodContentsTool(auth) };
+      return { tool, ok: true, data: await getHodContentsTool(auth, args) };
     case "get_hod_schedule":
-      return { tool, ok: true, data: await getHodScheduleTool(auth) };
+      return { tool, ok: true, data: await getHodScheduleTool(auth, args) };
     case "get_hod_pulse":
-      return { tool, ok: true, data: await getHodPulseTool(auth) };
+      return { tool, ok: true, data: await getHodPulseTool(auth, args) };
     case "get_hod_students":
-      return { tool, ok: true, data: await getHodStudentsTool(auth) };
+      return { tool, ok: true, data: await getHodStudentsTool(auth, args) };
     case "get_hod_classes":
-      return { tool, ok: true, data: await getHodClassesTool(auth) };
+      return { tool, ok: true, data: await getHodClassesTool(auth, args) };
+    case "get_hod_approvals":
+      return { tool, ok: true, data: await getHodApprovalsTool(auth, args) };
+    case "get_hod_academic_status":
+      return { tool, ok: true, data: await getHodAcademicStatusTool(auth) };
+    case "get_hod_attendance_corrections":
+      return { tool, ok: true, data: await getHodAttendanceCorrectionsTool(auth) };
+    case "get_hod_exam_reviews":
+      return { tool, ok: true, data: await getHodExamReviewsTool(auth) };
+    case "get_hod_flexible_classes":
+      return { tool, ok: true, data: await getHodFlexibleClassesTool(auth) };
+    case "get_hod_oie_bridge":
+      return { tool, ok: true, data: await getHodOieBridgeTool(auth) };
+    case "get_hod_responsibilities":
+      return { tool, ok: true, data: await getHodResponsibilitiesTool(auth) };
     // Staff tools
     case "get_staff_context":
       return { tool, ok: true, data: await getStaffContext(auth) };

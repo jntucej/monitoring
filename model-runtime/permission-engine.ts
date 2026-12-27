@@ -89,6 +89,13 @@ export const ToolAuthorizations: Record<string, ToolAuthorization> = {
   get_hod_pulse: { tool: "get_hod_pulse", requiredCapabilities: ["agent.read"] },
   get_hod_students: { tool: "get_hod_students", requiredCapabilities: ["agent.read"] },
   get_hod_classes: { tool: "get_hod_classes", requiredCapabilities: ["agent.read"] },
+  get_hod_approvals: { tool: "get_hod_approvals", requiredCapabilities: ["agent.read"] },
+  get_hod_academic_status: { tool: "get_hod_academic_status", requiredCapabilities: ["agent.read"] },
+  get_hod_attendance_corrections: { tool: "get_hod_attendance_corrections", requiredCapabilities: ["agent.read"] },
+  get_hod_exam_reviews: { tool: "get_hod_exam_reviews", requiredCapabilities: ["agent.read"] },
+  get_hod_flexible_classes: { tool: "get_hod_flexible_classes", requiredCapabilities: ["agent.read"] },
+  get_hod_oie_bridge: { tool: "get_hod_oie_bridge", requiredCapabilities: ["agent.read"] },
+  get_hod_responsibilities: { tool: "get_hod_responsibilities", requiredCapabilities: ["agent.read"] },
   get_staff_context: { tool: "get_staff_context", requiredCapabilities: ["agent.read"] },
   get_staff_responsibility_summary: { tool: "get_staff_responsibility_summary", requiredCapabilities: ["agent.read"] },
   prepare_staff_attendance: { tool: "prepare_staff_attendance", requiredCapabilities: ["agent.propose"] },
@@ -192,6 +199,8 @@ export type AgentToolIdentity =
   | "get_faculty_dashboard" | "get_faculty_assignments" | "get_faculty_timetable" | "get_faculty_roster"
   | "get_hod_context" | "get_hod_dashboard" | "get_hod_faculty" | "get_hod_contents"
   | "get_hod_schedule" | "get_hod_pulse" | "get_hod_students" | "get_hod_classes"
+  | "get_hod_approvals" | "get_hod_academic_status" | "get_hod_attendance_corrections"
+  | "get_hod_exam_reviews" | "get_hod_flexible_classes" | "get_hod_oie_bridge" | "get_hod_responsibilities"
   | "get_faculty_attendance" | "get_faculty_marks" | "get_faculty_mentees" | "get_faculty_class_session_status"
   | "get_faculty_study_materials" | "get_faculty_circulars" | "get_faculty_announcements"
   | "get_faculty_support_tickets" | "get_faculty_ai_missions" | "get_faculty_student_academic_history"
@@ -249,6 +258,8 @@ export const HOD_READ_ROLES = new Set(["hod", "admin", "sysadmin", "principal", 
 export const HOD_READ_TOOLS = [
   "get_hod_context", "get_hod_dashboard", "get_hod_faculty", "get_hod_contents",
   "get_hod_schedule", "get_hod_pulse", "get_hod_students", "get_hod_classes",
+  "get_hod_approvals", "get_hod_academic_status", "get_hod_attendance_corrections",
+  "get_hod_exam_reviews", "get_hod_flexible_classes", "get_hod_oie_bridge", "get_hod_responsibilities",
 ] as const satisfies readonly AgentToolIdentity[];
 
 export function canInvokeAgentTool(

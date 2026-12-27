@@ -75,6 +75,13 @@ export const AGENT_TOOL_NAMES = [
   "get_hod_pulse",
   "get_hod_students",
   "get_hod_classes",
+  "get_hod_approvals",
+  "get_hod_academic_status",
+  "get_hod_attendance_corrections",
+  "get_hod_exam_reviews",
+  "get_hod_flexible_classes",
+  "get_hod_oie_bridge",
+  "get_hod_responsibilities",
   // Student Role Intelligence (READ-ONLY)
   "get_student_context",
   "get_student_dashboard",
