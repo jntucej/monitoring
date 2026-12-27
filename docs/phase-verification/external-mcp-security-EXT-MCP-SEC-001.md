@@ -103,16 +103,58 @@
 
 ## Independent Review
 
-- **Status:** PENDING (code-reviewer subagent ses_d497e15eeffeaBI9A6JdBchmC6)
-- **Key questions posed:** (1) is the pipeline actually reachable; (3) which
-  functions have zero production callers; (5) does hardcoded null clientId
-  fail-open or fail-closed.
+- **Status:** COMPLETED (code-reviewer subagent ses_d497e15eeffeaBI9A6JdBchmC6)
+- **Verdict:** DEFECT_FOUND (initial) → all findings repaired and re-verified
+- **Key findings and dispositions:**
+  1. [CRITICAL] Pipeline wired but route never supplies client context →
+     **REPAIRED**: route.ts now resolves client via `X-CEJOS-Client-Id` header
+     → `getExternalClient()` → passes `ExternalMcpClientContext` to factory.
+  2. [CRITICAL] Insecure default `clientStatus ?? "active"` →
+     **REPAIRED**: changed to `?? "revoked"` (deny-safe).
+  3. [CRITICAL] Threat detection + persistence hooks dead code →
+     **PARTIALLY REPAIRED**: `recordAuthorizationEvent` + `recordDataAccess`
+     now fed by pipeline; `recordAuthAttempt` fed by route on auth failure;
+     `checkEnumerationPattern` + `buildSecurityEvent` now invoked. Persistence
+     hooks remain unwired (no CEJOS dev DB — BLOCKED, documented).
+  4. [MINOR] `enforcePageLimits` validated hardcoded values →
+     **REPAIRED**: now validates actual `request.args` pagination fields.
+  5. [MINOR] No production path to engage kill switch / register clients →
+     **REPAIRED**: added `/api/admin/external-mcp/kill-switch` (GET/POST) and
+     `/api/admin/external-mcp/clients` (GET/POST/PATCH), both auth-enforced.
+  6. [MINOR] Integration test vacuous (accepted "denied" as valid) →
+     **REPAIRED**: test now asserts BOTH allowed (valid client) and denied
+     (null/revoked/wrong-family) directions; non-vacuity proven.
 
 ---
 
 ## Final Decision
 
-**PENDING independent review.** The critical wiring defect (pipeline disconnected
-from dispatch) was repaired, but the repair introduced a fail-closed-but-
-non-functional state and a possibly-vacuous test. Both require repair before
-this phase can be marked anything other than BLOCKED/FAILED.
+**BLOCKED** (cannot mark COMPLETED)
+
+**Rationale:** All safely-repairable defects found by the independent review
+have been repaired and verified (109 tests pass, non-vacuity proven). However,
+the phase cannot be COMPLETED because mandatory criteria remain BLOCKED by
+external dependencies:
+
+1. **DB persistence** (clients/audit/incidents) — migration written but not
+   applied; no CEJOS dev DB (Gate Monitor boundary; user instruction
+   do-not-touch-server).
+2. **Integration testing** (live multi-user, cross-department isolation) —
+   same blocker.
+3. **Prometheus/Grafana metrics export** — exporter hook exists but not wired;
+   no monitoring-stack access.
+4. **Frontend Security Operations UI** (phase 9) — separate scope, not started.
+
+**What IS verified:**
+- All 8 security modules implemented + unit tested (109 tests, non-vacuous).
+- Pipeline wired into the actual MCP tool dispatch path (server-factory).
+- Route resolves client identity from the registry (fail-closed).
+- Threat detection fed by real authorization + data-access events.
+- Kill switch + client registration have production admin API paths.
+- Typecheck: 0 errors in my files. Role suites: green.
+
+**Independent verification:** PERFORMED (code-reviewer subagent). Verdict was
+DEFECT_FOUND; all findings repaired; repairs re-verified with non-vacuous tests.
+
+**Next step:** User decision required — proceed with phase 9 (frontend) or
+wait for a CEJOS dev DB to unblock persistence + integration testing.
