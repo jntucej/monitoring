@@ -175,14 +175,16 @@ describe("import history — pagination + bounds", () => {
   it("applies offset", async () => {
     mockQuery.mockResolvedValue({ rows: [] });
     await GET(req("?limit=10&offset=20"), { auth: admin } as never);
-    const params = (mockQuery.mock.calls[0]?.[1] as unknown[]) ?? [];
+    // Query order: count (call 0), page (call 1). Offset is on the page query.
+    const params = (mockQuery.mock.calls[1]?.[1] as unknown[]) ?? [];
     expect(params).toContain(20);
   });
 
   it("defaults limit when absent", async () => {
     mockQuery.mockResolvedValue({ rows: [] });
     await GET(req(), { auth: admin } as never);
-    const params = (mockQuery.mock.calls[0]?.[1] as unknown[]) ?? [];
+    // Query order: count (call 0), page (call 1). Limit is on the page query.
+    const params = (mockQuery.mock.calls[1]?.[1] as unknown[]) ?? [];
     const numericParams = params.filter((p) => typeof p === "number");
     expect(numericParams).toContain(50); // default
   });
@@ -205,6 +207,98 @@ describe("import history — missing optional metadata handled safely", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.data.batches).toEqual([]);
+  });
+});
+
+describe("import history — total count (gap 2)", () => {
+  it("returns a total alongside the page", async () => {
+    // Query order: COUNT(*), page SELECT, then the batched users lookup
+    // (batchRow has a string uploaded_by, so the lookup runs).
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 42 }] })
+      .mockResolvedValueOnce({ rows: [batchRow()] })
+      .mockResolvedValueOnce({ rows: [] });
+    const res = await GET(req(), { auth: admin } as never);
+    const body = await res.json();
+    expect(body.data.total).toBe(42);
+    expect(body.data.batches).toHaveLength(1);
+  });
+
+  it("applies the same workflow filter to the count as to the page", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 7 }] })
+      .mockResolvedValueOnce({ rows: [batchRow({ batch_code: "STAFF-9" })] });
+    await GET(req("?workflow=staff"), { auth: admin } as never);
+    // Both queries must carry the STAFF filter.
+    const countParams = (mockQuery.mock.calls[0]?.[1] as unknown[]) ?? [];
+    const pageParams = (mockQuery.mock.calls[1]?.[1] as unknown[]) ?? [];
+    expect(JSON.stringify(countParams)).toMatch(/STAFF/);
+    expect(JSON.stringify(pageParams)).toMatch(/STAFF/);
+  });
+
+  it("the count query is read-only (SELECT COUNT, no write)", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 0 }] })
+      .mockResolvedValueOnce({ rows: [] });
+    await GET(req(), { auth: admin } as never);
+    const countSql = String(mockQuery.mock.calls[0][0]).trim();
+    expect(/^\s*SELECT\b/i.test(countSql)).toBe(true);
+    expect(countSql).toMatch(/COUNT/i);
+    expect(countSql).not.toMatch(/\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE)\b/i);
+  });
+
+  it("handles a missing/zero total safely", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [] }) // no count row
+      .mockResolvedValueOnce({ rows: [] });
+    const res = await GET(req(), { auth: admin } as never);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(typeof body.data.total).toBe("number");
+  });
+});
+
+describe("import history — uploader name resolution (gap 3, no N+1)", () => {
+  it("resolves uploaded_by to a name via a single batched lookup", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] }) // count
+      .mockResolvedValueOnce({ rows: [batchRow({ uploaded_by: "u-uploader" })] }) // page
+      .mockResolvedValueOnce({ rows: [{ id: "u-uploader", name: "Ada Admin" }] }); // batched user lookup
+    const res = await GET(req(), { auth: admin } as never);
+    const body = await res.json();
+    expect(body.data.batches[0].uploaded_by_name).toBe("Ada Admin");
+  });
+
+  it("uses ONE batched lookup regardless of page size (no N+1)", async () => {
+    const many = Array.from({ length: 10 }, (_, i) => batchRow({ id: `b${i}`, uploaded_by: `u${i}` }));
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 10 }] }) // count
+      .mockResolvedValueOnce({ rows: many }) // page (10 rows)
+      .mockResolvedValueOnce({ rows: [] }); // ONE batched lookup for all 10
+    await GET(req(), { auth: admin } as never);
+    // Exactly 3 queries total: count + page + one batched user lookup.
+    expect(mockQuery).toHaveBeenCalledTimes(3);
+    const userSql = String(mockQuery.mock.calls[2][0]);
+    expect(userSql).toMatch(/ANY\(/); // batched, not per-row
+  });
+
+  it("renders a null name for an unknown/null uploader without error", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] })
+      .mockResolvedValueOnce({ rows: [batchRow({ uploaded_by: null })] })
+      .mockResolvedValueOnce({ rows: [] });
+    const res = await GET(req(), { auth: admin } as never);
+    const body = await res.json();
+    expect(body.data.batches[0].uploaded_by_name).toBeNull();
+  });
+
+  it("does not query users when there are no rows (no wasted lookup)", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ total: 0 }] })
+      .mockResolvedValueOnce({ rows: [] });
+    await GET(req(), { auth: admin } as never);
+    // count + page only; no user lookup for an empty page.
+    expect(mockQuery).toHaveBeenCalledTimes(2);
   });
 });
 

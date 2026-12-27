@@ -76,6 +76,16 @@ async function handleGet(req: NextRequest, _ctx: Ctx) {
       where = "WHERE batch_code LIKE $" + params.length;
     }
 
+    // Total count (same workflow filter as the page) so the UI can show an
+    // exact total instead of inferring "has next page". Bounded, read-only.
+    const countParams: unknown[] = codeFilter ? [codeFilter] : [];
+    const countWhere = codeFilter ? "WHERE batch_code LIKE $1" : "";
+    const countRes = await query(
+      `SELECT COUNT(*)::int AS total FROM public.import_batches ${countWhere}`,
+      countParams,
+    );
+    const total = Number(countRes.rows[0]?.total ?? 0);
+
     const { rows } = await query(
       `SELECT id, batch_code, uploaded_by, source_filename,
               total_rows, valid_rows, warning_rows, error_rows,
@@ -87,11 +97,34 @@ async function handleGet(req: NextRequest, _ctx: Ctx) {
       params,
     );
 
+    // Resolve uploader names with ONE batched lookup (WHERE id = ANY(...)) —
+    // never per-row, so the query count is constant (count + page + this)
+    // regardless of page size. No N+1.
+    const uploaderIds = Array.from(
+      new Set(
+        rows
+          .map((r: Record<string, unknown>) => r.uploaded_by)
+          .filter((v): v is string => typeof v === "string" && v.length > 0),
+      ),
+    );
+    const nameById = new Map<string, string>();
+    if (uploaderIds.length > 0) {
+      const usersRes = await query(
+        `SELECT id, name FROM public.users WHERE id = ANY($1::uuid[])`,
+        [uploaderIds],
+      );
+      for (const u of usersRes.rows as Array<{ id: string; name: string }>) {
+        nameById.set(String(u.id), u.name);
+      }
+    }
+
     const batches = rows.map((r: Record<string, unknown>) => ({
       id: r.id,
       batch_code: r.batch_code,
       workflow: workflowFor(r.batch_code as string),
       uploaded_by: r.uploaded_by,
+      uploaded_by_name:
+        typeof r.uploaded_by === "string" ? nameById.get(r.uploaded_by) ?? null : null,
       source_filename: r.source_filename,
       total_rows: r.total_rows,
       valid_rows: r.valid_rows,
@@ -102,7 +135,7 @@ async function handleGet(req: NextRequest, _ctx: Ctx) {
       committed_at: r.committed_at,
     }));
 
-    return ok({ batches, limit, offset });
+    return ok({ batches, total, limit, offset });
   } catch {
     // Generic error — never surface SQL, stack traces, or internal details.
     return fail("INTERNAL_ERROR", "Unable to load import history", 500);

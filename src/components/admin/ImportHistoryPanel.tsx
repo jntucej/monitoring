@@ -28,6 +28,7 @@ interface HistoryBatch {
   batch_code: string;
   workflow: string;
   uploaded_by: string | null;
+  uploaded_by_name: string | null;
   source_filename: string | null;
   total_rows: number;
   valid_rows: number;
@@ -40,7 +41,7 @@ interface HistoryBatch {
 
 interface HistoryResponse {
   success: boolean;
-  data?: { batches: HistoryBatch[]; limit: number; offset: number };
+  data?: { batches: HistoryBatch[]; total: number; limit: number; offset: number };
   error?: string | { message?: string };
 }
 
@@ -97,7 +98,7 @@ export function ImportHistoryPanel() {
         throw new Error(msg);
       }
       setBatches(json.data?.batches ?? []);
-      setTotal((json.data?.batches?.length ?? 0) < PAGE_SIZE ? offset + (json.data?.batches?.length ?? 0) : null);
+      setTotal(json.data?.total ?? 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load history");
     } finally {
@@ -174,6 +175,7 @@ export function ImportHistoryPanel() {
                   <th className="px-2 py-2 font-medium">Status</th>
                   <th className="px-2 py-2 font-medium">Rows</th>
                   <th className="px-2 py-2 font-medium">Valid / Warn / Error</th>
+                  <th className="px-2 py-2 font-medium">Initiated by</th>
                   <th className="px-2 py-2 font-medium">Created</th>
                   <th className="px-2 py-2 font-medium">Committed</th>
                 </tr>
@@ -198,6 +200,9 @@ export function ImportHistoryPanel() {
                     <td className="px-2 py-2 text-zinc-400">
                       {b.valid_rows} / {b.warning_rows} / {b.error_rows}
                     </td>
+                    <td className="px-2 py-2 text-zinc-400">
+                      {b.uploaded_by_name ?? "—"}
+                    </td>
                     <td className="px-2 py-2 text-zinc-400">{fmtDate(b.created_at)}</td>
                     <td className="px-2 py-2 text-zinc-400">{fmtDate(b.committed_at)}</td>
                   </tr>
@@ -208,7 +213,7 @@ export function ImportHistoryPanel() {
 
           <div className="mt-3 flex items-center justify-between text-xs text-zinc-500">
             <span>
-              Showing {batches.length} batch{batches.length === 1 ? "" : "es"}
+              Showing {batches.length} of {total} batch{total === 1 ? "" : "es"}
               {offset > 0 ? ` (offset ${offset})` : ""}
             </span>
             <div className="flex gap-2">
@@ -221,7 +226,7 @@ export function ImportHistoryPanel() {
               </button>
               <button
                 onClick={() => setOffset((o) => o + PAGE_SIZE)}
-                disabled={batches.length < PAGE_SIZE}
+                disabled={offset + batches.length >= total}
                 className="rounded border border-zinc-700 px-3 py-1 disabled:opacity-40"
               >
                 Next
