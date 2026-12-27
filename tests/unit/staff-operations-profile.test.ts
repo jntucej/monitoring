@@ -9,6 +9,12 @@
 // Uses the real postgres pool via @/lib/postgres `query()`. Auth (U7 chain)
 // is mocked via @/lib/authContext so requests arrive as an authenticated staff
 // user. No mocks on data — every assertion reads/writes the real database.
+//
+// DB-gated: these are real-DB E2E tests, so they only run when DATABASE_URL is
+// set (the repo convention — see institutional-audit-hardening.test.ts). Without
+// a DB they are skipped rather than failing with ECONNREFUSED, so `npm test`
+// stays green in environments without a database. CI provides DATABASE_URL and
+// exercises them fully.
 
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from "vitest";
 import { query } from "@/lib/postgres";
@@ -79,7 +85,16 @@ async function seedTasks() {
   );
 }
 
+const HAS_DB = !!process.env.DATABASE_URL;
+
 describe("Staff profile & performance (real DB)", () => {
+  if (!HAS_DB) {
+    it("skipped — no DATABASE_URL set", () => {
+      expect(true).toBe(true);
+    });
+    return;
+  }
+
   beforeEach(async () => {
     await ensureStaffUser();
     await ensureStaffProfile();
