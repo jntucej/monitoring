@@ -17,6 +17,7 @@ import { recordAgentTrace } from "./tracer";
 import {
   resolveResourceScope,
   assertScopeAllows,
+  claimsFromArgs,
   postgresScopeReader,
   type ResourceScope,
   type ScopeReader,
@@ -73,20 +74,10 @@ function defaultDeps(): AgentServiceDeps {
  * UNTRUSTED (model- or user-supplied); each claim is validated against the
  * server-resolved scope before execution. Unknown argument keys are ignored —
  * only recognized resource references become claims.
+ *
+ * NOTE: claimsFromArgs is imported from ./scope-resolver (shared with the
+ * gateway) so there is ONE claim-extraction source of truth.
  */
-function claimsFromArgs(args: Record<string, unknown>): ScopeClaim[] {
-  const claims: ScopeClaim[] = [];
-  const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
-  const classId = str(args.classId ?? args.class_id);
-  if (classId) claims.push({ kind: "class", id: classId });
-  const departmentId = str(args.departmentId ?? args.department_id);
-  if (departmentId) claims.push({ kind: "department", id: departmentId });
-  const subjectId = str(args.subjectId ?? args.subject_code ?? args.subject_id);
-  if (subjectId) claims.push({ kind: "subject", id: subjectId });
-  const institutionId = str(args.institutionId ?? args.institution_id);
-  if (institutionId) claims.push({ kind: "institution", id: institutionId });
-  return claims;
-}
 
 /**
  * Serve one agent request end to end: pipeline → gateway → audit.

@@ -3,6 +3,53 @@ import type { AuthContext } from "@/lib/authContext";
 import { sanitizeAgentPayload } from "./redactor";
 import { canInvokeAgentTool, type AgentToolIdentity } from "../../../model-runtime/permission-engine";
 import type { FacultyMissionStatus } from "@/lib/faculty/types";
+import {
+  resolveResourceScope,
+  assertScopeAllows,
+  claimsFromArgs,
+  postgresScopeReader,
+} from "./scope-resolver";
+
+/**
+ * Enforce resource scope at the gateway. Returns a denial result when the
+ * caller's resource claims fall outside the server-resolved scope, or null when
+ * execution may proceed (no claims, or all claims in scope). Fail closed: any
+ * resolver failure is a denial.
+ *
+ * Lazy-import avoided by a top-level import of scope-resolver (no cycle:
+ * scope-resolver imports only @/lib/postgres).
+ */
+async function enforceResourceScope(
+  auth: AuthContext,
+  tool: AgentToolName,
+  args: Record<string, unknown>,
+): Promise<AgentToolResult | null> {
+  const claims = claimsFromArgs(args);
+  if (claims.length === 0) return null; // self-scoped tool; no resource claim to check
+
+  let scope;
+  try {
+    scope = await resolveResourceScope({ userId: auth.userId, role: auth.role }, postgresScopeReader);
+  } catch {
+    return {
+      tool,
+      ok: false,
+      data: { error: "SCOPE_DENIED", message: "Resource scope could not be resolved." },
+    };
+  }
+
+  for (const claim of claims) {
+    const decision = assertScopeAllows(scope, claim);
+    if (!decision.allowed) {
+      return {
+        tool,
+        ok: false,
+        data: { error: "SCOPE_DENIED", message: `Resource ${claim.kind}:${claim.id} is outside the caller's authorized scope.` },
+      };
+    }
+  }
+  return null;
+}
 
 export type AgentToolName = AgentToolIdentity;
 
@@ -1211,6 +1258,15 @@ export async function executeAgentTool(
       data: { error: "FORBIDDEN", message: `Role ${auth.role} is not permitted to invoke ${tool}.` },
     };
   }
+
+  // ── Execution-time scope enforcement (Phase E follow-up, verifier CRITICAL-1) ──
+  // The scope check lives HERE — at the gateway every production route already
+  // calls — not only in the (currently unwired) agent-service. A role grant is
+  // necessary but not sufficient: the user must also be assigned the specific
+  // resource. Resource claims in `args` are UNTRUSTED and validated against the
+  // server-resolved scope. Fail closed: any resolver failure denies.
+  const scopeDecision = await enforceResourceScope(auth, tool, args);
+  if (scopeDecision) return scopeDecision;
 
   switch (tool) {
     case "get_pending_items":

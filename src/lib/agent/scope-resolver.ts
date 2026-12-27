@@ -125,6 +125,35 @@ export function assertScopeAllows(scope: ResourceScope, claim: ScopeClaim): Scop
   }
 }
 
+/**
+ * Extract resource-scope claims from a tool call's arguments. The arguments are
+ * UNTRUSTED (model- or user-supplied); each claim is validated against the
+ * server-resolved scope before execution. Unknown argument keys are ignored —
+ * only recognized resource references become claims.
+ *
+ * Shared by the gateway (executeAgentTool) and the agent-service so there is
+ * ONE claim-extraction source of truth (verifier HIGH-1 coverage).
+ *
+ * Coverage: class, department (both `departmentId`/`department_id` AND the
+ * singular `department` key the HOD tools read), subject, and institution.
+ * Keys with no scope dimension (target_ref, requestId, …) are not claims and
+ * are handled by the tool's own internal scoping.
+ */
+export function claimsFromArgs(args: Record<string, unknown>): ScopeClaim[] {
+  const claims: ScopeClaim[] = [];
+  const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+  const push = (kind: ScopeClaim["kind"], value: string | null) => {
+    if (value) claims.push({ kind, id: value });
+  };
+  push("class", str(args.classId ?? args.class_id));
+  // Department: cover both the camel/snake IDs AND the singular `department`
+  // key the HOD read-tools read (verifier HIGH-1).
+  push("department", str(args.departmentId ?? args.department_id ?? args.department));
+  push("subject", str(args.subjectId ?? args.subject_code ?? args.subject_id));
+  push("institution", str(args.institutionId ?? args.institution_id));
+  return claims;
+}
+
 // ── Production reader (Postgres-backed, authoritative tables) ────────────────
 // Mirrors the data sources the existing faculty/HOD context resolvers use:
 //   - institution: public.users.location_id (institution/college anchor)
@@ -144,33 +173,35 @@ export const postgresScopeReader: ScopeReader = {
 
   async departmentsOf(userId) {
     // Direct department on the user record + any explicitly chaired/linked
-    // departments (user_departments), deduplicated.
-    const { rows } = await query<{ department_id: string | null }>(
-      `SELECT department_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
-      [userId],
-    );
-    const direct = rows[0]?.department_id ? [rows[0].department_id] : [];
-    let linked: string[] = [];
-    try {
-      const linkedRes = await query<{ department_id: string }>(
+    // departments (user_departments), deduplicated. FAIL CLOSED: if the
+    // user_departments lookup errors, the whole resolution rejects rather than
+    // silently shrinking scope (a transient/perms error must not produce false
+    // denials for chaired departments, and must not silently widen access).
+    const [directRes, linkedRes] = await Promise.all([
+      query<{ department_id: string | null }>(
+        `SELECT department_id FROM public.users WHERE id = $1::uuid LIMIT 1`,
+        [userId],
+      ),
+      query<{ department_id: string }>(
         `SELECT department_id FROM public.user_departments WHERE user_id = $1::uuid`,
         [userId],
-      );
-      linked = linkedRes.rows.map((r) => r.department_id);
-    } catch {
-      // user_departments may not exist in every deployment; the direct
-      // department_id still applies. Fail closed on the linked part only.
-      linked = [];
-    }
+      ),
+    ]);
+    const direct = directRes.rows[0]?.department_id ? [directRes.rows[0].department_id] : [];
+    const linked = linkedRes.rows.map((r) => r.department_id);
     return [...new Set([...direct, ...linked])];
   },
 
   async assignedClassesOf(userId) {
+    // is_active = TRUE is REQUIRED: a revoked/inactive assignment must not
+    // yield an allowed scope claim (matches context-resolver.ts:84 and the
+    // attendance tool's SQL). Without this, a revoked assignment still grants
+    // access — contradicting the revocation guarantee.
     const { rows } = await query<{ class_id: string }>(
       `SELECT DISTINCT fa.class_id::text AS class_id
          FROM public.faculty_assignments fa
          JOIN public.classes c ON c.id = fa.class_id
-        WHERE fa.faculty_id = $1::uuid`,
+        WHERE fa.faculty_id = $1::uuid AND fa.is_active = TRUE`,
       [userId],
     );
     return rows.map((r) => r.class_id);
