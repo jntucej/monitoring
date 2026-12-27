@@ -66,14 +66,59 @@ npx tsc --noEmit → 2 errors (both pre-existing, scripts/generate-endpoint-inve
 
 ## Independent review
 
-- code-reviewer subagent ses_d48f0ede3ffeIxTo3zzNMOwbWs (read-only) — verdict pending.
+- code-reviewer subagent ses_d48f0ede3ffeIxTo3zzNMOwbWs (read-only).
+- **Verdict: DEFECT_FOUND** — no CRITICAL/HIGH; all nine P1 criteria pass with
+  executed evidence (41/41 dirty-tree; 51/51 in a detached-HEAD worktree incl.
+  role regression). Findings:
+  1. [scope wording] new `GET /api/admin/imports/history` route vs P1-09's literal
+     "no new API routes" — **DISPOSITION: not a Phase 1 defect.** That route is
+     from the separately-approved #4 read-only-history task (commit f1d8f5778),
+     not Phase 1. Ledger corrected; P1-09 re-scoped to "Phase 1 work adds no API
+     routes/migrations/roles" (true).
+  2. [LOW] eslint `no-explicit-any` warnings (6) on loosely-typed server JSON —
+     pre-existing style, not errors; left as-is (no behavior risk).
+  3. [LOW — REPAIRED] `splitQuotedLine` duplicated the canonical parser's
+     quote/escape logic → drift risk. **REPAIR commit 50aae06a2:** exported
+     `splitCsvLine` from `src/lib/csv-parse.ts`; `adapters/csv.ts` now imports it;
+     duplicate removed. One quote-handling implementation. Non-vacuity proven
+     (neutralizing the shared line → 4 parser tests fail; restored → 6/6).
+  4. [INFO] shared-parser RFC-4180 fix affects `admin/events` consumer —
+     correctness improvement with RED-test coverage; documented, no action.
+
+## Closed-loop repair
+
+- AUDIT → DEFECT_FOUND (Defect 3, LOW) → root cause: duplicated splitter →
+  REPAIR (50aae06a2, share canonical `splitCsvLine`) → targeted test (csv 6/6) →
+  regression (wizard 55/55, typecheck 0 new, lint clean) → recheck P1-03 (pass,
+  single source of truth).
+- Defects 1/2/4: no code repair required (scope-wording / pre-existing style /
+  documented INFO).
 
 ## Remaining limitations
 
 - Coverage unmeasured (no provider; PHASE-012 BLOCKED).
 - Runtime-unverified (PHASE-013 BLOCKED by restriction).
 - Concurrent-track collision needs human decision (PHASE-014 BLOCKED).
+- 6 eslint `no-explicit-any` warnings on adapter JSON typing (pre-existing style).
 
 ## Final decision
 
-PENDING independent verification verdict.
+**BLOCKED** — cannot mark COMPLETED.
+
+Rationale: all eleven safely-verifiable mandatory criteria (PHASE-001..011) are
+VERIFIED_EXISTING with executed evidence, and the independent review found no
+CRITICAL/HIGH defect (verdict DEFECT_FOUND driven by a scope-wording item plus
+fix-forward LOW/INFO items, the one actionable code defect now repaired in
+50aae06a2). However, three mandatory-adjacent items remain BLOCKED by external
+dependencies and cannot be closed by code:
+- PHASE-012 (instrumented coverage) — no coverage provider installed.
+- PHASE-013 (live E2E / real DB / real cache invalidation) — server/DB start is
+  forbidden by the operational restriction.
+- PHASE-014 (concurrent-track reconciliation) — two parallel wizard UIs exist;
+  needs a human decision.
+
+Independent verification **was performed** (verdict DEFECT_FOUND; the one
+actionable code defect repaired and re-verified). The phase is functionally
+complete and approvable on its nine P1 criteria, but is reported BLOCKED rather
+than COMPLETED because the coverage and runtime criteria lack evidence and the
+track-collision decision is outstanding.
