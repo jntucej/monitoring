@@ -14,6 +14,14 @@ function deps(over: Partial<AgentServiceDeps> = {}): AgentServiceDeps {
       reply: null,
       action: { action: "get_faculty_attendance", parameters: {} } as ToolAction,
     })),
+    // Permissive scope for gateway/audit-focused tests; scope enforcement has
+    // its own dedicated suite (agent-scope-enforcement.test.ts).
+    resolveScope: vi.fn(async () => ({
+      institutionId: "inst-1",
+      departmentIds: ["dept-cse"],
+      classIds: ["class-it-2y"],
+      subjectIds: ["subj-dbms"],
+    })),
     executeTool: vi.fn(async () => ({ tool: "get_faculty_attendance", ok: true, data: { rows: 3 } })),
     recordTrace: vi.fn(async () => {}),
     ...over,

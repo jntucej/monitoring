@@ -25,6 +25,14 @@ function harness(over: {
       runAgentPipeline(input, {
         routeConversation: vi.fn(async () => over.modelResponse ?? { reply: "ok" }),
       }),
+    // Permissive scope: this harness exercises gateway/audit, not scope
+    // enforcement (which has its own suite, agent-scope-enforcement.test.ts).
+    resolveScope: vi.fn(async () => ({
+      institutionId: "inst-1",
+      departmentIds: ["dept-cse"],
+      classIds: ["class-it-2y", "class-other"],
+      subjectIds: ["subj-dbms"],
+    })) as any,
     executeTool: vi.fn(async (auth, tool, args) => {
       gatewayCalls.push({ auth, tool, args });
       if (over.gatewayThrows) throw new Error("handler failure");
@@ -76,14 +84,15 @@ describe("Gate 4: offline integration harness", () => {
     expect(h.traces[0].toolStatus).toBe("denied");
   });
 
-  it("forged resource identifier: still gated by the permission engine", async () => {
-    // A forged class_id in args does not bypass the grant check — the tool
-    // itself is denied for a student regardless of args.
+  it("forged resource identifier: denied by scope enforcement before the gateway", async () => {
+    // A forged class_id in args is caught by execution-time SCOPE enforcement
+    // (the stronger, earlier boundary) — the gateway is never reached.
     const h = harness({
       modelResponse: { action: "get_faculty_roster", parameters: { class_id: "forged-123" } },
     });
     const result = await executeAgentRequest(base, h);
-    expect(result.status).toBe("tool_denied");
+    expect(result.status).toBe("scope_denied");
+    expect(h.gatewayCalls.length).toBe(0);
   });
 
   it("role change mid-session: new active role rebuilds the manifest", async () => {
