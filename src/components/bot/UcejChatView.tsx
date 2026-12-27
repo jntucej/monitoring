@@ -410,11 +410,9 @@ export function UcejChatView({
     setQueueData(null);
   }, [stop]);
 
-  // Handle switch to voice orb
-  const handleSwitchToVoice = useCallback(() => {
-    handleStop();
-    onSwitchToVoice?.();
-  }, [handleStop, onSwitchToVoice]);
+  // handleSwitchToVoice removed 2026-12-27 — the header "Voice" button that
+  // called it was removed (it jumped to the separate voice-orb interface).
+  // The onSwitchToVoice prop is retained for API compatibility but unwired.
 
   // Input change handler for reactive glow
   const [inputValue, setInputValue] = useState("");
@@ -761,15 +759,13 @@ export function UcejChatView({
             </div>
           </div>
 
-          {/* Voice switch button */}
-          <button
-            onClick={handleSwitchToVoice}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-bg-tertiary/50 hover:bg-bg-tertiary transition-colors"
-            title="Switch to Voice Orb"
-          >
-            <Mic className="w-4 h-4 text-text-muted" />
-            <span className="text-sm font-medium text-text-primary hidden sm:inline">Voice</span>
-          </button>
+          {/* Voice switch button REMOVED 2026-12-27: it jumped to the separate
+              voice-orb interface (onSwitchToVoice → setView("voice")), which
+              tore down the chat panel — "switching to chat opened another
+              interface". Voice input now lives inline in the composer mic
+              button; the FloatingAgent header toggle is the only way between
+              views. onSwitchToVoice prop kept for API compatibility but no
+              longer wired to a visible control. */}
         </div>
       </header>
 

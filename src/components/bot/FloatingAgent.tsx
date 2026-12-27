@@ -677,6 +677,12 @@ export function FloatingAgent() {
     },
   });
 
+  // One-listening-session guard. The recognizer is started at most once per
+  // overlay open; when an utterance ends we do NOT auto-restart (that previous
+  // behaviour re-opened the mic in a loop, so it "never stopped listening").
+  // The user re-taps the orb / mic to listen again.
+  const listenStartedRef = useRef(false);
+
   // TTS — speaking flag (the existing bot drives actual TTS via BotPanel)
   const tts = useSpeechSynthesis(lang);
   const ttsStop = tts.stop;
@@ -694,9 +700,21 @@ export function FloatingAgent() {
     else setMode("IDLE");
   }, [stt.listening, ttsSpeaking, streaming, isOpen]);
 
-  // Auto-start listening when the overlay opens
+  // Auto-start listening ONCE when the overlay opens. The previous version
+  // keyed on `!stt.listening`, so every time an utterance ended (listening →
+  // false) the effect re-fired and re-opened the mic — an endless listen loop
+  // that never stopped. Now we start at most one session per open; the
+  // listenStartedRef guard is reset when the overlay closes so the next open
+  // listens again. The user re-taps to listen more.
   useEffect(() => {
-    if (isOpen && stt.supported && !stt.listening) stt.start();
+    if (!isOpen) {
+      listenStartedRef.current = false;
+      return;
+    }
+    if (stt.supported && !listenStartedRef.current && !stt.listening) {
+      listenStartedRef.current = true;
+      stt.start();
+    }
   }, [isOpen, stt.supported, stt.listening, stt.start]);
 
   // Stop TTS if user starts speaking (stable deps — no loop)
