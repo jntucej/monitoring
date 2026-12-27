@@ -11,36 +11,19 @@
  * come from the caller.
  */
 import { useMemo } from "react";
+import { computeThroughputGeometry, type ThroughputSample } from "./throughput-geometry";
 
 export function ThroughputChart({
   series,
   height = 160,
 }: {
-  series: Array<{ t: string; agent: number; kernel: number }>;
+  series: ThroughputSample[];
   height?: number;
 }) {
-  const width = 600;
-  const pad = 8;
-  const { agentPath, kernelPath, areaPath, max, labels } = useMemo(() => {
-    const n = Math.max(series.length, 2);
-    const vals = series.flatMap((p) => [p.agent, p.kernel]);
-    const maxV = Math.max(1, ...vals);
-    const x = (i: number) => pad + (i * (width - 2 * pad)) / (n - 1);
-    const y = (v: number) => height - pad - (v / maxV) * (height - 2 * pad);
-    const toPath = (get: (i: number) => number) =>
-      series.map((_, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(get(i)).toFixed(1)}`).join(" ");
-    const a = toPath((i) => series[i]?.agent ?? 0);
-    const k = toPath((i) => series[i]?.kernel ?? 0);
-    const area =
-      `${a} L${x(Math.max(series.length - 1, 0)).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`;
-    return {
-      agentPath: a,
-      kernelPath: k,
-      areaPath: area,
-      max: maxV,
-      labels: series.slice(0, 3).map((p) => p.t),
-    };
-  }, [series, height]);
+  const { agentPath, kernelPath, areaPath, max, labels } = useMemo(
+    () => computeThroughputGeometry(series, height),
+    [series, height],
+  );
 
   if (series.length < 2) {
     return (

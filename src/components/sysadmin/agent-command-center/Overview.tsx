@@ -34,7 +34,13 @@ interface KpiData {
   automationsTotal: number | null;
   connectedServices: number | null;
   connectedServicesTotal: number | null;
-  activeNodes: number | null;
+  /**
+   * Honest host reachability. There is no fleet/node-count signal in
+   * /api/sysadmin/infrastructure (it reports a single host), so we surface
+   * whether that host is reachable — never a fabricated node count.
+   */
+  hostReachable: boolean | null;
+  hostLabel: string | null;
   successRate: number | null;
   completedActions: number | null;
   totalFinishedActions: number | null;
@@ -49,7 +55,8 @@ export function Overview({ refreshSignal = 0 }: OverviewProps) {
     automationsTotal: null,
     connectedServices: null,
     connectedServicesTotal: null,
-    activeNodes: null,
+    hostReachable: null,
+    hostLabel: null,
     successRate: null,
     completedActions: null,
     totalFinishedActions: null,
@@ -146,15 +153,22 @@ export function Overview({ refreshSignal = 0 }: OverviewProps) {
     try {
       const res = await request<InfrastructureResponse>("/api/sysadmin/infrastructure");
       if (res.success && res.data) {
-        const nodes = res.data.host?.hostname ? 1 : 0;
-        setKpis((prev) => ({ ...prev, activeNodes: nodes }));
+        // Honest: the infrastructure endpoint reports a single host, not a
+        // node fleet. Surface host reachability + identity — never a
+        // fabricated node count.
+        const hostname = res.data.host?.hostname ?? null;
+        setKpis((prev) => ({
+          ...prev,
+          hostReachable: Boolean(hostname),
+          hostLabel: hostname,
+        }));
       } else {
         setErrorInfra(res.error || "Failed to load infrastructure telemetry");
-        setKpis((prev) => ({ ...prev, activeNodes: null }));
+        setKpis((prev) => ({ ...prev, hostReachable: null, hostLabel: null }));
       }
     } catch (err) {
       setErrorInfra(err instanceof Error ? err.message : "Network error");
-      setKpis((prev) => ({ ...prev, activeNodes: null }));
+      setKpis((prev) => ({ ...prev, hostReachable: null, hostLabel: null }));
     } finally {
       setLoadingInfra(false);
     }
@@ -200,17 +214,23 @@ export function Overview({ refreshSignal = 0 }: OverviewProps) {
         />
 
         <KpiTileCard
-          label="Active Nodes"
-          value={kpis.activeNodes !== null ? kpis.activeNodes : "—"}
-          hint={kpis.activeNodes !== null && kpis.activeNodes > 0 ? `${kpis.activeNodes} host node active` : "No node telemetry"}
+          label="Host Node"
+          value={kpis.hostReachable === null ? "—" : kpis.hostReachable ? "ONLINE" : "OFFLINE"}
+          hint={
+            kpis.hostReachable === null
+              ? "No host telemetry"
+              : kpis.hostReachable
+                ? `${kpis.hostLabel ?? "host"} reachable`
+                : "Host unreachable"
+          }
           icon={Server}
-          tone={kpis.activeNodes !== null && kpis.activeNodes > 0 ? "ok" : "warn"}
+          tone={kpis.hostReachable === null ? "warn" : kpis.hostReachable ? "ok" : "error"}
           loading={loadingInfra}
           error={errorInfra}
           onRetry={fetchInfra}
-          progressPercent={kpis.activeNodes && kpis.activeNodes > 0 ? 100 : 0}
+          progressPercent={kpis.hostReachable ? 100 : 0}
           segments={4}
-          filledSegments={kpis.activeNodes && kpis.activeNodes > 0 ? 4 : 0}
+          filledSegments={kpis.hostReachable ? 4 : 0}
         />
 
         <KpiTileCard

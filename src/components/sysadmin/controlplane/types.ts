@@ -16,11 +16,17 @@ export interface TelemetrySegment {
   spark?: string;
 }
 
-/** One sample of the dual-curve throughput chart. */
+/**
+ * One sample of the dual-curve throughput chart.
+ *
+ * Honest-by-construction: when a poll's kernel counters are unavailable the
+ * sample records `kernel: null` (rendered as a gap / "—"), NEVER a fabricated
+ * 0. `agent`/`kernel` are the real outbox counter readings for that poll.
+ */
 export interface ThroughputPoint {
   t: string;
-  agent: number;
-  kernel: number;
+  agent: number | null;
+  kernel: number | null;
 }
 
 /** A Campus node (org unit / facility) for the radial cluster. */
@@ -28,7 +34,12 @@ export interface CampusNode {
   code: string;
   name: string;
   kind: string;
-  status: "online" | "degraded" | "offline";
+  /**
+   * Liveness of the node. Catalog org-units/facilities carry NO liveness
+   * signal, so this is "unknown" — the UI must render that as "no liveness
+   * data", never as a fabricated "online".
+   */
+  status: "online" | "degraded" | "offline" | "unknown";
   metricLabel: string;
   metricValue: string;
 }

@@ -55,16 +55,22 @@ export function useControlPlaneData(): ControlPlaneData {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<ThroughputPoint[]>([]);
-  const lastSampleRef = useRef<{ agent: number; kernel: number } | null>(null);
   const inflightRef = useRef(false);
 
-  const sampleNow = useCallback((pending: number, sent: number, dead: number) => {
+  /**
+   * Append one honest sample. `null` values mean "this poll had no real
+   * reading" and are rendered as gaps — never coerced to 0.
+   */
+  const sampleNow = useCallback((pending: number | null, sent: number | null, dead: number | null) => {
     setHistory((prev) => {
       const now = new Date().toISOString().slice(11, 19);
-      const next: ThroughputPoint = { t: now, agent: pending + dead, kernel: sent };
+      const next: ThroughputPoint = {
+        t: now,
+        agent: pending != null && dead != null ? pending + dead : null,
+        kernel: sent,
+      };
       return [...prev, next].slice(-HISTORY_LEN);
     });
-    lastSampleRef.current = { agent: pending + dead, kernel: sent };
   }, []);
 
   const load = useCallback(async () => {
@@ -111,14 +117,13 @@ export function useControlPlaneData(): ControlPlaneData {
         });
       }
 
-      // Feed the dual-curve history with this poll's outbox counters.
+      // Feed the dual-curve history with this poll's outbox counters. When the
+      // kernel counters are unavailable this poll, record an honest gap
+      // (kernel: null) — never a fabricated 0 that would read as a real
+      // measurement.
       const outbox = s.kernel?.outbox;
       if (outbox) sampleNow(outbox.pending, outbox.sent, outbox.deadLetter);
-      else if (lastSampleRef.current) {
-        // No kernel counters this poll: append a flat sample so the curves
-        // keep scrolling (values are the last real readings, not invented).
-        sampleNow(lastSampleRef.current.agent, 0, 0);
-      }
+      else sampleNow(null, null, null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "FAILED");
     } finally {
@@ -181,7 +186,8 @@ export function useControlPlaneData(): ControlPlaneData {
         code: u.code,
         name: u.name,
         kind: "org-unit",
-        status: "online",
+        // Catalog org-units carry no liveness signal — do not fabricate "online".
+        status: "unknown",
         metricLabel: u.type,
         metricValue: u.code,
       });
@@ -191,7 +197,8 @@ export function useControlPlaneData(): ControlPlaneData {
         code: f.code,
         name: f.name,
         kind: "facility",
-        status: "online",
+        // Catalog facilities carry no liveness signal — do not fabricate "online".
+        status: "unknown",
         metricLabel: f.category,
         metricValue: f.code,
       });

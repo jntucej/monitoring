@@ -149,7 +149,21 @@ export function SysadminControlPlane() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-text-primary">{node.name}</span>
-                  <span className="text-[10px] text-emerald-600">● ONLINE</span>
+                  {node.status === "unknown" ? (
+                    <span className="text-[10px] text-text-tertiary">● NO LIVENESS DATA</span>
+                  ) : (
+                    <span
+                      className={`text-[10px] ${
+                        node.status === "online"
+                          ? "text-emerald-600"
+                          : node.status === "degraded"
+                            ? "text-amber-600"
+                            : "text-red-600"
+                      }`}
+                    >
+                      ● {node.status.toUpperCase()}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1 text-[11px] text-text-tertiary">
                   {node.metricLabel}
