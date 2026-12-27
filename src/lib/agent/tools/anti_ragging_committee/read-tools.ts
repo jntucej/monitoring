@@ -1,5 +1,5 @@
 // src/lib/agent/tools/anti_ragging_committee/read-tools.ts
-// UantiUraggingUcommittee Role Intelligence — READ-ONLY retrieval tools.
+// AntiRaggingCommittee Role Intelligence — READ-ONLY retrieval tools.
 
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
@@ -10,7 +10,7 @@ type ReadOutcome<T> = { ok: true; data: T; source: { module: string; retrievedAt
 function okResult<T>(module: string, data: T): ReadOutcome<T> { return { ok: true, data, source: source(module) }; }
 function failResult(module: string, reason: string, message: string): ReadOutcome<never> { return { ok: false, reason, message, source: source(module) }; }
 
-export async function getUantiUraggingUcommitteeContext(auth: AuthContext): Promise<ReadOutcome<unknown>> {
+export async function getAntiRaggingCommitteeContext(auth: AuthContext): Promise<ReadOutcome<unknown>> {
   try {
     const { rows: profile } = await query(
       `SELECT u.id, u.full_name, u.email, u.role, u.department FROM public.users u WHERE u.id = $1::uuid`,
@@ -22,7 +22,7 @@ export async function getUantiUraggingUcommitteeContext(auth: AuthContext): Prom
   }
 }
 
-export async function getUantiUraggingUcommitteeDashboard(auth: AuthContext): Promise<ReadOutcome<unknown>> {
+export async function getAntiRaggingCommitteeDashboard(auth: AuthContext): Promise<ReadOutcome<unknown>> {
   try {
     const { rows } = await query(
       `SELECT COUNT(*)::text AS total_users FROM public.users WHERE role = $1`,
@@ -34,7 +34,7 @@ export async function getUantiUraggingUcommitteeDashboard(auth: AuthContext): Pr
   }
 }
 
-export async function getUantiUraggingUcommitteePending(auth: AuthContext): Promise<ReadOutcome<unknown>> {
+export async function getAntiRaggingCommitteePending(auth: AuthContext): Promise<ReadOutcome<unknown>> {
   try {
     const { rows } = await query(
       `SELECT id, kind, title, risk, status, created_at FROM public.operator_actions WHERE status = 'pending' ORDER BY created_at DESC LIMIT 25`,

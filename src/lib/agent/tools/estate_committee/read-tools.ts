@@ -1,5 +1,5 @@
 // src/lib/agent/tools/estate_committee/read-tools.ts
-// UestateUcommittee Role Intelligence — READ-ONLY retrieval tools.
+// EstateCommittee Role Intelligence — READ-ONLY retrieval tools.
 
 import { query } from "@/lib/postgres";
 import type { AuthContext } from "@/lib/authContext";
@@ -10,7 +10,7 @@ type ReadOutcome<T> = { ok: true; data: T; source: { module: string; retrievedAt
 function okResult<T>(module: string, data: T): ReadOutcome<T> { return { ok: true, data, source: source(module) }; }
 function failResult(module: string, reason: string, message: string): ReadOutcome<never> { return { ok: false, reason, message, source: source(module) }; }
 
-export async function getUestateUcommitteeContext(auth: AuthContext): Promise<ReadOutcome<unknown>> {
+export async function getEstateCommitteeContext(auth: AuthContext): Promise<ReadOutcome<unknown>> {
   try {
     const { rows: profile } = await query(
       `SELECT u.id, u.full_name, u.email, u.role, u.department FROM public.users u WHERE u.id = $1::uuid`,
@@ -22,7 +22,7 @@ export async function getUestateUcommitteeContext(auth: AuthContext): Promise<Re
   }
 }
 
-export async function getUestateUcommitteeDashboard(auth: AuthContext): Promise<ReadOutcome<unknown>> {
+export async function getEstateCommitteeDashboard(auth: AuthContext): Promise<ReadOutcome<unknown>> {
   try {
     const { rows } = await query(
       `SELECT COUNT(*)::text AS total_users FROM public.users WHERE role = $1`,
@@ -34,7 +34,7 @@ export async function getUestateUcommitteeDashboard(auth: AuthContext): Promise<
   }
 }
 
-export async function getUestateUcommitteePending(auth: AuthContext): Promise<ReadOutcome<unknown>> {
+export async function getEstateCommitteePending(auth: AuthContext): Promise<ReadOutcome<unknown>> {
   try {
     const { rows } = await query(
       `SELECT id, kind, title, risk, status, created_at FROM public.operator_actions WHERE status = 'pending' ORDER BY created_at DESC LIMIT 25`,
