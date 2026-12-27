@@ -1,0 +1,13 @@
+{
+  "catalog_version": "2.0.0",
+  "generator_version": "2.0.0",
+  "source_commit": "7b0bc40f73a34ba9effc6b117554d484baa420e9",
+  "source_commit_short": "7b0bc40f7",
+  "generated_at": "2026-12-27T17:33:21.733Z",
+  "route_file_count": 1424,
+  "domain_count": 156,
+  "capability_identity_count": 216,
+  "permission_engine_blob": "fa5afbc62372e428d16f93eae6008a17ab1fba6b",
+  "permission_engine_path": "model-runtime/permission-engine.ts",
+  "note": "Counts here are computed directly from the tree; candidate/excluded split lives in docs/agent-tool-catalog.md (regenerate with scripts/generate-agent-tool-catalog.mjs)."
+}
