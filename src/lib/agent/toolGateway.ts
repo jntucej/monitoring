@@ -9,7 +9,11 @@ import {
   claimsFromArgs,
   postgresScopeReader,
 } from "./scope-resolver";
-import { isCapabilityGovernanceAllowed } from "./governance-config";
+import {
+  isCapabilityGovernanceAllowed,
+  getGovernanceConfig,
+} from "./governance-config";
+import { resolveIndividualPolicy } from "./individual-policy";
 
 /**
  * Enforce resource scope at the gateway. Returns a denial result when the
@@ -1252,12 +1256,48 @@ export async function executeAgentTool(
   tool: AgentToolName,
   args: Record<string, unknown> = {},
 ): Promise<AgentToolResult> {
-  if (!canInvokeAgentTool(auth.role, tool)) {
+  // ── Access basis: role grant OR a valid individual exception ──────────────
+  // The permission engine is authoritative for ROLE grants. A valid, bounded,
+  // authorized individual exception is a legitimate second basis (it is the
+  // only user-level widening mechanism, and it is audited + expiring).
+  // Neither can override the global/institution/lifecycle/account constraints,
+  // which are checked below. Without either basis, fail closed.
+  const govCfg = getGovernanceConfig();
+  const roleGranted = canInvokeAgentTool(auth.role, tool);
+  let exceptionBasis: { authorizedBy: string } | null = null;
+  if (!roleGranted && govCfg.individualSource) {
+    const resolved = await resolveIndividualPolicy(auth.userId, govCfg.individualSource);
+    if (resolved.failed) {
+      return { tool, ok: false, data: { error: "FORBIDDEN", message: "Individual access policy could not be resolved; denying (fail closed)." } };
+    }
+    const ex = resolved.policy.exceptions.find(
+      (e) => e.userId === auth.userId && e.capabilityId === tool && e.authorizedBy && e.until && e.until > new Date().toISOString(),
+    );
+    exceptionBasis = ex ? { authorizedBy: ex.authorizedBy } : null;
+  }
+  if (!roleGranted && !exceptionBasis) {
     return {
       tool,
       ok: false,
       data: { error: "FORBIDDEN", message: `Role ${auth.role} is not permitted to invoke ${tool}.` },
     };
+  }
+
+  // ── Phase F §10 (H2): individual restriction layer at the EXECUTION
+  // boundary. An explicit individual restriction (suspension/revocation)
+  // denies even a granted capability, overriding both the role grant and a
+  // valid exception. Fail closed on resolution error.
+  if (govCfg.individualSource) {
+    const resolved = await resolveIndividualPolicy(auth.userId, govCfg.individualSource);
+    if (resolved.failed) {
+      return { tool, ok: false, data: { error: "FORBIDDEN", message: "Individual access policy could not be resolved; denying (fail closed)." } };
+    }
+    const restriction = resolved.policy.restrictions.find(
+      (r) => r.userId === auth.userId && (!r.capabilityId || r.capabilityId === tool),
+    );
+    if (restriction) {
+      return { tool, ok: false, data: { error: "INDIVIDUAL_DENIED", message: `Access to '${tool}' is individually restricted (${restriction.reason}).` } };
+    }
   }
 
   // ── Phase F §4/§10: governance lifecycle gate (activation-flagged) ──────

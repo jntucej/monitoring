@@ -7,6 +7,8 @@ import { describe, it, expect } from "vitest";
 import {
   resolveResourceScope,
   assertScopeAllows,
+  claimsFromArgs,
+  ARGUMENT_SCOPE_CLAIM_KEYS,
   type ResourceScope,
   type ScopeReader,
   type ScopeClaim,
@@ -117,5 +119,31 @@ describe("scope is never model-supplied (contract)", () => {
     // userId to widen scope. Only the resolved scope + the specific claim.
     expect(assertScopeAllows.length).toBe(2);
     expect(resolveResourceScope.length).toBe(2);
+  });
+});
+
+describe("M3: per-argument scope-claim mapping is explicit + complete", () => {
+  it("maps every documented resource key to exactly one scope dimension", () => {
+    const map = { ...ARGUMENT_SCOPE_CLAIM_KEYS };
+    expect(map.classId).toBe("class");
+    expect(map.class_id).toBe("class");
+    expect(map.department).toBe("department"); // singular HOD key
+    expect(map.departmentId).toBe("department");
+    expect(map.department_id).toBe("department");
+    expect(map.subjectCode).toBe("subject"); // camelCase marks-tool key
+    expect(map.subject_code).toBe("subject");
+    expect(map.institutionId).toBe("institution");
+  });
+
+  it("a non-claim resource key (target_ref) produces no claim — tool backstop owns it", () => {
+    const claims = claimsFromArgs({ target_ref: "circ-123", studentId: "s-9" });
+    // Neither target_ref nor studentId is a scope-claim key.
+    expect(claims).toEqual([]);
+  });
+
+  it("a mixed arg set yields only the claim-key subset", () => {
+    const claims = claimsFromArgs({ classId: "c-1", department: "d-1", status: "active", limit: 5 });
+    const kinds = claims.map((c) => c.kind).sort();
+    expect(kinds).toEqual(["class", "department"]);
   });
 });

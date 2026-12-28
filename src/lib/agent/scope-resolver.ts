@@ -139,21 +139,44 @@ export function assertScopeAllows(scope: ResourceScope, claim: ScopeClaim): Scop
  * Keys with no scope dimension (target_ref, requestId, …) are not claims and
  * are handled by the tool's own internal scoping.
  */
+// ── M3: per-argument scope-claim mapping (explicit, reviewed) ────────────────
+// The resource-bearing argument keys a tool may read, mapped to the scope
+// dimension they authorize against. A key in this table becomes a scope claim
+// validated by assertScopeAllows. Keys that carry a resource but are NOT here
+// (target_ref, requestId, studentId, circular_id, ticket_id, …) are deliberate
+// NON-CLAIMS: the owning tool re-validates them internally against its
+// authoritative context (the tool-level backstop). This makes "which keys are
+// claims vs. which are tool-internal" explicit instead of an ad-hoc list.
+export const ARGUMENT_SCOPE_CLAIM_KEYS: Record<string, ScopeClaim["kind"]> = {
+  // class
+  classId: "class",
+  class_id: "class",
+  // department (camel/snake IDs + the singular `department` key HOD tools read)
+  departmentId: "department",
+  department_id: "department",
+  department: "department",
+  // subject (snake_case + the camelCase `subjectCode` the marks tool reads)
+  subjectId: "subject",
+  subject_id: "subject",
+  subject_code: "subject",
+  subjectCode: "subject",
+  // institution
+  institutionId: "institution",
+  institution_id: "institution",
+};
+
+/**
+ * Extract resource-scope claims from a tool call's arguments. The arguments
+ * are UNTRUSTED; each claim is validated against the server-resolved scope
+ * before execution. Shared by the gateway and the agent-service (one source
+ * of truth). Only ARGUMENT_SCOPE_CLAIM_KEYS become claims.
+ */
 export function claimsFromArgs(args: Record<string, unknown>): ScopeClaim[] {
   const claims: ScopeClaim[] = [];
-  const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
-  const push = (kind: ScopeClaim["kind"], value: string | null) => {
-    if (value) claims.push({ kind, id: value });
-  };
-  push("class", str(args.classId ?? args.class_id));
-  // Department: cover both the camel/snake IDs AND the singular `department`
-  // key the HOD read-tools read (verifier HIGH-1).
-  push("department", str(args.departmentId ?? args.department_id ?? args.department));
-  // Subject: cover snake_case AND the camelCase `subjectCode` the marks tool
-  // reads (verifier round-2 observation). Tool-internal revalidation remains
-  // the backstop; this widens gateway claim coverage.
-  push("subject", str(args.subjectId ?? args.subject_code ?? args.subject_id ?? args.subjectCode));
-  push("institution", str(args.institutionId ?? args.institution_id));
+  for (const [key, kind] of Object.entries(ARGUMENT_SCOPE_CLAIM_KEYS)) {
+    const value = args[key];
+    if (typeof value === "string" && value) claims.push({ kind, id: value });
+  }
   return claims;
 }
 
