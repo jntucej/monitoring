@@ -87,7 +87,7 @@ vi.mock("@/lib/rag/prompt", () => ({ buildPrompt: vi.fn((m: string) => ({ messag
 vi.mock("@/lib/rag/guards", () => ({ sanitizeModelOutput: vi.fn((s: string) => s) }));
 vi.mock("@/lib/rag/llm", () => ({ streamCompletion: vi.fn(async function* () {}) }));
 vi.mock("@/lib/rag/translate", () => ({ translate: vi.fn(async (s: string) => s) }));
-vi.mock("@/lib/kill-switch", () => ({ requireEnabled: vi.fn(async () => {}), KillSwitchDisabledError: class extends Error {} }));
+vi.mock("@/lib/kill-switch", () => ({ requireEnabled: vi.fn(async () => {}), isAutomationEnabled: vi.fn(async () => false), isFeatureEnabled: vi.fn(async () => false), KillSwitchDisabledError: class extends Error {} }));
 vi.mock("@/lib/rag/config", () => ({ LANGS: {} }));
 vi.mock("@/lib/sysadmin/permissions", () => ({
   ALLOWLISTED_SYSADMIN_ACTIONS: ["run_backup_now", "list_policies", "list_backups", "list_storage_inventory", "run_maintenance_now", "verify_latest_backup", "retry_failed_notifications", "refresh_infra_snapshot", "usb_discover", "usb_register", "usb_validate_mount", "usb_unmount", "backup_execute", "backup_verify", "restore_preview", "restore_execute"],
@@ -392,6 +392,9 @@ describe("route-level integration (5 routes)", () => {
     });
 
     it("accepts a valid message and streams an SSE response (regression)", async () => {
+      // Phase H: the minimal-exposure feature is OFF by default (the kill-switch
+      // mock returns false for agent_minimal_exposure), so the route runs the
+      // legacy RAG path that this regression test exercises.
       const pg = vi.mocked(await import("@/lib/postgres"));
       pg.query.mockReset();
       // bot/chat query sequence: bot_lang update (rows ok), conversation INSERT

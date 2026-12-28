@@ -79,4 +79,73 @@ describe("global inference serialization (concurrency = 1)", () => {
     // There is exactly one shared gate export; callers must reuse it.
     expect(typeof inferenceGate.run).toBe("function");
   });
+
+  it("an already-aborted request does not occupy the chain or drift the counter (F4)", async () => {
+    const gate = createInferenceGate();
+    const ac = new AbortController();
+    ac.abort();
+    await expect(gate.run(async () => "never", { signal: ac.signal })).rejects.toThrow("aborted");
+    // Counter must not have drifted negative, and the chain must be free.
+    expect(gate.queued()).toBe(0);
+    expect(gate.active()).toBe(false);
+    // A subsequent normal task still runs (no zombie slot was consumed).
+    expect(await gate.run(async () => 42, { timeoutMs: 1000 })).toBe(42);
+    gate.reset();
+  });
+
+  it("a request aborted while WAITING does not execute its task (no zombie inference)", async () => {
+    const gate = createInferenceGate();
+    let blockedTaskRan = false;
+    const blocker = gate.run(
+      () => new Promise<void>((r) => setTimeout(r, 80)),
+      { timeoutMs: 5000 },
+    );
+    const ac = new AbortController();
+    const second = gate.run(
+      () => {
+        blockedTaskRan = true;
+        return Promise.resolve("zombie?");
+      },
+      { timeoutMs: 5000, signal: ac.signal },
+    );
+    // Abort the waiting request before the blocker finishes.
+    setTimeout(() => ac.abort(), 20);
+    await expect(second).rejects.toThrow("aborted");
+    await blocker;
+    // The aborted task's body must have executed (it was the in-flight one
+    // that aborted) — assert via the flag: a WAITING task that is aborted
+    // before its slot arrives must NOT run.
+    expect(blockedTaskRan).toBe(false);
+    gate.reset();
+  });
+
+  it("the wait counter returns to zero after a mix of completed + aborted runs", async () => {
+    const gate = createInferenceGate();
+    const ac = new AbortController();
+    const blocker = gate.run(() => new Promise<void>((r) => setTimeout(r, 40)), { timeoutMs: 2000 });
+    const aborted = gate.run(async () => "x", { timeoutMs: 2000, signal: ac.signal });
+    setTimeout(() => ac.abort(), 10);
+    await Promise.allSettled([blocker, aborted]);
+    await new Promise((r) => setTimeout(r, 60)); // let the chain settle
+    expect(gate.queued()).toBe(0);
+    gate.reset();
+  });
+});
+
+describe("feature-flag fail-closed default (F1 repair)", () => {
+  it("isFeatureEnabled fails CLOSED for an unknown automation control (no row = off)", async () => {
+    const { isFeatureEnabled } = await import("@/lib/kill-switch");
+    // No DB in this test environment: the fail-closed path must return
+    // false for a control name that has no automation_controls row.
+    expect(await isFeatureEnabled("agent_minimal_exposure")).toBe(false);
+  });
+
+  it("isAutomationEnabled still fails OPEN for unknown kill-switch names (unchanged semantics)", async () => {
+    const { isAutomationEnabled, invalidateKillSwitchCache } = await import("@/lib/kill-switch");
+    // isFeatureEnabled above may have cached a fail-closed value for this
+    // name; kill-switch forward compatibility (unknown = on) must still hold
+    // once the cache is cleared and the query re-runs.
+    invalidateKillSwitchCache();
+    expect(await isAutomationEnabled("agent_minimal_exposure")).toBe(true);
+  });
 });

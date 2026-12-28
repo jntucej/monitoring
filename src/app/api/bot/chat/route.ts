@@ -27,7 +27,7 @@ function inferAgentTool(_message: string, explicitTool?: AgentToolName): AgentTo
 }
 
 import { runAgentPipeline } from "@/lib/agent/request-pipeline";
-import { isAutomationEnabled } from "@/lib/kill-switch";
+import { isFeatureEnabled } from "@/lib/kill-switch";
 import type { AgentToolName } from "@/lib/agent/toolGateway";
 
 // runAgentPipeline's `converse` seam: the SINGLE model invocation, serialized
@@ -85,7 +85,7 @@ async function handler(
   // UNCHANGED when the flag is off (default), so the feature is not enabled by
   // default and does not alter current behavior.
   const message = (body.message ?? "").trim();
-  if (await isAutomationEnabled("agent_minimal_exposure")) {
+  if (await isFeatureEnabled("agent_minimal_exposure")) {
     if (!message || message.length > 4000) {
       return NextResponse.json({ success: false, error: { code: "BAD_REQUEST", message: "Invalid message." } }, { status: 400 });
     }
@@ -98,15 +98,24 @@ async function handler(
       });
       switch (outcome.kind) {
         case "workflow":
-          return NextResponse.json({ success: true, data: outcome.payload, llmCalls: 0, workflow: true });
+          // Deterministic compact DTO (already projected server-side);
+          // sanitize before returning, same as the legacy path.
+          return NextResponse.json({ success: true, data: sanitizeAgentPayload(outcome.payload, auth.role), llmCalls: 0, workflow: true });
         case "clarify":
           return NextResponse.json({ success: true, data: { clarification: outcome.clarification }, llmCalls: 0 });
         case "conversation":
           return NextResponse.json({ success: true, data: { conversational: true }, llmCalls: 1 });
         case "model":
+          // F6b repair: re-sanitize the tool result in the Phase H branch
+          // (the legacy path sanitizes at send time; this branch returns a
+          // JSON body instead of SSE, so sanitize here explicitly).
           return NextResponse.json({
             success: true,
-            data: { tool: outcome.selectedTool, toolResult: outcome.toolResult, manifest: outcome.manifest },
+            data: {
+              tool: outcome.selectedTool,
+              toolResult: outcome.toolResult ? sanitizeAgentPayload(outcome.toolResult, auth.role) : null,
+              manifest: outcome.manifest,
+            },
             llmCalls: 1,
           });
         case "error":

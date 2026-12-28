@@ -46,32 +46,50 @@ export function createInferenceGate(): InferenceGate {
     run(task, opts = {}) {
       const timeoutMs = opts.timeoutMs ?? 30_000;
       const signal = opts.signal;
+
+      // Cancellation BEFORE enqueuing: an already-aborted request must not
+      // occupy the shared chain (no zombie execution) and must not touch the
+      // wait counter (F4 repair).
+      if (signal?.aborted) {
+        return Promise.reject(new Error("aborted before inference"));
+      }
+
       waiting++;
+      let settled = false;
+      const settle = () => {
+        if (!settled) {
+          settled = true;
+          waiting--;
+        }
+      };
       const previous = chain;
 
+      // The chain slot: when the task's turn arrives, check cancellation one
+      // more time before actually running (an abort while waiting must not
+      // turn into a zombie execution on the shared model).
       const attempt = previous
         .catch(() => {
           // A prior failure must not poison the chain.
         })
         .then(async () => {
+          if (signal?.aborted) {
+            settle();
+            throw new Error("aborted while waiting for inference");
+          }
           running = true;
           try {
             return await task();
           } finally {
             running = false;
+            settle();
           }
         });
 
-      // Re-bind the chain to the serialized attempt.
-      chain = attempt.finally(() => {
-        waiting--;
-      });
+      // Re-bind the chain to the serialized attempt (settled exactly once).
+      chain = attempt.catch(() => undefined);
 
-      // Enforce the wait deadline + cancellation on top of serialization.
-      if (signal?.aborted) {
-        waiting--;
-        return Promise.reject(new Error("aborted before inference"));
-      }
+      // Deadline + abort for the CALLER only: the chain keeps running to
+      // completion (bounded by the model itself); we stop waiting.
       const timeout = new Promise<never>((_, reject) => {
         const t = setTimeout(() => reject(new Error("inference wait deadline exceeded")), timeoutMs);
         signal?.addEventListener(
