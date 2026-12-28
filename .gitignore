@@ -165,3 +165,4 @@ rust/target/
 .principal_bootstrap_creds.txt
 *.creds
 parked_legacy_*/
+.binex/
