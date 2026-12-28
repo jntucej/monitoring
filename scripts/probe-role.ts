@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import * as fs from "fs";
 
 const BASE = "https://campus.ucej.in";
-const CREDS = JSON.parse(fs.readFileSync("/root/monitoring/scripts/smoke-creds.json", "utf8"));
+const CREDS = JSON.parse(fs.readFileSync("/opt/monitoring/compose/scripts/smoke-creds.json", "utf8"));
 
 async function probe() {
   const c = CREDS.find((x: any) => x.role === "operator");

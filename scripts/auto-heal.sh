@@ -2,7 +2,7 @@
 # Auto-Heal Agent: Diagnoses and fixes deployment failures
 set -e
 
-REPO_DIR="/root/monitoring"
+REPO_DIR="/opt/monitoring/compose"
 LOGS_DIR="/tmp/heal-logs"
 
 mkdir -p "$LOGS_DIR"

@@ -15,7 +15,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const BASE = process.env.SMOKE_BASE ?? "https://campus.ucej.in";
-const CREDS_PATH = process.env.SMOKE_CREDS ?? "/root/monitoring/scripts/smoke-creds.json";
+const CREDS_PATH = process.env.SMOKE_CREDS ?? "/opt/monitoring/compose/scripts/smoke-creds.json";
 const OUT = path.join(process.cwd(), "scripts", "ops-sweep-report.json");
 
 const creds = JSON.parse(fs.readFileSync(CREDS_PATH, "utf8"));

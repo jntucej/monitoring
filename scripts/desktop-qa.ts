@@ -13,8 +13,8 @@
  * - Dashboard widget sanity (role relevance, real data vs broken/empty)
  *
  * Outputs:
- * - /root/monitoring/scripts/qa-findings/desktop.json
- * - /root/monitoring/scripts/qa-findings/desktop-summary.md
+ * - /opt/monitoring/compose/scripts/qa-findings/desktop.json
+ * - /opt/monitoring/compose/scripts/qa-findings/desktop-summary.md
  */
 
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
@@ -22,8 +22,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const BASE = process.env.BASE_URL ?? "https://campus.ucej.in";
-const CREDS_PATH = "/root/monitoring/scripts/smoke-creds.json";
-const FINDINGS_DIR = "/root/monitoring/scripts/qa-findings";
+const CREDS_PATH = "/opt/monitoring/compose/scripts/smoke-creds.json";
+const FINDINGS_DIR = "/opt/monitoring/compose/scripts/qa-findings";
 const FINDINGS_JSON = path.join(FINDINGS_DIR, "desktop.json");
 const SUMMARY_MD = path.join(FINDINGS_DIR, "desktop-summary.md");
 

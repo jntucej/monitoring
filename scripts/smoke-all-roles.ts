@@ -8,21 +8,21 @@
  *   - console.error lines emitted during hydration
  *   - any /api/* request that returned 401/403 (caught via page response)
  *
- * Reads test credentials from /root/monitoring/scripts/smoke-creds.json
+ * Reads test credentials from /opt/monitoring/compose/scripts/smoke-creds.json
  * (never committed — .gitignored). One entry per role:
  *
  *   { "role": "emo", "login": "EMO", "password": "EMO@123",
  *     "rootHref": "/emo", "anchor": "Electrical" }
  *
  * Usage:
- *   cd /root/monitoring && npx tsx scripts/smoke-all-roles.ts [--role=hod] [--verbose]
+ *   cd /opt/monitoring/compose && npx tsx scripts/smoke-all-roles.ts [--role=hod] [--verbose]
  */
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import * as fs from "node:fs";
 import { execSync } from "node:child_process";
 
 const BASE = process.env.SMOKE_BASE ?? "https://campus.ucej.in";
-const CREDS_PATH = "/root/monitoring/scripts/smoke-creds.json";
+const CREDS_PATH = "/opt/monitoring/compose/scripts/smoke-creds.json";
 
 interface Creds {
   role: string;
@@ -200,7 +200,7 @@ async function main() {
     }
   }
   await browser.close();
-  fs.writeFileSync("/root/monitoring/scripts/smoke-report.json", JSON.stringify(report, null, 2));
+  fs.writeFileSync("/opt/monitoring/compose/scripts/smoke-report.json", JSON.stringify(report, null, 2));
   const fails = report.filter((r) => !(r as { ok: boolean }).ok).length;
   console.log(`\n${report.length - fails}/${report.length} roles clean — report at scripts/smoke-report.json`);
   process.exit(fails ? 1 : 0);
