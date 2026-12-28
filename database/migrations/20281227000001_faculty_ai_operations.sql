@@ -110,12 +110,14 @@ ALTER TABLE public.faculty_uploaded_evidence ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.faculty_ai_tool_calls ENABLE ROW LEVEL SECURITY;
 
 -- Faculty can see their own missions and related rows.
-CREATE POLICY IF NOT EXISTS faculty_missions_own
+DROP POLICY IF EXISTS faculty_missions_own ON public.faculty_missions;
+CREATE POLICY faculty_missions_own
   ON public.faculty_missions
   FOR ALL
   USING (auth.uid() = faculty_id);
 
-CREATE POLICY IF NOT EXISTS faculty_change_sets_own
+DROP POLICY IF EXISTS faculty_change_sets_own ON public.faculty_change_sets;
+CREATE POLICY faculty_change_sets_own
   ON public.faculty_change_sets
   FOR ALL
   USING (
@@ -126,7 +128,8 @@ CREATE POLICY IF NOT EXISTS faculty_change_sets_own
     )
   );
 
-CREATE POLICY IF NOT EXISTS faculty_uploaded_evidence_own
+DROP POLICY IF EXISTS faculty_uploaded_evidence_own ON public.faculty_uploaded_evidence;
+CREATE POLICY faculty_uploaded_evidence_own
   ON public.faculty_uploaded_evidence
   FOR ALL
   USING (
@@ -137,7 +140,8 @@ CREATE POLICY IF NOT EXISTS faculty_uploaded_evidence_own
     )
   );
 
-CREATE POLICY IF NOT EXISTS faculty_ai_tool_calls_own
+DROP POLICY IF EXISTS faculty_ai_tool_calls_own ON public.faculty_ai_tool_calls;
+CREATE POLICY faculty_ai_tool_calls_own
   ON public.faculty_ai_tool_calls
   FOR ALL
   USING (
