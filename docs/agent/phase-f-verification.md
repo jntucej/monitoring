@@ -61,19 +61,44 @@ runtime-verified.
 
 ## Known limitations (explicitly documented, not hidden)
 
-1. **In-memory governance store** — `capabilityStates`/`enforced` live per
-   process. A multi-replica deployment must persist the governance store +
-   enforcement flag consistently before turning enforcement ON (named
-   follow-up; enforcement is OFF by default, so the current state is safe).
+1. **Shared policy storage (C1 — tracked integration requirement).**
+   `capabilityStates`/`enforced` live in a per-process module singleton
+   (`governance-config.ts`). Within one process it fails safe (defaults OFF),
+   but it is **not cross-process consistent**, so a multi-replica fleet cannot
+   trust a single admin activation. The `SharedPolicyStore` /
+   `FailClosedPolicyStore` contract (`src/lib/agent/policy-store.ts`) makes the
+   shared store pluggable and fail-closed; `InMemoryPolicyStore` is the
+   reference implementation. **The shared-storage integration (DB-backed store
+   + cross-replica consistency + short-TTL read cache) is a named follow-up
+   that lands when deployment infrastructure is ready — deliberately NOT
+   started now (architecture complete ≠ infrastructure integrated).**
+   Enforcement is OFF by default, so the current state is safe.
 2. **Individual-policy store not yet migrated** — `agent_individual_*`
    tables are authored (`20290102000000`), not executed. Until applied,
    individual restrictions/exceptions are unavailable and the admin API
-   returns `503 GOVERNANCE_STORE_UNAVAILABLE` for those actions (fail-safe:
-   no override exists, so access = role grant only).
-3. **Token/latency/RAM** are static estimates only (benchmark test); real
-   model behavior requires separately authorized inference. Not claimed.
-4. **Sensitive (9) + system (4) capabilities recommended kept disabled** —
-   enabling them is an explicit, documented admin decision.
+   returns `503 GOVERNANCE_STORE_UNAVAILABLE` (fail-safe: access = role grant
+   only). The gateway now consults the individual layer whenever a source is
+   configured (H2) and fails closed on unresolvable policy.
+3. **Token/latency/RAM** are static estimates only; real model behavior needs
+   separately authorized inference. Not claimed.
+4. **Sensitive (9) + system (4) capabilities recommended kept disabled.**
+
+## Adversarial review outcome + repairs (commit `e1bc89ee9`)
+
+An independent read-only reviewer returned DEFECT_FOUND; repaired per the
+stage-appropriate treatment:
+
+| Finding | Treatment | Status |
+|---|---|---|
+| **H1** discovery/execution inconsistency | Gateway accepts a valid bounded exception as an execution basis | ✅ Repaired + tested |
+| **H2** individual restrictions not enforced at execution | Gateway resolves + enforces the individual layer; fail closed on error | ✅ Repaired + tested |
+| **C1** in-memory store not fleet-trustworthy | Store contract + pluggable impl + multi-process simulation test; shared storage tracked as integration requirement | ✅ Architecture complete; integration deferred |
+| **M3** `claimsFromArgs` key coverage | Centralized `ARGUMENT_SCOPE_CLAIM_KEYS`; non-claim keys documented as tool-backstop owned | ✅ Repaired + tested |
+| M1 step-up on destructive admin actions | Documented; `requiresStepUp` available on the guard; deferred with shared storage | 📝 Tracked |
+
+No true execution-level bypass of role/scope/governance remains: the gateway
+runs role-grant-or-exception basis → individual-restriction → governance
+lifecycle → scope, all fail-closed, in that order.
 
 ## Next integration boundary (NOT this phase)
 
