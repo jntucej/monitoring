@@ -119,9 +119,23 @@ The 0-LLM deterministic path is the key throughput win: common workflows now
 need **no model inference at all**, while every operation still passes the
 unchanged gateway authorization + scope + governance + audit.
 
-## Independent adversarial verification (in progress)
+## Independent adversarial verification (completed, commit `7ad3a81d6`)
 
-A read-only security reviewer is verifying the G11 invariants (orchestrator
-cannot bypass the gateway; workflows are read-only; profiles never expand
-authority; result compression does not leak; concurrency is bounded). Findings
-and the verdict will be recorded here on completion.
+A read-only reviewer verified the G11 invariants and returned DEFECT_FOUND
+(no true gateway bypass; 2 MEDIUM gaps + 1 LOW). All repaired in
+`7ad3a81d6`:
+
+| Finding | Severity | Repair |
+|---|---|---|
+| Nested-array data leak in `compactResult` (`{k:{students:[500]}}` leaked all rows) | MEDIUM | Recurse (bounded depth) so nested lists collapse to `{count, sample}`. Test added. |
+| Unbounded fan-out + no structural read-only enforcement in the executor | MEDIUM | Executor now enforces `MAX_STEPS_PER_WORKFLOW=10`, `MAX_BATCH_SIZE=8`, and structurally rejects write tools (fail-closed, never reach the gateway). Read-only is now a property of the executor, not just the default catalog. 3 tests. |
+| `deps.execute` seam was caller-discipline only (a non-gateway stub could bypass) | LOW | `deps.execute` is optional and **defaults to the real `executeAgentTool`** (`resolveExecute`), so the no-bypass guarantee holds even if a caller omits the seam. |
+
+**Confirmed held:** G11-1 (no self-authorize), G11-3 (profiles never expand
+authority), G11-5 (partial failure → bounded partial result), G11-7 (bounded
+execution, no unbounded loops), G11-8 (accounting logs no PII/secrets). The
+gateway remains the single authorization authority; every op still re-checks
+role + individual + governance + scope.
+
+Full suite **2164 passed / 0 failed**; tsc clean. No inference, no services,
+`/api/bot/chat` untouched.
