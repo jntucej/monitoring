@@ -63,6 +63,12 @@ export interface Workflow {
 
 export interface WorkflowCatalog {
   match(query: string, scope: ResourceScope): Workflow | null;
+  /**
+   * Whether a request can be deterministically handled by one of this
+   * catalog's composite workflows (used to prefer a single composite over
+   * exposing several separate tools — Phase H §2.3).
+   */
+  isCompositeCoverable(query: string, scope: ResourceScope): boolean;
   all: Workflow[];
 }
 
@@ -325,6 +331,9 @@ export function buildDefaultWorkflowCatalog(): WorkflowCatalog {
         }
       }
       return best;
+    },
+    isCompositeCoverable(query, _scope) {
+      return this.match(query, _scope) !== null;
     },
   };
 }

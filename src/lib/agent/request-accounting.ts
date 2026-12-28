@@ -40,6 +40,13 @@ export interface RequestAccountingInput {
   responseMs: number;
   cacheHit: boolean;
   modelInferenceSkipped: boolean;
+  // ── Phase H exposure-funnel counters ──────────────────────────────────
+  /** Size of the authorization-filtered eligible set (authorization filter). */
+  authorizedCandidateCount?: number;
+  /** Size of the request-relevance-filtered set (relevance filter). */
+  relevantCandidateCount?: number;
+  /** Number of tools actually selected by the model (Path C/D). */
+  selectedToolCount?: number;
 }
 
 export type Percentile = "p50" | "p95" | "p99";

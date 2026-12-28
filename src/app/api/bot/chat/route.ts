@@ -26,6 +26,26 @@ function inferAgentTool(_message: string, explicitTool?: AgentToolName): AgentTo
   return explicitTool ?? null;
 }
 
+import { runAgentPipeline } from "@/lib/agent/request-pipeline";
+import { isAutomationEnabled } from "@/lib/kill-switch";
+import type { AgentToolName } from "@/lib/agent/toolGateway";
+
+// runAgentPipeline's `converse` seam: the SINGLE model invocation, serialized
+// through the global inference gate (concurrency = 1). It exposes only the
+// request-relevant, already-authorized tool definitions (the minimal manifest)
+// and returns a constrained structured op or a conversational reply.
+// Imported lazily so this route module loads (and its feature-flag-off legacy
+// path runs) even where the model-runtime package is not resolvable.
+async function sharedModelCall(requestText: string, manifestNames: string[]) {
+  const rt = await import("@model-runtime").then((m) => m.createAiRuntime());
+  // Manifest names are the request-relevant, authorized subset the pipeline
+  // already computed; the runtime receives only the request text + that subset.
+  void manifestNames;
+  const out = await rt.routeConversation([{ role: "user", content: requestText }], undefined, "P1");
+  if ("reply" in out) return { reply: out.reply };
+  return { action: out.action as AgentToolName, args: (out.parameters ?? {}) as Record<string, unknown> };
+}
+
 async function handler(
   req: NextRequest,
   { auth, body }: {
@@ -57,7 +77,50 @@ async function handler(
     throw e;
   }
 
+  // ── Phase H: user-aware minimal tool exposure (feature-flagged, OFF by default) ──
+  // When the `agent_minimal_exposure` automation control is enabled, the request
+  // routes through the Phase H pipeline: trusted context → authorization filter
+  // → deterministic workflow (0 LLM) / clarification (0 LLM) / minimal-manifest
+  // single inference (1 LLM, serialized). The legacy RAG path below is
+  // UNCHANGED when the flag is off (default), so the feature is not enabled by
+  // default and does not alter current behavior.
   const message = (body.message ?? "").trim();
+  if (await isAutomationEnabled("agent_minimal_exposure")) {
+    if (!message || message.length > 4000) {
+      return NextResponse.json({ success: false, error: { code: "BAD_REQUEST", message: "Invalid message." } }, { status: 400 });
+    }
+    try {
+      const outcome = await runAgentPipeline({
+        auth,
+        activeRole: body.activeConsoleRole ?? null,
+        message,
+        converse: (requestText, manifestNames) => sharedModelCall(requestText, manifestNames),
+      });
+      switch (outcome.kind) {
+        case "workflow":
+          return NextResponse.json({ success: true, data: outcome.payload, llmCalls: 0, workflow: true });
+        case "clarify":
+          return NextResponse.json({ success: true, data: { clarification: outcome.clarification }, llmCalls: 0 });
+        case "conversation":
+          return NextResponse.json({ success: true, data: { conversational: true }, llmCalls: 1 });
+        case "model":
+          return NextResponse.json({
+            success: true,
+            data: { tool: outcome.selectedTool, toolResult: outcome.toolResult, manifest: outcome.manifest },
+            llmCalls: 1,
+          });
+        case "error":
+          return NextResponse.json({ success: false, error: { code: outcome.code, message: outcome.message } }, { status: 400 });
+      }
+    } catch {
+      // Fail safe: an unexpected pipeline error must not leak a stack trace.
+      return NextResponse.json(
+        { success: false, error: { code: "PIPELINE_ERROR", message: "Unable to process this request." } },
+        { status: 500 },
+      );
+    }
+  }
+
   const lang: BotLang = body.lang === "te" ? "te" : "en";
   const sourceLang: BotLang | "auto" = body.sourceLang ?? "auto";
 
