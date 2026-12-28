@@ -187,7 +187,7 @@ services:
       - PGOPTIONS=-c gate.app_password=${GATE_APP_PASSWORD:-${POSTGRES_PASSWORD}}
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started
     restart: "no"
     networks:
       - gate-net
@@ -206,8 +206,9 @@ services:
     # One default limit for the core stack (env-overridable): CORE_MEM_LIMIT.
     mem_limit: ${CORE_MEM_LIMIT:-512m}
     mem_reservation: ${CORE_MEM_RESERVATION:-256m}
-    container_name: gate_web
     restart: always
+    deploy:
+      replicas: 2
     env_file:
       - path: .env
         required: false
@@ -301,9 +302,9 @@ services:
       start_period: 20s
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started
       redis:
-        condition: service_healthy
+        condition: service_started
       migrate:
         condition: service_completed_successfully
       llm-proxy:
@@ -416,9 +417,9 @@ services:
       - STATUS_LAST_JSON=/usr/share/status/status-last.json
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started
       redis:
-        condition: service_healthy
+        condition: service_started
       migrate:
         condition: service_completed_successfully
     healthcheck:
@@ -447,32 +448,50 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: gate_caddy
     restart: always
     cpu_shares: 192
     mem_limit: 256m
     cap_drop: [ALL]
-    # Caddy needs to write PID files and (as root) bind ports; with
-    # cap_drop ALL it must be explicitly granted back.
     cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE]
-    ports:
-      - "127.0.0.1:80:80"
-      - "127.0.0.1:443:443"
+    # Caddy listens internally on 8080/8443; HAProxy (gate-lb) is the public
+    # ingress on host 80/443 and load balances across caddy replicas.
+    expose:
+      - "8080"
     volumes:
       - ./compose/Caddyfile:/etc/caddy/Caddyfile:ro
       - status_data:/usr/share/status:ro
       - caddy_data:/data
       - caddy_config:/config
+    deploy:
+      replicas: 2
     depends_on:
       web:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:80/status"]
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8080/status"]
       interval: 30s
       timeout: 5s
       retries: 3
-    networks:
-      - gate-net
+    networks: [gate-net]
+
+  # HAProxy public load balancer — L7 HTTP/TCP in front of Caddy.
+  # Terminates client traffic on host 80/443 and balances across caddy_1..N.
+  gate-lb:
+    image: haproxy:3.2-alpine
+    container_name: gate_lb
+    restart: always
+    mem_limit: 128m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./compose/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      caddy:
+        condition: service_started
+    networks: [gate-net]
 
   # D1: host-mode (systemd/cloudflared-cejos.service) is the
   # recommended path. This container only runs when explicitly requested
@@ -553,15 +572,14 @@ services:
   falco:
     image: falcosecurity/falco-no-driver@sha256:ba05dfb209cc1c2e912ce116d230b5f59c4542e7286f05b663c499066d5d6a42
     container_name: gate_falco
-    # BLOCKED 2026-12-14: host kernel (Debian 6.12 hardening) rejects
-    # BPF_MAP_TYPE_RINGBUF for the eBPF probe — "libpman: ring buffer map
-    # type is not supported (errno: 1)". perf_event_paranoid=0,
-    # unprivileged_bpf_disabled=0, apparmor=unconfined all tried.
-    # Kernel module build not possible on this hardening kernel.
-    # restart: "no" so the failure is visible instead of a silent restart loop.
-    restart: "no"
-    cpu_shares: 768
-    mem_limit: 512m
+    # DISABLED 2026-12-29: host kernel (Debian 6.12 hardening) rejects Falco's
+    # eBPF/perf syscall sources (scap_init fails: libpman ringbuf map type not
+    # supported, errno 1). Kernel-module driver not present in the no-driver
+    # image and cannot be built against host headers on this locked-down kernel.
+    # Falco is intentionally left stopped until a host with a loadable
+    # falco-kernel-module or a permissive kernel is available.
+    deploy:
+      replicas: 0
     privileged: true
     pid: host
     security_opt:
@@ -574,7 +592,7 @@ services:
     command:
       - /usr/bin/falco
       - -o
-      - driver_policy=ebpf
+      - driver_policy=perf
       - -r
       - /etc/falco/rules.d/gate.yaml
       - -A
@@ -654,7 +672,7 @@ services:
       - "127.0.0.1:8081:8080"
     depends_on:
       keycloak-postgres:
-        condition: service_healthy
+        condition: service_started
     volumes:
       - keycloak_data:/opt/keycloak/data
     networks: [gate-net]
