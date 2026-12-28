@@ -78,17 +78,35 @@ env -u DATABASE_URL npx vitest run tests/unit/phase-h-*.test.ts
 → 30 new Phase H tests, all passing
 ```
 
-## Security findings and repairs
+## Security findings and repairs (independent review, commit `84c768e34`)
 
-- **No gateway bypass**: orchestrator seam defaults to `executeAgentTool`;
-  the pipeline injects `executeOverride` only for tests; the production route
-  path uses the default. A write step injected into a custom catalog is
-  structurally rejected by the executor (Phase G repair, re-verified here).
-- **Fabricated tool IDs** are rejected by `isToolInManifest` before the
-  gateway, and re-rejected by the gateway's role check.
-- **Feature default-off**: the `isAutomationEnabled("agent_minimal_exposure")`
-  check gates the new branch; when false the legacy code runs byte-for-byte
-  the same as before Phase H.
+An independent adversarial reviewer (read-only) returned DEFECT_FOUND: no
+authorization bypass in any of the 9 invariants (F3/F5/F6/F7/F9 verified),
+but 4 defects requiring repair. All repaired in `84c768e34`:
+
+| Finding | Severity | Repair |
+|---|---|---|
+| **F1** feature flag fails OPEN pre-migration (pipeline ON for all chat traffic before `20290105000000` runs) | HIGH | New `isFeatureEnabled()` in `kill-switch.ts` — fails **closed** for unknown control names; route now uses it. Kill-switch forward-compat (`isAutomationEnabled` fail-open) preserved. |
+| **F4** inference-gate counter drift + zombie execution on aborted requests | MEDIUM | Pre-abort rejects without touching the chain; abort-while-waiting re-checked at slot time (task body never runs); counter settled exactly once. 3 new tests. |
+| **F6b** Phase H branch returned `toolResult`/`workflow` payloads un-sanitized | MEDIUM | Both branches now run `sanitizeAgentPayload` before returning, matching the legacy path. |
+| **F1b** regression test mocked the flag off, masking the real default | MEDIUM | `validate-body-u5` mock now includes `isFeatureEnabled → false`, so the legacy-path regression exercises the true flag-off behavior. |
+
+**Also noted (accepted by design, documented):** F2 — the
+`executeOverride` seam is public but the production route injects nothing,
+so every op still defaults to `executeAgentTool` (the Phase G gateway-default
+seam). Tracked as test-only; no production bypass.
+
+## Tests executed (offline, mocked model boundary)
+
+```
+env -u DATABASE_URL npx vitest run
+→ 2198 passed | 5 skipped | 0 failed   (tsc clean)
+env -u DATABASE_URL npx vitest run tests/unit/phase-h-*.test.ts
+→ 34 Phase H tests total (13 exposure + 11 serial + 5 security + 5 pipeline)
+```
+
+The reviewer independently re-ran the Phase H suites: 29/29 passed pre-repair;
+post-repair counts above include the 5 new F4/F1b regression tests.
 
 ## Skipped / blocked / not implemented (honest)
 
