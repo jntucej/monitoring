@@ -51,5 +51,3 @@ results.forEach((r, i) => {
 writeFileSync("docs/endpoint-inventory.md", md);
 console.log(`Generated inventory with ${results.length} endpoints`);
 console.log(`Written to docs/endpoint-inventory.md`);
-PYEOF
-npx tsx scripts/generate-endpoint-inventory.ts

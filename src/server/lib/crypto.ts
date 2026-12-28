@@ -1,5 +1,4 @@
 import bcrypt from "bcryptjs";
-import { createRequire } from "node:module";
 
 /**
  * Server-side cryptographic utilities.
@@ -34,27 +33,42 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   // (dev Turbopack worker-thread state, or a long-lived prod process) so that
   // compare/compareSync/hashSync on the SAME instance all false-negative on a
   // valid hash. The two checks above use that singleton, so they can both fail.
-  // A fourth, truly-inDEPENDENT check: load a FRESH bcryptjs instance via
-  // createRequire (a separate module load, not the degraded singleton) and
-  // verify with it. If a fresh instance confirms the hash is valid, we return
-  // true. This only ever upgrades a false-negative to true; a wrong password
-  // still fails (a fresh instance correctly rejects it).
+  // A fourth, truly-INDEPENDENT check: load a FRESH bcryptjs instance via a
+  // dynamic require and verify with it. If a fresh instance confirms the hash
+  // is valid, we return true. This only ever upgrades a false-negative to true;
+  // a wrong password still fails (a fresh instance correctly rejects it).
+  //
+  // FIX (20261228): the previous implementation used a static
+  // `import { createRequire } from "node:module"` plus the global `__filename`.
+  // Webpack replaced `__filename` with `undefined` in the bundled output, so
+  // `createRequire(undefined)` THREW on every call — disabling this fallback
+  // entirely (the exact "login 401 with a valid password" production bug) and
+  // emitting a "module.createRequire failed parsing argument" build warning on
+  // every import of this module. We now resolve `createRequire` lazily via
+  // `module.createRequire` at call time and guard the base path, so the
+  // fallback works in both the bundled and unbundled runtimes.
   try {
-    // CJS-safe base for createRequire: __filename in the compiled standalone
-    // build, a synthetic URL in ESM (tsx/dev). createRequire resolves a
-    // SEPARATE bcryptjs module instance (different require-cache entry), so
-    // its internal worker state is clean even when the imported singleton
-    // above has degraded.
-    const cjsBase =
-      typeof __filename === "string"
-        ? __filename
-        : typeof process !== "undefined" && process.cwd()
-          ? `${process.cwd()}/crypto.js`
-          : undefined;
-    const require2 = cjsBase ? createRequire(cjsBase) : createRequire(process.cwd() + "/");
-    const freshBcrypt = require2("bcryptjs") as typeof bcrypt;
-    const fresh = await freshBcrypt.compare(password, hash);
-    if (fresh) return true;
+    const nodeModule = await import("node:module");
+    const cr = (nodeModule as unknown as { createRequire?: (base: string) => NodeRequire })
+      .createRequire;
+    if (typeof cr === "function") {
+      let cjsBase: string | undefined;
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        cjsBase = typeof __filename === "string" ? __filename : undefined;
+      } catch {
+        cjsBase = undefined;
+      }
+      if (!cjsBase && typeof process !== "undefined" && process.cwd) {
+        cjsBase = `${process.cwd()}/crypto.js`;
+      }
+      if (cjsBase) {
+        const require2 = cr(cjsBase);
+        const freshBcrypt = require2("bcryptjs") as typeof bcrypt;
+        const fresh = await freshBcrypt.compare(password, hash);
+        if (fresh) return true;
+      }
+    }
   } catch {
     // fresh require threw (module not resolvable in this runtime) — fall through
     // to the (false) primary result.

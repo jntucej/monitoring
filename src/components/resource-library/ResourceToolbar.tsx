@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Button, Select, SelectItem, Chip } from "@heroui/react";
+import { Button, Select, Chip } from "@heroui/react";
 import { List, Grid, Search, Cpu } from "lucide-react";
 
 export interface ResourceToolbarProps {
@@ -58,31 +58,33 @@ export function ResourceToolbar({
       </div>
 
       <div className="flex items-center gap-3">
-        <Select
-          label="Category"
-          size="sm"
-          selectedKeys={new Set(activeCategory ? [activeCategory] : [])}
-          onSelectionChange={(k) => onCategoryChange(Array.from(k)[0] ?? null)}
-          placeholder="Category"
-        >
-          <SelectItem key="all">All</SelectItem>
-          {categories.map((c) => (
-            <SelectItem key={c}>{c}</SelectItem>
-          ))}
-        </Select>
+        <label className="flex items-center gap-2 text-xs">
+          <span className="text-text-muted">Category</span>
+          <select
+            value={activeCategory ?? ""}
+            onChange={(e) => onCategoryChange(e.target.value || null)}
+            className="h-9 rounded-lg border border-border bg-bg-surface px-2 text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring"
+          >
+            <option value="">All</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </label>
 
-        <Select
-          label="Sort"
-          size="sm"
-          selectedKeys={new Set([sort])}
-          onSelectionChange={(k) => onSortChange(Array.from(k)[0] ?? "newest")}
-          placeholder="Sort"
-        >
-          <SelectItem key="newest">Newest first</SelectItem>
-          <SelectItem key="oldest">Oldest first</SelectItem>
-          <SelectItem key="name">Name (A–Z)</SelectItem>
-          <SelectItem key="size">Size</SelectItem>
-        </Select>
+        <label className="flex items-center gap-2 text-xs">
+          <span className="text-text-muted">Sort</span>
+          <select
+            value={sort}
+            onChange={(e) => onSortChange(e.target.value)}
+            className="h-9 rounded-lg border border-border bg-bg-surface px-2 text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring"
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="size">Size</option>
+          </select>
+        </label>
 
         <div className="flex items-center gap-1 border border-border rounded-lg p-1 bg-bg-surface">
           <Button

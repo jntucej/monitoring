@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useCallback } from "react";
-import { Button, Input, Select, SelectItem, Textarea, Chip } from "@heroui/react";
+import { Button, Input, Chip } from "@heroui/react";
 import { Modal } from "@/components/ui/modal";
 import { Upload, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { getAuthHeaders } from "@/lib/utils";
@@ -154,16 +154,53 @@ export function UploadDialog({ isOpen, onClose, spaceId, units, topics, defaultU
           )}
 
           <Input label="Title" value={title} onValueChange={setTitle} isRequired />
-          <Select label="Category" selectedKeys={new Set([category])} onSelectionChange={(k) => setCategory(String(Array.from(k)[0]))}>
-            {CATEGORIES.map((c) => <SelectItem key={c}>{c}</SelectItem>)}
-          </Select>
-          <Select label="Unit (optional)" selectedKeys={unitId ? new Set([unitId]) : new Set()} onSelectionChange={(k) => { setUnitId(String(Array.from(k)[0] ?? "")); setTopicId(""); }}>
-            {units.map((u) => <SelectItem key={u.id}>{u.name}</SelectItem>)}
-          </Select>
-          <Select label="Topic (optional)" selectedKeys={topicId ? new Set([topicId]) : new Set()} onSelectionChange={(k) => setTopicId(String(Array.from(k)[0] ?? ""))}>
-            {availableTopics.map((t) => <SelectItem key={t.id}>{t.name}</SelectItem>)}
-          </Select>
-          <Textarea label="Description (optional)" value={description} onValueChange={setDescription} />
+          <label className="block">
+            <span className="mb-1 block text-xs text-text-muted">Category</span>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="h-9 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs text-text-muted">Unit (optional)</span>
+            <select
+              value={unitId}
+              onChange={(e) => { setUnitId(e.target.value); setTopicId(""); }}
+              className="h-9 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            >
+              <option value="">All units</option>
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs text-text-muted">Topic (optional)</span>
+            <select
+              value={topicId}
+              onChange={(e) => setTopicId(e.target.value)}
+              className="h-9 w-full rounded-lg border border-border bg-bg-surface px-3 text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            >
+              <option value="">All topics</option>
+              {availableTopics.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs text-text-muted">Description (optional)</span>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              className="w-full rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-focus-ring"
+            />
+          </label>
 
           {uploading && (
             <div className="flex items-center gap-2">
