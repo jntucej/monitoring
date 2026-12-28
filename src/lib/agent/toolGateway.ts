@@ -9,6 +9,7 @@ import {
   claimsFromArgs,
   postgresScopeReader,
 } from "./scope-resolver";
+import { isCapabilityGovernanceAllowed } from "./governance-config";
 
 /**
  * Enforce resource scope at the gateway. Returns a denial result when the
@@ -1256,6 +1257,23 @@ export async function executeAgentTool(
       tool,
       ok: false,
       data: { error: "FORBIDDEN", message: `Role ${auth.role} is not permitted to invoke ${tool}.` },
+    };
+  }
+
+  // ── Phase F §4/§10: governance lifecycle gate (activation-flagged) ──────
+  // When governance enforcement is ACTIVE (admin-activated post-review), only
+  // capabilities whose governance state is `enabled` may execute — a direct
+  // gateway call to a review_required/disabled/rejected/deprecated capability
+  // is denied here, independent of any manifest. In compat mode (default,
+  // pre-review) this passes and Phase E behavior is preserved.
+  if (!isCapabilityGovernanceAllowed(tool)) {
+    return {
+      tool,
+      ok: false,
+      data: {
+        error: "GOVERNANCE_DENIED",
+        message: `Capability '${tool}' is not enabled (governance state: review_required or lower). It cannot be invoked until an administrator approves and enables it.`,
+      },
     };
   }
 

@@ -19,13 +19,40 @@ import {
 } from "./capability-manifest";
 import { AGENT_TOOL_IDENTITIES } from "./tool-identities";
 import { routeTools, type ToolCandidate } from "./tool-router";
+import { computeEligibleTools, discoverTools } from "./eligibility";
+import type { CapabilityRegistry } from "./capability-registry";
+import type { GlobalControls, InstitutionControls, IndividualPolicy } from "./policy-engine";
+import type { ResourceScope } from "./scope-resolver";
 import type { ToolAction, ToolSpec } from "../../../model-runtime/schemas/m1";
+
+/**
+ * Optional governance context (Phase F §7). When supplied, the discovery pool
+ * is restricted to capabilities that are (a) role-granted, (b) governance-
+ * enabled, (c) permitted by individual policy, and (d) coarse-scope valid —
+ * i.e. the MINIMUM eligible set, not the whole role manifest. When omitted,
+ * the pipeline keeps the pre-Phase-F behavior (role manifest + router).
+ */
+export interface PipelineGovernance {
+  registry: CapabilityRegistry;
+  individual: IndividualPolicy;
+  scope: ResourceScope;
+  global: GlobalControls;
+  institution: InstitutionControls;
+  now?: string;
+  userId: string;
+}
 
 export interface AgentPipelineInput extends RoleContext {
   /** The user's natural-language request. */
   query: string;
-  /** Hard cap on tools exposed to the model (default 8). */
+  /** Hard cap on tools exposed to the model (default 8). A CEILING, not a floor. */
   maxTools?: number;
+  /**
+   * Optional Phase F governance context. When present, discovery is restricted
+   * to the user's ELIGIBLE (governance-enabled + individually permitted +
+   * scope-valid) capabilities; the model never sees the full registry.
+   */
+  governance?: PipelineGovernance;
 }
 
 export type AgentPipelineResult =
@@ -79,13 +106,47 @@ export async function runAgentPipeline(
   // Stage C: project the permission engine's grant onto the full identity set.
   const manifest = buildRoleManifest(role, AGENT_TOOL_IDENTITIES);
 
-  // Stage D: deterministic request-specific retrieval (3-8 tools).
-  const candidates = manifestToCandidates(manifest.tools);
-  const tools = routeTools({
-    query: input.query,
-    candidates,
-    maxTools: input.maxTools ?? 8,
-  });
+  // Stage D: deterministic request-specific retrieval.
+  let tools: ToolSpec[];
+  if (input.governance) {
+    // Phase F §7: restrict the discovery pool to ELIGIBLE capabilities only
+    // (role-granted ∩ governance-enabled ∩ individual-permitted ∩ scope-valid).
+    const g = input.governance;
+    // The discovery pool = role manifest PLUS valid individual exceptions.
+    // An exception is a bounded, authorized, expiring grant of ONE capability
+    // to ONE user — it can add a tool the role lacks, but the tool must exist
+    // in the registry (unknown IDs fail closed) and stay in the enabled set.
+    const now = g.now ?? new Date().toISOString();
+    const exceptionPool = g.individual.exceptions.filter(
+      (e) => e.userId === g.userId && e.authorizedBy && e.until && e.until > now && g.registry.records.has(e.capabilityId),
+    ).map((e) => e.capabilityId);
+    const pool = [...new Set([...manifest.tools, ...exceptionPool])];
+    const eligible = computeEligibleTools({
+      userId: g.userId,
+      roles: input.roles,
+      activeRole: input.activeRole,
+      toolIdentities: pool,
+      registry: g.registry,
+      global: g.global,
+      institution: g.institution,
+      individual: g.individual,
+      scope: g.scope,
+      now,
+    });
+    tools = discoverTools(input.query, eligible, input.maxTools ?? 8).map((c) => ({
+      name: c.name,
+      description: c.description,
+      parameters: {},
+    }));
+  } else {
+    // Pre-Phase-F behavior: the role manifest is the discovery pool.
+    const candidates = manifestToCandidates(manifest.tools);
+    tools = routeTools({
+      query: input.query,
+      candidates,
+      maxTools: input.maxTools ?? 8,
+    });
+  }
 
   // Hand the small tool set to the EXISTING M1 adapter. No new model.
   const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
