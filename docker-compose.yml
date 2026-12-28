@@ -621,7 +621,7 @@ services:
     # Architecture B (owner decision 2026-12-15): pinned by minor + digest.
     # Floating tags (e.g. :24) must never be used — a silent upgrade would
     # change realm/protocol behaviour. Bump deliberately with a test pass.
-    image: quay.io/keycloak/keycloak:26.3@sha256:c1397bb9d897358d12e533f354546c0a59c269c4a9c26a9636f3916aa7211073
+    image: quay.io/keycloak/keycloak:26.3@sha256:357829ec7c4693397533035092ad13b0644bcc95ded311f33a3738c4d9e9bdba
     container_name: gate_keycloak
     restart: always
     mem_limit: ${KEYCLOAK_MEM_LIMIT:-768m}
@@ -673,7 +673,7 @@ services:
 
   # Isolated Postgres for Keycloak only (separate from gate_postgres).
   keycloak-postgres:
-    image: postgres:16-alpine@sha256:1041b4d17c2e92c48f1a882907c9a8adc558a9662addf35f351b22e4f629d3ab
+    image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     container_name: gate_keycloak_postgres
     restart: always
     environment:
