@@ -16,8 +16,8 @@ BEGIN;
 -- This migration makes the multi-tenant shape functional while preserving existing data
 
 ALTER TABLE public.tenants
-  ADD COLUMN domain VARCHAR(255),
-  ADD COLUMN settings JSONB;
+  ADD COLUMN IF NOT EXISTS domain VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS settings JSONB;
 
 -- Update the seed to include the domain and settings
 UPDATE public.tenants
@@ -27,6 +27,7 @@ UPDATE public.tenants
 
 -- Add NOT NULL constraints with default values (optional but good practice)
 -- We'll add defaults to maintain data integrity
+UPDATE public.tenants SET settings = '{}'::jsonb WHERE settings IS NULL;
 ALTER TABLE public.tenants
   ALTER COLUMN domain SET NOT NULL,
   ALTER COLUMN settings SET NOT NULL;
