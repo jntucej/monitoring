@@ -25,8 +25,65 @@ import { isMessEligible } from "@/app/api/mess/_helpers";
 async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
   const body = await req.json().catch(() => null);
   const qr = String(body?.qr ?? "").trim();
+  const roll = String(body?.roll ?? "").trim();
 
-  if (!qr) return fail("MISSING_QR", "qr is required", 400);
+  // Accept either a MESS|… QR token or a manual roll number entry.
+  if (!qr && !roll) return fail("MISSING_QR", "qr or roll is required", 400);
+
+  // ────────────────────────────────────────────────────────────────────────
+  // 2️⃣  Manual roll number entry (worker forgot/lost their QR)
+  // ────────────────────────────────────────────────────────────────────────
+  if (roll) {
+    const studentRes = await query<{
+      id: string;
+      name: string;
+      unique_id: string;
+      status: string;
+      student_type: string | null;
+      hostel_block: string | null;
+      current_entry_type: string | null;
+      has_details: boolean;
+    }>(
+      `SELECT u.id, u.name, u.unique_id, u.status,
+              sd.student_type, sd.hostel_block, sd.current_entry_type,
+              (sd.user_id IS NOT NULL) AS has_details
+         FROM public.users u
+         LEFT JOIN public.student_details sd ON sd.user_id::text = u.id::text
+        WHERE UPPER(u.unique_id) = UPPER($1)
+          AND u.deleted_at IS NULL
+        LIMIT 1`,
+      [roll],
+    );
+    const student = studentRes.rows[0];
+    if (!student) return fail("STUDENT_NOT_FOUND", "Student not found", 404);
+    if (String(student.status).toUpperCase() !== "ACTIVE") {
+      return fail("ACCOUNT_INACTIVE", "Student account is not active", 403);
+    }
+    if (
+      student.has_details &&
+      !isMessEligible(
+        student.student_type,
+        student.hostel_block,
+        student.current_entry_type,
+      )
+    ) {
+      return fail("NOT_ELIGIBLE", "Student is not mess-eligible", 403);
+    }
+    return ok({
+      entry_mode: "manual",
+      student: {
+        id: student.id,
+        name: student.name,
+        roll: student.unique_id,
+      },
+      meal_date: null,
+      session: null,
+    });
+  }
+
+  // ────────────────────────────────────────────────────────────────────────
+  // 3️⃣  Normal MESS|… QR path
+  // ────────────────────────────────────────────────────────────────────────
   if (!qr.startsWith("MESS|")) {
     return fail("WRONG_TOKEN_TYPE", "This scanner accepts mess tokens only", 400);
   }

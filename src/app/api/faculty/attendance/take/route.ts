@@ -29,6 +29,7 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (csrfBlocked) return csrfBlocked;
   const body = (await req.json().catch(() => null)) as {
     classId?: string;
+    periodNo?: number;
     records?: Array<{ personId?: string; status?: string }>;
   } | null;
 
@@ -73,10 +74,11 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   // One-row-per-person-per-day upsert. dedupe_key = personId-YYYY-MM-DD keeps
   // a re-take for the same day an update, not a new row.
   const dateKey = new Date().toISOString().slice(0, 10);
+  const periodNo = body.periodNo ?? null;
   const values = body.records
     .map(
       (r, i) =>
-        `($${i * 4 + 1}::uuid, CURRENT_DATE, $${i * 4 + 2}, $${i * 4 + 3}, $${i * 4 + 4}::uuid)`,
+        `($${i * 5 + 1}::uuid, CURRENT_DATE, $${i * 5 + 2}, $${i * 5 + 3}, $${i * 5 + 4}::uuid, $${i * 5 + 5})`,
     )
     .join(", ");
   const params: unknown[] = [];
@@ -86,15 +88,17 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
       r.status as string,
       `${r.personId}-${dateKey}`,
       body.classId,
+      periodNo,
     );
   }
 
   const { rowCount } = await query(
-    `INSERT INTO public.attendance_records (person_id, date, status, dedupe_key, class_id)
+    `INSERT INTO public.attendance_records (person_id, date, status, dedupe_key, class_id, period_no)
      VALUES ${values}
      ON CONFLICT (dedupe_key) DO UPDATE SET
        status = EXCLUDED.status,
        class_id = COALESCE(attendance_records.class_id, EXCLUDED.class_id),
+       period_no = COALESCE(attendance_records.period_no, EXCLUDED.period_no),
        updated_at = NOW()`,
     params,
   );

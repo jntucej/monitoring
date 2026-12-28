@@ -19,9 +19,16 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
       const isHod = auth.role === "hod";
       const activeOnly = req.nextUrl.searchParams.get("active") === "true";
 
+      // Base query always joins users (faculty) and classes so we can surface
+      // department info — this lets HODs see cross-department teaching
+      // (faculty from another department teaching in their department's class).
       let sql =
-        `SELECT fa.id, fa.faculty_id, fa.class_id, fa.subject_code, fa.role, fa.assigned_by, fa.assigned_at, fa.is_active
-           FROM public.faculty_assignments fa`;
+        `SELECT fa.id, fa.faculty_id, fa.class_id, fa.subject_code, fa.role, fa.assigned_by, fa.assigned_at, fa.is_active,
+                  u.department_id AS faculty_department_id,
+                  c.department_id AS class_department_id
+           FROM public.faculty_assignments fa
+           JOIN public.users u ON u.id = fa.faculty_id
+           JOIN public.classes c ON c.id = fa.class_id`;
       const params: unknown[] = [];
       const where: string[] = [];
 
@@ -31,22 +38,60 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
         params.push(auth.userId);
       } else if (isHod) {
         // HOD: assignments on classes within the caller's department.
+        // Faculty may be from any department — we show all of them.
         where.push(`c.department_id = $${params.length + 1}`);
         params.push(auth.departmentId ?? "");
-        sql = `SELECT fa.id, fa.faculty_id, fa.class_id, fa.subject_code, fa.role, fa.assigned_by, fa.assigned_at, fa.is_active
-                FROM public.faculty_assignments fa
-                JOIN public.classes c ON c.id = fa.class_id`;
-      } else {
-        sql = `SELECT fa.id, fa.faculty_id, fa.class_id, fa.subject_code, fa.role, fa.assigned_by, fa.assigned_at, fa.is_active
-                FROM public.faculty_assignments fa`;
       }
 
       if (activeOnly) where.push(`fa.is_active = TRUE`);
       if (where.length) sql += ` WHERE ${where.join(" AND ")}`;
       sql += ` ORDER BY fa.assigned_at DESC`;
 
-      const res = await query<{ id: string; faculty_id: string; class_id: string; subject_code: string; role: FacultyAssignment["role"]; assigned_by: string | null; assigned_at: string; is_active: boolean }>(sql, params as string[]);
-      return ok(res.rows.map(rowToFacultyAssignment));
+      const res = await query<{
+        id: string;
+        faculty_id: string;
+        class_id: string;
+        subject_code: string;
+        role: FacultyAssignment["role"];
+        assigned_by: string | null;
+        assigned_at: string;
+        is_active: boolean;
+        faculty_department_id: string | null;
+        class_department_id: string | null;
+      }>(sql, params as string[]);
+
+      // Resolve the HOD/director for each faculty's home department so
+      // cross-department teaching shows "reports to X" instead of just "External".
+      const deptIds = new Set<string>();
+      for (const row of res.rows) {
+        if (row.faculty_department_id) deptIds.add(row.faculty_department_id);
+      }
+      const hodByDept = new Map<string, { name: string; email: string | null }>();
+      if (deptIds.size > 0) {
+        const hodRes = await query<{
+          department_id: string;
+          name: string | null;
+          email: string | null;
+        }>(
+          `SELECT department_id, name, email
+             FROM public.users
+            WHERE role = 'hod'
+              AND department_id::text = ANY($${params.length + 1}::text[])`,
+          [[...deptIds]]
+        );
+        for (const h of hodRes.rows) {
+          hodByDept.set(h.department_id, {
+            name: h.name ?? null,
+            email: h.email ?? null,
+          });
+        }
+      }
+
+      return ok(
+        res.rows.map((row) =>
+          rowToFacultyAssignment(row, hodByDept.get(row.faculty_department_id ?? ""))
+        ),
+      );
     } catch {
       return fail("INTERNAL_ERROR", "Internal server error", 500);
     }
@@ -57,7 +102,10 @@ export const GET = withApiChain(async (req: NextRequest, { auth }) => {
   rateLimit: { keyPrefix: "faculty_assignments", maxRequests: 30, windowMs: 60_000 },
 });
 
-function rowToFacultyAssignment(row: any): FacultyAssignment {
+function rowToFacultyAssignment(
+  row: any,
+  hod?: { name: string | null; email: string | null } | undefined,
+): FacultyAssignment {
   return {
     id: row.id,
     facultyId: row.faculty_id,
@@ -67,6 +115,10 @@ function rowToFacultyAssignment(row: any): FacultyAssignment {
     assignedBy: row.assigned_by ?? null,
     assignedAt: row.assigned_at,
     isActive: Boolean(row.is_active),
+    facultyDepartmentId: row.faculty_department_id ?? null,
+    classDepartmentId: row.class_department_id ?? null,
+    facultyDepartmentHodName: hod?.name ?? null,
+    facultyDepartmentHodEmail: hod?.email ?? null,
   };
 }
 
@@ -117,13 +169,15 @@ export const POST = withMutationGuard(
       // Verify the faculty user exists and is role='faculty' (or caller is
       // admin/sysadmin creating on their behalf).
       const facultyCheck = await query(
-        `SELECT id, role FROM public.users WHERE id::text = $1 LIMIT 1`,
+        `SELECT id, role, department_id FROM public.users WHERE id::text = $1 LIMIT 1`,
         [facultyId]
       );
       if (facultyCheck.rows.length === 0) {
         return fail("NOT_FOUND", "Faculty user not found", 404);
       }
       const facultyRole: string = facultyCheck.rows[0].role;
+      const facultyDepartmentId: string | null =
+        facultyCheck.rows[0].department_id ?? null;
       const isAdminCaller = auth.role === "admin" || auth.role === "sysadmin";
       if (facultyRole !== "faculty" && !isAdminCaller) {
         return fail("VALIDATION_ERROR", "Target user is not faculty", 400);
@@ -172,7 +226,33 @@ export const POST = withMutationGuard(
       if (rows.length === 0) {
         return fail("DUPLICATE_ASSIGNMENT", "Already assigned", 409);
       }
-      const created = rowToFacultyAssignment(rows[0]);
+
+      // Resolve the HOD/director of the faculty's home department for the
+      // created assignment (so cross-dept teaching shows who they report to).
+      let createdHodName: string | null = null;
+      let createdHodEmail: string | null = null;
+      if (facultyDepartmentId) {
+        const hodRes = await query<{
+          name: string | null;
+          email: string | null;
+        }>(
+          `SELECT name, email FROM public.users
+             WHERE role = 'hod' AND department_id::text = $1 LIMIT 1`,
+          [facultyDepartmentId]
+        );
+        if (hodRes.rows.length > 0) {
+          createdHodName = hodRes.rows[0].name ?? null;
+          createdHodEmail = hodRes.rows[0].email ?? null;
+        }
+      }
+
+      const created: FacultyAssignment = {
+        ...rowToFacultyAssignment(rows[0]),
+        facultyDepartmentId,
+        classDepartmentId,
+        facultyDepartmentHodName: createdHodName,
+        facultyDepartmentHodEmail: createdHodEmail,
+      };
 
       await logAuditEvent(
         "FACULTY_ASSIGNED",

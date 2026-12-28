@@ -102,6 +102,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
     Math.max(1, parseInt(req.nextUrl.searchParams.get("days") ?? "30", 10) || 30),
   );
   const requestedClassId = req.nextUrl.searchParams.get("class_id");
+  const requestedPeriod = req.nextUrl.searchParams.get("period");
+  const periodNo = requestedPeriod ? parseInt(requestedPeriod, 10) : null;
 
   // 1) The caller's classes (class teacher OR active subject faculty).
   let classQuery = `
@@ -172,9 +174,12 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
          JOIN public.attendance_records ar
            ON ar.person_id = u.id
           AND ar.date >= CURRENT_DATE - ($1 || ' days')::interval
+${periodNo !== null ? `          AND ar.period_no = $3::int` : ""}
         WHERE c.id = ANY($2::uuid[])
         ORDER BY ar.date DESC, c.section, u.unique_id`,
-      [String(days), classes.map((c) => c.id)],
+      periodNo !== null
+        ? [String(days), classes.map((c) => c.id), periodNo]
+        : [String(days), classes.map((c) => c.id)],
     ).catch(() => ({
       rows: [] as unknown as Array<{
         class_id: string;
@@ -192,7 +197,8 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
 
   const csv = buildCsv(classes, marks);
   const stamp = new Date().toISOString().slice(0, 10);
-  const filename = `faculty-attendance-export-${stamp}.csv`;
+  const periodSuffix = periodNo !== null ? `-p${periodNo}` : "";
+  const filename = `faculty-attendance-export-${stamp}${periodSuffix}.csv`;
 
   return new Response(csv, {
     status: 200,

@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
+import { AuthGuard } from "@/components/shared/AuthGuard";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { PageHeader } from "@/components/admin/shared/PageHeader";
@@ -31,6 +32,8 @@ interface FacultyAssignment {
   assignedBy: string | null;
   assignedAt: string;
   isActive: boolean;
+  facultyDepartmentId: string | null;
+  classDepartmentId: string | null;
 }
 interface FacultyUser {
   id: string;
@@ -54,6 +57,18 @@ const ROLE_LABELS: Record<FacultyAssignment["role"], string> = {
   subject_faculty: "Subject faculty",
   assistant: "Assistant",
 };
+
+function isCrossDepartment(a: FacultyAssignment): boolean {
+  return Boolean(
+    a.facultyDepartmentId &&
+      a.classDepartmentId &&
+      a.facultyDepartmentId !== a.classDepartmentId
+  );
+}
+
+function deptLabel(id: string | null): string {
+  return id ? id.toUpperCase() : "—";
+}
 
 async function fetchJsonList<T>(url: string, label: string): Promise<T[]> {
   const res = await fetch(url, {
@@ -100,6 +115,7 @@ export default function AdminFacultyAssignmentsPage() {
   const [classFilter, setClassFilter] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [activeOnly, setActiveOnly] = useState(false);
+  const [externalOnly, setExternalOnly] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -162,8 +178,9 @@ export default function AdminFacultyAssignmentsPage() {
       if (classFilter && r.classId !== classFilter) return false;
       if (roleFilter && r.role !== roleFilter) return false;
       if (activeOnly && !r.isActive) return false;
+      if (externalOnly && !isCrossDepartment(r)) return false;
       if (!q) return true;
-      return `${facultyName(r.facultyId)} ${className(r.classId)} ${subjectLabel(r.subjectCode)} ${r.role}`
+      return `${facultyName(r.facultyId)} ${className(r.classId)} ${subjectLabel(r.subjectCode)} ${r.role} ${deptLabel(r.facultyDepartmentId)} ${deptLabel(r.classDepartmentId)}`
         .toLowerCase()
         .includes(q);
     });
@@ -174,6 +191,7 @@ export default function AdminFacultyAssignmentsPage() {
     classFilter,
     roleFilter,
     activeOnly,
+    externalOnly,
     facultyName,
     className,
     subjectLabel,
@@ -188,7 +206,7 @@ export default function AdminFacultyAssignmentsPage() {
   }, [rows]);
 
   const hasFilters = Boolean(
-    query || facultyFilter || classFilter || roleFilter || activeOnly,
+    query || facultyFilter || classFilter || roleFilter || activeOnly || externalOnly,
   );
 
   const clearFilters = () => {
@@ -197,6 +215,7 @@ export default function AdminFacultyAssignmentsPage() {
     setClassFilter("");
     setRoleFilter("");
     setActiveOnly(false);
+    setExternalOnly(false);
   };
 
   const assign = async (e: React.FormEvent) => {
@@ -267,7 +286,8 @@ export default function AdminFacultyAssignmentsPage() {
   ).length;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-4 sm:px-6 md:py-6 lg:px-8">
+    <AuthGuard allowedRoles={["admin", "sysadmin"]}>
+      <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-4 sm:px-6 md:py-6 lg:px-8">
       <PageHeader
         title="Faculty Assignments"
         subtitle="Assign faculty to classes and subjects"
@@ -276,8 +296,10 @@ export default function AdminFacultyAssignmentsPage() {
 
       <ContextSituationBar
         roleLabel="Campus Admin"
-        purpose="Bind faculty members to classes and subjects so attendance entry, marks entry, class-teacher approvals and correction requests route accurately."
-        why="Assignment changes take effect immediately for attendance and approval routing. Removing an assignment deactivates it without erasing historical records."
+        purpose="Bind faculty members to classes and subjects so attendance entry, marks entry, class-teacher approvals and correction requests route accurately. Only admin/sysadmin can manage cross-department assignments. Cross-department rows show the faculty's own department HOD/Director with a contact link."
+        why={
+          'Assignment changes take effect immediately for attendance and approval routing. The "Faculty dept" column shows when the teaching faculty belongs to a different department than the class, along with their home-department HOD/Director name and email for routing. Removing an assignment deactivates it without erasing historical records.'
+        }
         contextLabel="Faculty-Class Bindings"
         statusTone={
           unassignedClasses > 0 || unassignedFaculty > 0 ? "warn" : "ok"
@@ -549,6 +571,15 @@ export default function AdminFacultyAssignmentsPage() {
               />
               Active only
             </label>
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-2.5 py-1.5 text-xs font-medium text-text-secondary">
+              <input
+                type="checkbox"
+                checked={externalOnly}
+                onChange={(e) => setExternalOnly(e.target.checked)}
+                className="size-3.5 accent-[var(--action-primary)]"
+              />
+              Cross-department only
+            </label>
             {hasFilters && (
               <button
                 type="button"
@@ -576,6 +607,9 @@ export default function AdminFacultyAssignmentsPage() {
                       Faculty
                     </th>
                     <th className="px-4 py-2.5 font-semibold">Class</th>
+                    <th className="px-4 py-2.5 font-semibold text-[11px] uppercase tracking-wider text-text-muted">
+                      Faculty dept
+                    </th>
                     <th className="px-4 py-2.5 font-semibold">Subject</th>
                     <th className="px-4 py-2.5 font-semibold">Role</th>
                     <th className="px-4 py-2.5 font-semibold">Status</th>
@@ -588,7 +622,7 @@ export default function AdminFacultyAssignmentsPage() {
                   {filtered.length === 0 && (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         className="p-8 text-center text-sm text-text-muted"
                       >
                         {hasFilters
@@ -604,9 +638,36 @@ export default function AdminFacultyAssignmentsPage() {
                     >
                       <td className="px-4 py-3 text-text-primary sm:px-5">
                         {facultyName(r.facultyId)}
+                        {isCrossDepartment(r) && r.facultyDepartmentHodName && (
+                          <div className="flex items-center gap-1 text-[10px]">
+                            <span className="text-text-muted">Reports to</span>
+                            <span className="font-semibold text-text-primary">
+                              {r.facultyDepartmentHodName}
+                            </span>
+                            {r.facultyDepartmentHodEmail && (
+                              <a
+                                href={`mailto:${r.facultyDepartmentHodEmail}`}
+                                className="text-action-primary hover:underline text-[10px]"
+                                title={`Email ${r.facultyDepartmentHodName}`}
+                              >
+                                {r.facultyDepartmentHodEmail}
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-text-secondary">
                         {className(r.classId)}
+                      </td>
+                      <td className="px-4 py-3 text-text-secondary text-[11px]">
+                        <span className="font-mono text-text-primary">
+                          {deptLabel(r.facultyDepartmentId)}
+                        </span>
+                        {isCrossDepartment(r) && (
+                          <span className="ml-1 text-xs text-text-muted">
+                            → {deptLabel(r.classDepartmentId)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span className="font-mono text-xs text-text-primary">
@@ -676,6 +737,7 @@ export default function AdminFacultyAssignmentsPage() {
           { href: "/admin/overview", label: "Overview" },
         ]}
       />
-    </div>
+      </div>
+    </AuthGuard>
   );
 }

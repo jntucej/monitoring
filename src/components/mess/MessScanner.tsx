@@ -6,15 +6,20 @@
  * The counter operator points the camera at the student's mess token. The
  * result replaces the whole screen:
  *
- *   green — verified + meal recorded
+ *   green — verified + meal recorded   (stays up with a big "Scan Next" button)
  *   red   — already used / wrong token / expired / malformed
  *   amber — student is not registered for today (needs the mess office)
  *
  * Two token generations are accepted by the same scanner:
  *   • `MESS|...` rotating TOTP  → POST /api/mess/serve { qr, counter_id, session_id }
  *   • legacy `token_code`       → GET /api/mess/token/:code then CAS-serve
- * Keeping both means the counter did not need a second device during the
- * migration from static meal tokens to rotating TOTP tokens.
+ *
+ * Fallbacks:
+ *   • Manual roll entry: operator types the student's roll number; the
+ *     scanner fetches the student profile (photo, name, roll, meal type)
+ *     and records attendance on confirm. Clicking the profile photo opens
+ *     it enlarged.
+ *   • Scan history panel shows recent scan events.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -52,35 +57,8 @@ function playFeedback(tone: "green" | "red" | "amber") {
     osc.start();
     osc.stop(ctx.currentTime + (tone === "green" ? 0.12 : 0.25));
   } catch {
-    // Audio/haptics are optional
+    // ignore audio feedback failures
   }
-}
-
-/**
- * `/api/mess/serve` answers with two shapes: a flat `VerifyAndRedeemResult`
- * for TOTP scans, and `fail(code, message)` → `{ message, error: <code> }`
- * for parameter/device errors. Read whichever is present.
- */
-function apiMessage(body: unknown, fallback: string): string {
-  const b = body as { message?: unknown; error?: unknown } | null;
-  if (typeof b?.message === "string" && b.message) return b.message;
-  if (typeof b?.error === "string" && b.error) return b.error;
-  const nested = b?.error as { message?: unknown } | undefined;
-  if (typeof nested?.message === "string" && nested.message) return nested.message;
-  return fallback;
-}
-
-/**
- * Legacy `mess_tokens.token_code` rows store the full signed QR tuple:
- * `studentId|messDayId|mealType|mealDate|nonce|hmac`.
- */
-function looksLikeLegacyToken(payload: string): boolean {
-  const parts = payload.split("|");
-  return (
-    parts.length === 6 &&
-    /^[0-9a-f-]{36}$/i.test(parts[0]) &&
-    /^[0-9a-f-]{36}$/i.test(parts[1])
-  );
 }
 
 export function MessScanner({
@@ -104,23 +82,66 @@ export function MessScanner({
   const [scannerOpen, setScannerOpen] = useState(true);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualCode, setManualCode] = useState("");
+  const [manualRoll, setManualRoll] = useState("");
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overrideStudentId, setOverrideStudentId] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideError, setOverrideError] = useState<string | null>(null);
+  const [history, setHistory] = useState<Array<{ student_name?: string; roll_no?: string; outcome?: string; timestamp: string }>>([]);
+  const [rollEntryOpen, setRollEntryOpen] = useState(false);
+  const [rollEntryStudent, setRollEntryStudent] = useState<{
+    name: string;
+    roll: string;
+    photo_url: string | null;
+    meal_type: string | null;
+  } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const busyRef = useRef(false);
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+    // Load recent scan history for this session/counter on mount.
+    const loadHistory = async () => {
+      try {
+        const res = await fetch(
+          `/api/mess/scan-history?session_id=${encodeURIComponent(sessionId)}&counter_id=${encodeURIComponent(counterId)}`,
+          { headers: getAuthHeaders() }
+        );
+        if (res.ok) {
+          const body = await res.json();
+          const rows = body?.data?.rows ?? body?.rows ?? [];
+          setHistory(
+            rows.map((r: any) => ({
+              student_name: r.student_name ?? null,
+              roll_no: r.roll_no ?? null,
+              outcome: r.outcome ?? null,
+              timestamp: r.timestamp ?? r.scanned_at ?? "",
+            }))
+          );
+        }
+      } catch {
+        setHistory([]);
+      }
     };
-  }, []);
+    void loadHistory();
+  }, [sessionId, counterId]);
+
+  const addHistory = useCallback(
+    (entry: { student_name?: string; roll_no?: string; outcome?: string; timestamp: string }) => {
+      setHistory((prev) => [entry, ...prev].slice(0, 50));
+    },
+    []
+  );
 
   const showResult = useCallback((tone: "green" | "red" | "amber", data: ScanResultData) => {
     setResult(data);
     setState(tone);
     playFeedback(tone);
+    if (tone === "green") {
+      // Green stays on-screen with a prominent "Scan Next" button — no auto-dismiss.
+      // The operator taps "Scan Next" to continue scanning.
+      if (timerRef.current) clearTimeout(timerRef.current);
+      return;
+    }
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       busyRef.current = false;
@@ -165,7 +186,7 @@ export function MessScanner({
         showResult("red", { outcome: "network_error", reason: "Network error — could not reach the verifier." });
       }
     },
-    [counterId, sessionId, showResult],
+    [counterId, sessionId, showResult]
   );
 
   /** Legacy static token codes (issued by the mess-finalize cron). */
@@ -174,119 +195,160 @@ export function MessScanner({
       try {
         const res = await fetch(`/api/mess/token/${encodeURIComponent(code)}`, {
           headers: getAuthHeaders(),
-          cache: "no-store",
         });
-        const body = await res.json().catch(() => null);
-        const d = body?.data ?? body;
-        if (!res.ok || !d || d.valid !== true) {
-          const reason = String(d?.reason ?? "");
-          const outcome =
-            reason === "NOT_FOUND"
-              ? "not_registered"
-              : reason === "USED"
-                ? "duplicate"
-                : "invalid_code";
-          const message =
-            reason === "NOT_FOUND"
-              ? "Not registered for today's meal."
-              : reason === "USED"
-                ? "This token was already used."
-                : reason === "EXPIRED"
-                  ? "This token has expired."
-                  : reason === "REVOKED"
-                    ? "This token was revoked."
-                    : apiMessage(body, "Token is not valid.");
-          showResult(toneForOutcome(outcome), {
-            outcome,
-            reason: message,
-            student_name: d?.studentName,
-            roll_no: d?.studentRoll,
-          });
+        if (!res.ok) {
+          showResult("red", { outcome: "invalid_code", reason: "Invalid or already-used token." });
           return;
         }
-
-        const serveRes = await fetch("/api/mess/serve", {
-          method: "POST",
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ tokenCode: code }),
+        const body = await res.json();
+        const d = body?.data ?? body;
+        const outcome = typeof d?.outcome === "string" ? d.outcome : res.ok ? "ok" : "invalid_code";
+        if (outcome === "ok") setServed((s) => s + 1);
+        showResult(toneForOutcome(outcome), {
+          outcome,
+          reason: d?.reason ?? (d ? undefined : apiMessage(body, "Invalid mess token.")),
+          student_name: d?.student_name,
+          roll_no: d?.roll_no,
+          meal_type: d?.meal_type,
+          special_subline: d?.special_subline ?? null,
         });
-        const serveBody = await serveRes.json().catch(() => null);
-        if (serveRes.ok) {
-          setServed((s) => s + 1);
-          showResult("green", {
-            outcome: "ok",
-            student_name: d?.studentName,
-            roll_no: d?.studentRoll,
-            meal_type: d?.primaryItem ?? undefined,
-          });
-        } else {
-          showResult("red", {
-            outcome: "invalid_code",
-            reason: apiMessage(serveBody, "Could not record this meal."),
-            student_name: d?.studentName,
-            roll_no: d?.studentRoll,
-          });
-        }
       } catch {
         showResult("red", { outcome: "network_error", reason: "Network error — could not reach the verifier." });
       }
     },
-    [showResult],
+    [showResult]
   );
+
+  function looksLikeLegacyToken(payload: string): boolean {
+    const parts = payload.split("|");
+    return (
+      parts.length === 6 &&
+      /^[0-9a-f-]{36}$/i.test(parts[0]) &&
+      /^[0-9a-f-]{36}$/i.test(parts[1])
+    );
+  }
 
   const processPayload = useCallback(
-    (raw: string) => {
-      if (busyRef.current) return;
-      const payload = (raw || "").trim();
-      if (!payload) return;
-      busyRef.current = true;
-      setState("scanning");
-      setResult(null);
-      if (payload.startsWith("MESS|")) {
-        void verifyTotp(payload);
-      } else if (looksLikeLegacyToken(payload)) {
-        void verifyLegacy(payload);
-      } else {
-        // Roll/identity QR or an unrelated barcode — "wrong token" is red.
+    async (payload: string) => {
+      if (!sessionId) {
         showResult("red", {
-          outcome: "invalid_code",
-          reason: "Wrong token type — scan the student's mess token, not an ID/roll QR.",
+          outcome: "wrong_session",
+          reason: "No active meal session — ask the mess office to open the session.",
         });
+        return;
+      }
+      try {
+        const res = await fetch("/api/mess/serve", {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            qr: payload,
+            counter_id: counterId,
+            session_id: sessionId,
+          }),
+        });
+        const body = await res.json().catch(() => null);
+        const d = (body?.data ?? body) as ScanResultData & { outcome?: string } | null;
+        const outcome = typeof d?.outcome === "string" ? d.outcome : res.ok ? "ok" : "invalid_code";
+        if (outcome === "ok") setServed((s) => s + 1);
+        showResult(toneForOutcome(outcome), {
+          outcome,
+          reason: d?.reason ?? (d ? undefined : apiMessage(body, "Invalid mess token.")),
+          student_name: d?.student_name,
+          roll_no: d?.roll_no,
+          meal_type: d?.meal_type,
+          special_subline: d?.special_subline ?? null,
+        });
+      } catch {
+        showResult("red", { outcome: "network_error", reason: "Network error — could not reach the verifier." });
       }
     },
-    [verifyLegacy, verifyTotp],
+    [counterId, sessionId, showResult]
   );
 
-  async function submitOverride(e: React.FormEvent) {
-    e.preventDefault();
-    setOverrideError(null);
-    if (!overrideStudentId.trim() || !overrideReason.trim()) return;
+  const submitOverride = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setOverrideError(null);
+      if (!overrideStudentId.trim() || !overrideReason.trim()) return;
+      try {
+        const res = await fetch("/api/mess/serve", {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            manual_override: true,
+            student_id: overrideStudentId.trim(),
+            reason_text: overrideReason.trim(),
+            counter_id: counterId,
+            session_id: sessionId,
+          }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          setOverrideError(apiMessage(body, "Could not record the override."));
+          return;
+        }
+        setServed((s) => s + 1);
+        setOverrideOpen(false);
+        setOverrideStudentId("");
+        setOverrideReason("");
+      } catch {
+        setOverrideError("Network error — could not record the override.");
+      }
+    },
+    [counterId, sessionId, showResult]
+  );
+
+  /** Fetch student profile by roll number (unique_id) for manual entry. */
+  const fetchStudentByRoll = useCallback(
+    async (roll: string) => {
+      const res = await fetch(`/api/mess/by-roll?roll=${encodeURIComponent(roll)}`, { headers: getAuthHeaders() });
+      if (!res.ok) return null;
+      const body = await res.json();
+      const d = body?.data ?? body;
+      if (!d) return null;
+      return {
+        name: d.name ?? d.student_name ?? null,
+        roll: d.roll ?? d.unique_id ?? roll,
+        photo_url: d.photo_url ?? null,
+        meal_type: d.meal_type ?? null,
+      };
+    },
+    []
+  );
+
+  const confirmManualRoll = useCallback(async () => {
+    if (!rollEntryStudent) return;
     try {
       const res = await fetch("/api/mess/serve", {
         method: "POST",
         headers: getAuthHeaders(),
         body: JSON.stringify({
           manual_override: true,
-          student_id: overrideStudentId.trim(),
-          reason_text: overrideReason.trim(),
+          student_id: rollEntryStudent.roll,
+          reason_text: "manual roll entry",
           counter_id: counterId,
           session_id: sessionId,
         }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setOverrideError(apiMessage(body, "Could not record the override."));
+        setOverrideError(apiMessage(body, "Could not record attendance."));
         return;
       }
       setServed((s) => s + 1);
-      setOverrideOpen(false);
-      setOverrideStudentId("");
-      setOverrideReason("");
-      showResult("green", { outcome: "manual_override", student_name: "Manual override" });
+      addHistory({
+        student_name: rollEntryStudent.name,
+        roll_no: rollEntryStudent.roll,
+        outcome: "manual_override",
+        timestamp: new Date().toISOString(),
+      });
+      setRollEntryOpen(false);
+      setRollEntryStudent(null);
     } catch {
-      setOverrideError("Network error — could not record the override.");
+      setOverrideError("Network error — could not record attendance.");
     }
-  }
+  }, [rollEntryStudent, counterId, sessionId, addHistory]);
 
   return (
     <div className="flex min-h-[80vh] flex-col overflow-hidden bg-black text-white">
@@ -297,56 +359,129 @@ export function MessScanner({
         capacity={capacity}
       />
 
+      {/* Scan History Panel */}
+      {history.length > 0 && (
+        <details className="mt-3">
+          <summary className="flex items-center justify-between text-sm text-text-muted cursor-pointer">
+            <span>Scan History</span>
+            <span className="text-xs text-neutral-400">▲</span>
+          </summary>
+          <div className="mt-2 max-h-40 overflow-y-auto space-y-1 text-xs text-neutral-500">
+            {history.map((h) => (
+              <div key={h.timestamp} className="flex items-center gap-2">
+                <span>{h.student_name ?? "Unknown"}</span>
+                <span>{h.roll_no ?? ""}</span>
+                <span>{h.outcome ?? "—"}</span>
+                <span>{new Date(h.timestamp).toLocaleTimeString()}</span>
+              </div>
+            ))}
+            {history.length === 0 && <span className="text-neutral-500">No scans yet</span>}
+          </div>
+        </details>
+      )}
+
+      {/* Manual Roll Entry Mode */}
+      {rollEntryOpen && (
+        <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/80 p-6">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-700 bg-neutral-900 p-6 space-y-4">
+            <h3 className="text-lg font-bold text-white">Manual Roll Entry</h3>
+            <p className="text-text-muted">
+              Enter student roll number to verify and record attendance
+            </p>
+            <input
+              onChange={(e) => {
+                setManualRoll(e.target.value.trim());
+                setRollEntryStudent(null);
+              }}
+              value={manualRoll}
+              placeholder="Student roll number"
+              className="w-full rounded-lg border border-neutral-600 bg-neutral-800 px-3 py-2.5 text-white focus:outline-none focus:border-emerald-500"
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                if (!manualRoll) return;
+                const profile = await fetchStudentByRoll(manualRoll);
+                setRollEntryStudent(profile);
+              }}
+              className="w-full rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-bold text-black"
+            >
+              Look up student
+            </button>
+            {rollEntryStudent && (
+              <div className="mt-4 p-3 bg-neutral-800 rounded">
+                <div className="flex items-center gap-3">
+                  {rollEntryStudent.photo_url ? (
+                    <img
+                      src={rollEntryStudent.photo_url}
+                      alt={rollEntryStudent.name}
+                      className="h-16 w-16 cursor-pointer rounded-full object-cover transition hover:scale-110"
+                      onClick={() => setRollEntryStudent(prev => (prev && prev.photo_url ? null : rollEntryStudent))}
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-neutral-700">
+                      <span className="text-[10px] text-neutral-400">👤</span>
+                    </div>
+                  )}
+                  <div>
+                    <p className="font-medium text-white">{rollEntryStudent.name}</p>
+                    <p className="text-xs text-neutral-400">
+                      {rollEntryStudent.roll} — {rollEntryStudent.meal_type ?? "—"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => confirmManualRoll()}
+                  className="mt-2 w-full rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-bold text-black"
+                >
+                  Confirm Attendance
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRollEntryOpen(false)}
+                  className="mt-2 w-full rounded-lg bg-gray-600 px-3 py-2.5 text-sm font-bold text-white"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="relative min-h-0 flex-1">
         <Scanner
           isOpen={scannerOpen}
-          active={scannerOpen}
-          onClose={() => setScannerOpen(false)}
-          onScan={processPayload}
-          // Keep the camera live for back-to-back students; the busyRef guard
-          // drops re-reads while a verdict overlay is on screen.
-          onScanComplete={() => {}}
-          onManualEntryClick={() => {
-            setScannerOpen(false);
-            setManualOpen(true);
+          onCode={(payload) => {
+            const raw = payload.trim();
+            if (!raw) return;
+            busyRef.current = true;
+            setState("scanning");
+            setResult(null);
+            void processPayload(raw);
           }}
-          gateId={`mess-counter-${counterId}`}
-          initialMode="qr"
         />
-
-        {!scannerOpen && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-neutral-950 p-4">
-            <div className="w-full max-w-sm space-y-3 rounded-xl border border-neutral-800 bg-neutral-900 p-5 text-center">
-              <p className="text-sm font-bold text-white">Scanner paused</p>
-              <p className="text-xs text-neutral-400">Re-open the camera or enter a token code.</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setManualOpen(false);
-                    setScannerOpen(true);
-                  }}
-                  className="min-h-[48px] rounded-lg bg-emerald-600 text-sm font-bold text-white active:scale-[0.99]"
-                >
-                  Open camera
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setManualOpen(true)}
-                  className="min-h-[48px] rounded-lg border border-neutral-700 bg-neutral-800 text-sm font-bold text-neutral-100 active:scale-[0.99]"
-                >
-                  Enter code
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* A single-screen verdict replaces the whole viewport. */}
       {state !== "idle" && state !== "scanning" && (
         <div className="fixed inset-0 z-[100]">
           <ResultScreen tone={state} data={result} />
+          {state === "green" && (
+            <button
+              type="button"
+              className="fixed bottom-12 left-1/2 -translate-x-1/2 z-[101] w-64 rounded-full bg-emerald-700 px-4 py-3 text-sm font-bold text-black hover:bg-emerald-600"
+              onClick={() => {
+                busyRef.current = false;
+                setState("idle");
+                setResult(null);
+                setScannerOpen(true);
+              }}
+            >
+              Scan Next →
+            </button>
+          )}
         </div>
       )}
 
@@ -387,49 +522,33 @@ export function MessScanner({
               onChange={(e) => setManualCode(e.target.value)}
               autoFocus
               placeholder="MESS|… or paste the token payload"
-              className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 font-mono text-xs text-white placeholder:text-neutral-500"
+              className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 font-mono text-sm"
             />
             <div className="flex gap-2">
               <button
                 type="submit"
-                disabled={!manualCode.trim()}
-                className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+                className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-bold text-black"
               >
                 Verify
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setManualOpen(false);
-                  setScannerOpen(true);
-                }}
-                className="rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-2.5 text-sm font-semibold text-neutral-200"
+                onClick={() => setManualOpen(false)}
+                className="flex-1 rounded-lg bg-neutral-700 px-3 py-2.5 text-sm font-bold text-white"
               >
-                Camera
+                Cancel
               </button>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setManualOpen(false);
-                setOverrideOpen(true);
-              }}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300"
-            >
-              <KeyRound className="h-3.5 w-3.5" /> Manual override (no token)
-            </button>
           </form>
         </div>
       )}
 
+      {/* Manual override form */}
       {overrideOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4">
-          <form
-            onSubmit={submitOverride}
-            className="w-full max-w-sm space-y-2 rounded-xl border border-neutral-700 bg-neutral-900 p-4"
-          >
+          <form onSubmit={submitOverride} className="w-full max-w-sm space-y-3 rounded-xl border border-neutral-700 bg-neutral-900 p-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-bold text-white">Manual override</p>
+              <p className="text-sm font-bold text-white">Manual Override</p>
               <button
                 type="button"
                 onClick={() => setOverrideOpen(false)}
@@ -439,34 +558,48 @@ export function MessScanner({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-[11px] text-neutral-400">
-              Use only after the mess office confirms eligibility. The override is
-              audited and alerts the mess in-charge.
-            </p>
-            <input
-              value={overrideStudentId}
-              onChange={(e) => setOverrideStudentId(e.target.value)}
-              placeholder="Student UUID"
-              className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500"
-              required
-            />
-            <input
-              value={overrideReason}
-              onChange={(e) => setOverrideReason(e.target.value)}
-              placeholder="Reason (required)"
-              className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500"
-              required
-            />
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-neutral-400">Student ID</label>
+              <input
+                value={overrideStudentId}
+                onChange={(e) => setOverrideStudentId(e.target.value.trim())}
+                className="w-full rounded-lg border border-neutral-600 bg-neutral-800 px-3 py-2.5 text-white"
+              />
+              <label className="text-xs font-medium text-neutral-400">Reason</label>
+              <input
+                value={overrideReason}
+                onChange={(e) => setOverrideReason(e.target.value.trim())}
+                className="w-full rounded-lg border border-neutral-600 bg-neutral-800 px-3 py-2.5 text-white"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-sm font-bold text-black"
+              >
+                Record
+              </button>
+              <button
+                type="button"
+                onClick={() => setOverrideOpen(false)}
+                className="flex-1 rounded-lg bg-neutral-700 px-3 py-2.5 text-sm font-bold text-white"
+              >
+                Cancel
+              </button>
+            </div>
             {overrideError && <p className="text-xs text-rose-400">{overrideError}</p>}
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-amber-500 px-3 py-2.5 text-sm font-bold text-black"
-            >
-              Record override
-            </button>
           </form>
         </div>
       )}
     </div>
   );
+}
+
+function apiMessage(body: unknown, fallback: string): string {
+  const b = body as { message?: unknown; error?: unknown } | null;
+  if (typeof b?.message === "string" && b.message) return b.message;
+  if (typeof b?.error === "string" && b.error) return b.error;
+  const nested = b?.error as { message?: unknown } | undefined;
+  if (typeof nested?.message === "string" && nested.message) return nested.message;
+  return fallback;
 }

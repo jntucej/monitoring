@@ -65,24 +65,37 @@ export function computeEligibleTools(input: EligibilityInput): EligibleTool[] {
 
   const eligible: EligibleTool[] = [];
   for (const tool of input.toolIdentities) {
-    // Role authority: the permission engine is the single source for role grants.
-    if (!canInvokeAgentTool(activeRole, tool)) continue;
-
     // Governance: only enabled capabilities are discoverable. Unknown -> closed.
     const record = getCapability(input.registry, tool);
     if (!record || record.state !== "enabled") continue;
 
-    // Policy: deterministic precedence (global/institution/lifecycle/account/
-    // role/individual/scope). accountActive is not carried here (it is an
-    // execution-time check at the gateway); we mark it active for discovery.
+    // Access basis (policy engine L5): role grant OR a valid, bounded,
+    // authorized, unexpired individual exception. Without either, the tool is
+    // not a candidate — an exception can add a capability the role lacks, but
+    // only within the bounds defined by the policy engine (it cannot override
+    // Levels 1-4, individual denials, or scope).
+    const roleGranted = canInvokeAgentTool(activeRole, tool);
+    const hasException = input.individual.exceptions.some(
+      (e) =>
+        e.userId === input.userId &&
+        e.capabilityId === tool &&
+        !!e.authorizedBy &&
+        !!e.until &&
+        e.until > input.now,
+    );
+    if (!roleGranted && !hasException) continue;
+
+    // Full deterministic precedence (global/institution/lifecycle/account/
+    // role-or-exception/individual-denial/scope). accountActive is an
+    // execution-time check at the gateway; discovery assumes an active account.
     const decision = evaluatePolicy({
       userId: input.userId,
       activeRole,
-      accountActive: true, // discovery assumes an active account; gateway re-checks
+      accountActive: true,
       global: input.global,
       institution: input.institution,
       capability: record,
-      roleGranted: true, // canInvokeAgentTool already verified
+      roleGranted,
       individual: input.individual,
       scope: input.scope,
       now: input.now,

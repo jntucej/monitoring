@@ -58,7 +58,232 @@ export interface FacultyAssignment {
   assignedBy: string | null;
   assignedAt: string;
   isActive: boolean;
+
+  // ── Department visibility (for cross-department teaching transparency) ──
+  facultyDepartmentId: string | null;
+  classDepartmentId: string | null;
+
+  // ── The HOD/director of the faculty's own department (for cross-dept routing) ──
+  facultyDepartmentHodName: string | null;
+  facultyDepartmentHodEmail: string | null;
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ACADEMIC HIERARCHY ENTITIES (Programs, Branches, Courses, Years, etc.)
+// ══════════════════════════════════════════════════════════════════════════════
+
+export interface AcademicProgram {
+  code: string;
+  name: string;
+  durationYears: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AcademicBranch {
+  code: string;
+  shortName: string;
+  fullName: string;
+  mergedInto: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  isActive: boolean;
+}
+
+export interface AcademicYear {
+  code: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+  createdAt: string;
+}
+
+export interface EntryMode {
+  code: string;
+  programCode: string;
+  label: string;
+  startingYearOfStudy: number;
+  durationYears: number;
+}
+
+export interface AcademicRegulation {
+  code: string;
+  programCode: string;
+  effectiveFrom: string;
+  isActive: boolean;
+}
+
+export interface AcademicCourse {
+  code: string;
+  title: string;
+  branchCode: string;
+  regulationCode: string;
+  semesterNumber: number;
+  credits: number;
+  isActive: boolean;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// INPUT SCHEMAS (create / update)
+// ══════════════════════════════════════════════════════════════════════════════
+
+export interface CreateProgramInput {
+  code: string;
+  name: string;
+  durationYears: number;
+}
+
+export interface UpdateProgramInput {
+  name?: string;
+  durationYears?: number;
+  isActive?: boolean;
+}
+
+export interface CreateBranchInput {
+  code: string;
+  shortName: string;
+  fullName: string;
+  mergedInto?: string | null;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+  isActive?: boolean;
+}
+
+export interface UpdateBranchInput {
+  shortName?: string;
+  fullName?: string;
+  mergedInto?: string | null;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+  isActive?: boolean;
+}
+
+export interface CreateYearInput {
+  code: string;
+  startDate: string;
+  endDate: string;
+  isCurrent?: boolean;
+}
+
+export interface UpdateYearInput {
+  startDate?: string;
+  endDate?: string;
+  isCurrent?: boolean;
+}
+
+export interface CreateEntryModeInput {
+  code: string;
+  programCode: string;
+  label: string;
+  startingYearOfStudy?: number;
+  durationYears?: number;
+}
+
+export interface CreateRegulationInput {
+  code: string;
+  programCode: string;
+  effectiveFrom: string;
+  isActive?: boolean;
+}
+
+export interface CreateCourseInput {
+  code: string;
+  title: string;
+  branchCode: string;
+  regulationCode: string;
+  semesterNumber: number;
+  credits?: number;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SAFE DELETE / DEPENDENCY ANALYSIS / BACKUP TYPES
+// ══════════════════════════════════════════════════════════════════════════════
+
+export interface DependencyImpact {
+  type: string;          // 'class' | 'subject' | 'faculty_assignment' | 'academic_course' | 'student_history'
+  id: string;
+  name: string;
+  impact: string;
+}
+
+export interface DeleteImpactReport {
+  canDelete: boolean;
+  impactCount: number;
+  impacts: DependencyImpact[];
+  snapshotId: string | null;
+  message: string;
+}
+
+export interface BackupSnapshot {
+  id: string;
+  entityType: string;
+  entityId: string;
+  snapshot: Record<string, unknown>;
+  deletedBy: string | null;
+  deletedAt: string;
+  reason: string | null;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ROUTE REGISTRY EXTENSIONS (academic hierarchy APIs)
+// ══════════════════════════════════════════════════════════════════════════════
+
+export const ACADEMIC_HIERARCHY_ROUTES = [
+  // ── Programs ──
+  { m: "GET", p: "/api/academic/programs", s: "admin", r: null, o: "AcademicProgram[]", f: "src/app/api/academic/programs/route.ts" },
+  { m: "POST", p: "/api/academic/programs", s: "admin", r: "CreateProgramInput", o: "AcademicProgram", f: "src/app/api/academic/programs/route.ts" },
+  { m: "PATCH", p: "/api/academic/programs/[code]", s: "admin", r: "UpdateProgramInput", o: "AcademicProgram", f: "src/app/api/academic/programs/[code]/route.ts" },
+  { m: "DELETE", p: "/api/academic/programs/[code]", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/programs/[code]/route.ts" },
+  { m: "POST", p: "/api/academic/programs/[code]/dry-run", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/programs/[code]/dry-run/route.ts" },
+
+  // ── Branches ──
+  { m: "GET", p: "/api/academic/branches", s: "admin", r: null, o: "AcademicBranch[]", f: "src/app/api/academic/branches/route.ts" },
+  { m: "POST", p: "/api/academic/branches", s: "admin", r: "CreateBranchInput", o: "AcademicBranch", f: "src/app/api/academic/branches/route.ts" },
+  { m: "PATCH", p: "/api/academic/branches/[code]", s: "admin", r: "UpdateBranchInput", o: "AcademicBranch", f: "src/app/api/academic/branches/[code]/route.ts" },
+  { m: "DELETE", p: "/api/academic/branches/[code]", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/branches/[code]/route.ts" },
+  { m: "POST", p: "/api/academic/branches/[code]/dry-run", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/branches/[code]/dry-run/route.ts" },
+
+  // ── Academic Years ──
+  { m: "GET", p: "/api/academic/years", s: "admin", r: null, o: "AcademicYear[]", f: "src/app/api/academic/years/route.ts" },
+  { m: "POST", p: "/api/academic/years", s: "admin", r: "CreateYearInput", o: "AcademicYear", f: "src/app/api/academic/years/route.ts" },
+  { m: "PATCH", p: "/api/academic/years/[code]", s: "admin", r: "UpdateYearInput", o: "AcademicYear", f: "src/app/api/academic/years/[code]/route.ts" },
+  { m: "DELETE", p: "/api/academic/years/[code]", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/years/[code]/route.ts" },
+  { m: "POST", p: "/api/academic/years/[code]/dry-run", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/years/[code]/dry-run/route.ts" },
+
+  // ── Entry Modes ──
+  { m: "GET", p: "/api/academic/entry-modes", s: "admin", r: null, o: "EntryMode[]", f: "src/app/api/academic/entry-modes/route.ts" },
+  { m: "POST", p: "/api/academic/entry-modes", s: "admin", r: "CreateEntryModeInput", o: "EntryMode", f: "src/app/api/academic/entry-modes/route.ts" },
+  { m: "DELETE", p: "/api/academic/entry-modes/[code]", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/entry-modes/[code]/route.ts" },
+  { m: "POST", p: "/api/academic/entry-modes/[code]/dry-run", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/entry-modes/[code]/dry-run/route.ts" },
+
+  // ── Regulations ──
+  { m: "GET", p: "/api/academic/regulations", s: "admin", r: null, o: "AcademicRegulation[]", f: "src/app/api/academic/regulations/route.ts" },
+  { m: "POST", p: "/api/academic/regulations", s: "admin", r: "CreateRegulationInput", o: "AcademicRegulation", f: "src/app/api/academic/regulations/route.ts" },
+  { m: "DELETE", p: "/api/academic/regulations/[code]", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/regulations/[code]/route.ts" },
+  { m: "POST", p: "/api/academic/regulations/[code]/dry-run", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/regulations/[code]/dry-run/route.ts" },
+
+  // ── Courses ──
+  { m: "GET", p: "/api/academic/courses", s: "admin", r: null, o: "AcademicCourse[]", f: "src/app/api/academic/courses/route.ts" },
+  { m: "POST", p: "/api/academic/courses", s: "admin", r: "CreateCourseInput", o: "AcademicCourse", f: "src/app/api/academic/courses/route.ts" },
+  { m: "DELETE", p: "/api/academic/courses/[code]", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/courses/[code]/route.ts" },
+  { m: "POST", p: "/api/academic/courses/[code]/dry-run", s: "admin", r: null, o: "DeleteImpactReport", f: "src/app/api/academic/courses/[code]/dry-run/route.ts" },
+
+  // ── Backups ──
+  { m: "GET", p: "/api/academic/backups", s: "admin", r: null, o: "BackupSnapshot[]", f: "src/app/api/academic/backups/route.ts" },
+] as const;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RLS / scope predicates for hierarchy entities
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export const HIERARCHY_SCOPES = {
+  admin: "caller.role IN ('admin','sysadmin')",
+} as const;
 
 export interface Subject {
   code: string;

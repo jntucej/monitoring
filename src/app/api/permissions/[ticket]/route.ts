@@ -61,7 +61,30 @@ async function handleGet(
       }
     }
   }
-  return ok(row);
+
+  // Operator confirmation screen: attach student profile (photo, name, roll)
+  // so the approver can visually verify before acting.
+  const studentUserId = row.student_user_id ?? row.requester_user_id;
+  const { rows: profileRows } = await query<{
+    name: string;
+    unique_id: string;
+    photo_url: string | null;
+  }>(
+    `SELECT u.name, u.unique_id, u.photo_url
+       FROM public.users u
+      WHERE u.id = $1::uuid
+      LIMIT 1`,
+    [studentUserId],
+  );
+  const studentProfile = profileRows[0]
+    ? {
+        name: profileRows[0].name,
+        roll: profileRows[0].unique_id,
+        photo_url: profileRows[0].photo_url,
+      }
+    : null;
+
+  return ok({ ...row, student_profile: studentProfile });
 }
 
 async function handlePatch(

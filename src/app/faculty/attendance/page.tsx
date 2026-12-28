@@ -290,34 +290,68 @@ export default function FacultyAttendancePage() {
           <div className="flex flex-wrap gap-2">
             {locks.map((l) => {
               const active = activeLock?.classId === l.classId;
+              const periodNo = Number(l.periodLabel.replace(/\D/g, "") || 0);
               return (
-                <button
-                  key={l.classId + l.periodLabel}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setActiveLockId(l.classId);
-                    setSubjectFilter(null);
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
-                    active
-                      ? "border-action-primary bg-action-primary text-white"
-                      : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
-                  )}
-                >
-                  <span>{l.classLabel}</span>
-                  <Badge
-                    variant={l.lockStatus === "LOCKED" ? "success" : "dayout"}
-                    dot={false}
+                <div key={l.classId + l.periodLabel} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setActiveLockId(l.classId);
+                      setSubjectFilter(null);
+                    }}
                     className={cn(
-                      "px-1.5 text-[10px]",
-                      active && "bg-white/15 text-white",
+                      "inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
+                      active
+                        ? "border-action-primary bg-action-primary text-white"
+                        : "border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                     )}
                   >
-                    {l.lockStatus === "LOCKED" ? "LOCKED" : "OPEN"}
-                  </Badge>
-                </button>
+                    <span>{l.classLabel}</span>
+                    <Badge
+                      variant={l.lockStatus === "LOCKED" ? "success" : "dayout"}
+                      dot={false}
+                      className={cn(
+                        "px-1.5 text-[10px]",
+                        active && "bg-white/15 text-white",
+                      )}
+                    >
+                      {l.lockStatus === "LOCKED" ? "LOCKED" : "OPEN"}
+                    </Badge>
+                  </button>
+                  {periodNo > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const params = new URLSearchParams({
+                          class_id: l.classId,
+                          period: String(periodNo),
+                          days: "30",
+                        });
+                        void fetch(`/api/faculty/attendance/export?${params.toString()}`, {
+                          headers: getAuthHeaders(),
+                        }).then(async (res) => {
+                          if (!res.ok) return;
+                          const blob = await res.blob();
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `attendance-${l.classLabel.replace(/\s+/g, "-")}-p${periodNo}-${new Date().toISOString().slice(0, 10)}.csv`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        });
+                      }}
+                      className={cn(
+                        "min-h-11 rounded-full px-2 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2",
+                        "border border-border bg-bg-surface text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+                      )}
+                      title={`Download Period ${periodNo} CSV`}
+                      aria-label={`Download Period ${periodNo} CSV`}
+                    >
+                      <Download className="size-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
