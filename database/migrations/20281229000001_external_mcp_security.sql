@@ -53,8 +53,8 @@ CREATE TABLE IF NOT EXISTS public.external_mcp_audit (
   user_id           TEXT,
   tool              TEXT,
   resource_category TEXT,
-  authorization     TEXT NOT NULL
-                      CHECK (authorization IN ('allowed','denied','pending','error')),
+  "authorization"  TEXT NOT NULL
+                      CHECK ("authorization" IN ('allowed','denied','pending','error')),
   reason            TEXT,
   records_returned  INTEGER,
   duration_ms       INTEGER,

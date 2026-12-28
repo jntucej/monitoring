@@ -58,7 +58,7 @@ WHERE c.is_active = TRUE;
 CREATE OR REPLACE VIEW public.vw_dependency_subjects AS
 SELECT
   'subject' AS dependent_type,
-  s.code AS dependent_id,
+  s.code::text AS dependent_id,
   s.label AS dependent_name,
   'branch' AS depends_on_type,
   s.department_id AS depends_on_id,
