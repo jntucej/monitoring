@@ -125,8 +125,6 @@ function installHooks(): void {
       recordMcpAuditWriteFailure();
     }
   });
-
-  return true;
 }
 
 /**

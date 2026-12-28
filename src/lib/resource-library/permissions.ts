@@ -158,7 +158,10 @@ export async function resolveResourcePermissions(
   const isAssignedFaculty = facultyIds.includes(ctx.userId);
 
   // Student/CR membership via class enrollment (students who belong to the class).
-  if (ctx.role === "student" || ctx.role === "cr") {
+  // "cr" (class representative) is a logical role used across the codebase but
+  // is not a member of the strict Role union, so compare via a widened string.
+  const roleStr = ctx.role as string;
+  if (roleStr === "student" || roleStr === "cr") {
     const { rows } = await query<{ student_id: string }>(
       `SELECT cr.student_id
          FROM public.class_rosters cr
@@ -173,7 +176,7 @@ export async function resolveResourcePermissions(
          )`,
       [input.classId, ctx.userId],
     );
-    if (rows.length > 0 || ctx.role === "cr") {
+    if (rows.length > 0 || roleStr === "cr") {
       profile.view = true;
       profile.upload = true;
       profile.edit_metadata = true;
