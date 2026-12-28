@@ -115,5 +115,22 @@ final numbers in `phase-h-final-verification.md`.
 - Actual measured token/latency savings (require authorized inference).
 - Shared cross-replica inference gate + shared workflow catalog.
 
+## 10. Feature-flag fail-open caveat (important, read before enabling)
+
+`isAutomationEnabled` fails OPEN for unknown switch names: an
+`agent_minimal_exposure` control row that does not yet exist in
+`automation_controls` is treated as **enabled** (`rows[0]?.enabled ?? true`).
+The authored migration `20290105000000` inserts the row with `enabled = FALSE`
+to make the default explicit and auditable, but until that migration is
+APPLIED, the pipeline is active by fail-open semantics, not by an explicit
+operator decision.
+
+**Therefore: apply `20290105000000` before treating the feature as
+opt-in.** If you need the strict opt-in guarantee without relying on
+fail-open, flip the kill-switch default or pre-seed the row via the existing
+admin surface. The reviewer's adversarial check of this exact question
+independently confirmed the fail-open path; it is documented here as a
+tracked prerequisite, not a silent assumption.
+
 **Reproduce:** see `docs/agent/phase-h-final-verification.md` for exact
 commands + test counts.
