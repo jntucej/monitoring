@@ -100,6 +100,72 @@ describe("G5: composite workflows", () => {
   });
 });
 
+describe("adversarial repairs (bounded executor + write rejection)", () => {
+  it("a workflow step that is a write tool is rejected, not silently executed", async () => {
+    const writeCatalog = {
+      all: [] as any[],
+      match: (_q: string, _s: unknown) => ({
+        id: "w",
+        domain: "attendance",
+        intents: ["w"],
+        steps: [{ tool: "prepare_attendance", batch: "read" }],
+        aggregate: (rs: any[]) => ({ results: rs.length }),
+      }) as any,
+    };
+    const d = deps({ workflows: writeCatalog });
+    const r = await orchestrate(auth, "w", scope, d);
+    // The write step is intercepted: it never reaches the gateway, so backend
+    // ops that actually ran = 0, and the aggregator recorded the error count.
+    expect(r.backendOps).toBe(0); // no read op ran (the only step was a write)
+    expect((d.execute as any)?.mock?.calls?.length ?? 0).toBe(0);
+  });
+
+  it("fan-out is bounded even for a huge custom batch (MAX_BATCH_SIZE cap)", async () => {
+    let maxConcurrent = 0;
+    let concurrent = 0;
+    const hugeCatalog = {
+      all: [] as any[],
+      match: (_q: string, _s: unknown) => ({
+        id: "huge",
+        domain: "attendance",
+        intents: ["huge"],
+        // 50 steps, all in one batch — must be capped, not fanned out unbounded.
+        steps: new Array(50).fill(null).map((_, i) => ({ tool: "get_faculty_roster" as const, batch: "read" })),
+        aggregate: (rs: any[]) => ({ ops: rs.length }),
+      }) as any,
+    };
+    const d = deps({
+      workflows: hugeCatalog,
+      execute: vi.fn(async () => {
+        concurrent++;
+        maxConcurrent = Math.max(maxConcurrent, concurrent);
+        await new Promise((res) => setTimeout(res, 5));
+        concurrent--;
+        return ok({});
+      }) as any,
+    });
+    await orchestrate(auth, "huge", scope, d);
+    // Concurrency is capped at MAX_BATCH_SIZE (8), never 50.
+    expect(maxConcurrent).toBeLessThanOrEqual(8);
+  });
+
+  it("total workflow steps are capped (MAX_STEPS_PER_WORKFLOW)", async () => {
+    const hugeCatalog = {
+      all: [] as any[],
+      match: (_q: string, _s: unknown) => ({
+        id: "huge2",
+        domain: "attendance",
+        intents: ["huge"],
+        steps: new Array(50).fill(null).map((_, i) => ({ tool: "get_faculty_roster" as const, batch: `b${i}` })),
+        aggregate: (rs: any[]) => ({ ops: rs.length }),
+      }) as any,
+    };
+    const d = deps({ workflows: hugeCatalog });
+    const r = await orchestrate(auth, "huge", scope, d);
+    expect(r.backendOps).toBe(10); // capped at MAX_STEPS_PER_WORKFLOW
+  });
+});
+
 describe("G6: parallel vs sequential execution + partial failure", () => {
   it("partial backend failure yields a partial result, not a throw", async () => {
     const d = deps({

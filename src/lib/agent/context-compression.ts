@@ -44,15 +44,22 @@ export interface CompressionOptions {
 }
 
 /**
- * Project a raw tool result into a compact DTO. Lists longer than `maxItems`
+ * Project a raw tool result into a compact DTO. Arrays longer than `maxItems`
  * collapse to a count + a bounded sample so the model sees the fact, not the
- * table. Objects are shallowly projected to a fixed, small field set.
+ * table. Recurses into nested objects (bounded depth) so a wrapped
+ * `{ key: { students: [500 rows] } }` result cannot pass a full 500-row
+ * array through unchanged — the "compact DTO never exceeds the scoped
+ * result" guarantee (adversarial finding, context-compression.ts:67-69).
  */
 export function compactResult(
   data: Record<string, unknown>,
   opts: CompressionOptions = {},
+  depth = 0,
 ): Record<string, unknown> {
   const maxItems = opts.maxItems ?? 5;
+  // Bounded recursion: beyond this depth we stop expanding and collapse
+  // anything list-like, so deep results cannot blow up.
+  const maxDepth = opts.maxDepth ?? 3;
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
     if (Array.isArray(value)) {
@@ -64,11 +71,27 @@ export function compactResult(
           sample: value.slice(0, maxItems),
         };
       }
+    } else if (value && typeof value === "object" && depth < maxDepth) {
+      // Recurse into nested objects so nested arrays also collapse.
+      out[key] = compactResult(value as Record<string, unknown>, opts, depth + 1);
     } else if (value && typeof value === "object") {
-      // Shallow project to a small stable field set to avoid leaking width.
-      out[key] = value;
+      // Beyond max depth: expose only a shallow, bounded view.
+      out[key] = { ..._boundedObject(value, maxItems) };
     } else {
       out[key] = value;
+    }
+  }
+  return out;
+}
+
+/** Bounded view of an object at recursion floor: cap any list-typed values. */
+function _boundedObject(value: Record<string, unknown>, maxItems: number): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (Array.isArray(v) && v.length > maxItems) {
+      out[k] = { count: v.length, sample: v.slice(0, maxItems) };
+    } else {
+      out[k] = v;
     }
   }
   return out;

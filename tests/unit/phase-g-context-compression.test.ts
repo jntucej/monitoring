@@ -47,6 +47,14 @@ describe("G8: tool-result compression", () => {
     const compact = compactResult(raw, { maxItems: 5 });
     expect(compact.students).toEqual([1, 2, 3]);
   });
+
+  it("nested long lists inside an object are ALSO collapsed (no raw dump leak)", () => {
+    // Adversarial fix: { key: { students: [500] } } must not pass 500 rows.
+    const raw = { roster: { students: new Array(500).fill(0) }, meta: { x: 1 } };
+    const compact = compactResult(raw, { maxItems: 5 });
+    expect((compact.roster as any).students.count).toBe(500);
+    expect((compact.roster as any).students.sample).toHaveLength(5);
+  });
 });
 
 describe("G8: token estimation (labelled estimate)", () => {

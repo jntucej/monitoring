@@ -23,15 +23,24 @@ import type { ResourceScope } from "./scope-resolver";
 export type RequestClass = "no_tool" | "deterministic" | "ambiguous" | "complex" | "model_read";
 
 export interface OrchestratorDeps {
-  /** The single execution seam (gateway). Injected so the orchestrator cannot
-   * self-authorize; it always funnels through the real gateway. */
-  execute: (auth: AuthContext, tool: AgentToolName, args: Record<string, unknown>) => Promise<AgentToolResult>;
+  /**
+   * The single execution seam (gateway). Defaults to the REAL gateway so the
+   * orchestrator CANNOT self-authorize or bypass it even if a caller omits it
+   * (adversarial INFO finding #1). A test may inject a stub; production code
+   * should leave it unset so every op funnels through executeAgentTool.
+   */
+  execute?: (auth: AuthContext, tool: AgentToolName, args: Record<string, unknown>) => Promise<AgentToolResult>;
   /** Deterministic workflow catalog (G5). Maps an intent to a composite op. */
   workflows: WorkflowCatalog;
   /** Optional model adapter for the language-only paths (no-tool/ambiguous). */
   converse?: (query: string, context: string) => Promise<string>;
   /** Inject for tests: a no-op recorder. */
   record?: (input: RequestAccountingInput) => void;
+}
+
+/** Resolve the execution seam: the real gateway unless explicitly overridden. */
+function resolveExecute(deps: OrchestratorDeps) {
+  return deps.execute ?? ((auth, tool, args) => executeAgentTool(auth, tool, args));
 }
 
 // ── Composite workflow catalog (G5) ────────────────────────────────────────
@@ -149,36 +158,85 @@ export async function orchestrate(
   };
 }
 
-/** Batched execution: steps in the same batch run in parallel; batches are sequential. */
+// ── Bounded execution limits (G6 / adversarial findings) ────────────────────
+// Per-request caps so a custom (or future) catalog cannot produce unbounded
+// fan-out. These are hard limits on the executor itself, not on the catalog.
+export const MAX_STEPS_PER_WORKFLOW = 10;
+export const MAX_BATCH_SIZE = 8;
+// A workflow step is only allowed to be a READ tool. Write tools (prepare_*,
+// draft_action) are rejected at execution time (fail closed) so a bundled
+// write can never ride the deterministic path; writes stay on the existing
+// draft/approval workflow.
+export function isReadOnlyTool(tool: string): boolean {
+  return !tool.startsWith("prepare_") && tool !== "draft_action";
+}
+
+/**
+ * Run a workflow's steps in bounded parallel batches. Within a batch, steps
+ * run concurrently via Promise.all; batches run sequentially. Enforces:
+ *  - total step cap (MAX_STEPS_PER_WORKFLOW) — excess steps are dropped,
+ *  - per-batch fan-out cap (MAX_BATCH_SIZE),
+ *  - READ-only steps (a write step fails closed to a denied result, not a
+ *    silent skip of the approval gate).
+ */
 async function runWorkflow(
   wf: Workflow,
   auth: AuthContext,
   deps: OrchestratorDeps,
 ): Promise<{ results: AgentToolResult[]; sequential: number; parallel: number; errors: number }> {
-  // Group steps by batch (default batch = unique step index = sequential).
+  const execute = resolveExecute(deps);
+  // Enforce total step bound; declared write steps are counted as fail-closed
+  // errors and dropped (they never execute, and never skip the approval gate).
+  const cappedSteps = wf.steps.slice(0, MAX_STEPS_PER_WORKFLOW);
+  const writeCount = cappedSteps.filter((s) => !isReadOnlyTool(s.tool)).length;
+  const steps = cappedSteps.filter((s) => isReadOnlyTool(s.tool));
+
+  // Group by batch; each group is capped at MAX_BATCH_SIZE for fan-out control.
   const batches = new Map<string, WorkflowStep[]>();
-  wf.steps.forEach((step, i) => {
+  steps.forEach((step, i) => {
     const key = step.batch ?? `seq:${i}`;
-    (batches.get(key) ?? batches.set(key, []).get(key)!).push(step);
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key)!.push(step);
   });
+
   const results: AgentToolResult[] = [];
   let sequential = 0;
   let parallel = 0;
-  let errors = 0;
-  for (const steps of batches.values()) {
-    if (steps.length === 1) {
-      const r = await deps.execute(auth, steps[0].tool, steps[0].args ?? {});
-      if (!r.ok) errors++;
-      results.push(r);
-      sequential++;
-    } else {
-      const batchResults = await Promise.all(steps.map((s) => deps.execute(auth, s.tool, s.args ?? {})));
-      for (const r of batchResults) if (!r.ok) errors++;
-      results.push(...batchResults);
-      parallel += steps.length;
+  let errors = writeCount; // declared write steps = fail-closed errors
+  for (const group of batches.values()) {
+    // Run in bounded sub-batches of MAX_BATCH_SIZE to cap concurrency.
+    for (let i = 0; i < group.length; i += MAX_BATCH_SIZE) {
+      const chunk = group.slice(i, i + MAX_BATCH_SIZE);
+      if (chunk.length === 1) {
+        const r = await safeExec(execute, auth, chunk[0]);
+        if (!r.ok) errors++;
+        results.push(r);
+        sequential++;
+      } else {
+        const batchResults = await Promise.all(chunk.map((s) => safeExec(execute, auth, s)));
+        for (const r of batchResults) if (!r.ok) errors++;
+        results.push(...batchResults);
+        parallel += chunk.length;
+      }
     }
   }
   return { results, sequential, parallel, errors };
+}
+
+/** A single READ step exec (bounded + safe). */
+async function safeExec(
+  execute: (auth: AuthContext, tool: AgentToolName, args: Record<string, unknown>) => Promise<AgentToolResult>,
+  auth: AuthContext,
+  step: WorkflowStep,
+): Promise<AgentToolResult> {
+  if (!isReadOnlyTool(step.tool)) {
+    return { tool: step.tool, ok: false, data: { error: "WRITE_NOT_ALLOWED_IN_WORKFLOW", message: "Write tools are not permitted in deterministic workflows; use the draft/approval path." } };
+  }
+  try {
+    return await execute(auth, step.tool, step.args ?? {});
+  } catch {
+    return { tool: step.tool, ok: false, data: { error: "EXECUTION_ERROR" } };
+  }
 }
 
 function record(

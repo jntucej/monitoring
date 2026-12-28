@@ -118,3 +118,10 @@ agent router.
 The 0-LLM deterministic path is the key throughput win: common workflows now
 need **no model inference at all**, while every operation still passes the
 unchanged gateway authorization + scope + governance + audit.
+
+## Independent adversarial verification (in progress)
+
+A read-only security reviewer is verifying the G11 invariants (orchestrator
+cannot bypass the gateway; workflows are read-only; profiles never expand
+authority; result compression does not leak; concurrency is bounded). Findings
+and the verdict will be recorded here on completion.
