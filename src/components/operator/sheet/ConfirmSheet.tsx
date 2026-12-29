@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { motion } from "framer-motion";
-import { X, ShieldAlert, Clock, AlertTriangle, MapPin, User } from "lucide-react";
+import { X, ShieldAlert, ShieldCheck, Clock, AlertTriangle, MapPin, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Student, Person, ExitReason } from "@/lib/types";
 import { useAuthStore } from "@/stores/authStore";
@@ -192,6 +192,27 @@ export function ConfirmSheet({
               <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden />
               <span className="text-xs leading-snug">
                 Direction is inferred from stale or missing scan history. Confirm the correct entry/exit before recording.
+              </span>
+            </div>
+          )}
+
+          {/* Gate-pass availability for pass-gated exits (home_out etc.) */}
+          {rec && rec.passStatus !== "not_required" && rec.passNote && (
+            <div
+              className={`flex items-start gap-2 rounded-lg border border-l-2 px-3 py-2 ${
+                rec.passStatus === "available"
+                  ? "border-action-success/30 border-l-action-success bg-action-success/10 text-action-success"
+                  : "border-action-danger/30 border-l-action-danger bg-action-danger/10 text-action-danger"
+              }`}
+            >
+              {rec.passStatus === "available" ? (
+                <ShieldCheck className="size-4 shrink-0 mt-0.5" aria-hidden />
+              ) : (
+                <ShieldAlert className="size-4 shrink-0 mt-0.5" aria-hidden />
+              )}
+              <span className="text-xs leading-snug">
+                <span className="font-bold">{rec.passStatus === "available" ? "Pass on file" : "Gate pass required"}</span>
+                {" — "}{rec.passNote}
               </span>
             </div>
           )}

@@ -15,6 +15,9 @@ export function parseVoiceCommand(text: string): VoiceCommand {
   if (normalized.includes("scan")) {
     return { raw_text: text, action: "SCAN", roll_number: roll, confidence: 0.92 };
   }
+  if (normalized.includes("lookup") || normalized.includes("search") || normalized.includes("find") || normalized.includes("person")) {
+    return { raw_text: text, action: "MANUAL_ENTRY", roll_number: roll, confidence: 0.85 };
+  }
   if (normalized.includes("manual entry") || normalized.includes("manual")) {
     return { raw_text: text, action: "MANUAL_ENTRY", roll_number: roll, confidence: 0.89 };
   }

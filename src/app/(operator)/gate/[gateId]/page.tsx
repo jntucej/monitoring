@@ -27,6 +27,8 @@ import { ConfirmSheet } from "@/components/operator/sheet/ConfirmSheet";
 import type { EntryButtonId } from "@/lib/operator-recommend";
 import { GateModeBanner } from "@/components/operator/GateModeBanner";
 import { ManualEntrySheet } from "@/components/operator/sheet/ManualEntrySheet";
+import { VoiceAssistantModal } from "@/components/operator/VoiceAssistantModal";
+import type { VoiceCommand } from "@/lib/voice";
 import { PassPreviewFetcher } from "@/components/operator/PassPreview";
 import { RecentScansSheet } from "@/components/operator/RecentScansSheet";
 import { GeoFenceWarning, resolveKioskLocation, haversineMeters } from "@/components/operator/GeoFenceWarning";
@@ -161,11 +163,22 @@ const shift = useOperatorShiftClock();
       const [hh, mm] = rawCurfew.trim().split(":").map(Number);
       if (Number.isFinite(hh) && Number.isFinite(mm)) curfewMinutes = hh * 60 + mm;
     }
+    // Pass state: cachedPasses holds the student's approved (unused) passes.
+    // The most recent `to` is the validity window; an out-of-window pass is
+    // "expired" — the operator needs to know that before attempting an exit.
+    const now = Date.now();
+    const latestPass = cachedPasses[0];
+    const approvedPassTo = latestPass?.to ? new Date(latestPass.to).toISOString() : null;
+    const hasApprovedPass = cachedPasses.length > 0;
+    const hasExpiredPass =
+      hasApprovedPass && !!approvedPassTo && now > new Date(approvedPassTo!).getTime();
     return recommend({
       campusStatus: currentCampusStatus,
       lastReason: lastOutReason,
       currentEntryType: entryType,
-      hasApprovedPass: cachedPasses.length > 0,
+      hasApprovedPass,
+      approvedPassTo,
+      hasExpiredPass,
       curfewMinutes,
       biometricReady: !!currentStudent.hasThumbprint,
     });
@@ -794,6 +807,25 @@ const shift = useOperatorShiftClock();
             }
           }}
         />
+      )}
+
+      {/* Voice / person-lookup assistant on the gate desk. Parses spoken or
+          typed commands ("lookup 23JJ1A0261", "entry for 24JJ1A0501") and
+          runs them through the same startScan path as a camera scan. */}
+      {!needsAssignment && (
+        <div className="z-30 shrink-0 border-t border-border bg-bg-surface px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+          <VoiceAssistantModal
+            onExecuteCommand={(cmd: VoiceCommand) => {
+              if (cmd.roll_number && !hardLockdown) {
+                const normalized = normalizeScannedPayload(cmd.roll_number);
+                if (normalized) {
+                  lastRollRef.current = normalized;
+                  startScan(normalized);
+                }
+              }
+            }}
+          />
+        </div>
       )}
 
       {/* Success: short flash (250ms), then instant reset */}
