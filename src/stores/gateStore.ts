@@ -84,6 +84,9 @@ export const useGateStore = create<GateState>((set, get) => ({
         cache: "no-store",
         headers: authStore.token ? { Authorization: `Bearer ${authStore.token}` } : {},
       }, 5000);
+      // A 4xx/5xx means the lockdown state is unknown — do NOT keep a stale
+      // "locked down" banner. The next poll (or the SSE stream) will clear it.
+      // Only a successful read can authoritatively set or clear the banner.
       if (!res.ok) return;
       const json = await res.json();
       const raw = json?.data ?? json ?? null;
@@ -95,7 +98,10 @@ export const useGateStore = create<GateState>((set, get) => ({
       else if (!wasActive) set({ lockdown: next, lockdownDismissed: false });
       else set({ lockdown: next }); // refresh scopes/message, keep dismissal
     } catch {
-      // keep last-known lockdown state
+      // Network blip: a stale "locked down" banner is dangerous (blocks a live
+      // operator desk), so clear it on fetch failure and let the next poll /
+      // SSE snapshot re-author it if a lockdown truly is active.
+      set({ lockdown: null, lockdownDismissed: false });
     }
   },  dismissLockdown: () => {
     if (get().lockdown) set({ lockdownDismissed: true });

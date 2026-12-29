@@ -9,7 +9,7 @@
 # 6. Instant Telegram alert on any failure & recovery event
 set -uo pipefail
 
-TELEGRAM_SCRIPT="/root/monitoring/scripts/telegram-notify.sh"
+TELEGRAM_SCRIPT="/opt/monitoring/compose/scripts/telegram-notify.sh"
 LOG_FILE="/var/log/gate-auto-heal.log"
 DB_URL="${DATABASE_URL:-postgres://gate_app:***@${POSTGRES_HOST:-127.0.0.1}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-gate_monitor}}"
 
@@ -137,12 +137,12 @@ if [ "$HTTP_CODE" != "200" ]; then
 fi
 
 # 5. Run Audit Canary & Tamper Verification
-/root/monitoring/scripts/verify-audit-chain.sh >/dev/null 2>&1 || {
+/opt/monitoring/compose/scripts/verify-audit-chain.sh >/dev/null 2>&1 || {
   log "ALERT: Audit verification detected broken canary sentinel!"
 }
 
 # 6. Run Malware Detection Scan
-/root/monitoring/scripts/malware-detect-notify.sh >/dev/null 2>&1 || true
+/opt/monitoring/compose/scripts/malware-detect-notify.sh >/dev/null 2>&1 || true
 
 log "✓ Auto-heal watchdog check completed cleanly."
 exit 0

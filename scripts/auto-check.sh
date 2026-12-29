@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 date > /var/log/monitoring-heartbeat.log
-cd /root/monitoring
+cd /opt/monitoring/compose
 while IFS='=' read -r key value; do
   [[ -z "$key" || "$key" =~ ^[[:space:]]*# ]] && continue
   key="${key//[[:space:]]/}"
@@ -9,7 +9,7 @@ while IFS='=' read -r key value; do
 done < .env
 
 # Deduplication file
-DEDUP_FILE="/root/monitoring/.last_notified_hash"
+DEDUP_FILE="/opt/monitoring/compose/.last_notified_hash"
 LAST_HASH=""
 
 send_telegram() {
@@ -61,13 +61,13 @@ if [ "$LOCAL" != "$REMOTE" ]; then
     AUTHOR=$(git log -1 --format="%an" origin/main)
     COMMIT_MSG=$(git log -1 --format="%s" origin/main)
 
-    if [ ! -f /root/monitoring/.approve-deploy ]; then
+    if [ ! -f /opt/monitoring/compose/.approve-deploy ]; then
         send_if_changed "held_${SHORT_HASH}" "⏸ *Auto-Deploy Held*
 New code detected on origin/main.
 • *Commit:* \`#${SHORT_HASH}\` (${AUTHOR})
 • *Message:* ${COMMIT_MSG}
 
-Create \`/root/monitoring/.approve-deploy\` to proceed with deployment."
+Create \`/opt/monitoring/compose/.approve-deploy\` to proceed with deployment."
         echo "[$(date)] Update detected ($REMOTE). Held awaiting .approve-deploy." >> /var/log/monitoring-deploy.log
         exit 0
     fi

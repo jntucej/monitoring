@@ -123,7 +123,7 @@ export async function checkDuplicates(
     `SELECT id FROM public.resource_items WHERE space_id = $1::uuid AND original_name = $2 AND is_active = TRUE LIMIT 1`,
     [input.spaceId, input.originalName],
   );
-  const { rows: contentRows } = await query<{ id: string; title: string; original_name: string }>(
+  const { rows: contentRows } = await query<{ id: string; title: string; original_name: string; location: string | null }>(
     `SELECT ri.id, ri.title, ri.original_name,
             CASE WHEN ri.unit_id IS NOT NULL THEN 'unit'
                  WHEN ri.topic_id IS NOT NULL THEN 'topic'
@@ -135,7 +135,7 @@ export async function checkDuplicates(
   );
   let existing;
   if (contentRows.length) {
-    existing = { id: contentRows[0].id, title: contentRows[0].title, originalName: contentRows[0].original_name, location: contentRows[0].location };
+    existing = { id: contentRows[0].id, title: contentRows[0].title, originalName: contentRows[0].original_name, location: contentRows[0].location ?? "subject-wide" };
   } else if (nameRows.length) {
     existing = { id: nameRows[0].id, title: "", originalName: input.originalName, location: "subject-wide" };
   }

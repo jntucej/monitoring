@@ -1,4 +1,4 @@
-const { getSupabaseServiceClient } = require('/root/monitoring/src/lib/dbClient');
+const { getSupabaseServiceClient } = require('/opt/monitoring/compose/src/lib/dbClient');
 const db = getSupabaseServiceClient();
 
 async function run() {

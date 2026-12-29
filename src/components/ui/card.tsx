@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Card as HeroCard } from "@heroui/react";
+import { Card as HeroCard, Badge, Skeleton } from "@heroui/react";
 import { cn } from "@/lib/utils";
 
 const Card = React.forwardRef<
@@ -69,4 +69,4 @@ const CardDescription = React.forwardRef<
 ));
 CardDescription.displayName = "CardDescription";
 
-export { Card, CardHeader, CardTitle, CardDescription, CardContent };
+export { Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Skeleton };

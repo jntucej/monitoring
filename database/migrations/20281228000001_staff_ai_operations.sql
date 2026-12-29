@@ -109,12 +109,14 @@ ALTER TABLE public.staff_uploaded_evidence ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.staff_ai_tool_calls ENABLE ROW LEVEL SECURITY;
 
 -- Staff can see their own missions and related rows.
-CREATE POLICY IF NOT EXISTS staff_missions_own
+DROP POLICY IF EXISTS staff_missions_own ON public.staff_missions;
+CREATE POLICY staff_missions_own
   ON public.staff_missions
   FOR ALL
   USING (auth.uid() = staff_id);
 
-CREATE POLICY IF NOT EXISTS staff_change_sets_own
+DROP POLICY IF EXISTS staff_change_sets_own ON public.staff_change_sets;
+CREATE POLICY staff_change_sets_own
   ON public.staff_change_sets
   FOR ALL
   USING (
@@ -125,7 +127,8 @@ CREATE POLICY IF NOT EXISTS staff_change_sets_own
     )
   );
 
-CREATE POLICY IF NOT EXISTS staff_uploaded_evidence_own
+DROP POLICY IF EXISTS staff_uploaded_evidence_own ON public.staff_uploaded_evidence;
+CREATE POLICY staff_uploaded_evidence_own
   ON public.staff_uploaded_evidence
   FOR ALL
   USING (
@@ -136,7 +139,8 @@ CREATE POLICY IF NOT EXISTS staff_uploaded_evidence_own
     )
   );
 
-CREATE POLICY IF NOT EXISTS staff_ai_tool_calls_own
+DROP POLICY IF EXISTS staff_ai_tool_calls_own ON public.staff_ai_tool_calls;
+CREATE POLICY staff_ai_tool_calls_own
   ON public.staff_ai_tool_calls
   FOR ALL
   USING (

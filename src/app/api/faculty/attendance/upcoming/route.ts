@@ -120,7 +120,7 @@ async function loadClassHeadcounts(classIds: string[]): Promise<{
        LEFT JOIN public.student_details sd
          ON sd.section::text = c.section::text
         AND sd.year = c.year
-        AND sd.branch = c.department_id
+        AND sd.branch::text = c.department_id::text
        LEFT JOIN public.users u
          ON u.id = sd.user_id AND u.role = 'student' AND u.status = 'ACTIVE'
       WHERE c.id = ANY($1::uuid[])
@@ -145,7 +145,7 @@ async function loadClassHeadcounts(classIds: string[]): Promise<{
        JOIN public.student_details sd
          ON sd.section::text = c.section::text
         AND sd.year = c.year
-        AND sd.branch = c.department_id
+        AND sd.branch::text = c.department_id::text
        JOIN public.users u
          ON u.id = sd.user_id AND u.role = 'student' AND u.status = 'ACTIVE'
        LEFT JOIN (

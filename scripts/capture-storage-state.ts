@@ -8,7 +8,7 @@ import path from "path";
 const role = process.argv[2] || "student";
 const BASE = "https://campus.ucej.in";
 const creds = JSON.parse(
-  fs.readFileSync("/root/monitoring/scripts/smoke-creds.json", "utf8")
+  fs.readFileSync("/opt/monitoring/compose/scripts/smoke-creds.json", "utf8")
 ) as { role: string; login: string; password: string }[];
 const cred = creds.find((c) => c.role === role);
 if (!cred) throw new Error(`no creds for role ${role}`);

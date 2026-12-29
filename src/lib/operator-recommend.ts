@@ -22,6 +22,10 @@ export interface RecommendationInput {
   lastReason: string | null;
   currentEntryType: "hosteller" | "day_scholar" | null;
   hasApprovedPass: boolean;
+  /** The most recent approved pass expiry (ISO string) when hasApprovedPass. */
+  approvedPassTo?: string | null;
+  /** True when an approved pass exists but is outside its validity window. */
+  hasExpiredPass?: boolean;
   /** Minutes until curfew; null when no curfew is configured. */
   curfewMinutes: number | null;
   /** True when a thumbprint/biometric is registered + verified. */
@@ -60,6 +64,15 @@ export interface Recommendation {
    * recording the scan as-is.
    */
   reconciliationRequired?: boolean;
+  /**
+   * Pass availability for the recommended OUT reason. When the recommended
+   * exit requires an approved gate pass (home_out / day_pass / emergency /
+   * special_leave) and none is on file / it is expired, this is "missing"
+   * and the UI must show the reason instead of offering the button silently.
+   */
+  passStatus: "not_required" | "available" | "missing" | "expired";
+  /** Human-readable pass detail (expiry date / no-pass note) for the UI. */
+  passNote?: string;
 }
 
 /** IN-movement button metadata (icon token via operator-icons.ts). */
@@ -77,6 +90,14 @@ const EXIT_META: Record<string, { label: string; icon: string; reason: ExitReaso
   day_scholar_out: { label: "Day Scholar Out", icon: "out", reason: "day_scholar_out", requiresApproval: false },
   emergency: { label: "Emergency", icon: "flag", reason: "emergency", requiresApproval: true },
 };
+
+/** OUT reasons that require an approved gate pass (mirrors student-exit-flow.ts). */
+const PASS_REQUIRED_REASONS = new Set<ExitReason>([
+  "home_out",
+  "day_pass",
+  "emergency",
+  "special_leave",
+]);
 
 function entryAlt(code: EntryButtonId, direction: ScanDirection = "IN"): RecommendationAlternative {
   const m = ENTRY_META[code];
@@ -101,7 +122,7 @@ function exitAlt(code: string, direction: ScanDirection = "OUT"): Recommendation
 }
 
 export function recommend(input: RecommendationInput): Recommendation {
-  const { campusStatus, lastReason, currentEntryType, hasApprovedPass, curfewMinutes, biometricReady } = input;
+  const { campusStatus, lastReason, currentEntryType, hasApprovedPass, approvedPassTo, hasExpiredPass, curfewMinutes, biometricReady } = input;
 
   const alternatives: RecommendationAlternative[] = [];
 
@@ -198,6 +219,32 @@ export function recommend(input: RecommendationInput): Recommendation {
   // cap at 2 alternatives (principle 3 + acceptance "1 recommended + 2 alt")
   const cappedAlts = alternatives.slice(0, 2);
 
+  // ── Pass availability for the recommended OUT reason ────────────────────
+  // OUT scans whose reason requires an approved gate pass (home_out /
+  // day_pass / emergency / special_leave) must surface the pass state to the
+  // operator. Without this, the engine silently recommended an exit the
+  // server would reject with NO_GATE_PASS.
+  let passStatus: Recommendation["passStatus"] = "not_required";
+  let passNote: string | undefined;
+  if (direction === "OUT" && reason && PASS_REQUIRED_REASONS.has(reason)) {
+    const now = Date.now();
+    if (approvedPassTo && now <= new Date(approvedPassTo).getTime()) {
+      passStatus = "available";
+      passNote = `Pass approved · valid until ${new Date(approvedPassTo).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+    } else if (hasExpiredPass) {
+      passStatus = "expired";
+      passNote = approvedPassTo
+        ? `Approved pass expired ${new Date(approvedPassTo).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} — issue a new one before this exit.`
+        : "No valid pass on file.";
+    } else {
+      passStatus = "missing";
+      passNote = `No approved gate pass for "${EXIT_META[reason]?.label ?? reason}" — this exit will be blocked.`;
+    }
+    // A pass-gated exit the operator cannot actually complete should not be
+    // the confident primary CTA — drop it so alternatives surface instead.
+    confidence = passStatus === "available" ? confidence : Math.min(confidence, 0.4);
+  }
+
   return {
     direction,
     reason,
@@ -208,5 +255,7 @@ export function recommend(input: RecommendationInput): Recommendation {
     // P0: when campusStatus is null (no scan history or stale > 2h), the
     // direction was guessed. Flag it so the operator UI routes to review.
     reconciliationRequired: campusStatus === null,
+    passStatus,
+    passNote,
   };
 }

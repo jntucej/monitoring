@@ -18,17 +18,16 @@
 CREATE TABLE IF NOT EXISTS public.config_exam_eligibility_rules (
   id                      SERIAL PRIMARY KEY,
   min_attendance_pct      NUMERIC(5,2) NOT NULL DEFAULT 75.00,
-  condonation_min_pct     NUMERIC(5,2) NOT NULL DEFAULT 65.00,
   require_fees_paid       BOOLEAN NOT NULL DEFAULT true,
   require_academic_active BOOLEAN NOT NULL DEFAULT true,
   updated_at              TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE public.config_exam_eligibility_rules
+  ADD COLUMN IF NOT EXISTS condonation_min_pct NUMERIC(5,2) NOT NULL DEFAULT 65.00;
 INSERT INTO public.config_exam_eligibility_rules
   (id, min_attendance_pct, condonation_min_pct, require_fees_paid, require_academic_active)
 VALUES (1, 75.00, 65.00, true, true)
-ON CONFLICT DO NOTHING;
-ALTER TABLE public.config_exam_eligibility_rules
-  ADD COLUMN IF NOT EXISTS condonation_min_pct NUMERIC(5,2) NOT NULL DEFAULT 65.00;
+ON CONFLICT (id) DO NOTHING;
 
 -- 1. Attendance condonations (Student -> HOD -> CAC/Principal chain).
 --    aggregate_pct is stored as reported at submission; the eligibility BAND

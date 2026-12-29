@@ -20,8 +20,10 @@ BEGIN;
 -- NULL as "the default tenant" — see the companion code fix).
 ALTER TABLE public.deadline_watches
   ADD COLUMN IF NOT EXISTS tenant_id     TEXT,
-  ALTER COLUMN tenant_id DROP NOT NULL,
   ADD COLUMN IF NOT EXISTS assigned_role TEXT;
+
+ALTER TABLE public.deadline_watches
+  ALTER COLUMN tenant_id DROP NOT NULL;
 
 ALTER TABLE public.deadline_watches
   ALTER COLUMN assigned_role DROP NOT NULL;

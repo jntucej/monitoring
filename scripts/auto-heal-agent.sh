@@ -186,8 +186,8 @@ heal_once() {
     fi
 
     # Run auto-heal watchdog diagnostics and security checks
-    if [ -f "/root/monitoring/scripts/auto-heal-watchdog.sh" ]; then
-        /bin/bash /root/monitoring/scripts/auto-heal-watchdog.sh >> "$LOG_FILE" 2>&1 || true
+    if [ -f "/opt/monitoring/compose/scripts/auto-heal-watchdog.sh" ]; then
+        /bin/bash /opt/monitoring/compose/scripts/auto-heal-watchdog.sh >> "$LOG_FILE" 2>&1 || true
     fi
     
     # Check git sync and deploy if needed

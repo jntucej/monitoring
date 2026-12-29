@@ -47,6 +47,18 @@ END $$;
 
 -- Drop the legacy column (its FK dies with it). IF EXISTS: a fresh
 -- post-migration table may never have had gate_id.
+-- The vp_select_staff RLS policy still references gate_id; recreate it on
+-- location_id first so the column drop is not blocked.
+DROP POLICY IF EXISTS vp_select_staff ON public.visitor_passes;
+CREATE POLICY vp_select_staff ON public.visitor_passes
+  FOR SELECT TO authenticated
+  USING (
+    is_sysadmin(current_setting('app.current_user_id', true)::uuid)
+    OR is_admin(current_setting('app.current_user_id', true)::uuid)
+    OR is_operator(current_setting('app.current_user_id', true)::uuid)
+      AND location_id = (SELECT location_id FROM public.users WHERE id = current_setting('app.current_user_id', true)::uuid)
+    OR (SELECT role FROM public.users WHERE id = current_setting('app.current_user_id', true)::uuid) = 'supervisor'
+  );
 ALTER TABLE public.visitor_passes DROP COLUMN IF EXISTS gate_id;
 
 -- ── 2. location_visitor_token_pools: the code's table, with DDL ────────
@@ -73,7 +85,7 @@ DO $$
 BEGIN
   INSERT INTO public.location_visitor_token_pools
     (id, location_id, daily_limit, issued_today, reset_date, created_by, updated_by, updated_at)
-  SELECT id, gate_id, daily_limit, issued_today, reset_date, created_by, updated_by, updated_at
+  SELECT id, location_id, daily_limit, issued_today, reset_date, created_by, updated_by, updated_at
     FROM public.gate_visitor_token_pools
   ON CONFLICT (id) DO NOTHING;
 EXCEPTION WHEN undefined_table THEN
