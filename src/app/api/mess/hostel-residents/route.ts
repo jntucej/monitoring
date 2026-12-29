@@ -100,6 +100,6 @@ async function implGet(
 export const GET = withApiChain(implGet, {
   route: "/api/mess/hostel-residents",
   auth: "user",
-  requiredRole: ["mess_staff", "admin", "sysadmin", "hostel_manager", "deputy_warden"],
+  requiredRole: ["mess_incharge", "admin", "sysadmin", "hostel_manager", "deputy_warden"],
   rateLimit: { keyPrefix: "mess_hostel_residents", maxRequests: 60 },
 });

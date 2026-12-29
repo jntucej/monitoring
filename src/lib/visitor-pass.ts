@@ -25,10 +25,15 @@ export interface VisitorPass {
   token: string;
   visitorName: string;
   visitorPhone: string | null;
+  visitorAge: number | null;
+  visitorGender: string | null;
+  visitorEmail: string | null;
+  visitorAddress: string | null;
   visitorPhotoUrl: string | null;
   purpose: string;
   category: string | null;
   idProofSource: string | null;
+  idProofNumber: string | null;
   hostName: string;
   hostDepartment: string | null;
   gateId: string;
@@ -48,10 +53,15 @@ export interface VisitorPass {
 export interface IssueVisitorPassInput {
   visitorName: string;
   visitorPhone?: string | null;
+  visitorAge?: number | null;
+  visitorGender?: string | null;
+  visitorEmail?: string | null;
+  visitorAddress?: string | null;
   visitorPhotoUrl?: string | null;
   purpose: string;
   category?: string | null;
   idProofSource?: string | null;
+  idProofNumber?: string | null;
   hostName: string;
   hostDepartment?: string | null;
   gateId: string;
@@ -65,6 +75,31 @@ export interface ScanVisitorPassInput {
   visitorName?: string;
   gateId: string;
   visitorPhotoUrl?: string | null;
+  visitorAge?: number | null;
+  visitorGender?: string | null;
+  visitorEmail?: string | null;
+  visitorAddress?: string | null;
+  idProofNumber?: string | null;
+}
+
+function cleanText(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * A visitor is "inside" once they have checked in and have not checked out
+ * after that check-in. Used to derive the next direction (IN vs OUT) and to
+ * allow the check-out scan even when the pass's use count was consumed by
+ * the check-in.
+ */
+export function isVisitorPassInside(
+  pass: Pick<VisitorPass, "checkedInAt" | "checkedOutAt">,
+): boolean {
+  if (!pass.checkedInAt) return false;
+  if (!pass.checkedOutAt) return true;
+  return new Date(pass.checkedOutAt).getTime() < new Date(pass.checkedInAt).getTime();
 }
 
 export interface TokenPool {
@@ -188,11 +223,15 @@ export async function issueVisitorPass(
       // ── insert pass ──
       const insert = await client.query(
         `INSERT INTO public.visitor_passes (
-           token, visitor_name, visitor_phone, visitor_photo_url, purpose, category, id_proof_source, host_name,
-           host_department, location_id, issued_by, valid_from, valid_until,
+           token, visitor_name, visitor_phone, visitor_age, visitor_gender,
+           visitor_email, visitor_address, visitor_photo_url, purpose, category,
+           id_proof_source, id_proof_number, host_name, host_department,
+           location_id, issued_by, valid_from, valid_until,
            max_uses, current_uses, status
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'active')
-         RETURNING id, token, visitor_name, visitor_phone, visitor_photo_url, purpose, category, id_proof_source, host_name,
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,0,'active')
+         RETURNING id, token, visitor_name, visitor_phone, visitor_age, visitor_gender,
+                   visitor_email, visitor_address, visitor_photo_url, purpose, category,
+                   id_proof_source, id_proof_number, host_name,
                    host_department, location_id, issued_by, valid_from, valid_until,
                    max_uses, current_uses, status, checked_in_at, checked_out_at,
                    created_at`,
@@ -200,10 +239,15 @@ export async function issueVisitorPass(
           token,
           input.visitorName.trim(),
           input.visitorPhone ?? null,
+          input.visitorAge ?? null,
+          input.visitorGender ?? null,
+          input.visitorEmail ?? null,
+          input.visitorAddress ?? null,
           input.visitorPhotoUrl ?? null,
           input.purpose.trim(),
           input.category ?? null,
           input.idProofSource ?? null,
+          input.idProofNumber ?? null,
           input.hostName.trim(),
           input.hostDepartment ?? null,
           gateId,
@@ -211,7 +255,6 @@ export async function issueVisitorPass(
           validFrom,
           validUntil,
           maxUses,
-          0,
         ],
       );
 
@@ -336,6 +379,7 @@ export async function validateVisitorPassToken(
   token: string,
   gateId: string,
   auth: AuthContext,
+  direction: VisitorPassDirection = "IN",
 ): Promise<VisitorPass> {
   await requireRole(auth, ["admin", "sysadmin", "operator", "supervisor"]);
 
@@ -385,8 +429,16 @@ export async function validateVisitorPassToken(
     throw new ConflictError("Visitor pass has expired", "VISITOR_PASS_EXPIRED");
   }
 
-  if (pass.currentUses >= pass.maxUses) {
-    throw new ConflictError("Visitor pass has no uses remaining", "VISITOR_PASS_NO_USES");
+  // Allow check-out even when maxUses=1 consumed by check-in.
+  if (direction === "OUT" && 
+      pass.currentUses >= pass.maxUses && 
+      isVisitorPassInside({ checkedInAt: pass.checkedInAt, checkedOutAt: pass.checkedOutAt })) {
+    // Pass has been checked in, so OUT is valid even if uses are exhausted
+  } else if (pass.currentUses >= pass.maxUses) {
+    throw new ConflictError(
+      "Visitor pass has no uses remaining",
+      "VISITOR_PASS_NO_USES",
+    );
   }
 
   return pass;
@@ -407,6 +459,7 @@ export async function scanVisitorPass(
     `VPASS-${input.passId.replace(/^VPASS-/, "")}`,
     input.gateId,
     auth,
+    input.direction,
   );
 
   // If the token passed in was the raw id rather than the full token, look up
@@ -468,9 +521,10 @@ export async function scanVisitorPass(
       let checkedOutAt = resolvedPass.checkedOutAt;
 
       if (direction === "IN") {
-        checkedInAt = now;
-        if (newUses >= resolvedPass.maxUses) {
-          newStatus = "completed";
+        // First check-in stamps checked_in_at; further INs are ignored for
+        // the timestamp (single visit per pass).
+        if (!checkedInAt) {
+          checkedInAt = now;
         }
       } else {
         checkedOutAt = now;
@@ -643,9 +697,14 @@ function mapDbPass(r: {
   token: string;
   visitor_name: string;
   visitor_phone: string | null;
+  visitor_age: number | null;
+  visitor_gender: string | null;
+  visitor_email: string | null;
+  visitor_address: string | null;
   purpose: string;
   category: string | null;
   id_proof_source: string | null;
+  id_proof_number: string | null;
   host_name: string;
   host_department: string | null;
   location_id: string;
@@ -667,10 +726,15 @@ function mapDbPass(r: {
     token: r.token,
     visitorName: r.visitor_name,
     visitorPhone: r.visitor_phone,
+    visitorAge: r.visitor_age ?? null,
+    visitorGender: r.visitor_gender ?? null,
+    visitorEmail: r.visitor_email ?? null,
+    visitorAddress: r.visitor_address ?? null,
     visitorPhotoUrl: r.visitor_photo_url,
     purpose: r.purpose,
     category: r.category ?? null,
     idProofSource: r.id_proof_source ?? null,
+    idProofNumber: r.id_proof_number ?? null,
     hostName: r.host_name,
     hostDepartment: r.host_department,
     gateId: r.location_id,

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Camera, X, RefreshCw, AlertTriangle, KeyRound, Volume2, VolumeX, Upload } from "lucide-react";
+import { X, RefreshCw, AlertTriangle, KeyRound, Volume2, VolumeX } from "lucide-react";
 import { playAudioFeedback } from "@/lib/sound";
 import jsQR from "jsqr";
 import { SCANNABLE_FORMATS, normalizeScannedPayload } from "@/lib/barcode";
@@ -86,7 +86,8 @@ interface ScannerModalProps {
    * The parent uses this to stop decoding while a scan is being confirmed.
    */
   active?: boolean;
-  onClose: () => void;
+  /** Omit to hide the close button (camera-only desk stays open). */
+  onClose?: () => void;
   onScan: (roll: string) => void;
   /**
    * Called after a successful scan INSTEAD of onClose. Lets a parent keep the
@@ -255,7 +256,7 @@ export function Scanner({
     // by the parent via active=false).  Fire onScan + onClose immediately.
     parkStream();
     onScan(scannedData);
-    (onScanComplete ?? onClose)();
+    (onScanComplete ?? onClose)?.();
 
     // Re-arm: the next frame will process again even though the stream is
     // parked (active gate from the parent will flip back to true on reopen).
@@ -312,7 +313,7 @@ export function Scanner({
                 }
                 stopCamera();
                 onScan(roll);
-                onClose();
+                onClose?.();
                 return;
               }
             } catch (err) {
@@ -334,7 +335,7 @@ export function Scanner({
                       playBeep();
                       stopCamera();
                       onScan(roll);
-                      onClose();
+                      onClose?.();
                     } else {
                       setErrorMessage("Could not detect any QR/Barcode in the uploaded image. Please try a clearer picture.");
                     }
@@ -716,58 +717,41 @@ export function Scanner({
           exit={{ opacity: 0 }}
           className="relative w-full h-full flex flex-col overflow-hidden"
         >
-          {/* Header — one compact status line. No decoration. */}
-          <div className="surface-card z-10 flex items-center justify-between gap-2 bg-bg-surface/95 px-3 py-2 sm:px-4">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary">
-                <Camera className="size-4" aria-hidden />
-              </div>
-              <div className="min-w-0">
-                <h2 className="truncate text-sm font-bold text-text-primary">
-                  {/* Internal UUIDs are sysadmin-only — the operator surface
-                      shows the gate name (in the Zone-1 HUD), never the raw
-                      gateId. Keep gateId strictly internal. */}
-                  "Scanner"
-                </h2>
-                <p className="truncate text-xs text-text-muted">Auto-detecting · no re-prompt</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
+          {/* Camera viewfinder — full-bleed. All controls float over it so
+              the desk stays a scanning surface, not a dashboard. */}
+          <div className="relative flex-1 min-h-0 bg-black overflow-hidden">
+            {/* Floating top-right controls: mute + close (compact, no card) */}
+            <div className="absolute right-2 top-2 z-20 flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setSoundEnabled(!soundEnabled)}
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary transition-colors hover:bg-bg-base hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                className="flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 title={soundEnabled ? "Mute" : "Unmute"}
                 aria-label={soundEnabled ? "Mute scanner sounds" : "Unmute scanner sounds"}
               >
                 {soundEnabled ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
               </button>
-              <button
-                type="button"
-                onClick={() => { stopCamera(); onClose(); }}
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-elevated text-text-secondary transition-colors hover:bg-bg-base hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                aria-label="Close"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
+              {onClose && (
+                <button
+                  type="button"
+                  onClick={() => { stopCamera(); onClose(); }}
+                  className="flex size-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  aria-label="Close scanner"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              )}
             </div>
-          </div>
 
-          {/* No mode row: the desk auto-detects QR and 1D/2D barcodes in one
-              pass — the operator never picks a scan mode. */}
-
-          {/* Camera viewfinder — full-bleed: fills everything between the
-              status line and the action bar. */}
-          <div className="relative flex-1 min-h-0 bg-black overflow-hidden">
             <canvas ref={canvasRef} className="hidden" />
             <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted autoPlay />
 
             {/* Warn when the phone's browser can't decode 1D/2D barcodes
                 natively so the operator knows live auto-detect is QR-only. */}
             {cameraState === "active" && mode === "all" && !barcodeApiAvailable && (
-              <div className="pointer-events-none absolute left-1/2 top-2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 rounded-lg border border-action-warning/40 bg-action-warning/10 px-3 py-1.5 text-xs font-semibold text-action-warning">
+              <div className="pointer-events-none absolute left-1/2 top-14 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1.5 rounded-lg border border-action-warning/40 bg-action-warning/10 px-3 py-1.5 text-xs font-semibold text-action-warning">
                 <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-                <span>No native barcode decoder in this browser — QR only · Use Upload below</span>
+                <span>QR only in this browser — use Manual Entry for barcodes</span>
               </div>
             )}
 
@@ -776,15 +760,15 @@ export function Scanner({
                 <div className="w-6 h-6 border border-white/15" />
                 <p className="rounded-full border border-white/15 bg-black/60 px-3 py-1 text-xs font-semibold text-white">
                   {mode === "qr"
-                    ? "Point at a QR code — auto-detecting"
-                    : "Point at a barcode (1D/2D) — auto-detecting"}
+                    ? "Point at a QR code"
+                    : "Point at a barcode"}
                 </p>
               </div>
             )}
             {cameraState === "requesting" && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-bg-elevated space-y-3 p-4 text-center">
                 <RefreshCw className="size-6 animate-spin text-text-muted" aria-hidden />
-                <p className="text-xs font-medium text-text-secondary">Initializing camera...</p>
+                <p className="text-xs font-medium text-text-secondary">Starting camera…</p>
               </div>
             )}
 
@@ -793,21 +777,12 @@ export function Scanner({
                 <div className="flex size-11 items-center justify-center rounded-xl border border-action-warning/30 bg-action-warning/10 text-action-warning">
                   <AlertTriangle className="size-5" aria-hidden />
                 </div>
-                <h3 className="text-sm font-bold text-action-warning">Camera Unavailable</h3>
+                <h3 className="text-sm font-bold text-action-warning">Camera unavailable</h3>
                 <p className="text-xs text-text-secondary max-w-xs">{errorMessage}</p>
-                {/* The critical next step: live scanning is unavailable, so
-                    fall back to manual entry or a photo of the code. Without
-                    this, operators saw a dead box and didn't know they could
-                    still verify a pass. */}
-                <p className="text-xs font-semibold text-text-primary max-w-xs">
-                  {onManualEntryClick
-                    ? "Live camera scanning is unavailable on this device. Use the manual or photo options below (a campus lockdown, if active, blocks all verification — see the status strip above)."
-                    : "Upload a photo of the code below to continue."}
-                </p>
                 <button
                   type="button"
                   onClick={() => startCamera()}
-                  className="mt-1 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-action-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                  className="mt-1 flex min-h-12 w-full max-w-xs items-center justify-center gap-1.5 rounded-xl bg-action-primary px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                 >
                   <RefreshCw className="size-3.5" aria-hidden /> Retry Camera
                 </button>
@@ -815,26 +790,13 @@ export function Scanner({
                   <button
                     type="button"
                     onClick={onManualEntryClick}
-                    className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-bg-elevated px-4 py-2 text-xs font-semibold text-text-primary transition hover:bg-bg-base active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                    className="flex min-h-12 w-full max-w-xs items-center justify-center gap-1.5 rounded-xl border border-border bg-bg-elevated px-4 py-2 text-xs font-semibold text-text-primary transition hover:bg-bg-base active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >
                     <KeyRound className="size-3.5" aria-hidden /> Enter Roll Manually
                   </button>
                 )}
               </div>
             )}
-          </div>
-
-          {/* No-code fallback — one button. Upload-QR lives inside the manual
-              sheet, so the scanner surface stays a single clear action. */}
-          <div className="border-t border-border bg-bg-surface p-3 pt-2.5">
-            <button
-              type="button"
-              onClick={() => { stopCamera(); onManualEntryClick?.(); }}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated px-3 py-2.5 text-sm font-semibold text-text-primary transition-colors hover:bg-bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              <KeyRound className="size-4 shrink-0 text-text-muted" aria-hidden />
-              <span>Can&apos;t read the code? Enter manually</span>
-            </button>
           </div>
         </motion.div>
       </div>

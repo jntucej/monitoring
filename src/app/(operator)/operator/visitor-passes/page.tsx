@@ -26,6 +26,11 @@ interface VisitorPass {
   visitorName: string;
   visitorPhone: string | null;
   visitorPhotoUrl: string | null;
+  visitorAge?: number | null;
+  visitorGender?: string | null;
+  visitorEmail?: string | null;
+  visitorAddress?: string | null;
+  idProofNumber?: string | null;
   purpose: string;
   category: string | null;
   idProofSource: string | null;
@@ -64,10 +69,15 @@ export default function VisitorPassesPage() {
   const [form, setForm] = useState({
     visitorName: "",
     visitorPhone: "",
+    visitorAge: "",
+    visitorGender: "",
+    visitorEmail: "",
+    visitorAddress: "",
     visitorPhotoUrl: "",
     purpose: "",
     category: "",
     idProofSource: "",
+    idProofNumber: "",
     hostName: "",
     hostDepartment: "",
     gateId: "",
@@ -119,8 +129,16 @@ export default function VisitorPassesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIssuing(true);
     setError(null);
+    if (!form.visitorName.trim()) {
+      setError("Visitor Name is required");
+      return;
+    }
+    if (!form.purpose.trim()) {
+      setError("Purpose is required");
+      return;
+    }
+    setIssuing(true);
     try {
       const res = await fetch("/api/visitor-passes", {
         method: "POST",
@@ -128,10 +146,15 @@ export default function VisitorPassesPage() {
         body: JSON.stringify({
           visitorName: form.visitorName.trim(),
           visitorPhone: form.visitorPhone.trim() || null,
+          visitorAge: form.visitorAge ? Number(form.visitorAge) : null,
+          visitorGender: form.visitorGender || null,
+          visitorEmail: form.visitorEmail.trim() || null,
+          visitorAddress: form.visitorAddress.trim() || null,
           visitorPhotoUrl: form.visitorPhotoUrl || null,
           purpose: form.purpose.trim(),
           category: form.category.trim() || null,
           idProofSource: form.idProofSource.trim() || null,
+          idProofNumber: form.idProofNumber.trim() || null,
           hostName: form.hostName.trim(),
           hostDepartment: form.hostDepartment.trim() || null,
           gateId: form.gateId,
@@ -149,10 +172,15 @@ export default function VisitorPassesPage() {
       setForm({
         visitorName: "",
         visitorPhone: "",
+        visitorAge: "",
+        visitorGender: "",
+        visitorEmail: "",
+        visitorAddress: "",
         visitorPhotoUrl: "",
         purpose: "",
         category: "",
         idProofSource: "",
+        idProofNumber: "",
         hostName: "",
         hostDepartment: "",
         gateId: "",
@@ -282,10 +310,17 @@ export default function VisitorPassesPage() {
                 {passes.map((p) => (
                   <tr key={p.id} className="border-b hover:bg-bg-elevated">
                     <td className="py-2">
-                      <div className="flex items-center gap-2">
-                        <User size={16} className="text-text-muted" />
-                        <span className="font-medium">{p.visitorName}</span>
-                        {p.visitorPhone && <span className="text-xs text-text-muted">· {p.visitorPhone}</span>}
+                      <div className="flex items-start gap-2">
+                        <User size={16} className="text-text-muted mt-0.5" />
+                        <div className="flex flex-col">
+                          <span className="font-medium">{p.visitorName}</span>
+                          <span className="text-xs text-text-muted">
+                            {[p.visitorPhone, p.visitorAge ? `${p.visitorAge} yrs` : null, p.visitorGender]
+                              .filter(Boolean).join(" · ")}
+                          </span>
+                          {p.visitorEmail && <span className="text-xs text-text-muted">{p.visitorEmail}</span>}
+                          {p.visitorAddress && <span className="text-xs text-text-muted line-clamp-1">{p.visitorAddress}</span>}
+                        </div>
                       </div>
                     </td>
                     <td className="py-2">
@@ -309,6 +344,9 @@ export default function VisitorPassesPage() {
                              p.idProofSource === "college_id" ? "College ID" :
                              p.idProofSource === "other" ? "Other" : p.idProofSource}
                           </span>
+                        )}
+                        {p.idProofNumber && (
+                          <span className="text-xs text-text-muted">ID: {p.idProofNumber}</span>
                         )}
                         {!p.category && !p.idProofSource && (
                           <span className="text-xs text-text-muted">—</span>
@@ -435,6 +473,62 @@ export default function VisitorPassesPage() {
                     </div>
                   )}
                 </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">Visitor Age</label>
+                <input
+                  type="number"
+                  value={form.visitorAge}
+                  onChange={(e) => setForm({ ...form, visitorAge: e.target.value })}
+                  placeholder="e.g. 25"
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                />
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">Visitor Gender</label>
+                <select
+                  value={form.visitorGender}
+                  onChange={(e) => setForm({ ...form, visitorGender: e.target.value })}
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                >
+                  <option value="">Select</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">Visitor Email</label>
+                <input
+                  type="email"
+                  value={form.visitorEmail}
+                  onChange={(e) => setForm({ ...form, visitorEmail: e.target.value })}
+                  placeholder="e.g. john@example.com"
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                />
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">Visitor Address</label>
+                <textarea
+                  rows={4}
+                  value={form.visitorAddress}
+                  onChange={(e) => setForm({ ...form, visitorAddress: e.target.value })}
+                  placeholder="e.g. 123 Main St"
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                />
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <label className="block text-xs text-text-muted mb-1">ID Proof Number</label>
+                <input
+                  type="text"
+                  value={form.idProofNumber}
+                  onChange={(e) => setForm({ ...form, idProofNumber: e.target.value })}
+                  placeholder="e.g. AADHAAR-2026-001"
+                  className="w-full h-10 rounded-lg border border-input bg-bg-input px-3 text-sm focus:outline-none focus:ring-1 focus:ring-action-primary"
+                />
               </div>
             </div>
 

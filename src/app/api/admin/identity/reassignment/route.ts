@@ -59,7 +59,7 @@ async function reassignRole(req: NextRequest, ctx: ApiChainContext) {
     if (!role || !scopeType || !scopeId) return fail("VALIDATION_ERROR", "role, scopeType, scopeId required", 400);
     if (userId === newUserId) return fail("INVALID_TARGET", "Target must differ from source", 400);
 
-    const { rows } = await withTransaction(async (client) => {
+    const result = await withTransaction(async (client) => {
       // 1. End source role assignment for this role+scope
       const endRes = await client.query(
         `UPDATE role_assignments SET status = 'ended', updated_at = now()
@@ -89,8 +89,8 @@ async function reassignRole(req: NextRequest, ctx: ApiChainContext) {
       return { reassigned: true, from: userId, to: newUserId, role, scopeType, scopeId };
     });
 
-    if (!rows.reassigned) return fail("REASSIGNMENT_FAILED", rows.reason ?? "Reassignment failed", 400);
-    return ok(rows);
+    if (!result.reassigned) return fail("REASSIGNMENT_FAILED", result.reason ?? "Reassignment failed", 400);
+    return ok(result);
   } catch (err) {
     log.error({ msg: "reassignment.reassign_failed", err: String(err) });
     return fail("INTERNAL_ERROR", "Failed to reassign role", 500);

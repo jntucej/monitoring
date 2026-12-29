@@ -12,8 +12,11 @@ async function handleGet(req: NextRequest, ctx: { auth: AuthContext }) {
   const status = url.searchParams.get("presence_status") ?? "ALL";
   const defs = await loadHierarchyDefinitions();
 
-  const { rows } = await query<{ person_id: string; candidate_type: string; department_code: string | null; first_in_at: string | null; last_out_at: string | null; net_face_time_mins: number; presence_status: string; compliance_state: string }>(
-    `SELECT person_id::text, candidate_type, department_code, first_in_at::text, last_out_at::text, net_face_time_mins, presence_status, compliance_state
+  const { rows } = await query<{ person_id: string; candidate_type: string; department_code: string | null; first_in_at: string | null; last_out_at: string | null; net_face_time_mins: number; presence_status: string; compliance_state: string; gross_dwell_mins: number; expected_target_mins: number | null; weekly_face_time_mins: number; current_presence_state: string; is_anomaly: boolean }>(
+    `SELECT person_id::text, candidate_type, department_code, first_in_at::text, last_out_at::text,
+            net_face_time_mins, presence_status, compliance_state,
+            gross_dwell_mins, expected_target_mins, weekly_face_time_mins, current_presence_state,
+            (compliance_state <> 'ON_TRACK' AND compliance_state <> 'ABSENT') AS is_anomaly
      FROM public.daily_face_time_ledger WHERE ledger_date = $1 ORDER BY net_face_time_mins DESC LIMIT 500`, [date],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as any }; });
 

@@ -108,10 +108,10 @@ async function implPost(
     }
 
     // Audit log for the menu change.
-    await addAudit(auth.userId, "MESS_MENU_TODAY_UPDATE", {
-      mealDate,
-      mealType,
-      count: upserted.length,
+    await addAudit({
+      action: "MESS_MENU_TODAY_UPDATE",
+      userId: auth.userId,
+      details: { mealDate, mealType, count: upserted.length },
     }).catch(() => undefined);
 
     return ok({ mealDate, mealType, items: upserted, count: upserted.length });
@@ -127,6 +127,6 @@ async function implPost(
 export const POST = withApiChain(implPost, {
   route: "/api/mess/menu/today",
   auth: "user",
-  requiredRole: ["mess_staff", "admin", "sysadmin", "hostel_manager"],
+  requiredRole: ["mess_incharge", "admin", "sysadmin", "hostel_manager"],
   rateLimit: { keyPrefix: "mess_menu_today", maxRequests: 30 },
 });

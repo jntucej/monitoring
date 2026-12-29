@@ -32,7 +32,7 @@ async function handleGet(req: NextRequest, _ctx: { auth: AuthContext }) {
             s.score, s.on_time_returns, s.late_returns, s.violations
        FROM public.student_curfew_scores s
        JOIN public.users u ON u.id = s.student_user_id
-       LEFT JOIN public.departments d ON d.id = u.department_id
+       LEFT JOIN public.departments d ON d.code = u.department_id
       WHERE s.score_date = $1::date
       ORDER BY s.score ASC, u.name ASC
       LIMIT 500`,

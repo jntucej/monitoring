@@ -206,7 +206,7 @@ async function resolveDepartment(userId: string): Promise<{ code: string; name: 
   const r = await query<{ code: string; name: string; id: string }>(
     `SELECT d.code, d.name, d.id::text AS id
        FROM public.users u
-       JOIN public.departments d ON d.id = u.department_id::uuid
+       JOIN public.departments d ON d.code = u.department_id
       WHERE u.id = $1 LIMIT 1`,
     [userId],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string; name: string; id: string }[] }; });

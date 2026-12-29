@@ -46,7 +46,7 @@ async function createBatch(req: NextRequest, ctx: ApiChainContext) {
           auth.userId,
         ]
       );
-      return r;
+      return { rows: r };
     });
     return ok({ batch: rows[0] }, 201);
   } catch (err) {

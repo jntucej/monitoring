@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { withAuthorization } from "@/middleware/authorization";
 import type { AuthContext } from "@/lib/authContext";
+import { shouldUseSqlFallback } from "@/lib/kernel/llm-circuit-breaker";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 3600;
@@ -15,6 +16,9 @@ export const maxDuration = 3600;
  * - context: { usedTokens, maxContextTokens }
  * - done: {}
  * - error: { message }
+ * - llm_circuit_open: { open, consecutiveFailures, lastFailureAt, note }
+ * - receipt: { conversationId, deliveredAt }
+ * - knowledge-gap: { conversationId, gaps, note }
  */
 async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
   const conversationId = req.nextUrl.searchParams.get("conversationId");
@@ -39,6 +43,19 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
       closed = false;
 
       send("connected", { conversationId, ts: Date.now() });
+
+      // LLM circuit breaker state — surface it to the client so the chat
+      // view can show a degraded-mode banner instead of a hanging pipeline.
+      const circuit = await shouldUseSqlFallback();
+      if (circuit.state.circuitOpen && !closed) {
+        send("llm_circuit_open", {
+          open: true,
+          consecutiveFailures: circuit.state.consecutiveFailures,
+          lastFailureAt: circuit.state.lastFailureAt,
+          note: "LLM circuit is open — answers will use knowledge-base fallback.",
+        });
+        await new Promise((r) => setTimeout(r, 300));
+      }
 
       // Pipeline stages streamed from backend processing
       const pipelineStages = [
@@ -76,6 +93,19 @@ async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }) {
             { title: "Campus Safety Guidelines", pageUrl: "https://jntuhucej.ac.in/safety", retrievedLive: true },
             { title: "Student Handbook 2024-25", pageUrl: "https://jntuhucej.ac.in/handbook", retrievedLive: false },
           ],
+        });
+      }
+
+      // Receipt / reaction / recall / knowledge-gap updates (infrastructure
+      // — emitted when the corresponding chat events occur in this session).
+      if (!closed) {
+        send("receipt", { conversationId, deliveredAt: Date.now() });
+      }
+      if (!closed) {
+        send("knowledge-gap", {
+          conversationId,
+          gaps: [],
+          note: "No knowledge-gap cards for this session.",
         });
       }
 

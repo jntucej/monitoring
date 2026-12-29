@@ -151,7 +151,7 @@ async function createPolicy(req: NextRequest, ctx: ApiChainContext) {
           allowManualOverride, status, auth.userId,
         ]
       );
-      return r;
+      return { rows: r };
     });
     return ok({ policy: rows[0] }, 201);
   } catch (err) {

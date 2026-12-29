@@ -60,7 +60,7 @@ async function createRoleAssignment(req: NextRequest, ctx: ApiChainContext) {
       return fail("VALIDATION_ERROR", "scopeType must be department/program/class/institution", 400);
     }
 
-    const { rows } = await withTransaction(async (client) => {
+    const result = await withTransaction(async (client) => {
       // End overlapping active assignments for same role+scope
       await client.query(
         `UPDATE role_assignments SET status = 'ended', updated_at = now()
@@ -81,7 +81,7 @@ async function createRoleAssignment(req: NextRequest, ctx: ApiChainContext) {
       );
       return r;
     });
-    return ok({ roleAssignment: rows[0] }, 201);
+    return ok({ roleAssignment: result[0] }, 201);
   } catch (err) {
     log.error({ msg: "role_assignments.create_failed", err: String(err) });
     return fail("INTERNAL_ERROR", "Failed to create role assignment", 500);

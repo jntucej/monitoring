@@ -21,6 +21,10 @@ interface ValidatedPass {
   token: string;
   visitorName: string;
   visitorPhone: string | null;
+  visitorAge: number | null;
+  visitorGender: string | null;
+  visitorEmail: string | null;
+  visitorAddress: string | null;
   visitorPhotoUrl: string | null;
   purpose: string;
   hostName: string;
@@ -211,6 +215,10 @@ export default function VisitorScanPage() {
               <div className="flex-1 min-w-0">
                 <div className="font-medium">{pass.visitorName}</div>
                 {pass.visitorPhone && <div className="text-xs text-text-muted">{pass.visitorPhone}</div>}
+                {pass.visitorAge && <div className="text-xs text-text-muted mt-1">Age: {pass.visitorAge}</div>}
+                {pass.visitorGender && <div className="text-xs text-text-muted mt-1">Gender: {pass.visitorGender}</div>}
+                {pass.visitorEmail && <div className="text-xs text-text-muted mt-1">Email: {pass.visitorEmail}</div>}
+                {pass.visitorAddress && <div className="text-xs text-text-muted mt-1">Address: {pass.visitorAddress}</div>}
               </div>
             </div>
             <div className="p-3 rounded-lg border bg-bg-surface">

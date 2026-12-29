@@ -116,6 +116,108 @@ export function GateModeBanner({
     }
   }
 
+  // Compact = single-line status strip for the scan desk. The desk's top HUD
+  // already shows the live mode pill, so compact never repeats the pill: it
+  // only surfaces an alert strip when something needs action.
+  if (compact) {
+    const overrideModal = (
+      <Modal
+        isOpen={overrideOpen}
+        onClose={() => {
+          if (submitting) return;
+          setOverrideOpen(false);
+          setError(null);
+        }}
+        title="Override maintenance mode"
+        size="sm"
+      >
+        <form onSubmit={submitOverride} className="space-y-3">
+          <p className="text-sm text-text-secondary">
+            Gate mode is <strong>MAINTENANCE</strong> and scans are currently
+            disabled. Overriding records the reason in the audit log and is
+            visible to supervisors.
+          </p>
+          <Input
+            autoFocus
+            label="Reason"
+            placeholder="e.g. verified gate sensor OK after field check"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={200}
+            required
+          />
+          {error && (
+            <p role="alert" className="text-sm text-action-danger">
+              {error}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setOverrideOpen(false)}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submitting || !scanningAllowed}>
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                "Override and re-enable scans"
+              )}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    );
+
+    if (lockdown) {
+      return (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-action-danger/20 bg-action-danger/10 px-2.5 py-1.5 text-[11px] text-action-danger"
+        >
+          <ShieldAlert className="size-3.5 shrink-0" aria-hidden />
+          <span className="font-semibold">Lockdown — scans blocked.</span>
+          <Link href="/operator/lookup" className="font-semibold underline underline-offset-2">
+            Look up
+          </Link>
+          <Link href="/operator/exceptions" className="font-semibold underline underline-offset-2">
+            Escalate
+          </Link>
+        </div>
+      );
+    }
+    if (isMaintenance) {
+      return (
+        <>
+          <div className="flex items-center gap-2 rounded-lg border border-action-warning/20 bg-action-warning/10 px-2.5 py-1.5 text-[11px] text-action-warning">
+            <Wrench className="size-3.5 shrink-0" aria-hidden />
+            <span className="font-semibold">Maintenance — scans disabled.</span>
+            <button
+              type="button"
+              onClick={() => setOverrideOpen(true)}
+              className="font-semibold underline underline-offset-2"
+            >
+              Override
+            </button>
+          </div>
+          {overrideModal}
+        </>
+      );
+    }
+    if (isCurfew) {
+      return (
+        <div className="flex items-center gap-2 rounded-lg border border-action-warning/20 bg-action-warning/10 px-2.5 py-1.5 text-[11px] text-action-warning">
+          <Moon className="size-3.5 shrink-0" aria-hidden />
+          <span>Curfew advisory — scans still allowed.</span>
+        </div>
+      );
+    }
+    return null;
+  }
+
   return (
     <>
       <div className="flex items-center gap-2">
@@ -167,9 +269,7 @@ export function GateModeBanner({
       {lockdown && (
         <div
           role="alert"
-          className={compact
-            ? "mt-1 flex flex-col gap-1.5 max-w-md bg-action-danger/10 px-2.5 py-2 text-xs text-action-danger"
-            : "surface-card mt-1 max-w-md bg-action-danger/10 px-2 py-2 text-xs text-action-danger"}
+          className="surface-card mt-1 max-w-md bg-action-danger/10 px-2 py-2 text-xs text-action-danger"
         >
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-3.5 shrink-0" aria-hidden />
@@ -179,11 +279,6 @@ export function GateModeBanner({
               {lockdown.scopes.length > 0 && <> Scopes: {lockdown.scopes.join(", ")}.</>}
             </span>
           </div>
-          {/* Actionable path during lockdown. The previous version only said
-              "manual entry disabled" with no next step, which the 20-persona
-              runs scored 42x as "blocks verification without an actionable
-              path". Two concrete moves: a still-available read-only lookup
-              (clickable), and an escalation inbox for flagging the person. */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-5.5">
             <Link
               href="/operator/lookup"

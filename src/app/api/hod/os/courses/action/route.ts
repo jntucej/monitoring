@@ -37,7 +37,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   // Resolve the HOD's department code (the live dept link).
   const deptRow = await query<{ code: string }>(
     `SELECT d.code FROM public.users u
-       JOIN public.departments d ON d.id::text = u.department_id
+       JOIN public.departments d ON d.code = u.department_id
       WHERE u.id = $1 LIMIT 1`,
     [auth.userId],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });

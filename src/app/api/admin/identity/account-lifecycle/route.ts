@@ -66,7 +66,7 @@ async function deactivateAccount(req: NextRequest, ctx: ApiChainContext) {
          RETURNING id, user_id, action, actor_id, reason, effective_at, metadata`,
         [userId, auth.userId, reason, JSON.stringify(metadata)]
       );
-      return r;
+      return { rows: r };
     });
     return ok({ deactivated: true, userId, lifecycle: rows[0] });
   } catch (err) {
@@ -94,7 +94,7 @@ async function reactivateAccount(req: NextRequest, ctx: ApiChainContext) {
          RETURNING id, user_id, action, actor_id, reason, effective_at, metadata`,
         [userId, auth.userId, reason]
       );
-      return r;
+      return { rows: r };
     });
     return ok({ reactivated: true, userId, lifecycle: rows[0] });
   } catch (err) {

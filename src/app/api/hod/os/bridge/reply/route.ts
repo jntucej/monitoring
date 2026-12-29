@@ -74,7 +74,7 @@ async function implPost(req: NextRequest, ctx: ApiChainContext<unknown, AuthCont
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });
   const reg = regRow.rows[0]?.code ?? "";
   const deptRow = await query<{ code: string }>(
-    `SELECT d.code FROM public.users u JOIN public.departments d ON d.id = u.department_id::uuid WHERE u.id = $1 LIMIT 1`,
+    `SELECT d.code FROM public.users u JOIN public.departments d ON d.code = u.department_id WHERE u.id = $1 LIMIT 1`,
     [auth.userId],
   ).catch((err) => { log.error({ msg: "db.query.failed", err: String(err) }); return { rows: [] as { code: string }[] }; });
   const dept = deptRow.rows[0]?.code ?? "";

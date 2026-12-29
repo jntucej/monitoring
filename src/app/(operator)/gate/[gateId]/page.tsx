@@ -7,10 +7,7 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useOperatorGate } from "@/hooks/useOperatorGate";
 import { normalizeScannedPayload } from "@/lib/barcode";
 import { motion, AnimatePresence } from "framer-motion";
-import { RefreshCw, AlertCircle, KeyRound, ArrowLeft, DoorOpen, ShieldOff, Siren } from "lucide-react";
-// The two-decision rule: the bottom bar carries only IN / OUT. Manual entry
-// is reachable via "Enter Roll Manually" in the Scanner's "Can't see the code?"
-// row — no duplicate "Manual entry" button here (removed in this pass).
+import { RefreshCw, AlertCircle, ShieldOff, Siren } from "lucide-react";
 
 import { useScanStore } from "@/stores/scanStore";
 import { useGateStore } from "@/stores/gateStore";
@@ -25,33 +22,20 @@ import { useAuthStore } from "@/stores/authStore";
 import { recommend } from "@/lib/operator-recommend";
 import { ConfirmSheet } from "@/components/operator/sheet/ConfirmSheet";
 import type { EntryButtonId } from "@/lib/operator-recommend";
-import { GateModeBanner } from "@/components/operator/GateModeBanner";
 import { ManualEntrySheet } from "@/components/operator/sheet/ManualEntrySheet";
-import { VoiceAssistantModal } from "@/components/operator/VoiceAssistantModal";
-import type { VoiceCommand } from "@/lib/voice";
 import { PassPreviewFetcher } from "@/components/operator/PassPreview";
-import { RecentScansSheet } from "@/components/operator/RecentScansSheet";
 import { GeoFenceWarning, resolveKioskLocation, haversineMeters } from "@/components/operator/GeoFenceWarning";
 import { BiometricPrompt } from "@/components/operator/BiometricPrompt";
-import { formatTime, getAuthHeaders } from "@/lib/utils";
-import { useOperatorShiftClock } from "@/hooks/useOperatorShiftClock";
-import type { GateMode } from "@/lib/gate-operations";
-import { FrontlineSubjectSheet } from "@/components/nav/level1/FrontlinePivot";
-import type { FrontlineSubject } from "@/components/nav/level1/FrontlinePivot";
 
 /**
- * Option A gate desk — a scanning surface, not a dashboard.
+ * Gate desk — camera only.
  *
- * The camera is the page (full-bleed, z-50). Above it: operational banners
- * (offline / lockdown / curfew / maintenance) and the confirmation card,
- * top-anchored so the student's face stays visible. Below it: two
- * decisions, always in the same place — IN / OUT — plus one Manual entry
- * button. That is the whole UI.
+ * The full-bleed camera viewfinder is the entire page. A scan hands off to
+ * the recommendation engine (ConfirmSheet) which surfaces the direction /
+ * reason / entry-type decision. No top HUD, no mode bar, no bottom dock, no
+ * voice assistant, no recent-scans strip, no persistent mode banners.
  *
- * No mode bar (QR and 1D/2D barcodes auto-detect in one pass), no
- * auto-confirm (a flagged scan always costs a deliberate tap), no stats,
- * no recent-scans strip, no settings, no drawer, no voice assistant on the
- * desk. Stats live on /operator/stats; the log lives on /operator/transactions.
+ * Stats live on /operator/stats; the log lives on /operator/transactions.
  */
 function OperatorPageInner() {
   const params = useParams<{ gateId: string }>();
@@ -139,8 +123,6 @@ function OperatorPageInner() {
   const gateState = useGateStore((s) => s.gate);
   const entryType = useScanStore((s) => s.entryType);
   const cachedPasses = useScanStore((s) => s._cachedPasses);
-const recentScans = useScanStore((s) => s.recentScans);
-const shift = useOperatorShiftClock();
 
   // Pure derivation — `recommend()` reads the scanned student's state and
   // returns { direction, reason, entryType, entryButton, confidence,
@@ -186,11 +168,6 @@ const shift = useOperatorShiftClock();
 
   // Manual entry is ONE button that opens an inline sheet — not a mode.
   const [manualOpen, setManualOpen] = useState(false);
-  // Scanner close (X): stop the camera and show the in-page paused card. The
-  // card itself offers "Open scanner" / "Dashboard", so the X is never a dead
-  // button and a completed scan no longer navigates the operator away.
-  const [scannerOpen, setScannerOpen] = useState(true);
-
 
   // Redirect unauthenticated users to operator login.
   useEffect(() => {
@@ -198,17 +175,12 @@ const shift = useOperatorShiftClock();
     router.replace(`/login/operator?redirect=/gate/${gateId}`);
   }, [authenticated, gateId, router]);
 
-  // A1: live gate mode + lockdown now live in the operator store so the
-  // status-strip banner (GateModeBanner) reads one source of truth.
+  // A1: live gate mode + lockdown — the camera-only desk uses these purely to
+  // pause scanning while maintenance/lockdown is active (no chrome rendered).
   const storeGateMode = useGateStore((s) => s.gateMode);
   const storeLockdown = useGateStore((s) => s.lockdown);
-  const storeLockdownDismissed = useGateStore((s) => s.lockdownDismissed);
-  const dismissLockdown = useGateStore((s) => s.dismissLockdown);
-  const overrideGateMode = useGateStore((s) => s.overrideGateMode);
   const loadGateMode = useGateStore((s) => s.loadGateMode);
   const loadLockdown = useGateStore((s) => s.loadLockdown);
-  // Local state drives the banner + scanner gating; the store values are
-  // mirrored into them on poll so existing JSX is untouched.
   const [activeLockdown, setActiveLockdown] = useState<any>(null);
   const [gateMode, setGateMode] = useState<string>("OPEN");
 
@@ -222,8 +194,8 @@ const shift = useOperatorShiftClock();
 
   useEffect(() => { setGateMode(storeGateMode); }, [storeGateMode]);
   useEffect(() => {
-    setActiveLockdown(storeLockdown ? { ...storeLockdown, dismissed: storeLockdownDismissed } : null);
-  }, [storeLockdown, storeLockdownDismissed]);
+    setActiveLockdown(storeLockdown ? { ...storeLockdown } : null);
+  }, [storeLockdown]);
 
   // ── Rule-based lockdown: hard (camera-freeze) vs soft (camera stays live) ──
   // The legacy store `activeLockdown` is the hard global signal. The SSE
@@ -269,37 +241,6 @@ const shift = useOperatorShiftClock();
   }, [activeLockdown, activeRules, gateId]);
 
   // Soft rules: scoped cohorts that should NOT freeze the camera.
-  const scopedLockdowns = useMemo(() => {
-    const now = Date.now();
-    return activeRules.filter((r) => {
-      if (r.status !== "ACTIVE") return false;
-      if (r.expires_at && new Date(r.expires_at).getTime() <= now) return false;
-      if (r.scope_type === "campus") return false; // hard (via activeLockdown)
-      // Everything else — gate / role / persona / department / hostel_block /
-      // class_section / user — keeps the camera live.
-      return true;
-    });
-  }, [activeRules]);
-
-  // Human labels for the restriction strip — never raw target_values UUIDs.
-  const restrictionSummary = useMemo(() => {
-    if (scopedLockdowns.length === 0) return "";
-    const SCOPE_HUMAN: Record<string, string> = {
-      role: "Role", persona: "Persona", department: "Dept",
-      hostel_block: "Hostel", class_section: "Class", user: "Individual",
-    };
-    return scopedLockdowns
-      .map((r) => {
-        const dir = r.direction === "BOTH" ? "IN+OUT" : r.direction;
-        const label =
-          r.scope_type === "user"
-            ? "Individual"
-            : `${SCOPE_HUMAN[r.scope_type] ?? r.scope_type} (${dir} ${r.direction === "OUT" ? "Blocked" : r.direction === "IN" ? "Blocked" : "Restricted"})`;
-        return r.public_message ? `${label} · ${r.public_message}` : label;
-      })
-      .join("  ·  ");
-  }, [scopedLockdowns]);
-
   // Special routing shortcuts (/gate/history & /gate/manual) resolve to the
   // operator's own gate — or the desk (picker) when unassigned.
   useEffect(() => {
@@ -414,8 +355,6 @@ const shift = useOperatorShiftClock();
   const [biometricPendingParams, setBiometricPendingParams] = useState<
     { dir: "IN" | "OUT"; reason?: string; et?: "hosteller" | "day_scholar"; buttonId?: EntryButtonId } | null
   >(null);
-  // L1 FrontlinePivot: subject sheet for idle-state recent-scan / pass-preview taps.
-  const [frontlineSubject, setFrontlineSubject] = useState<FrontlineSubject | null>(null);
   const doConfirm = useCallback(
     (dir: "IN" | "OUT", reason?: string, et?: "hosteller" | "day_scholar", buttonId?: EntryButtonId) => {
       // O8: show the pass preview for OUT scans; IN scans don't need one.
@@ -544,232 +483,33 @@ const shift = useOperatorShiftClock();
     !hardLockdown;
   const canConfirm = state === "confirming" && currentStudent != null;
 
-  // Zone-1 status pill: derived from live gate mode + lockdown (no new data).
-  const statusDot = hardLockdown
-    ? {
-        label: "LOCKDOWN",
-        cls: "border-action-danger/30 bg-action-danger/10 text-action-danger",
-        dot: "bg-action-danger",
-        pulse: true,
-      }
-    : scopedLockdowns.length > 0
-    ? {
-        label: "RESTRICTED",
-        cls: "border-action-warning/30 bg-action-warning/10 text-action-warning",
-        dot: "bg-action-warning",
-        pulse: true,
-      }
-    : gateMode === "CURFEW"
-    ? {
-        label: "CURFEW",
-        cls: "border-action-warning/30 bg-action-warning/10 text-action-warning",
-        dot: "bg-action-warning",
-        pulse: false,
-      }
-    : gateMode === "MAINTENANCE"
-    ? {
-        label: "MAINTENANCE",
-        cls: "border-action-warning/30 bg-action-warning/10 text-action-warning",
-        dot: "bg-action-warning",
-        pulse: false,
-      }
-    : gateMode === "OPEN"
-    ? {
-        label: "OPEN",
-        cls: "border-action-success/30 bg-action-success/10 text-action-success",
-        dot: "bg-action-success",
-        pulse: false,
-      }
-    : {
-        label: "OPEN",
-        cls: "border-border bg-bg-elevated text-text-muted",
-        dot: "bg-text-muted",
-        pulse: false,
-      };
-
-  // The strict 3-zone viewport: nothing is position:fixed over the viewfinder
-  // except self-contained bottom sheets (z-50). Zone 1 (top HUD, shrink-0),
-  // Zone 2 (camera, flex-1 min-h-0), Zone 3 (bottom dock, shrink-0).
+  // Zone-1 status pill removed: the desk is camera-only. A scan goes straight
+  // into the recommendation engine (ConfirmSheet) — no persistent chrome.
   return (
-    <div className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-bg-base text-text-primary">
-      {/* ═══════════ ZONE 1 — TOP HUD (shrink-0, safe-area top) ═══════════ */}
-      {!needsAssignment && (
-        <div className="z-30 shrink-0 border-b border-border bg-bg-surface pt-[env(safe-area-inset-top,0px)]">
-          <div className="flex min-h-14 items-center justify-between gap-2 px-3 py-2 sm:px-4">
-            {/* Left: gate name + live status pill */}
-            <div className="flex min-w-0 items-center gap-2">
-              <DoorOpen className="size-4 shrink-0 text-text-muted" aria-hidden />
-              <span className="truncate text-sm font-bold text-text-primary">{locationName}</span>
-              <span
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide ${statusDot.cls}`}
-              >
-                <span
-                  className={`size-1.5 rounded-full ${statusDot.dot} ${
-                    statusDot.pulse ? "animate-pulse motion-reduce:animate-none" : ""
-                  }`}
-                  aria-hidden
-                />
-                {statusDot.label}
-              </span>
-            </div>
-            {/* Right: shift clock (md+) + Desk exit */}
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="hidden whitespace-nowrap font-mono text-[11px] tabular-nums text-text-muted md:inline">
-                {shift.start
-                  ? `${formatTime(shift.start.toISOString())}${shift.end ? "–" + formatTime(shift.end.toISOString()) : ""}`
-                  : "shift opens on first scan"}
-              </span>
-              <button
-                type="button"
-                onClick={() => router.push("/operator")}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-bg-elevated px-3 text-xs font-semibold text-text-primary transition hover:bg-bg-base active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                aria-label="Exit to operator desk"
-              >
-                <ArrowLeft className="size-3.5" aria-hidden /> Desk
-              </button>
-            </div>
-          </div>
-          {/* GateModeBanner in normal flow (shrink-0) — never position:fixed */}
-          <div className="px-3 pb-2 sm:px-4">
-            <GateModeBanner
-              mode={gateMode as GateMode}
-              lockdown={activeLockdown}
-              scanningAllowed={gateMode === "OPEN" && !hardLockdown}
-              onOverrideMaintenance={(reason) => overrideGateMode("OPEN", reason)}
-              onDismissLockdown={dismissLockdown}
-              compact
-            />
-            {/* Scoped restriction strip — camera stays LIVE for these. Shows a
-                compact warning summary of the scoped cohort rules (human labels
-                only, never target UUIDs). A matched scan returns 423. */}
-            {!hardLockdown && restrictionSummary && (
-              <div className="flex min-w-0 items-center gap-2 rounded-lg border border-action-warning/30 bg-action-warning/10 px-3 py-1.5 text-[11px] font-medium text-action-warning">
-                <span className="shrink-0 font-bold tracking-wide">RESTRICTED:</span>
-                <span className="truncate">{restrictionSummary}</span>
+    <div className="fixed inset-0 flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden bg-black text-text-primary">
+      {needsAssignment ? (
+        /* Unassigned operators: the gate picker fills the screen */
+        <div className="absolute inset-0 z-20 overflow-y-auto bg-bg-base pt-[env(safe-area-inset-top,0px)]">
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="w-full max-w-lg">
+              <div className="mb-4 space-y-1">
+                <h1 className="text-lg font-bold text-text-primary">Your gate</h1>
+                <p className="text-xs text-text-muted">
+                  Pick the gate you work today, or claim it with the code your supervisor gave you.
+                </p>
               </div>
-            )}
+              <GatePickerScreen />
+            </div>
           </div>
         </div>
-      )}
-
-      {/* ═══════════ ZONE 2 — CAMERA VIEWFINDER (flex-1 min-h-0) ═══════════ */}
-      <div className="relative flex-1 min-h-0 overflow-hidden">
+      ) : (
         <Scanner
-          isOpen={scannerOpen && !needsAssignment}
-          active={scannerActive && !needsAssignment && scannerOpen}
-          onClose={() => setScannerOpen(false)}
+          isOpen
+          active={scannerActive}
           onScan={handleQRScanned}
-          onScanComplete={undefined}
           onManualEntryClick={() => { primeAudioOnGesture(); setManualOpen(true); }}
           gateId={gateId}
         />
-
-        {/* Camera-paused state (X pressed): re-open CTA, not a frozen desk */}
-        {!scannerOpen && !needsAssignment && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-bg-base p-4">
-            <div className="w-full max-w-sm space-y-3 rounded-xl border border-border bg-bg-surface p-5 text-center shadow-sm">
-              <p className="text-sm font-bold text-text-primary">Scanner paused</p>
-              <p className="text-xs text-text-muted">
-                Camera stopped. Re-open it to continue scanning, or return to the dashboard.
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => { setScannerOpen(true); setManualOpen(false); }}
-                  className="min-h-12 rounded-lg bg-action-success px-3 text-sm font-bold text-white transition hover:opacity-90 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                >
-                  Open scanner
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/operator")}
-                  className="min-h-12 rounded-lg border border-border bg-bg-elevated px-3 text-sm font-bold text-text-primary transition hover:bg-bg-base active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                >
-                  Dashboard
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Unassigned operators: the picker fills the viewfinder zone */}
-        {needsAssignment && (
-          <div className="absolute inset-0 z-20 overflow-y-auto bg-bg-base pt-[env(safe-area-inset-top,0px)]">
-            <div className="flex min-h-full items-center justify-center p-4">
-              <div className="w-full max-w-lg">
-                <div className="mb-4 space-y-1">
-                  <h1 className="text-lg font-bold text-text-primary">Your gate</h1>
-                  <p className="text-xs text-text-muted">
-                    Pick the gate you work today, or claim it with the code your supervisor gave you.
-                  </p>
-                </div>
-                <GatePickerScreen />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Idle-only "verify latest scan" chip (in-flow, not a fixed overlay) */}
-        {state === "idle" && recentScans.length > 0 && !needsAssignment && scannerOpen && (
-          <button
-            type="button"
-            onClick={() => {
-              const latest = recentScans[0];
-              if (!latest) return;
-              setFrontlineSubject({
-                id: latest.id,
-                name: latest.name || latest.roll,
-                code: latest.roll,
-                statusTag: latest.direction === "IN" ? "ENTRY" : "EXIT",
-                locationOrScope: latest.locationName || locationName,
-              });
-            }}
-            className="absolute right-3 top-3 z-20 min-h-11 rounded-lg border border-border bg-bg-surface/95 px-3 py-1.5 text-xs font-semibold text-text-primary shadow-sm transition-colors hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            aria-label="Open frontline subject sheet for latest scan"
-          >
-            Verify subject
-          </button>
-        )}
-      </div>
-
-      {/* ═══════════ ZONE 3 — BOTTOM ACTION DOCK (shrink-0, safe-area bottom) ═══════════ */}
-      {!needsAssignment && scannerOpen && (
-        <div className="z-30 shrink-0 border-t border-border bg-bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-          <div className="mx-auto w-full max-w-md space-y-2">
-            {/* Row 1: two large high-contrast decision buttons */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={!canConfirm}
-                aria-label="Confirm entry (IN)"
-                onClick={() => { void doConfirmWithGeo("IN"); }}
-                className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl bg-action-success text-lg font-extrabold text-white transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <span>IN</span>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Entry</span>
-              </button>
-              <button
-                type="button"
-                disabled={!canConfirm}
-                aria-label="Confirm exit (OUT)"
-                onClick={() => { void doConfirmWithGeo("OUT"); }}
-                className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl bg-action-warning text-lg font-extrabold text-white transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-              >
-                <span>OUT</span>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-white/80">Exit</span>
-              </button>
-            </div>
-            {/* Row 2: one clean secondary action — always clickable */}
-            <button
-              type="button"
-              onClick={() => { primeAudioOnGesture(); setManualOpen(true); }}
-              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl border border-border bg-bg-elevated text-sm font-bold text-text-primary transition hover:bg-bg-base active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              <KeyRound className="size-4" aria-hidden />
-              Manual Entry
-            </button>
-          </div>
-        </div>
       )}
 
       {/* ── Confirmation / preview / manual sheets: bottom sheets (z-50) ── */}
@@ -807,25 +547,6 @@ const shift = useOperatorShiftClock();
             }
           }}
         />
-      )}
-
-      {/* Voice / person-lookup assistant on the gate desk. Parses spoken or
-          typed commands ("lookup 23JJ1A0261", "entry for 24JJ1A0501") and
-          runs them through the same startScan path as a camera scan. */}
-      {!needsAssignment && (
-        <div className="z-30 shrink-0 border-t border-border bg-bg-surface px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
-          <VoiceAssistantModal
-            onExecuteCommand={(cmd: VoiceCommand) => {
-              if (cmd.roll_number && !hardLockdown) {
-                const normalized = normalizeScannedPayload(cmd.roll_number);
-                if (normalized) {
-                  lastRollRef.current = normalized;
-                  startScan(normalized);
-                }
-              }
-            }}
-          />
-        </div>
       )}
 
       {/* Success: short flash (250ms), then instant reset */}
@@ -970,9 +691,9 @@ const shift = useOperatorShiftClock();
         })()}
       </AnimatePresence>
 
-      {/* O8: OUT pass preview (advisory). Positioned as a bottom-sheet above the dock. */}
+      {/* O8: OUT pass preview (advisory). Positioned above the viewfinder. */}
       {passPreview && (
-        <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+8rem)] z-40 flex justify-center px-4 pointer-events-none">
+        <div className="absolute inset-x-0 bottom-4 z-40 flex justify-center px-4 pointer-events-none">
           <div className="pointer-events-auto w-full max-w-md">
             <PassPreviewFetcher roll={passPreview.roll} reason={passPreview.reason} />
           </div>
@@ -1005,15 +726,6 @@ const shift = useOperatorShiftClock();
             setGeoFence(null);
             cancelScan();
           }}
-        />
-      )}
-
-      {/* O9: recent scans sheet + L1 frontline subject sheet (idle-only) */}
-      <RecentScansSheet scans={recentScans} locationName={locationName} />
-      {state === "idle" && (
-        <FrontlineSubjectSheet
-          subject={frontlineSubject}
-          onClose={() => setFrontlineSubject(null)}
         />
       )}
     </div>

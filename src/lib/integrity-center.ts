@@ -122,9 +122,20 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
           AND sd.class_id IS NULL
           AND NOT EXISTS (
                 SELECT 1 FROM public.classes c
-                 WHERE c.department_id::text = sd.department::text
-                   AND c.year = sd.year
-                   AND (c.section IS NULL OR c.section = '' OR c.section = sd.section)
+                 -- Triple match mirrors CLASS_ROSTER_SQL / CLASS_ROSTER_WHERE_SQL
+                 -- exactly: dept falls back from student_details.department to
+                 -- users.department_id, year uses COALESCE(sd.year, 0), section
+                 -- normalises 'A' <=> NULL/empty so unsectioned is not split from 'A'.
+                 WHERE c.department_id::text =
+                         COALESCE(NULLIF(sd.department::text, ''), NULLIF(u.department_id::text, ''), '')
+                   AND c.year = COALESCE(sd.year, 0)
+                   AND (
+                        (NULLIF(NULLIF(c.section, 'A'), '') IS NULL
+                         AND COALESCE(NULLIF(sd.section, 'A'), '') = '')
+                        OR
+                        (NULLIF(NULLIF(c.section, 'A'), '') IS NOT NULL
+                         AND NULLIF(NULLIF(sd.section, 'A'), '') = NULLIF(NULLIF(c.section, 'A'), ''))
+                      )
               )`
     );
     for (const row of r.rows) {

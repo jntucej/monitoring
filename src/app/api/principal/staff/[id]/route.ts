@@ -38,7 +38,7 @@ async function implGet(req: NextRequest, _ctx: ApiChainContext<unknown, AuthCont
             d.name AS dept_name
        FROM public.users u
        LEFT JOIN public.employee_details ed ON ed.user_id = u.id
-       LEFT JOIN public.departments d ON d.id = u.department_id
+       LEFT JOIN public.departments d ON d.code = u.department_id
       WHERE u.id = $1::uuid
       LIMIT 1`,
     [staffId],

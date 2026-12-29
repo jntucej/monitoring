@@ -55,23 +55,64 @@ interface OperatorStatsPayload {
 }
 
 const QUICK_LINKS = [
-  { href: "/operator/manual-entry", label: "Manual Entry", icon: FilePlus2, hint: "Fallback check-in" },
-  { href: "/operator/lookup", label: "Lookup", icon: IdCard, hint: "Find a person" },
-  { href: "/operator/pass-verification", label: "Pass Verification", icon: ShieldCheck, hint: "Approve passes" },
-  { href: "/operator/exceptions", label: "Exceptions", icon: Fingerprint, hint: "Review flags" },
-  { href: "/operator/transactions", label: "Transactions", icon: History, hint: "Transit log" },
-  { href: "/operator/gate-records", label: "Gate Records", icon: FileText, hint: "Event console" },
-  { href: "/operator/cctv-emergency", label: "CCTV & SOS", icon: MonitorPlay, hint: "Posts & alerts" },
-  { href: "/operator/announcements", label: "Announcements", icon: Megaphone, hint: "Bulletins" },
+  {
+    href: "/operator/manual-entry",
+    label: "Manual Entry",
+    icon: FilePlus2,
+    hint: "Fallback check-in",
+  },
+  {
+    href: "/operator/lookup",
+    label: "Lookup",
+    icon: IdCard,
+    hint: "Find a person",
+  },
+  {
+    href: "/operator/pass-verification",
+    label: "Pass Verification",
+    icon: ShieldCheck,
+    hint: "Approve passes",
+  },
+  {
+    href: "/operator/exceptions",
+    label: "Exceptions",
+    icon: Fingerprint,
+    hint: "Review flags",
+  },
+  {
+    href: "/operator/transactions",
+    label: "Transactions",
+    icon: History,
+    hint: "Transit log",
+  },
+  {
+    href: "/operator/gate-records",
+    label: "Gate Records",
+    icon: FileText,
+    hint: "Event console",
+  },
+  {
+    href: "/operator/cctv-emergency",
+    label: "CCTV & SOS",
+    icon: MonitorPlay,
+    hint: "Posts & alerts",
+  },
+  {
+    href: "/operator/announcements",
+    label: "Announcements",
+    icon: Megaphone,
+    hint: "Bulletins",
+  },
 ];
 
 function OperatorDeskInner() {
   const user = useAuthStore((s) => s.user);
   const gateId = user?.gateId ?? null;
-  const { data, loading, error, refresh } = useApiResource<OperatorStatsPayload>(
-    "/api/operator/stats",
-    { ttlMs: 15_000, enabled: !!user }
-  );
+  const { data, loading, error, refresh } =
+    useApiResource<OperatorStatsPayload>("/api/operator/stats", {
+      ttlMs: 15_000,
+      enabled: !!user,
+    });
 
   const stats = data?.data;
   const summary = stats
@@ -95,7 +136,10 @@ function OperatorDeskInner() {
           <>
             <GateAssignmentBadge />
             {gateId ? (
-              <Link href={`/gate/${gateId}`} className={operatorButtonClass("primary", "md")}>
+              <Link
+                href={`/gate/${gateId}`}
+                className={operatorButtonClass("primary", "md")}
+              >
                 <ScanLine className="size-4" aria-hidden="true" />
                 Open gate scanner
               </Link>
@@ -111,7 +155,10 @@ function OperatorDeskInner() {
         statusPill={gateId ? displayId(gateId, "Unassigned") : "Unassigned"}
         statusTone={error ? "critical" : "ok"}
         statusSummary={summary}
-        primaryAction={{ label: "Manual Entry", href: "/operator/manual-entry" }}
+        primaryAction={{
+          label: "Manual Entry",
+          href: "/operator/manual-entry",
+        }}
         secondaryAction={{ label: "Lookup", href: "/operator/lookup" }}
       />
 
@@ -133,7 +180,10 @@ function OperatorDeskInner() {
       )}
 
       {/* Live movement KPIs */}
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3" aria-busy={loading}>
+      <div
+        className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3"
+        aria-busy={loading}
+      >
         <OperatorStatCard
           label="Entries today"
           value={stats ? stats.entries : "—"}
@@ -182,7 +232,9 @@ function OperatorDeskInner() {
                     <span className="block truncate text-sm font-semibold text-text-primary">
                       {item.label}
                     </span>
-                    <span className="block truncate text-xs text-text-muted">{item.hint}</span>
+                    <span className="block truncate text-xs text-text-muted">
+                      {item.hint}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -221,7 +273,10 @@ function OperatorDeskInner() {
       {!user && <OperatorInlineLoading label="Loading operator profile…" />}
 
       {!stats && !loading && !error && (
-        <OperatorAlert tone="info" action={<AlertCircle className="size-4" aria-hidden="true" />}>
+        <OperatorAlert
+          tone="info"
+          action={<AlertCircle className="size-4" aria-hidden="true" />}
+        >
           No movement data has been returned for this shift yet.
         </OperatorAlert>
       )}
@@ -229,6 +284,7 @@ function OperatorDeskInner() {
       <DrillDownNav
         links={[
           { href: "/operator", label: "Home" },
+          { href: "/operator/hostel-pass-scan", label: "Hostel Pass Scan" },
           { href: "/operator/transactions", label: "Transactions" },
           { href: "/operator/exceptions", label: "Exceptions" },
         ]}

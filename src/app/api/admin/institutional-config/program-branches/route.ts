@@ -42,7 +42,7 @@ async function createProgramBranch(req: NextRequest, ctx: ApiChainContext) {
          RETURNING id, program_id, department_id, branch_code, branch_name, status, created_at, updated_at`,
         [programId, departmentId, branchCode, branchName, "active"]
       );
-      return r;
+      return { rows: r };
     });
     return ok({ programBranch: rows[0] }, 201);
   } catch (err) {

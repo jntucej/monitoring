@@ -46,6 +46,8 @@ function StudyMaterialsInner() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [fileUrl, setFileUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [subject, setSubject] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -65,27 +67,55 @@ function StudyMaterialsInner() {
   const submit = async () => {
     if (!focusClassId || !title.trim() || !subject.trim()) return;
     setBusy(true);
+    setError(null);
     try {
-      const res = await fetch("/api/faculty/study-materials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-        credentials: "include",
-        body: JSON.stringify({
-          class_id: focusClassId,
-          subject_code: subject.trim(),
-          title: title.trim(),
-          file_url: fileUrl.trim() || "#",
-          description: description.trim() || null,
-        }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const res = selectedFile
+        ? await (async () => {
+            const fd = new FormData();
+            fd.append("file", selectedFile);
+            fd.append("class_id", focusClassId);
+            fd.append("subject_code", subject.trim());
+            fd.append("title", title.trim());
+            if (description.trim())
+              fd.append("description", description.trim());
+            return fetch("/api/faculty/study-materials/upload", {
+              method: "POST",
+              headers: getAuthHeaders(),
+              credentials: "include",
+              body: fd,
+            });
+          })()
+        : await fetch("/api/faculty/study-materials", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...getAuthHeaders(),
+            },
+            credentials: "include",
+            body: JSON.stringify({
+              class_id: focusClassId,
+              subject_code: subject.trim(),
+              title: title.trim(),
+              file_url: fileUrl.trim() || "#",
+              description: description.trim() || null,
+            }),
+          });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        throw new Error(
+          err?.error?.message ?? err?.message ?? `HTTP ${res.status}`,
+        );
+      }
       await refresh();
       setTitle("");
       setDescription("");
       setFileUrl("");
+      setSelectedFile(null);
       setFormOpen(false);
       setJustAdded(true);
       setTimeout(() => setJustAdded(false), 2000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setBusy(false);
     }
@@ -155,6 +185,29 @@ function StudyMaterialsInner() {
                   className={`${INPUT_CLASS} font-mono sm:flex-1`}
                 />
               </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  className="text-xs text-text-secondary"
+                  htmlFor="material-file"
+                >
+                  Upload file (PDF / image / video) — optional; leave blank to
+                  use a URL
+                </label>
+                <input
+                  id="material-file"
+                  type="file"
+                  accept="application/pdf,image/*,video/mp4,video/webm"
+                  onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                  aria-label="Upload file"
+                  className={`${INPUT_CLASS} file:mr-2 file:border-0 file:bg-transparent file:text-sm`}
+                />
+                {selectedFile && (
+                  <span className="truncate text-xs text-text-secondary font-mono">
+                    {selectedFile.name} (
+                    {(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                  </span>
+                )}
+              </div>
               <input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -162,6 +215,11 @@ function StudyMaterialsInner() {
                 aria-label="Description"
                 className={INPUT_CLASS}
               />
+              {error && (
+                <p role="alert" className="text-sm text-text-error">
+                  {error}
+                </p>
+              )}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
@@ -174,7 +232,12 @@ function StudyMaterialsInner() {
                   type="button"
                   className={facultyButtonClass("primary", "md")}
                   onClick={submit}
-                  disabled={busy || !title.trim() || !subject.trim()}
+                  disabled={
+                    busy ||
+                    !title.trim() ||
+                    !subject.trim() ||
+                    (!selectedFile && !fileUrl.trim())
+                  }
                 >
                   {busy ? (
                     "Saving…"
@@ -231,7 +294,9 @@ function StudyMaterialsInner() {
                   </div>
                   <a
                     href={m.file_url || "#"}
-                    target={m.file_url.startsWith("http") ? "_blank" : undefined}
+                    target={
+                      m.file_url.startsWith("http") ? "_blank" : undefined
+                    }
                     rel="noreferrer"
                     className="inline-flex min-h-11 shrink-0 items-center px-2 text-xs font-medium text-action-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                   >

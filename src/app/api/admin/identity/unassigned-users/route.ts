@@ -17,7 +17,6 @@ interface UnassignedRow {
   suggested_roles: string[];
   valid_scopes: string[];
   responsible_admin: string | null;
-  status: string;
   created_at: string;
 }
 
