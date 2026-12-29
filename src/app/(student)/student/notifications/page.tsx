@@ -460,16 +460,19 @@ function Inner() {
           {all.map((n) => {
             const read = isAlertRead(n);
             return (
-              <li
-                key={`${n.kind}:${n.id}`}
-                className={`surface-card flex items-start gap-2 bg-bg-surface p-3 ${
-                  isPollRow(n) ? "ring-1 ring-info-500/40" : ""
-                } ${n.kind === "alert" && read ? "opacity-65" : ""}`}
-              >
-                <button
-                  onClick={() => setSelected(n)}
-                  className="min-w-0 flex-1 text-left"
+              <Link key={`${n.kind}:${n.id}`} href={`/student/notifications/${encodeURIComponent(n.id ?? "")}`} className="block">
+                <li
+                  className={`surface-card flex items-start gap-2 bg-bg-surface p-3 ${
+                    isPollRow(n) ? "ring-1 ring-info-500/40" : ""
+                  } ${n.kind === "alert" && read ? "opacity-65" : ""}`}
                 >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelected(n);
+                    }}
+                    className="min-w-0 flex-1 text-left"
+                  >
                   <div className="flex items-center gap-2">
                     {isPollRow(n) ? (
                       <>
@@ -518,7 +521,8 @@ function Inner() {
                   </button>
                 )}
               </li>
-            );
+                </Link>
+              );
           })}
         </ul>
       )}

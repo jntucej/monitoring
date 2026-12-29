@@ -102,6 +102,7 @@ export function useChatHub() {
   const [reactions, setReactions] = useState<Record<string, Reaction[]>>({});
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [prefs, setPrefs] = useState<GroupPrefs | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<"connected" | "connecting" | "disconnected">("disconnected");
   const esRef = useRef<EventSource | null>(null);
   const seenIds = useRef<Set<string>>(new Set());
   const activeSlugRef = useRef<string | null>(null);
@@ -179,6 +180,11 @@ export function useChatHub() {
     if (!t) return;
     const es = new EventSource(`/api/chat/groups/${encodeURIComponent(slug)}/stream`, { withCredentials: true });
     esRef.current = es;
+
+    setConnectionStatus("connecting");
+    es.onopen = () => setConnectionStatus("connected");
+    es.onerror = () => setConnectionStatus("disconnected");
+
     const onMessage = (ev: MessageEvent) => {
       try {
         const data = JSON.parse(ev.data) as HubMessage;
@@ -263,21 +269,43 @@ export function useChatHub() {
       const slug = activeSlugRef.current;
       if (!slug || !text.trim() || sending) return;
       setSending(true);
+      const metadata: Record<string, unknown> = { ...(opts?.metadata ?? {}) };
+      if (opts?.replyTo) {
+        metadata.reply_to = opts.replyTo;
+      }
+      if (file) {
+        metadata.attachments = [{ name: file.name, size: file.size, type: file.type }];
+      }
+
+      // ── Optimistic Update ────────────────────────────────────────────────
+      const optimisticId = `opt-${Date.now()}`;
+      const user = useAuthStore.getState().user;
+      const optimisticMsg: HubMessage = {
+        id: optimisticId,
+        sender_kind: "user",
+        message_type: opts?.replyTo ? "reply" : (opts?.type ?? "text"),
+        body: text.trim(),
+        ref_kind: null,
+        ref_id: null,
+        metadata,
+        created_at: new Date().toISOString(),
+        sender_name: user?.name ?? "Me",
+        sender_role: user?.role ?? "student",
+        sender_id: user?.id,
+        noted_at: null,
+      };
+
+      setMessages((prev) => [...prev, optimisticMsg]);
+      // ─────────────────────────────────────────────────────────────────────
+
       try {
         const t = useAuthStore.getState().token;
-        const metadata: Record<string, unknown> = { ...(opts?.metadata ?? {}) };
-        if (opts?.replyTo) {
-          metadata.reply_to = opts.replyTo;
-        }
-        if (file) {
-          metadata.attachments = [{ name: file.name, size: file.size, type: file.type }];
-        }
         const res = await fetch(`/api/chat/groups/${encodeURIComponent(slug)}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` },
           body: JSON.stringify({
             body: text.trim(),
-            message_type: opts?.replyTo ? "reply" : (opts?.type ?? "text"),
+            message_type: optimisticMsg.message_type,
             metadata,
           }),
         });
@@ -285,18 +313,28 @@ export function useChatHub() {
         const body = await res.json();
         const userMsg = body?.data?.message as HubMessage | undefined;
         const agentMsg = body?.data?.agent_reply as HubMessage | undefined;
+        
         setMessages((prev) => {
-          let next = userMsg ? [...prev, userMsg] : prev;
+          // Replace the optimistic message with the real one.
+          const filtered = prev.filter((m) => m.id !== optimisticId);
+          let next = userMsg ? [...filtered, userMsg] : filtered;
           if (userMsg?.id) seenIds.current.add(userMsg.id);
           if (agentMsg) next = [...next, agentMsg];
           if (agentMsg?.id) seenIds.current.add(agentMsg.id);
           return next;
         });
+      } catch (err) {
+        // Rollback on failure.
+        setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
+        void toast?.addToast({
+          message: "Failed to send message. Please try again.",
+          variant: "danger",
+        });
       } finally {
         setSending(false);
       }
     },
-    [sending],
+    [sending, toast],
   );
 
   const toggleReaction = useCallback(async (messageId: string, emoji: string) => {
@@ -424,5 +462,6 @@ export function useChatHub() {
     toggleReaction,
     setNotificationPrefs,
     markRead,
+    connectionStatus,
   };
 }

@@ -214,61 +214,61 @@
       "pages": [
         {
           "id": "identity-overview",
-          "href": "/identity",
+          "href": "/sysadmin/identity",
           "title": "Identity Overview",
           "kind": "cockpit"
         },
         {
           "id": "identity-users",
-          "href": "/identity/users",
+          "href": "/sysadmin/identity/users",
           "title": "Users",
           "kind": "table"
         },
         {
           "id": "identity-provisioning",
-          "href": "/identity/provisioning",
+          "href": "/sysadmin/identity/provisioning",
           "title": "Provisioning",
           "kind": "tabbed"
         },
         {
           "id": "identity-imports",
-          "href": "/identity/imports",
+          "href": "/sysadmin/identity/imports",
           "title": "Import & Sync",
           "kind": "table"
         },
         {
           "id": "identity-roles",
-          "href": "/identity/roles",
+          "href": "/sysadmin/identity/roles",
           "title": "Roles & Permissions",
           "kind": "tabbed"
         },
         {
           "id": "identity-providers",
-          "href": "/identity/providers",
+          "href": "/sysadmin/identity/providers",
           "title": "Identity Providers",
           "kind": "cards"
         },
         {
           "id": "identity-sso",
-          "href": "/identity/sso",
+          "href": "/sysadmin/identity/sso",
           "title": "SSO Configuration",
           "kind": "form"
         },
         {
           "id": "identity-sessions",
-          "href": "/identity/sessions",
+          "href": "/sysadmin/identity/sessions",
           "title": "Sessions & Devices",
           "kind": "table"
         },
         {
           "id": "identity-audit",
-          "href": "/identity/audit",
+          "href": "/sysadmin/identity/audit",
           "title": "Audit & Security",
           "kind": "timeline+table"
         },
         {
           "id": "identity-settings",
-          "href": "/identity/settings",
+          "href": "/sysadmin/identity/settings",
           "title": "IAM Settings",
           "kind": "form"
         }

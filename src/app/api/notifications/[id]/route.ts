@@ -1,9 +1,12 @@
 // src/app/api/notifications/[id]/route.ts
-// PATCH /api/notifications/[id] — mark a notification read or unread for its
-// recipient. Body: { "read"?: boolean } (defaults to read=true; "unread":
-// true is also accepted for backwards compatibility).
+// GET    /api/notifications/[id] — fetch a single notification's full details
+//        for its recipient (ownership rules mirror PATCH/DELETE).
+// PATCH  /api/notifications/[id] — mark a notification read or unread for its
+//        recipient. Body: { "read"?: boolean } (defaults to read=true; "unread":
+//        true is also accepted for backwards compatibility).
 
 import { NextRequest } from "next/server";
+import { withApiChain } from "@/lib/api-chain";
 import { withMutationGuard } from "@/server/http/mutation-guard";
 import { ok, fail } from "@/server/http/response";
 import { query } from "@/lib/db";
@@ -23,6 +26,56 @@ async function resolveReadFlag(req: NextRequest): Promise<boolean> {
     // Empty/non-JSON body keeps the legacy "mark as read" behavior.
   }
   return true;
+}
+
+async function handleGet(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
+  const id = getId(req);
+  if (!id) return fail("VALIDATION_ERROR", "id required", 400);
+
+  // Ownership: recipient may read rows addressed to them, their role, or
+  // campus-wide broadcasts. Admins/sysadmins may read any.
+  const isPrivileged = auth.role === "admin" || auth.role === "sysadmin";
+
+  const sql = isPrivileged
+    ? `SELECT id, recipient_id, recipient_type, type, title, message, body,
+              kind, priority, audience, created_at, read_at,
+              data, ticket_number
+         FROM public.notifications
+        WHERE id = $1`
+    : `SELECT id, recipient_id, recipient_type, type, title, message, body,
+              kind, priority, audience, created_at, read_at,
+              data, ticket_number
+         FROM public.notifications
+        WHERE id = $1
+          AND (
+            recipient_id = $2
+            OR recipient_type = $3
+            OR recipient_id = 'all'
+            OR recipient_type = 'all'
+          )`;
+
+  const params = isPrivileged ? [id] : [id, auth.userId, auth.role];
+
+  const { rows, rowCount } = await query<{
+    id: string;
+    recipient_id: string;
+    recipient_type: string;
+    type: string;
+    title: string;
+    message: string | null;
+    body: string | null;
+    kind: string | null;
+    priority: string | null;
+    audience: string | null;
+    created_at: string;
+    read_at: string | null;
+    data: Record<string, unknown> | null;
+    ticket_number: string | null;
+  }>(sql, params);
+
+  if (!rowCount || !rows[0]) return fail("NOT_FOUND", "Notification not found", 404);
+
+  return ok(rows[0]);
 }
 
 async function handlePatch(req: NextRequest, { auth }: { auth: AuthContext }): Promise<Response> {
@@ -92,5 +145,10 @@ async function handleDelete(req: NextRequest, { auth }: { auth: AuthContext }): 
   return ok({ deleted: true, id });
 }
 
+export const GET = withApiChain(handleGet, {
+  route: "/api/notifications/[id]",
+  auth: "user",
+  rateLimit: { keyPrefix: "notification_detail", maxRequests: 60, windowMs: 60_000 },
+});
 export const PATCH = withMutationGuard(handlePatch);
 export const DELETE = withMutationGuard(handleDelete);

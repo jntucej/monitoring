@@ -41,6 +41,22 @@ const AUDIENCE_OPTIONS = [
   { value: "faculty", label: "Faculty" },
   { value: "student", label: "Students" },
   { value: "staff", label: "Staff" },
+  { value: "guardian", label: "Guardians / Parents" },
+  { value: "principal", label: "Principal" },
+  { value: "hod", label: "HODs" },
+  { value: "dean", label: "Deans" },
+];
+
+const DEPARTMENT_OPTIONS = [
+  "Computer Science", "Electronics", "Mechanical", "Civil", "Electrical",
+  "Information Technology", "Chemical", "Biotechnology", "Mathematics",
+  "Physics", "Chemistry", "English", "Management", "Commerce",
+];
+
+const CLASS_OPTIONS = [
+  "CSE-1", "CSE-2", "CSE-3", "CSE-4", "ECE-1", "ECE-2", "ECE-3", "ECE-4",
+  "MECH-1", "MECH-2", "MECH-3", "MECH-4", "CIVIL-1", "CIVIL-2", "CIVIL-3", "CIVIL-4",
+  "IT-1", "IT-2", "IT-3", "IT-4", "EEE-1", "EEE-2", "EEE-3", "EEE-4",
 ];
 
 const PRIORITY_OPTIONS = [
@@ -59,6 +75,15 @@ export function AnnouncementsManager() {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [audience, setAudience] = useState("all");
+  const [targetRoles, setTargetRoles] = useState<string[]>([]);
+  const [targetDepartments, setTargetDepartments] = useState<string[]>([]);
+  const [targetClasses, setTargetClasses] = useState<string[]>([]);
+  const [targetUsers, setTargetUsers] = useState<string>("");
+  const [requireAcknowledgement, setRequireAcknowledgement] = useState(false);
+  const [links, setLinks] = useState<Array<{ url: string; label: string }>>([]);
+  const [newLinkUrl, setNewLinkUrl] = useState("");
+  const [newLinkLabel, setNewLinkLabel] = useState("");
+  const [attachments, setAttachments] = useState<Array<{ type: string; url: string; label?: string; mimeType?: string }>>([]);
   const [priority, setPriority] = useState("medium");
   const [publishNow, setPublishNow] = useState(true);
   const [publishAt, setPublishAt] = useState("");
@@ -99,6 +124,18 @@ export function AnnouncementsManager() {
           title: title.trim(),
           message: message.trim(),
           audience,
+          targetRoles: targetRoles.length > 0 ? targetRoles : (audience === "all" ? ["all"] : [audience]),
+          targetDepartments,
+          targetClasses,
+          targetUsers: targetUsers
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+          requireAcknowledgement,
+          attachments: [
+            ...links.map((l) => ({ type: "link", url: l.url, label: l.label || l.url })),
+            ...attachments,
+          ],
           priority,
           publishAt: publishNow ? undefined : publishAt || undefined,
           publishNow,
@@ -228,15 +265,274 @@ export function AnnouncementsManager() {
                 ))}
               </select>
             </div>
-            <textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              required
-              rows={3}
-              placeholder="Message body..."
-              maxLength={10000}
-              className="surface-card w-full p-2 text-sm"
+
+            {/* Enterprise recipient targeting */}
+            <div className="space-y-3 rounded-lg border border-border bg-bg-surface p-3">
+              <p className="text-sm font-semibold text-text-primary">Recipient Targeting (Enterprise)</p>
+              <p className="text-xs text-text-muted">
+                Leave all empty to use the audience dropdown above. Selecting any option below overrides the audience.
+              </p>
+
+              {/* Roles */}
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1">Target Roles</label>
+                <div className="flex flex-wrap gap-2">
+                  {AUDIENCE_OPTIONS.filter((o) => o.value !== "all").map((o) => (
+                    <label key={o.value} className="flex items-center gap-1.5 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={targetRoles.includes(o.value)}
+                        onChange={(e) => {
+                          if (e.target.checked) setTargetRoles([...targetRoles, o.value]);
+                          else setTargetRoles(targetRoles.filter((r) => r !== o.value));
+                        }}
+                        className="rounded border-border"
+                      />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Departments */}
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1">Target Departments</label>
+                <select
+                  multiple
+                  value={targetDepartments}
+                  onChange={(e) => {
+                    const selected = Array.from(e.target.selectedOptions, (o) => o.value);
+                    setTargetDepartments(selected);
+                  }}
+                  className="surface-card p-2 text-sm w-full"
+                  size={4}
+                >
+                  {DEPARTMENT_OPTIONS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Classes */}
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1">Target Classes / Sections</label>
+                <select
+                  multiple
+                  value={targetClasses}
+                  onChange={(e) => {
+                    const selected = Array.from(e.target.selectedOptions, (o) => o.value);
+                    setTargetClasses(selected);
+                  }}
+                  className="surface-card p-2 text-sm w-full"
+                  size={4}
+                >
+                  {CLASS_OPTIONS.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Individual users */}
+              <div>
+                <label className="block text-xs font-medium text-text-secondary mb-1">
+                  Target Individual Users (comma-separated user IDs)
+                </label>
+                <input
+                  value={targetUsers}
+                  onChange={(e) => setTargetUsers(e.target.value)}
+                  placeholder="uuid1, uuid2, ..."
+                  className="surface-card p-2 text-sm w-full"
+                />
+              </div>
+
+              {/* Require acknowledgement */}
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={requireAcknowledgement}
+                  onChange={(e) => setRequireAcknowledgement(e.target.checked)}
+                  className="rounded border-border"
+                />
+                Require acknowledgement (recipients must confirm they read this)
+              </label>
+            </div>
+
+            {/* Rich content: links & attachments */}
+            <div className="space-y-3 rounded-lg border border-border bg-bg-surface p-3">
+              <p className="text-sm font-semibold text-text-primary">Rich Content (Links & Files)</p>
+
+              {/* Add link */}
+              <div className="flex gap-2">
+                <input
+                  value={newLinkUrl}
+                  onChange={(e) => setNewLinkUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="surface-card p-2 text-sm flex-1"
+                />
+                <input
+                  value={newLinkLabel}
+                  onChange={(e) => setNewLinkLabel(e.target.value)}
+                  placeholder="Label (optional)"
+                  className="surface-card p-2 text-sm w-40"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newLinkUrl.trim()) {
+                      setLinks([...links, { url: newLinkUrl.trim(), label: newLinkLabel.trim() }]);
+                      setNewLinkUrl("");
+                      setNewLinkLabel("");
+                    }
+                  }}
+                  className="surface-card px-3 py-2 text-sm font-medium hover:bg-bg-elevated"
+                >
+                  Add Link
+                </button>
+              </div>
+
+              {/* Links list */}
+              {links.length > 0 && (
+                <div className="space-y-1">
+                  {links.map((l, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs">
+                      <span className="text-action-primary truncate flex-1">{l.label || l.url}</span>
+                      <button
+                        type="button"
+                        onClick={() => setLinks(links.filter((_, j) => j !== i))}
+                        className="text-action-danger hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Drag-and-drop file upload */}
+              <div
+                onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const files = Array.from(e.dataTransfer.files);
+                  for (const file of files) {
+                    const form = new FormData();
+                    form.append("file", file);
+                    try {
+                      const res = await fetch("/api/admin/announcements/upload", {
+                        method: "POST",
+                        headers: getAuthHeaders(),
+                        body: form,
+                      });
+                      const result = await res.json();
+                      if (res.ok && result.data) {
+                        setAttachments((prev) => [...prev, result.data]);
+                        addToast({ variant: "success", title: "Uploaded", message: file.name });
+                      } else {
+                        addToast({ variant: "error", title: "Upload failed", message: result?.message ?? "Could not upload file." });
+                      }
+                    } catch {
+                      addToast({ variant: "error", title: "Upload failed", message: file.name });
+                    }
+                  }
+                }}
+                onClick={() => {
+                  const input = document.querySelector<HTMLInputElement>("#announcement-file-input");
+                  input?.click();
+                }}
+                className="rounded-lg border-2 border-dashed border-border bg-bg-elevated p-6 text-center text-sm text-text-muted hover:border-action-primary transition-colors cursor-pointer"
+              >
+                <p className="font-medium">Drag & drop files here, or click to select</p>
+                <p className="text-xs mt-1">PDF, DOC, XLS, images (JPG/PNG/GIF/WebP), videos (MP4/WebM), text — max 25 MB each</p>
+                <input
+                  id="announcement-file-input"
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.txt"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    for (const file of files) {
+                      const form = new FormData();
+                      form.append("file", file);
+                      try {
+                        const res = await fetch("/api/admin/announcements/upload", {
+                          method: "POST",
+                          headers: getAuthHeaders(),
+                          body: form,
+                        });
+                        const result = await res.json();
+                        if (res.ok && result.data) {
+                          setAttachments((prev) => [...prev, result.data]);
+                          addToast({ variant: "success", title: "Uploaded", message: file.name });
+                        } else {
+                          addToast({ variant: "error", title: "Upload failed", message: result?.message ?? "Could not upload file." });
+                        }
+                      } catch {
+                        addToast({ variant: "error", title: "Upload failed", message: file.name });
+                      }
+                    }
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+
+              {/* Uploaded files list */}
+              {attachments.length > 0 && (
+                <div className="space-y-1">
+                  {attachments.map((a, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs">
+                      <span className="text-xs uppercase font-medium text-text-muted w-12">{a.type}</span>
+                      <span className="text-action-primary truncate flex-1">{a.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => setAttachments(attachments.filter((_, j) => j !== i))}
+                        className="text-action-danger hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {/* Rich text editor toolbar */}
+            <div className="flex flex-wrap gap-1 rounded-t-lg border border-border bg-bg-elevated p-1">
+              {[
+                { cmd: "bold", label: "B", style: "font-bold" },
+                { cmd: "italic", label: "I", style: "italic" },
+                { cmd: "underline", label: "U", style: "underline" },
+                { cmd: "insertUnorderedList", label: "• List", style: "" },
+                { cmd: "insertOrderedList", label: "1. List", style: "" },
+                { cmd: "createLink", label: "Link", style: "" },
+              ].map((btn) => (
+                <button
+                  key={btn.cmd}
+                  type="button"
+                  onClick={() => {
+                    if (btn.cmd === "createLink") {
+                      const url = prompt("Enter URL:");
+                      if (url) document.execCommand(btn.cmd, false, url);
+                    } else {
+                      document.execCommand(btn.cmd, false);
+                    }
+                    const editor = document.getElementById("rich-editor");
+                    if (editor) setMessage(editor.innerHTML);
+                  }}
+                  className={`surface-card px-2 py-1 text-xs hover:bg-bg-surface ${btn.style}`}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+            <div
+              id="rich-editor"
+              contentEditable
+              onInput={(e) => setMessage((e.target as HTMLElement).innerHTML)}
+              className="surface-card w-full p-3 text-sm min-h-[120px] border border-border rounded-b-lg focus:outline-none focus:ring-1 focus:ring-action-primary"
+              dangerouslySetInnerHTML={{ __html: message }}
             />
+            <input type="hidden" name="message" value={message} />
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
                 <input

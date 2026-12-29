@@ -131,22 +131,49 @@ export function MessageList({
     return () => window.removeEventListener("chat:jump-to", handler);
   }, []);
 
-  // Group consecutive same-sender messages (avatar shown on first of a run).
+  // Group consecutive same-sender messages and compute bubble radii for clustering.
   const rendered = useMemo(() => {
-    const out: { msg: HubMessage; showAvatar: boolean; newDay: string | null; isUnread: boolean }[] = [];
+    const out: {
+      msg: HubMessage;
+      showAvatar: boolean;
+      newDay: string | null;
+      isUnread: boolean;
+      position: "first" | "middle" | "last" | "single";
+    }[] = [];
+
     let lastDay = "";
-    let lastSender: string | null = null;
-    // Unread boundary: the first message with an id present in the unseen set
-    // is marked; the hub clears local unread on open, so new live arrivals
-    // while the group is open get the divider on their index.
     const unreadFromIndex = messages.findIndex((m) => m.metadata?._justArrived === true);
+
     messages.forEach((m, i) => {
       const dk = dayKey(m.created_at);
       const newDay = dk !== lastDay ? m.created_at : null;
       lastDay = dk;
-      const showAvatar = m.sender_kind !== "user" || m.sender_id !== lastSender || newDay !== null;
-      lastSender = m.sender_kind === "user" ? m.sender_id ?? null : m.sender_kind;
-      out.push({ msg: m, showAvatar: Boolean(showAvatar), newDay, isUnread: i > unreadFromIndex && unreadFromIndex >= 0 });
+
+      const prev = messages[i - 1];
+      const next = messages[i + 1];
+      
+      const sameAsPrev = prev && 
+        (prev.sender_id === m.sender_id || (prev.sender_kind === m.sender_kind && prev.sender_kind !== "user")) && 
+        dayKey(prev.created_at) === dk && 
+        !newDay;
+        
+      const sameAsNext = next && 
+        (next.sender_id === m.sender_id || (next.sender_kind === m.sender_kind && next.sender_kind !== "user")) && 
+        dayKey(next.created_at) === dk &&
+        dayKey(next.created_at) === dayKey(m.created_at); // same day
+
+      let position: "first" | "middle" | "last" | "single" = "single";
+      if (sameAsPrev && sameAsNext) position = "middle";
+      else if (sameAsPrev) position = "last";
+      else if (sameAsNext) position = "first";
+
+      out.push({
+        msg: m,
+        showAvatar: !sameAsPrev,
+        newDay,
+        isUnread: i > unreadFromIndex && unreadFromIndex >= 0,
+        position
+      });
     });
     return out;
   }, [messages]);
@@ -215,6 +242,7 @@ export function MessageList({
               m={m}
               group={group}
               showAvatar={showAvatar}
+              position={position}
               reactions={m.id ? reactions[m.id] ?? [] : []}
               currentUserId={currentUserId}
               onReact={(emoji) => m.id && onReact(m.id, emoji)}
@@ -359,6 +387,7 @@ function MessageRow({
   m,
   group,
   showAvatar,
+  position,
   reactions,
   currentUserId,
   onReact,
@@ -372,6 +401,7 @@ function MessageRow({
   m: HubMessage;
   group: HubGroup;
   showAvatar: boolean;
+  position: "first" | "middle" | "last" | "single";
   reactions: Reaction[];
   currentUserId: string | null;
   onReact: (emoji: string) => void;
@@ -385,10 +415,27 @@ function MessageRow({
 }) {
   const isSystem = m.sender_kind === "system";
   const isAgent = m.sender_kind === "agent";
+  const isOwn = m.sender_id === currentUserId && m.sender_kind === "user";
   const isOfficial = isAgent || m.metadata?.official === true || ["circular_card", "approval_card"].includes(m.message_type);
   const isRecalled = Boolean(m.deleted_at || m.recalled_at);
   const replyTo = typeof m.metadata?.reply_to === "string" ? m.metadata.reply_to : null;
   const replyPreview = m.metadata?.reply_preview as { name?: string; body?: string } | undefined;
+
+  // Bubble radii logic: first/middle/last/single.
+  const radii = useMemo(() => {
+    const base = "1.1rem";
+    const flat = "0.2rem";
+    if (isOwn) {
+      if (position === "first") return `${base} ${base} ${flat} ${base}`;
+      if (position === "middle") return `${base} ${flat} ${flat} ${base}`;
+      if (position === "last") return `${base} ${flat} ${base} ${base}`;
+      return `${base} ${base} ${base} ${base}`;
+    }
+    if (position === "first") return `${base} ${base} ${base} ${flat}`;
+    if (position === "middle") return `${flat} ${base} ${base} ${flat}`;
+    if (position === "last") return `${flat} ${base} ${base} ${base}`;
+    return `${base} ${base} ${base} ${base}`;
+  }, [isOwn, position]);
 
   if (isSystem) {
     return (
@@ -401,25 +448,25 @@ function MessageRow({
   return (
     <div
       data-msg={m.id}
-      className={`group/msg relative flex gap-2.5 py-1.5 transition-colors ${showAvatar ? "mt-2.5" : ""}`}
+      className={`group/msg relative flex gap-2.5 py-0.5 transition-colors ${showAvatar ? "mt-2.5" : ""} ${isOwn ? "flex-row-reverse" : ""}`}
     >
-      {showAvatar ? (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center">
-              <Avatar className="h-9 w-9">
-                <AvatarImage src={undefined} alt={m.sender_name ?? "Member"} />
-                <AvatarFallback>{(m.sender_name ?? "Member").slice(0, 2).toUpperCase()}</AvatarFallback>
-              </Avatar>
-          </div>
+      <div className="flex w-9 shrink-0 flex-col items-center">
+        {showAvatar ? (
+          <Avatar className="h-9 w-9">
+            <AvatarImage src={undefined} alt={m.sender_name ?? "Member"} />
+            <AvatarFallback>{(m.sender_name ?? "Member").slice(0, 2).toUpperCase()}</AvatarFallback>
+          </Avatar>
         ) : (
-          <span className="mt-1 block w-fit text-[9px] tabular-nums text-text-muted/70 opacity-0 transition-opacity group-hover/msg:opacity-100">
+          <span className="block w-fit text-[9px] tabular-nums text-text-muted/70 opacity-0 transition-opacity group-hover/msg:opacity-100">
             {timeLabel(m.created_at)}
           </span>
         )}
+      </div>
 
-      <div className="min-w-0 flex-1">
+      <div className={`min-w-0 flex-1 flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
         {showAvatar && (
-          <div className="flex items-baseline gap-2">
-            <span className={`text-[13px] font-semibold ${isAgent ? "text-action-primary" : "text-text-primary"}`}>
+          <div className={`flex items-baseline gap-2 mb-0.5 ${isOwn ? "flex-row-reverse" : ""}`}>
+            <span className={`text-[12px] font-semibold ${isAgent ? "text-action-primary" : "text-text-primary"}`}>
               {m.sender_name ?? (isAgent ? "Campus Copilot" : "Member")}
             </span>
             {isOfficial && (
@@ -431,113 +478,129 @@ function MessageRow({
           </div>
         )}
 
-        {replyPreview && (
-          <Button variant="ghost" size="sm" type="button" onClick={() => replyTo && onJumpTo(replyTo)} className="mt-1 flex w-fit items-center gap-2 rounded-md border-l-2 border-action-primary/40 bg-bg-elevated px-2 py-1 text-left text-[11px] text-text-muted hover:bg-bg-elevated/70">
-            <span className="font-medium text-text-secondary">{replyPreview.name}</span>
-            <span className="max-w-[220px] truncate">{replyPreview.body}</span>
-          </Button>
-        )}
+        <div className={`max-w-[85%] md:max-w-[70%] flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
+          {replyPreview && (
+            <Button variant="ghost" size="sm" type="button" onClick={() => replyTo && onJumpTo(replyTo)} className={`mb-1 flex w-fit items-center gap-2 rounded-md border-l-2 border-action-primary/40 bg-bg-elevated px-2 py-1 text-left text-[11px] text-text-muted hover:bg-bg-elevated/70`}>
+              <span className="font-medium text-text-secondary">{replyPreview.name}</span>
+              <span className="max-w-[220px] truncate">{replyPreview.body}</span>
+            </Button>
+          )}
 
-        <p className={`mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed ${isRecalled ? "italic text-text-muted line-through" : "text-text-primary"}`}>
-          {isRecalled ? m.deleted_at ? "Message removed" : "Message recalled" : m.body}
-        </p>
+          <div
+            className={`relative rounded-2xl px-3 py-2 text-[13.5px] leading-relaxed transition-all shadow-sm ${
+              isOwn
+                ? "bg-action-primary text-white"
+                : "bg-bg-surface border border-border-subtle text-text-primary"
+            } ${isRecalled ? "italic opacity-60" : ""}`}
+            style={{ borderRadius: radii }}
+          >
+            <p className={isRecalled ? "line-through" : ""}>
+              {isRecalled ? (m.deleted_at ? "Message removed" : "Message recalled") : m.body}
+            </p>
 
-        {/* Noted acknowledgement on circular/approval cards */}
-        {["circular_card", "approval_card"].includes(m.message_type) && !isRecalled && (
-          <div className="mt-1.5">
-            {m.noted_at ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                <Check className="h-3 w-3" /> Noted
-              </span>
-            ) : (
-              m.id && (
-                <Button variant="primary" size="sm" type="button" onClick={() => void fetch(`/api/chat/messages/${m.id}/noted`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` }, body: "{}" }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")))} className="px-2 py-0.5 text-[11px]">
-
-                  Mark Noted
-                  </Button>
-              )
+            {/* Noted acknowledgement on circular/approval cards */}
+            {["circular_card", "approval_card"].includes(m.message_type) && !isRecalled && (
+              <div className="mt-2 border-t border-white/20 pt-1.5">
+                {m.noted_at ? (
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${isOwn ? "text-white" : "text-emerald-600 dark:text-emerald-400"}`}>
+                    <Check className="h-3 w-3" /> Noted
+                  </span>
+                ) : (
+                  m.id && (
+                    <Button
+                      variant={isOwn ? "secondary" : "primary"}
+                      size="sm"
+                      type="button"
+                      onClick={() => void fetch(`/api/chat/messages/${m.id}/noted`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${useAuthStore.getState().token}` }, body: "{}" }).then(() => window.dispatchEvent(new CustomEvent("chat:refresh-messages")))}
+                      className="h-6 px-2 py-0 text-[10px] font-bold"
+                    >
+                      Mark Noted
+                    </Button>
+                  )
+                )}
+              </div>
             )}
           </div>
-        )}
 
-        {/* Attachment chips — only rendered when the server actually supplied
-             attachment metadata (no fake/placeholder chips). */}
-        {Array.isArray(m.metadata?.attachments) && m.metadata.attachments.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {(m.metadata.attachments as Array<{ name: string; size?: number; url?: string; kind?: string }>).map(
-              (a, i) => (
-                <a
-                  key={i}
-                  href={a.url ?? "#"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download
-                  className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-base px-2 py-1 text-xs text-text-secondary hover:bg-bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary"
-                >
-                  <Paperclip className="h-3.5 w-3.5 shrink-0 text-text-muted" />
-                  <span className="truncate">{a.name}</span>
-                  {a.size != null && (
-                    <span className="text-text-muted/70">{((a.size / 1024) / 1024).toFixed(2)} MB</span>
-                  )}
-                </a>
-              ),
-            )}
-          </div>
-        )}
-
-        {/* Reaction chips — click the emoji to toggle; click the count to see who reacted. */}
-        {reactions.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1">
-            {reactions.map((r) => (
-              <Button
-                key={r.emoji}
-                variant="secondary"
-                size="sm"
-                onClick={() => onReact(r.emoji)}
-                onClickCapture={(e) => {
-                  // Clicking the count badge (right portion) opens participants instead of toggling.
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  if (e.clientX > rect.left + rect.width * 0.62) {
-                    e.preventDefault();
-                    openParticipants(r.emoji);
+          {/* Attachment chips / Inline Images */}
+          {Array.isArray(m.metadata?.attachments) && m.metadata.attachments.length > 0 && (
+            <div className={`mt-1.5 flex flex-wrap gap-1.5 ${isOwn ? "justify-end" : "justify-start"}`}>
+              {(m.metadata.attachments as Array<{ name: string; size?: number; url?: string; type?: string }>).map(
+                (a, i) => {
+                  const isImg = a.type?.startsWith("image/") || /\.(jpg|jpeg|png|gif|webp)$/i.test(a.name);
+                  if (isImg && a.url) {
+                    return (
+                      <div key={i} className="overflow-hidden rounded-lg border border-border-subtle bg-bg-surface shadow-sm">
+                        <img
+                          src={a.url}
+                          alt={a.name}
+                          className="max-h-64 max-w-full object-cover cursor-pointer hover:opacity-90"
+                          onClick={() => window.open(a.url, "_blank")}
+                        />
+                      </div>
+                    );
                   }
-                }}
-                aria-pressed={r.reacted_by_me}
-                title={r.reacted_by_me ? "Remove your reaction" : "React"}
-                className="rounded-full px-1.5 py-0.5 text-[12px] transition-colors"
-              >
-                <span>{r.emoji}</span>
-                <span className="tabular-nums text-[10px] text-text-muted">{r.count}</span>
-              </Button>
-            ))}
-          </div>
-        )}
+                  return (
+                    <a
+                      key={i}
+                      href={a.url ?? "#"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download
+                      className={`flex items-center gap-1.5 rounded-lg border border-border-subtle px-2 py-1 text-xs transition-colors ${
+                        isOwn ? "bg-action-primary/10 text-action-primary border-action-primary/20 hover:bg-action-primary/20" : "bg-bg-base text-text-secondary hover:bg-bg-elevated"
+                      }`}
+                    >
+                      <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate max-w-[120px]">{a.name}</span>
+                      {a.size != null && (
+                        <span className="opacity-70">{(a.size / 1024 / 1024).toFixed(1)}MB</span>
+                      )}
+                    </a>
+                  );
+                },
+              )}
+            </div>
+          )}
+
+          {/* Reaction chips */}
+          {reactions.length > 0 && (
+            <div className={`mt-1 flex flex-wrap items-center gap-1 ${isOwn ? "justify-end" : "justify-start"}`}>
+              {reactions.map((r) => (
+                <Button
+                  key={r.emoji}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onReact(r.emoji)}
+                  onClickCapture={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    if (e.clientX > rect.left + rect.width * 0.62) {
+                      e.preventDefault();
+                      openParticipants(r.emoji);
+                    }
+                  }}
+                  aria-pressed={r.reacted_by_me}
+                  className={`h-6 rounded-full px-1.5 py-0 text-[11px] transition-colors border ${
+                    r.reacted_by_me ? "bg-action-primary/10 border-action-primary/30 text-action-primary" : "border-border-subtle"
+                  }`}
+                >
+                  <span>{r.emoji}</span>
+                  <span className="ml-1 tabular-nums font-semibold">{r.count}</span>
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      /* Hover action bar on desktop; on mobile it renders as a tap target for reply/quick reactions. */
-      <div className="absolute -top-2.5 right-3 z-10 flex items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-surface p-0.5 shadow-sm md:group-hover/msg:flex">
+      {/* Hover action bar */}
+      <div className={`absolute -top-3 z-10 hidden items-center gap-0.5 rounded-lg border border-border-subtle bg-bg-surface p-0.5 shadow-md md:group-hover/msg:flex ${isOwn ? "right-[100%] mr-2" : "left-[100%] ml-2"}`}>
         <QuickReactions onPick={openEmojiPicker} />
-        <Button
-          variant="ghost"
-          size="sm"
-          type="button"
-          onClick={() => openEmojiPicker("")}
-          title="Open emoji picker"
-          className="h-7 w-7"
-          aria-haspopup="dialog"
-        >
-          <Smile className="h-4 w-4" />
-        </Button>
-        <Button variant="ghost" size="sm" type="button" onClick={onReply} title="Reply" className="h-7 w-7">
-          <span className="text-[13px] leading-none">↩</span>
-        </Button>
-        <Button variant="ghost" size="sm" type="button" onClick={onCopy} title="Copy message" className="h-7 w-7">
-          <Copy className="h-4 w-4" />
-        </Button>
-        {m.sender_kind === "user" && Boolean(m.id) && !isRecalled && (
-          <Button variant="danger" size="sm" type="button" onClick={onDelete} title="Recall message" className="h-7 w-7">
-            <Trash2 className="h-4 w-4" />
-          </Button>
+        <Button variant="ghost" size="sm" type="button" onClick={() => openEmojiPicker("")} title="More reactions" className="h-7 w-7"><Smile className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="sm" type="button" onClick={onReply} title="Reply" className="h-7 w-7">↩</Button>
+        <Button variant="ghost" size="sm" type="button" onClick={onCopy} title="Copy" className="h-7 w-7"><Copy className="h-4 w-4" /></Button>
+        {isOwn && !isRecalled && (
+          <Button variant="danger" size="sm" type="button" onClick={onDelete} title="Recall" className="h-7 w-7 text-action-danger"><Trash2 className="h-4 w-4" /></Button>
         )}
       </div>
     </div>

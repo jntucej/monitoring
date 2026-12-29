@@ -145,24 +145,26 @@ function StaffNotificationsInner() {
           ) : (
             <div className="divide-y divide-slate-800 min-w-0">
               {notifs.map((n) => (
-                <div key={n.id} className="px-4 py-3 min-w-0">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-text-primary truncate">{n.title ?? "Notification"}</p>
-                      {n.body && <p className="text-xs text-text-muted mt-0.5 line-clamp-2">{n.body}</p>}
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs text-text-muted capitalize">{n.type ?? "general"}</p>
-                      {n.created_at && (
-                        <p className="text-xs text-text-muted">
-                          {new Date(n.created_at).toLocaleDateString("en-IN", {
-                            day: "2-digit", month: "short",
-                          })}
-                        </p>
-                      )}
+                <Link key={n.id} href={`/staff/notifications/${encodeURIComponent(n.id ?? "")}`} className="block">
+                  <div className="px-4 py-3 min-w-0 surface-card bg-bg-surface hover:bg-bg-elevated transition-colors">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-text-primary truncate">{n.title ?? "Notification"}</p>
+                        {n.body && <p className="text-xs text-text-muted mt-0.5 line-clamp-2">{n.body}</p>}
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-xs text-text-muted capitalize">{n.type ?? "general"}</p>
+                        {n.created_at && (
+                          <p className="text-xs text-text-muted">
+                            {new Date(n.created_at).toLocaleDateString("en-IN", {
+                              day: "2-digit", month: "short",
+                            })}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}

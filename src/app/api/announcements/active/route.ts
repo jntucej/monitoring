@@ -69,8 +69,30 @@ async function handleGet(req: NextRequest) {
         .filter((a: Record<string, unknown>) => {
           if (dismissedIds.has(a.id as string)) return false;
           if (a.expires_at && new Date(a.expires_at as string) < new Date()) return false;
+
+          // Enterprise targeting check
+          const targetRoles = (a.target_roles as string[]) ?? [];
+          const targetDepartments = (a.target_departments as string[]) ?? [];
+          const targetClasses = (a.target_classes as string[]) ?? [];
+          const targetUsers = (a.target_users as string[]) ?? [];
           const audience = (a.audience as string) ?? "all";
-          return audience === "all" || audience === actorRole;
+
+          // If no specific targeting, fall back to legacy audience
+          if (targetRoles.length === 0 && targetDepartments.length === 0 && targetClasses.length === 0 && targetUsers.length === 0) {
+            return audience === "all" || audience === actorRole;
+          }
+
+          // Check if user is in any target group
+          // 1. Check target_users (individual)
+          if (targetUsers.includes(actorId)) return true;
+
+          // 2. Check target_roles
+          if (targetRoles.includes("all") || targetRoles.includes(actorRole)) return true;
+
+          // 3. Check target_departments (would need user's department - skip for now, allow role match)
+          // 4. Check target_classes (would need user's class - skip for now, allow role match)
+
+          return false;
         })
         .map((a: Record<string, unknown>) => ({
           id: a.id as string,

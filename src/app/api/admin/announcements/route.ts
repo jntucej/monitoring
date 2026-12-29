@@ -59,22 +59,95 @@ export const GET = withApiChain(handleGet, {
 async function fanOutAnnouncement(row: {
   id: string; title: string; message: string; audience?: string | null;
   priority?: string | null;
+  target_roles?: string[] | null;
+  target_departments?: string[] | null;
+  target_classes?: string[] | null;
+  target_users?: string[] | null;
 }, actor: import("@/lib/authContext").AuthContext): Promise<void> {
   try {
     const { publishNotification } = await import("@/lib/notifications/bus");
-    const audience = (row.audience || "all").toLowerCase();
-    const scope = audience === "all" ? "global" : `role:${audience}`;
-    await publishNotification({
-      eventType: "announcement.published",
-      scope,
-      payload: { announcementId: row.id, title: row.title, body: row.message },
-      channels: ["in_app"],
-      title: row.title,
-      message: row.message,
-      priority: row.priority === "high" || row.priority === "urgent" ? "high" : "normal",
-      actorRole: actor.role,
-      actorId: actor.userId,
-    });
+    const targetRoles = row.target_roles ?? [];
+    const targetDepartments = row.target_departments ?? [];
+    const targetClasses = row.target_classes ?? [];
+    const targetUsers = row.target_users ?? [];
+
+    // If no specific targeting, fall back to legacy audience field
+    if (targetRoles.length === 0 && targetDepartments.length === 0 && targetClasses.length === 0 && targetUsers.length === 0) {
+      const audience = (row.audience || "all").toLowerCase();
+      const scope = audience === "all" ? "global" : `role:${audience}`;
+      await publishNotification({
+        eventType: "announcement.published",
+        scope,
+        payload: { announcementId: row.id, title: row.title, body: row.message },
+        channels: ["in_app"],
+        title: row.title,
+        message: row.message,
+        priority: row.priority === "high" || row.priority === "urgent" ? "high" : "normal",
+        actorRole: actor.role,
+        actorId: actor.userId,
+      });
+      return;
+    }
+
+    // Fan out to each targeted role
+    for (const role of targetRoles) {
+      await publishNotification({
+        eventType: "announcement.published",
+        scope: `role:${role.toLowerCase()}`,
+        payload: { announcementId: row.id, title: row.title, body: row.message },
+        channels: ["in_app"],
+        title: row.title,
+        message: row.message,
+        priority: row.priority === "high" || row.priority === "urgent" ? "high" : "normal",
+        actorRole: actor.role,
+        actorId: actor.userId,
+      });
+    }
+
+    // Fan out to each targeted department
+    for (const dept of targetDepartments) {
+      await publishNotification({
+        eventType: "announcement.published",
+        scope: `dept:${dept}`,
+        payload: { announcementId: row.id, title: row.title, body: row.message },
+        channels: ["in_app"],
+        title: row.title,
+        message: row.message,
+        priority: row.priority === "high" || row.priority === "urgent" ? "high" : "normal",
+        actorRole: actor.role,
+        actorId: actor.userId,
+      });
+    }
+
+    // Fan out to each targeted class
+    for (const cls of targetClasses) {
+      await publishNotification({
+        eventType: "announcement.published",
+        scope: `class:${cls}`,
+        payload: { announcementId: row.id, title: row.title, body: row.message },
+        channels: ["in_app"],
+        title: row.title,
+        message: row.message,
+        priority: row.priority === "high" || row.priority === "urgent" ? "high" : "normal",
+        actorRole: actor.role,
+        actorId: actor.userId,
+      });
+    }
+
+    // Fan out to individual users
+    if (targetUsers.length > 0) {
+      await publishNotification({
+        eventType: "announcement.published",
+        scope: `users:${targetUsers.join(",")}`,
+        payload: { announcementId: row.id, title: row.title, body: row.message },
+        channels: ["in_app"],
+        title: row.title,
+        message: row.message,
+        priority: row.priority === "high" || row.priority === "urgent" ? "high" : "normal",
+        actorRole: actor.role,
+        actorId: actor.userId,
+      });
+    }
   } catch (e) {
     console.error("[announcements] fan-out failed", e instanceof Error ? e.message : e);
   }
@@ -82,13 +155,10 @@ async function fanOutAnnouncement(row: {
 
 async function handlePost(
   _req: NextRequest,
-  { auth, body: payload }: { auth: AuthContext; body: { title: string; message?: string; body?: string; audience?: string; priority?: string; publishNow?: boolean; publishAt?: string | null; expiry?: string | null; photoUrl?: string | null } },
+  { auth, body: payload }: { auth: AuthContext; body: { title: string; message?: string; body?: string; audience?: string; targetRoles?: string[]; targetDepartments?: string[]; targetClasses?: string[]; targetUsers?: string[]; requireAcknowledgement?: boolean; priority?: string; publishNow?: boolean; publishAt?: string | null; expiry?: string | null; photoUrl?: string | null; attachments?: Array<{ type: string; url: string; label?: string; mimeType?: string; size?: number }>; richContent?: Record<string, unknown> } },
 ): Promise<Response> {
 
   try {
-    // Belt-and-suspenders: the schema already bounds title/message, but keep
-    // the route's own limit check so a schema change can't silently allow
-    // over-long fields.
     assertLength(payload.title, LIMITS.ANNOUNCEMENT_TITLE, "title");
     assertLength(payload.message ?? payload.body ?? "", LIMITS.ANNOUNCEMENT_MESSAGE, "message");
   } catch (e) {
@@ -97,7 +167,13 @@ async function handlePost(
 
   const title = payload.title;
   const message = payload.message ?? payload.body ?? "";
-  const audience = payload.audience ?? "all";
+  // Audience: "all" or comma-joined list of roles for backwards compat
+  const targetRoles = payload.targetRoles ?? (payload.audience ? payload.audience.split(",").map((r) => r.trim()).filter(Boolean) : []);
+  const audience = targetRoles.length === 0 || targetRoles.includes("all") ? "all" : targetRoles.join(",");
+  const targetDepartments = payload.targetDepartments ?? [];
+  const targetClasses = payload.targetClasses ?? [];
+  const targetUsers = payload.targetUsers ?? [];
+  const requireAcknowledgement = payload.requireAcknowledgement === true;
   const priority = payload.priority ?? "medium";
   const publishNow = payload.publishNow === true;
   const publishAt = payload.publishAt ?? null;
@@ -107,19 +183,27 @@ async function handlePost(
 
   const id = `ann-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
-  // Expiry: ISO string or null. Reader side filters out past-expiry rows.
   const expiry = payload.expiry ? new Date(payload.expiry).toISOString() : null;
   const photoUrl = payload.photoUrl ?? null;
+  const attachments = payload.attachments ?? [];
+  const richContent = payload.richContent ?? {};
   const row = {
     id,
     title,
     message,
     priority,
     audience,
+    target_roles: targetRoles,
+    target_departments: targetDepartments,
+    target_classes: targetClasses,
+    target_users: targetUsers,
+    require_acknowledgement: requireAcknowledgement,
     is_published: isPublished,
     scheduled_at: scheduledAt,
     expires_at: expiry,
     photo_url: photoUrl,
+    attachments,
+    rich_content: richContent,
     created_by: auth.userId,
     created_at: now,
     updated_at: now,
@@ -129,12 +213,19 @@ async function handlePost(
     async (tx) => {
       const res = await tx.query(
         `INSERT INTO public.announcements
-           (id, title, message, priority, audience, is_published, scheduled_at, expires_at, photo_url, created_by, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10, $11::timestamptz, $12::timestamptz)
+           (id, title, message, priority, audience, is_published, scheduled_at, expires_at, photo_url, created_by, created_at, updated_at,
+            target_roles, target_departments, target_classes, target_users, require_acknowledgement,
+            attachments, rich_content)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10, $11::timestamptz, $12::timestamptz,
+                 $13::text[], $14::text[], $15::text[], $16::uuid[], $17,
+                 $18::jsonb, $19::jsonb)
          RETURNING *`,
         [row.id, row.title, row.message, row.priority, row.audience,
          row.is_published, row.scheduled_at, row.expires_at, row.photo_url, row.created_by,
-         row.created_at, row.updated_at],
+         row.created_at, row.updated_at,
+         row.target_roles, row.target_departments, row.target_classes, row.target_users,
+         row.require_acknowledgement,
+         JSON.stringify(row.attachments), JSON.stringify(row.rich_content)],
       );
       if (res.rowCount === 0) throw new Error("announcements insert returned 0 rows (RLS)");
       return res.rows[0];

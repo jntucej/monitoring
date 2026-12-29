@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense } from "react";
 import { AuthGuard } from "@/components/shared/AuthGuard";
 import { PageLoading } from "@/components/shared/LoadingStates";
@@ -7,7 +8,7 @@ import { WidgetBoundary } from "@/components/shared/WidgetBoundary";
 import { useApiResource } from "@/hooks/useApiResource";
 import { ContextSituationBar } from "@/components/shared/ContextSituationBar";
 import { Badge } from "@/components/ui/badge";
-import { Bell } from "lucide-react";
+import { Bell, ChevronRight } from "lucide-react";
 import {
   FacultyCard,
   FacultyInlineLoading,
@@ -97,30 +98,35 @@ function FacultyNotificationsInner() {
         ) : (
           <ul className="space-y-2">
             {merged.map((n) => (
-              <li
-                key={`${n.kind}-${n.id}`}
-                className="surface-card min-w-0 bg-bg-surface p-3.5 sm:p-4"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge
-                    variant={n.kind === "announcement" ? "entry" : "dayout"}
-                    dot={false}
-                    className="text-[10px] uppercase"
-                  >
-                    {n.kind}
-                  </Badge>
-                  <span className="text-xs text-text-muted">
-                    {new Date(n.createdAt).toLocaleString()}
-                  </span>
-                </div>
-                <div className="mt-1.5 break-words text-sm font-semibold text-text-primary">
-                  {n.title}
-                </div>
-                {n.body && (
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-text-secondary">
-                    {n.body}
-                  </p>
-                )}
+              <li key={`${n.kind}-${n.id}`}>
+                <Link
+                  href={`/faculty/notifications/${encodeURIComponent(n.id)}`}
+                  className="block"
+                >
+                  <div className="surface-card min-w-0 bg-bg-surface p-3.5 sm:p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={n.kind === "announcement" ? "entry" : "dayout"}
+                        dot={false}
+                        className="text-[10px] uppercase"
+                      >
+                        {n.kind}
+                      </Badge>
+                      <span className="text-xs text-text-muted">
+                        {new Date(n.createdAt).toLocaleString()}
+                      </span>
+                      <ChevronRight className="size-3.5 text-text-muted ml-auto" />
+                    </div>
+                    <div className="mt-1.5 break-words text-sm font-semibold text-text-primary">
+                      {n.title}
+                    </div>
+                    {n.body && (
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-text-secondary">
+                        {n.body}
+                      </p>
+                    )}
+                  </div>
+                </Link>
               </li>
             ))}
           </ul>

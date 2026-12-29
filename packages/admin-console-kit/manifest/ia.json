@@ -207,6 +207,31 @@
           "label": "Audit History",
           "href": "/identity/audit",
           "icon": "ScrollText"
+        },
+        {
+          "label": "Roles & Permissions",
+          "href": "/identity/roles",
+          "icon": "ShieldCheck"
+        },
+        {
+          "label": "Identity Providers",
+          "href": "/identity/providers",
+          "icon": "KeyRound"
+        },
+        {
+          "label": "SSO Configuration",
+          "href": "/identity/sso",
+          "icon": "Globe"
+        },
+        {
+          "label": "Sessions & Devices",
+          "href": "/identity/sessions",
+          "icon": "Smartphone"
+        },
+        {
+          "label": "IAM Settings",
+          "href": "/identity/settings",
+          "icon": "Settings"
         }
       ]
     },

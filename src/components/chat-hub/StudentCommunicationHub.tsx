@@ -112,6 +112,10 @@ export function StudentCommunicationHub() {
           opening a group hides it (flex-col swap) and shows the back arrow. */}
       <div className={`flex min-h-0 flex-1 flex-col lg:flex-row ${group ? "" : ""}`}>
         <aside className={`w-full shrink-0 border-r border-border-subtle bg-bg-surface p-3 lg:w-80 ${group ? "hidden lg:block" : "block"}`}>
+          <div className="mb-4 px-1 flex items-center justify-between">
+             <h1 className="text-sm font-bold text-text-primary tracking-tight">Messages</h1>
+             <div className={`h-2 w-2 rounded-full ${hub.connected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} title={hub.connected ? "Live connection active" : "Disconnected - Reconnecting..."} />
+          </div>
           <ConversationSidebar
             groups={hub.groups}
             activeSlug={group?.slug ?? null}
@@ -150,6 +154,12 @@ export function StudentCommunicationHub() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
+                  {hub.connectionStatus !== "connected" && (
+                    <div className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
+                      {hub.connectionStatus === "connecting" ? "Connecting..." : "Offline"}
+                    </div>
+                  )}
                   <GroupNotificationSettings group={group} prefs={hub.prefs} onChange={(p) => void hub.setNotificationPrefs(p)} />
                   <NotificationCenter compact pollMs={30_000} />
                   <Button variant="ghost" size="sm" type="button" onClick={() => setInfoOpen((o) => !o)} aria-expanded={infoOpen} aria-label="Group information" className={`${infoOpen ? "bg-bg-elevated text-text-primary" : "text-text-muted"}`}>

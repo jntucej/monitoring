@@ -8,7 +8,27 @@ import { CsvValidationPreview } from "./CsvValidationPreview";
 
 const SAMPLE_CSV = `NAME OF THE STUDENT,EMAIL ID,role,H.T NO.,COURSE,DEPARTMENT ID,DEPARTMENT,FATHER NAME,DOB,PHONE NUMBER,LAND LINE 0R PARENT NUMBER,GENDER\nJohn Doe,john.doe@college.edu,student,22JJ1A0501,CSE,,CSE,Robert Doe,2005-01-01,+919****3211,040-123456,Male`;
 
-export function CsvBulkImporter({ presetDepartment }: { presetDepartment?: { code?: string; numeric_code?: string; name?: string } }) {
+export interface CsvBulkImporterProps {
+  presetDepartment?: { code?: string; numeric_code?: string; name?: string };
+  title?: string;
+  subtitle?: string;
+  sampleCsv?: string;
+  templateFilename?: string;
+  placeholder?: string;
+  footerText?: string;
+}
+
+const DEFAULT_SAMPLE_CSV = `NAME OF THE STUDENT,EMAIL ID,role,H.T NO.,COURSE,DEPARTMENT ID,DEPARTMENT,FATHER NAME,DOB,PHONE NUMBER,LAND LINE 0R PARENT NUMBER,GENDER\nJohn Doe,john.doe@college.edu,student,22JJ1A0501,CSE,,CSE,Robert Doe,2005-01-01,+919****3211,040-123456,Male`;
+
+export function CsvBulkImporter({
+  presetDepartment,
+  title = "CSV Bulk User Provisioning",
+  subtitle = "Two-phase validation checking relational integrity, IDs, and gates.",
+  sampleCsv = DEFAULT_SAMPLE_CSV,
+  templateFilename = "users_template.csv",
+  placeholder = "Paste CSV: email,name,role,unique_id,...",
+  footerText = "Roles: student, faculty, staff, principal, operator, sysadmin, parent, worker"
+}: CsvBulkImporterProps) {
 const api = useApi();
 
   const [csvText, setCsvText] = useState("");
@@ -34,19 +54,15 @@ const api = useApi();
   const handleDownloadTemplate = () => {
     // If a preset department is provided (from the branch inspector), use its
     // exact import key in the template header + sample row so the ID matches.
-    const code = presetDepartment?.code?.toUpperCase() || "CSE";
-    const numeric = presetDepartment?.numeric_code || "";
-    const deptName = presetDepartment?.name || code;
-    const sampleRow =
-      presetDepartment
-        ? `John Doe,john.doe@college.edu,student,22JJ1A0501,CSE,${numeric ? numeric + "," : ""}${deptName},Robert Doe,2005-01-01,+919****3211,040-123456,Male`
-        : SAMPLE_CSV.split("\n").pop()!;
-    const csv = SAMPLE_CSV.split("\n")[0] + "\n" + sampleRow;
+    const lines = sampleCsv.split("\n");
+    const header = lines[0];
+    const sampleRow = lines.length > 1 ? lines[lines.length - 1] : "";
+    const csv = header + "\n" + sampleRow;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.setAttribute("download", "users_template.csv");
+    link.setAttribute("download", templateFilename);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -113,8 +129,8 @@ const api = useApi();
 
       <div className="surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[var(--surface-sunken)] p-4">
         <div>
-          <h3 className="text-base font-semibold text-text-primary">CSV Bulk User Provisioning</h3>
-          <p className="text-xs text-text-secondary mt-0.5">Two-phase validation checking relational integrity, IDs, and gates.</p>
+          <h3 className="text-base font-semibold text-text-primary">{title}</h3>
+          <p className="text-xs text-text-secondary mt-0.5">{subtitle}</p>
         </div>
         <button onClick={handleDownloadTemplate} className="surface-card flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-bg-base hover:bg-[var(--surface-raised)] text-text-primary">
           <Download className="w-3.5 h-3.5 text-text-muted" />
@@ -141,10 +157,10 @@ const api = useApi();
           </div>
         </div>
 
-        <textarea rows={4} value={csvText} onChange={(e) => { setCsvText(e.target.value); setValidationResult(null); setCommitResult(null); }} placeholder="Paste CSV: email,name,role,unique_id,..." className="surface-card w-full font-mono text-xs p-3 bg-[var(--surface-sunken)] text-text-primary focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+        <textarea rows={4} value={csvText} onChange={(e) => { setCsvText(e.target.value); setValidationResult(null); setCommitResult(null); }} placeholder={placeholder} className="surface-card w-full font-mono text-xs p-3 bg-[var(--surface-sunken)] text-text-primary focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
 
         <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-text-muted">Roles: student, faculty, staff, principal, operator, sysadmin, parent, worker</span>
+          <span className="text-xs text-text-muted">{footerText}</span>
           <button onClick={handleValidate} disabled={validating || !csvText.trim()} className="surface-card flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--primary)] text-white hover:opacity-90 disabled:opacity-50">
             {validating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
             Validate & Preview
