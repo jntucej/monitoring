@@ -81,6 +81,9 @@ async function implPost(req: NextRequest, { auth }: { auth: AuthContext }) {
   if (!classId || !isUuid(classId)) {
     return fail("VALIDATION_ERROR", "class_id must be a valid UUID", 400);
   }
+  if (!subjectCode) {
+    return fail("VALIDATION_ERROR", "subject_code is required", 400);
+  }
   if (!title) return fail("VALIDATION_ERROR", "title is required", 400);
   if (!fileUrl) return fail("VALIDATION_ERROR", "file_url is required", 400);
   if (!KINDS.has(kind)) {

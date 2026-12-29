@@ -11,6 +11,22 @@ import {
 
 // Templates
 const TEMPLATES: Record<NotificationType, NotificationTemplate> = {
+  integrity_issue: {
+    id: 'integrity_issue',
+    type: 'integrity_issue',
+    titleTemplate: '⚠️ Integrity issue: {{rule}}',
+    messageTemplate: '{{entity}} ({{entity_id}}) is missing required relationship(s). Severity: {{severity}}. Assigned to {{owner_role}}. Open the Integrity Center to review and fix.',
+    defaultChannels: ['in_app', 'push'],
+    priority: 'high',
+  },
+  integrity_resolved: {
+    id: 'integrity_resolved',
+    type: 'integrity_resolved',
+    titleTemplate: '✅ Integrity issue resolved: {{rule}}',
+    messageTemplate: '{{entity}} ({{entity_id}}) now has its required relationship(s). The integrity scan verified the fix.',
+    defaultChannels: ['in_app'],
+    priority: 'low',
+  },
   visitor_arrival: {
     id: 'visitor_arrival',
     type: 'visitor_arrival',

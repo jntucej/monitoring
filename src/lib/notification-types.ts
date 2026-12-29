@@ -30,7 +30,9 @@ export type NotificationType =
   | 'assignment.reply'
   | 'marks.published'
   | 'marks.disputed'
-  | 'assignment.disputed';
+  | 'assignment.disputed'
+  | 'integrity_issue'
+  | 'integrity_resolved';
 
 export type NotificationPriority = 'low' | 'medium' | 'high' | 'critical';
 

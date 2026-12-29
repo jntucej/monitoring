@@ -112,6 +112,7 @@ import { runFeedExpire } from './jobs/feed_expire.js';
 import { runCampusLifecycleSweep } from './jobs/campus_lifecycle.js';
 import { runRetentionColdArchive } from "./jobs/retention_cold_archive.js";
 import { runOutboxRelay } from "./jobs/outbox_relay.js";
+import { runIntegrityCheckConsumer } from "./jobs/integrity_check_consumer.js";
 import { runRegistrationProvisioning } from "./jobs/registration_provisioning.js";
 import { runDeadlineSweep } from "./jobs/deadline_sweep.js";
 import { runAgentLoop } from "./jobs/agent_loop.js";
@@ -314,6 +315,10 @@ const jobs = [
   // Transactional outbox relay: claims PENDING rows, pushes to SSE/Redis,
   // marks SENT. Exponential backoff + DEAD_LETTER after 5 retries.
   { name: 'outbox-relay', ms: 30 * 1000, run: () => runJob('outbox-relay', runOutboxRelay) },
+  // DB-trigger integrity checks: claims INTEGRITY_CHECK_REQUIRED outbox rows
+  // (enqueued by the thin fn_enqueue_integrity_check triggers) and runs the
+  // scoped reconcile on the web side — detect → persist → route → notify.
+  { name: 'integrity-check-consumer', ms: 30 * 1000, run: () => runJob('integrity-check-consumer', runIntegrityCheckConsumer) },
   // Registration & roster provisioning: syncs verified/grouped/mutated
   // registration outbox events into student_details.year/section so the
   // faculty roll-call / lab-batch / attendance views stay consistent.

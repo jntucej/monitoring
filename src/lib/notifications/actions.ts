@@ -30,7 +30,9 @@ export type NotificationType =
   | "document_verified"
   | "document_rejected"
   | "dispute_resolved"
-  | "achievement_unlocked";
+  | "achievement_unlocked"
+  | "integrity_issue"
+  | "integrity_resolved";
 
 export interface NotificationAction {
   /** Stable action id (used by the API to dispatch). */
@@ -65,6 +67,24 @@ export interface NotificationTypeDef {
 // then navigates to the href.
 
 export const NOTIFICATION_ACTIONS: Record<NotificationType, NotificationTypeDef> = {
+  integrity_issue: {
+    type: "integrity_issue",
+    label: "Integrity",
+    deepLink: "/sysadmin/integrity-center",
+    actions: [
+      { id: "view", label: "Open Integrity Center", variant: "primary", href: "/sysadmin/integrity-center" },
+    ],
+  },
+
+  integrity_resolved: {
+    type: "integrity_resolved",
+    label: "Integrity",
+    deepLink: "/sysadmin/integrity-center",
+    actions: [
+      { id: "view", label: "View integrity center", variant: "secondary", href: "/sysadmin/integrity-center" },
+    ],
+  },
+
   class_reminder: {
     type: "class_reminder",
     label: "Class",

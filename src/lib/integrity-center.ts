@@ -380,6 +380,42 @@ export async function runIntegrityDetection(): Promise<IntegrityIssue[]> {
     }
   }
 
+  // ── I-10 (medium) active person with no resolvable department / workplace ──
+  {
+    const r = await query<{ user_id: string; name: string | null; role: string }>(
+      `SELECT u.id::text AS user_id, u.name, u.role
+         FROM public.users u
+        WHERE u.deleted_at IS NULL
+          AND u.status = 'ACTIVE'
+          AND u.role IN ('student', 'faculty')
+          AND (u.department_id IS NULL OR u.department_id = '')
+          AND NOT EXISTS (
+               SELECT 1 FROM public.student_details sd
+                WHERE sd.user_id = u.id
+                  AND BTRIM(COALESCE(sd.department, '')) <> ''
+          )`
+    );
+    for (const row of r.rows) {
+      issues.push({
+        ...base,
+        issueId: "I-10-missing-department-workplace",
+        rule: "every active student/faculty must resolve to a department (workplace)",
+        severity: "medium",
+        entity: "user/persons",
+        affected: { userId: row.user_id, name: row.name, role: row.role },
+        expected: "student_details.department (student) or users.department_id (faculty) is set",
+        actual: "no department — workplace, class/subject assignment and attendance attribution all unresolved",
+        evidence:
+          "A person without a department is floating: no HOD scope, no class/subject assignment scope, attendance cannot be attributed. Inserted persons surface here until their department is set.",
+        affectedModules: ["faculty assignments", "class rosters", "attendance attribution", "workplace"],
+        recommendedCorrection:
+          "Set the department from the import/admission source of record (student_details.department or users.department_id). Approval-gated: never auto-assign.",
+        fixable: false,
+        approvalRequired: "admin",
+      });
+    }
+  }
+
   const order = { critical: 0, high: 1, medium: 2, low: 3 } as const;
   issues.sort((a, b) => order[a.severity] - order[b.severity] || a.issueId.localeCompare(b.issueId));
   return issues;

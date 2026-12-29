@@ -16,16 +16,34 @@
 import { errMsg } from "@/lib/err-msg";
 import { NextRequest } from "next/server";
 import { requireCronAuth } from "@/server/http/cron-auth";
-import { reconcileIntegrity } from "@/lib/integrity/reconcile";
+import { reconcileIntegrity, type DetectedSource } from "@/lib/integrity/reconcile";
 
 export async function POST(req: NextRequest) {
   const unauthorized = requireCronAuth(req);
   if (unauthorized) return unauthorized;
 
+  // Optional scoping (DB-trigger path): { entityIds: string[], source: 'DB_TRIGGER' }
+  // Omitted body = full sweep (the hourly reconciler path).
+  let entityIds: string[] | undefined;
+  let source: DetectedSource | undefined;
+  try {
+    const body = await req.json().catch(() => null);
+    if (body?.entityIds?.length) {
+      entityIds = body.entityIds.filter((x: unknown) => typeof x === "string").slice(0, 200);
+    }
+    if (body?.source && ["API", "IMPORT", "DB_TRIGGER", "RECONCILER"].includes(body.source)) {
+      source = body.source;
+    }
+  } catch {
+    /* body is optional */
+  }
+
   try {
     const result = await reconcileIntegrity({
       actorId: null,
       actorRole: "system/integrity-scan",
+      source,
+      focusEntityIds: entityIds,
     });
     return Response.json({
       success: true,

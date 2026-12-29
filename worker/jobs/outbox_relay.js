@@ -144,15 +144,19 @@ export async function runOutboxRelay(limit = MAX_BATCH) {
   try {
     const res = await pool.query(
       `UPDATE public.domain_outbox
-          SET status = 'PROCESSING'
-        WHERE id IN (
-          SELECT id FROM public.domain_outbox
-           WHERE status = 'PENDING' AND next_retry_at <= NOW()
-           ORDER BY created_at
-           LIMIT $1
-           FOR UPDATE SKIP LOCKED
-        )
-        RETURNING id, event_type, payload, attempts`,
+        SET status = 'PROCESSING'
+      WHERE id IN (
+        SELECT id FROM public.domain_outbox
+         WHERE status = 'PENDING'
+           -- INTEGRITY_CHECK_REQUIRED is owned by the integrity-check-consumer
+           -- job (scoped reconcile on the web side); never transport-relay it.
+           AND event_type <> 'INTEGRITY_CHECK_REQUIRED'
+           AND next_retry_at <= NOW()
+         ORDER BY created_at
+         LIMIT $1
+         FOR UPDATE SKIP LOCKED
+      )
+      RETURNING id, event_type, payload, attempts`,
       [limit],
     );
     rows = res.rows;

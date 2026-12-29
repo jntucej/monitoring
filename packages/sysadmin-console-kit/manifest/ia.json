@@ -528,6 +528,13 @@
           "kind": "cockpit",
           "pollMs": 60000,
           "href": "/sysadmin/cejos"
+        },
+        {
+          "id": "integrity-center",
+          "route": "integrity-center",
+          "title": "Integrity Center",
+          "kind": "console",
+          "pollMs": 60000
         }
       ],
       "icon": "Settings"

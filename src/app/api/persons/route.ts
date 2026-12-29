@@ -8,6 +8,7 @@ import { withMutationGuard } from "@/server/http/mutation-guard";
 import { withAuthorization } from "@/middleware/authorization";
 import { withRateLimit } from "@/lib/rate-limit";
 import type { PersonType } from "@/lib/types";
+import { reconcileIntegrity } from "@/lib/integrity/reconcile";
 
 
 
@@ -206,6 +207,18 @@ async function handlePost(req: NextRequest, { auth }: { auth: AuthContext }) {
         department_id: department || null,
       }, { onConflict: "user_id" });
     }
+
+    // Person just created: run the integrity pipeline in the background so a
+    // record inserted without its required relationships (department, class,
+    // attendance, …) is DETECTED, persisted, routed to the owning role and
+    // NOTIFIED immediately — not only on the next hourly scan. Fire-and-
+    // forget: never blocks or fails the create response.
+    void reconcileIntegrity({
+      actorId: auth.userId,
+      actorRole: auth.role,
+    }).catch((e) => {
+      console.error("[persons] post-create integrity reconcile failed", e);
+    });
 
     return NextResponse.json({ success: true, data: mPerson(newUser) });
   } catch (error: unknown) {

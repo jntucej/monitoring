@@ -103,6 +103,17 @@ export async function resolveIssueOwner(issue: IntegrityIssue): Promise<IssueOwn
         rationale: "Stale hostel allocation is an optional hostel relationship; the authorized warden (or admin fallback) corrects it. Academic visibility is unaffected.",
       };
     }
+    case "I-10-missing-department-workplace": {
+      // Person without any resolvable department/workplace. There is no
+      // department to scope to, so this is system-wide admin-owned master
+      // data: the department mapping must come from the import source.
+      const u = issue.affected.userId as string | undefined;
+      return {
+        ownerRole: "admin",
+        ownerScope: null,
+        rationale: `Person ${u ?? "(unknown)"} has no resolvable department/workplace; admin owns the department master-data mapping.`,
+      };
+    }
     default: {
       // Unknown rule → never silently drop. Route to the escalation role with
       // no scope so it surfaces as an unassigned-ownership issue for sysadmin.
@@ -147,4 +158,5 @@ async function scopeHostelBlock(userId: string | undefined): Promise<string | nu
 export const REQUIRED_RELATIONSHIP_RULES: ReadonlySet<string> = new Set([
   "I-01-student-without-details",
   "I-03-missing-current-enrollment",
+  "I-10-missing-department-workplace",
 ]);

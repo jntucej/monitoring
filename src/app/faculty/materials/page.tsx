@@ -8,7 +8,7 @@
  * the same feed the dashboard widgets read, but as a full workspace with the
  * subject and description fields.
  */
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { DrillDownNav } from "@/components/shared/DrillDownNav";
@@ -83,6 +83,8 @@ function MaterialsInner() {
   const [subject, setSubject] = useState("");
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [kind, setKind] = useState<string>("PDF");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,28 +99,54 @@ function MaterialsInner() {
 
   const materials = list.data?.data?.materials ?? [];
 
+  const subjectOptions = useMemo(() => {
+    const o = focusOptions.find((f) => f.classId === classId);
+    return o?.subjects?.length ? o.subjects : [];
+  }, [focusOptions, classId]);
+
   const publish = async () => {
     setError(null);
     setMessage(null);
-    if (!classId || !title.trim() || !url.trim()) {
-      setError("Pick a class, add a title and a link.");
+    if (!classId || !title.trim() || !subject.trim()) {
+      setError("Pick a class, subject and add a title.");
+      return;
+    }
+    if (!file && !url.trim()) {
+      setError("Add a file or a link to publish.");
       return;
     }
     setBusy(true);
     try {
-      const res = await fetch("/api/faculty/study-materials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-        credentials: "include",
-        body: JSON.stringify({
-          class_id: classId,
-          subject_code: subject.trim() || undefined,
-          title: title.trim(),
-          file_url: url.trim(),
-          kind,
-          description: description.trim() || undefined,
-        }),
-      });
+      let res: Response;
+      if (file) {
+        const fd = new FormData();
+        fd.append("class_id", classId);
+        fd.append("subject_code", subject.trim().toUpperCase());
+        fd.append("title", title.trim());
+        fd.append("kind", kind);
+        if (description.trim()) fd.append("description", description.trim());
+        fd.append("file", file, file.name);
+        res = await fetch("/api/faculty/study-materials/upload", {
+          method: "POST",
+          headers: getAuthHeaders(),
+          credentials: "include",
+          body: fd,
+        });
+      } else {
+        res = await fetch("/api/faculty/study-materials", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+          credentials: "include",
+          body: JSON.stringify({
+            class_id: classId,
+            subject_code: subject.trim().toUpperCase(),
+            title: title.trim(),
+            file_url: url.trim(),
+            kind,
+            description: description.trim() || undefined,
+          }),
+        });
+      }
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
         throw new Error(json?.error?.message ?? json?.error ?? `HTTP ${res.status}`);
@@ -126,7 +154,10 @@ function MaterialsInner() {
       setMessage("Material published.");
       setTitle("");
       setUrl("");
+      setSubject("");
       setDescription("");
+      setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       await list.refresh();
       invalidateApiCache("/api/faculty/study-materials");
     } catch (e) {
@@ -163,7 +194,10 @@ function MaterialsInner() {
                   Class
                   <select
                     value={classId}
-                    onChange={(e) => setClassId(e.target.value)}
+                    onChange={(e) => {
+                      setClassId(e.target.value);
+                      setSubject("");
+                    }}
                     className={FIELD_CLASS}
                   >
                     <option value="">Select a class…</option>
@@ -174,15 +208,33 @@ function MaterialsInner() {
                     ))}
                   </select>
                 </label>
-                <label className="block text-xs font-semibold text-text-secondary">
-                  Subject (optional)
-                  <input
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value.toUpperCase())}
-                    placeholder="e.g. DS"
-                    className={FIELD_CLASS}
-                  />
-                </label>
+                {subjectOptions.length > 0 ? (
+                  <label className="block text-xs font-semibold text-text-secondary">
+                    Subject <span className="text-action-danger">*</span>
+                    <select
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      className={FIELD_CLASS}
+                    >
+                      <option value="">Publish for which subject…</option>
+                      {subjectOptions.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label className="block text-xs font-semibold text-text-secondary">
+                    Subject <span className="text-action-danger">*</span>
+                    <input
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value.toUpperCase())}
+                      placeholder="e.g. DS"
+                      className={FIELD_CLASS}
+                    />
+                  </label>
+                )}
               </div>
 
               <label className="block text-xs font-semibold text-text-secondary">
@@ -195,9 +247,22 @@ function MaterialsInner() {
                 />
               </label>
 
+              <label className="block text-xs font-semibold text-text-secondary">
+                File (PDF, DOC, PPT, XLS, image, ZIP, video — optional)
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  className="mt-1.5 block w-full cursor-pointer text-sm text-text-secondary file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-bg-surface file:px-3 file:py-2 file:text-xs file:font-semibold file:text-text-primary"
+                />
+                {file && (
+                  <span className="mt-1 block text-xs text-text-secondary">{file.name}</span>
+                )}
+              </label>
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px]">
                 <label className="block text-xs font-semibold text-text-secondary">
-                  Link (URL)
+                  Link (URL) — leave empty if uploading a file
                   <input
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
